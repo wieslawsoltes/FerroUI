@@ -715,6 +715,20 @@ impl Presentation {
         true
     }
 
+    /// Moves a layout to another place among those of its master. Returns whether both places exist.
+    pub fn move_layout(&mut self, master: usize, from: usize, to: usize) -> bool {
+        let count = self.layout_count(master);
+        if from >= count || to >= count {
+            return false;
+        }
+        if from != to {
+            let layouts = &mut Arc::make_mut(&mut self.masters[master]).layouts;
+            let layout = layouts.remove(from);
+            layouts.insert(to, layout);
+        }
+        true
+    }
+
     pub(super) fn free_master_id(&self) -> u32 {
         free_id(self.entries().map(|entry| entry.id), FIRST_MASTER_ID..u32::MAX)
     }
@@ -900,6 +914,13 @@ impl Presentation {
         });
     }
 
+    /// Gives a slide a page of notes when it has none.
+    pub fn ensure_notes(&mut self, index: usize) {
+        if self.notes_sheet(index).is_none() {
+            self.change_notes(index, |_| {});
+        }
+    }
+
     /// Adds a master for pages of notes when the document has none.
     pub fn ensure_notes_master(&mut self) {
         if self.notes_master.is_some() {
@@ -1050,6 +1071,40 @@ impl Presentation {
         }
         self.set_sections(&sections);
         Some(id)
+    }
+
+    /// Adds a section without slides at a place in the list of sections. The first section of all gets
+    /// all slides.
+    pub fn insert_section(&mut self, at: usize, name: &str) {
+        let mut sections = self.sections();
+        let slides = match sections.is_empty() {
+            true => self.slides.iter().map(|entry| entry.id).collect(),
+            false => Vec::new(),
+        };
+        let id = SmallStr::new(&super::new_guid((name, sections.len(), at)));
+        sections.insert(at.min(sections.len()), Section { name: name.to_owned(), id, slides });
+        self.set_sections(&sections);
+    }
+
+    /// Inserts a slide, which comes into the section of the slide before it.
+    pub fn add_slide(&mut self, at: usize, master: usize, layout: usize) -> bool {
+        let has_sections = !self.sections().is_empty();
+        let section = at.checked_sub(1).and_then(|index| self.section_of(index));
+        if !self.insert_slide(at, master, layout) {
+            return false;
+        }
+        if let Some(id) = self.slide_id(at).filter(|_| has_sections) {
+            let before = at.checked_sub(1).and_then(|index| self.slide_id(index));
+            self.put_in_section(id, section.unwrap_or(0), before);
+        }
+        true
+    }
+
+    /// Puts slides at the start of a section. They must be where the section begins.
+    pub fn move_to_section(&mut self, slides: &[u32], section: usize) {
+        for id in slides.iter().rev() {
+            self.put_in_section(*id, section, None);
+        }
     }
 
     /// Puts a slide into a section, behind another one of it or at its start.
@@ -1206,6 +1261,29 @@ impl Presentation {
     /// The file, encrypted when it has a [password](Self::password).
     pub fn save(&self) -> Result<Vec<u8>> {
         self.file_of(&self.to_package())
+    }
+
+    /// Lets the presentation have the tags of a part, or none.
+    pub(super) fn set_presentation_tags(&mut self, uri: Option<&str>) {
+        let target = uri.map(|uri| ferroui_openxml::relative_target(&self.uri, uri));
+        let relationships = Arc::make_mut(&mut self.package).rels_mut(&self.uri);
+        let id = target.map(|target| relationships.get_or_add(rel::USER_DEFINED_TAGS, &target, false));
+        super::tags::set_tags_in(self.root_mut(), &ORDER, id.as_deref());
+    }
+
+    /// Replaces the custom properties of the document.
+    pub fn set_custom_properties(&mut self, properties: &CustomProperties) {
+        properties.write(Arc::make_mut(&mut self.package));
+    }
+
+    /// The properties of the document that its application sets, such as the company.
+    pub fn extended_properties(&self) -> ExtendedProperties {
+        ExtendedProperties::read(&self.package).unwrap_or_default()
+    }
+
+    /// Replaces the properties that [`Self::extended_properties`] gives.
+    pub fn set_extended_properties(&mut self, properties: &ExtendedProperties) {
+        properties.write(Arc::make_mut(&mut self.package));
     }
 
     /// The custom properties of the document.

@@ -456,6 +456,17 @@ impl Sheet {
         Arc::make_mut(&mut self.relationships).get_or_add(kind, target, true)
     }
 
+    /// The relationship to the part with the tags.
+    pub(super) fn tags(&self) -> Option<SmallStr> {
+        super::tags::tags_in(self.root.child_local("cSld")?)
+    }
+
+    pub(super) fn set_tags(&mut self, id: Option<&str>) {
+        if let Some(common) = Arc::make_mut(&mut self.root).child_mut(Ns::P, "cSld") {
+            super::tags::set_tags_in(common, &COMMON_ORDER, id);
+        }
+    }
+
     /// An attribute of the root, such as `show` of a slide or `type` of a layout.
     pub fn attribute(&self, name: &str) -> Option<&str> {
         self.root.attr(name)

@@ -2,6 +2,7 @@
 //! of every platform.
 
 use crate::page_recording::record_page;
+use crate::pdf::navigation::PdfNavigation;
 use crate::pdf::{PdfDocumentWriter, PdfOptions};
 use crate::page_rasterizer::{PageBand, PageRasterizer};
 use crate::print_document_source::{IPrintDocumentSource, PrintPage};
@@ -123,7 +124,39 @@ pub fn print_to_pdf(
     title: Option<&str>,
 ) -> Result<Vec<u8>, PrintError> {
     let job = PrintJob::new(title.unwrap_or_default(), document, PrintSettings::new(None, ticket.clone()));
-    match write_pdf(&job, ticket) {
+    complete_pdf(&job, write_pdf(&job, ticket))
+}
+
+/// The same with all options of the PDF document, and with what its readers can follow: `navigation`
+/// is asked for the links, the outline and the structure once the document knows its pages, before the
+/// first of them is written. The color of the output is the one of `ticket`.
+///
+/// # Errors
+///
+/// When the document has no page in the ranges.
+pub fn print_to_pdf_with(
+    document: Rc<dyn IPrintDocumentSource>,
+    ticket: &PrintTicket,
+    options: PdfOptions,
+    navigation: impl FnOnce() -> PdfNavigation,
+) -> Result<Vec<u8>, PrintError> {
+    let name = options.title.clone().unwrap_or_default();
+    let job = PrintJob::new(&name, document, PrintSettings::new(None, ticket.clone()));
+    let mut writer = PdfDocumentWriter::new(PdfOptions { output_color: ticket.output_color, ..options });
+    let mut navigation = Some(navigation);
+    let result = job.spool_pages(ticket, |_, page| {
+        if let Some(navigation) = navigation.take() {
+            writer.set_navigation(navigation());
+        }
+        writer.add_page(&record_page(page, ticket));
+        Ok(())
+    });
+    let result = result.map(|page_count| (writer.finish(), page_count));
+    complete_pdf(&job, result)
+}
+
+fn complete_pdf(job: &PrintJob, result: Result<(Vec<u8>, usize), PrintJobResult>) -> Result<Vec<u8>, PrintError> {
+    match result {
         Ok((bytes, page_count)) => {
             job.complete(PrintJobResult::Submitted { page_count });
             Ok(bytes)

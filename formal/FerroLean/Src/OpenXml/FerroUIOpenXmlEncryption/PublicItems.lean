@@ -13,6 +13,12 @@ theorem data_spaces_public_items : ([
     "add"] : List String).Nodup := by
   decide
 
+/-- `embedded.rs`: its 6 public items have different names. -/
+theorem embedded_public_items : ([
+    "EmbeddedFile", "EmbeddedPart", "EmbeddedFile::new", "EmbeddedFile::of_part", "EmbeddedFile::extension",
+    "EmbeddedFile::part"] : List String).Nodup := by
+  decide
+
 /-- `lib.rs`: its 7 public items have different names. -/
 theorem lib_public_items : ([
     "EncryptionError", "Result", "Protection", "is_encrypted", "decrypt", "encrypt", "encrypt_with"] : List String).Nodup := by

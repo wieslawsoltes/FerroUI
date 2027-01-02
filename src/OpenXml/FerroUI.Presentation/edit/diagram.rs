@@ -551,10 +551,24 @@ impl Editor {
 
     /// Puts a diagram with some texts on the slide. Each has its level in the outline, from 0.
     pub fn insert_diagram(&mut self, kind: LayoutKind, texts: &[(usize, &str)]) -> Option<u32> {
+        self.insert_diagram_at(kind, texts, None)
+    }
+
+    /// The same in a place that is known; without one it goes into an empty placeholder or into the
+    /// middle.
+    pub fn insert_diagram_at(
+        &mut self,
+        kind: LayoutKind,
+        texts: &[(usize, &str)],
+        bounds: Option<EmuRect>,
+    ) -> Option<u32> {
         let mut id = None;
         self.run("Insert SmartArt", None, |editor| {
-            let place = editor.free_placeholder(&[PlaceholderKind::Object, PlaceholderKind::Diagram]);
-            let bounds = place.and_then(|id| Some(editor.laid().shape(id)?.transform.bounds));
+            let place = match bounds {
+                Some(_) => None,
+                None => editor.free_placeholder(&[PlaceholderKind::Object, PlaceholderKind::Diagram]),
+            };
+            let bounds = bounds.or_else(|| place.and_then(|id| Some(editor.laid().shape(id)?.transform.bounds)));
             let (width, height) = editor.document().sheet_size(editor.view());
             let size = ((width * 2 / 3).min(9 * EMU_PER_INCH), (height * 3 / 4).min(6 * EMU_PER_INCH));
             let bounds = bounds.unwrap_or_else(|| editor.middle(size));

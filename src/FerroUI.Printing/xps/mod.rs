@@ -216,6 +216,11 @@ impl Page<'_> {
             Some(_) => self.note("gradient opacity mask"),
             None => {}
         }
+        if group.blend_name().is_some() {
+            // XPS can only cover what is below: then that stays readable.
+            self.note("blending");
+            opacity *= 0.5;
+        }
         if opacity <= 0.0 {
             return;
         }

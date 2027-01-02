@@ -1,0 +1,60 @@
+T.Fill.ForeColor.RGB = RGB(10, 20, 30): T.Fill.Transparency = 0.25: Main = Hex(T.Fill.ForeColor.RGB) & " " & T.Fill.Transparency & " " & T.Fill.Type & " " & T.Fill.ForeColor.Type
+= 1E140A 0.25 1 1
+T.Fill.ForeColor.ObjectThemeColor = msoThemeColorAccent2: T.Fill.ForeColor.Brightness = 0.4: Main = T.Fill.ForeColor.ObjectThemeColor & " " & T.Fill.ForeColor.Brightness & " " & T.Fill.ForeColor.Type & " " & Hex(T.Fill.ForeColor.RGB)
+= 6 0.4 2 83B1F4
+T.Fill.ForeColor.SchemeColor = ppAccent1: Main = T.Fill.ForeColor.SchemeColor & " " & T.Fill.ForeColor.Type & " " & T.Fill.ForeColor.ObjectThemeColor
+= 6 2 6
+T.Fill.TwoColorGradient msoGradientHorizontal, 1: Main = T.Fill.Type & " " & T.Fill.GradientStops.Count & " " & T.Fill.GradientStyle & " " & T.Fill.GradientAngle: T.Fill.GradientAngle = 45: T.Fill.GradientStops.Insert vbRed, 0.5: Main = Main & " " & T.Fill.GradientAngle & " " & T.Fill.GradientStops.Count
+= 3 2 1 270 45 3
+T.Fill.Patterned msoPatternCross: T.Fill.BackColor.RGB = vbYellow: Main = T.Fill.Type & " " & T.Fill.Pattern & " " & Hex(T.Fill.BackColor.RGB)
+= 2 51 FFFF
+T.Fill.UserPicture "C:\picture.png": Main = T.Fill.Type: T.Fill.UserTextured "C:\picture.png": Main = Main & " " & T.Fill.Type & " " & T.Fill.TextureTile
+= 6 6 -1
+T.Fill.Visible = msoFalse: Main = T.Fill.Visible: T.Fill.Solid: Main = Main & " " & T.Fill.Visible & " " & T.Fill.Type
+= 0 -1 1
+With T.Line: .Weight = 3: .DashStyle = msoLineDash: .ForeColor.RGB = vbGreen: .BeginArrowheadStyle = msoArrowheadTriangle: .Style = msoLineThinThin: Main = .Weight & " " & .DashStyle & " " & Hex(.ForeColor.RGB) & " " & .BeginArrowheadStyle & " " & .Style & " " & .Visible: End With
+= 3 4 FF00 2 2 -1
+T.Line.Visible = msoFalse: Main = T.Line.Visible & " " & T.Line.Weight
+= 0 1
+With T.Shadow: .Visible = msoTrue: .OffsetX = 4: .OffsetY = 3: .Blur = 6: .ForeColor.RGB = vbBlue: .Transparency = 0.5: Main = .Visible & " " & Round(.OffsetX, 2) & " " & Round(.OffsetY, 2) & " " & .Blur & " " & Hex(.ForeColor.RGB) & " " & .Transparency & " " & .Style: End With
+= -1 4 3 6 FF0000 0.5 2
+T.Glow.Radius = 8: T.Glow.Color.RGB = vbRed: T.SoftEdge.Radius = 5: T.Reflection.Type = msoReflectionType1: Main = T.Glow.Radius & " " & T.Glow.Color.RGB & " " & T.SoftEdge.Radius & " " & T.Reflection.Type
+= 8 255 5 1
+With T.ThreeD: .BevelTopType = msoBevelCircle: .BevelTopInset = 7: .Depth = 20: .RotationX = 30: .PresetMaterial = msoMaterialMetal2: Main = .Visible & " " & .BevelTopType & " " & .BevelTopInset & " " & .Depth & " " & .RotationX & " " & .PresetMaterial: End With
+= -1 3 7 20 30 7
+T.Fill.ForeColor.RGB = vbRed: T.PickUp: S.Shapes(1).Apply: Main = S.Shapes(1).Fill.ForeColor.RGB & " " & S.Shapes(1).Fill.Visible
+= 255 -1
+T.ShapeStyle = msoShapeStylePreset10: Main = T.ShapeStyle & " " & T.Fill.ForeColor.ObjectThemeColor
+= 10 6
+S.FollowMasterBackground = msoFalse: S.Background.Fill.ForeColor.RGB = vbYellow: Main = S.FollowMasterBackground & " " & Hex(S.Background.Fill.ForeColor.RGB)
+= 0 FFFF
+S.BackgroundStyle = msoBackgroundStylePreset3: Main = S.BackgroundStyle & " " & S.FollowMasterBackground
+= 3 0
+ActivePresentation.SlideMaster.Theme.ThemeColorScheme.Colors(msoThemeAccent1).RGB = RGB(1, 2, 3): Main = T.Fill.ForeColor.RGB & " " & S.ThemeColorScheme.Colors(msoThemeAccent1).RGB
+= 197121 197121
+ActivePresentation.SlideMaster.Theme.ThemeFontScheme.MinorFont(msoThemeLatin).Name = "Georgia": Main = R.Font.Name & " " & S.Shapes(2).TextFrame.TextRange.Font.Name
+= Georgia Georgia
+T.AutoShapeType = msoShapeRoundedRectangle: T.Adjustments(1) = 0.3: Main = T.Adjustments.Count & " " & Round(T.Adjustments.Item(1), 2)
+= 1 0.3
+T.Flip msoFlipVertical: T.Rotation = 400: Main = T.VerticalFlip & " " & T.Rotation: T.IncrementRotation -50: Main = Main & " " & T.Rotation
+= -1 40 350
+T.LockAspectRatio = msoTrue: T.Height = 160: Main = T.Width & " " & T.Height: T.ScaleWidth 0.5, msoFalse, msoScaleFromMiddle: Main = Main & " " & T.Left & " " & T.Width & " " & T.Height
+= 400 160 200 200 160
+Dim U: Set U = S.Shapes.AddShape(msoShapeOval, 0, 0, 10, 10): U.ZOrder msoSendToBack: Main = U.ZOrderPosition & " " & T.ZOrderPosition: U.ZOrder msoBringForward: Main = Main & " " & U.ZOrderPosition
+= 1 4 2
+Dim P: Set P = S.Shapes.AddPicture("C:\picture.png", msoFalse, msoTrue, 10, 20): Main = P.Type & " " & P.Left & " " & P.Width & " " & P.Height: With P.PictureFormat: .CropLeft = 5: .Brightness = 0.7: .Contrast = 0.3: .ColorType = msoPictureGrayscale: Main = Main & " " & Round(.CropLeft, 2) & " " & .Brightness & " " & .Contrast & " " & .ColorType & " " & P.Width: End With
+= 13 10 30 15 5 0.7 0.3 2 25
+Dim D: Set D = T.Duplicate: Main = D.Name & " " & D.Left & " " & D.Top & " " & S.Shapes.Count: D(1).Title = "Box": D(1).AlternativeText = "A box": Main = Main & " " & D(1).Title & " " & D(1).AlternativeText
+= Rectangle 3 112 62 4 Box A box
+T.Decorative = msoTrue: Main = T.Decorative & " [" & T.AlternativeText & "]"
+= -1 []
+T.SetShapesDefaultProperties: Main = "done"
+= done
+T.BlackWhiteMode = msoBlackWhiteGrayScale: Main = T.BlackWhiteMode
+= 2
+Main = T.Fill.ForeColor.ObjectThemeColor & " " & Hex(T.Fill.ForeColor.RGB) & " " & T.Fill.ForeColor.Type & " " & T.Line.ForeColor.ObjectThemeColor & " " & Hex(T.Line.ForeColor.RGB) & " " & R.Font.Color.ObjectThemeColor & " " & T.ShapeStyle
+= 5 C47244 2 5 8F522F 2 9
+Dim I: For I = 8 To 14: T.ShapeStyle = I: Main = Main & T.Fill.ForeColor.ObjectThemeColor & "/" & Hex(T.Fill.ForeColor.RGB) & "/" & T.Line.ForeColor.ObjectThemeColor & " ": Next
+= 1/0/1 5/C47244/5 6/317DED/6 7/A5A5A5/7 8/C0FF/8 9/D59B5B/9 10/47AD70/10 
+With T.Fill: .UserTextured "C:\picture.png": .TextureOffsetX = 6: .TextureHorizontalScale = 0.5: .TextureAlignment = msoTextureCenter: Main = .Type & " " & .TextureType & " " & .TextureTile & " " & .TextureOffsetX & " " & .TextureHorizontalScale & " " & .TextureAlignment: .TextureTile = msoFalse: Main = Main & " " & .TextureTile: End With
+= 6 2 -1 6 0.5 4 0

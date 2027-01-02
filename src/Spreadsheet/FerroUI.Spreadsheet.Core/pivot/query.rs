@@ -110,6 +110,32 @@ impl PivotTable {
         Some(CellRef::new(start.row + self.header_rows + row, start.column + self.label_columns + column))
     }
 
+    /// The rows or the columns with the results of single items, which are not totals of others that
+    /// are shown, too. Each has its place, counted from the first result, and the names of its items
+    /// and values: one for each field of the axis, and none where the items inside are not shown.
+    pub fn result_lines(&self, is_rows: bool, cache: &PivotCache, dates: DateSystem) -> Vec<(u32, Vec<Option<String>>)> {
+        let axis = self.axis(is_rows);
+        let lines = if is_rows { &self.row_lines } else { &self.column_lines };
+        let is_result = |line: &PivotLine| match line.kind {
+            PivotLineKind::Item if line.path.len() == axis.len() => true,
+            PivotLineKind::Item | PivotLineKind::Subtotal(None) => {
+                let depth = line.path.len().saturating_sub(1);
+                line.path.get(depth).is_some_and(|item| self.is_collapsed(is_rows, depth as u32, *item))
+            }
+            _ => false,
+        };
+        let name = |line: &PivotLine, depth: usize| match (axis[depth], line.path.get(depth)) {
+            (AxisField::Field(field), Some(item)) => {
+                let item = self.fields.get(field as usize)?.items.get(*item as usize)?;
+                Some(self.item_text(cache, field, item, dates))
+            }
+            (AxisField::Field(_), None) => None,
+            (AxisField::Values, _) => self.values.get(line.value as usize).map(|value| value.name.to_string()),
+        };
+        let found = lines.iter().enumerate().filter(|(_, line)| is_result(line));
+        found.map(|(place, line)| (place as u32, (0..axis.len()).map(|depth| name(line, depth)).collect())).collect()
+    }
+
     /// The value field with a name, or the first one of a field of the records.
     fn value_named(&self, cache: &PivotCache, name: &str) -> Option<u32> {
         let name = name.trim();
@@ -119,7 +145,8 @@ impl PivotTable {
         place.or_else(|| self.values.iter().position(|value| field(value.field))).map(|place| place as u32)
     }
 
-    fn field_named(&self, cache: &PivotCache, name: &str) -> Option<u32> {
+    /// The field with a name, which is the one that the table has for it or the one of the records.
+    pub fn field_named(&self, cache: &PivotCache, name: &str) -> Option<u32> {
         let name = name.trim();
         let place = (0..cache.fields.len() as u32).find(|field| self.field_name(cache, *field).eq_ignore_ascii_case(name));
         place.or_else(|| cache.field_named(name))
@@ -127,7 +154,7 @@ impl PivotTable {
 
     /// The item of a field that an argument of `GETPIVOTDATA` stands for: a text, a number, a day, or
     /// the number of a month or another unit.
-    fn item_named(&self, cache: &PivotCache, field: u32, sought: &CellValue, dates: DateSystem) -> Option<u32> {
+    pub fn item_named(&self, cache: &PivotCache, field: u32, sought: &CellValue, dates: DateSystem) -> Option<u32> {
         let (own, source) = (self.fields.get(field as usize)?, cache.fields.get(field as usize)?);
         let values = source.items();
         let number = sought.as_number().filter(|_| !matches!(sought, CellValue::Text(_)));
@@ -154,13 +181,7 @@ impl PivotTable {
     }
 
     /// The cell that `GETPIVOTDATA` reads for the name of a value and some items by their names.
-    pub(crate) fn query(
-        &self,
-        cache: &PivotCache,
-        value: &str,
-        items: &[(Arc<str>, CellValue)],
-        dates: DateSystem,
-    ) -> Option<CellRef> {
+    pub fn query(&self, cache: &PivotCache, value: &str, items: &[(Arc<str>, CellValue)], dates: DateSystem) -> Option<CellRef> {
         let value = self.value_named(cache, value)?;
         let item = |(name, item): &(Arc<str>, CellValue)| {
             let field = self.field_named(cache, name)?;

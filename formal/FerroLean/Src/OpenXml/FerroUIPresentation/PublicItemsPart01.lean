@@ -162,6 +162,12 @@ theorem edit_animate_public_items : ([
     "Editor::effect_build", "Editor::set_effect_build", "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
   decide
 
+/-- `edit/automate.rs`: its 7 public items have different names. -/
+theorem edit_automate_public_items : ([
+    "Editor::begin_step", "Editor::end_step", "Editor::is_in_step", "Editor::on_sheet", "Editor::on_slides",
+    "Editor::change_text_of", "Editor::delete_shapes"] : List String).Nodup := by
+  decide
+
 /-- `edit/chart.rs`: its 11 public items have different names. -/
 theorem edit_chart_public_items : ([
     "Editor::selected_chart", "Editor::chart_files", "Editor::chart_markup", "Editor::chart_kind",
@@ -182,12 +188,13 @@ theorem edit_chart_part_public_items : ([
     "Editor::place_chart_part", "Editor::chart_title_text", "Editor::set_chart_title_text"] : List String).Nodup := by
   decide
 
-/-- `edit/clipboard.rs`: its 22 public items have different names. -/
+/-- `edit/clipboard.rs`: its 24 public items have different names. -/
 theorem edit_clipboard_public_items : ([
-    "ClipKind", "ClipKind::format", "Clip", "Clip::of_text", "Clip::kind", "Clip::text", "Clip::document",
-    "Clip::shapes", "Clip::save", "Clip::open", "Editor::copy", "Editor::copy_slides", "Editor::cut",
-    "Editor::cut_slides", "Editor::paste", "Editor::paste_slides", "Editor::duplicate", "Editor::paste_text",
-    "Editor::copy_format", "Editor::paste_format", "Editor::text_place", "CopiedFormat"] : List String).Nodup := by
+    "ClipKind", "ClipKind::format", "Clip", "Clip::of_text", "Clip::of_slides", "Clip::kind", "Clip::slides",
+    "Clip::text", "Clip::document", "Clip::shapes", "Clip::save", "Clip::open", "Editor::copy",
+    "Editor::copy_slides", "Editor::cut", "Editor::cut_slides", "Editor::paste", "Editor::paste_slides",
+    "Editor::duplicate", "Editor::paste_text", "Editor::copy_format", "Editor::paste_format",
+    "Editor::text_place", "CopiedFormat"] : List String).Nodup := by
   decide
 
 /-- `edit/compare.rs`: its 3 public items have different names. -/
@@ -219,16 +226,17 @@ theorem edit_defaults_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/diagram.rs`: its 29 public items have different names. -/
+/-- `edit/diagram.rs`: its 30 public items have different names. -/
 theorem edit_diagram_public_items : ([
     "DiagramFormat", "SlideRenderer::lay_out_diagram", "take_pictures", "Editor::diagram_id", "Editor::diagram",
     "Editor::diagram_format", "Editor::diagram_node", "Editor::diagram_steps", "Editor::select_diagram_node",
     "Editor::diagram_outline", "Editor::change_diagram", "Editor::type_in_diagram", "Editor::insert_diagram",
-    "Editor::fold_diagrams", "Editor::can_have_diagram_picture", "Editor::set_diagram_picture",
-    "Editor::add_diagram_node", "Editor::duplicate_diagram_node", "Editor::promote_diagram_node",
-    "Editor::demote_diagram_node", "Editor::move_diagram_node", "Editor::set_diagram_branch",
-    "Editor::reset_diagram", "Editor::diagram_to_text", "Editor::diagram_to_shapes", "Editor::text_to_diagram",
-    "Editor::complete_diagrams", "Editor::refit_diagrams", "data_of"] : List String).Nodup := by
+    "Editor::insert_diagram_at", "Editor::fold_diagrams", "Editor::can_have_diagram_picture",
+    "Editor::set_diagram_picture", "Editor::add_diagram_node", "Editor::duplicate_diagram_node",
+    "Editor::promote_diagram_node", "Editor::demote_diagram_node", "Editor::move_diagram_node",
+    "Editor::set_diagram_branch", "Editor::reset_diagram", "Editor::diagram_to_text",
+    "Editor::diagram_to_shapes", "Editor::text_to_diagram", "Editor::complete_diagrams",
+    "Editor::refit_diagrams", "data_of"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
@@ -247,13 +255,6 @@ theorem edit_equation_public_items : ([
     "Editor::set_equation_form", "Editor::is_equation_display", "Editor::set_equation_display",
     "Editor::is_in_equation_grid", "Editor::insert_equation_cells", "Editor::delete_equation_cells",
     "Editor::align_equation"] : List String).Nodup := by
-  decide
-
-/-- `edit/find.rs`: its 11 public items have different names. -/
-theorem edit_find_public_items : ([
-    "FindOptions", "texts", "Statistics", "Presentation::statistics", "Editor::searched", "Editor::find_all",
-    "Editor::find_next", "Editor::replace_next", "Editor::replace_all", "Editor::used_fonts",
-    "Editor::replace_font"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart01

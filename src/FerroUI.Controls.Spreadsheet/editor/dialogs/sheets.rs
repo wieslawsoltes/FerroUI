@@ -30,17 +30,11 @@ impl SpreadsheetEditor {
             let is_copy = is_on(&copy);
             let done = session.edit(if is_copy { "Copy Sheet" } else { "Move Sheet" }, None, |workbook| {
                 workbook.check_sheets_change()?;
-                let end = workbook.sheets().len();
-                let position = before.and_then(|id| workbook.sheet_position(id)).unwrap_or(end);
-                if is_copy {
-                    let id = workbook.copy_sheet(active, position)?;
-                    workbook.active_sheet = id;
-                } else {
-                    // Its own place is free while it moves.
-                    let from = workbook.sheet_position(active).unwrap_or(0);
-                    workbook.move_sheet(active, if position > from { position - 1 } else { position })?;
+                let sheets = workbook.grouped_sheets();
+                match is_copy {
+                    true => workbook.copy_sheets(&sheets, before).map(drop),
+                    false => workbook.move_sheets(&sheets, before),
                 }
-                Ok(())
             });
             done.is_some()
         }))

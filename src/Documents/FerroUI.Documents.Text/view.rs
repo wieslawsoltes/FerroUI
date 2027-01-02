@@ -21,6 +21,8 @@ pub struct Hit {
     pub trailing: bool,
     /// The position is on the text, not beside it.
     pub inside: bool,
+    /// The start of the character at the position, or of the one nearest to it.
+    pub character: usize,
 }
 
 /// A piece of a line from left to right: one font, one run, one direction.
@@ -250,6 +252,7 @@ impl ShapedParagraph {
                 offset: line.start as usize,
                 trailing: false,
                 inside: false,
+                character: line.start as usize,
             };
         };
         let mut piece = first;
@@ -276,11 +279,13 @@ impl ShapedParagraph {
                 offset: offset.min(last),
                 trailing: behind,
                 inside,
+                character: piece.start,
             };
         }
         // The first place for a caret behind the position.
         let mut width = 0.0;
         let mut at = piece.start;
+        let mut character = at;
         let text = self.text.span();
         while at < piece.end {
             // The characters of a letter go together: all behind the first one have no width.
@@ -292,6 +297,9 @@ impl ShapedParagraph {
                 next += 1;
             }
             let advance = self.x[next] - self.x[at] + self.stretched(line, at, next);
+            if distance >= width {
+                character = at;
+            }
             if distance < width + advance / 2.0 {
                 break;
             }
@@ -303,6 +311,7 @@ impl ShapedParagraph {
             offset: at,
             trailing: at == piece.end && at > piece.start,
             inside,
+            character,
         }
     }
 

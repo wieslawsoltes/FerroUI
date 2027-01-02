@@ -3,13 +3,14 @@
 //! A chart part names the cells of its series and keeps their values, so that it can be drawn
 //! without the workbook. [`refresh`] brings these copies up to date.
 
+use crate::extended::{self, Opened};
 use crate::read::MAXIMUM_POINTS;
 use ferroui_openxml::xml::Element;
 use ferroui_openxml::{units, Ns, SmallStr};
 use ferroui_spreadsheet_core::calc::{areas_of, CalculationEnvironment};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::{
-    parse_formula, CellRef, CellValue, DateSystem, Expression, NumberFormat, RangeRef, SheetId, Workbook,
+    parse_formula, CellRef, CellValue, DateSystem, Expression, NumberFormat, RangeRef, SheetId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -93,16 +94,21 @@ pub struct WorkbookData<'a> {
     pub sheet: SheetId,
 }
 
+/// Whole rows and columns only as far as cells are in use.
+pub(crate) fn used_part(sheet: &Worksheet, mut range: RangeRef) -> RangeRef {
+    if range.is_whole_columns() || range.is_whole_rows() {
+        let used = sheet.cells.used_range().map(|used| used.end).unwrap_or(range.start);
+        range.end.row = range.end.row.min(used.row.max(range.start.row));
+        range.end.column = range.end.column.min(used.column.max(range.start.column));
+    }
+    range
+}
+
 impl WorkbookData<'_> {
     /// The cells of one area; whole rows and columns end with the last cell that is in use.
     pub fn cells(&self, sheet: SheetId, range: RangeRef, only_visible: bool) -> Option<DataRange> {
         let sheet = self.workbook.sheet(sheet)?;
-        let mut range = range;
-        if range.is_whole_columns() || range.is_whole_rows() {
-            let used = sheet.cells.used_range().map(|used| used.end).unwrap_or(range.start);
-            range.end.row = range.end.row.min(used.row.max(range.start.row));
-            range.end.column = range.end.column.min(used.column.max(range.start.column));
-        }
+        let range = used_part(sheet, range);
         let shown = |axis: &ferroui_spreadsheet_core::worksheet::Axis, first: u32, last: u32| -> Vec<u32> {
             (first..=last).filter(|index| !only_visible || !axis.get(*index).is_hidden).collect()
         };
@@ -111,19 +117,20 @@ impl WorkbookData<'_> {
         if rows.len().saturating_mul(columns.len()) > MAXIMUM_POINTS {
             return None;
         }
-        let cell_at = |cell: CellRef| {
-            let value = match sheet.cells.value(cell) {
-                CellValue::Empty => return DataCell::default(),
-                CellValue::Number(number) => DataValue::Number(number),
-                CellValue::Boolean(value) => DataValue::Number(f64::from(u8::from(value))),
-                CellValue::Text(text) => DataValue::Text(text),
-                CellValue::Error(error) => DataValue::Error(error.to_string().into()),
-            };
-            let format = self.workbook.styles.number_format(sheet.style(cell)).code();
-            DataCell { value, format: (format != "General").then(|| format.into()) }
-        };
         let cells = rows.iter().flat_map(|row| columns.iter().map(move |column| CellRef::new(*row, *column)));
-        Some(DataRange { columns: columns.len(), cells: cells.map(cell_at).collect() })
+        Some(DataRange { columns: columns.len(), cells: cells.map(|cell| self.cell(sheet, cell)).collect() })
+    }
+
+    pub(crate) fn cell(&self, sheet: &Worksheet, cell: CellRef) -> DataCell {
+        let value = match sheet.cells.value(cell) {
+            CellValue::Empty => return DataCell::default(),
+            CellValue::Number(number) => DataValue::Number(number),
+            CellValue::Boolean(value) => DataValue::Number(f64::from(u8::from(value))),
+            CellValue::Text(text) => DataValue::Text(text),
+            CellValue::Error(error) => DataValue::Error(error.to_string().into()),
+        };
+        let format = self.workbook.styles.number_format(sheet.style(cell)).code();
+        DataCell { value, format: (format != "General").then(|| format.into()) }
     }
 }
 
@@ -152,6 +159,13 @@ impl DataSource for WorkbookData<'_> {
 pub fn formula_of(sheet: &str, range: RangeRef) -> String {
     let sheet = Some(SheetPrefix { workbook: None, first: sheet.into(), last: None });
     Expression::Reference(Reference { sheet, area: Area::absolute(range) }).to_file_text()
+}
+
+/// Whether a formula names cells that lie beside each other, and not below.
+pub(crate) fn looks_across(formula: &str) -> bool {
+    let Ok(Expression::Reference(reference)) = parse_formula(formula) else { return false };
+    let range = reference.area.range();
+    range.end.column - range.start.column > range.end.row - range.start.row
 }
 
 /// Elements that refer to cells.
@@ -234,8 +248,11 @@ pub(crate) struct Purpose {
     pub dates: DateSystem,
 }
 
-/// A reference with a copy of the cells.
+/// A reference with a copy of the cells, or only their values where there is no formula.
 pub(crate) fn reference(formula: &str, range: &DataRange, purpose: Purpose) -> Element {
+    if formula.is_empty() {
+        return literal(range, purpose);
+    }
     let Purpose { is_value, across, dates } = purpose;
     let formula = value("f", formula);
     let new = |name: &str, cache: Element| Element::new(Ns::C, name).with_child(formula.clone()).with_child(cache);
@@ -251,6 +268,31 @@ pub(crate) fn reference(formula: &str, range: &DataRange, purpose: Purpose) -> E
         return new("numRef", number_cache(&range.cells));
     }
     new("strRef", text_cache(&range.cells, dates))
+}
+
+/// Values that are in no cells. Texts on several levels are put together.
+fn literal(range: &DataRange, purpose: Purpose) -> Element {
+    let is_number = |cell: &DataCell| matches!(cell.value, DataValue::Number(_) | DataValue::Empty);
+    let named = |name: &str, mut cache: Element| {
+        cache.local = name.into();
+        cache
+    };
+    if purpose.is_value || (range.cells.iter().all(is_number) && range.cells.iter().any(|cell| cell.value != DataValue::Empty)) {
+        return named("numLit", number_cache(&range.cells));
+    }
+    if range.columns > 1 && range.rows() > 1 && !purpose.across {
+        let mut known = vec![String::new(); range.columns];
+        let cells = range.cells.chunks(range.columns).map(|levels| {
+            for (known, cell) in known.iter_mut().zip(levels) {
+                if let Some(text) = cell.text(purpose.dates) {
+                    *known = text.to_string();
+                }
+            }
+            DataCell::from(known.join(" ").trim())
+        });
+        return named("strLit", text_cache(&cells.collect::<Vec<_>>(), purpose.dates));
+    }
+    named("strLit", text_cache(&range.cells, purpose.dates))
 }
 
 /// The reference of the name of a series, or of a title.
@@ -290,11 +332,35 @@ pub(crate) fn dates_of(space: &Element) -> DateSystem {
     }
 }
 
-/// Brings the copies of cells in a chart up to date. Returns whether anything changed.
+/// Brings the copies of cells in a chart up to date. Returns whether anything changed. The series of
+/// a pivot table stay, as the cells also have its totals: see [`crate::pivot::follow_table`].
 pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
+    if extended::is_extended(space) {
+        let mut opened = Opened::new(space);
+        let is_changed = refresh_plain(&mut opened, source);
+        if is_changed {
+            opened.finish();
+        }
+        return is_changed;
+    }
+    refresh_plain(space, source)
+}
+
+fn refresh_plain(space: &mut Element, source: &dyn DataSource) -> bool {
     let mut is_changed = false;
     let only_visible = space.path(Ns::C, &["chart", "plotVisOnly"]).is_none_or(|flag| units::on_off(flag.attr("val")));
     let dates = dates_of(space);
+    let is_of_pivot = space.child(Ns::C, "pivotSource").is_some();
+    if is_of_pivot {
+        // Only the titles can be linked to cells.
+        let Some(chart) = space.child_mut(Ns::C, "chart") else { return false };
+        chart.visit_mut(&mut |element| {
+            if element.ns == Ns::C && element.local == "title" {
+                is_changed |= element.child_mut(Ns::C, "tx").is_some_and(|text| refresh_text(text, source, dates));
+            }
+        });
+        return is_changed;
+    }
     space.visit_mut(&mut |element| {
         if element.ns != Ns::C {
             return;
@@ -323,19 +389,22 @@ pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
                 }
             }
             // The name of a series and the text of a title.
-            "tx" => {
-                let Some(formula) = formula_in(element) else { return };
-                if let Some(range) = source.range(&formula, false) {
-                    let mut new = text_reference(&formula, &range, dates);
-                    let Some(old) = element.child_mut(Ns::C, "strRef") else { return };
-                    keep_extensions(&mut new, old);
-                    is_changed |= *old != new;
-                    *old = new;
-                }
-            }
+            "tx" => is_changed |= refresh_text(element, source, dates),
             _ => {}
         }
     });
+    is_changed
+}
+
+/// The same for a text that is taken from a cell.
+fn refresh_text(text: &mut Element, source: &dyn DataSource, dates: DateSystem) -> bool {
+    let Some(formula) = formula_in(text) else { return false };
+    let Some(range) = source.range(&formula, false) else { return false };
+    let mut new = text_reference(&formula, &range, dates);
+    let Some(old) = text.child_mut(Ns::C, "strRef") else { return false };
+    keep_extensions(&mut new, old);
+    let is_changed = *old != new;
+    *old = new;
     is_changed
 }
 
@@ -343,8 +412,12 @@ pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
 pub fn formulas(space: &Element) -> Vec<String> {
     let mut formulas = Vec::new();
     space.visit(&mut |element| {
-        if element.ns == Ns::C && REFERENCES.contains(&&*element.local) {
-            let formula = element.child(Ns::C, "f").map(Element::text);
+        let is_known = match element.ns {
+            Ns::C => REFERENCES.contains(&&*element.local),
+            ns => ns == Ns::CX && matches!(&*element.local, "strDim" | "numDim" | "txData"),
+        };
+        if is_known {
+            let formula = element.child(element.ns, "f").map(Element::text);
             formulas.extend(formula.filter(|formula| !formula.is_empty() && !formulas.contains(formula)));
         }
     });

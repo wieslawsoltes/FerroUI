@@ -1,6 +1,5 @@
 //! Writing outside of the sheet: the notes below it, and the texts of all slides as an outline.
 
-use super::slides::insert_in_section;
 use super::{Editor, Merge};
 use crate::model::{outline_of, Outline, PlaceholderKind, Presentation, Sheet, SheetRef};
 use ferroui_drawingml::text::TextBody;
@@ -110,7 +109,7 @@ impl Editor {
             let master = before.map_or(0, |(master, _)| master);
             let layout = content_layout(document, master);
             for (index, slide) in outline.slides.iter().enumerate() {
-                insert_in_section(document, at + index, master, layout).then_some(())?;
+                document.add_slide(at + index, master, layout).then_some(())?;
                 document.change_slide(at + index, |sheet| {
                     let id_of = |is_it: fn(PlaceholderKind) -> bool| {
                         let shape = sheet

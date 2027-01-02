@@ -1,7 +1,7 @@
 //! What the commands do.
 
 use super::SpreadsheetEditor;
-use crate::charts::{chart_of, free_drawing_name, object_of, with_chart_changed};
+use crate::charts::{chart_of, free_drawing_name, object_of};
 use crate::commands::EditorCommand;
 use crate::grid::{rows_of, CellEditMode, NewDrawing};
 use crate::session::{now, CopiedFormat, SpreadsheetSession};
@@ -11,6 +11,7 @@ use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesD
 use ferroui_openxml_charts::{ChartKind, Place};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::conditional::ConditionalFormat;
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::edit::{Arrange, CellKind, Clear, Merge, PasteOptions, PasteWhat, Shift, ValueKinds};
 use ferroui_spreadsheet_core::filter::{SortBy, SortKey, SortState, Table, TableStyleInfo};
@@ -21,8 +22,8 @@ use ferroui_spreadsheet_core::style::{
 };
 use ferroui_spreadsheet_core::workbook::{CalculationMode, PRINT_AREA};
 use ferroui_spreadsheet_core::worksheet::{AxisEntry, SheetId, SheetView, ViewMode};
-use ferroui_spreadsheet_core::{EditError, Visibility, Workbook};
-use ferroui_spreadsheet_rendering::{anchor_area, anchor_at};
+use ferroui_spreadsheet_core::{EditError, SheetKind, Visibility, Workbook};
+use ferroui_spreadsheet_rendering::{anchor_area, anchor_at, Scale, SheetLayout};
 use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -128,18 +129,28 @@ impl SpreadsheetEditor {
         Some((session, sheet, ranges))
     }
 
-    /// Does something with the selected cells as one step. Says whether it was done.
+    /// Does something with the selected cells of every selected worksheet as one step. Says whether
+    /// it was done.
     pub(crate) fn edit(
         &self,
         name: &'static str,
         fits_rows: bool,
-        edit: impl FnOnce(&mut Workbook, SheetId, &[RangeRef]) -> Result,
+        mut edit: impl FnMut(&mut Workbook, SheetId, &[RangeRef]) -> Result,
     ) -> bool {
-        let Some((session, sheet, ranges)) = self.target() else {
+        let Some((session, _, ranges)) = self.target() else {
             return false;
         };
         let rows = fits_rows.then(|| rows_of(&ranges));
-        session.edit(name, rows, |workbook| edit(workbook, sheet, &ranges)).is_some()
+        let edit = |workbook: &mut Workbook| workbook.for_group(|workbook, sheet| edit(workbook, sheet, &ranges));
+        session.edit(name, rows, edit).is_some()
+    }
+
+    /// The same for the worksheet that is shown, whatever else is selected.
+    pub(crate) fn edit_here(&self, name: &'static str, edit: impl FnOnce(&mut Workbook, SheetId, &[RangeRef]) -> Result) -> bool {
+        let Some((session, sheet, ranges)) = self.target() else {
+            return false;
+        };
+        session.edit(name, None, |workbook| edit(workbook, sheet, &ranges)).is_some()
     }
 
     /// Shows a change of the selected cells without making it, such as while the pointer is over a
@@ -168,6 +179,10 @@ impl SpreadsheetEditor {
         if self.grid().edit_mode().is_some() {
             return self.grid().format_typed(change);
         }
+        if !self.grid().selected_drawings().is_empty() {
+            let workbook = self.session().map(|session| session.workbook()).unwrap_or_default();
+            return self.change_objects(|objects| objects.format(name, &workbook, change));
+        }
         // Another font, a size and lines that wrap change how high the rows are.
         self.edit(name, true, |workbook, sheet, ranges| workbook.format(sheet, ranges, change))
     }
@@ -175,6 +190,11 @@ impl SpreadsheetEditor {
     /// Shows a format on the selected cells without changing them; `None` ends it.
     pub fn preview_format(&self, change: Option<&StyleChange>) {
         let change = change.cloned();
+        if !self.grid().selected_drawings().is_empty() {
+            return self.preview_objects(change.map(|change| {
+                move |objects: &mut super::objects::Objects, workbook: &Workbook| objects.format("Format", workbook, &change)
+            }));
+        }
         self.preview_with(change.map(|change| {
             Rc::new(move |workbook: &mut Workbook, sheet, ranges: &[RangeRef]| workbook.format(sheet, ranges, &change)) as Rc<_>
         }));
@@ -585,11 +605,16 @@ impl SpreadsheetEditor {
     }
 
     fn delete_sheet(&self) -> bool {
-        let Some((session, sheet, _)) = self.target() else {
+        let Some((session, _, _)) = self.target() else {
             return false;
         };
-        let is_empty =
-            session.read_sheet(|_, sheet| sheet.cells.used_range().is_none() && sheet.drawings.is_empty()).unwrap_or(true);
+        let sheets = session.grouped_sheets();
+        let is_empty = session.read_workbook(|workbook| {
+            let is_empty =
+                |sheet: &ferroui_spreadsheet_core::Worksheet| sheet.cells.used_range().is_none() && sheet.drawings.is_empty();
+            sheets.iter().filter_map(|id| workbook.sheet(*id)).all(is_empty)
+        });
+        let count = sheets.len();
         let weak = self.to_ref().downgrade();
         let delete = move || {
             let Some(session) = weak.upgrade().and_then(|this| this.session()) else {
@@ -597,7 +622,7 @@ impl SpreadsheetEditor {
             };
             session.edit("Delete Sheet", None, |workbook| {
                 workbook.check_sheets_change()?;
-                Ok(workbook.remove_sheet(sheet)?)
+                sheets.iter().try_for_each(|sheet| Ok(workbook.remove_sheet(*sheet)?))
             });
         };
         if is_empty {
@@ -605,7 +630,11 @@ impl SpreadsheetEditor {
         } else {
             self.confirm(
                 "Delete Sheet",
-                "The sheet will be deleted with everything in it. Do you want to continue?",
+                if count > 1 {
+                    "The selected sheets will be deleted with everything in them. Do you want to continue?"
+                } else {
+                    "The sheet will be deleted with everything in it. Do you want to continue?"
+                },
                 "Delete",
                 delete,
             );
@@ -615,12 +644,29 @@ impl SpreadsheetEditor {
 
     // Views
 
-    fn change_view(&self, change: impl FnOnce(&mut SheetView)) -> bool {
+    /// Changes how the selected worksheets are shown. What is turned on or off is the same in all of
+    /// them.
+    fn change_view(&self, change: impl Fn(&mut SheetView)) -> bool {
         let Some(session) = self.session() else {
             return false;
         };
-        session.change_view(change);
+        session.change_views(change);
         true
+    }
+
+    fn toggle_view(&self, part: impl Fn(&mut SheetView) -> &mut bool) -> bool {
+        let Some(mut view) = self.status().map(|status| status.view) else {
+            return false;
+        };
+        let is_on = !*part(&mut view);
+        self.change_view(|view| *part(view) = is_on)
+    }
+
+    fn toggle_page(&self, name: &'static str, part: impl Fn(&mut PageSetup) -> &mut bool) -> bool {
+        let page = self.session().and_then(|session| session.read_sheet(|_, sheet| PageSetup::clone(&sheet.page)));
+        let Some(mut page) = page else { return false };
+        let is_on = !*part(&mut page);
+        self.change_page(name, |page| *part(page) = is_on)
     }
 
     fn freeze(&self, rows: u32, columns: u32) -> bool {
@@ -631,12 +677,12 @@ impl SpreadsheetEditor {
         })
     }
 
-    pub(crate) fn change_page(&self, name: &'static str, change: impl FnOnce(&mut PageSetup)) -> bool {
-        self.edit(name, false, |workbook, sheet, _| workbook.change_page(sheet, change))
+    pub(crate) fn change_page(&self, name: &'static str, change: impl Fn(&mut PageSetup)) -> bool {
+        self.edit(name, false, |workbook, sheet, _| workbook.change_page(sheet, &change))
     }
 
     /// The pages of the paper sizes and the like of a ribbon.
-    pub fn set_page(&self, change: impl FnOnce(&mut PageSetup)) -> bool {
+    pub fn set_page(&self, change: impl Fn(&mut PageSetup)) -> bool {
         !self.is_read_only() && self.change_page("Page Setup", change)
     }
 
@@ -772,11 +818,10 @@ impl SpreadsheetEditor {
     // Conditional formats
 
     /// Adds a conditional format for the selected cells. It counts before those that are there.
-    pub fn add_rule(&self, mut rule: ConditionalFormat) -> bool {
+    pub fn add_rule(&self, rule: ConditionalFormat) -> bool {
         !self.is_read_only()
             && self.edit("Conditional Formatting", false, |workbook, sheet, ranges| {
-                rule.ranges = ranges.to_vec();
-                workbook.add_conditional_format(sheet, rule)
+                workbook.add_conditional_format(sheet, ConditionalFormat { ranges: ranges.to_vec(), ..rule.clone() })
             })
     }
 
@@ -800,12 +845,12 @@ impl SpreadsheetEditor {
 
     fn arrange(&self, name: &'static str, arrange: Arrange) -> bool {
         let ids = self.grid().selected_drawings();
-        self.edit(name, false, |workbook, sheet, _| workbook.arrange_drawings(sheet, &ids, arrange))
+        self.edit_here(name, |workbook, sheet, _| workbook.arrange_drawings(sheet, &ids, arrange))
     }
 
     pub(crate) fn change_drawings(&self, name: &'static str, change: impl FnMut(&mut Drawing)) -> bool {
         let ids = self.grid().selected_drawings();
-        self.edit(name, false, |workbook, sheet, _| workbook.change_drawings(sheet, &ids, change))
+        self.edit_here(name, |workbook, sheet, _| workbook.change_drawings(sheet, &ids, change))
     }
 
     fn flip(&self, is_horizontal: bool) -> bool {
@@ -888,13 +933,11 @@ impl SpreadsheetEditor {
     }
 
     /// Puts an object in the middle of what is seen, and selects it.
-    pub(crate) fn insert_object(
-        &self,
-        name: &'static str,
-        stem: &str,
-        object: DrawingObject,
-        (width, height): (i64, i64),
-    ) -> bool {
+    pub(crate) fn insert_object(&self, name: &'static str, stem: &str, object: DrawingObject, size: (i64, i64)) -> bool {
+        self.insert_content(name, stem, DrawingContent::Other(Arc::new(object)), size)
+    }
+
+    fn insert_content(&self, name: &'static str, stem: &str, content: DrawingContent, (width, height): (i64, i64)) -> bool {
         let Some(session) = self.session().filter(|_| !self.is_read_only()) else {
             return false;
         };
@@ -902,7 +945,7 @@ impl SpreadsheetEditor {
             return false;
         };
         let own = session.read_sheet(|_, sheet| free_drawing_name(sheet, stem)).unwrap_or_default();
-        let drawing = Drawing::new(own, anchor, DrawingContent::Other(Arc::new(object)));
+        let drawing = Drawing::new(own, anchor, content);
         let is_done = self.grid().insert_drawing(name, drawing).is_some();
         if is_done {
             self.focus_cells();
@@ -914,13 +957,18 @@ impl SpreadsheetEditor {
     /// in the middle of what is seen; `line` and the names of connectors give these.
     pub fn insert_shape(&self, form: &str) -> bool {
         let new = NewDrawing::shape(form);
-        self.insert_object(new.step, new.stem, new.object, (1_828_800, 1_143_000))
+        self.insert_content(new.step, new.stem, new.content, (1_828_800, 1_143_000))
     }
 
     /// Lets the pointer draw a shape: where it is pressed is one corner, and where it is released the
     /// other. A click gives the shape its usual size.
     pub fn draw_shape(&self, form: &str) -> bool {
         self.start_placing(NewDrawing::shape(form))
+    }
+
+    /// Lets the pointer put a form control on the cells.
+    pub fn draw_control(&self, kind: ControlKind) -> bool {
+        self.start_placing(NewDrawing::control(kind))
     }
 
     /// Lets the pointer draw a text box, whose text is asked for next.
@@ -1044,6 +1092,9 @@ impl SpreadsheetEditor {
 
     /// Inserts a chart of the selected cells.
     pub fn insert_chart(&self, kind: ChartKind) -> bool {
+        if self.active_pivot().is_some_and(|pivot| !pivot.is_of_chart) {
+            return self.insert_pivot_chart(kind);
+        }
         let Some(range) = self.list_range() else {
             return false;
         };
@@ -1059,28 +1110,88 @@ impl SpreadsheetEditor {
         self.insert_object("Insert Chart", "Chart", DrawingObject::of_chart(space), (4_572_000, 2_743_200))
     }
 
+    /// Makes a chart sheet of the selected cells, or of the pivot table that they are in.
+    pub fn insert_chart_sheet(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (sheet, kind) = (session.active_sheet(), ChartKind::ALL[0]);
+        let space = match self.pivot_chart(kind) {
+            Some(space) => space,
+            None => {
+                let Some(range) = self.list_range() else { return false };
+                let series = self.chart_series(kind, range, SeriesIn::of_range(range));
+                create(kind, &series, Place::Worksheet, session.read_workbook(|workbook| workbook.dates))
+            }
+        };
+        let content = DrawingContent::Other(Arc::new(DrawingObject::of_chart(space)));
+        let chart = Drawing::new("Chart", Anchor::between_cells(AnchorBehavior::MoveAndSize), content);
+        let is_done = session.edit("Insert Chart Sheet", None, |workbook| {
+            let name = workbook.free_sheet_name("Chart");
+            workbook.insert_chart_sheet(sheet, &name, chart)
+        });
+        is_done.is_some()
+    }
+
+    fn selected_chart_id(&self) -> Option<u32> {
+        self.selected_chart()?;
+        self.grid().selected_drawings().first().copied()
+    }
+
+    /// Moves the selected chart to a new chart sheet with a name.
+    pub fn move_chart_to_new_sheet(&self, name: &str) -> bool {
+        let (Some(session), Some(id)) = (self.session(), self.selected_chart_id()) else {
+            return false;
+        };
+        let sheet = session.active_sheet();
+        session.edit("Move Chart", None, |workbook| workbook.move_to_chart_sheet(sheet, id, name)).is_some()
+    }
+
+    /// Moves the selected chart to a worksheet, and shows it there.
+    pub fn move_chart_to(&self, target: SheetId) -> bool {
+        let (Some(session), Some(id)) = (self.session(), self.selected_chart_id()) else {
+            return false;
+        };
+        let (Some(scale), sheet) = (self.grid().layout().map(|layout| layout.sheet.scale), session.active_sheet()) else {
+            return false;
+        };
+        let size = session
+            .read_sheet(|_, sheet| sheet.kind == SheetKind::Worksheet)
+            .and_then(|has_size| self.grid().size_of(id).filter(|_| has_size));
+        // A chart is half as wide as a page of Letter.
+        let size = size.unwrap_or(ferroui_base::Size::new(480.0, 288.0));
+        let anchor = session.read_workbook(|workbook| {
+            let worksheet = workbook.sheet(target)?;
+            let layout = SheetLayout::new(worksheet, Scale { zoom: 1.0, density: 1.0, ..scale });
+            let corner = worksheet.view.top_left;
+            let (left, top) = (layout.columns.start(corner.column) as f64 + 64.0, layout.rows.start(corner.row) as f64 + 40.0);
+            let area = [left, top, left + size.width, top + size.height];
+            Some(anchor_at(&layout, &Anchor::between_cells(AnchorBehavior::MoveAndSize), area))
+        });
+        let Some(anchor) = anchor else { return false };
+        let new = session.edit("Move Chart", None, |workbook| workbook.move_drawing(sheet, id, target, anchor));
+        if let Some(new) = new {
+            self.grid().select_drawings(&[new]);
+        }
+        new.is_some()
+    }
+
     /// Changes the selected chart.
     pub fn change_chart(&self, name: &'static str, change: impl FnOnce(&mut ChartEditor<'_>)) -> bool {
-        let Some((session, sheet, _)) = self.target().filter(|_| !self.is_read_only()) else {
+        self.grid().change_shown_chart(name, change)
+    }
+
+    /// Makes the selected point of a waterfall a sum that begins at zero, or a change again.
+    fn toggle_total(&self) -> bool {
+        let Some((series, point, is_total)) = self.grid().chart_total() else {
             return false;
         };
-        let [id] = self.grid().selected_drawings()[..] else {
-            return false;
-        };
-        let object = session
-            .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())
-            .flatten();
-        let Some(object) = object.and_then(|object| with_chart_changed(&object, change)) else { return false };
-        let object: Arc<DrawingObject> = Arc::new(object);
-        let done = session.edit(name, None, |workbook| {
-            workbook.change_drawings(sheet, &[id], |drawing| drawing.content = DrawingContent::Other(object.clone()))
-        });
-        done.is_some()
+        self.change_chart("Set as Total", |chart| {
+            chart.change_layout(series, |layout| layout.set_total(point, !is_total));
+        })
     }
 
     fn toggle_chart(&self, command: EditorCommand) -> bool {
         use ferroui_openxml_charts::edit::LabelContent;
-        use ferroui_openxml_charts::model::{AxisKind, LegendPosition};
+        use ferroui_openxml_charts::model::{AxisKind, GroupKind, LegendPosition};
         use EditorCommand as C;
         let Some(session) = self.session() else {
             return false;
@@ -1100,7 +1211,11 @@ impl SpreadsheetEditor {
             C::ChartDataLabels => {
                 let has_labels =
                     chart.series().any(|(_, series)| series.labels.as_ref().is_some_and(|labels| labels.format.is_shown()));
-                let content = (!has_labels).then(LabelContent::default);
+                // The parts of a hierarchy show what they are.
+                let first = chart.chart.plot.groups.first();
+                let has_names = first.is_some_and(|group| matches!(group.kind, GroupKind::Treemap | GroupKind::Sunburst));
+                let content = LabelContent { value: !has_names, category: has_names, ..LabelContent::default() };
+                let content = (!has_labels).then_some(content);
                 self.change_chart("Data Labels", |editor| editor.set_labels(None, content, None))
             }
             _ => {
@@ -1286,6 +1401,12 @@ impl SpreadsheetEditor {
             C::UnhideRows => hide(true, false),
             C::HideColumns => hide(false, true),
             C::UnhideColumns => hide(false, false),
+            // The same keys are for what is selected.
+            C::FormatCells if !grid.selected_controls().is_empty() => self.show_format_control(),
+            C::FormatCells if !grid.selected_drawings().is_empty() => {
+                self.set_shows_format_pane(true);
+                true
+            }
             C::FormatCells => self.show_format_cells(0),
 
             C::InsertSheet => {
@@ -1298,9 +1419,16 @@ impl SpreadsheetEditor {
                 true
             }
             C::MoveOrCopySheet => self.show_move_sheet(),
-            C::HideSheet => self.edit("Hide Sheet", false, |workbook, sheet, _| {
+            C::SelectAllSheets | C::UngroupSheets => {
+                self.sheet_tabs().select_all(command == C::SelectAllSheets);
+                true
+            }
+            C::SelectNextSheet => self.sheet_tabs().select_next(true),
+            C::SelectPreviousSheet => self.sheet_tabs().select_next(false),
+            C::HideSheet => self.edit_here("Hide Sheet", |workbook, _, _| {
                 workbook.check_sheets_change()?;
-                workbook.set_visibility(sheet, Visibility::Hidden)
+                let sheets = workbook.grouped_sheets();
+                sheets.into_iter().try_for_each(|sheet| workbook.set_visibility(sheet, Visibility::Hidden))
             }),
             C::UnhideSheet => self.show_unhide_sheet(),
             C::NextSheet => self.step_sheet(true),
@@ -1319,6 +1447,7 @@ impl SpreadsheetEditor {
             C::FillRight => fill("Fill Right", (0, 1)),
             C::FillLeft => fill("Fill Left", (0, -1)),
             C::FillSeries => self.show_series(),
+            C::FillAcrossSheets => self.show_fill_across(),
             C::FlashFill => {
                 let (sheet, active) = (session.active_sheet(), session.active_cell());
                 session.edit("Flash Fill", None, |workbook| workbook.flash_fill(sheet, active, now())).is_some()
@@ -1341,13 +1470,14 @@ impl SpreadsheetEditor {
             C::CustomSort => self.show_custom_sort(),
             C::Filter => {
                 let range = session.selection().last().copied().unwrap_or(RangeRef::cell(session.active_cell()));
-                self.edit("Filter", false, |workbook, sheet, _| workbook.toggle_filter(sheet, range))
+                self.edit_here("Filter", |workbook, sheet, _| workbook.toggle_filter(sheet, range))
             }
+            C::AdvancedFilter => self.show_advanced_filter(),
             C::ClearFilter | C::ReapplyFilter => {
                 let environment = session.environment();
                 let table =
                     self.status().and_then(|status| status.table).filter(|table| table.filter.is_some()).map(|table| table.id);
-                self.edit("Filter", false, |workbook, sheet, _| match command {
+                self.edit_here("Filter", |workbook, sheet, _| match command {
                     C::ClearFilter => workbook.clear_filter(sheet, table, &environment),
                     _ => workbook.apply_filter(sheet, table, &environment),
                 })
@@ -1372,6 +1502,32 @@ impl SpreadsheetEditor {
                 session.select(&[region], active);
                 true
             }
+            C::TracePrecedents | C::TraceDependents => {
+                let is_back = command == C::TracePrecedents;
+                if !grid.trace(is_back) && grid.traces().is_empty() {
+                    let text = if is_back {
+                        "The active cell has no formula that refers to other cells."
+                    } else {
+                        "No formulas refer to the active cell."
+                    };
+                    self.tell(command.label(), text);
+                }
+                true
+            }
+            C::TraceError => {
+                if !grid.trace_error() {
+                    self.tell(command.label(), "The active cell has no error that other cells lead to.");
+                }
+                true
+            }
+            C::RemoveArrows => grid.clear_traces(),
+            C::RemovePrecedentArrows => grid.remove_traces(true),
+            C::RemoveDependentArrows => grid.remove_traces(false),
+            C::ErrorChecking => self.show_error_checking(),
+            C::Spelling => self.show_spelling(),
+            C::WorkbookStatistics => self.show_statistics(),
+            C::ErrorCheckingOptions => self.show_error_options(),
+            C::EvaluateFormula => self.show_evaluate_formula(),
             C::SelectPrecedents => self.select_traced(true),
             C::SelectDependents => self.select_traced(false),
             C::SelectObjects => {
@@ -1386,6 +1542,7 @@ impl SpreadsheetEditor {
             C::InsertTable => self.show_insert_table(None),
             C::InsertPicture => self.insert_picture_files(),
             C::InsertChart => self.show_insert_chart(),
+            C::InsertChartSheet => self.insert_chart_sheet(),
             C::InsertTextBox => self.draw_text_box(),
             C::InsertLink => self.show_link(),
             C::OpenLink => grid.follow_link(session.active_cell()),
@@ -1399,7 +1556,8 @@ impl SpreadsheetEditor {
             C::NameManager => self.show_name_manager(),
             C::DefineName => self.show_define_name(None),
             C::CreateNames => self.show_create_names(),
-            C::ShowFormulas => self.change_view(|view| view.show_formulas = !view.show_formulas),
+            C::ApplyNames => self.show_apply_names(),
+            C::ShowFormulas => self.toggle_view(|view| &mut view.show_formulas),
             C::CalculateNow => {
                 session.calculate(false);
                 true
@@ -1408,12 +1566,12 @@ impl SpreadsheetEditor {
                 session.calculate(true);
                 true
             }
-            C::CalculateAutomatically | C::CalculateManually => self.edit("Calculation", false, |workbook, _, _| {
+            C::CalculateAutomatically | C::CalculateManually => self.edit_here("Calculation", |workbook, _, _| {
                 let is_automatic = command == C::CalculateAutomatically;
                 workbook.calculation.mode = if is_automatic { CalculationMode::Automatic } else { CalculationMode::Manual };
                 Ok(())
             }),
-            C::IterativeCalculation => self.edit("Calculation", false, |workbook, _, _| {
+            C::IterativeCalculation => self.edit_here("Calculation", |workbook, _, _| {
                 workbook.calculation.is_iterative = !workbook.calculation.is_iterative;
                 Ok(())
             }),
@@ -1423,10 +1581,18 @@ impl SpreadsheetEditor {
             C::DataValidation => self.show_validation(),
             C::SelectInvalidCells => self.select_invalid(),
             C::Consolidate => self.show_consolidate(),
+            C::ScenarioManager => self.show_scenario_manager(),
             C::GoalSeek => self.show_goal_seek(),
             C::DataTable => self.show_data_table(),
             C::GroupCells => self.group_cells(true),
             C::UngroupCells => self.group_cells(false),
+            C::AutoOutline => self.edit("Auto Outline", false, |workbook, sheet, ranges| {
+                let area = match ranges {
+                    [only] if !only.is_single_cell() => *only,
+                    _ => RangeRef::ALL,
+                };
+                workbook.auto_outline(sheet, area)
+            }),
             C::ClearOutline => self.edit("Clear Outline", false, |workbook, sheet, _| workbook.clear_outline(sheet)),
             C::ShowDetail | C::HideDetail => self.show_detail(command == C::ShowDetail),
             C::Subtotal => self.show_subtotal(),
@@ -1462,20 +1628,20 @@ impl SpreadsheetEditor {
                 page.row_breaks.clear();
                 page.column_breaks.clear();
             }),
-            C::PrintGridlines => self.change_page("Print Gridlines", |page| page.print_grid_lines = !page.print_grid_lines),
-            C::PrintHeadings => self.change_page("Print Headings", |page| page.print_headings = !page.print_headings),
+            C::PrintGridlines => self.toggle_page("Print Gridlines", |page| &mut page.print_grid_lines),
+            C::PrintHeadings => self.toggle_page("Print Headings", |page| &mut page.print_headings),
 
             C::NormalView => self.change_view(|view| view.set_mode(ViewMode::Normal)),
             C::PageBreakView => self.change_view(|view| view.set_mode(ViewMode::PageBreakPreview)),
             C::PageLayoutView => self.change_view(|view| view.set_mode(ViewMode::PageLayout)),
-            C::ShowGridlines => self.change_view(|view| view.show_grid_lines = !view.show_grid_lines),
-            C::ShowHeadings => self.change_view(|view| view.show_headings = !view.show_headings),
+            C::ShowGridlines => self.toggle_view(|view| &mut view.show_grid_lines),
+            C::ShowHeadings => self.toggle_view(|view| &mut view.show_headings),
             C::ShowFormulaBar => {
                 self.set_chrome(super::EditorChrome { formula_bar: !chrome.formula_bar, ..chrome });
                 true
             }
-            C::ShowZeros => self.change_view(|view| view.show_zeros = !view.show_zeros),
-            C::RightToLeftSheet => self.change_view(|view| view.right_to_left = !view.right_to_left),
+            C::ShowZeros => self.toggle_view(|view| &mut view.show_zeros),
+            C::RightToLeftSheet => self.toggle_view(|view| &mut view.right_to_left),
             C::FreezePanes => {
                 let is_frozen = self.status().is_some_and(|status| status.view.frozen != (0, 0));
                 let active = session.active_cell();
@@ -1488,6 +1654,10 @@ impl SpreadsheetEditor {
             }
             C::FreezeTopRow => self.freeze(1, 0),
             C::FreezeFirstColumn => self.freeze(0, 1),
+            C::SplitWindow => {
+                grid.toggle_split();
+                true
+            }
             C::ZoomIn => zoom(grid.zoom_percent() + 10),
             C::ZoomOut => zoom(grid.zoom_percent().saturating_sub(10)),
             C::ZoomTo100 => zoom(100),
@@ -1538,9 +1708,40 @@ impl SpreadsheetEditor {
             C::GroupDrawings => self.group_drawings(),
             C::UngroupDrawings => self.ungroup_drawings(),
             C::EditDrawingText => self.show_drawing_text(),
+            C::FormatObject => {
+                self.set_shows_format_pane(!self.shows_format_pane());
+                true
+            }
+            C::SelectionPane => {
+                self.set_shows_selection_pane(!self.shows_selection_pane());
+                true
+            }
             C::DeleteDrawings => grid.remove_drawings(),
+            C::AddNodeAfter
+            | C::AddNodeBefore
+            | C::AddNodeAbove
+            | C::AddNodeBelow
+            | C::AddAssistant
+            | C::PromoteNode
+            | C::DemoteNode
+            | C::MoveNodeUp
+            | C::MoveNodeDown
+            | C::ReverseDiagram
+            | C::ResetDiagram
+            | C::DiagramToShapes
+            | C::DiagramTextPane
+            | C::DiagramPicture => self.run_diagram(command),
+            C::InsertSlicer => self.show_insert_slicers(),
+            C::SlicerSettings => self.show_slicer_settings(),
+            C::SlicerConnections => self.show_slicer_connections(),
+            C::PivotConnections => self.show_pivot_connections(),
+            C::SlicerMultiSelect => self.toggle_slicer_adds(),
+            C::ClearSlicer => self.clear_slicer(),
+            C::FormatControl => self.show_format_control(),
             // The active cell is in no pivot table.
             C::InsertPivotTable
+            | C::InsertPivotChart
+            | C::PivotFieldButtons
             | C::PivotFields
             | C::PivotButtons
             | C::PivotQueries
@@ -1586,9 +1787,11 @@ impl SpreadsheetEditor {
             C::ChangeChartType => self.show_chart_type(),
             C::SelectChartData => self.show_chart_data(),
             C::SwitchRowsAndColumns => self.switch_chart_data(),
+            C::MoveChart => self.show_move_chart(),
             C::ChartTitle => self.show_chart_title(),
             C::ChartLegend | C::ChartDataLabels | C::ChartGridlines => self.toggle_chart(command),
             C::ChartAxisTitles => self.show_axis_titles(),
+            C::SetAsTotal => self.toggle_total(),
         }
     }
 

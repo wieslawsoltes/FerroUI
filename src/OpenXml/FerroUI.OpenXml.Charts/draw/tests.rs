@@ -9,8 +9,21 @@ use ferroui_render::Renderer;
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 
 const KINDS: [&str; 16] = [
-    "barChart", "bar3DChart", "lineChart", "line3DChart", "areaChart", "area3DChart", "pieChart", "pie3DChart",
-    "doughnutChart", "ofPieChart", "scatterChart", "bubbleChart", "radarChart", "stockChart", "surfaceChart",
+    "barChart",
+    "bar3DChart",
+    "lineChart",
+    "line3DChart",
+    "areaChart",
+    "area3DChart",
+    "pieChart",
+    "pie3DChart",
+    "doughnutChart",
+    "ofPieChart",
+    "scatterChart",
+    "bubbleChart",
+    "radarChart",
+    "stockChart",
+    "surfaceChart",
     "surface3DChart",
 ];
 
@@ -100,13 +113,36 @@ fn the_parts_of_a_chart_are_where_they_are_drawn() {
         let Some(Region::Rectangle(bar)) = drawing.regions(part).next().cloned() else { panic!("no bar") };
         assert_eq!(drawing.hit(bar.center()), Some(part));
         assert!(drawing.plot.inflate(1.0).contains_rect(bar));
-        let Some(Region::Rectangle(lower)) =
-            drawing.regions(Part::Point { group: 0, series: 0, point: 0 }).next().cloned()
+        let Some(Region::Rectangle(lower)) = drawing.regions(Part::Point { group: 0, series: 0, point: 0 }).next().cloned()
         else {
             panic!("no bar")
         };
         // Four times the value, and four times the height.
         assert!((bar.height / lower.height - 4.0).abs() < 0.05, "{bar:?} {lower:?}");
         assert_eq!(drawing.hit(Point::new(-5.0, 10.0)), None);
+    });
+}
+
+#[test]
+fn a_long_title_goes_on_in_the_next_line() {
+    let words = "A title that is a lot longer than the chart is wide, and so it has more than one line";
+    let rich = format!(
+        r#"<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1400"/></a:pPr><a:r><a:t>{words}</a:t></a:r></a:p></c:rich></c:tx></c:title>"#
+    );
+    let cell = format!(
+        r#"<c:title><c:tx><c:strRef><c:f>A1</c:f><c:strCache><c:pt idx="0"><c:v>{words}</c:v></c:pt></c:strCache></c:strRef></c:tx></c:title>"#
+    );
+    with_painter(|painter, context| {
+        for title in [rich, cell] {
+            let text = format!(
+                r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+                xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart>{title}<c:plotArea/></c:chart></c:chartSpace>"#
+            );
+            let space = ChartSpace::parse(text.as_bytes(), Defaults::Office2007).unwrap();
+            let drawing = draw(&space, Size::new(400.0, 300.0), painter, context);
+            let area = drawing.regions(Part::Title).next().and_then(Region::bounds).unwrap();
+            assert!(area.width > 200.0 && area.width <= 400.0 * 0.8 + 20.0, "{area:?}");
+            assert!(area.height > 40.0, "{area:?}");
+        }
     });
 }

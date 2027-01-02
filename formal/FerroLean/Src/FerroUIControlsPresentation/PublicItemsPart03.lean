@@ -76,22 +76,23 @@ theorem show_presenter_public_items : ([
     "PresenterView::set_session"] : List String).Nodup := by
   decide
 
-set_option maxRecDepth 4000 in
-/-- `show/session.rs`: its 70 public items have different names. -/
+set_option maxRecDepth 20000 in
+/-- `show/session.rs`: its 71 public items have different names. -/
 theorem show_session_public_items : ([
     "ShowTool", "ShowChange", "ShowPreview", "OpenPlayer", "ShowSession", "ShowSession::new",
     "ShowSession::with_settings", "ShowSession::preview", "ShowSession::start", "ShowSession::begin_rehearsal",
     "ShowSession::is_rehearsing", "ShowSession::rehearsed", "ShowSession::set_clock", "ShowSession::renderer",
     "ShowSession::presentation", "ShowSession::read", "ShowSession::act", "ShowSession::act_quietly",
-    "ShowSession::tick", "ShowSession::changed", "ShowSession::link_opened", "ShowSession::look",
-    "ShowSession::look_after_next", "ShowSession::slide", "ShowSession::slide_size", "ShowSession::is_over",
-    "ShowSession::next", "ShowSession::previous", "ShowSession::go_to", "ShowSession::go_to_following",
-    "ShowSession::go_to_first", "ShowSession::go_to_last", "ShowSession::end", "ShowSession::click",
-    "ShowSession::hover", "ShowSession::link_at", "ShowSession::toggle_curtain", "ShowSession::toggle_paused",
-    "ShowSession::elapsed", "ShowSession::is_timer_running", "ShowSession::set_is_timer_running",
-    "ShowSession::restart_timer", "ShowSession::tool", "ShowSession::set_tool", "ShowSession::pen_color",
-    "ShowSession::set_pen_color", "ShowSession::highlighter_color", "ShowSession::set_highlighter_color",
-    "ShowSession::laser", "ShowSession::set_laser", "ShowSession::focused_link", "ShowSession::focus_link",
+    "ShowSession::tick", "ShowSession::changed", "ShowSession::link_opened", "ShowSession::macro_asked",
+    "ShowSession::look", "ShowSession::look_after_next", "ShowSession::slide", "ShowSession::slide_size",
+    "ShowSession::is_over", "ShowSession::next", "ShowSession::previous", "ShowSession::go_to",
+    "ShowSession::go_to_following", "ShowSession::go_to_first", "ShowSession::go_to_last", "ShowSession::end",
+    "ShowSession::click", "ShowSession::hover", "ShowSession::link_at", "ShowSession::toggle_curtain",
+    "ShowSession::toggle_paused", "ShowSession::elapsed", "ShowSession::is_timer_running",
+    "ShowSession::set_is_timer_running", "ShowSession::restart_timer", "ShowSession::tool",
+    "ShowSession::set_tool", "ShowSession::pen_color", "ShowSession::set_pen_color",
+    "ShowSession::highlighter_color", "ShowSession::set_highlighter_color", "ShowSession::laser",
+    "ShowSession::set_laser", "ShowSession::focused_link", "ShowSession::focus_link",
     "ShowSession::activate_link", "ShowSession::strokes", "ShowSession::all_strokes",
     "ShowSession::with_current_stroke", "ShowSession::shows_ink", "ShowSession::set_shows_ink",
     "ShowSession::begin_stroke", "ShowSession::extend_stroke", "ShowSession::end_stroke", "ShowSession::erase",

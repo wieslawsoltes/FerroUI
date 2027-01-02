@@ -19,6 +19,7 @@ mod protection;
 mod scale;
 mod shape;
 mod sheet;
+mod tags;
 mod template;
 #[cfg(test)]
 mod tests;
@@ -45,5 +46,6 @@ pub use presentation::{Presentation, SheetRef};
 pub use scale::SizeMode;
 pub use shape::{Connection, Media, MediaBookmark, MediaCut, Shape, ShapeContent, ShapeLock};
 pub use sheet::{Background, Sheet, SheetKind, TextStyles};
+pub use tags::TagOwner;
 pub(crate) use template::{caption_layout, prompt, prompt_name, NEW_TITLE};
 pub use zoom::{Zoom, ZoomTarget};

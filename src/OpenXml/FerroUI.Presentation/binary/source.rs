@@ -251,10 +251,7 @@ impl SheetWriter<'_, '_> {
         let tip = self.source.tips.get(&link).cloned();
         let mut own = None;
         let action = match action {
-            1 => {
-                own = Some(format!("ppaction://macro?name={name}"));
-                LinkAction::None
-            }
+            1 => LinkAction::Macro(name),
             2 if !name.is_empty() => LinkAction::Program(address(&name)),
             3 if jump > 0 => match jump {
                 1 => LinkAction::Next,

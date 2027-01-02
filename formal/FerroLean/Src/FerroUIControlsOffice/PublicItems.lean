@@ -148,9 +148,9 @@ theorem charts_parts_public_items : ([
     "chart_part_name"] : List String).Nodup := by
   decide
 
-/-- `charts/samples.rs`: its 5 public items have different names. -/
+/-- `charts/samples.rs`: its 6 public items have different names. -/
 theorem charts_samples_public_items : ([
-    "ChartFamilyKinds", "chart_families", "sample_chart", "chart_tile", "colors_tile"] : List String).Nodup := by
+    "ChartFamilyKinds", "chart_families", "extended_chart_families", "sample_chart", "chart_tile", "colors_tile"] : List String).Nodup := by
   decide
 
 /-- `charts/styles.rs`: its 2 public items have different names. -/
@@ -158,9 +158,14 @@ theorem charts_styles_public_items : ([
     "chart_colors", "chart_styles"] : List String).Nodup := by
   decide
 
-/-- `format/chart.rs`: its 1 public item has a name. -/
+/-- `format/chart.rs`: its 4 public items have different names. -/
 theorem format_chart_public_items : ([
-    "add_chart"] : List String).Nodup := by
+    "add_chart", "read", "series_of", "of_series"] : List String).Nodup := by
+  decide
+
+/-- `format/chart_form.rs`: its 2 public items have different names. -/
+theorem format_chart_form_public_items : ([
+    "add_form", "add_bins"] : List String).Nodup := by
   decide
 
 /-- `format/fill.rs`: its 12 public items have different names. -/

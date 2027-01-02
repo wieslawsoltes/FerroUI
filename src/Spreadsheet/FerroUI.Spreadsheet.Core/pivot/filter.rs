@@ -59,7 +59,7 @@ impl Conditions {
             let page = table.pages.iter().find(|page| page.field == at);
             if let Some(chosen) = page.and_then(|page| page.item) {
                 items[at as usize] = Some((0..field.items.len() as u32).map(|item| item == chosen).collect());
-            } else if field.has_hidden_items() && table.is_on_axis(at) {
+            } else if field.has_hidden_items() && (table.is_on_axis(at) || table.is_sliced(cache, at)) {
                 items[at as usize] = Some(field.items.iter().map(|item| !item.is_hidden).collect());
             }
         }

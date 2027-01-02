@@ -119,7 +119,8 @@ pub enum BackgroundTone {
 impl BackgroundTone {
     pub const ALL: [Self; 4] = [Self::Light, Self::SecondLight, Self::SecondDark, Self::Dark];
 
-    fn colors(self) -> ColorMap {
+    /// Which colors of the theme are the text and the background then.
+    pub fn colors(self) -> ColorMap {
         let light = ColorMap::default();
         match self {
             BackgroundTone::Light | BackgroundTone::SecondLight => light,
@@ -141,20 +142,6 @@ impl BackgroundTone {
         };
         Background::Theme(StyleReference::new(1_001 + style.min(2), DrawingColor::scheme(color)))
     }
-}
-
-/// Inserts a slide, which comes into the section of the slide before it.
-pub(super) fn insert_in_section(document: &mut Presentation, at: usize, master: usize, layout: usize) -> bool {
-    let has_sections = !document.sections().is_empty();
-    let section = at.checked_sub(1).and_then(|index| document.section_of(index));
-    if !document.insert_slide(at, master, layout) {
-        return false;
-    }
-    if let Some(id) = document.slide_id(at).filter(|_| has_sections) {
-        let before = at.checked_sub(1).and_then(|index| document.slide_id(index));
-        document.put_in_section(id, section.unwrap_or(0), before);
-    }
-    true
 }
 
 impl Editor {
@@ -224,7 +211,7 @@ impl Editor {
                     (master, if is_title { usize::from(document.layout_count(master) > 1) } else { layout })
                 }))
                 .unwrap_or((0, 0));
-            insert_in_section(document, at, master, layout).then(|| vec![at])
+            document.add_slide(at, master, layout).then(|| vec![at])
         })
     }
 

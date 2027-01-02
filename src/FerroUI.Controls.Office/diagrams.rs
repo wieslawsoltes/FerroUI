@@ -30,22 +30,7 @@ pub fn diagram_colors() -> Vec<(String, Vec<ColorsKind>)> {
 
 /// The levels of the nodes that a new diagram has, which are empty.
 pub fn diagram_nodes(kind: LayoutKind) -> &'static [usize] {
-    use LayoutKind as L;
-    match kind {
-        L::OrganizationChart => &[0, 1, 1, 1],
-        L::Hierarchy | L::HorizontalHierarchy | L::LabeledHierarchy => &[0, 1, 2, 2, 1, 2],
-        L::HierarchyList => &[0, 1, 1, 0, 1, 1],
-        L::TitledMatrix | L::BasicRadial | L::DivergingRadial => &[0, 1, 1, 1, 1],
-        L::BasicMatrix | L::GridMatrix => &[0, 0, 0, 0],
-        L::BasicBlockList
-        | L::BasicCycle
-        | L::TextCycle
-        | L::BlockCycle
-        | L::NondirectionalCycle
-        | L::BasicBendingProcess
-        | L::RepeatingBendingProcess => &[0, 0, 0, 0, 0],
-        _ => &[0, 0, 0],
-    }
+    kind.usual_levels()
 }
 
 /// A diagram with the nodes of a new one.

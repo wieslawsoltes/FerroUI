@@ -5,7 +5,7 @@
 //! right to left is mirrored when it is drawn.
 
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
-use ferroui_spreadsheet_core::worksheet::{Axis, Worksheet};
+use ferroui_spreadsheet_core::worksheet::{Axis, DigitWidth, Worksheet};
 use std::ops::Range;
 
 /// The rows or the columns of a worksheet. Neighbours of one size share an entry, so a worksheet
@@ -49,6 +49,11 @@ impl Track {
             self.pieces.push((first, self.end, size));
         }
         self.end += i64::from(end - first) * i64::from(size);
+    }
+
+    /// One row or column of a size at a place, and nothing beside it.
+    fn single(start: i64, size: i32) -> Self {
+        Self { pieces: vec![(0, start, size)], gaps: Vec::new(), count: 1, end: start + i64::from(size) }
     }
 
     /// Begins some rows or columns at other places, which are in the order of their indexes. None of
@@ -219,27 +224,22 @@ impl Scale {
     /// The pixels at 100 % of a column, from its width in characters with the padding, as a file
     /// has it.
     pub fn column_pixels(&self, width: f64) -> f64 {
-        let digit = self.digit_width.max(1.0);
-        ((256.0 * width.clamp(0.0, 255.0) + (128.0 / digit).trunc()) / 256.0 * digit).trunc()
+        DigitWidth(self.digit_width).column_pixels(width)
     }
 
     /// The width in characters of a column that is so many pixels wide at 100 %.
     pub fn column_width(&self, pixels: f64) -> f64 {
-        (pixels.max(0.0) / self.digit_width.max(1.0) * 256.0).round() / 256.0
+        DigitWidth(self.digit_width).column_width(pixels)
     }
 
     /// The width as the dialog of Excel shows it: without the padding of five pixels.
     pub fn shown_width(&self, width: f64) -> f64 {
-        let (digit, pixels) = (self.digit_width.max(1.0), self.column_pixels(width));
-        let characters = if pixels < digit + 5.0 { pixels / (digit + 5.0) } else { (pixels - 5.0) / digit };
-        (characters * 100.0 + 0.5).trunc() / 100.0
+        DigitWidth(self.digit_width).shown_width(width)
     }
 
     /// The width with its padding, from the one a person types into the dialog.
     pub fn width_of_shown(&self, shown: f64) -> f64 {
-        let digit = self.digit_width.max(1.0);
-        let pixels = if shown < 1.0 { shown * (digit + 5.0) } else { shown * digit + 5.0 };
-        self.column_width(pixels.round())
+        DigitWidth(self.digit_width).width_of_shown(shown)
     }
 
     fn whole(&self, pixels: f64) -> i32 {
@@ -271,6 +271,13 @@ impl SheetLayout {
             scale,
             is_mirrored: sheet.view.right_to_left,
         }
+    }
+
+    /// The place of the chart of a chart sheet: like one cell, which is in the middle of a window where
+    /// it is smaller than that. The sizes are device pixels.
+    pub fn of_chart(size: (i32, i32), window: (i64, i64), scale: Scale) -> Self {
+        let track = |size: i32, window: i64| Track::single(((window - i64::from(size)) / 2).max(0), size);
+        Self { rows: track(size.1, window.1), columns: track(size.0, window.0), scale, is_mirrored: false }
     }
 
     /// The same rows and columns with some of them at other places.

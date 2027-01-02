@@ -9,6 +9,7 @@ use ferroui_spreadsheet_core::workbook::DefinedName;
 use ferroui_spreadsheet_core::{EditError, SheetId, Workbook};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The cell that the formula of a name belongs to.
 const FIRST: CellRef = CellRef::new(0, 0);
@@ -146,6 +147,41 @@ impl SpreadsheetEditor {
             let sheet = session.active_sheet();
             let (top, left) = (is_on(&top), is_on(&left));
             session.edit("Create Names", None, |workbook| workbook.create_names(sheet, range, top, left)).is_some()
+        }))
+    }
+
+    /// Asks for the names that formulas are to have in place of cells.
+    pub fn show_apply_names(&self) -> bool {
+        let Some(session) = self.session() else {
+            return false;
+        };
+        let sheet = session.active_sheet();
+        let names: Vec<Arc<str>> = session.read_workbook(|workbook| {
+            let known = workbook.names.iter().filter(|name| {
+                let is_cells = name.expression.as_reference().is_some();
+                is_cells && !name.is_hidden && !name.is_built_in() && name.sheet.is_none_or(|own| own == sheet)
+            });
+            known.map(|name| name.name.clone()).collect()
+        });
+        if names.is_empty() {
+            self.tell("Apply Names", "There are no names for cells in this workbook.");
+            return false;
+        }
+        let form = Form::new();
+        form.note("Use these names in the formulas of the selected cells, or of the whole worksheet where one cell is selected:");
+        let list = form.checks(&names, |_| true, 220.0);
+        self.ask(Question::new("Apply Names", form).answer("OK", move |this| {
+            let chosen: Vec<Arc<str>> = list.chosen().into_iter().filter_map(|at| names.get(at as usize).cloned()).collect();
+            if chosen.is_empty() {
+                return true;
+            }
+            this.edit("Apply Names", false, |workbook, sheet, ranges| {
+                let areas = match ranges {
+                    [only] if only.is_single_cell() => &[RangeRef::ALL],
+                    _ => ranges,
+                };
+                workbook.apply_names(sheet, areas, &chosen).map(drop)
+            })
         }))
     }
 

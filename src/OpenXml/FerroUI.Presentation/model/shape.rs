@@ -826,6 +826,15 @@ impl Shape {
         set_child(application, &APPLICATION_ORDER, &["audioFile", "videoFile"], Some(file));
     }
 
+    /// The relationship to the part with the tags.
+    pub(super) fn tags(&self) -> Option<SmallStr> {
+        super::tags::tags_in(&self.application)
+    }
+
+    pub(super) fn set_tags(&mut self, id: Option<&str>) {
+        super::tags::set_tags_in(Arc::make_mut(&mut self.application), &APPLICATION_ORDER, id);
+    }
+
     /// The `nvPr` element, for what has no field here.
     pub fn application_properties(&self) -> &Element {
         &self.application

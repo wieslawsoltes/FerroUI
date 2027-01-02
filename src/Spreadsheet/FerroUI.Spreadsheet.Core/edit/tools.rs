@@ -341,6 +341,42 @@ impl Workbook {
         Ok(())
     }
 
+    /// Writes names into formulas in place of the cells that they stand for. Without `names`, all
+    /// names are taken. Gives how many formulas changed.
+    pub fn apply_names(&mut self, id: SheetId, areas: &[RangeRef], names: &[Arc<str>]) -> Result<usize> {
+        let position = self.sheet_position(id).ok_or(WorkbookError::UnknownSheet)?;
+        let is_wanted = |name: &DefinedName| {
+            let is_named = names.is_empty() || names.iter().any(|own| own.eq_ignore_ascii_case(&name.name));
+            is_named && name.sheet.is_none_or(|sheet| sheet == id) && !name.is_hidden && !name.is_built_in()
+        };
+        let known = self.names.iter().filter(|name| is_wanted(name));
+        let known: Vec<((SheetId, RangeRef), Arc<str>)> =
+            known.filter_map(|name| Some((self.range_of(name.expression.as_reference()?, id)?, name.name.clone()))).collect();
+        let book = self.clone();
+        let mut count = 0;
+        self.map_cell_formulas(position, |cell, formula| {
+            if !areas.iter().any(|area| area.contains(cell)) {
+                return None;
+            }
+            let mut is_changed = false;
+            let expression = formula.expression_at(cell).map_references(&mut |reference| {
+                let range = book.range_of(reference, id);
+                let name = range.and_then(|range| known.iter().find(|(own, _)| *own == range));
+                is_changed |= name.is_some();
+                name.map_or_else(
+                    || Expression::Reference(reference.clone()),
+                    |(_, name)| Expression::Name { sheet: None, name: name.clone() },
+                )
+            });
+            count += usize::from(is_changed);
+            is_changed.then(|| Arc::new(Formula { expression, origin: cell, ..Formula::clone(formula) }))
+        });
+        if count == 0 {
+            return Err(EditError::NoData);
+        }
+        Ok(count)
+    }
+
     /// Gives the cells of a range names from the texts in its first row and column.
     pub fn create_names(&mut self, id: SheetId, range: RangeRef, from_top: bool, from_left: bool) -> Result<usize> {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;

@@ -2,9 +2,11 @@
 //! the same in a window, on a phone and in a browser. A question about cells lets them be chosen in
 //! the grid while it is open.
 
+mod auditing;
 mod cells;
 mod charts;
 pub(crate) mod conditional;
+mod controls;
 mod data;
 mod format;
 mod functions;
@@ -14,7 +16,9 @@ pub(crate) mod page;
 mod pivots;
 pub(crate) mod quick_rules;
 mod review;
+mod scenarios;
 mod sheets;
+mod spelling;
 mod tables;
 mod validation;
 

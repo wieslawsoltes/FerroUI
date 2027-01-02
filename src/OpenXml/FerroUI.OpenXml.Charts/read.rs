@@ -1,5 +1,6 @@
 //! Reads a chart part into the model.
 
+use crate::extended;
 use crate::model::*;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::fill::Fill;
@@ -95,8 +96,36 @@ impl ChartSpace {
         Self::read(&Element::parse_bytes(bytes)?, defaults)
     }
 
-    /// Reads `c:chartSpace`.
+    /// Reads `c:chartSpace`, or the `cx:chartSpace` of the kinds that came with Office 2016.
     pub fn read(element: &Element, defaults: Defaults) -> Result<Self> {
+        Self::read_styled(element, None, defaults)
+    }
+
+    /// Reads a part with the one that its relationship [`CHART_STYLE`] leads to. The kinds of Office
+    /// 2016 have there what they do not say themselves.
+    ///
+    /// [`CHART_STYLE`]: ferroui_openxml::rel::CHART_STYLE
+    pub fn read_styled(element: &Element, style: Option<&Element>, defaults: Defaults) -> Result<Self> {
+        if extended::is_extended(element) {
+            let mut space = Self::read_plain(&extended::lower(element, style), defaults)?;
+            let points = style.and_then(|style| style.child_local("dataPoint")).map(|style| Arc::new(properties(style)));
+            for axis in &mut space.chart.plot.axes {
+                axis.label_offset = 200.0;
+                if axis.kind != AxisKind::Value {
+                    // The categories are below everything, wherever zero is.
+                    axis.crossing = Crossing::Minimum;
+                }
+            }
+            for series in space.chart.plot.groups.iter_mut().flat_map(|group| &mut group.series) {
+                series.style = points.clone();
+                series.inverts_negative = false;
+            }
+            return Ok(space);
+        }
+        Self::read_plain(element, defaults)
+    }
+
+    fn read_plain(element: &Element, defaults: Defaults) -> Result<Self> {
         let chart = element
             .child(Ns::C, "chart")
             .filter(|_| element.is(Ns::C, "chartSpace"))
@@ -109,8 +138,7 @@ impl ChartSpace {
             .and_then(|style| style.checked_sub(100))
             .or_else(|| integer(element, "style"))
             .filter(|style| (1..=48).contains(style));
-        let relationship =
-            |name| element.child_local(name).and_then(|child| child.attr_ns(Ns::R, "id")).map(Arc::from);
+        let relationship = |name| element.child_local(name).and_then(|child| child.attr_ns(Ns::R, "id")).map(Arc::from);
         Ok(Self {
             date_1904: flag(element, "date1904", false),
             has_rounded_corners: flag(element, "roundedCorners", later),
@@ -122,6 +150,7 @@ impl ChartSpace {
             user_shapes: relationship("userShapes"),
             external_data: relationship("externalData"),
             pivot_source: element.child_local("pivotSource").and_then(|source| text_of(source, "name")),
+            field_buttons: Vec::new(),
         })
     }
 }
@@ -284,6 +313,13 @@ impl Reader {
                     .filter_map(|band| Some((integer(band, "idx")?, properties(band))))
                     .collect(),
             },
+            "waterfallChart" => GroupKind::Waterfall,
+            "histogramChart" => GroupKind::Histogram,
+            "boxWhiskerChart" => GroupKind::BoxWhisker,
+            "treemapChart" => GroupKind::Treemap,
+            "sunburstChart" => GroupKind::Sunburst,
+            "funnelChart" => GroupKind::Funnel,
+            "regionMapChart" => GroupKind::Map,
             _ => return None,
         };
         // What a line does on its own: lines of a line chart are smooth unless it says otherwise,
@@ -338,9 +374,8 @@ impl Reader {
                 .unwrap_or_default();
             Arc::new(labels)
         });
-        let inverted = extension(element, "invertSolidFillFmt")
-            .and_then(|format| Fill::find(format.child_local("spPr")?))
-            .map(Arc::new);
+        let inverted =
+            extension(element, "invertSolidFillFmt").and_then(|format| Fill::find(format.child_local("spPr")?)).map(Arc::new);
         Series {
             index: integer(element, "idx").unwrap_or(0),
             order: integer(element, "order").unwrap_or(0),
@@ -389,6 +424,8 @@ impl Reader {
             inverted,
             explosion: number(element, "explosion").unwrap_or(0.0).clamp(0.0, 400.0),
             shape: named(element, "shape"),
+            style: None,
+            layout: element.child(Ns::CX, "layoutPr").map(|layout| Arc::new(series_layout(layout))),
         }
     }
 
@@ -520,6 +557,54 @@ impl Reader {
     }
 }
 
+/// Reads `cx:layoutPr`.
+pub(crate) fn series_layout(element: &Element) -> SeriesLayout {
+    let default = SeriesLayout::default();
+    let shown = element.child_local("visibility");
+    let is_shown = |name: &str, missing: bool| match shown.and_then(|shown| shown.attr(name)) {
+        Some(value) => units::on_off(Some(value)),
+        None => missing,
+    };
+    let finite = |text: &str| text.trim().parse::<f64>().ok().filter(|number| number.is_finite());
+    let binning = element.child_local("binning");
+    let limit = |name: &str| match binning?.attr(name)? {
+        "auto" => Some(BinLimit::Automatic),
+        number => finite(number).map(BinLimit::At),
+    };
+    // Some writers have the size in an attribute and some as a text.
+    let size = |name: &str| {
+        let size = binning?.child_local(name)?;
+        size.attr("val").and_then(finite).or_else(|| finite(&size.text())).filter(|size| *size > 0.0)
+    };
+    let by = match (size("binSize"), size("binCount")) {
+        (Some(width), _) => BinsBy::Width(width),
+        (None, Some(count)) => BinsBy::Count(count.min(1e6) as u32),
+        _ if element.child_local("aggregation").is_some() => BinsBy::Category,
+        _ => BinsBy::Automatic,
+    };
+    SeriesLayout {
+        totals: element
+            .child_local("subtotals")
+            .into_iter()
+            .flat_map(Element::elements)
+            .filter_map(|total| total.attr("val")?.parse().ok())
+            .collect(),
+        bins: Bins {
+            by,
+            underflow: limit("underflow"),
+            overflow: limit("overflow"),
+            is_left_closed: binning.and_then(|binning| binning.attr("intervalClosed")) == Some("l"),
+        },
+        parent_labels: named(element, "parentLabelLayout").unwrap_or(ParentLabels::None),
+        has_mean_line: is_shown("meanLine", default.has_mean_line),
+        has_mean_markers: is_shown("meanMarker", default.has_mean_markers),
+        has_inner_points: is_shown("nonoutliers", default.has_inner_points),
+        has_outliers: is_shown("outliers", default.has_outliers),
+        is_inclusive: element.child_local("statistics").and_then(|statistics| statistics.attr("quartileMethod"))
+            == Some("inclusive"),
+    }
+}
+
 /// The identifier of an axis, which some writers give a sign.
 fn parse_id(text: Option<&str>) -> Option<u32> {
     let text = text?.trim();
@@ -602,11 +687,9 @@ fn categories(element: &Element) -> Option<Categories> {
 fn numbers_from(categories: Categories) -> Numbers {
     match categories {
         Categories::Numbers(numbers) => numbers,
-        Categories::Texts(texts) => Numbers {
-            formula: texts.formula,
-            values: vec![Some(0.0); texts.count],
-            ..Numbers::default()
-        },
+        Categories::Texts(texts) => {
+            Numbers { formula: texts.formula, values: vec![Some(0.0); texts.count], ..Numbers::default() }
+        }
     }
 }
 

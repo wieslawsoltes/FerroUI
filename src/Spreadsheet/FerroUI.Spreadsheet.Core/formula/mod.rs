@@ -3,6 +3,7 @@
 mod adjust;
 mod expression;
 mod parser;
+mod r1c1;
 mod spacing;
 mod table;
 pub mod tokens;
@@ -14,6 +15,7 @@ pub use adjust::StructureChange;
 pub(crate) use adjust::{band, moved_area, shifted_range, Fate, Relocation};
 pub use expression::{Area, BinaryOperator, CellPart, Expression, Reference, SheetPrefix, UnaryOperator};
 pub use parser::{parse_formula, FormulaError};
+pub use r1c1::{parse_r1c1, r1c1_to_a1};
 pub use spacing::Spacing;
 pub use table::{TableReference, TableRows};
 
@@ -57,6 +59,14 @@ impl Formula {
     /// How far the references of the formula are moved in a cell.
     pub fn offset(&self, cell: CellRef) -> (i64, i64) {
         (i64::from(cell.row) - i64::from(self.origin.row), i64::from(cell.column) - i64::from(self.origin.column))
+    }
+
+    /// The formula as it reads in a cell, with its references moved there.
+    pub fn expression_at(&self, cell: CellRef) -> std::borrow::Cow<'_, Expression> {
+        match self.offset(cell) {
+            (0, 0) => std::borrow::Cow::Borrowed(&self.expression),
+            (rows, columns) => std::borrow::Cow::Owned(self.expression.copied_by(rows, columns)),
+        }
     }
 
     /// The cells of an array of a fixed size, or of a what-if table, that the formula in `cell` fills.

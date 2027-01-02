@@ -132,6 +132,8 @@ pub struct ShowSession {
     handlers: Rc<HandlerList<dyn Fn(ShowChange)>>,
     #[allow(clippy::type_complexity)]
     open_handlers: Rc<HandlerList<dyn Fn(&str)>>,
+    #[allow(clippy::type_complexity)]
+    macro_handlers: Rc<HandlerList<dyn Fn(&str, Option<u32>)>>,
     /// The time of the last frame by the clock of the compositor, while frames follow each other.
     last_frame: Cell<Option<f64>>,
     now: Cell<f64>,
@@ -187,6 +189,7 @@ impl ShowSession {
             look: RefCell::new(ShowLook::Nothing),
             handlers: Rc::new(HandlerList::new()),
             open_handlers: Rc::new(HandlerList::new()),
+            macro_handlers: Rc::new(HandlerList::new()),
             last_frame: Cell::new(None),
             now: Cell::new(0.0),
             clock: RefCell::default(),
@@ -339,7 +342,7 @@ impl ShowSession {
     fn update(self: &Rc<Self>, mut change: ShowChange) {
         self.follow_media();
         let events = self.show.borrow_mut().take_events();
-        let mut addresses = Vec::new();
+        let (mut addresses, mut macros) = (Vec::new(), Vec::new());
         for event in events {
             match event {
                 ShowEvent::Slide(_) => {
@@ -365,7 +368,8 @@ impl ShowSession {
                 }
                 ShowEvent::Media { shape, command } => change.media |= self.run_media(shape, command),
                 ShowEvent::Open(address) => addresses.push(address),
-                // A program or a macro of a presentation is never run.
+                ShowEvent::Macro { name, shape } => macros.push((name, shape)),
+                // A program is never run.
                 ShowEvent::Program(_) => {}
                 ShowEvent::Ended => change.ended = true,
             }
@@ -394,6 +398,11 @@ impl ShowSession {
         for address in addresses {
             for (_, handler) in self.open_handlers.snapshot().iter() {
                 handler(&address);
+            }
+        }
+        for (name, shape) in macros {
+            for (_, handler) in self.macro_handlers.snapshot().iter() {
+                handler(&name, shape);
             }
         }
     }
@@ -479,6 +488,12 @@ impl ShowSession {
     /// Calls a handler with the address of a link that was followed.
     pub fn link_opened(&self, handler: impl Fn(&str) + 'static) -> Subscription {
         subscribe(&self.open_handlers, Rc::new(handler))
+    }
+
+    /// Calls a handler with the name of a macro that a click starts, and with the shape that was clicked.
+    /// The show does not run it itself.
+    pub fn macro_asked(&self, handler: impl Fn(&str, Option<u32>) + 'static) -> Subscription {
+        subscribe(&self.macro_handlers, Rc::new(handler))
     }
 
     /// What is seen now.

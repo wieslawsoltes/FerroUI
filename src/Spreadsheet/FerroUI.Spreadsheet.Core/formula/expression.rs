@@ -370,7 +370,10 @@ fn needs_quotes(name: &str) -> bool {
 
 impl fmt::Display for SheetPrefix {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut text = self.workbook.as_ref().map_or_else(String::new, |workbook| format!("[{workbook}]"));
+        let mut text = self.workbook.as_ref().map_or_else(String::new, |workbook| {
+            let name = workbook.rfind(['/', '\\']).map_or(0, |at| at + 1);
+            format!("{}[{}]", &workbook[..name], &workbook[name..])
+        });
         text.push_str(&self.first);
         if let Some(last) = &self.last {
             text.push(':');
@@ -401,6 +404,8 @@ impl fmt::Display for Reference {
 struct Writer<'a, 'b> {
     f: &'a mut fmt::Formatter<'b>,
     is_file: bool,
+    /// The cell of the formula, for the notation `R1C1`.
+    cell: Option<CellRef>,
     parameters: Vec<Arc<str>>,
 }
 
@@ -450,7 +455,13 @@ impl Writer<'_, '_> {
             Expression::Error(error) => error.fmt(self.f),
             Expression::Missing => Ok(()),
             Expression::Unknown(text) => self.f.write_str(text),
-            Expression::Reference(reference) => reference.fmt(self.f),
+            Expression::Reference(reference) => {
+                let Some(cell) = self.cell else { return reference.fmt(self.f) };
+                if let Some(sheet) = &reference.sheet {
+                    sheet.fmt(self.f)?;
+                }
+                self.f.write_str(&reference.area.to_r1c1(cell))
+            }
             Expression::Name { sheet, name } => {
                 if let Some(sheet) = sheet {
                     sheet.fmt(self.f)?;
@@ -525,7 +536,7 @@ impl Writer<'_, '_> {
 impl fmt::Display for Expression {
     /// The text of the formula without its `=`, as Excel shows it in the formula bar.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Writer { f, is_file: false, parameters: Vec::new() }.expression(self)
+        Writer { f, is_file: false, cell: None, parameters: Vec::new() }.expression(self)
     }
 }
 
@@ -534,7 +545,16 @@ struct FileText<'a>(&'a Expression);
 
 impl fmt::Display for FileText<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Writer { f, is_file: true, parameters: Vec::new() }.expression(self.0)
+        Writer { f, is_file: true, cell: None, parameters: Vec::new() }.expression(self.0)
+    }
+}
+
+/// Displays a formula in the notation `R1C1`, as the cell has it.
+pub(super) struct R1C1Text<'a>(pub &'a Expression, pub CellRef);
+
+impl fmt::Display for R1C1Text<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Writer { f, is_file: false, cell: Some(self.1), parameters: Vec::new() }.expression(self.0)
     }
 }
 

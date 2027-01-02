@@ -225,6 +225,20 @@
     "ferroui-vello": {
       "Random": 1
     },
+    "ferroui-visualbasic-compiler": {
+      "List": 1
+    },
+    "ferroui-visualbasic-runtime": {
+      "Decimal": 1,
+      "Dictionary": 1,
+      "Environment": 1,
+      "FileInfo": 1,
+      "Progress": 1
+    },
+    "ferroui-visualbasic-syntax": {
+      "FileMode": 1,
+      "Span": 1
+    },
     "ferroui-vulkan": {
       "Version": 1
     },

@@ -12,7 +12,8 @@ use ferroui_drawingml::drawing::{ImageCache, NoImages, Painter};
 use ferroui_drawingml::properties::ThemeContext;
 use ferroui_drawingml::theme::Theme;
 use ferroui_geometry::Size;
-use ferroui_openxml::Package;
+use ferroui_openxml::xml::Element;
+use ferroui_openxml::{rel, Package};
 use ferroui_openxml_charts::data::WorkbookData;
 use ferroui_openxml_charts::edit::{create, series_of_table, SeriesIn};
 use ferroui_openxml_charts::{draw, sample_workbook, ChartKind, ChartSpace, Defaults, Place};
@@ -33,7 +34,7 @@ fn kinds() -> Vec<(String, ChartSpace)> {
         let space = create(*kind, &series, Place::Worksheet, workbook.dates);
         Some((kind.name().to_owned(), ChartSpace::read(&space, Defaults::Later).ok()?))
     };
-    ChartKind::ALL.iter().filter_map(new).collect()
+    ChartKind::ALL.iter().chain(ChartKind::EXTENDED).filter_map(new).collect()
 }
 
 /// The size that the page, sheet or slide with a chart gives it, if it says one in lengths.
@@ -122,7 +123,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
         for uri in uris.iter().filter(|uri| uri.contains("/charts/chart") && uri.ends_with(".xml")) {
             let Some(data) = read(uri) else { continue };
-            let chart = match ChartSpace::parse(&data, Defaults::of_version(version)) {
+            let style = package.rels(uri).iter().find(|link| link.rel_type == rel::CHART_STYLE);
+            let style = style.and_then(|link| Element::parse_bytes(&read(&package.resolve(uri, &link.id)?)?).ok());
+            let read = |data: &[u8]| {
+                ChartSpace::read_styled(&Element::parse_bytes(data)?, style.as_ref(), Defaults::of_version(version))
+            };
+            let chart = match read(&data) {
                 Ok(chart) => chart,
                 Err(error) => {
                     eprintln!("{file}{uri}: {error}");

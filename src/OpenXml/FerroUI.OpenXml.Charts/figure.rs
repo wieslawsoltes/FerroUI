@@ -107,6 +107,11 @@ impl Figure {
 
     /// The shapes that a diagram was saved with (`dsp:drawing`).
     pub fn of_diagram(drawing: &Element) -> Vec<Self> {
+        Self::of_shapes(read_drawing(drawing))
+    }
+
+    /// The shapes of a diagram that was laid out.
+    pub fn of_shapes(shapes: Vec<DiagramShape>) -> Vec<Self> {
         fn figure(shape: DiagramShape) -> Figure {
             let DiagramShape { name, properties, style, text, text_transform, children, .. } = shape;
             let kind = match children.is_empty() {
@@ -114,9 +119,18 @@ impl Figure {
                 false => FigureKind::Group(children.into_iter().map(figure).collect()),
             };
             let transform = properties.transform.unwrap_or_default();
-            Figure { kind, name, properties, style, text, text_transform, transform, ..Figure::picture(PictureFill::stretched(Default::default())) }
+            Figure {
+                kind,
+                name,
+                properties,
+                style,
+                text,
+                text_transform,
+                transform,
+                ..Figure::picture(PictureFill::stretched(Default::default()))
+            }
         }
-        read_drawing(drawing).into_iter().map(figure).collect()
+        shapes.into_iter().map(figure).collect()
     }
 
     /// Every figure in this one, with itself.
@@ -199,6 +213,17 @@ impl FigurePainter<'_> {
     /// A figure from 0, 0 to a size in device-independent pixels. `to_page` is how it is turned
     /// then, for what does not turn with it, and `group` the fill of the group it is in.
     pub fn scene(&self, figure: &Figure, size: Size, to_page: Matrix, group: Option<&Styled<Fill>>) -> Scene {
+        self.scene_with_text(figure, size, to_page, group).0
+    }
+
+    /// The same with the text of a shape as it was laid out, for a caret in it.
+    pub fn scene_with_text(
+        &self,
+        figure: &Figure,
+        size: Size,
+        to_page: Matrix,
+        group: Option<&Styled<Fill>>,
+    ) -> (Scene, Option<FigureText>) {
         let painter = &self.painter;
         let appearance = Appearance::resolve(&[&figure.properties], figure.style.as_ref(), group, painter.context);
         let geometry = match (&figure.kind, &figure.properties.geometry) {
@@ -210,15 +235,16 @@ impl FigurePainter<'_> {
         let shape = |appearance: &Appearance, content: Option<Rc<Scene>>| {
             painter.shape(&ShapeInput { size, geometry: &geometry, appearance, content, transform: to_page })
         };
-        match &figure.kind {
+        let scene = match &figure.kind {
             FigureKind::Shape => {
-                let text = self.text_of(figure, &geometry, size, to_page).map(|text| Rc::new(self.text_scene(&text, to_page)));
-                shape(&appearance, text.filter(|text| !text.is_empty()))
+                let text = self.text_of(figure, &geometry, size, to_page);
+                let content = text.as_ref().map(|text| Rc::new(self.text_scene(text, to_page)));
+                return (shape(&appearance, content.filter(|content| !content.is_empty())), text);
             }
             FigureKind::Connector => shape(&Appearance { fill: None, ..appearance }, None),
             FigureKind::Picture(picture) => {
                 if painter.picture(&picture.blip).is_none() {
-                    return self.unavailable(size);
+                    return (self.unavailable(size), None);
                 }
                 let mut scene = Scene::new();
                 // A picture with transparent parts can have a fill behind it.
@@ -237,7 +263,8 @@ impl FigurePainter<'_> {
                 shape(&appearance, Some(Rc::new(content)))
             }
             FigureKind::Graphic(data) => (self.graphic)(data, size).unwrap_or_else(|| self.unavailable(size)),
-        }
+        };
+        (scene, None)
     }
 
     /// Figures in the coordinates `inner`, which are stretched to a size.
@@ -265,7 +292,11 @@ impl FigurePainter<'_> {
 
     /// The text of a figure of a size, laid out.
     pub fn lay_out_text(&self, figure: &Figure, size: Size, to_page: Matrix) -> Option<FigureText> {
-        let geometry = figure.properties.geometry.as_ref().map_or_else(|| Geometry::rectangle().evaluate(size), |geometry| geometry.evaluate(size));
+        let geometry = figure
+            .properties
+            .geometry
+            .as_ref()
+            .map_or_else(|| Geometry::rectangle().evaluate(size), |geometry| geometry.evaluate(size));
         self.text_of(figure, &geometry, size, to_page)
     }
 
@@ -331,7 +362,8 @@ impl FigurePainter<'_> {
         let mut scene = shape(&Geometry::rectangle(), size, &frame);
         let side = (size.width.min(size.height) / 2.0).min(32.0);
         let fill = Some(Styled { value: solid(0xC0_5050), placeholder: None });
-        let cross = shape(&Geometry::of_name("mathMultiply"), Size::new(side, side), &Appearance { fill, ..Appearance::default() });
+        let cross =
+            shape(&Geometry::of_name("mathMultiply"), Size::new(side, side), &Appearance { fill, ..Appearance::default() });
         let place = Matrix::create_translation((size.width - side) / 2.0, (size.height - side) / 2.0);
         scene.transformed(&Rc::new(cross), place);
         scene

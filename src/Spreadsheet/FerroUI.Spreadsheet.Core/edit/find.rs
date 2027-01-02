@@ -3,9 +3,12 @@
 use super::{EditError, Entry, Result};
 use crate::address::{CellRef, RangeRef};
 use crate::calc::Pattern;
+use crate::store::StyleId;
 use crate::store::{CellView, ValueView};
+use crate::style::StyleChange;
 use crate::workbook::Workbook;
 use crate::worksheet::{SheetId, Worksheet};
+use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +33,10 @@ pub struct FindOptions {
     pub look_in: LookIn,
     /// Down the columns instead of along the rows.
     pub by_columns: bool,
+    /// What the format of the cell has to have. Without a text, cells without a value are found, too.
+    pub format: Option<Arc<StyleChange>>,
+    /// What a replacement does to the format of the cell.
+    pub new_format: Option<Arc<StyleChange>>,
 }
 
 /// A cell in which the text is, and what it has.
@@ -46,6 +53,9 @@ struct Finder {
     pattern: Option<Pattern>,
     whole_cell: bool,
     look_in: LookIn,
+    format: Option<Arc<StyleChange>>,
+    /// Whether the formats that were looked at are the sought one.
+    known: FxHashMap<StyleId, bool>,
 }
 
 impl Finder {
@@ -55,12 +65,23 @@ impl Finder {
             pattern: (!options.text.is_empty()).then_some(pattern),
             whole_cell: options.whole_cell,
             look_in: options.look_in,
+            format: options.format.clone(),
+            known: FxHashMap::default(),
         }
+    }
+
+    fn is_formatted(&mut self, workbook: &Workbook, style: StyleId) -> bool {
+        let Some(format) = &self.format else { return true };
+        *self.known.entry(style).or_insert_with(|| format.is_in(workbook.styles.get(style)))
     }
 
     fn is_in(&self, text: &str) -> bool {
         let Some(pattern) = &self.pattern else { return true };
-        if self.whole_cell { pattern.matches(text) } else { pattern.find(text, 0).is_some() }
+        if self.whole_cell {
+            pattern.matches(text)
+        } else {
+            pattern.find(text, 0).is_some()
+        }
     }
 
     fn is_at(&self, workbook: &Workbook, sheet: SheetId, cell: CellRef, view: &CellView<'_>) -> bool {
@@ -68,7 +89,7 @@ impl Finder {
             LookIn::Comments => false,
             LookIn::Formulas if view.formula.is_some() => self.is_in(&workbook.input_text(sheet, cell)),
             _ => match view.value {
-                ValueView::Empty => false,
+                ValueView::Empty => self.pattern.is_none() && self.format.is_some(),
                 ValueView::Text(text) => self.is_in(text),
                 _ if self.look_in == LookIn::Values => self.is_in(&workbook.shown_text(sheet, cell)),
                 _ => self.is_in(&workbook.input_text(sheet, cell)),
@@ -82,7 +103,7 @@ impl Workbook {
     pub fn find_all(&self, id: SheetId, range: Option<RangeRef>, options: &FindOptions) -> Vec<Found> {
         let mut cells = Vec::new();
         let Some(sheet) = self.sheet(id) else { return Vec::new() };
-        let finder = Finder::new(options);
+        let mut finder = Finder::new(options);
         let range = range.unwrap_or(RangeRef::ALL);
         if options.look_in == LookIn::Comments {
             let is_in = |comment: &crate::worksheet::Comment| {
@@ -90,9 +111,10 @@ impl Workbook {
             };
             let found = sheet.comments.iter().filter(|(cell, comment)| range.contains(**cell) && is_in(comment));
             cells.extend(found.map(|(cell, _)| *cell));
+            cells.retain(|cell| finder.is_formatted(self, sheet.style(*cell)));
         } else {
             sheet.cells.for_each_by_row(range, |cell, view| {
-                if finder.is_at(self, id, cell, &view) {
+                if finder.is_formatted(self, view.style) && finder.is_at(self, id, cell, &view) {
                     cells.push(cell);
                 }
             });
@@ -129,8 +151,19 @@ impl Workbook {
 
     /// Replaces the text in a cell. The result is typed in again, so a number can come out of it.
     pub fn replace_in(&mut self, id: SheetId, cell: CellRef, options: &FindOptions, new: &str, now: f64) -> Result<bool> {
-        let finder = Finder::new(options);
-        let Some(pattern) = &finder.pattern else { return Ok(false) };
+        let mut finder = Finder::new(options);
+        let style = self.sheet(id).map(|sheet| sheet.style(cell)).unwrap_or_default();
+        if !finder.is_formatted(self, style) {
+            return Ok(false);
+        }
+        let change = |workbook: &mut Self| match &options.new_format {
+            Some(format) => workbook.format(id, &[RangeRef::cell(cell)], format),
+            None => Ok(()),
+        };
+        let Some(pattern) = &finder.pattern else {
+            change(self)?;
+            return Ok(options.new_format.is_some());
+        };
         let old = self.input_text(id, cell);
         let text = if options.whole_cell {
             if !pattern.matches(&old) {
@@ -155,7 +188,11 @@ impl Workbook {
             result.extend(&characters[at..]);
             result
         };
-        self.enter(id, &[RangeRef::cell(cell)], cell, Entry { text: &text, now })?;
+        // A new number format is there before the text is read, as it can be one for texts.
+        change(self)?;
+        if text != old {
+            self.enter(id, &[RangeRef::cell(cell)], cell, Entry { text: &text, now })?;
+        }
         Ok(true)
     }
 
@@ -203,10 +240,32 @@ mod tests {
         assert_eq!(find(options("1+")), ["A2"]);
         assert_eq!(find(FindOptions { look_in: LookIn::Values, ..options("2") }), ["A2", "B2"]);
         assert_eq!(find(options("50%")), ["C3"]);
-        let next = |from: &str, back| {
-            workbook.find_next(sheet, None, cell(from), back, &options("apple")).map(|cell| cell.to_string())
+        let next =
+            |from: &str, back| workbook.find_next(sheet, None, cell(from), back, &options("apple")).map(|cell| cell.to_string());
+        assert_eq!(
+            (next("A1", false), next("B1", false), next("A1", true)),
+            (Some("B1".into()), Some("A1".into()), Some("B1".into()))
+        );
+    }
+
+    #[test]
+    fn formats_are_found_and_replaced() {
+        let mut document = document(&[("A1", "1"), ("A2", "2"), ("A3", "12")]);
+        let sheet = document.workbook().active_sheet;
+        let bold = StyleChange { bold: Some(true), ..Default::default() };
+        let cells: Vec<RangeRef> = ["A2", "A3", "C7"].iter().map(|own| RangeRef::cell(cell(own))).collect();
+        document.edit("", |workbook| workbook.format(sheet, &cells, &bold)).unwrap();
+        let find = |document: &crate::Document, options: &FindOptions| -> Vec<String> {
+            document.workbook().find_all(sheet, None, options).iter().map(|found| found.cell.to_string()).collect()
         };
-        assert_eq!((next("A1", false), next("B1", false), next("A1", true)), (Some("B1".into()), Some("A1".into()), Some("B1".into())));
+        let is_bold = FindOptions { format: Some(Arc::new(bold.clone())), ..options("1") };
+        assert_eq!(find(&document, &is_bold), ["A3"]);
+        assert_eq!(find(&document, &FindOptions { text: "".into(), ..is_bold.clone() }), ["A2", "A3", "C7"]);
+        let italic = Arc::new(StyleChange { italic: Some(true), ..Default::default() });
+        let new = FindOptions { new_format: Some(italic.clone()), ..is_bold };
+        assert_eq!(document.edit("", |workbook| workbook.replace_all(sheet, None, &new, "5", 0.0)), Ok(1));
+        assert_eq!(typed(&document, "A3"), "52");
+        assert_eq!(find(&document, &FindOptions { format: Some(italic), ..options("") }), ["A3"]);
     }
 
     #[test]

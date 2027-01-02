@@ -57,6 +57,16 @@ impl PivotValue {
         }
     }
 
+    pub fn from_cell(value: CellValue) -> Self {
+        match value {
+            CellValue::Empty => Self::Blank,
+            CellValue::Number(number) => Self::Number(number),
+            CellValue::Text(text) => Self::Text(text),
+            CellValue::Boolean(value) => Self::Boolean(value),
+            CellValue::Error(error) => Self::Error(error),
+        }
+    }
+
     /// Values with the same key are one item.
     pub(crate) fn key(&self) -> Key {
         Key::from(&self.to_cell())
@@ -163,6 +173,13 @@ pub struct CacheField {
     pub group: Option<FieldGroup>,
     /// The field that groups the items of this one further.
     pub parent: Option<u32>,
+}
+
+impl FieldGroup {
+    /// Whether items were put into groups, which have no order of their own.
+    pub const fn is_of_items(&self) -> bool {
+        matches!(self.kind, GroupKind::Items(_))
+    }
 }
 
 impl CacheField {
@@ -538,6 +555,15 @@ impl Default for PivotOptions {
     }
 }
 
+/// A field that a slicer filters.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlicedField {
+    /// [`SlicerCache::name`](crate::slicer::SlicerCache::name)
+    pub slicer: Arc<str>,
+    /// The name of the field in the records.
+    pub field: Arc<str>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PivotTable {
     pub name: Arc<str>,
@@ -561,6 +587,8 @@ pub struct PivotTable {
     pub column_lines: Arc<Vec<PivotLine>>,
     pub style: PivotStyleInfo,
     pub options: PivotOptions,
+    /// The slicers that filter it.
+    pub slicers: Vec<SlicedField>,
     /// It has parts that the engine does not know, such as those of a cube: it stays as it is.
     pub is_fixed: bool,
 }
@@ -593,6 +621,7 @@ impl PivotTable {
             column_lines: Arc::default(),
             style: PivotStyleInfo::default(),
             options: PivotOptions::default(),
+            slicers: Vec::new(),
             is_fixed: false,
         }
     }
@@ -612,7 +641,7 @@ impl PivotTable {
 
     /// Gives a field an item for each value of the cache that has none, and sorts them if the
     /// field asks for an order.
-    pub(crate) fn complete_items(&mut self, cache: &PivotCache, index: u32) {
+    pub fn complete_items(&mut self, cache: &PivotCache, index: u32) {
         let (Some(field), Some(source)) = (self.fields.get_mut(index as usize), cache.fields.get(index as usize)) else {
             return;
         };

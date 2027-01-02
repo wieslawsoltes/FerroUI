@@ -703,3 +703,76 @@ fn another_order_is_an_order_of_the_items() {
     assert_eq!(report.table().fields[REGION as usize].sort_by, Some(0));
     assert_eq!(regions(&report), by_price);
 }
+
+#[test]
+fn slicers_filter_the_tables_they_are_connected_to() {
+    use crate::drawing::{Anchor, DrawingContent};
+    use crate::edit::SlicerTarget;
+    use crate::slicer::CrossFilter;
+    let mut report = units_by_region();
+    let (sheet, environment) = (report.sheet, environment());
+    let anchor = Anchor::Absolute { x: 0, y: 0, width: 1_828_800, height: 2_524_125 };
+    let slicer = |workbook: &mut Workbook, field: u32| {
+        workbook.insert_slicer(sheet, &SlicerTarget::Pivot { sheet, name: NAME.into(), field }, anchor).unwrap()
+    };
+    let items = |workbook: &Workbook, cache: &str| {
+        let cache = workbook.slicer_cache(cache).unwrap();
+        let text = |item: &crate::slicer::SlicerItem| {
+            format!("{}{}{}", if item.is_selected { "*" } else { "" }, item.text, if item.has_data { "" } else { "-" })
+        };
+        workbook.slicer_items(cache, &environment).iter().map(text).collect::<Vec<_>>().join(" ")
+    };
+    let workbook = &mut report.workbook;
+    slicer(workbook, REGION);
+    slicer(workbook, PRODUCT);
+    assert_eq!(items(workbook, "Slicer_Region"), "*East *North *West");
+    assert_eq!(workbook.slice("Slicer_Region", &[1], false, &environment), Ok(()));
+    // Items that the other slicer leaves nothing of are behind.
+    assert_eq!(items(workbook, "Slicer_Product"), "*Plums *Apples- *Pears-");
+    let change =
+        |workbook: &mut Workbook, cross| workbook.change_slicer_cache("slicer_product", |cache| cache.cross_filter = cross);
+    assert_eq!(change(workbook, CrossFilter::InPlace), Ok(()));
+    assert_eq!(items(workbook, "Slicer_Product"), "*Apples- *Pears- *Plums");
+    assert_eq!(workbook.slice("Slicer_Region", &[1, 2], false, &environment), Ok(()));
+    assert_eq!(workbook.slice("Slicer_Product", &[0], false, &environment), Ok(()));
+    assert_eq!(report.text(), lines("Row Labels|Sum of Units\nWest|7\n.Apples|7\nGrand Total|7"));
+
+    // A field that is on no axis is filtered as well, as long as it has a slicer.
+    report.change(|table, _| {
+        table.remove_from_axis(PRODUCT);
+        table.remove_from_axis(REGION);
+    });
+    assert_eq!(report.value("A4"), "7");
+    let workbook = &mut report.workbook;
+    // Another table of the same records is connected, and gets the filter.
+    let other = workbook.pivot(sheet, NAME).unwrap().1.source.clone();
+    let second = workbook.create_pivot(other, sheet, cell("K3")).unwrap();
+    let cache = workbook.pivot(sheet, NAME).unwrap().0.cache;
+    let sum = |table: &mut PivotTable, records: &PivotCache| {
+        table.add_value(records, UNITS, 0);
+        Ok(())
+    };
+    assert_eq!(workbook.change_pivot(sheet, &second, false, &environment, sum), Ok(()));
+    assert_eq!((workbook.pivot(sheet, &second).unwrap().0.cache, workbook.sliceable_pivots("Slicer_Region").len()), (cache, 2));
+    let both = [(sheet, NAME.into()), (sheet, second.clone())];
+    assert_eq!(workbook.connect_slicer("Slicer_Region", &both, false, &environment), Ok(()));
+    assert_eq!(workbook.shown_text(sheet, cell("K4")), "32");
+    assert_eq!(workbook.connect_slicer("Slicer_Region", &both[..1], false, &environment), Ok(()));
+    assert_eq!(workbook.shown_text(sheet, cell("K4")), "44");
+
+    // Without its slicer a filter is gone with the next change, and a new one has a free name.
+    let drawings = workbook.sheet(sheet).unwrap().drawings.clone();
+    let names: Vec<&str> = drawings.iter().map(|drawing| &*drawing.name).collect();
+    assert_eq!(names, ["Region", "Product"]);
+    assert!(matches!(&drawings[0].content, DrawingContent::Slicer(slicer) if &*slicer.caption == "Region"));
+    let again = slicer(workbook, REGION);
+    assert_eq!(&*workbook.sheet(sheet).unwrap().drawings[2].name, "Region 1");
+    assert_eq!((workbook.slicer_caches.len(), workbook.remove_drawings(sheet, &[drawings[0].id, again])), (2, Ok(())));
+    workbook.tidy_slicers();
+    assert!(workbook.slicer_cache("Slicer_Region").is_none());
+    assert_eq!(workbook.pivot(sheet, NAME).unwrap().0.slicers.len(), 1);
+    assert_eq!(workbook.remove_pivot(sheet, NAME), Ok(()));
+    assert_eq!(workbook.remove_pivot(sheet, &second), Ok(()));
+    workbook.tidy_slicers();
+    assert!(workbook.slicer_caches.is_empty() && workbook.sheet(sheet).unwrap().drawings.is_empty());
+}

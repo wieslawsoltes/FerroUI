@@ -845,6 +845,23 @@ impl Effect {
         Self::from_behaviors(&target, EffectClass::Media, preset, 0, trigger, vec![behavior])
     }
 
+    /// An effect that somebody puts together out of behaviors of their own.
+    pub fn custom(shape: u32, trigger: Trigger) -> Self {
+        let target = Target::Shape(shape);
+        // A file has no effect without a behavior: this one is not seen, and goes with the first other.
+        let visible = p("to").with_child(p("strVal").with_attr("val", "visible"));
+        let none = Build::new("set", &target, 1.0).after(0.0).names(&["style.visibility"]).child(visible).finish();
+        // As an emphasis the shape is seen before it.
+        Self::from_behaviors(&target, EffectClass::Emphasis, 0, 0, trigger, vec![none])
+    }
+
+    /// Whether it is a [`custom`](Self::custom) effect that nothing was put into.
+    pub fn is_bare(&self) -> bool {
+        let own = [self.behaviors.len() == 1, self.preset == 0, self.class == EffectClass::Emphasis];
+        let is_visible = |behavior: &Behavior| matches!(&behavior.kind, super::BehaviorKind::Set { property, .. } if property == "style.visibility");
+        own == [true; 3] && is_visible(&self.behaviors[0])
+    }
+
     /// What happens to the shape when the effect is over.
     pub fn after_animation(&self) -> AfterAnimation {
         self.afterwards

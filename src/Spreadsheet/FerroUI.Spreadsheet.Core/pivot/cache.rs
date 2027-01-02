@@ -277,7 +277,6 @@ impl Collector<'_> {
             return *place;
         }
         let value = match value {
-            CellValue::Empty => PivotValue::Blank,
             CellValue::Number(number) => {
                 let workbook = self.workbook;
                 let is_date = self.dates.entry(style).or_insert_with(|| workbook.styles.number_format(style).is_date());
@@ -287,9 +286,7 @@ impl Collector<'_> {
                     PivotValue::Number(number)
                 }
             }
-            CellValue::Text(text) => PivotValue::Text(text),
-            CellValue::Boolean(value) => PivotValue::Boolean(value),
-            CellValue::Error(error) => PivotValue::Error(error),
+            value => PivotValue::from_cell(value),
         };
         let place = self.values.place(value);
         if let Some(text) = text {
@@ -403,6 +400,11 @@ impl PivotCache {
             None if field.formula.is_some() => None,
             None => Some(Cow::Borrowed(&field.records)),
         }
+    }
+
+    /// How many records have an item of a field.
+    pub fn records_of(&self, field: u32, item: u32, dates: DateSystem) -> usize {
+        self.places(field, dates).map_or(0, |places| places.iter().filter(|place| **place == item).count())
     }
 
     pub fn field_named(&self, name: &str) -> Option<u32> {

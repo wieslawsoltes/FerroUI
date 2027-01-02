@@ -1,10 +1,14 @@
 //! What a pointer does to the cells: selecting, filling, moving, sizing rows and columns, and naming
 //! cells in a formula.
 
+use super::charts::ChartDrag;
+use super::controls::ControlDrag;
+use super::diagrams::NodeDrag;
 use super::drawings::DrawingHandle;
 use super::editing::CellEditMode;
 use super::keyboard::{platform_keys, rows_of};
 use super::selection::between;
+use super::slicers::SlicerDrag;
 use super::{Extends, GridMenu, GridRequest, SpreadsheetGrid, MAX_ZOOM, MIN_ZOOM, WHEEL_STEP, WHEEL_ZOOM_STEP};
 use ferroui_base::input::{
     InputElement, KeyModifiers, MouseButton, PinchEventArgs, PointerCaptureLostEventArgs, PointerEventArgs,
@@ -17,13 +21,12 @@ use ferroui_spreadsheet_core::edit::{Clip, FillMode, PasteOptions, PasteWhat, Sh
 use ferroui_spreadsheet_core::navigate::Direction;
 use ferroui_spreadsheet_core::pivot::{PivotButton, PivotPart};
 use ferroui_spreadsheet_core::validation::ValidationKind;
-use ferroui_spreadsheet_core::worksheet::Worksheet;
-use ferroui_spreadsheet_core::EditError;
+use ferroui_spreadsheet_core::worksheet::{AxisEntry, Worksheet};
 use ferroui_spreadsheet_rendering::{expand_button, fill_handle, filter_button, Frame, Hit, PageEdge, ViewLayout};
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
-const DRAG_DISTANCE: f64 = 4.0;
+pub(super) const DRAG_DISTANCE: f64 = 4.0;
 /// How near to the edge of the selection the pointer has to be to move the cells.
 const BORDER: f64 = 3.0;
 /// The time between two steps of scrolling while something is dragged beyond the edge.
@@ -54,6 +57,11 @@ pub(super) enum Drag {
         /// In device pixels.
         size: i32,
         now: i32,
+    },
+    /// The lines that split the window: that between columns, and that between rows.
+    Split {
+        columns: bool,
+        rows: bool,
     },
     /// A line between pages, in front of a row or column.
     Page {
@@ -101,6 +109,18 @@ pub(super) enum Drag {
         keeps_shape: bool,
         is_centered: bool,
     },
+    /// A part of the selected chart.
+    Chart(ChartDrag),
+    /// A node of the selected SmartArt graphic.
+    Node(NodeDrag),
+    /// Buttons of a slicer, or its scroll bar.
+    Slicer(SlicerDrag),
+    /// A form control that is used.
+    Control(ControlDrag),
+    /// The end of the selection in the text of a shape.
+    Text {
+        now: Point,
+    },
     /// A rectangle that selects drawings.
     Marquee {
         start: Point,
@@ -139,6 +159,7 @@ pub(super) fn register() {
     InputElement::pointer_exited_event()
         .add_class_handler::<SpreadsheetGrid>(|grid, _| {
             grid.close_note();
+            grid.hover_slicer(None);
         })
         .detach();
     InputElement::pointer_capture_lost_event()
@@ -151,7 +172,11 @@ pub(super) fn register() {
         .add_class_handler::<SpreadsheetGrid>(|grid, e| {
             // A finger that scrolls selects nothing.
             *grid.drag.borrow_mut() = Drag::None;
-            let is_scrolled = grid.scroll_by(e.delta());
+            let at = grid.pointer.get();
+            let is_scrolled = match at {
+                Some(at) => grid.scroll_by_at(e.delta(), at),
+                None => grid.scroll_by(e.delta()),
+            };
             e.set_handled(true);
             e.set_should_end_scroll_gesture(!is_scrolled && e.is_inertial());
         })
@@ -197,8 +222,13 @@ impl SpreadsheetGrid {
                 self.zoom_at(to.clamp(f64::from(MIN_ZOOM), f64::from(MAX_ZOOM)), e.get_position(Some(self)));
             }
         } else {
+            let at = e.get_position(Some(self));
+            if self.wheel_slicer(at, delta) || self.wheel_control(at, delta) {
+                e.set_handled(true);
+                return;
+            }
             let delta = if keys.shift && delta.x == 0.0 { Vector::new(delta.y, 0.0) } else { delta };
-            self.scroll_by(Vector::new(-delta.x * WHEEL_STEP, -delta.y * WHEEL_STEP));
+            self.scroll_by_at(Vector::new(-delta.x * WHEEL_STEP, -delta.y * WHEEL_STEP), e.get_position(Some(self)));
         }
         self.close_note();
         e.set_handled(true);
@@ -250,6 +280,7 @@ impl SpreadsheetGrid {
         match &*self.drag.borrow() {
             Drag::None => {
                 self.update_cursor_at(at, Keys::of(e.key_modifiers()));
+                self.hover_slicer(Some(at));
                 self.hover(at);
                 return;
             }
@@ -290,6 +321,8 @@ impl SpreadsheetGrid {
         match drag {
             Drag::None => return false,
             Drag::Reference { at, before, .. } => self.move_reference(at, before),
+            Drag::Slicer(drag) => self.end_slicer_drag(&drag),
+            Drag::Control(drag) => self.end_control_drag(&drag),
             _ => {}
         }
         self.update_overlay();
@@ -318,6 +351,11 @@ impl SpreadsheetGrid {
     // A press
 
     fn press(&self, at: Point, clicks: i32, keys: Keys) {
+        self.close_control_list();
+        if self.press_split(at, clicks) {
+            return;
+        }
+        self.enter_part(at);
         let Some(hit) = self.hit(at) else { return };
         if self.press_new(at) || self.press_drawing(at, clicks, keys) {
             return;
@@ -341,6 +379,9 @@ impl SpreadsheetGrid {
                 }
                 // With Control the cells are copied.
                 if !keys.shift && self.press_border(at, cell, clicks) {
+                    return;
+                }
+                if clicks == 2 && !keys.shift && !keys.command && self.follow_arrow(at) {
                     return;
                 }
                 if clicks == 2 && !self.is_read_only.get() && self.is_pivot_value(cell) {
@@ -447,6 +488,7 @@ impl SpreadsheetGrid {
     }
 
     fn press_right(&self, at: Point) {
+        self.enter_part(at);
         if self.edit_mode().is_some() && !self.finish_edit() {
             return;
         }
@@ -458,7 +500,12 @@ impl SpreadsheetGrid {
             if !self.selected_drawings().contains(&id) {
                 self.select_drawings(&[id]);
             }
+            self.press_chart_right(at);
+            self.press_diagram_right(at);
             self.request(&GridRequest::Menu(GridMenu::Drawings, at));
+            return;
+        }
+        if self.shows_chart_sheet() {
             return;
         }
         let (line, cell, menu) = match self.hit(at) {
@@ -622,7 +669,9 @@ impl SpreadsheetGrid {
         };
         let sheet = session.active_sheet();
         let active = session.active_cell();
-        let is_done = session.edit("Auto Fill", Some(rows_of(&[target])), |workbook| workbook.fill(sheet, source, target, mode));
+        let is_done = session.edit("Auto Fill", Some(rows_of(&[target])), |workbook| {
+            workbook.for_group(|workbook, sheet| workbook.fill(sheet, source, target, mode).map(drop))
+        });
         if is_done.is_some() {
             self.set_selection(vec![target], if target.contains(active) { active } else { target.start }, None);
             self.last_fill.set(Some((sheet, source, target)));
@@ -769,6 +818,9 @@ impl SpreadsheetGrid {
     }
 
     fn press_button(&self, at: Point) -> bool {
+        if self.press_problem(at) {
+            return true;
+        }
         if let Some((cell, place)) = self.filter_at(at) {
             self.set_selection(vec![RangeRef::cell(cell)], cell, None);
             self.request(&GridRequest::Filter(cell, place));
@@ -904,20 +956,22 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let (sheet, environment) = (session.active_sheet(), session.environment());
+        let environment = session.environment();
         let name = if is_rows { "AutoFit Row Height" } else { "AutoFit Column Width" };
         let fitted = if is_rows { None } else { self.used_rows() };
         session.edit(name, fitted, |workbook| {
-            if is_rows {
-                // The protection of the worksheet can forbid it.
-                workbook.change_rows(sheet, first, last, |_| {})?;
-                session.fitter().auto_fit_rows(workbook, sheet, first..=last);
-            } else {
-                workbook.change_columns(sheet, first, last, |_| {})?;
-                let (from, to) = rows.unwrap_or((0, MAX_ROWS - 1));
-                session.fitter().auto_fit_columns(workbook, &environment, sheet, first..=last, from..=to);
-            }
-            Ok::<_, EditError>(())
+            workbook.for_group(|workbook, sheet| {
+                if is_rows {
+                    // The protection of the worksheet can forbid it.
+                    workbook.change_rows(sheet, first, last, |_| {})?;
+                    session.fitter().auto_fit_rows(workbook, sheet, first..=last);
+                } else {
+                    workbook.change_columns(sheet, first, last, |_| {})?;
+                    let (from, to) = rows.unwrap_or((0, MAX_ROWS - 1));
+                    session.fitter().auto_fit_columns(workbook, &environment, sheet, first..=last, from..=to);
+                }
+                Ok(())
+            })
         });
     }
 
@@ -930,29 +984,30 @@ impl SpreadsheetGrid {
         let (Some(session), Some(layout)) = (self.session(), self.sheet_layout()) else {
             return;
         };
-        let sheet = session.active_sheet();
         let (first, last) = self.lines_with(is_rows, index);
         let pixels = f64::from(size) / layout.scale.pixels();
         let scale = layout.scale;
         if is_rows {
             let height = pixels.round() / ferroui_spreadsheet_rendering::PIXELS_PER_POINT;
+            let change = |row: &mut AxisEntry| {
+                (row.is_hidden, row.is_custom_size) = (size <= 0, true);
+                if size > 0 {
+                    row.size = Some(height.min(409.5));
+                }
+            };
             session.edit("Row Height", None, |workbook| {
-                workbook.change_rows(sheet, first, last, |row| {
-                    (row.is_hidden, row.is_custom_size) = (size <= 0, true);
-                    if size > 0 {
-                        row.size = Some(height.min(409.5));
-                    }
-                })
+                workbook.for_group(|workbook, sheet| workbook.change_rows(sheet, first, last, change))
             });
         } else {
             let width = scale.column_width(pixels.round());
+            let change = |column: &mut AxisEntry| {
+                (column.is_hidden, column.is_custom_size) = (size <= 0, true);
+                if size > 0 {
+                    column.size = Some(width.clamp(0.0, 255.0));
+                }
+            };
             session.edit("Column Width", self.used_rows(), |workbook| {
-                workbook.change_columns(sheet, first, last, |column| {
-                    (column.is_hidden, column.is_custom_size) = (size <= 0, true);
-                    if size > 0 {
-                        column.size = Some(width.clamp(0.0, 255.0));
-                    }
-                })
+                workbook.for_group(|workbook, sheet| workbook.change_columns(sheet, first, last, change))
             });
         }
     }
@@ -992,6 +1047,10 @@ impl SpreadsheetGrid {
         // What needs the grid is done after the drag is not borrowed any more.
         enum Then {
             Nothing,
+            SelectText,
+            Slice,
+            Control,
+            Split((bool, bool)),
             Draw,
             Extend(Line),
             Point(Line, CellRef),
@@ -1022,6 +1081,7 @@ impl SpreadsheetGrid {
                 *now = (*size + (moved * density).round() as i32).max(0);
                 Then::Draw
             }
+            Drag::Split { columns, rows } => Then::Split((*columns, *rows)),
             Drag::Page { edge, to, .. } => {
                 if let Some(line) = self.line_near(edge.is_rows(), at) {
                     *to = line;
@@ -1073,6 +1133,25 @@ impl SpreadsheetGrid {
                 (*now, *keeps_shape, *is_centered) = (at, keys.shift, keys.command);
                 Then::Draw
             }
+            Drag::Chart(drag) => {
+                drag.follow(at, keys.shift);
+                Then::Draw
+            }
+            Drag::Node(drag) => {
+                drag.follow(at, keys.shift);
+                Then::Draw
+            }
+            Drag::Slicer(_) => Then::Slice,
+            Drag::Control(_) => Then::Control,
+            Drag::Text { now } => {
+                let is_moved = Point::distance(at, *now) >= 1.0;
+                *now = at;
+                if is_moved {
+                    Then::SelectText
+                } else {
+                    Then::Nothing
+                }
+            }
             Drag::Marquee { now, .. } => {
                 *now = at;
                 Then::Draw
@@ -1085,6 +1164,10 @@ impl SpreadsheetGrid {
         match then {
             Then::Nothing => {}
             Then::Draw => self.update_overlay(),
+            Then::SelectText => self.put_caret(at, true),
+            Then::Slice => self.drag_slicer(at),
+            Then::Control => self.drag_control(at),
+            Then::Split(lines) => self.move_split(at, lines, false),
             Then::Extend(line) => {
                 let end = self.anchor.get();
                 if line != Line::Cells || end != Some(cell) {
@@ -1115,6 +1198,10 @@ impl SpreadsheetGrid {
                 | Drag::Reference { .. }
                 | Drag::Drawings { .. }
         );
+        // The timer is that of a button of a form control.
+        if matches!(&*self.drag.borrow(), Drag::Control(_)) {
+            return;
+        }
         if !scrolls || self.beyond(at) == Vector::default() {
             *self.auto_scroll.borrow_mut() = None;
             return;
@@ -1180,6 +1267,7 @@ impl SpreadsheetGrid {
                 }
             }
             Drag::Resize { is_rows, index, size, now, .. } if size != now => self.apply_size(is_rows, index, now),
+            Drag::Split { .. } => self.drop_split(),
             Drag::Page { edge, from, to } if from != to => {
                 let environment = session.environment();
                 let name = if matches!(edge, PageEdge::Side { .. }) { "Set Print Area" } else { "Move Page Break" };
@@ -1213,6 +1301,10 @@ impl SpreadsheetGrid {
             Drag::Drawing { handle, start, now, keeps_shape, is_centered } => {
                 self.size_drawing(handle, start, now, keeps_shape, is_centered);
             }
+            Drag::Chart(drag) => self.release_chart(&drag),
+            Drag::Node(drag) => self.release_node(&drag),
+            Drag::Slicer(drag) => self.release_slicer(&drag, at),
+            Drag::Control(drag) => self.release_control(&drag, at),
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
             Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}
@@ -1274,7 +1366,6 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let sheet = session.active_sheet();
         session.edit("Format Painter", Some(rows_of(selection)), |workbook| {
             let clip = Clip::new(workbook, format.sheet, &[format.range], false)?;
             let options = PasteOptions {
@@ -1282,10 +1373,9 @@ impl SpreadsheetGrid {
                 column_widths: format.range.is_whole_columns(),
                 ..PasteOptions::default()
             };
-            for range in selection {
-                workbook.paste(sheet, *range, &clip, options)?;
-            }
-            Ok(())
+            workbook.for_group(|workbook, sheet| {
+                selection.iter().try_for_each(|range| workbook.paste(sheet, *range, &clip, options).map(drop))
+            })
         });
         if !format.stays {
             session.set_copied_format(None);
@@ -1311,6 +1401,9 @@ impl SpreadsheetGrid {
     }
 
     fn cursor_at(&self, at: Point, keys: Keys) -> StandardCursorType {
+        if let Some(cursor) = self.split_cursor(at) {
+            return cursor;
+        }
         if let Some(cursor) = self.drawing_cursor(at) {
             return cursor;
         }
@@ -1345,6 +1438,7 @@ impl SpreadsheetGrid {
             if self.filter_at(at).is_some()
                 || self.expand_at(at).is_some()
                 || self.list_button().is_some_and(|place| place.contains(at))
+                || self.problem_button().is_some_and(|place| place.contains(at))
             {
                 return StandardCursorType::Arrow;
             }

@@ -16,6 +16,14 @@ theorem conditional_public_items : ([
     "ConditionalFormat::map_formulas"] : List String).Nodup := by
   decide
 
+/-- `control.rs`: its 16 public items have different names. -/
+theorem control_public_items : ([
+    "ControlKind", "ControlKind::label", "ControlKind::name", "ControlKind::has_text", "ControlKind::has_link",
+    "ControlKind::has_items", "ControlKind::has_depth", "ControlKind::has_limits", "CheckState",
+    "ListSelection", "FormControl", "FormControl::new", "FormControl::clamp", "FormControl::formulas_mut",
+    "ControlValue", "ControlInput"] : List String).Nodup := by
+  decide
+
 /-- `date.rs`: its 5 public items have different names. -/
 theorem date_public_items : ([
     "DateSystem", "Date", "DateSystem::date", "DateSystem::day", "DateSystem::weekday"] : List String).Nodup := by
@@ -41,10 +49,11 @@ theorem input_public_items : ([
     "TypedValue", "parse_input", "parse_number"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 19 items have different names. -/
+/-- `lib.rs`: its 22 items have different names. -/
 theorem lib_items : ([
-    "address", "calc", "conditional", "date", "drawing", "edit", "filter", "formula", "input", "navigate",
-    "number_format", "page", "pivot", "store", "style", "validation", "value", "workbook", "worksheet"] : List String).Nodup := by
+    "address", "calc", "conditional", "control", "date", "drawing", "edit", "filter", "formula", "input",
+    "navigate", "number_format", "page", "pivot", "problems", "slicer", "store", "style", "validation", "value",
+    "workbook", "worksheet"] : List String).Nodup := by
   decide
 
 /-- `navigate.rs`: its 9 public items have different names. -/
@@ -60,10 +69,23 @@ theorem number_format_public_items : ([
     "NumberFormat::rounded"] : List String).Nodup := by
   decide
 
-/-- `page.rs`: its 8 public items have different names. -/
+/-- `page.rs`: its 9 public items have different names. -/
 theorem page_public_items : ([
     "PrintErrors", "PrintComments", "HeaderFooter", "PageSetup", "paper_dimensions", "PrintTitles",
-    "Workbook::print_areas", "Workbook::print_titles"] : List String).Nodup := by
+    "Workbook::ranges_of_name", "Workbook::print_areas", "Workbook::print_titles"] : List String).Nodup := by
+  decide
+
+/-- `problems.rs`: its 17 public items have different names. -/
+theorem problems_public_items : ([
+    "Problem", "Problem::name", "Problem::description", "Problem::rule_name", "ProblemSet", "ProblemSet::usual",
+    "ProblemSet::contains", "ProblemSet::is_empty", "ProblemSet::with", "ProblemSet::covers", "IgnoredProblems",
+    "ProblemFinder", "ProblemFinder::new", "ProblemFinder::for_each", "ProblemFinder::problem",
+    "ProblemFinder::omitted", "Workbook::next_problem"] : List String).Nodup := by
+  decide
+
+/-- `slicer.rs`: its 7 public items have different names. -/
+theorem slicer_public_items : ([
+    "SlicerSource", "CrossFilter", "SlicerCache", "SlicerCache::new", "Slicer", "Slicer::new", "SlicerItem"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
@@ -82,16 +104,17 @@ theorem store_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `style.rs`: its 48 public items have different names. -/
+/-- `style.rs`: its 50 public items have different names. -/
 theorem style_public_items : ([
     "Exact", "Color", "Color::rgb", "Color::theme", "Palette", "Palette::resolve", "Underline", "FontPosition",
     "FontScheme", "Font", "PatternType", "GradientFill", "Fill", "Fill::solid", "Fill::is_none", "BorderStyle",
     "Border", "Border::new", "Border::is_none", "Borders", "HorizontalAlignment", "VerticalAlignment",
     "ReadingOrder", "Alignment", "Protection", "CellStyle", "CellStyle::over", "StyleParts", "NamedStyle",
-    "StyleChange", "StyleChange::is_empty", "StyleChange::apply", "StyleChange::or", "StyleTable",
-    "StyleTable::new", "StyleTable::add", "StyleTable::push", "StyleTable::get", "StyleTable::number_format",
-    "StyleTable::changed", "StyleTable::with_named", "StyleTable::is_same", "StyleTable::is_extended_by",
-    "StyleTable::len", "StyleTable::is_empty", "StyleTable::iter", "StyleTable::change_all", "StyleTable::reset"] : List String).Nodup := by
+    "StyleChange", "StyleChange::is_empty", "StyleChange::all_of", "StyleChange::is_in", "StyleChange::apply",
+    "StyleChange::or", "StyleTable", "StyleTable::new", "StyleTable::add", "StyleTable::push",
+    "StyleTable::get", "StyleTable::number_format", "StyleTable::changed", "StyleTable::with_named",
+    "StyleTable::is_same", "StyleTable::is_extended_by", "StyleTable::len", "StyleTable::is_empty",
+    "StyleTable::iter", "StyleTable::change_all", "StyleTable::reset"] : List String).Nodup := by
   decide
 
 /-- `validation.rs`: its 6 public items have different names. -/
@@ -107,14 +130,14 @@ theorem value_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `workbook.rs`: its 47 public items have different names. -/
+/-- `workbook.rs`: its 48 public items have different names. -/
 theorem workbook_public_items : ([
     "DefinedName", "DefinedName::shown_name", "DefinedName::is_built_in", "CalculationMode",
     "CalculationSettings", "WorkbookError", "WorkbookProtection", "Workbook", "ExternalWorkbook",
-    "Workbook::empty", "Workbook::sheets", "Workbook::sheet", "Workbook::sheet_mut", "Workbook::is_state_of",
-    "Workbook::is_same_sheet", "Workbook::sheet_at", "Workbook::sheet_position", "Workbook::sheet_named",
-    "Workbook::cells", "Workbook::external_sheet", "Workbook::active", "Workbook::check_sheet_name",
-    "Workbook::free_sheet_name", "Workbook::push_sheet", "Workbook::insert_sheet",
+    "is_same_name", "Workbook::empty", "Workbook::sheets", "Workbook::sheet", "Workbook::sheet_mut",
+    "Workbook::is_state_of", "Workbook::is_same_sheet", "Workbook::sheet_at", "Workbook::sheet_position",
+    "Workbook::sheet_named", "Workbook::cells", "Workbook::external_sheet", "Workbook::active",
+    "Workbook::check_sheet_name", "Workbook::free_sheet_name", "Workbook::push_sheet", "Workbook::insert_sheet",
     "Workbook::check_sheets_change", "Workbook::remove_sheet", "Workbook::move_sheet", "Workbook::copy_sheet",
     "Workbook::rename_sheet", "Workbook::map_pivot_sources", "Workbook::map_formulas",
     "Workbook::map_cell_formulas", "Workbook::check_structure", "Workbook::check_relocation",
@@ -124,22 +147,25 @@ theorem workbook_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `worksheet.rs`: its 39 public items have different names. -/
+/-- `worksheet.rs`: its 46 public items have different names. -/
 theorem worksheet_public_items : ([
-    "SheetId", "TextRun", "RichText", "AxisEntry", "Axis", "Axis::new", "Axis::get", "Axis::size",
-    "Axis::change", "Axis::set", "Axis::spans", "Axis::spans_in", "Axis::next_visible", "Visibility",
-    "SheetKind", "Hyperlink", "ThreadEntry", "Comment", "ViewMode", "SheetView", "SheetView::set_mode",
-    "SheetProtection", "PasswordHash", "AllowedRange", "Scenario", "Worksheet", "Worksheet::new",
-    "Worksheet::has_open_formulas", "Worksheet::style", "Worksheet::merge_at", "Worksheet::expanded_to_merges",
-    "Worksheet::hyperlink_at", "Worksheet::validation_at", "Worksheet::table_at", "Worksheet::filters",
-    "Worksheet::is_filtered_out", "Worksheet::spill_at", "Worksheet::region_at", "Worksheet::change_structure"] : List String).Nodup := by
+    "SheetId", "TextRun", "RichText", "RichText::replace", "AxisEntry", "DigitWidth",
+    "DigitWidth::column_pixels", "DigitWidth::column_width", "DigitWidth::shown_width",
+    "DigitWidth::width_of_shown", "Axis", "Axis::new", "Axis::get", "Axis::size", "Axis::change", "Axis::set",
+    "Axis::spans", "Axis::spans_in", "Axis::next_visible", "Visibility", "SheetKind", "Hyperlink",
+    "ThreadEntry", "Comment", "ViewMode", "Split", "SheetView", "SheetView::set_mode", "SheetProtection",
+    "PasswordHash", "AllowedRange", "Scenario", "Worksheet", "Worksheet::new", "Worksheet::has_open_formulas",
+    "Worksheet::style", "Worksheet::merge_at", "Worksheet::expanded_to_merges", "Worksheet::hyperlink_at",
+    "Worksheet::validation_at", "Worksheet::table_at", "Worksheet::filters", "Worksheet::is_filtered_out",
+    "Worksheet::spill_at", "Worksheet::region_at", "Worksheet::change_structure"] : List String).Nodup := by
   decide
 
-/-- `calc/calculator.rs`: its 12 public items have different names. -/
+/-- `calc/calculator.rs`: its 13 public items have different names. -/
 theorem calc_calculator_public_items : ([
     "Recalculation", "Calculator", "Calculator::new", "Calculator::is_outdated", "Calculator::synchronize",
     "Calculator::recalculate", "Calculator::calculate", "Calculator::calculate_all",
-    "Calculator::evaluate_with", "Calculator::seek_goal", "Calculator::precedents", "Calculator::dependents"] : List String).Nodup := by
+    "Calculator::evaluate_with", "Calculator::seek_goal", "Calculator::precedents", "Calculator::dependents",
+    "Calculator::mark_custom"] : List String).Nodup := by
   decide
 
 /-- `calc/criteria.rs`: its 11 public items have different names. -/
@@ -148,16 +174,22 @@ theorem calc_criteria_public_items : ([
     "Pattern::find_span", "Criteria", "Criteria::new", "Criteria::sought", "Criteria::matches"] : List String).Nodup := by
   decide
 
+/-- `calc/custom.rs`: its 5 public items have different names. -/
+theorem calc_custom_public_items : ([
+    "CustomFunctions", "CustomCall", "FunctionSet", "FunctionSet::new", "FunctionSet::get"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 4000 in
-/-- `calc/evaluate.rs`: its 37 public items have different names. -/
+/-- `calc/evaluate.rs`: its 40 public items have different names. -/
 theorem calc_evaluate_public_items : ([
     "CalculationEnvironment", "Lambda", "CalculationProgress", "Complete", "LookupIndex", "Shared",
-    "Shared::new", "Shared::next_seed", "Shared::forget", "Evaluator", "evaluate", "evaluate_area", "areas_of",
-    "place_area", "sheets_of", "table_area", "Evaluator::new", "Evaluator::formula", "Evaluator::cell",
-    "Evaluator::sheet", "Evaluator::dates", "Evaluator::random", "Evaluator::evaluate",
-    "Evaluator::evaluate_moved", "Evaluator::format_of", "Evaluator::is_pending", "Evaluator::operand",
-    "Evaluator::one", "Evaluator::first", "Evaluator::read", "Evaluator::array_of", "Evaluator::array",
-    "Evaluator::invoke", "Evaluator::call_with_values", "Evaluator::lambda", "Evaluator::with_names", "areas"] : List String).Nodup := by
+    "Shared::new", "Shared::next_seed", "Shared::forget", "Evaluator", "evaluate", "evaluate_value",
+    "call_function", "fitting_rows", "evaluate_area", "areas_of", "place_area", "sheets_of", "table_area",
+    "Evaluator::new", "Evaluator::formula", "Evaluator::cell", "Evaluator::sheet", "Evaluator::dates",
+    "Evaluator::random", "Evaluator::evaluate", "Evaluator::evaluate_moved", "Evaluator::format_of",
+    "Evaluator::is_pending", "Evaluator::operand", "Evaluator::one", "Evaluator::first", "Evaluator::read",
+    "Evaluator::array_of", "Evaluator::array", "Evaluator::invoke", "Evaluator::call_with_values",
+    "Evaluator::lambda", "Evaluator::with_names", "areas"] : List String).Nodup := by
   decide
 
 /-- `calc/functions/catalog.rs`: its 6 public items have different names. -/
@@ -166,9 +198,9 @@ theorem calc_functions_catalog_public_items : ([
     "function_categories"] : List String).Nodup := by
   decide
 
-/-- `calc/functions/database.rs`: its 6 items have different names. -/
-theorem calc_functions_database_items : ([
-    "FUNCTIONS", "count", "matching_rows", "Condition", "field_named", "chosen"] : List String).Nodup := by
+/-- `calc/functions/database.rs`: its 1 public item has a name. -/
+theorem calc_functions_database_public_items : ([
+    "rows_that_fit"] : List String).Nodup := by
   decide
 
 /-- `calc/functions/dates.rs`: its 7 public items have different names. -/
@@ -224,35 +256,6 @@ theorem calc_functions_lookup_public_items : ([
 /-- `calc/functions/math.rs`: its 6 public items have different names. -/
 theorem calc_functions_math_public_items : ([
     "Rounding", "round", "combinations", "total", "check_size", "matching_sum"] : List String).Nodup := by
-  decide
-
-/-- `calc/functions/matrix.rs`: its 1 public item has a name. -/
-theorem calc_functions_matrix_public_items : ([
-    "Matrix"] : List String).Nodup := by
-  decide
-
-/-- `calc/functions/mod.rs`: its 19 public items have different names. -/
-theorem calc_functions_mod_public_items : ([
-    "Body", "Function", "Function::parameter", "Function::is_one_value", "Function::accepts", "find",
-    "is_known_function", "function_names", "eta_reduced", "as_lambda_parameter", "is_volatile",
-    "reads_visibility", "file_prefix", "can_be_array", "can_be_array_with", "with_intersections", "legacy_form",
-    "power", "Line"] : List String).Nodup := by
-  decide
-
-/-- `calc/functions/special.rs`: its 12 public items have different names. -/
-theorem calc_functions_special_public_items : ([
-    "ln_gamma", "gamma", "gamma_parts", "beta", "erf", "erfc", "normal", "normal_density", "normal_inverse",
-    "solve_monotonic", "bound_above", "find_zero"] : List String).Nodup := by
-  decide
-
-/-- `calc/functions/statistics.rs`: its 4 public items have different names. -/
-theorem calc_functions_statistics_public_items : ([
-    "numbers", "average", "variance", "summarize"] : List String).Nodup := by
-  decide
-
-/-- `calc/functions/text.rs`: its 1 public item has a name. -/
-theorem calc_functions_text_public_items : ([
-    "limited"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.PublicItemsPart01

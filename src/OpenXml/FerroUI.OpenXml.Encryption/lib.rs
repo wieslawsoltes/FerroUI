@@ -20,6 +20,9 @@
 //! (Office 2010 and later) and standard encryption (Office 2007). Files that are protected by a
 //! server for rights management, or with a certificate only, cannot be opened with a password.
 //!
+//! The files of other programs that are embedded in documents, workbooks and presentations are in
+//! compound files too: [`embedded`] reads and makes them.
+//!
 //! The crate has no dependency on the UI crates.
 
 #![forbid(unsafe_code)]
@@ -28,6 +31,7 @@ mod agile;
 mod cipher;
 pub mod compound;
 mod data_spaces;
+pub mod embedded;
 mod standard;
 #[cfg(test)]
 mod tests;

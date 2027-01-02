@@ -1,0 +1,35 @@
+[package]
+name = "ferroui-visualbasic-runtime"
+description = "The runtime of Visual Basic 6 and VBA for FerroUI: values, the standard library, the description of object models and the machine that runs compiled programs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# An environment with the files, the variables and the programs of the computer, for hosts that run
+# programs which the user trusts. It is not for browsers.
+native = []
+
+[dependencies]
+ferroui-visualbasic-syntax = { workspace = true }
+rustc-hash = { workspace = true }
+smallvec = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

@@ -48,6 +48,11 @@ pub enum ShowEvent {
     /// An address, a file or a program.
     Open(String),
     Program(String),
+    /// A macro is to run, which a click on a shape starts.
+    Macro {
+        name: String,
+        shape: Option<u32>,
+    },
     /// The show is over.
     Ended,
 }
@@ -721,7 +726,7 @@ impl SlideShow {
     /// What a click at a point of the slide would do beside going on; the pointer is a hand there.
     pub fn link_at(&self, renderer: &SlideRenderer, point: Point) -> Option<LinkAction> {
         match self.target_at(renderer, point)? {
-            Clicked::Link(link) => {
+            Clicked::Link(link, _) => {
                 let stage = self.stage.as_ref()?;
                 Some(LinkAction::of(&link, &stage.sheet.context.sheet, &self.presentation))
             }
@@ -761,8 +766,8 @@ impl SlideShow {
             return;
         }
         self.hovered.clone_from(&over);
-        if let Some((_, link)) = over {
-            self.follow(renderer, &link);
+        if let Some((shape, link)) = over {
+            self.follow(renderer, &link, shape);
         }
     }
 
@@ -798,7 +803,7 @@ impl SlideShow {
             return self.enter(renderer, zoom, picture_of(&laid));
         }
         match &laid.shape.click {
-            Some(link) if link.action() != Some("ppaction://media") => self.follow(renderer, link),
+            Some(link) if link.action() != Some("ppaction://media") => self.follow(renderer, link, shape),
             _ if laid.shape.media().is_some() => {
                 self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
             }
@@ -848,7 +853,7 @@ impl SlideShow {
         // A link in the text comes before the one of its shape.
         let laid = hit.shape();
         if let Some(link) = characters_at(laid, point).and_then(|own| own.click.clone()) {
-            return Some(Clicked::Link(link));
+            return Some(Clicked::Link(link, laid.shape.id));
         }
         hit.path.iter().rev().find_map(|laid| {
             let shape = &laid.shape;
@@ -861,7 +866,7 @@ impl SlideShow {
             let is_media = shape.media().is_some();
             match &shape.click {
                 Some(link) if !is_media || link.action() != Some("ppaction://media") => {
-                    Some(Clicked::Link(link.clone()))
+                    Some(Clicked::Link(link.clone(), shape.id))
                 }
                 _ => is_media.then_some(Clicked::Media(shape.id)),
             }
@@ -874,7 +879,7 @@ impl SlideShow {
             return self.next(renderer);
         }
         match self.target_at(renderer, point) {
-            Some(Clicked::Link(link)) => self.follow(renderer, &link),
+            Some(Clicked::Link(link, shape)) => self.follow(renderer, &link, shape),
             Some(Clicked::Zoom(zoom, picture)) => self.enter(renderer, &zoom, picture),
             Some(Clicked::Media(shape)) => {
                 self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
@@ -948,7 +953,8 @@ impl SlideShow {
         times.map(|at| at - time).min_by(f64::total_cmp)
     }
 
-    fn follow(&mut self, renderer: &SlideRenderer, link: &Hyperlink) {
+    /// Does what a link says. The shape is the one that it is on.
+    fn follow(&mut self, renderer: &SlideRenderer, link: &Hyperlink, shape: u32) {
         let Some(stage) = &self.stage else { return };
         let sheet = Arc::clone(&stage.sheet.context.sheet);
         if let Some(part) = link.sound().and_then(|sound| sheet.resolve(&sound)) {
@@ -969,6 +975,7 @@ impl SlideShow {
             LinkAction::CustomShow { id, returns } => self.go_to_custom_show(renderer, id, returns),
             LinkAction::Open(target) => self.events.push(ShowEvent::Open(target)),
             LinkAction::Program(name) => self.events.push(ShowEvent::Program(name)),
+            LinkAction::Macro(name) => self.events.push(ShowEvent::Macro { name, shape: Some(shape) }),
             LinkAction::Media | LinkAction::None => {}
         }
     }
@@ -1098,7 +1105,8 @@ impl SlideShow {
 
 /// What is under a click.
 enum Clicked {
-    Link(Hyperlink),
+    /// A link and the shape that it is on.
+    Link(Hyperlink, u32),
     /// A zoom, and where its picture is.
     Zoom(Arc<Zoom>, Rect),
     Effects(u32),

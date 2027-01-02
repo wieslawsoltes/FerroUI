@@ -137,7 +137,8 @@ fn common(element: &Element) -> Option<&Element> {
 }
 
 impl Behavior {
-    pub(super) fn read(element: &Element) -> Option<Self> {
+    /// Reads one of the behaviors of a file, such as `p:animMotion`.
+    pub fn read(element: &Element) -> Option<Self> {
         let common = common(element)?;
         let (node, target) = (common.child_local("cTn")?, Target::read(common.child_local("tgtEl")?)?);
         let names: Vec<String> = common
@@ -317,8 +318,13 @@ impl Behavior {
         start + (end - start) * part
     }
 
+    /// The element of the file, for what has no field here.
+    pub fn element(&self) -> &Element {
+        &self.element
+    }
+
     /// Changes the element of the behavior, for what has no field here.
-    pub(super) fn changed(&self, change: impl FnOnce(&mut Element)) -> Option<Self> {
+    pub fn changed(&self, change: impl FnOnce(&mut Element)) -> Option<Self> {
         let mut element = self.write();
         change(&mut element);
         Self::read(&element)

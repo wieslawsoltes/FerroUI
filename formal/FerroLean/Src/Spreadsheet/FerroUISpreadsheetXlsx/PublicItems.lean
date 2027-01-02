@@ -13,9 +13,10 @@ theorem cells_public_items : ([
     "CellContext", "CellExtras", "read_cells", "parse_iso_date", "CellWriter", "CellWriter::write"] : List String).Nodup := by
   decide
 
-/-- `comments.rs`: its 7 public items have different names. -/
+/-- `comments.rs`: its 9 public items have different names. -/
 theorem comments_public_items : ([
-    "CommentSource", "People", "read_people", "read_comments", "CommentParts", "write_comments", "write_people"] : List String).Nodup := by
+    "CommentSource", "People", "read_people", "read_comments", "write_cells", "CommentParts", "write_comments",
+    "write_people", "empty_shapes"] : List String).Nodup := by
   decide
 
 /-- `conditional.rs`: its 2 public items have different names. -/
@@ -23,17 +24,42 @@ theorem conditional_public_items : ([
     "read_conditional_formats", "write_conditional_formats"] : List String).Nodup := by
   decide
 
+/-- `controls.rs`: its 9 public items have different names. -/
+theorem controls_public_items : ([
+    "ControlEntry", "WrittenControl", "read_controls", "WrittenControl::item", "write_controls", "with_shapes",
+    "write_control_list", "wrap_list", "unwrap_list"] : List String).Nodup := by
+  decide
+
 /-- `csv.rs`: its 4 public items have different names. -/
 theorem csv_public_items : ([
     "CsvOptions", "detect_separator", "read_csv", "write_csv"] : List String).Nodup := by
   decide
 
-/-- `drawings.rs`: its 17 public items have different names. -/
+/-- `diagrams.rs`: its 10 public items have different names. -/
+theorem diagrams_public_items : ([
+    "DrawingObject::has_diagram", "DrawingObject::diagram", "DrawingObject::diagram_shapes",
+    "DrawingObject::diagram_images", "DrawingObject::of_diagram", "DrawingObject::with_diagram",
+    "DrawingObject::without_diagram_shapes", "DrawingObject::with_diagram_image",
+    "DrawingObject::of_diagram_shapes", "free_id"] : List String).Nodup := by
+  decide
+
+/-- `drawings.rs`: its 22 public items have different names. -/
 theorem drawings_public_items : ([
-    "RelatedTarget", "RelatedPart", "PartContent", "EmbeddedPart", "EmbeddedPart::markup", "DrawingObject",
-    "DrawingObject::new", "DrawingObject::content", "DrawingObject::part", "DrawingObject::chart",
-    "read_drawings", "find_local", "transform_of", "DrawingWriter", "free_uri", "DrawingWriter::write",
-    "update_properties"] : List String).Nodup := by
+    "RelatedTarget", "RelatedPart", "RelatedPart::image", "PartContent", "EmbeddedPart", "EmbeddedPart::markup",
+    "DrawingObject", "DrawingObject::new", "DrawingObject::content", "DrawingObject::part",
+    "DrawingObject::chart", "is_chart", "read_marker", "used_relationships", "read_drawings", "find_local",
+    "transform_of", "DrawingWriter", "free_uri", "DrawingWriter::write", "update_properties", "write_marker"] : List String).Nodup := by
+  decide
+
+/-- `embedded.rs`: its 12 public items have different names. -/
+theorem embedded_public_items : ([
+    "EmbeddedObject", "entry_of", "number_of", "read_objects", "read_place", "read_client", "shape_number",
+    "shown_objects", "write_list", "lost_relationships", "update_shapes", "copy_pictures"] : List String).Nodup := by
+  decide
+
+/-- `external.rs`: its 1 public item has a name. -/
+theorem external_public_items : ([
+    "write"] : List String).Nodup := by
   decide
 
 /-- `filters.rs`: its 4 public items have different names. -/
@@ -52,23 +78,39 @@ theorem names_public_items : ([
     "Named", "table_element", "table_element_name"] : List String).Nodup := by
   decide
 
-/-- `objects.rs`: its 12 public items have different names. -/
+/-- `objects.rs`: its 17 public items have different names. -/
 theorem objects_public_items : ([
-    "picture_element", "DrawingObject::of_shape", "DrawingObject::text_box", "DrawingObject::connector",
-    "DrawingObject::of_chart", "DrawingObject::of_picture", "DrawingObject::with_chart",
-    "DrawingObject::with_changes", "DrawingObject::text", "DrawingObject::with_text", "DrawingObject::group",
-    "DrawingObject::ungroup"] : List String).Nodup := by
+    "graphic_frame", "remove_children", "frame_group", "picture_element", "DrawingObject::of_shape",
+    "DrawingObject::text_box", "DrawingObject::connector", "DrawingObject::of_chart",
+    "DrawingObject::of_picture", "DrawingObject::with_svg", "DrawingObject::with_chart",
+    "DrawingObject::with_changes", "DrawingObject::with_image", "DrawingObject::text",
+    "DrawingObject::with_text", "DrawingObject::group", "DrawingObject::ungroup"] : List String).Nodup := by
   decide
 
-/-- `pivots.rs`: its 6 public items have different names. -/
+/-- `pivots.rs`: its 8 public items have different names. -/
 theorem pivots_public_items : ([
-    "CacheEntry", "PivotEntry", "read_cache", "read_pivot", "write_cache", "write_pivot"] : List String).Nodup := by
+    "CacheEntry", "PivotEntry", "read_cache", "extension", "read_pivot", "write_cache", "set_extension",
+    "write_pivot"] : List String).Nodup := by
   decide
 
-/-- `sheet.rs`: its 12 public items have different names. -/
+/-- `shapes.rs`: its 14 public items have different names. -/
+theorem shapes_public_items : ([
+    "free_drawing_name", "object_of", "each_shape", "markup_of", "is_picture", "change_drawing", "change_look",
+    "first_shape", "look_of", "CharacterChange", "CharacterChange::is_empty", "CharacterChange::apply",
+    "font_of", "change_text"] : List String).Nodup := by
+  decide
+
+/-- `sheet.rs`: its 13 public items have different names. -/
 theorem sheet_public_items : ([
-    "SheetSource", "SheetSource::child", "read_sheet", "read_password", "write_password", "read_protection",
-    "read_page_setup", "read_header_footer", "SheetParts", "write_sheet", "unselected", "insert_cells"] : List String).Nodup := by
+    "SheetSource", "SheetSource::child", "SheetSource::extension", "read_sheet", "read_password",
+    "write_password", "read_protection", "read_page_setup", "read_header_footer", "SheetParts", "write_sheet",
+    "unselected", "insert_cells"] : List String).Nodup := by
+  decide
+
+/-- `slicers.rs`: its 11 public items have different names. -/
+theorem slicers_public_items : ([
+    "SlicerEntry", "SlicerPart", "read_parts", "read_slicers", "write_frame", "write_parts",
+    "replace_sheet_lists", "replace_workbook_lists", "CacheWriter", "CacheWriter::lost", "CacheWriter::write"] : List String).Nodup := by
   decide
 
 /-- `sparklines.rs`: its 2 public items have different names. -/
@@ -101,9 +143,9 @@ theorem text_public_items : ([
     "parse_cell", "hex_color"] : List String).Nodup := by
   decide
 
-/-- `workbook.rs`: its 5 public items have different names. -/
+/-- `workbook.rs`: its 6 public items have different names. -/
 theorem workbook_public_items : ([
-    "SheetEntry", "use_theme", "read_package", "write_package", "theme_of"] : List String).Nodup := by
+    "SheetEntry", "use_theme", "read_package", "write_package", "find_or_add", "theme_of"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.PublicItems

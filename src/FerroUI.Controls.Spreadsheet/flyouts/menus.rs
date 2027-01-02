@@ -4,6 +4,7 @@ use super::{cells, drawings, formulas, page, EditorFlyout as F};
 use crate::commands::EditorCommand as C;
 use crate::editor::menus::{commands, Entry};
 use crate::editor::SpreadsheetEditor;
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle};
 
 /// The styles of a line, as the list of Excel has them.
@@ -146,13 +147,16 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::AutoSum => {
             grouped(&[&[C::AutoSum, C::AutoAverage, C::AutoCount, C::AutoMaximum, C::AutoMinimum], &[C::InsertFunction]])
         }
-        F::Fill => grouped(&[&[C::FillDown, C::FillRight, C::FillUp, C::FillLeft], &[C::FillSeries, C::FlashFill]]),
+        F::Fill => {
+            grouped(&[&[C::FillDown, C::FillRight, C::FillUp, C::FillLeft], &[C::FillAcrossSheets, C::FillSeries, C::FlashFill]])
+        }
         F::Clear => {
             grouped(&[&[C::ClearAll, C::ClearFormats, C::ClearContents, C::ClearComments], &[C::ClearLinks, C::RemoveLink]])
         }
-        F::SortAndFilter => {
-            grouped(&[&[C::SortAscending, C::SortDescending, C::CustomSort], &[C::Filter, C::ClearFilter, C::ReapplyFilter]])
-        }
+        F::SortAndFilter => grouped(&[
+            &[C::SortAscending, C::SortDescending, C::CustomSort],
+            &[C::Filter, C::ClearFilter, C::ReapplyFilter, C::AdvancedFilter],
+        ]),
         F::FindAndSelect => find_menu(),
         F::Links => grouped(&[&[C::InsertLink], &[C::OpenLink, C::RemoveLink]]),
         F::PageOrientation => page::orientation_menu(),
@@ -165,8 +169,10 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::RotateDrawings => commands(&[C::RotateRight, C::RotateLeft, C::FlipVertical, C::FlipHorizontal]),
         F::DrawingPlacement => commands(&[C::MoveAndSizeWithCells, C::MoveWithCells, C::KeepPlace]),
         F::CalculationOptions => grouped(&[&[C::CalculateAutomatically, C::CalculateManually], &[C::IterativeCalculation]]),
-        F::DefineName => commands(&[C::DefineName, C::CreateNames]),
-        F::WhatIf => commands(&[C::GoalSeek, C::DataTable]),
+        F::DefineName => commands(&[C::DefineName, C::CreateNames, C::ApplyNames]),
+        F::RemoveArrows => commands(&[C::RemoveArrows, C::RemovePrecedentArrows, C::RemoveDependentArrows]),
+        F::ErrorChecking => commands(&[C::ErrorChecking, C::TraceError, C::ErrorCheckingOptions]),
+        F::WhatIf => commands(&[C::ScenarioManager, C::GoalSeek, C::DataTable]),
         F::DataValidation => commands(&[C::DataValidation, C::SelectInvalidCells]),
         F::PivotSubtotals => commands(&[C::NoSubtotals, C::SubtotalsAtBottom, C::SubtotalsAtTop]),
         F::PivotGrandTotals => commands(&[C::NoGrandTotals, C::GrandTotals, C::GrandTotalsOfRows, C::GrandTotalsOfColumns]),
@@ -174,7 +180,11 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
             grouped(&[&[C::CompactForm, C::OutlineForm, C::TabularForm], &[C::RepeatItemLabels, C::DoNotRepeatItemLabels]])
         }
         F::PivotBlankRows => commands(&[C::InsertBlankRows, C::RemoveBlankRows]),
-        F::GroupCells => commands(&[C::GroupCells]),
+        F::FormControls => {
+            let entry = |kind: ControlKind| other(kind.label(), move |editor| editor.draw_control(kind));
+            ControlKind::ALL.into_iter().map(entry).collect()
+        }
+        F::GroupCells => commands(&[C::GroupCells, C::AutoOutline]),
         F::UngroupCells => commands(&[C::UngroupCells, C::ClearOutline]),
         F::FreezePanes => commands(&[C::FreezePanes, C::FreezeTopRow, C::FreezeFirstColumn]),
         F::HighlightRules => cells::quick_rules(&crate::editor::dialogs::quick_rules::QuickRule::HIGHLIGHT),
@@ -195,6 +205,9 @@ impl SpreadsheetEditor {
             F::PivotShowAs => self.show_as_menu(),
             F::UseInFormula => formulas::names(self),
             F::ChartElements => drawings::chart_element_menu(self),
+            F::ChartParts => drawings::chart_part_menu(self),
+            F::AddNode => super::diagrams::nodes(),
+            F::DiagramBranch => super::diagrams::branches(self),
             F::SparklineMarkers => super::sparklines::marker_menu(self),
             F::SparklineAxis => super::sparklines::axis_menu(self),
             _ => return fixed(flyout).or_else(|| formulas::menu(self, flyout)),

@@ -5,10 +5,14 @@
 
 use crate::cache::Cache;
 use crate::canvas::Canvas;
+use crate::controls::{ControlView, PaintedControl};
+use crate::diagrams::{ground_of, lay_out_diagram, PaintedDiagram};
 use crate::layout::SheetLayout;
+use crate::slicers::{is_same_slicer, PaintedSlicer, SlicerView};
 use ferroui_drawingml::color::ColorMap;
+use ferroui_drawingml::diagram::read_drawing;
 use ferroui_drawingml::drawing::{Image, ImageSource, Painter, Scene};
-use ferroui_drawingml::fill::RelativeInsets;
+use ferroui_drawingml::fill::{Fill, RelativeInsets};
 use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_drawingml::properties::ThemeContext;
 use ferroui_drawingml::text::{Field, ListStyle};
@@ -18,12 +22,14 @@ use ferroui_geometry::{Matrix, Point, Rect, Size};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_openxml::{rel, Element, SmallStr};
 use ferroui_openxml_charts::data::{formulas, refresh, DataSource, WorkbookData};
-use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter};
+use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter, FigureText};
+use ferroui_openxml_charts::pivot::{field_buttons, follow_table, table_of};
 use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
+use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{areas_of, AreaRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker, Picture};
-use ferroui_spreadsheet_core::worksheet::Worksheet;
+use ferroui_spreadsheet_core::worksheet::{SheetKind, Worksheet};
 use ferroui_spreadsheet_core::{parse_formula, CalculationEnvironment, Expression, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::{theme_of, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget, Source};
 use rustc_hash::FxHashMap;
@@ -136,7 +142,11 @@ pub struct DrawingPlace {
 
 impl DrawingPlace {
     pub fn new(layout: &SheetLayout, drawing: &Drawing, index: usize) -> Self {
-        let [left, top, right, bottom] = anchor_area(layout, &drawing.anchor);
+        Self::in_area(layout, anchor_area(layout, &drawing.anchor), drawing, index)
+    }
+
+    /// The place of a drawing on a rectangle of the worksheet: left, top, right and bottom.
+    fn in_area(layout: &SheetLayout, [left, top, right, bottom]: [f64; 4], drawing: &Drawing, index: usize) -> Self {
         let start = if layout.is_mirrored { -right } else { left };
         let scale = layout.scale.pixels();
         let area = Rect::new(start / scale, top / scale, (right - left) / scale, (bottom - top) / scale);
@@ -189,7 +199,7 @@ impl ImageSource for OneImage<'_> {
 
 /// A chart as it was drawn.
 pub struct PaintedChart {
-    pub space: ChartSpace,
+    pub space: Rc<ChartSpace>,
     pub drawing: ChartDrawing,
 }
 
@@ -198,6 +208,12 @@ pub struct Painted {
     pub scene: Rc<Scene>,
     /// The chart, where the drawing is one.
     pub chart: Option<Rc<PaintedChart>>,
+    /// The diagram of a SmartArt graphic.
+    pub diagram: Option<Rc<PaintedDiagram>>,
+    /// The text of a shape, for a caret in it.
+    pub text: Option<Rc<FigureText>>,
+    pub slicer: Option<Rc<PaintedSlicer>>,
+    pub control: Option<Rc<PaintedControl>>,
 }
 
 /// The cells that a drawing shows.
@@ -218,6 +234,8 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
     match (one, two) {
         (DrawingContent::Picture(one), DrawingContent::Picture(two)) => Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop,
         (DrawingContent::Other(one), DrawingContent::Other(two)) => Arc::ptr_eq(one, two),
+        (DrawingContent::Slicer(one), DrawingContent::Slicer(two)) => one == two,
+        (DrawingContent::Control(one), DrawingContent::Control(two)) => one == two,
         _ => false,
     }
 }
@@ -225,13 +243,13 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
 fn object(content: &DrawingContent) -> Option<&DrawingObject> {
     match content {
         DrawingContent::Other(payload) => payload.as_any().downcast_ref(),
-        DrawingContent::Picture(_) => None,
+        DrawingContent::Picture(_) | DrawingContent::Slicer(_) | DrawingContent::Control(_) => None,
     }
 }
 
 /// Whether the graphic of a frame is of a kind that is drawn here.
 fn is_known(data: &Element) -> bool {
-    data.elements().any(|child| child.local == "chart" && child.ns == ferroui_openxml::Ns::C || child.local == "relIds")
+    data.elements().any(|child| matches!(&*child.local, "chart" | "relIds"))
 }
 
 fn read_figure(content: &DrawingContent) -> Figure {
@@ -241,6 +259,8 @@ fn read_figure(content: &DrawingContent) -> Figure {
             let crop = RelativeInsets { left, top, right, bottom };
             Figure::picture(PictureFill { crop, ..PictureFill::stretched(Blip::embedded("image")) })
         }
+        // They are no figures.
+        DrawingContent::Slicer(_) | DrawingContent::Control(_) => Figure::picture(PictureFill::stretched(Blip::default())),
         DrawingContent::Other(_) => {
             let object = object(content);
             let figure = object.and_then(|object| Figure::read(object.content()));
@@ -280,6 +300,12 @@ pub struct DrawingLayer {
     defaults: Defaults,
     map: ColorMap,
     styles: ListStyle,
+    /// Whether the shapes of a diagram without a text ask for one, as on the screen of an editor.
+    pub shows_prompts: bool,
+    /// The shape whose text is typed into. It is not bent while it is.
+    edited: Option<(SheetId, u32)>,
+    slicers: FxHashMap<(SheetId, u32), SlicerView>,
+    controls: FxHashMap<(SheetId, u32), ControlView>,
     entries: FxHashMap<(SheetId, u32), Entry>,
 }
 
@@ -291,6 +317,10 @@ impl Default for DrawingLayer {
             defaults: Defaults::of_version(None),
             map: ColorMap::default(),
             styles: plain_styles(TEXT_SIZE),
+            shows_prompts: false,
+            edited: None,
+            slicers: FxHashMap::default(),
+            controls: FxHashMap::default(),
             entries: FxHashMap::default(),
         }
     }
@@ -334,7 +364,24 @@ impl DrawingLayer {
             }
             _ => false,
         };
-        for entry in self.entries.values_mut() {
+        let is_other_cache = !Arc::ptr_eq(&old.slicer_caches, &new.slicer_caches);
+        let environment = CalculationEnvironment::default();
+        for ((sheet, id), entry) in &mut self.entries {
+            if matches!(entry.content, DrawingContent::Control(_)) {
+                let shown = entry.painted.as_ref().and_then(|(_, painted, _)| painted.control.clone());
+                let is_same =
+                    shown.is_some_and(|shown| new.control_value(*sheet, *id, &environment).as_ref() == Some(&shown.value));
+                if !is_same {
+                    entry.painted = None;
+                }
+                continue;
+            }
+            if let DrawingContent::Slicer(slicer) = &entry.content {
+                if (is_any || is_other_cache) && !is_same_slicer(old, new, slicer) {
+                    entry.painted = None;
+                }
+                continue;
+            }
             let is_stale = entry.painted.as_ref().is_some_and(|(_, _, sources)| {
                 ((is_any || is_other_name) && sources.is_any) || (is_any && !sources.areas.iter().all(is_same))
             });
@@ -355,19 +402,91 @@ impl DrawingLayer {
         let id = (input.sheet, drawing.id);
         let is_known = self.entries.get(&id).is_some_and(|entry| is_same_content(&entry.content, &drawing.content));
         if !is_known {
-            let (content, figure) = (drawing.content.clone(), Rc::new(read_figure(&drawing.content)));
-            self.entries.insert(id, Entry { content, figure, painted: None });
+            let mut figure = read_figure(&drawing.content);
+            if let Some(text) = figure.text.as_mut().filter(|text| self.edited == Some(id) && text.properties.warp.is_some()) {
+                Arc::make_mut(&mut text.properties).warp = None;
+            }
+            self.entries.insert(id, Entry { content: drawing.content.clone(), figure: Rc::new(figure), painted: None });
         }
         if let Some((_, painted, _)) = self.entries[&id].painted.as_ref().filter(|(known, ..)| *known == key) {
             return painted.clone();
         }
         let figure = self.entries[&id].figure.clone();
-        let (painted, sources) = self.paint_figure(cache, input, &drawing.content, &figure, size, turn_of(drawing).matrix());
+        let (painted, sources) = match &drawing.content {
+            DrawingContent::Slicer(slicer) => {
+                let view = self.slicers.get(&id).copied().unwrap_or_default();
+                let (scene, slicer) = crate::slicers::paint(cache, input.workbook, input.environment, slicer, view, size);
+                let scene = Rc::new(scene);
+                let slicer = Some(Rc::new(slicer));
+                (Painted { scene, chart: None, diagram: None, text: None, slicer, control: None }, Sources::default())
+            }
+            DrawingContent::Control(control) => {
+                let view = self.controls.get(&id).copied().unwrap_or_default();
+                // Its cells can lead elsewhere with any change, and there are few of them.
+                let value = input.workbook.control_value(input.sheet, drawing.id, input.environment).unwrap_or_default();
+                let (scene, control) = crate::controls::paint(cache, control, value, view, size);
+                let (scene, control) = (Rc::new(scene), Some(Rc::new(control)));
+                let painted = Painted { scene, chart: None, diagram: None, text: None, slicer: None, control };
+                (painted, Sources::default())
+            }
+            content => self.paint_figure(cache, input, content, &figure, size, turn_of(drawing).matrix()),
+        };
         let painted = Rc::new(painted);
         if let Some(entry) = self.entries.get_mut(&id) {
             entry.painted = Some((key, painted.clone(), sources));
         }
         painted
+    }
+
+    /// Says which shape is typed into.
+    pub fn set_edited(&mut self, edited: Option<(SheetId, u32)>) {
+        let before = std::mem::replace(&mut self.edited, edited);
+        if before != edited {
+            for id in [before, edited].into_iter().flatten() {
+                self.entries.remove(&id);
+            }
+        }
+    }
+
+    /// How a slicer is scrolled, and what the pointer is over.
+    pub fn slicer_view(&self, sheet: SheetId, id: u32) -> SlicerView {
+        self.slicers.get(&(sheet, id)).copied().unwrap_or_default()
+    }
+
+    /// Shows a slicer in another way. Returns whether that changes something.
+    pub fn set_slicer_view(&mut self, sheet: SheetId, id: u32, view: SlicerView) -> bool {
+        if self.slicers.insert((sheet, id), view).unwrap_or_default() == view {
+            return false;
+        }
+        if let Some(entry) = self.entries.get_mut(&(sheet, id)) {
+            entry.painted = None;
+        }
+        true
+    }
+
+    /// What the pointer does to a form control, and how a list is scrolled.
+    pub fn control_view(&self, sheet: SheetId, id: u32) -> ControlView {
+        self.controls.get(&(sheet, id)).copied().unwrap_or_default()
+    }
+
+    /// Shows a form control in another way. Returns whether that changes something.
+    pub fn set_control_view(&mut self, sheet: SheetId, id: u32, view: ControlView) -> bool {
+        if self.controls.insert((sheet, id), view).unwrap_or_default() == view {
+            return false;
+        }
+        if let Some(entry) = self.entries.get_mut(&(sheet, id)) {
+            entry.painted = None;
+        }
+        true
+    }
+
+    /// The color of a paragraph of a shape, `0xAARRGGBB`, for a caret in it.
+    pub fn text_color(&self, text: &FigureText, paragraph: usize) -> Option<u32> {
+        let laid = text.layout.paragraphs.get(paragraph)?;
+        let characters = laid.runs.first().or(laid.properties.characters.as_ref())?;
+        let Some(Fill::Solid(color)) = &characters.fill else { return None };
+        let context = ThemeContext { theme: &self.theme, map: &self.map };
+        Some(color.resolve(&context.colors(None)).to_color().to_uint32())
     }
 
     fn paint_figure(
@@ -380,7 +499,7 @@ impl DrawingLayer {
         turn: Matrix,
     ) -> (Painted, Sources) {
         let sources = RefCell::new(Sources::default());
-        let chart = RefCell::new(None);
+        let (chart, diagram) = (RefCell::new(None), RefCell::new(None));
         let one_image;
         let images;
         let (source, related): (&dyn ImageSource, &[RelatedPart]) = match (content, object(content)) {
@@ -394,17 +513,22 @@ impl DrawingLayer {
             }
             _ => (&ferroui_drawingml::drawing::NoImages, &[]),
         };
-        let job = Job { layer: self, cache, input, sources: &sources, chart: &chart };
+        let job = Job { layer: self, cache, input, sources: &sources, chart: &chart, diagram: &diagram };
         let painter = Painter {
             render: &*cache.render,
             images: &cache.images,
             source,
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
-        let scene = job.with_painter(painter, related, |painter| painter.scene(figure, size, turn, None));
+        let (scene, text) = job.with_painter(painter, related, |painter| painter.scene_with_text(figure, size, turn, None));
+        let is_graphic = matches!(figure.kind, FigureKind::Graphic(_));
         let painted = Painted {
             scene: Rc::new(scene),
-            chart: chart.into_inner().filter(|_| matches!(figure.kind, FigureKind::Graphic(_))),
+            chart: chart.into_inner().filter(|_| is_graphic),
+            diagram: diagram.into_inner().filter(|_| is_graphic),
+            text: text.map(Rc::new),
+            slicer: None,
+            control: None,
         };
         (painted, sources.into_inner())
     }
@@ -419,6 +543,28 @@ impl DrawingLayer {
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
         ferroui_openxml_charts::draw(space, size, &painter, &cache.context)
+    }
+
+    /// Lays out a diagram with the theme of the workbook, as `lay_out_diagram` does.
+    pub fn lay_out_diagram(&self, cache: &Cache, diagram: &Diagram, size: Size) -> DiagramLayout {
+        let context = ThemeContext { theme: &self.theme, map: &self.map };
+        lay_out_diagram(diagram, size, context, &cache.context, self.shows_prompts)
+    }
+
+    /// Draws a diagram that is on no worksheet, such as one of a gallery. `related` has the images
+    /// that it refers to.
+    pub fn paint_diagram(&self, cache: &Cache, diagram: &Diagram, related: &[RelatedPart], size: Size) -> Scene {
+        let images = Images(related);
+        let figures = Figure::of_shapes(self.lay_out_diagram(cache, diagram, size).shapes);
+        let painter = Painter {
+            render: &*cache.render,
+            images: &cache.images,
+            source: &images,
+            context: ThemeContext { theme: &self.theme, map: &self.map },
+        };
+        let painter =
+            FigurePainter { painter, text: &cache.context, styles: &self.styles, field: &|_, _| None, graphic: &|_, _| None };
+        painter.group(&figures, None, size, Matrix::IDENTITY, None)
     }
 
     /// Draws the drawings of a worksheet that are seen in a rectangle of device pixels, which
@@ -455,6 +601,10 @@ pub(crate) fn margin(layout: &SheetLayout) -> f64 {
 
 /// The places of the drawings of a worksheet that are not hidden.
 pub(crate) fn places(layout: &SheetLayout, sheet: &Worksheet) -> Vec<DrawingPlace> {
+    if sheet.kind != SheetKind::Worksheet {
+        let area = layout.pixels(RangeRef::cell(CellRef::new(0, 0))).map(|pixels| pixels as f64);
+        return sheet.drawings.first().map(|chart| DrawingPlace::in_area(layout, area, chart, 0)).into_iter().collect();
+    }
     let drawings = sheet.drawings.iter().enumerate().filter(|(_, drawing)| !drawing.is_hidden);
     drawings.map(|(index, drawing)| DrawingPlace::new(layout, drawing, index)).collect()
 }
@@ -466,6 +616,7 @@ struct Job<'a> {
     input: DrawingInput<'a>,
     sources: &'a RefCell<Sources>,
     chart: &'a RefCell<Option<Rc<PaintedChart>>>,
+    diagram: &'a RefCell<Option<Rc<PaintedDiagram>>>,
 }
 
 impl Job<'_> {
@@ -512,20 +663,28 @@ impl Job<'_> {
         };
         let shown = data.elements().next()?;
         match &*shown.local {
-            "chart" if shown.ns == ferroui_openxml::Ns::C => {
+            "chart" => {
                 let id: SmallStr = shown.attr_ns(ferroui_openxml::Ns::R, "id")?.into();
                 self.chart(painter, part(&|related| related.id == id)?, size)
             }
             "relIds" => {
-                let part = part(&|related| related.rel_type == rel::DIAGRAM_PERSIST_LAYOUT)?;
-                let figures = Figure::of_diagram(&*element_of(part)?);
+                let diagram = DrawingObject::new(Element::default(), related.to_vec()).diagram();
+                let saved = part(&|related| related.rel_type == rel::DIAGRAM_PERSIST_LAYOUT);
+                let made = saved.and_then(|part| Some((part, read_drawing(&*element_of(part)?))));
+                let (part, shapes) = made.or_else(|| {
+                    let part = part(&|related| related.rel_type == rel::DIAGRAM_DATA)?;
+                    let (context, prompts) = (&self.cache.context, self.layer.shows_prompts);
+                    Some((part, lay_out_diagram(diagram.as_ref()?, size, painter.context, context, prompts).shapes))
+                })?;
+                let ground = diagram.as_ref().and_then(|diagram| ground_of(diagram, size));
+                if let Some(diagram) = diagram {
+                    *self.diagram.borrow_mut() = Some(Rc::new(PaintedDiagram::new(diagram, &shapes)));
+                }
+                let figures: Vec<Figure> = ground.into_iter().chain(Figure::of_shapes(shapes)).collect();
                 let images = Images(&part.related);
                 let painter = Painter { source: &images, ..*painter };
-                Some(
-                    self.with_painter(painter, &part.related, |painter| {
-                        painter.group(&figures, None, size, Matrix::IDENTITY, None)
-                    }),
-                )
+                let draw = |painter: &FigurePainter<'_>| painter.group(&figures, None, size, Matrix::IDENTITY, None);
+                Some(self.with_painter(painter, &part.related, draw))
             }
             _ => None,
         }
@@ -535,7 +694,10 @@ impl Job<'_> {
         let mut element = Element::clone(&*element_of(part)?);
         formulas(&element).iter().for_each(|formula| self.depend_on(formula));
         refresh(&mut element, &self.data());
-        let space = ChartSpace::read(&element, self.layer.defaults).ok()?;
+        if let Some((sheet, table)) = table_of(&element, self.input.workbook) {
+            self.sources.borrow_mut().areas.push(AreaRef { sheet, range: table.range });
+            follow_table(&mut element, self.data());
+        }
         let related = |rel_type: &str| {
             let related = part.related.iter().find(|related| related.rel_type == rel_type)?;
             match &related.target {
@@ -543,6 +705,12 @@ impl Job<'_> {
                 RelatedTarget::External(_) => None,
             }
         };
+        let style = related(rel::CHART_STYLE).map(|(_, style)| style);
+        let mut space = ChartSpace::read_styled(&element, style.as_deref(), self.layer.defaults).ok()?;
+        if let Some((_, table)) = table_of(&element, self.input.workbook) {
+            let cache = self.input.workbook.pivot_cache(table.cache);
+            space.field_buttons = cache.map(|cache| field_buttons(&element, table, cache)).unwrap_or_default();
+        }
         let theme = related(rel::THEME_OVERRIDE).map(|(_, over)| painter.context.theme.with_override(&over));
         let images = Images(&part.related);
         let context = ThemeContext { theme: theme.as_ref().unwrap_or(painter.context.theme), ..painter.context };
@@ -554,7 +722,7 @@ impl Job<'_> {
             let painter = Painter { source: &images, ..painter };
             scene.append(&self.with_painter(painter, &part.related, |painter| painter.user_shapes(&shapes, size)));
         }
-        *self.chart.borrow_mut() = Some(Rc::new(PaintedChart { space, drawing }));
+        *self.chart.borrow_mut() = Some(Rc::new(PaintedChart { space: Rc::new(space), drawing }));
         Some(scene)
     }
 }

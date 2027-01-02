@@ -1,0 +1,27 @@
+[package]
+name = "ferroui-visualbasic-syntax"
+description = "The syntax of Visual Basic 6 and VBA for FerroUI: a lexer, a parser that goes on after mistakes, conditional compilation and the layout of source code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+rustc-hash = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

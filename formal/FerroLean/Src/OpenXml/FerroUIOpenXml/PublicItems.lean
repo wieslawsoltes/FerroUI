@@ -8,9 +8,9 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIOpenXml.PublicItems
 
-/-- `compatibility.rs`: its 4 public items have different names. -/
+/-- `compatibility.rs`: its 6 public items have different names. -/
 theorem compatibility_public_items : ([
-    "select", "fallback", "alternate", "resolve"] : List String).Nodup := by
+    "select", "fallback", "alternate", "chart_requirement", "is_chart_requirement", "resolve"] : List String).Nodup := by
   decide
 
 /-- `ct.rs`: its 1 public item has a name. -/
@@ -28,9 +28,16 @@ theorem flat_public_items : ([
     "is_flat", "read", "write", "to_base64", "from_base64"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 14 items have different names. -/
+/-- `ink.rs`: its 18 public items have different names. -/
+theorem ink_public_items : ([
+    "requirement", "InkPoint", "InkPoint::new", "InkPoint::with_force", "InkTip", "InkBrush", "InkBrush::pen",
+    "InkBrush::highlighter", "InkShape", "InkStroke", "InkStroke::shape", "InkStroke::is_near", "Ink",
+    "Ink::read", "Ink::to_element", "Ink::bounds", "Ink::size", "Ink::erase"] : List String).Nodup := by
+  decide
+
+/-- `lib.rs`: its 15 items have different names. -/
 theorem lib_items : ([
-    "compatibility", "ct", "error", "flat", "ns", "package", "password", "properties", "rel", "schema",
+    "compatibility", "ct", "error", "flat", "ink", "ns", "package", "password", "properties", "rel", "schema",
     "small_str", "units", "xml", "zip"] : List String).Nodup := by
   decide
 
@@ -53,9 +60,9 @@ theorem namespaces_items : ([
     "XHTML", "KNOWN", "STRICT"] : List String).Nodup := by
   decide
 
-/-- `ns.rs`: its 6 public items have different names. -/
+/-- `ns.rs`: its 7 public items have different names. -/
 theorem ns_public_items : ([
-    "Ns", "Ns::intern", "Ns::known", "Ns::of_prefix", "Ns::uri", "Ns::prefix"] : List String).Nodup := by
+    "Ns", "Ns::intern", "Ns::known", "Ns::of_prefix", "Ns::uri", "Ns::strict_uri", "Ns::prefix"] : List String).Nodup := by
   decide
 
 /-- `password.rs`: its 8 public items have different names. -/
@@ -64,12 +71,13 @@ theorem password_public_items : ([
     "from_base64"] : List String).Nodup := by
   decide
 
-/-- `properties.rs`: its 15 public items have different names. -/
+/-- `properties.rs`: its 17 public items have different names. -/
 theorem properties_public_items : ([
-    "CoreProperties", "CoreProperties::from_element", "CoreProperties::to_element", "CoreProperties::read",
-    "CoreProperties::write", "ExtendedProperties", "ExtendedProperties::get", "ExtendedProperties::set",
-    "ExtendedProperties::read", "ExtendedProperties::write", "CustomValue", "CustomProperties",
-    "CustomProperties::get", "CustomProperties::read", "CustomProperties::write"] : List String).Nodup := by
+    "CoreProperties", "CoreProperties::get", "CoreProperties::set", "CoreProperties::from_element",
+    "CoreProperties::to_element", "CoreProperties::read", "CoreProperties::write", "ExtendedProperties",
+    "ExtendedProperties::get", "ExtendedProperties::set", "ExtendedProperties::read",
+    "ExtendedProperties::write", "CustomValue", "CustomProperties", "CustomProperties::get",
+    "CustomProperties::read", "CustomProperties::write"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 20000 in
@@ -116,6 +124,11 @@ theorem small_str_public_items : ([
     "SmallStr", "SmallStr::new", "SmallStr::as_str"] : List String).Nodup := by
   decide
 
+/-- `strict.rs`: its 4 public items have different names. -/
+theorem strict_public_items : ([
+    "transitional_type", "strict_type", "Package::is_strict", "Package::set_strict"] : List String).Nodup := by
+  decide
+
 /-- `zip.rs`: its 13 public items have different names. -/
 theorem zip_public_items : ([
     "Entry", "Archive", "Archive::open", "Archive::entries", "Archive::read", "ZipWriter", "ZipWriter::new",
@@ -152,11 +165,12 @@ theorem xml_reader_public_items : ([
     "Reader::skip_element", "Reader::text_content", "Reader::read_element"] : List String).Nodup := by
   decide
 
-/-- `xml/writer.rs`: its 17 public items have different names. -/
+/-- `xml/writer.rs`: its 18 public items have different names. -/
 theorem xml_writer_public_items : ([
-    "Writer", "Writer::new", "Writer::part", "Writer::finish", "Writer::len", "Writer::is_empty",
-    "Writer::start", "Writer::start_with", "Writer::attr", "Writer::attr_ns", "Writer::attr_int",
-    "Writer::text", "Writer::end", "Writer::element", "Writer::open", "Writer::val", "Writer::empty"] : List String).Nodup := by
+    "Writer", "Writer::new", "Writer::part", "Writer::set_strict", "Writer::finish", "Writer::len",
+    "Writer::is_empty", "Writer::start", "Writer::start_with", "Writer::attr", "Writer::attr_ns",
+    "Writer::attr_int", "Writer::text", "Writer::end", "Writer::element", "Writer::open", "Writer::val",
+    "Writer::empty"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIOpenXml.PublicItems

@@ -186,6 +186,42 @@ fn finds_names_and_categories() {
 }
 
 #[test]
+fn takes_a_table_with_gaps() {
+    let mut workbook = Workbook::default();
+    let id = workbook.sheet_at(0).unwrap().id;
+    let environment = CalculationEnvironment::default();
+    let sheet = workbook.sheet_mut(id).unwrap();
+    for row in 0..4 {
+        for column in 0..4 {
+            let value = match (row, column) {
+                (0, 0) => continue,
+                (0, _) | (_, 0) => CellValue::text(format!("{row}/{column}")),
+                _ => CellValue::Number(f64::from(row * 10 + column)),
+            };
+            sheet.cells.set_value(CellRef::new(row, column), &value);
+        }
+    }
+    let data = WorkbookData { workbook: &workbook, environment: &environment, sheet: id };
+    let areas = |list: &[&str]| -> Vec<RangeRef> { list.iter().map(|text| text.parse().unwrap()).collect() };
+    let kind = ChartKind::Column(Stacking::None);
+    // A column is left out.
+    let series = series_of_areas(data, &areas(&["A1:A4", "C1:D4"]), kind, SeriesIn::Columns);
+    let formulas: Vec<_> =
+        series.iter().map(|series| (&*series.values.formula, &*series.name.as_ref().unwrap().formula)).collect();
+    assert_eq!(formulas, [("Sheet1!$C$2:$C$4", "Sheet1!$C$1"), ("Sheet1!$D$2:$D$4", "Sheet1!$D$1")]);
+    assert_eq!(series[1].categories.as_ref().unwrap().formula, "Sheet1!$A$2:$A$4");
+    // A row is left out, too.
+    let series = series_of_areas(data, &areas(&["A1:B2", "A4:B4"]), kind, SeriesIn::Columns);
+    assert_eq!(series.len(), 1);
+    assert_eq!(series[0].values.formula, "(Sheet1!$B$2,Sheet1!$B$4)");
+    assert_eq!(series[0].values.cells.cells.len(), 2);
+    // Areas that make no table are tables of their own.
+    let series = series_of_areas(data, &areas(&["A1:B4", "C2:C3"]), kind, SeriesIn::Columns);
+    assert_eq!(series.len(), 2);
+    assert_eq!(series[1].values.formula, "Sheet1!$C$2:$C$3");
+}
+
+#[test]
 fn shows_and_hides_elements() {
     let (mut space, _) = new_chart(ChartKind::Column(Stacking::None));
     let read = check(&space, "new");

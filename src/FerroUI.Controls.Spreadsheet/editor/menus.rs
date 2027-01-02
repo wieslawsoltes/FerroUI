@@ -3,6 +3,7 @@
 use super::{EditorStatus, SpreadsheetEditor};
 use crate::commands::EditorCommand;
 use crate::grid::GridMenu;
+use ferroui_base::media::FontWeight;
 use ferroui_base::{AnyValue, IntoRef, Ref};
 use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::{Control, Flyout, MenuFlyout, MenuItem, MenuItemToggleType, PlacementMode, Separator};
@@ -14,6 +15,8 @@ use std::rc::Rc;
 pub(crate) enum Entry {
     Command(EditorCommand),
     Menu(&'static str, Vec<Entry>),
+    /// What the menu is about; it does nothing.
+    Heading(String),
     /// What a menu has beside the commands: a label, whether it is on, and what it does.
     Other(String, bool, Rc<dyn Fn(&SpreadsheetEditor)>),
     Line,
@@ -77,6 +80,11 @@ impl SpreadsheetEditor {
                         item.items().add(Some(child));
                     }
                 }
+                Entry::Heading(name) => {
+                    item.set_header(Some(Rc::new(name)));
+                    item.set_font_weight(FontWeight::SemiBold);
+                    item.set_is_enabled(false);
+                }
                 Entry::Other(name, is_on, run) => {
                     item.set_header(Some(Rc::new(name)));
                     if is_on {
@@ -130,6 +138,10 @@ impl SpreadsheetEditor {
             entries.push(C::Paste.into());
             entries.push(Entry::Line);
             if status.has_chart {
+                if status.chart_total.is_some() {
+                    entries.extend(commands(&[C::SetAsTotal]));
+                    entries.push(Entry::Line);
+                }
                 entries.extend(commands(&[
                     C::ChangeChartType,
                     C::SelectChartData,
@@ -139,9 +151,33 @@ impl SpreadsheetEditor {
                     C::ChartLegend,
                     C::ChartDataLabels,
                     C::ChartGridlines,
+                    C::MoveChart,
                 ]));
+            } else if let Some(diagram) = status.diagram {
+                entries.push(Entry::Menu("Add Shape", crate::flyouts::diagrams::nodes()));
+                entries.extend(commands(&[C::PromoteNode, C::DemoteNode, C::MoveNodeUp, C::MoveNodeDown]));
+                if diagram.is_organization_chart && diagram.has_node {
+                    entries.push(Entry::Menu("Layout", crate::flyouts::diagrams::branches(self)));
+                }
+                if diagram.can_have_picture {
+                    entries.push(C::DiagramPicture.into());
+                }
+                entries.push(Entry::Line);
+                entries.extend(commands(&[C::DiagramTextPane, C::ReverseDiagram, C::ResetDiagram, C::DiagramToShapes]));
+            } else if let Some(slicer) = &status.slicer {
+                entries.extend(commands(&[C::ClearSlicer, C::SlicerMultiSelect]));
+                entries.push(Entry::Line);
+                if slicer.is_of_pivot {
+                    entries.push(C::SlicerConnections.into());
+                }
+                entries.push(C::SlicerSettings.into());
+            } else if status.has_control {
+                entries.push(C::FormatControl.into());
             } else {
                 entries.extend(commands(&[C::EditDrawingText, C::GroupDrawings, C::UngroupDrawings]));
+            }
+            if status.chart_part.is_some() {
+                entries.push(C::EditDrawingText.into());
             }
             entries.push(Entry::Line);
             entries.push(Entry::Menu("Bring to Front", commands(&[C::BringToFront, C::BringForward])));
@@ -149,6 +185,8 @@ impl SpreadsheetEditor {
             entries.push(Entry::Menu("Properties", commands(&[C::MoveAndSizeWithCells, C::MoveWithCells, C::KeepPlace])));
             entries.push(Entry::Line);
             entries.push(C::DeleteDrawings.into());
+            entries.push(Entry::Line);
+            entries.extend(commands(&[C::SelectionPane, C::FormatObject]));
             return entries;
         }
         if let Some(pivot) = status.pivot.as_ref().filter(|_| menu == GridMenu::Cells && !status.is_read_only) {
@@ -251,6 +289,8 @@ impl SpreadsheetEditor {
         }
         entries.push(Entry::Line);
         entries.extend(commands(&[C::HideSheet, C::UnhideSheet]));
+        entries.push(Entry::Line);
+        entries.extend(commands(&[C::SelectAllSheets, C::UngroupSheets]));
         self.show_menu(entries, &self.sheet_tabs().clone().into_ref());
     }
 
@@ -282,9 +322,11 @@ impl SpreadsheetEditor {
     /// Gives the tab of the worksheet a color.
     pub fn set_tab_color(&self, color: Option<ferroui_spreadsheet_core::Color>) -> bool {
         !self.is_read_only()
-            && self.edit("Tab Color", false, |workbook, sheet, _| {
-                let sheet = workbook.sheet_mut(sheet).ok_or(ferroui_spreadsheet_core::EditError::NoData)?;
-                sheet.tab_color = color;
+            && self.edit_here("Tab Color", |workbook, _, _| {
+                for id in workbook.grouped_sheets() {
+                    let sheet = workbook.sheet_mut(id).ok_or(ferroui_spreadsheet_core::EditError::NoData)?;
+                    sheet.tab_color = color;
+                }
                 Ok(())
             })
     }

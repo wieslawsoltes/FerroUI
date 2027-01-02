@@ -8,6 +8,9 @@ mod accessible;
 mod album;
 mod animate;
 mod arrange;
+mod automate;
+#[cfg(test)]
+mod automate_tests;
 mod chart;
 mod chart_part;
 mod clipboard;
@@ -137,6 +140,8 @@ pub struct Editor {
     /// What the change of an object before has made.
     object_parts: Option<object::ObjectParts>,
     gesture: Option<State>,
+    /// The state before the open step of a program, and the name of the step.
+    step: Option<(State, &'static str)>,
     /// How many commands are running: one can call others.
     depth: u32,
     next_version: u64,
@@ -176,6 +181,7 @@ impl Editor {
             merge: None,
             object_parts: None,
             gesture: None,
+            step: None,
             depth: 0,
             next_version: 1,
             saved: 0,
@@ -398,6 +404,10 @@ impl Editor {
             return true;
         }
         self.redo.clear();
+        if self.step.is_some() {
+            (self.merge, self.typed) = (None, None);
+            return true;
+        }
         let is_merged = merge.is_some() && self.merge == merge && !self.undo.is_empty();
         if !is_merged {
             self.push_undo(Step { state: before, name });
@@ -454,7 +464,9 @@ impl Editor {
         let Some(start) = self.gesture.take() else { return };
         if start.version != self.state.version {
             self.redo.clear();
-            self.push_undo(Step { state: start, name });
+            if self.step.is_none() {
+                self.push_undo(Step { state: start, name });
+            }
             self.merge = None;
         }
     }
@@ -477,6 +489,7 @@ impl Editor {
 
     pub fn undo(&mut self) -> bool {
         self.cancel_gesture();
+        self.end_step();
         let Some(step) = self.undo.pop() else { return false };
         let state = std::mem::replace(&mut self.state, step.state);
         self.redo.push(Step { state, name: step.name });
@@ -486,6 +499,7 @@ impl Editor {
 
     pub fn redo(&mut self) -> bool {
         self.cancel_gesture();
+        self.end_step();
         let Some(step) = self.redo.pop() else { return false };
         let state = std::mem::replace(&mut self.state, step.state);
         self.undo.push(Step { state, name: step.name });

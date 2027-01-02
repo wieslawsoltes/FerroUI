@@ -1,0 +1,112 @@
+Dim P: Set P = ActivePresentation.SectionProperties: ActivePresentation.Slides.Add 2, ppLayoutBlank: P.AddBeforeSlide 1, "One": P.AddBeforeSlide 2, "Two": P.AddSection 3, "Three": Main = P.Count & " " & P.Name(2) & " " & P.FirstSlide(2) & " " & P.SlidesCount(2) & " " & P.SlidesCount(3) & " " & P.FirstSlide(3) & " " & ActivePresentation.Slides(2).SectionIndex: P.Rename 2, "Zwei": P.Move 2, 1: Main = Main & " " & P.Name(1): P.Delete 1, False: Main = Main & " " & P.Count & " " & ActivePresentation.Slides.Count
+= 3 Two 2 1 0 -1 2 Zwei 2 2
+Dim G: Set G = ActivePresentation.Guides.Add(ppHorizontalGuide, 100): G.Color.RGB = vbRed: Main = ActivePresentation.Guides.Count & " " & G.Position & " " & G.Orientation & " " & Hex(G.Color.RGB): G.Delete: Main = Main & " " & ActivePresentation.Guides.Count
+= 1 100 1 FF 0
+With ActivePresentation.PageSetup: Main = .SlideWidth & " " & .SlideHeight & " " & .SlideSize: .SlideSize = ppSlideSizeOnScreen: Main = Main & " " & .SlideWidth & " " & .SlideHeight: .SlideWidth = 500: .FirstSlideNumber = 5: Main = Main & " " & .SlideWidth & " " & .SlideSize & " " & .FirstSlideNumber & " " & S.SlideNumber: End With
+= 960 540 7 720 540 500 7 5 5
+ActivePresentation.BuiltInDocumentProperties("Title").Value = "Talk": ActivePresentation.CustomDocumentProperties.Add "Kind", False, msoPropertyTypeString, "Own": Main = ActivePresentation.BuiltInDocumentProperties("Title") & " " & ActivePresentation.CustomDocumentProperties("Kind") & " " & ActivePresentation.CustomDocumentProperties.Count
+= Talk Own 1
+ActivePresentation.Tags.Add "Key", "Value": S.Tags.Add "a", "1": Main = ActivePresentation.Tags("KEY") & " " & ActivePresentation.Tags.Name(1) & " " & S.Tags.Value(1): S.Tags.Delete "A": Main = Main & " " & S.Tags.Count & "/" & S.Tags("a")
+= Value KEY 1 0/
+Main = ActivePresentation.Name & " " & ActivePresentation.FullName & " [" & ActivePresentation.Path & "] " & ActivePresentation.Saved & " " & ActivePresentation.Slides.Count & " " & ActivePresentation.ReadOnly: ActivePresentation.Saved = msoTrue: Main = Main & " " & ActivePresentation.Saved
+= Presentation1 Presentation1 [] 0 1 0 -1
+R.Font.Name = "Arial": Main = ActivePresentation.Fonts.Count & " " & ActivePresentation.Fonts(1).Name: ActivePresentation.Fonts.Replace "Arial", "Georgia": Main = Main & " " & R.Font.Name
+= 3 Arial Georgia
+T.Select: Main = ActiveWindow.Selection.Type & " " & ActiveWindow.Selection.ShapeRange(1).Name: R.Words(2).Select: Main = Main & " " & ActiveWindow.Selection.Type & " " & ActiveWindow.Selection.TextRange.Text: ActiveWindow.Selection.Unselect: Main = Main & " " & ActiveWindow.Selection.Type: S.Select: Main = Main & " " & ActiveWindow.Selection.Type & " " & ActiveWindow.Selection.SlideRange(1).SlideIndex
+= 2 Rectangle 3 3 quick  1 1 1
+ActivePresentation.Slides.Add 2, ppLayoutBlank: ActiveWindow.View.GotoSlide 2: Main = ActiveWindow.View.Slide.SlideIndex & " " & ActiveWindow.ViewType & " " & ActiveWindow.View.Type: ActiveWindow.ViewType = ppViewSlideSorter: Main = Main & " " & ActiveWindow.ViewType: ActiveWindow.ViewType = ppViewNormal: ActiveWindow.View.Zoom = 50: Main = Main & " " & ActiveWindow.View.Zoom
+= 2 9 9 7 50
+Dim P: Set P = Presentations.Add: Main = Presentations.Count & " " & P.Slides.Count & " " & P.Name & " " & ActivePresentation.Name: P.Slides.Add 1, ppLayoutTitle: P.Slides(1).Copy: Presentations(1).Slides.Paste: Main = Main & " " & Presentations(1).Slides.Count: P.Close: Main = Main & " " & Presentations.Count
+= 2 0 Presentation2 Presentation2 2 1
+With ActivePresentation.SlideShowSettings: .ShowType = ppShowTypeKiosk: .LoopUntilStopped = msoTrue: .RangeType = ppShowSlideRange: .StartingSlide = 1: .EndingSlide = 1: .AdvanceMode = ppSlideShowManualAdvance: Main = .ShowType & " " & .LoopUntilStopped & " " & .RangeType & " " & .StartingSlide & " " & .EndingSlide & " " & .AdvanceMode: End With
+= 3 -1 2 1 1 1
+Dim W: ActivePresentation.Slides.Add 2, ppLayoutBlank: Set W = ActivePresentation.SlideShowSettings.Run: Main = SlideShowWindows.Count & " " & W.View.CurrentShowPosition & " " & W.View.Slide.SlideIndex: W.View.Next: Main = Main & " " & W.View.CurrentShowPosition: W.View.GotoSlide 1: Main = Main & " " & W.View.CurrentShowPosition & " " & W.View.State: W.View.State = ppSlideShowBlackScreen: Main = Main & " " & W.View.State: W.View.Exit: Main = Main & " " & SlideShowWindows.Count
+= 1 1 1 2 1 1 3 0
+Main = Application.Name & " " & Application.Version & " " & (Application.Presentations.Count = Presentations.Count) & " " & Application.Active & " " & TypeName(Application.ActiveWindow)
+= Microsoft PowerPoint 16.0 True -1 DocumentWindow
+S.Export "C:\slide.png", "PNG", 320, 180: ActivePresentation.PrintOut 1, 1, , 2: Main = "done"
+= done
+S.Duplicate.MoveTo 1: S.Name = "Mine": Main = S.SlideIndex & " " & ActivePresentation.Slides("Mine").SlideIndex & " " & S.SlideID & " " & ActivePresentation.Slides.FindBySlideID(S.SlideID).Name
+= 2 2 256 Mine
+Dim X, N: For Each X In ActivePresentation.Slides: For Each N In X.Shapes: Main = Main & N.Name & ";": Next: Next
+= Title 1;Subtitle 2;Rectangle 3;
+Main = ActivePresentation.Slides(9).Name
+= ! -2147188160 Slides (unknown member) : Integer out of range. 9 is not in the valid range of 1 to 1.
+Main = S.Shapes("Nothing").Name
+= ! -2147188160 Shapes (unknown member) : Item Nothing not found in the Shapes collection.
+Dim G: Set G = T.Table
+= ! -2147188160 This member can only be accessed for a table.
+ActivePresentation.SaveAs "C:\out": Main = ActivePresentation.Name & " " & ActivePresentation.Path & " " & ActivePresentation.FullName & " " & ActivePresentation.Saved: T.Left = 3: Main = Main & " " & ActivePresentation.Saved: ActivePresentation.Save: Main = Main & " " & ActivePresentation.Saved
+= out.pptx C: C:\out.pptx -1 0 -1
+ActivePresentation.SaveCopyAs "C:\copy.pptx": Dim P: Set P = Presentations.Open("C:\copy.pptx"): Main = P.Name & " " & P.Slides.Count & " " & P.Slides(1).Shapes(3).TextFrame.TextRange.Text & " " & Presentations.Count: P.Close: Main = Main & " " & ActivePresentation.Name
+= copy.pptx 1 The quick fox. It runs.\rSecond line 2 Presentation1
+ActivePresentation.SaveAs "C:\show", ppSaveAsOpenXMLShow: Main = ActivePresentation.Name: ActivePresentation.SaveAs "C:\t.potx": Main = Main & " " & ActivePresentation.Name
+= show.ppsx t.potx
+ActivePresentation.SaveCopyAs "C:\copy.pptx": Dim P: Set P = Presentations.Open("C:\copy.pptx", msoTrue, msoFalse, msoFalse): Main = P.ReadOnly & " " & P.Windows.Count & " " & Windows.Count: P.Save
+= ! -2147188160 copy.pptx is read-only.
+ActivePresentation.SaveCopyAs "C:\copy.pptx": S.Shapes(1).TextFrame.TextRange.Text = "Own": ActivePresentation.Slides.InsertFromFile "C:\copy.pptx", 1: Main = ActivePresentation.Slides.Count & " " & ActivePresentation.Slides(2).Shapes(3).Name
+= 2 Rectangle 3
+ActivePresentation.SaveCopyAs "C:\copy.pptx": ActivePresentation.ApplyTemplate "C:\copy.pptx": Main = ActivePresentation.Designs.Count
+= 1
+Dim P: Set P = Presentations.Open("C:\none.pptx")
+= ! -2147188160 Presentations (unknown member) : PowerPoint could not open the file C:\none.pptx. File not found
+ActivePresentation.Save
+= ! -2147188160 The presentation has no file yet.
+Main = ActivePresentation.SlideMaster.Name & " " & ActivePresentation.SlideMaster.Theme.ThemeColorScheme.Colors(msoThemeAccent1).RGB & " " & ActivePresentation.SlideMaster.TextStyles(ppTitleStyle).Levels(1).Font.Size
+= Office Theme 12874308 44
+ActivePresentation.ExportAsFixedFormat "C:\x.pdf", ppFixedFormatTypePDF: Main = "done"
+= done
+Dim I: I = 0: On Error Resume Next: S.Shapes("none").Delete: Main = Err.Number & " " & Err.Description: Err.Clear: S.Shapes(99).Delete: Main = Main & "|" & Err.Number & " " & Err.Description
+= -2147188160 Shapes (unknown member) : Item none not found in the Shapes collection.|-2147188160 Shapes (unknown member) : Integer out of range. 99 is not in the valid range of 1 to 3.
+Dim P: P = CStr(S.Shapes.AddTable(2, 2).Table.Cell(3, 1).Shape.Name)
+= ! -2147188160 Table.Cell : Invalid request.  The cell does not exist.
+S.Shapes.AddPicture "C:\nothing.png", msoFalse, msoTrue, 0, 0
+= ! 53 File not found
+T.Left = "a"
+= ! 13 Type mismatch
+T.Foo = 1
+= ! 438 Object doesn't support this property or method
+T.Fill.ForeColor.RGB = -1: Main = T.Fill.ForeColor.RGB
+= 16777215
+T.Name = "Subtitle 2": Main = T.Name
+= ! -2147188160 Shape.Name : Permission denied.
+T.Width = -5
+= ! -2147188160 The specified value is out of range.
+ActiveWindow.Selection.ShapeRange(1).Delete
+= ! -2147188160 Selection (unknown member) : Invalid request.  Nothing appropriate is currently selected.
+S.Shapes.Range(Array("Title 1", "Rectangle 3")).Select: Main = ActiveWindow.Selection.ShapeRange.Count: ActiveWindow.Selection.ShapeRange.Group.Name = "Both": Main = Main & " " & S.Shapes.Count & " " & S.Shapes("Both").GroupItems.Count
+= ! -2147188160 ShapeRange.Group : Invalid request.  Grouping is disabled for the selected shapes.
+R.Select: ActiveWindow.Selection.TextRange.Font.Bold = msoTrue: ActiveWindow.Selection.Copy: ActiveWindow.Selection.Cut: Main = T.TextFrame.HasText & " " & T.TextFrame.TextRange.Text & "|"
+= 0 |
+Main = T.TextFrame2.TextRange.Font.Size & " " & T.TextFrame.TextRange.Font.Color.RGB & " " & S.Shapes(1).TextFrame.TextRange.Font.Size & " " & S.Shapes(1).TextFrame.TextRange.Font.Name & " " & R.Font.Name
+= 18 16777215 60 Calibri Light Calibri
+Main = T.AutoShapeType & " " & T.Type & " " & S.Shapes(1).Type & " " & S.Shapes(1).PlaceholderFormat.Type & " " & T.HasTextFrame & " " & T.HasTable & " " & T.HasChart & " " & T.Visible & " " & T.ZOrderPosition & " " & T.Id & " " & T.AlternativeText
+= 1 1 14 3 -1 0 0 -1 3 4 
+Application.ActivePresentation.Slides(1).Shapes(3).Visible = False: Main = T.Visible
+= 0
+Main = ActivePresentation.Slides.Count & ActivePresentation.LayoutDirection & ActivePresentation.HasTitleMaster & ActivePresentation.HasNotesMaster & ActivePresentation.DefaultLanguageID & " " & ActivePresentation.VBASigned & " " & ActivePresentation.HasVBProject & " " & ActivePresentation.Final
+= 110False1033 0 True False
+T.ActionSettings(ppMouseClick).Action = ppActionRunMacro: T.ActionSettings(ppMouseClick).Run = "Hello": Main = T.ActionSettings(1).Action & " " & T.ActionSettings(1).Run
+= 8 Hello
+ActivePresentation.Slides.Add 2, ppLayoutBlank: ActivePresentation.SlideShowSettings.NamedSlideShows.Add "Short", Array(S.SlideID): With ActivePresentation.SlideShowSettings: .RangeType = ppShowNamedSlideShow: .SlideShowName = "Short": Main = .NamedSlideShows.Count & " " & .NamedSlideShows(1).Name & " " & .NamedSlideShows(1).Count & " " & .SlideShowName & " " & .RangeType: End With
+= 1 Short 1 Short 3
+Application.StartNewUndoEntry: T.Left = 5: Main = T.Left
+= 5
+With ActivePresentation.PrintOptions: .OutputType = ppPrintOutputSixSlideHandouts: .NumberOfCopies = 3: .Ranges.Add 1, 1: .RangeType = ppPrintSlideRange: Main = .OutputType & " " & .NumberOfCopies & " " & .Ranges.Count & " " & .RangeType & " " & .Ranges(1).Start: End With
+= 4 3 1 4 1
+With Application.FileDialog(msoFileDialogOpen): .Title = "Which?": Main = .Title & " " & .AllowMultiSelect: End With
+= Which? True
+ActivePresentation.Slides(1).Delete: Main = ActivePresentation.Slides.Count: Main = Main & S.Name
+= ! -2147188160 Slide (unknown member) : Object does not exist.
+T.Delete: Main = T.Name
+= ! -2147188160 Shape (unknown member) : Object does not exist.
+T.Delete: Main = S.Shapes.Count: S.Shapes(1).TextFrame.TextRange = "Hello": Main = Main & " " & S.Shapes.Title.TextFrame.TextRange & " " & S.Shapes.HasTitle
+= 2 Hello -1
+S.FollowMasterBackground = msoFalse: S.Background.Fill.ForeColor.RGB = vbBlue: Main = S.FollowMasterBackground & " " & Hex(S.Background.Fill.ForeColor.RGB): S.DisplayMasterShapes = msoFalse: Main = Main & " " & S.DisplayMasterShapes
+= 0 FF0000 0
+S.Layout = ppLayoutTwoObjects: Main = S.Layout & " " & S.CustomLayout.Name & " " & S.Shapes.Count
+= 29 Two Content 4
+Main = S.Application.Name & " " & S.Parent.Name & " " & T.Parent.Name & " " & R.Parent.Parent.Name & " " & TypeName(S.Shapes) & " " & TypeName(T) & " " & TypeName(R) & " " & TypeName(S)
+= Microsoft PowerPoint Presentation1 Slide1 Rectangle 3 Shapes Shape TextRange Slide
+Main = (S Is ActivePresentation.Slides(1)) & " " & (T Is S.Shapes(3)) & " " & IsObject(T)
+= True True True

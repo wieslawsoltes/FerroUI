@@ -57,8 +57,24 @@ impl Clip {
         }
     }
 
+    /// Slides of a presentation.
+    pub fn of_slides(document: &Presentation, slides: &[usize]) -> Self {
+        Self {
+            kind: ClipKind::Slides,
+            document: document.clone(),
+            from: SheetRef::Slide(0),
+            shapes: Vec::new(),
+            slides: slides.to_vec(),
+        }
+    }
+
     pub fn kind(&self) -> ClipKind {
         self.kind
+    }
+
+    /// The slides that were copied, as places in the document they are from.
+    pub fn slides(&self) -> Option<(&Presentation, &[usize])> {
+        (!self.slides.is_empty()).then_some((&self.document, &self.slides[..]))
     }
 
     /// What was copied, for programs that take nothing but text.

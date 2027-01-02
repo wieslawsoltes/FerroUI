@@ -1,7 +1,7 @@
 //! Sums of the records for the items of the rows and the columns.
 
 use super::filter::Conditions;
-use super::{AxisField, PivotCache, PivotFunction, PivotSort, PivotTable, PivotValue};
+use super::{AxisField, PivotCache, PivotFunction, PivotItem, PivotSort, PivotTable, PivotValue};
 use crate::calc::{compare_numbers, CalculationEnvironment, Sum};
 use crate::date::DateSystem;
 use crate::value::ErrorKind;
@@ -194,6 +194,54 @@ impl<'a> Level<'a> {
 
     fn item(&self, record: usize) -> u32 {
         self.values.get(record).map_or(NOWHERE, |value| self.items[*value as usize])
+    }
+}
+
+impl PivotTable {
+    /// Whether a slicer filters a field, which does not have to be on an axis then.
+    pub fn is_sliced(&self, cache: &PivotCache, field: u32) -> bool {
+        let Some(known) = cache.fields.get(field as usize) else { return false };
+        self.slicers.iter().any(|own| own.field == known.name)
+    }
+
+    /// The items of a field: whether its filters leave them, and whether those of the other fields
+    /// leave records that they have.
+    pub(crate) fn item_states(
+        &self,
+        cache: &PivotCache,
+        field: u32,
+        environment: &CalculationEnvironment,
+        dates: DateSystem,
+    ) -> Vec<(PivotItem, bool, bool)> {
+        let mut table = Cow::Borrowed(self);
+        if field as usize >= self.fields.len() {
+            return Vec::new();
+        }
+        if self.fields[field as usize].items.len() < cache.fields[field as usize].items().len() {
+            table.to_mut().complete_items(cache, field);
+        }
+        let conditions = Conditions::new(&table, cache, environment, dates);
+        let items = &table.fields[field as usize].items;
+        let mut has_data = vec![!cache.has_records(); items.len()];
+        let own = Level::new(&table, cache, field, dates).filter(|_| cache.has_records());
+        if let Some(own) = own {
+            let others = conditions.items.iter().enumerate().filter(|(at, _)| *at as u32 != field);
+            let others: Vec<(Level<'_>, &Vec<bool>)> = others
+                .filter_map(|(at, allowed)| Some((Level::new(&table, cache, at as u32, dates)?, allowed.as_ref()?)))
+                .collect();
+            for record in 0..cache.count {
+                let Some(known) = has_data.get_mut(own.item(record) as usize).filter(|known| !**known) else { continue };
+                *known = others.iter().all(|(level, allowed)| allowed.get(level.item(record) as usize) == Some(&true));
+            }
+        }
+        let chosen = &conditions.items[field as usize];
+        let is_chosen = |place: usize| chosen.as_ref().is_none_or(|chosen| chosen.get(place) == Some(&true));
+        items
+            .iter()
+            .zip(has_data)
+            .enumerate()
+            .map(|(place, (item, has_data))| (item.clone(), is_chosen(place), has_data))
+            .collect()
     }
 }
 

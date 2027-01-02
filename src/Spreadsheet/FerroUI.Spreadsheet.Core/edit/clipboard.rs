@@ -227,7 +227,7 @@ fn visible(sheet: &Worksheet, first: u32, last: u32) -> Vec<(u32, u32)> {
 }
 
 /// Translates the formats of a clip to those of a workbook.
-struct Styles<'a> {
+pub(super) struct Styles<'a> {
     source: &'a Workbook,
     /// The colors of the theme stay as they look where the themes differ.
     is_same_theme: bool,
@@ -237,7 +237,7 @@ struct Styles<'a> {
 }
 
 impl<'a> Styles<'a> {
-    fn new(source: &'a Workbook, target: &Workbook, what: PasteWhat) -> Self {
+    pub(super) fn new(source: &'a Workbook, target: &Workbook, what: PasteWhat) -> Self {
         Self {
             source,
             is_same_theme: source.palette == target.palette,
@@ -248,7 +248,7 @@ impl<'a> Styles<'a> {
     }
 
     /// The format of a cell that had `old` when a cell with `new` is pasted into it.
-    fn pasted(&mut self, target: &mut Workbook, old: StyleId, new: StyleId) -> StyleId {
+    pub(super) fn pasted(&mut self, target: &mut Workbook, old: StyleId, new: StyleId) -> StyleId {
         let needs_old = self.what.has_number_formats() || self.what == PasteWhat::AllExceptBorders;
         let old = if needs_old { old } else { StyleId::default() };
         if !needs_old && self.is_same_table {

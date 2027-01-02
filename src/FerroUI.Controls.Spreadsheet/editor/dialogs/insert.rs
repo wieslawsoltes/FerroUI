@@ -2,15 +2,12 @@
 
 use super::super::SpreadsheetEditor;
 use super::Question;
-use crate::charts::object_of;
-use crate::forms::{index_of, text_of, Form};
-use ferroui_drawingml::text::TextBody;
+use crate::forms::{text_of, Form};
 use ferroui_spreadsheet_core::address::RangeRef;
-use ferroui_spreadsheet_core::drawing::{DrawingContent, SparklineGroup, SparklineKind};
+use ferroui_spreadsheet_core::drawing::{SparklineGroup, SparklineKind};
 use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::worksheet::Hyperlink;
 use ferroui_spreadsheet_core::Color;
-use std::sync::Arc;
 
 const LINES: [(&str, SparklineKind); 3] =
     [("Line", SparklineKind::Line), ("Column", SparklineKind::Column), ("Win/Loss", SparklineKind::WinLoss)];
@@ -133,74 +130,39 @@ impl SpreadsheetEditor {
         }))
     }
 
-    /// Asks for the text of the selected shape.
+    /// Puts the caret into the selected shape, or asks for the text of a title.
     pub fn show_drawing_text(&self) -> bool {
-        let Some(session) = self.session() else {
-            return false;
-        };
         let [id] = self.grid().selected_drawings()[..] else {
             return false;
         };
-        let sheet = session.active_sheet();
-        let object = session
-            .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())
-            .flatten();
-        let Some(object) = object else { return false };
-        let Some(body) = object.text() else {
+        if let Some(part) = self.grid().chart_part() {
+            return self.show_part_text(part);
+        }
+        if self.grid().selected_diagram().is_some() {
+            return self.write_in_diagram();
+        }
+        self.grid().type_in_shape(id, true, None)
+    }
+
+    /// Asks for the text of a title of the selected chart.
+    fn show_part_text(&self, part: ferroui_openxml_charts::Part) -> bool {
+        let [id] = self.grid().selected_drawings()[..] else {
+            return false;
+        };
+        let Some(text) = self.grid().painted_chart(id).and_then(|chart| chart.space.title_text(part)) else {
             return false;
         };
         let form = Form::new();
-        let input = form.lines("", &body.text().replace('\u{B}', "\n"), 120.0);
-        let sides = ["Left", "Center", "Right", "Justify"];
-        let now = body.paragraphs.first().and_then(|paragraph| paragraph.properties.alignment);
-        let alignment = form.choice("Alignment", &sides, now.map_or(0, side_of));
-        let old = text_of(&input);
+        let input = form.lines("", &text.replace('\u{B}', "\n"), 80.0);
         let first = input.clone();
         self.ask(Question::new("Edit Text", form).first(&first).answer("OK", move |this| {
-            let Some(session) = this.session() else {
-                return true;
-            };
             let text = text_of(&input);
-            let mut new = if text == old { body.clone() } else { with_lines(&body, &text) };
-            let side = index_of(&alignment);
-            if side != now.map_or(0, side_of) {
-                for paragraph in &mut new.paragraphs {
-                    let paragraph = Arc::make_mut(paragraph);
-                    Arc::make_mut(&mut paragraph.properties).alignment = Some(SIDES[side]);
-                }
-            }
-            let object: Arc<ferroui_spreadsheet_xlsx::DrawingObject> = Arc::new(object.with_text(&new));
-            session
-                .edit("Edit Text", None, |workbook| {
-                    workbook.change_drawings(sheet, &[id], |drawing| drawing.content = DrawingContent::Other(object.clone()))
-                })
-                .is_some()
+            this.change_chart("Edit Text", |chart| {
+                chart.set_title_text(part, &text);
+            });
+            true
         }))
     }
-}
-
-use ferroui_drawingml::text::TextAlignment;
-const SIDES: [TextAlignment; 4] = [TextAlignment::Left, TextAlignment::Center, TextAlignment::Right, TextAlignment::Justify];
-
-fn side_of(alignment: TextAlignment) -> usize {
-    SIDES.iter().position(|side| *side == alignment).unwrap_or(0)
-}
-
-/// A text with other lines, each with the formats of the paragraph that was there.
-fn with_lines(body: &TextBody, text: &str) -> TextBody {
-    let mut new = TextBody { properties: body.properties.clone(), list_style: body.list_style.clone(), ..TextBody::new(text) };
-    for (index, paragraph) in new.paragraphs.iter_mut().enumerate() {
-        let Some(old) = body.paragraphs.get(index).or(body.paragraphs.last()) else {
-            continue;
-        };
-        let paragraph = Arc::make_mut(paragraph);
-        paragraph.properties = old.properties.clone();
-        if let Some(format) = old.runs.first().map(|run| run.properties.clone()) {
-            paragraph.runs.iter_mut().for_each(|run| run.properties = format.clone());
-        }
-        paragraph.end = old.end.clone();
-    }
-    new
 }
 
 /// An address with the scheme that it needs: `www.site.org` is a web page and `name@site.org` an
@@ -238,12 +200,5 @@ mod tests {
         for (text, address) in known {
             assert_eq!(completed_address(text), address);
         }
-    }
-
-    #[test]
-    fn new_lines_keep_the_formats() {
-        let body = TextBody::new("one\ntwo");
-        assert_eq!(with_lines(&body, "a\nb\nc").text(), "a\nb\nc");
-        assert_eq!(with_lines(&body, "").text(), "");
     }
 }

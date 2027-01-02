@@ -6,3 +6,4 @@ import FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram
 import FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption
 import FerroLean.Src.OpenXml.FerroUIOpenXmlMath
 import FerroLean.Src.OpenXml.FerroUIPresentation
+import FerroLean.Src.OpenXml.FerroUIPresentationAutomation

@@ -9,10 +9,38 @@ use crate::value::ErrorKind;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StructureChange {
     /// `count` rows are inserted above the row `at`.
-    InsertRows { at: u32, count: u32 },
-    DeleteRows { at: u32, count: u32 },
-    InsertColumns { at: u32, count: u32 },
-    DeleteColumns { at: u32, count: u32 },
+    InsertRows {
+        at: u32,
+        count: u32,
+    },
+    DeleteRows {
+        at: u32,
+        count: u32,
+    },
+    InsertColumns {
+        at: u32,
+        count: u32,
+    },
+    DeleteColumns {
+        at: u32,
+        count: u32,
+    },
+}
+
+impl StructureChange {
+    /// Where the cells of a range are after the change; `None` if they are gone. With a `lane`, only
+    /// the cells of these columns or rows move, as when cells are inserted between others.
+    pub fn follow(self, range: RangeRef, lane: Option<(u32, u32)>) -> Option<RangeRef> {
+        let relocation = match lane {
+            None => Relocation::Structure(self),
+            Some((first, last)) => Relocation::Band { change: self, first, last },
+        };
+        match relocation.area(Area::absolute(range)) {
+            Fate::Stays => Some(range),
+            Fate::Moves(area) => Some(area.range()),
+            Fate::Lost => None,
+        }
+    }
 }
 
 /// A part moved with its formula: it wraps around the edge of the worksheet, as in Excel.
@@ -43,8 +71,20 @@ fn after_delete(first: u32, last: u32, at: u32, count: u32, limit: u32) -> Optio
     if first >= at && last < end {
         return None;
     }
-    let new_first = if first < at { first } else if first < end { at } else { first - count };
-    let new_last = if last < at { last } else if last < end { at - 1 } else { last - count };
+    let new_first = if first < at {
+        first
+    } else if first < end {
+        at
+    } else {
+        first - count
+    };
+    let new_last = if last < at {
+        last
+    } else if last < end {
+        at - 1
+    } else {
+        last - count
+    };
     Some((new_first, new_last))
 }
 
@@ -132,7 +172,11 @@ impl Relocation {
             Self::Structure(change) => after(change),
             Self::Band { change, first, last } => {
                 let range = area.range();
-                if (RangeRef::intersection(&range, &band(change, first, last))) == Some(range) { after(change) } else { Fate::Stays }
+                if (RangeRef::intersection(&range, &band(change, first, last))) == Some(range) {
+                    after(change)
+                } else {
+                    Fate::Stays
+                }
             }
             Self::Block { from, rows, columns, is_other_sheet } => {
                 let range = area.range();
@@ -151,7 +195,13 @@ impl Relocation {
                 let Area::Range { first, last } = area else { return Fate::Stays };
                 let is_wide = from.start.column <= range.start.column && from.end.column >= range.end.column;
                 let is_high = from.start.row <= range.start.row && from.end.row >= range.end.row;
-                let edge = |index: u32, begin: u32, end: u32, by: i64| if index >= begin && index <= end { i64::from(index) + by } else { i64::from(index) };
+                let edge = |index: u32, begin: u32, end: u32, by: i64| {
+                    if index >= begin && index <= end {
+                        i64::from(index) + by
+                    } else {
+                        i64::from(index)
+                    }
+                };
                 let (mut new_first, mut new_last) = (first, last);
                 if columns == 0 && is_wide {
                     let by = |index| edge(index, from.start.row, from.end.row, rows);
@@ -167,7 +217,11 @@ impl Relocation {
                     }
                 }
                 let new = Area::Range { first: new_first, last: new_last };
-                if new == area { Fate::Stays } else { Fate::Moves(new) }
+                if new == area {
+                    Fate::Stays
+                } else {
+                    Fate::Moves(new)
+                }
             }
         }
     }
@@ -201,10 +255,9 @@ fn shifted_area(area: &Area, rows: i64, columns: i64) -> Area {
     let by = |part: CellPart, by: i64| CellPart { index: (i64::from(part.index) + by) as u32, ..part };
     match *area {
         Area::Cell { row, column } => Area::Cell { row: by(row, rows), column: by(column, columns) },
-        Area::Range { first, last } => Area::Range {
-            first: (by(first.0, rows), by(first.1, columns)),
-            last: (by(last.0, rows), by(last.1, columns)),
-        },
+        Area::Range { first, last } => {
+            Area::Range { first: (by(first.0, rows), by(first.1, columns)), last: (by(last.0, rows), by(last.1, columns)) }
+        }
         Area::Rows(first, last) => Area::Rows(by(first, rows), by(last, rows)),
         Area::Columns(first, last) => Area::Columns(by(first, columns), by(last, columns)),
     }
@@ -239,7 +292,9 @@ impl Expression {
             (Self::Spill(a), Self::Spill(b))
             | (Self::Percent(a), Self::Percent(b))
             | (Self::Parentheses(a), Self::Parentheses(b)) => a.is_copy_of(b, rows, columns),
-            (Self::Call { name: a, arguments: a_list }, Self::Call { name: b, arguments: b_list }) => a == b && both(a_list, b_list),
+            (Self::Call { name: a, arguments: a_list }, Self::Call { name: b, arguments: b_list }) => {
+                a == b && both(a_list, b_list)
+            }
             (Self::Invoke { function: a, arguments: a_list }, Self::Invoke { function: b, arguments: b_list }) => {
                 a.is_copy_of(b, rows, columns) && both(a_list, b_list)
             }

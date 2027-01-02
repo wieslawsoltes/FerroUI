@@ -3,6 +3,7 @@
 use crate::address::{CellRef, RangeRef};
 use crate::conditional::ConditionalFormat;
 use crate::formula::Expression;
+use crate::problems::IgnoredProblems;
 use crate::validation::DataValidation;
 use std::sync::Arc;
 
@@ -81,6 +82,26 @@ impl Ranged for DataValidation {
     fn is_alike(&self, other: &Self) -> bool {
         let without = |item: &Self| Self { ranges: Vec::new(), ..item.clone() };
         without(self) == without(other)
+    }
+}
+
+impl Ranged for IgnoredProblems {
+    fn ranges(&self) -> &Vec<RangeRef> {
+        &self.ranges
+    }
+
+    fn ranges_mut(&mut self) -> &mut Vec<RangeRef> {
+        &mut self.ranges
+    }
+
+    fn origin(&self) -> CellRef {
+        self.ranges.first().map(|range| range.start).unwrap_or_default()
+    }
+
+    fn copy_formulas(&mut self, _: &impl Fn(&Expression) -> Expression) {}
+
+    fn is_alike(&self, other: &Self) -> bool {
+        self.problems == other.problems
     }
 }
 

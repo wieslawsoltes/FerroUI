@@ -187,6 +187,26 @@ impl LayoutKind {
             .find(|kind| kind.short_id() == name)
     }
 
+    /// The levels of the nodes that a new diagram has, which are empty.
+    pub fn usual_levels(self) -> &'static [usize] {
+        use LayoutKind as L;
+        match self {
+            L::OrganizationChart => &[0, 1, 1, 1],
+            L::Hierarchy | L::HorizontalHierarchy | L::LabeledHierarchy => &[0, 1, 2, 2, 1, 2],
+            L::HierarchyList => &[0, 1, 1, 0, 1, 1],
+            L::TitledMatrix | L::BasicRadial | L::DivergingRadial => &[0, 1, 1, 1, 1],
+            L::BasicMatrix | L::GridMatrix => &[0, 0, 0, 0],
+            L::BasicBlockList
+            | L::BasicCycle
+            | L::TextCycle
+            | L::BlockCycle
+            | L::NondirectionalCycle
+            | L::BasicBendingProcess
+            | L::RepeatingBendingProcess => &[0, 0, 0, 0, 0],
+            _ => &[0, 0, 0],
+        }
+    }
+
     /// The layout definition.
     pub fn definition(self) -> LayoutDefinition {
         let build = || {

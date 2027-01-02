@@ -1,0 +1,52 @@
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFly, , msoAnimTriggerOnPageClick): Main = E.EffectType & " " & E.Exit & " " & E.Timing.TriggerType & " " & E.Timing.Duration & " " & E.Shape.Name & " " & E.Index & " " & E.EffectParameters.Direction & " " & E.DisplayName
+= 2 0 1 0.5 Rectangle 3 1 3 Rectangle 3
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFade, , msoAnimTriggerAfterPrevious): E.Exit = msoTrue: E.Timing.Duration = 2: E.Timing.TriggerDelayTime = 0.5: Main = E.Exit & " " & E.Timing.Duration & " " & E.Timing.TriggerDelayTime & " " & E.Timing.TriggerType
+= -1 2 0.5 3
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectSpin): E.EffectParameters.Amount = 180: E.Timing.RepeatCount = 3: E.Timing.AutoReverse = msoTrue: Main = E.EffectParameters.Amount & " " & E.Timing.RepeatCount & " " & E.Timing.AutoReverse & " " & E.Behaviors(1).Type & " " & E.Behaviors(1).RotationEffect.By
+= 180 3 -1 4 180
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectPathCircle): Main = E.Behaviors(1).Type & " " & Left(E.Behaviors(1).MotionEffect.Path, 4): E.Behaviors(1).MotionEffect.Path = "M 0 0 L 0.5 0 E": Main = Main & " " & E.Behaviors(1).MotionEffect.Path
+= 1 M 0  M 0 0 L 0.5 0 E
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectWipe, msoAnimateTextByFirstLevel): Main = S.TimeLine.MainSequence.Count & " " & S.TimeLine.MainSequence(1).EffectInformation.BuildByLevelEffect & " " & S.TimeLine.MainSequence(2).Paragraph
+= 3 2 1
+Dim Q: Set Q = S.TimeLine.MainSequence: Q.AddEffect T, msoAnimEffectFly: Q.AddEffect S.Shapes(1), msoAnimEffectFade: Q(2).MoveTo 1: Main = Q(1).Shape.Name & " " & Q(2).Shape.Name & " " & Q.FindFirstAnimationFor(T).Index: Q(1).Delete: Main = Main & " " & Q.Count
+= Title 1 Rectangle 3 2 1
+Dim I, E: Set I = S.TimeLine.InteractiveSequences.Add: Set E = I.AddTriggerEffect(T, msoAnimEffectFade, msoAnimTriggerOnShapeClick, S.Shapes(1)): Main = S.TimeLine.InteractiveSequences.Count & " " & E.Timing.TriggerShape.Name & " " & I.Count & " " & E.Timing.TriggerType
+= 1 Title 1 1 4
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFade): S.TimeLine.MainSequence.ConvertToAfterEffect E, msoAnimAfterEffectDim, RGB(1, 2, 3): Main = E.EffectInformation.AfterEffect & " " & E.EffectInformation.Dim.RGB
+= 1 197121
+Dim E, B: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectCustom): Set B = E.Behaviors.Add(msoAnimTypeProperty): B.PropertyEffect.Property = msoAnimX: B.PropertyEffect.From = "#ppt_x": B.PropertyEffect.To = "0.5": Main = E.Behaviors.Count & " " & B.Type & " " & B.PropertyEffect.Property & " " & B.PropertyEffect.To
+= 1 5 1 0.5
+T.AnimationSettings.EntryEffect = ppEffectFlyFromLeft: T.AnimationSettings.AdvanceMode = ppAdvanceOnTime: T.AnimationSettings.AdvanceTime = 2: Main = T.AnimationSettings.Animate & " " & T.AnimationSettings.EntryEffect & " " & T.AnimationSettings.AdvanceMode & " " & T.AnimationSettings.AdvanceTime & " " & S.TimeLine.MainSequence.Count: T.AnimationSettings.Animate = msoFalse: Main = Main & " " & S.TimeLine.MainSequence.Count
+= -1 3329 2 2 1 0
+Dim U: Set U = S.Shapes.AddShape(msoShapeOval, 1, 1, 9, 9): S.TimeLine.MainSequence.AddEffect T, msoAnimEffectFade: T.PickupAnimation: U.ApplyAnimation: Main = S.TimeLine.MainSequence.Count & " " & S.TimeLine.MainSequence(2).Shape.Name & " " & S.PrintSteps
+= 2 Oval 4 3
+With S.SlideShowTransition: .EntryEffect = ppEffectPushLeft: .Duration = 1.5: .AdvanceOnTime = msoTrue: .AdvanceTime = 7: .AdvanceOnClick = msoFalse: Main = .EntryEffect & " " & .Duration & " " & .AdvanceOnTime & " " & .AdvanceTime & " " & .AdvanceOnClick & " " & .Speed: .Hidden = msoTrue: Main = Main & " " & .Hidden: End With
+= 3853 1.5 -1 7 0 1 -1
+With S.SlideShowTransition: .EntryEffect = ppEffectMorphByObject: Main = .EntryEffect: .EntryEffect = ppEffectFadeSmoothly: Main = Main & " " & .EntryEffect: .EntryEffect = ppEffectNone: Main = Main & " " & .EntryEffect: .SoundEffect.ImportFromFile "C:\sound.wav": Main = Main & " " & .SoundEffect.Type & " " & .SoundEffect.Name: End With
+= 3954 3849 0 2 sound
+ActivePresentation.Slides.AddSlide 2, ActivePresentation.SlideMaster.CustomLayouts(2): ActivePresentation.Slides.Range.SlideShowTransition.EntryEffect = ppEffectCut: Main = ActivePresentation.Slides(2).SlideShowTransition.EntryEffect & " " & ActivePresentation.Slides.Range(Array(1, 2)).Count
+= 257 2
+T.Copy: S.Shapes.Paste: Main = S.Shapes.Count: T.Cut: Main = Main & " " & S.Shapes.Count: S.Copy: ActivePresentation.Slides.Paste 1: Main = Main & " " & ActivePresentation.Slides.Count & " " & S.SlideIndex
+= 4 3 2 2
+Dim E, B: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectCustom): Main = E.EffectType & " " & E.Behaviors.Count: Set B = E.Behaviors.Add(msoAnimTypeProperty): B.PropertyEffect.Property = msoAnimX: B.PropertyEffect.From = "#ppt_x": B.PropertyEffect.To = "0.5": Main = Main & " " & E.Behaviors.Count & " " & B.Type & " " & B.PropertyEffect.Property & " " & B.PropertyEffect.To
+= 0 0 1 5 1 0.5
+T.Copy: Dim V: Set V = S.Shapes.PasteSpecial(ppPasteText): Main = V(1).Type & " " & V(1).TextFrame.TextRange.Text
+= 17 The quick fox. It runs.\rSecond line
+T.Copy: ActiveWindow.View.PasteSpecial ppPasteShape: Main = S.Shapes.Count & " " & ActiveWindow.Selection.ShapeRange(1).Name
+= 4 Rectangle 3
+T.Copy: S.Shapes.PasteSpecial ppPasteOLEObject
+= ! -2147188160 Shapes.PasteSpecial : Invalid request.  The specified data type is unavailable.
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFly): E.EffectParameters.Direction = msoAnimDirectionTopLeft: Main = E.EffectParameters.Direction: E.Timing.Speed = 2: Main = Main & " " & E.Timing.Duration: E.Timing.SmoothStart = msoTrue: Main = Main & " " & E.Timing.Accelerate: E.Timing.BounceEnd = msoTrue: E.Timing.BounceEndIntensity = 0.4: Main = Main & " " & E.Timing.BounceEnd & " " & E.Timing.BounceEndIntensity: E.Timing.RewindAtEnd = msoTrue: Main = Main & " " & E.Timing.RewindAtEnd
+= 6 0.25 0.5 -1 0.4 -1
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFade): E.EffectType = msoAnimEffectZoom: Main = E.EffectType & " " & E.Timing.Duration: E.Paragraph = 2: Main = Main & " " & E.Paragraph & " " & E.Shape.Name
+= 23 0.5 2 Rectangle 3
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectAppear): S.TimeLine.MainSequence.ConvertToBuildLevel E, msoAnimateTextByFirstLevel: Main = S.TimeLine.MainSequence.Count: S.TimeLine.MainSequence.ConvertToTextUnitEffect S.TimeLine.MainSequence(1), msoAnimTextUnitEffectByWord: Main = Main & " " & S.TimeLine.MainSequence(1).EffectInformation.TextUnitEffect
+= 3 2
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectChangeFillColor): E.EffectParameters.Color2.RGB = RGB(9, 8, 7): Main = E.EffectParameters.Color2.RGB & " " & E.Behaviors(1).Type & " " & E.Behaviors(1).ColorEffect.To.RGB
+= 460809 2 460809
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectGrowShrink): E.EffectParameters.Size = 200: Main = E.EffectParameters.Size & " " & E.Behaviors(1).ScaleEffect.ByX
+= 200 200
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, 999)
+= ! 5 Invalid procedure call or argument
+Dim E: Set E = S.TimeLine.MainSequence.AddEffect(T, msoAnimEffectFade): E.EffectInformation.SoundEffect.ImportFromFile "C:\sound.wav": Main = E.EffectInformation.SoundEffect.Type & " " & E.EffectInformation.SoundEffect.Name
+= 2 sound

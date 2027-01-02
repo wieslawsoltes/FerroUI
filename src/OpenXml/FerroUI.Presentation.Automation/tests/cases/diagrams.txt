@@ -1,0 +1,24 @@
+Main = Application.SmartArtLayouts.Count & " " & Application.SmartArtLayouts(1).Name & " " & Application.SmartArtLayouts(1).Id & " " & Application.SmartArtLayouts("urn:microsoft.com/office/officeart/2005/8/layout/process1").Name & " " & Application.SmartArtLayouts(1).Category
+= 50 Basic Block List urn:microsoft.com/office/officeart/2005/8/layout/default Basic Process List
+Dim D: Set D = S.Shapes.AddSmartArt(Application.SmartArtLayouts(1), 50, 60, 400, 300): Main = D.Type & " " & D.HasSmartArt & " " & D.Left & " " & D.Width & " " & D.SmartArt.AllNodes.Count & " " & D.SmartArt.Layout.Name & " " & D.Name & " " & T.HasSmartArt
+= 24 -1 50 400 5 Basic Block List Diagram 4 0
+Dim D, N: Set D = S.Shapes.AddSmartArt(Application.SmartArtLayouts("urn:microsoft.com/office/officeart/2005/8/layout/orgChart1")).SmartArt: D.AllNodes(1).TextFrame2.TextRange.Text = "Boss": Set N = D.AllNodes(1).Nodes.Add: N.TextFrame2.TextRange.Text = "New": Main = D.AllNodes.Count & " " & N.Level & " " & N.ParentNode.TextFrame2.TextRange.Text & " " & D.Nodes.Count & " " & D.Nodes(1).Nodes.Count: N.AddNode(msoSmartArtNodeBelow).TextFrame2.TextRange = "Deep": Main = Main & " " & N.Nodes(1).Level & " " & N.Nodes(1).TextFrame2.TextRange.Text
+= 5 2 Boss 1 4 3 Deep
+Dim D, I: Set D = S.Shapes.AddSmartArt(Application.SmartArtLayouts(1)).SmartArt: Do While D.AllNodes.Count > 3: D.AllNodes(1).Delete: Loop: For I = 1 To 3: D.AllNodes(I).TextFrame2.TextRange.Text = Chr(64 + I): Next: D.AllNodes(3).ReorderUp: D.AllNodes(3).Demote: For Each I In D.AllNodes: Main = Main & I.TextFrame2.TextRange.Text & I.Level & " ": Next: D.AllNodes(3).Promote: Main = Main & D.AllNodes(3).Level
+= A1 C1 B2 1
+Dim D: Set D = S.Shapes.AddSmartArt(Application.SmartArtLayouts(1)).SmartArt: D.Layout = Application.SmartArtLayouts(11): D.QuickStyle = Application.SmartArtQuickStyles(3): D.Color = Application.SmartArtColors(4): D.Reverse = msoTrue: Main = D.Layout.Name & " " & D.QuickStyle.Name & " " & D.Color.Name & " " & D.Color.Category & " " & D.Reverse: Set D.Layout = Application.SmartArtLayouts(2): D.Reset: Main = Main & " " & D.Layout.Name
+= Basic Process Subtle Effect Colorful - Accent Colors Primary Theme Colors -1 Vertical Bullet List
+Dim D: Set D = S.Shapes.AddSmartArt(Application.SmartArtLayouts(1)).SmartArt: With D.AllNodes(2): .TextFrame2.TextRange.Text = "Two": .TextFrame2.TextRange.Font.Bold = msoTrue: .Shapes.Fill.ForeColor.RGB = vbRed: Main = .Shapes.Count & " " & Hex(.Shapes(1).Fill.ForeColor.RGB) & " " & .TextFrame2.TextRange.Font.Bold & " " & .Shapes(1).TextFrame.TextRange.Text: End With
+= 1 FF -1 Two
+T.ConvertTextToSmartArt Application.SmartArtLayouts(2): Main = S.Shapes(3).HasSmartArt & " " & S.Shapes(3).SmartArt.AllNodes.Count & " " & S.Shapes(3).SmartArt.AllNodes(2).TextFrame2.TextRange.Text
+= -1 2 Second line
+T.SmartArt.Reset
+= ! -2147188160 This member can only be accessed for a SmartArt graphic.
+T.Nodes.Delete 1
+= ! -2147188160 This member can only be accessed for a freeform.
+Dim P(1 To 4, 1 To 2) As Single, F: P(1, 1) = 10: P(1, 2) = 10: P(2, 1) = 110: P(2, 2) = 10: P(3, 1) = 110: P(3, 2) = 60: P(4, 1) = 10: P(4, 2) = 10: Set F = S.Shapes.AddPolyline(P): Main = F.Nodes.Count & " " & F.Nodes(2).SegmentType & " " & F.Nodes(3).Points(1, 2) & " " & F.Nodes(3).EditingType: F.Nodes.SetPosition 3, 120, 90: Main = Main & " " & F.Width & " " & F.Height & " " & F.Vertices(3, 1) & " " & UBound(F.Vertices, 1)
+= 4 0 60 1 110 80 120 4
+Dim F, N: With S.Shapes.BuildFreeform(msoEditingCorner, 10, 10): .AddNodes msoSegmentLine, msoEditingAuto, 100, 10: .AddNodes msoSegmentCurve, msoEditingCorner, 120, 20, 120, 60, 100, 80: Set F = .ConvertToShape: End With: Main = F.Nodes.Count & " " & F.Nodes(2).SegmentType & " " & F.Nodes(5).SegmentType & " " & F.Nodes(3).Points(1, 1): F.Nodes.Insert 2, msoSegmentLine, msoEditingAuto, 100, 5: Main = Main & " " & F.Nodes.Count: F.Nodes.Delete 1: Main = Main & " " & F.Nodes.Count: For Each N In F.Nodes: Main = Main & " " & Round(N.Points(1, 1)) & "/" & Round(N.Points(1, 2)): Next
+= 5 0 1 120 6 5 100/10 100/5 120/20 120/60 100/80
+Dim P(1 To 2, 1 To 2) As Single, F: P(1, 1) = 10: P(1, 2) = 10: P(2, 1) = 110: P(2, 2) = 10: Set F = S.Shapes.AddPolyline(P): F.Nodes.SetSegmentType 1, msoSegmentCurve: F.Nodes.SetPosition 2, 50, 50: Main = F.Nodes.Count & " " & F.Nodes(2).Points(1, 2) & " " & F.Nodes(4).SegmentType: F.Nodes.Insert 4, msoSegmentCurve, msoEditingAuto, 200, 40: Main = Main & " " & F.Nodes.Count
+= 4 50 1 7

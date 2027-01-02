@@ -50,6 +50,9 @@ const AREAS: [(Area, &str, &str); 4] = [
     (Area::Values, "Values", "AutoSum"),
 ];
 
+/// The names of the areas for the chart of a pivot table.
+const CHART_AREAS: [&str; 4] = ["Filters", "Legend (Series)", "Axis (Categories)", "Values"];
+
 /// Something that can be dragged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Item {
@@ -85,6 +88,9 @@ pub struct PivotFieldList {
     search: Ref<TextBox>,
     fields: Ref<StackPanel>,
     areas: [(Ref<Border>, Ref<StackPanel>); 4],
+    /// The title of the list, and those of the areas.
+    title: Ref<TextBlock>,
+    names: [Ref<TextBlock>; 4],
     defers: Ref<CheckBox>,
     update: Ref<Button>,
     /// The name of what is dragged, and the line where it goes.
@@ -234,6 +240,8 @@ impl PivotFieldList {
             search: TextBox::new(),
             fields: StackPanel::new(),
             areas: std::array::from_fn(|_| (Border::new(), StackPanel::new())),
+            title: label(""),
+            names: std::array::from_fn(|_| label("")),
             defers: check_box("Defer Layout Update", false),
             update: Button::new(),
             ghost: Border::new(),
@@ -257,7 +265,7 @@ impl PivotFieldList {
             }
         };
         let title = DockPanel::new();
-        let text = label("PivotTable Fields");
+        let text = this.title.clone();
         text.set_font_size(16.0);
         text.set_font_weight(FontWeight::SemiBold);
         text.set_vertical_alignment(VerticalAlignment::Center);
@@ -291,7 +299,7 @@ impl PivotFieldList {
         let areas = Grid::new();
         areas.set_column_definitions(ColumnDefinitions::parse("*,8,*").unwrap_or_default());
         areas.set_row_definitions(RowDefinitions::parse("Auto,*,Auto,*").unwrap_or_default());
-        for (index, (_, name, icon)) in (0i32..).zip(AREAS) {
+        for (index, (.., icon)) in (0i32..).zip(AREAS) {
             let (row, column) = (index / 2 * 2, index % 2 * 2);
             let title = StackPanel::new();
             title.set_orientation(Orientation::Horizontal);
@@ -300,7 +308,8 @@ impl PivotFieldList {
             if let Some(icon) = OfficeIcon::of(icon) {
                 title.children().add(icon);
             }
-            title.children().add(label(name));
+            let text = &this.names[index as usize];
+            title.children().add(text.clone());
             put(&areas, title, row, column);
             let (frame, panel) = &this.areas[index as usize];
             frame.set_border_thickness(Thickness::uniform(1.0));
@@ -310,7 +319,6 @@ impl PivotFieldList {
             frame.set_child(Some(scrolled(panel).into_ref()));
             panel.set_margin(Thickness::uniform(2.0));
             panel.set_spacing(2.0);
-            AutomationProperties::set_name(panel, Some(name));
             put(&areas, frame.clone(), row + 1, column);
         }
 
@@ -407,6 +415,7 @@ impl PivotFieldList {
         let is_same = self.shown.borrow().as_ref().is_some_and(|shown| {
             let known = &shown.pivot;
             known.sheet == pivot.sheet
+                && known.is_of_chart == pivot.is_of_chart
                 && Arc::ptr_eq(&known.cache, &pivot.cache)
                 && (Arc::ptr_eq(&known.tables, &pivot.tables) && known.place == pivot.place || known.table() == pivot.table())
         });
@@ -414,6 +423,12 @@ impl PivotFieldList {
             return;
         }
         let draft = pivot.table().clone();
+        self.title.set_text(Some(if pivot.is_of_chart { "PivotChart Fields" } else { "PivotTable Fields" }));
+        for (index, text) in self.names.iter().enumerate() {
+            let name = if pivot.is_of_chart { CHART_AREAS[index] } else { AREAS[index].1 };
+            text.set_text(Some(name));
+            AutomationProperties::set_name(&self.areas[index].1, Some(name));
+        }
         *self.shown.borrow_mut() = Some(Shown { pivot: pivot.clone(), search: String::new(), draft });
         self.update.set_is_enabled(false);
         self.show_again();
@@ -680,6 +695,11 @@ impl PivotFieldList {
                 entries.push(entry(&format!("{verb} {name}"), Some((area, usize::MAX))));
             }
         }
+        if let (Item::Field(field), false) = (item, is_calculated) {
+            entries.push(Entry::Line);
+            let add = move |editor: &SpreadsheetEditor| editor.add_as_slicer(field);
+            entries.push(Entry::other("Add as Slicer".to_owned(), false, add));
+        }
         let is_removable = own.is_some() || field.is_some_and(|field| table.is_on_axis(field));
         if is_removable {
             entries.extend([Entry::Line, entry("Remove Field", None)]);
@@ -899,10 +919,12 @@ impl SpreadsheetEditor {
                 .session()
                 .and_then(|session| session.read_sheet(|_, sheet| !sheet.protection.is_enabled || sheet.protection.pivot_tables))
                 == Some(true);
+        // Another pane can be in its place.
+        let has_other = self.side.get().is_some();
         let list = self.pivot_field_list();
-        list.set_is_visible(is_allowed);
+        list.set_is_visible(is_allowed && !has_other);
         if let Some(pane) = &self.parts.borrow().pane {
-            pane.set_is_visible(is_allowed);
+            pane.set_is_visible(is_allowed || has_other);
         }
         match pivot.filter(|_| is_allowed) {
             Some(pivot) => list.show(&pivot),

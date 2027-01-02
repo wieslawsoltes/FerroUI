@@ -4,7 +4,7 @@ import FerroLean.Catalogs.TextStackCatalog
   # FerroLean.Catalogs.CodebaseCatalog
 
   Machine-checked 100.0% direct self-anchored codebase coverage catalog enumerating
-  ALL 242 FerroUI crates (13940 live source files) across ALL 10 domains.
+  ALL 248 FerroUI crates (15040 live source files) across ALL 10 domains.
   Every single crate's `primaryLaw` is anchored directly to a source file inside that crate.
 -/
 
@@ -98,7 +98,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Map", .controlsAndThemes, 12, "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
-  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 38, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
+  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 39, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
   ⟨"src/FerroUI.Controls.OpenGL", .controlsAndThemes, 17, "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.build_module_contract"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
   ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
@@ -108,7 +108,7 @@ private def fcbChunk3 : List CodebaseUnit := [
 
 private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"⟩,
-  ⟨"src/FerroUI.Controls.Spreadsheet", .controlsAndThemes, 72, "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Spreadsheet", .controlsAndThemes, 98, "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,
   ⟨"src/FerroUI.Controls.VirtualImage", .controlsAndThemes, 18, "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"⟩,
   ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"⟩,
@@ -261,23 +261,24 @@ private def fcbChunk11 : List CodebaseUnit := [
 private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/OpenXml/FerroUI.DrawingML", .textAndEdit, 65, "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"⟩,
   ⟨"src/OpenXml/FerroUI.Metafile", .textAndEdit, 32, "FerroLean.Src.OpenXml.FerroUIMetafile.Data.metafile_reading_stays_inside"⟩,
-  ⟨"src/OpenXml/FerroUI.OpenXml", .textAndEdit, 21, "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_relative_target_round_trip"⟩,
-  ⟨"src/OpenXml/FerroUI.OpenXml.Charts", .textAndEdit, 36, "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"⟩,
+  ⟨"src/OpenXml/FerroUI.OpenXml", .textAndEdit, 23, "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_relative_target_round_trip"⟩,
+  ⟨"src/OpenXml/FerroUI.OpenXml.Charts", .textAndEdit, 45, "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Diagram", .textAndEdit, 33, "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_colors_go_there_and_back"⟩,
-  ⟨"src/OpenXml/FerroUI.OpenXml.Encryption", .textAndEdit, 8, "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"⟩,
+  ⟨"src/OpenXml/FerroUI.OpenXml.Encryption", .textAndEdit, 9, "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Math", .textAndEdit, 41, "FerroLean.Src.OpenXml.FerroUIOpenXmlMath.Alphabets.math_letters_are_in_one_alphabet"⟩,
-  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 121, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
+  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 124, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
+  ⟨"src/OpenXml/FerroUI.Presentation.Automation", .textAndEdit, 34, "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_numbers_come_back"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .textAndEdit, 7, "FerroLean.Src.Pretext.FerroUIPretextLayout.Root.pretext_layout_carved_slots_meet_min_width"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Media", .textAndEdit, 5, "FerroLean.Src.Pretext.FerroUIPretextMedia.Root.pretext_media_bidi_parity_partition"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 58, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Integration", .graphicsAndGpu, 1, "FerroLean.Src.ProGPU.FerroUIProGPUIntegration.ModuleFiles.lib_module_contract"⟩,
-  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 49, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
-  ⟨"src/ProTranslate/FerroUI.ProTranslate", .markupAndReload, 11, "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"⟩
+  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 49, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩
 ]
 
 private def fcbChunk13 : List CodebaseUnit := [
+  ⟨"src/ProTranslate/FerroUI.ProTranslate", .markupAndReload, 11, "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Build", .markupAndReload, 4, "FerroLean.Src.ProTranslate.FerroUIProTranslateBuild.Root.protranslate_build_arity_exceeds_last"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Core", .markupAndReload, 18, "FerroLean.Src.ProTranslate.FerroUIProTranslateCore.Root.protranslate_bcp47_parent_terminates"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Formats", .markupAndReload, 7, "FerroLean.Src.ProTranslate.FerroUIProTranslateFormats.Root.protranslate_formats_surrogate_decode_valid_scalar"⟩,
@@ -289,33 +290,38 @@ private def fcbChunk13 : List CodebaseUnit := [
   ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 27, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
   ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 43, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
   ⟨"src/Skia/FerroUI.Skia.Svg", .graphicsAndGpu, 29, "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Core", .textAndEdit, 74, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Rendering", .textAndEdit, 38, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Xlsx", .textAndEdit, 22, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"⟩,
-  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
-  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Core", .textAndEdit, 90, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"⟩,
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Rendering", .textAndEdit, 42, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"⟩,
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Xlsx", .textAndEdit, 28, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"⟩,
+  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩
 ]
 
 private def fcbChunk14 : List CodebaseUnit := [
+  ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,
   ⟨"src/TreeDataGrid/FerroUI.Controls.TreeDataGrid", .dockAndGrid, 147, "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"⟩,
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
   ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 128, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Compiler", .textAndEdit, 27, "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_registers_do_not_overlap"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Host", .textAndEdit, 26, "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_comes_back"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Project", .textAndEdit, 16, "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_distance_has_room"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Runtime", .textAndEdit, 38, "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Syntax", .textAndEdit, 12, "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_months_have_their_lengths"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 25, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Uwp", .platformOs, 23, "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 178, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/Word/FerroUI.Word.Layout", .textAndEdit, 24, "FerroLean.Src.Word.FerroUIWordLayout.Units.layout_units_have_the_same_inch"⟩,
-  ⟨"src/Word/FerroUI.Word.Model", .textAndEdit, 67, "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"⟩,
+  ⟨"src/Word/FerroUI.Word.Model", .textAndEdit, 67, "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"⟩
+]
+
+private def fcbChunk15 : List CodebaseUnit := [
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 63, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 14, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/FerroUI.Cli", .designerAndDevTools, 5, "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_browser_wizard_auth_origin_host_fail_closed"⟩,
   ⟨"src/tools/FerroUI.Setup.Core", .designerAndDevTools, 12, "FerroLean.Src.Tools.FerroUISetupCore.Root.setup_core_updater_redirect_https_and_origin_strip_sound"⟩,
   ⟨"src/tools/FerroUI.Setup.Ui", .designerAndDevTools, 2, "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_host_theme_partition_total"⟩,
-  ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 11, "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩
-]
-
-private def fcbChunk15 : List CodebaseUnit := [
+  ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 11, "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
   ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.Src.Tools.RichTextOracle.Root.richtext_oracle_tom_vtable_slots_ordered"⟩,
   ⟨"src/tools/cargo-ferro", .designerAndDevTools, 8, "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"⟩
 ]
@@ -507,11 +513,11 @@ private theorem fcb_prefix13_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
   rw [List.map_append]
   apply strictly_sorted_append _ _ fcb_prefix12_sorted fcb_chunk13_sorted
   intro a b ha hb
-  have ha_eq : a = "src/ProTranslate/FerroUI.ProTranslate" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12).map CodebaseUnit.path).getLast? = some "src/ProTranslate/FerroUI.ProTranslate" := by decide
+  have ha_eq : a = "src/ProGPU/FerroUI.ProGPU.Rust" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12).map CodebaseUnit.path).getLast? = some "src/ProGPU/FerroUI.ProGPU.Rust" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/ProTranslate/FerroUI.ProTranslate.Build" := by
-    have hhead : (fcbChunk13.map CodebaseUnit.path).head? = some "src/ProTranslate/FerroUI.ProTranslate.Build" := by decide
+  have hb_eq : b = "src/ProTranslate/FerroUI.ProTranslate" := by
+    have hhead : (fcbChunk13.map CodebaseUnit.path).head? = some "src/ProTranslate/FerroUI.ProTranslate" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -519,11 +525,11 @@ private theorem fcb_prefix14_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
   rw [List.map_append]
   apply strictly_sorted_append _ _ fcb_prefix13_sorted fcb_chunk14_sorted
   intro a b ha hb
-  have ha_eq : a = "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12 ++ fcbChunk13).map CodebaseUnit.path).getLast? = some "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by decide
+  have ha_eq : a = "src/StaticViewLocator/FerroUI.StaticViewLocator" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12 ++ fcbChunk13).map CodebaseUnit.path).getLast? = some "src/StaticViewLocator/FerroUI.StaticViewLocator" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros" := by
-    have hhead : (fcbChunk14.map CodebaseUnit.path).head? = some "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros" := by decide
+  have hb_eq : b = "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by
+    have hhead : (fcbChunk14.map CodebaseUnit.path).head? = some "src/StaticViewLocator/FerroUI.StaticViewLocator.Build" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
@@ -531,16 +537,16 @@ private theorem fcb_prefix15_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
   rw [List.map_append]
   apply strictly_sorted_append _ _ fcb_prefix14_sorted fcb_chunk15_sorted
   intro a b ha hb
-  have ha_eq : a = "src/tools/MicroCom.CodeGenerator" := by
-    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12 ++ fcbChunk13 ++ fcbChunk14).map CodebaseUnit.path).getLast? = some "src/tools/MicroCom.CodeGenerator" := by decide
+  have ha_eq : a = "src/Word/FerroUI.Word.Model" := by
+    have hlast : ((fcbChunk0 ++ fcbChunk1 ++ fcbChunk2 ++ fcbChunk3 ++ fcbChunk4 ++ fcbChunk5 ++ fcbChunk6 ++ fcbChunk7 ++ fcbChunk8 ++ fcbChunk9 ++ fcbChunk10 ++ fcbChunk11 ++ fcbChunk12 ++ fcbChunk13 ++ fcbChunk14).map CodebaseUnit.path).getLast? = some "src/Word/FerroUI.Word.Model" := by decide
     rw [hlast] at ha; injection ha with h; exact h.symm
-  have hb_eq : b = "src/tools/RichTextOracle" := by
-    have hhead : (fcbChunk15.map CodebaseUnit.path).head? = some "src/tools/RichTextOracle" := by decide
+  have hb_eq : b = "src/iOS/FerroUI.iOS" := by
+    have hhead : (fcbChunk15.map CodebaseUnit.path).head? = some "src/iOS/FerroUI.iOS" := by decide
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (242 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 242 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (248 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 248 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

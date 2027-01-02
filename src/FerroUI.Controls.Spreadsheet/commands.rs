@@ -162,6 +162,10 @@ commands! {
     MoveOrCopySheet, "Move or Copy…", "";
     HideSheet, "Hide Sheet", "";
     UnhideSheet, "Unhide Sheet…", "";
+    SelectAllSheets, "Select All Sheets", "";
+    UngroupSheets, "Ungroup Sheets", "";
+    SelectNextSheet, "Select Next Sheet, Too", "Ctrl+Shift+PageDown";
+    SelectPreviousSheet, "Select Previous Sheet, Too", "Ctrl+Shift+PageUp";
     NextSheet, "Next Sheet", "Ctrl+PageDown";
     PreviousSheet, "Previous Sheet", "Ctrl+PageUp";
     ProtectSheet, "Protect Sheet…", "";
@@ -179,6 +183,7 @@ commands! {
     FillUp, "Up", "";
     FillLeft, "Left", "";
     FillSeries, "Series…", "";
+    FillAcrossSheets, "Across Worksheets…", "";
     FlashFill, "Flash Fill", "Ctrl+E";
     ClearAll, "Clear All", "";
     ClearFormats, "Clear Formats", "";
@@ -191,6 +196,7 @@ commands! {
     Filter, "Filter", "Ctrl+Shift+L";
     ClearFilter, "Clear Filter", "";
     ReapplyFilter, "Reapply", "Ctrl+Alt+L";
+    AdvancedFilter, "Advanced Filter…", "";
     Find, "Find…", "Ctrl+F";
     Replace, "Replace…", "Ctrl+H";
     FindNext, "Find Next", "Shift+F4";
@@ -209,10 +215,14 @@ commands! {
     SelectAll, "Select All", "";
 
     // Insert
+    InsertPivotChart, "PivotChart", "";
+    PivotFieldButtons, "Field Buttons", "";
     InsertPivotTable, "PivotTable…", "";
+    InsertSlicer, "Slicer…", "";
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
     InsertPicture, "Pictures…", "";
     InsertChart, "Insert Chart…", "Alt+F1";
+    InsertChartSheet, "Chart Sheet", "F11";
     InsertTextBox, "Text Box", "";
     InsertLink, "Link…", "Ctrl+K";
     OpenLink, "Open Hyperlink", "";
@@ -226,7 +236,19 @@ commands! {
     NameManager, "Name Manager…", "Ctrl+F3";
     DefineName, "Define Name…", "";
     CreateNames, "Create from Selection…", "Ctrl+Shift+F3";
+    ApplyNames, "Apply Names…", "";
+    TracePrecedents, "Trace Precedents", "";
+    TraceDependents, "Trace Dependents", "";
+    TraceError, "Trace Error", "";
+    RemoveArrows, "Remove Arrows", "";
+    RemovePrecedentArrows, "Remove Precedent Arrows", "";
+    RemoveDependentArrows, "Remove Dependent Arrows", "";
     ShowFormulas, "Show Formulas", "Ctrl+Oem3";
+    ErrorChecking, "Error Checking…", "";
+    ErrorCheckingOptions, "Error Checking Options…", "";
+    EvaluateFormula, "Evaluate Formula…", "";
+    Spelling, "Spelling…", "F7";
+    WorkbookStatistics, "Workbook Statistics…", "Ctrl+Shift+G";
     CalculateNow, "Calculate Now", "F9";
     CalculateAll, "Calculate All Formulas", "Ctrl+Alt+F9";
     CalculateAutomatically, "Automatic", "";
@@ -239,10 +261,12 @@ commands! {
     DataValidation, "Data Validation…", "";
     SelectInvalidCells, "Select Invalid Data", "";
     Consolidate, "Consolidate…", "";
+    ScenarioManager, "Scenario Manager…", "";
     GoalSeek, "Goal Seek…", "";
     DataTable, "Data Table…", "";
     GroupCells, "Group…", "Alt+Shift+Right";
     UngroupCells, "Ungroup…", "Alt+Shift+Left";
+    AutoOutline, "Auto Outline", "";
     ClearOutline, "Clear Outline", "";
     ShowDetail, "Show Detail", "";
     HideDetail, "Hide Detail", "";
@@ -286,6 +310,7 @@ commands! {
     FreezePanes, "Freeze Panes", "";
     FreezeTopRow, "Freeze Top Row", "";
     FreezeFirstColumn, "Freeze First Column", "";
+    SplitWindow, "Split", "";
     ZoomIn, "Zoom In", "Ctrl+Alt+OemPlus";
     ZoomOut, "Zoom Out", "Ctrl+Alt+OemMinus";
     ZoomTo100, "100%", "";
@@ -346,6 +371,16 @@ commands! {
     PivotColumnHeaders, "Column Headers", "";
     PivotBandedRows, "Banded Rows", "";
     PivotBandedColumns, "Banded Columns", "";
+    PivotConnections, "Filter Connections…", "";
+
+    // Slicers
+    SlicerSettings, "Slicer Settings…", "";
+    SlicerConnections, "Report Connections…", "";
+    SlicerMultiSelect, "Multi-Select", "Alt+S";
+    ClearSlicer, "Clear Filter from Slicer", "Alt+C";
+
+    // Form controls
+    FormatControl, "Format Control…", "";
 
     // Drawings
     BringToFront, "Bring to Front", "";
@@ -367,10 +402,28 @@ commands! {
     GroupDrawings, "Group", "";
     UngroupDrawings, "Ungroup", "";
     EditDrawingText, "Edit Text…", "";
+    FormatObject, "Format Object…", "";
+    SelectionPane, "Selection Pane", "Alt+F10";
     DeleteDrawings, "Delete", "";
     MoveAndSizeWithCells, "Move and size with cells", "";
     MoveWithCells, "Move but don't size with cells", "";
     KeepPlace, "Don't move or size with cells", "";
+
+    // SmartArt
+    AddNodeAfter, "Add Shape After", "";
+    AddNodeBefore, "Add Shape Before", "";
+    AddNodeAbove, "Add Shape Above", "";
+    AddNodeBelow, "Add Shape Below", "";
+    AddAssistant, "Add Assistant", "";
+    PromoteNode, "Promote", "";
+    DemoteNode, "Demote", "";
+    MoveNodeUp, "Move Up", "";
+    MoveNodeDown, "Move Down", "";
+    ReverseDiagram, "Right to Left", "";
+    ResetDiagram, "Reset Graphic", "";
+    DiagramToShapes, "Convert to Shapes", "";
+    DiagramTextPane, "Text Pane", "";
+    DiagramPicture, "Picture…", "";
 
     // Charts
     ChangeChartType, "Change Chart Type…", "";
@@ -381,6 +434,8 @@ commands! {
     ChartDataLabels, "Data Labels", "";
     ChartGridlines, "Gridlines", "";
     ChartAxisTitles, "Axis Titles…", "";
+    SetAsTotal, "Set as Total", "";
+    MoveChart, "Move Chart…", "";
 }
 
 /// A gesture of the table for this platform: where commands have another key, it is in the place of
@@ -446,11 +501,22 @@ impl EditorCommand {
             C::ClearComments => "DeleteComment",
             C::ClearFilter => "FilterClear",
             C::ReapplyFilter => "FilterReapply",
+            C::AdvancedFilter => "FilterAdvanced",
             C::GoToSpecial => "GoTo",
             C::SelectPrecedents => "TracePrecedents",
             C::SelectDependents => "TraceDependents",
-            C::SelectInvalidCells => "ErrorCheck",
+            C::SelectInvalidCells | C::ErrorChecking | C::TraceError => "ErrorCheck",
+            C::ErrorCheckingOptions => "Settings",
+            C::RemovePrecedentArrows | C::RemoveDependentArrows => "RemoveArrows",
+            C::EvaluateFormula => "Evaluate",
             C::InsertPivotTable => "PivotTable",
+            C::InsertPivotChart => "PivotChart",
+            C::PivotFieldButtons => "Field",
+            C::InsertSlicer | C::PivotConnections => "Filter",
+            C::SlicerSettings | C::FormatControl => "Settings",
+            C::SlicerConnections => "PivotTable",
+            C::SlicerMultiSelect => "SelectObjects",
+            C::ClearSlicer => "FilterClear",
             C::PivotFields => "NavigationPane",
             C::PivotButtons | C::ExpandItem | C::ExpandField => "ShowDetail",
             C::CollapseItem | C::CollapseField => "HideDetail",
@@ -467,13 +533,16 @@ impl EditorCommand {
             C::PivotOptions => "Settings",
             C::PivotDetails => "Info",
             C::InsertTable => "Table",
-            C::InsertChart => "Chart",
+            C::InsertChart | C::InsertChartSheet => "Chart",
+            C::MoveChart => "MoveOrCopySheet",
             C::InsertTextBox | C::EditDrawingText => "TextBox",
             C::OpenLink => "InsertLink",
-            C::CreateNames => "DefineName",
+            C::CreateNames | C::ApplyNames => "DefineName",
+            C::AutoOutline => "GroupCells",
             C::CalculateNow | C::CalculateAll => "Calculate",
-            C::GoalSeek | C::DataTable => "WhatIf",
+            C::GoalSeek | C::DataTable | C::ScenarioManager => "WhatIf",
             C::NewFormatRule | C::ManageFormatRules => "ConditionalFormats",
+            C::WorkbookStatistics => "Info",
             C::EditComment => "NewComment",
             C::ShowComment | C::ShowAllComments => "Comments",
             C::PageSetup => "Settings",
@@ -493,6 +562,17 @@ impl EditorCommand {
             C::AlignDrawingsTop => "AlignTop",
             C::AlignDrawingsMiddle => "AlignMiddle",
             C::AlignDrawingsBottom => "AlignBottom",
+            C::FormatObject => "FormatPane",
+            C::AddNodeAfter | C::AddNodeBefore | C::AddNodeAbove | C::AddNodeBelow | C::AddAssistant => "Shapes",
+            C::PromoteNode => "DecreaseIndent",
+            C::DemoteNode => "IncreaseIndent",
+            C::MoveNodeUp => "MoveUp",
+            C::MoveNodeDown => "MoveDown",
+            C::ReverseDiagram => "RightToLeft",
+            C::ResetDiagram => "ResetSlide",
+            C::DiagramToShapes => "Shapes",
+            C::DiagramTextPane => "OutlineView",
+            C::DiagramPicture => "InsertPicture",
             C::GroupDrawings => "Group",
             C::UngroupDrawings => "Ungroup",
             C::DeleteDrawings => "Delete",
@@ -500,6 +580,7 @@ impl EditorCommand {
             C::SelectChartData => "ChartSelectData",
             C::SwitchRowsAndColumns => "ChartSwitch",
             C::ChartDataLabels => "ChartLabels",
+            C::SetAsTotal => "AutoSum",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

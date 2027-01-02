@@ -1,0 +1,2 @@
+import FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.PublicItems
+import FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers

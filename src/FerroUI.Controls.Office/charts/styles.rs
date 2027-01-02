@@ -152,7 +152,7 @@ fn color_of_series(series: &Series, kind: ChartKind) -> Option<DrawingColor> {
 /// The palettes, and which of them the chart has.
 pub fn chart_colors(space: &ChartSpace) -> Vec<(ChartColors, ChartChoice)> {
     let kinds = kinds_of(space);
-    let of_points = kinds.len() == 1 && kinds[0].family() == ChartFamily::Pie;
+    let of_points = kinds.len() == 1 && matches!(kinds[0].family(), ChartFamily::Pie | ChartFamily::Hierarchy);
     let seen: Vec<Option<DrawingColor>> = match space.series().next() {
         Some((_, series)) if of_points => {
             series.points.iter().map(|point| color_of(&point.properties, false)).collect()

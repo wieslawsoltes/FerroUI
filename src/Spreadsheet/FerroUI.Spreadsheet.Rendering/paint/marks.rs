@@ -67,6 +67,30 @@ impl Tile<'_> {
         if self.painter.options.comments {
             self.draw_comments(canvas);
         }
+        self.draw_problems(canvas);
+    }
+
+    /// The corners where a line of text begins.
+    fn draw_problems(&self, canvas: &mut dyn Canvas) {
+        let size = (5.0 * self.painter.layout.scale.pixels()).round() as i64;
+        let mut outline: Option<Outline> = None;
+        for cell in self.painter.problems {
+            let range = self.painter.sheet.merge_at(*cell).unwrap_or(RangeRef::cell(*cell));
+            let [left, top, right, bottom] = self.painter.layout.pixels(range);
+            let size = size.min(right - left).min(bottom - top);
+            let corner = [left, top, left + size, top + size];
+            if size <= 0 || self.space.cut(corner) != Some(corner) {
+                continue;
+            }
+            let area = self.space.rect(corner);
+            let (edge, inner) = if self.space.is_mirrored { (area.right(), area.x) } else { (area.x, area.right()) };
+            let outline = outline.get_or_insert_with(|| Outline::new(&*self.painter.cache.render));
+            outline.polygon(&[(edge, area.y), (inner, area.y), (edge, area.bottom())]);
+        }
+        if let Some(mut outline) = outline {
+            let color = self.painter.cache.colors().warning;
+            canvas.geometry(Some(&self.painter.cache.brush(color)), None, &outline.finish());
+        }
     }
 
     fn draw_comments(&self, canvas: &mut dyn Canvas) {

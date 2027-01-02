@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+/-- `model/paper.rs`: its 8 public items have different names. -/
+theorem model_paper_public_items : ([
+    "corner_place", "Sheet::shows_in_corner", "Sheet::show_in_corners", "Sheet::add_corner",
+    "Sheet::take_corners", "Presentation::add_theme", "Presentation::handout_master",
+    "Presentation::ensure_handout_master"] : List String).Nodup := by
+  decide
+
 /-- `model/placeholder.rs`: its 13 public items have different names. -/
 theorem model_placeholder_public_items : ([
     "PlaceholderKind", "PlaceholderSize", "PlaceholderKind::is_title", "PlaceholderKind::is_footer",
@@ -22,6 +29,11 @@ theorem model_protection_public_items : ([
     "Presentation::password", "Presentation::set_password", "Presentation::file_of",
     "Presentation::has_write_password", "Presentation::accepts_write_password",
     "Presentation::set_write_password", "Presentation::is_final", "Presentation::set_final"] : List String).Nodup := by
+  decide
+
+/-- `model/tags.rs`: its 5 public items have different names. -/
+theorem model_tags_public_items : ([
+    "TagOwner", "tags_in", "set_tags_in", "Presentation::tags", "Presentation::set_tags"] : List String).Nodup := by
   decide
 
 /-- `model/template.rs`: its 12 public items have different names. -/
@@ -156,13 +168,14 @@ theorem timing_animate_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/behavior.rs`: its 31 public items have different names. -/
+/-- `timing/behavior.rs`: its 32 public items have different names. -/
 theorem timing_behavior_public_items : ([
     "Value", "KeyFrame", "ColorTarget", "BehaviorKind", "ColorChange", "Behavior", "Behavior::read",
     "Behavior::write", "Behavior::with_target", "Behavior::with_bounce", "Behavior::length", "Behavior::scaled",
-    "Behavior::can_bounce", "Behavior::progress", "Behavior::changed", "read_bounce", "write_bounce", "ease",
-    "Build", "Build::new", "Build::attr", "Build::time", "Build::hold", "Build::after", "Build::names",
-    "Build::additive", "Build::overrides", "Build::condition", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
+    "Behavior::can_bounce", "Behavior::progress", "Behavior::element", "Behavior::changed", "read_bounce",
+    "write_bounce", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold", "Build::after",
+    "Build::names", "Build::additive", "Build::overrides", "Build::condition", "Build::child", "Build::frames",
+    "Build::finish"] : List String).Nodup := by
   decide
 
 /-- `timing/formula.rs`: its 2 public items have different names. -/
@@ -182,13 +195,14 @@ theorem timing_mod_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/presets.rs`: its 25 public items have different names. -/
+/-- `timing/presets.rs`: its 27 public items have different names. -/
 theorem timing_presets_public_items : ([
     "EffectOption", "EffectOption::subtype", "EffectOption::name", "Preset", "Preset::all", "Preset::of",
-    "Preset::find", "Preset::build", "Effect::along_path", "Effect::media", "Effect::after_animation",
-    "Effect::set_after_animation", "Effect::media_command", "Effect::name", "Effect::set_path", "Effect::path",
-    "Effect::color", "Effect::set_color", "Effect::by_paragraph", "ChartBuild", "Effect::by_chart_part",
-    "Effect::by_diagram_shape", "AfterAnimation", "MediaCommand", "MediaCommand::name"] : List String).Nodup := by
+    "Preset::find", "Preset::build", "Effect::along_path", "Effect::media", "Effect::custom", "Effect::is_bare",
+    "Effect::after_animation", "Effect::set_after_animation", "Effect::media_command", "Effect::name",
+    "Effect::set_path", "Effect::path", "Effect::color", "Effect::set_color", "Effect::by_paragraph",
+    "ChartBuild", "Effect::by_chart_part", "Effect::by_diagram_shape", "AfterAnimation", "MediaCommand",
+    "MediaCommand::name"] : List String).Nodup := by
   decide
 
 /-- `transition/draw.rs`: its 7 public items have different names. -/

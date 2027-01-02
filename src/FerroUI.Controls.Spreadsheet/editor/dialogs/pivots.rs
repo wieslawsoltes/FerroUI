@@ -8,6 +8,7 @@ use crate::forms::{index_of, is_on, text_of, value_of, Form, Number, Radio};
 use crate::session::SpreadsheetSession;
 use ferroui_base::Ref;
 use ferroui_controls::TextBox;
+use ferroui_openxml_charts::{ChartKind, Stacking};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{rename_field, rename_value, Result};
 use ferroui_spreadsheet_core::pivot::{
@@ -88,8 +89,8 @@ impl Place {
 }
 
 impl SpreadsheetEditor {
-    /// Asks for the source and the place of a new pivot table.
-    pub fn show_insert_pivot(&self) -> bool {
+    /// Asks for the source and the place of a new pivot table, and makes a chart of it, too.
+    pub fn show_insert_pivot(&self, with_chart: bool) -> bool {
         let Some(session) = self.session().filter(|_| !self.is_read_only()) else {
             return false;
         };
@@ -101,9 +102,11 @@ impl SpreadsheetEditor {
         let form = self.picking_form();
         form.note("Choose the data that you want to analyze");
         let input = form.full_range("Table/Range", &text);
-        let place = Place::new(&form, "Choose where you want the PivotTable to be placed", "");
+        let what = if with_chart { "PivotChart" } else { "PivotTable" };
+        let place = Place::new(&form, &format!("Choose where you want the {what} to be placed"), "");
         let first = input.clone();
-        self.ask(Question::new("PivotTable from Table or Range", form).first(&first).answer("OK", move |this| {
+        let title = if with_chart { "Create PivotChart" } else { "PivotTable from Table or Range" };
+        self.ask(Question::new(title, form).first(&first).answer("OK", move |this| {
             let Some(session) = this.session() else { return true };
             let Some(source) = source_named(&session, &text_of(&input)) else {
                 this.tell("PivotTable from Table or Range", NO_SOURCE);
@@ -139,6 +142,9 @@ impl SpreadsheetEditor {
                     this.keep_selection();
                     session.activate(sheet);
                     session.select(&[RangeRef::cell(cell)], cell);
+                    if with_chart {
+                        this.insert_pivot_chart(ChartKind::Column(Stacking::None));
+                    }
                     true
                 }
                 (Err(error), _) => {

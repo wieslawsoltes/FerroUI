@@ -22,8 +22,10 @@ pub enum LinkAction {
     },
     /// An address on the web, a file, or an address of mail.
     Open(String),
-    /// A program or a macro, which this crate does not run.
+    /// A program, which this crate does not run.
     Program(String),
+    /// A macro of the presentation by its name.
+    Macro(String),
     /// Plays or stops the sound or the video of the shape.
     Media,
     /// Only a sound, or nothing.
@@ -64,7 +66,8 @@ impl LinkAction {
                 Some(id) => LinkAction::CustomShow { id, returns: parameter("return") == Some("true") },
                 None => LinkAction::None,
             },
-            "program" | "macro" => {
+            "macro" => LinkAction::Macro(parameter("name").unwrap_or_default().to_owned()),
+            "program" => {
                 let name = target().map(|target| target.target.to_string());
                 LinkAction::Program(name.or_else(|| parameter("name").map(str::to_owned)).unwrap_or_default())
             }
@@ -93,6 +96,7 @@ impl LinkAction {
             }
             LinkAction::Open(_) => None,
             LinkAction::Program(_) => Some("ppaction://program".into()),
+            LinkAction::Macro(name) => Some(format!("ppaction://macro?name={name}")),
             LinkAction::Media => Some("ppaction://media".into()),
             LinkAction::None => Some("ppaction://noaction".into()),
         }

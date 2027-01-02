@@ -6,8 +6,10 @@ mod files;
 mod filter;
 pub(crate) mod menus;
 mod numbers;
+pub(crate) mod objects;
 mod pivots;
 pub(crate) mod run;
+pub(crate) mod slicers;
 mod status;
 #[cfg(test)]
 mod tests;
@@ -32,14 +34,14 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     ScrollBar, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton,
 };
-use ferroui_controls::{Button, Control, ControlImpl, Decorator, RichEditBox, Slider, TextBlock, TextBox};
+use ferroui_controls::{Button, Control, ControlImpl, Decorator, Panel, RichEditBox, Slider, TextBlock, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color};
 use ferroui_spreadsheet_core::{RangeRef, SheetId};
 pub use numbers::EditorNumber;
 pub use pivots::{ActivePivot, PivotFieldList};
 pub(crate) use run::Preview;
-pub use status::{EditorContext, EditorStatus};
+pub use status::{DiagramStatus, EditorContext, EditorStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -109,6 +111,10 @@ pub struct SpreadsheetEditor {
     tabs: Ref<SheetTabs>,
     search: Ref<SearchBar>,
     fields: Ref<PivotFieldList>,
+    /// Everything that can be beside the cells; one of it is shown.
+    side_host: Ref<Panel>,
+    side: Cell<Option<objects::SidePane>>,
+    panes: objects::ObjectPanes,
     /// Whether the list of fields shows while the active cell is in a pivot table.
     shows_fields: Cell<bool>,
     /// The pivot table that was changed last.
@@ -239,7 +245,7 @@ impl TemplatedControlImpl for SpreadsheetEditor {
         place(this.formula.clone().upcast(), parts.formula.as_ref());
         place(this.tabs.clone().upcast(), parts.tabs.as_ref());
         place(this.search.clone().upcast(), parts.search.as_ref());
-        place(this.fields.clone().upcast(), parts.pane.as_ref());
+        place(this.side_host.clone().upcast(), parts.pane.as_ref());
         let (horizontal, vertical) = (scope.find_as("PART_Horizontal"), scope.find_as("PART_Vertical"));
         this.grid.set_scroll_bars(horizontal.as_ref(), vertical.as_ref());
         *this.parts.borrow_mut() = parts;
@@ -289,6 +295,9 @@ impl SpreadsheetEditor {
             tabs: SheetTabs::new(),
             search: SearchBar::new(),
             fields: PivotFieldList::new(),
+            side_host: Panel::new(),
+            side: Cell::default(),
+            panes: objects::ObjectPanes::default(),
             shows_fields: Cell::new(true),
             last_pivot: RefCell::default(),
             session: RefCell::default(),
@@ -323,6 +332,7 @@ impl SpreadsheetEditor {
         this.search.set_grid(&this.grid);
         this.fields.set_is_visible(false);
         this.fields.set_editor(&this);
+        this.side_host.children().add(this.fields.clone());
         // The boxes for text have keys of their own, such as for bold. The grid is asked before them.
         for text_box in [&this.formula, this.grid.cell_box()] {
             let weak = this.downgrade();
@@ -526,6 +536,7 @@ impl SpreadsheetEditor {
                     self.show_filter_menu(*cell, *place);
                 }
             }
+            GridRequest::ChartField(field, place) => self.show_chart_filter(*field, *place),
             GridRequest::Expand(cell) => {
                 self.toggle_pivot_item(*cell);
             }
@@ -536,7 +547,24 @@ impl SpreadsheetEditor {
                 self.execute(EditorCommand::PivotDetails);
             }
             GridRequest::OpenDrawing(_) => {
-                self.execute(EditorCommand::ChangeChartType);
+                // A double click on a shape with a text changes that, and the look of the others.
+                let has_text = self.status().is_some_and(|status| status.is_enabled(EditorCommand::EditDrawingText));
+                let is_shape = has_text && self.grid().chart_part().is_none();
+                let is_control = !self.grid().selected_controls().is_empty();
+                self.execute(match (is_control, is_shape) {
+                    (true, _) => EditorCommand::FormatControl,
+                    (_, true) => EditorCommand::EditDrawingText,
+                    _ => EditorCommand::FormatObject,
+                });
+            }
+            GridRequest::Slice(cache, items) => {
+                self.slice(cache, items);
+            }
+            GridRequest::RunMacro(name) => {
+                if !name.is_empty() {
+                    let name = name.trim_start_matches("[0]!");
+                    self.tell("Run Macro", &format!("The macro {name} is kept in the file. It runs in Excel, not here."));
+                }
             }
             GridRequest::OpenAddress(address) => {
                 if !crate::util::open_address(self, address) {
@@ -546,6 +574,7 @@ impl SpreadsheetEditor {
             GridRequest::InsertFunction => {
                 self.execute(EditorCommand::InsertFunction);
             }
+            GridRequest::Problem(problem) => self.show_problem_menu(*problem),
             GridRequest::Headers { .. } => {
                 self.show_page_setup(2);
             }
@@ -568,7 +597,7 @@ impl SpreadsheetEditor {
     pub(crate) fn post_status(&self) {
         self.post(&self.is_status_posted, DispatcherPriority::INPUT, |this| {
             this.is_status_posted.set(false);
-            this.update_fields();
+            this.update_side();
             for (_, handler) in this.status_handlers.snapshot().iter() {
                 handler();
             }

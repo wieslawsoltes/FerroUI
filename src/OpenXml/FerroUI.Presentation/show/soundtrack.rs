@@ -209,7 +209,7 @@ impl Soundtrack {
                 }),
                 ShowEvent::Media { shape, command } => self.run_media(show, shape, command),
                 ShowEvent::Ended => self.voices.clear(),
-                ShowEvent::Open(_) | ShowEvent::Program(_) => {}
+                ShowEvent::Open(_) | ShowEvent::Program(_) | ShowEvent::Macro { .. } => {}
             }
         }
         let slide = show.slide();

@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02
 
+/-- `edit/find.rs`: its 11 public items have different names. -/
+theorem edit_find_public_items : ([
+    "FindOptions", "texts", "Statistics", "Presentation::statistics", "Editor::searched", "Editor::find_all",
+    "Editor::find_next", "Editor::replace_next", "Editor::replace_all", "Editor::used_fonts",
+    "Editor::replace_font"] : List String).Nodup := by
+  decide
+
 /-- `edit/fit.rs`: its 2 public items have different names. -/
 theorem edit_fit_public_items : ([
     "resized", "Editor::fit"] : List String).Nodup := by
@@ -104,8 +111,8 @@ theorem edit_shapes_public_items : ([
 set_option maxRecDepth 4000 in
 /-- `edit/slides.rs`: its 56 public items have different names. -/
 theorem edit_slides_public_items : ([
-    "Footers", "FooterDate", "PaperFooters", "BackgroundTone", "BackgroundTone::background",
-    "insert_in_section", "Editor::run_slides", "Editor::keep_selection", "Editor::chosen_slides",
+    "Footers", "FooterDate", "PaperFooters", "BackgroundTone", "BackgroundTone::colors",
+    "BackgroundTone::background", "Editor::run_slides", "Editor::keep_selection", "Editor::chosen_slides",
     "Editor::new_slide", "Editor::duplicate_slides", "Editor::copy_slides_to", "Editor::delete_slides",
     "Editor::move_slides", "Editor::toggle_slides_hidden", "Editor::set_layout", "Editor::reset_slides",
     "Editor::set_background", "Editor::set_background_style", "Editor::set_shows_master_shapes",
@@ -231,11 +238,11 @@ theorem model_lists_public_items : ([
     "Guide", "Guide::read", "Guide::write"] : List String).Nodup := by
   decide
 
-/-- `model/mod.rs`: its 22 items have different names. -/
+/-- `model/mod.rs`: its 23 items have different names. -/
 theorem model_mod_items : ([
     "comments", "compare", "context", "design", "diagram", "equation", "file_kind", "import", "legacy", "lists",
     "object", "outline", "paper", "placeholder", "presentation", "protection", "scale", "shape", "sheet",
-    "template", "tests", "zoom"] : List String).Nodup := by
+    "tags", "template", "tests", "zoom"] : List String).Nodup := by
   decide
 
 /-- `model/object.rs`: its 12 public items have different names. -/
@@ -249,13 +256,6 @@ theorem model_object_public_items : ([
 theorem model_outline_public_items : ([
     "OutlineSlide", "Outline", "outline_of", "Outline::read", "Outline::of", "Outline::to_text",
     "Outline::to_rtf"] : List String).Nodup := by
-  decide
-
-/-- `model/paper.rs`: its 8 public items have different names. -/
-theorem model_paper_public_items : ([
-    "corner_place", "Sheet::shows_in_corner", "Sheet::show_in_corners", "Sheet::add_corner",
-    "Sheet::take_corners", "Presentation::add_theme", "Presentation::handout_master",
-    "Presentation::ensure_handout_master"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

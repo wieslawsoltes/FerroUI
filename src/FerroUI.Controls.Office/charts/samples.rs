@@ -24,10 +24,20 @@ pub struct ChartFamilyKinds {
     pub kinds: Vec<ChartKind>,
 }
 
-/// Every kind of chart by its family, in the order of a list of charts.
+/// Every kind of chart by its family, in the order of a list of charts. Those that came with Office
+/// 2016, which a file has another part for, are in [`extended_chart_families`].
 pub fn chart_families() -> Vec<ChartFamilyKinds> {
+    families_of(ChartKind::ALL)
+}
+
+/// The kinds of charts that came with Office 2016, by their family.
+pub fn extended_chart_families() -> Vec<ChartFamilyKinds> {
+    families_of(ChartKind::EXTENDED)
+}
+
+fn families_of(kinds: &[ChartKind]) -> Vec<ChartFamilyKinds> {
     let mut families: Vec<ChartFamilyKinds> = Vec::new();
-    for kind in ChartKind::ALL.iter().copied() {
+    for kind in kinds.iter().copied() {
         let family = kind.family();
         if families.last().is_none_or(|last| last.family != family) {
             let (name, icon) = match family {
@@ -40,6 +50,10 @@ pub fn chart_families() -> Vec<ChartFamilyKinds> {
                 ChartFamily::Stock => ("Stock", "ChartStock"),
                 ChartFamily::Surface => ("Surface", "ChartSurface"),
                 ChartFamily::Radar => ("Radar", "ChartRadar"),
+                ChartFamily::Hierarchy => ("Hierarchy", "ChartTreemap"),
+                ChartFamily::Statistical => ("Statistical", "ChartHistogram"),
+                ChartFamily::Waterfall => ("Waterfall", "ChartWaterfall"),
+                ChartFamily::Funnel => ("Funnel", "ChartFunnel"),
             };
             families.push(ChartFamilyKinds { family, name, icon, kinds: Vec::new() });
         }
@@ -65,6 +79,7 @@ pub fn sample_chart(kind: ChartKind, has_texts: bool) -> Option<ChartSpace> {
         let mut chart = ChartEditor::new(&mut markup, Place::Slide).ok()?;
         chart.delete(Part::Title);
         chart.set_legend(None);
+        chart.set_labels(None, None, None);
         for axis in axes {
             chart.set_axis_shown(axis, false);
             chart.set_grid(axis, true, false);

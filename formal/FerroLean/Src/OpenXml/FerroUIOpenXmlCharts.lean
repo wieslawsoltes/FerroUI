@@ -1,2 +1,3 @@
-import FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.PublicItems
+import FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.PublicItemsPart01
+import FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.PublicItemsPart02
 import FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale

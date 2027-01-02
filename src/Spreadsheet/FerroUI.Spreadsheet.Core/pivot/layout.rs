@@ -612,14 +612,11 @@ impl PivotTable {
     /// Whether the fields of a button have a filter, and if they are sorted, whether from the last
     /// item down.
     pub fn button_state(&self, button: PivotButton) -> (bool, Option<bool>) {
-        let is_filtered = |field: u32| {
-            self.filters.iter().any(|filter| filter.field == field)
-                || self.fields.get(field as usize).is_some_and(|field| field.has_hidden_items())
-        };
+        let is_filtered = |field: u32| self.is_field_filtered(field);
         match button {
             PivotButton::Page(page) => {
                 let page = self.pages.get(page as usize);
-                (page.is_some_and(|page| page.item.is_some() || is_filtered(page.field)), None)
+                (page.is_some_and(|page| is_filtered(page.field)), None)
             }
             PivotButton::Filter { .. } => {
                 let fields = self.button_fields(button);

@@ -78,7 +78,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut scene = SheetScene::new(&compositor, cache.clone());
         scene.set_drawings(DrawingLayer::new(&source));
         target.set_root(Some(scene.root()));
-        let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+        let settings =
+            SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
         scene.set_view(settings);
         let start = Instant::now();
         scene.set_workbook(&workbook, sheet, &environment);

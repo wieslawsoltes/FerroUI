@@ -27,14 +27,20 @@
 mod cells;
 mod comments;
 mod conditional;
+mod controls;
 pub mod csv;
+mod diagrams;
 mod drawings;
+mod embedded;
+mod external;
 mod filters;
 mod names;
 mod objects;
 mod passwords;
 mod pivots;
+pub mod shapes;
 mod sheet;
+mod slicers;
 mod sparklines;
 mod strings;
 mod styles;
@@ -45,6 +51,7 @@ mod text;
 mod workbook;
 
 pub use drawings::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
+pub use embedded::EmbeddedObject;
 pub use ferroui_openxml::Error;
 pub use passwords::{is_password, password_hash};
 pub use workbook::{theme_of, use_theme};
@@ -55,6 +62,7 @@ use ferroui_openxml::{ct, Element, Package, Result};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
 use pivots::CacheEntry;
 use rustc_hash::FxHashMap;
+use slicers::SlicerEntry;
 use std::sync::Arc;
 use strings::SharedStrings;
 use styles::StyleSource;
@@ -131,6 +139,7 @@ pub struct Source {
     sheets: FxHashMap<SheetId, SheetEntry>,
     /// The records of pivot tables, in the order of the workbook.
     caches: Vec<CacheEntry>,
+    slicers: Vec<SlicerEntry>,
 }
 
 impl Source {

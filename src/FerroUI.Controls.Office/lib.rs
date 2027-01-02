@@ -13,7 +13,7 @@
 //! - [`TileView`]: one such picture by itself, for the galleries of a ribbon.
 //! - [`equation_structures`], [`equation_symbols`] and [`known_equations`]: what the galleries for
 //!   equations offer.
-//! - [`chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
+//! - [`chart_families`], [`extended_chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
 //! - [`diagram_layouts`] and [`diagram_colors`]: what there is to choose for SmartArt, with
 //!   [`diagram_tile`] for its pictures, and [`DiagramOutline`], the text pane.
@@ -57,7 +57,8 @@ pub use automation::{AutomationParts, PartAutomationPeer, PartChoice, PartState,
 pub use automation_text::AutomationText;
 pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,
-    chart_tile, colors_tile, label_position_name, sample_chart, ChartChoice, ChartElement, ChartFamilyKinds,
+    chart_tile, colors_tile, extended_chart_families, label_position_name, sample_chart, ChartChoice, ChartElement,
+    ChartFamilyKinds,
 };
 pub use diagram_outline::{DiagramOutline, DiagramSource};
 pub use diagrams::{change_node_text, diagram_colors, diagram_layouts, diagram_nodes, diagram_tile, sample_diagram};

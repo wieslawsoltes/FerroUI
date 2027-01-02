@@ -2,63 +2,52 @@
 
 use super::keyboard::rows_of;
 use super::SpreadsheetGrid;
+use crate::charts::free_drawing_name;
+use crate::pictures::{png, FoundPicture};
 use crate::session::{CopiedCells, SpreadsheetSession};
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{DataFormat, DataFormatOf, DataTransfer, DataTransferItem};
-use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Point;
 use ferroui_controls::TopLevel;
 use ferroui_spreadsheet_core::address::RangeRef;
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker, Picture};
-use ferroui_spreadsheet_core::edit::{Clip, PasteOptions, PasteWhat};
+use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker};
+use ferroui_spreadsheet_core::edit::{Clip, CopiedSlicer, PasteOptions, PasteWhat};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 ferroui_base::ferro_thread_local! {
     /// The drawings that were copied last, with a number that is also on the clipboard.
-    static DRAWINGS: RefCell<(u64, Vec<Drawing>)> = const { RefCell::new((0, Vec::new())) };
+    static DRAWINGS: RefCell<(u64, Vec<CopiedDrawing>)> = const { RefCell::new((0, Vec::new())) };
 }
+
+/// A drawing on the clipboard, and the filter of a slicer.
+type CopiedDrawing = (Drawing, Option<CopiedSlicer>);
 
 /// Marks what this program put on the clipboard: the number of the copy.
 fn own_format() -> DataFormatOf<Rc<[u8]>> {
     DataFormat::create_bytes_application_format("FerroUI.Spreadsheet.Copy")
 }
 
-/// A picture of the clipboard as a file.
-fn png(bitmap: &Bitmap) -> Option<Arc<[u8]>> {
-    let mut data = Vec::new();
-    bitmap.save(&mut data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default())).ok()?;
-    Some(data.into())
-}
-
-/// The size in pixels and the type of a picture that is a file.
-pub(crate) fn picture_of(data: &Arc<[u8]>) -> Option<(f64, f64, &'static str)> {
-    let kind = match &data[..] {
-        [0x89, b'P', b'N', b'G', ..] => "image/png",
-        [0xFF, 0xD8, ..] => "image/jpeg",
-        [b'G', b'I', b'F', ..] => "image/gif",
-        [b'B', b'M', ..] => "image/bmp",
-        _ => return None,
-    };
-    let bitmap = Bitmap::from_stream(&mut &data[..]).ok()?;
-    let size = bitmap.size();
-    Some((size.width, size.height, kind))
-}
-
 impl SpreadsheetGrid {
-    fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+    pub(super) fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
         TopLevel::get_top_level(Some(self)).and_then(|top_level| top_level.clipboard())
     }
 
-    /// Copies the selected cells or drawings.
+    /// Copies the selected cells, drawings or text of a shape.
     pub fn copy(&self) -> bool {
+        if self.is_typing_in_shape() {
+            return self.copy_shape_text(false);
+        }
         self.keep(false)
     }
 
     /// Copies what is selected, and takes it away where it is pasted.
     pub fn cut(&self) -> bool {
+        if self.is_typing_in_shape() {
+            return self.copy_shape_text(true);
+        }
         !self.is_read_only() && self.keep(true)
     }
 
@@ -69,8 +58,16 @@ impl SpreadsheetGrid {
         let sheet = session.active_sheet();
         let drawings = self.selected_drawings();
         if !drawings.is_empty() {
-            let copied = self.read(|_, sheet| {
-                sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id)).cloned().collect::<Vec<_>>()
+            let copied = self.read(|workbook, sheet| {
+                let chosen = sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id));
+                let copy = |drawing: &Drawing| {
+                    let slicer = match &drawing.content {
+                        DrawingContent::Slicer(slicer) => workbook.copy_slicer(&slicer.cache),
+                        _ => None,
+                    };
+                    (drawing.clone(), slicer)
+                };
+                chosen.map(copy).collect::<Vec<_>>()
             });
             let number = DRAWINGS.with_borrow_mut(|(number, known)| {
                 *number += 1;
@@ -107,6 +104,16 @@ impl SpreadsheetGrid {
         }
     }
 
+    /// Puts only a text on the clipboard.
+    pub(super) fn put_text(&self, text: String) {
+        let number = DRAWINGS.with_borrow_mut(|(number, known)| {
+            *number += 1;
+            known.clear();
+            *number
+        });
+        self.put(number, Some(text));
+    }
+
     /// Puts a copy on the clipboard, for other programs and for other windows of this one.
     fn put(&self, number: u64, text: Option<String>) {
         let Some(clipboard) = self.clipboard() else {
@@ -129,6 +136,10 @@ impl SpreadsheetGrid {
     /// Pastes what was copied last, here or in another program.
     pub fn paste(&self, options: PasteOptions) {
         if self.is_read_only() {
+            return;
+        }
+        if self.is_typing_in_shape() {
+            self.paste_in_shape();
             return;
         }
         let Some(clipboard) = self.clipboard() else {
@@ -195,7 +206,18 @@ impl SpreadsheetGrid {
             })
             .collect();
         let pasted = session.edit("Paste", Some(rows_of(&rows)), |workbook| {
-            selection.iter().map(|range| workbook.paste(sheet, *range, &copied.clip, options)).collect::<Result<Vec<_>, _>>()
+            let mut paste = |sheet| {
+                selection.iter().map(|range| workbook.paste(sheet, *range, &copied.clip, options)).collect::<Result<Vec<_>, _>>()
+            };
+            if copied.is_cut {
+                return paste(sheet);
+            }
+            let pasted = paste(sheet)?;
+            // And into the others that are selected with it.
+            workbook.grouped_sheets().into_iter().filter(|other| *other != sheet).try_for_each(|other| {
+                selection.iter().try_for_each(|range| workbook.paste(other, *range, &copied.clip, options).map(drop))
+            })?;
+            Ok(pasted)
         });
         if let Some(pasted) = pasted {
             if let Some(first) = pasted.first().copied() {
@@ -236,15 +258,21 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return false;
         };
-        let (sheet, selection) = (session.active_sheet(), session.selection());
+        let selection = session.selection();
         let Some(target) = selection.last().copied() else {
             return false;
         };
         let lines = u32::try_from(text.lines().count()).unwrap_or(1);
         let rows = target.start.row
             ..=target.end.row.max(target.start.row.saturating_add(lines)).min(ferroui_spreadsheet_core::MAX_ROWS - 1);
-        let pasted =
-            session.edit("Paste", Some(rows), |workbook| workbook.paste_text(sheet, target, text, crate::session::now()));
+        let pasted = session.edit("Paste", Some(rows), |workbook| {
+            let mut range = target;
+            workbook.for_group(|workbook, sheet| {
+                range = workbook.paste_text(sheet, target, text, crate::session::now())?;
+                Ok(())
+            })?;
+            Ok(range)
+        });
         self.last_paste.set(false);
         if let Some(range) = pasted {
             self.set_selection(vec![range], range.start, None);
@@ -252,13 +280,16 @@ impl SpreadsheetGrid {
         pasted.is_some()
     }
 
-    fn paste_drawings(&self, session: &SpreadsheetSession, drawings: Vec<Drawing>) {
+    fn paste_drawings(&self, session: &SpreadsheetSession, drawings: Vec<CopiedDrawing>) {
         let sheet = session.active_sheet();
         let Some(layout) = self.sheet_layout() else {
             return;
         };
         let added = session.edit("Paste", None, |workbook| {
-            let add = |drawing: Drawing| {
+            let add = |(drawing, slicer): CopiedDrawing| {
+                if let Some(slicer) = &slicer {
+                    workbook.paste_slicer(slicer)?;
+                }
                 // A little beside the one it was copied from.
                 let step = 16.0 * layout.scale.pixels();
                 let [left, top, right, bottom] = ferroui_spreadsheet_rendering::anchor_area(&layout, &drawing.anchor);
@@ -275,7 +306,7 @@ impl SpreadsheetGrid {
 
     /// Puts a picture on the worksheet: at a point of the grid, or at the active cell.
     pub fn insert_picture(&self, data: &Arc<[u8]>, name: &str, at: Option<Point>) -> bool {
-        let Some((width, height, kind)) = picture_of(data) else {
+        let Some(picture) = FoundPicture::read(data) else {
             return false;
         };
         let Some(session) = self.session() else {
@@ -288,9 +319,13 @@ impl SpreadsheetGrid {
         // 96 pixels are an inch.
         let emu = |pixels: f64| (pixels * 9525.0).round() as i64;
         let from = Marker { cell, column_offset: 0, row_offset: 0 };
-        let anchor = Anchor::OneCell { from, width: emu(width), height: emu(height) };
-        let picture = Picture { data: Arc::clone(data), content_type: kind.into(), crop: [0; 4] };
-        let drawing = Drawing::new(if name.is_empty() { "Picture" } else { name }, anchor, DrawingContent::Picture(picture));
+        let anchor = Anchor::OneCell { from, width: emu(picture.size.width), height: emu(picture.size.height) };
+        let own = if name.is_empty() {
+            session.read_sheet(|_, sheet| free_drawing_name(sheet, "Picture")).unwrap_or_default()
+        } else {
+            name.into()
+        };
+        let drawing = Drawing::new(own, anchor, picture.content());
         self.insert_drawing("Insert Picture", drawing).is_some()
     }
 

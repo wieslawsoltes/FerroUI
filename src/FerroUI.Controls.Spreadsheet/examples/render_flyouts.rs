@@ -2,17 +2,22 @@
 //!
 //! `cargo run -p ferroui-controls-spreadsheet --example render_flyouts -- FOLDER PICTURE.png [NAME…]`
 
+use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::{AppBuilder, Application, Border, SizeToContent, Window};
-use ferroui_controls_spreadsheet::{EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
+use ferroui_controls_spreadsheet::{EditorCommand, EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
 use ferroui_openxml_charts::ChartKind;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_spreadsheet_core::drawing::SparklineGroup;
+use ferroui_spreadsheet_core::edit::Entry;
+use ferroui_spreadsheet_core::worksheet::Scenario;
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
 use ferroui_themes_fluent::FluentTheme;
 use std::path::{Path, PathBuf};
@@ -36,6 +41,7 @@ struct Sample {
     shape: u32,
     picture: u32,
     chart: u32,
+    diagram: u32,
 }
 
 fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<[u8]>) -> Sample {
@@ -61,16 +67,116 @@ fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<
     editor.grid().insert_picture(picture, "Picture", None);
     let picture = last();
     editor.grid().select_drawings(&[]);
+    editor.insert_diagram(LayoutKind::OrganizationChart);
+    let diagram = last();
+    editor.grid().select_drawings(&[]);
     session.select(&[range("A1:D4")], CellRef::new(0, 0));
     editor.insert_chart(ChartKind::ALL[0]);
-    Sample { shape, picture, chart: last() }
+    Sample { shape, picture, chart: last(), diagram }
+}
+
+/// Another worksheet with formulas that have mistakes, arrows, and a formula that is evaluated.
+fn audit(editor: &SpreadsheetEditor, session: &SpreadsheetSession, window: &Ref<Window>, folder: &Path) {
+    use EditorCommand as C;
+    let first = session.active_sheet();
+    editor.execute(C::InsertSheet);
+    let sheet = session.active_sheet();
+    let cells = [
+        ("B2", "North"),
+        ("B3", "12"),
+        ("B4", "0"),
+        ("B5", "'15"),
+        ("B6", "=SUM(B3:B4)"),
+        ("D3", "=B3*2"),
+        ("D4", "=B4*3"),
+        ("D5", "=B5*2"),
+        ("F3", "=Sheet1!B2/B4"),
+        ("F6", "=F3+SUM(D3:D5)"),
+        ("H8", "=IF(F6>10,F6,B6*2)"),
+    ];
+    for (at, text) in cells {
+        let cell: CellRef = at.parse().expect("a cell");
+        let entry = Entry { text, now: 46_000.0 };
+        session.edit("Typing", None, |workbook| workbook.enter(sheet, &[RangeRef::cell(cell)], cell, entry));
+    }
+    let select = |at: &str| session.select(&[range(at)], range(at).start);
+    select("B5");
+    save(window, &folder.join("mistakes.png"));
+    select("H8");
+    for _ in 0..3 {
+        editor.execute(C::TracePrecedents);
+    }
+    save(window, &folder.join("arrows.png"));
+    editor.execute(C::EvaluateFormula);
+    save(window, &folder.join("evaluate.png"));
+    editor.execute(C::ErrorChecking);
+    save(window, &folder.join("error-checking.png"));
+    editor.execute(C::ErrorCheckingOptions);
+    save(window, &folder.join("error-options.png"));
+    for _ in 0..3 {
+        window.key_press(Key::Escape, RawInputModifiers::NONE, PhysicalKey::None, None);
+    }
+    session.activate(first);
+}
+
+/// Finds one wrong word.
+struct Checker;
+
+impl ISpellChecker for Checker {
+    fn check_spelling(&self, text: Rc<[u16]>, _: Option<&str>, completion: SpellCheckCompletion) {
+        let at = String::from_utf16_lossy(&text).find("recieved");
+        completion(at.map(|at| SpellingError::new(at, 8)).into_iter().collect());
+    }
+
+    fn suggestions(&self, _: &str, _: Option<&str>) -> Vec<String> {
+        ["received", "relieved", "reprieved"].map(str::to_owned).into()
+    }
+
+    fn ignore_word(&self, _: &str) {}
+
+    fn add_to_dictionary(&self, _: &str) {}
+}
+
+/// A text that is typed into a shape, and the dialogs about texts and values.
+fn type_and_check(editor: &SpreadsheetEditor, session: &SpreadsheetSession, window: &Ref<Window>, folder: &Path) {
+    use EditorCommand as C;
+    let first = session.active_sheet();
+    editor.execute(C::InsertSheet);
+    register_spell_checker(Rc::new(Checker));
+    editor.insert_shape("roundRect");
+    for part in ["We have ", "recieved", " all of it"] {
+        window.key_text_input(part);
+        editor.execute(C::Bold);
+    }
+    for _ in 0..4 {
+        window.key_press(Key::Left, RawInputModifiers::CONTROL | RawInputModifiers::SHIFT, PhysicalKey::None, None);
+    }
+    save(window, &folder.join("typing.png"));
+    editor.grid().select_drawings(&[]);
+    editor.execute(C::Spelling);
+    save(window, &folder.join("spelling.png"));
+    editor.execute(C::WorkbookStatistics);
+    save(window, &folder.join("statistics.png"));
+    let sheet = session.active_sheet();
+    for (name, price) in [("Best", "12"), ("Worst", "7")] {
+        let cells = vec![(CellRef::new(1, 1), price.into()), (CellRef::new(2, 1), "40".into())];
+        let (name, comment, user) = (name.into(), "Made by hand".into(), "Ann".into());
+        let scenario = Scenario { name, comment, user, cells, is_locked: true, is_hidden: false };
+        session.edit("Scenario", None, |workbook| workbook.set_scenario(sheet, None, scenario));
+    }
+    editor.execute(C::ScenarioManager);
+    save(window, &folder.join("scenarios.png"));
+    session.activate(first);
 }
 
 fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: &Sample, flyout: EditorFlyout) {
     use EditorFlyout as F;
     let drawing = match flyout {
-        F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles => Some(sample.chart),
+        F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
+            Some(sample.chart)
+        }
         F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => Some(sample.picture),
+        F::DiagramLayouts | F::DiagramStyles | F::DiagramColors => Some(sample.diagram),
         F::ShapeStyles | F::ShapeFill | F::ShapeOutline | F::ShapeEffects | F::ChangeShape => Some(sample.shape),
         _ => None,
     };
@@ -108,6 +214,10 @@ fn main() {
             Dispatcher::ui_thread().run_jobs(None);
             let sample = fill(&editor, &session, &picture.into());
             save(&window, &folder.join("editor.png"));
+            if only.is_empty() || only.contains(&EditorFlyout::ErrorChecking) {
+                audit(&editor, &session, &window, &folder);
+                type_and_check(&editor, &session, &window, &folder);
+            }
             for flyout in EditorFlyout::ALL.iter().copied().filter(|flyout| only.is_empty() || only.contains(flyout)) {
                 select_for(&editor, &session, &sample, flyout);
                 let begun = std::time::Instant::now();

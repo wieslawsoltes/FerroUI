@@ -2,12 +2,14 @@
 //! would do, palettes and menus.
 
 mod cells;
+pub(crate) mod diagrams;
 mod drawings;
 mod formulas;
 mod gallery;
 mod menus;
 mod page;
 mod sample;
+mod slicers;
 mod sparklines;
 mod symbols;
 #[cfg(test)]
@@ -97,6 +99,7 @@ flyouts! {
     FindAndSelect, "Find & Select", "Find";
     // What can be inserted
     Shapes, "Shapes", "Shapes";
+    FormControls, "Insert Controls", "FormControls";
     Symbols, "Symbol", "Symbol";
     Links, "Link", "InsertLink";
     InsertChart, "Charts", "Chart";
@@ -104,7 +107,9 @@ flyouts! {
     InsertLineChart, "Insert Line or Area Chart", "ChartLine";
     InsertPieChart, "Insert Pie or Doughnut Chart", "ChartPie";
     InsertScatterChart, "Insert Scatter or Bubble Chart", "ChartScatter";
-    InsertOtherChart, "Insert Stock, Surface or Radar Chart", "ChartRadar";
+    InsertHierarchyChart, "Insert Hierarchy Chart", "ChartTreemap";
+    InsertStatisticalChart, "Insert Statistical Chart", "ChartHistogram";
+    InsertOtherChart, "Insert Waterfall, Funnel, Stock, Surface or Radar Chart", "ChartWaterfall";
     // Pages
     Themes, "Themes", "Themes";
     ThemeColors, "Colors", "ThemeColors";
@@ -127,6 +132,8 @@ flyouts! {
     MoreFunctions, "More Functions", "FunctionMore";
     DefineName, "Define Name", "DefineName";
     UseInFormula, "Use in Formula", "NameManager";
+    RemoveArrows, "Remove Arrows", "RemoveArrows";
+    ErrorChecking, "Error Checking", "ErrorCheck";
     CalculationOptions, "Calculation Options", "Calculate";
     // Data and the view
     DataValidation, "Data Validation", "DataValidation";
@@ -138,8 +145,16 @@ flyouts! {
     ChartKinds, "Change Chart Type", "ChartType";
     ChartElements, "Add Chart Element", "ChartElements";
     ChartLayouts, "Quick Layout", "ChartLayout";
+    ChartParts, "Current Selection", "SelectObjects";
     ChartColors, "Change Colors", "ChartColors";
     ChartStyles, "Chart Styles", "ChartStyles";
+    // SmartArt
+    InsertDiagram, "SmartArt", "SmartArt";
+    DiagramLayouts, "Layouts", "SmartArt";
+    DiagramStyles, "SmartArt Styles", "QuickStyles";
+    DiagramColors, "Change Colors", "ChartColors";
+    AddNode, "Add Shape", "Shapes";
+    DiagramBranch, "Layout", "Layout";
     // Pivot tables
     PivotStyles, "PivotTable Styles", "TableStyles";
     PivotSubtotals, "Subtotals", "Subtotal";
@@ -148,6 +163,8 @@ flyouts! {
     PivotBlankRows, "Blank Rows", "InsertRowBelow";
     PivotSummaries, "Summarize Values By", "AutoSum";
     PivotShowAs, "Show Values As", "FormatPercentage";
+    // Slicers
+    SlicerStyles, "Slicer Styles", "QuickStyles";
     // Shapes and pictures
     ShapeStyles, "Shape Styles", "QuickStyles";
     ShapeFill, "Shape Fill", "ShapeFill";
@@ -212,7 +229,9 @@ impl SpreadsheetEditor {
             F::InsertLineChart => drawings::insert_gallery(self, &[K::Line, K::Area]),
             F::InsertPieChart => drawings::insert_gallery(self, &[K::Pie]),
             F::InsertScatterChart => drawings::insert_gallery(self, &[K::Scatter]),
-            F::InsertOtherChart => drawings::insert_gallery(self, &[K::Stock, K::Surface, K::Radar]),
+            F::InsertHierarchyChart => drawings::insert_gallery(self, &[K::Hierarchy]),
+            F::InsertStatisticalChart => drawings::insert_gallery(self, &[K::Statistical]),
+            F::InsertOtherChart => drawings::insert_gallery(self, &[K::Waterfall, K::Funnel, K::Stock, K::Surface, K::Radar]),
             F::Themes => page::theme_gallery(self),
             F::ThemeColors => page::color_gallery(self),
             F::ThemeFonts => page::font_gallery(self),
@@ -221,12 +240,17 @@ impl SpreadsheetEditor {
             F::ChartLayouts => drawings::layout_gallery(self),
             F::ChartColors => drawings::chart_color_gallery(self),
             F::ChartStyles => drawings::chart_style_gallery(self),
+            F::InsertDiagram => diagrams::insert_gallery(self),
+            F::DiagramLayouts => diagrams::layout_gallery(self),
+            F::DiagramStyles => diagrams::style_gallery(self),
+            F::DiagramColors => diagrams::color_gallery(self),
             F::ShapeStyles => drawings::style_gallery(self),
             F::ShapeEffects => drawings::effect_gallery(self),
             F::PictureStyles => drawings::picture_style_gallery(self),
             F::PictureCorrections => drawings::correction_gallery(self),
             F::PictureColor => drawings::recolor_gallery(self),
             F::PictureTransparency => drawings::transparency_gallery(self),
+            F::SlicerStyles => slicers::style_gallery(self),
             F::SparklineStyles => sparklines::style_gallery(self),
             _ => None,
         }
@@ -245,7 +269,7 @@ impl SpreadsheetEditor {
                 match entry {
                     Entry::Command(command) => found.push(*command),
                     Entry::Menu(_, entries) => collect(entries, found),
-                    Entry::Other(..) | Entry::Line => {}
+                    Entry::Heading(_) | Entry::Other(..) | Entry::Line => {}
                 }
             }
         }

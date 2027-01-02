@@ -34,7 +34,10 @@ pub enum ChartKind {
     ColumnRows3D,
     Bar(Stacking),
     Bar3D(Stacking),
-    Line { stacking: Stacking, has_markers: bool },
+    Line {
+        stacking: Stacking,
+        has_markers: bool,
+    },
     Line3D,
     Area(Stacking),
     Area3D(Stacking),
@@ -43,15 +46,35 @@ pub enum ChartKind {
     PieOfPie,
     BarOfPie,
     Doughnut,
-    Scatter { lines: ScatterLines, has_markers: bool },
+    Scatter {
+        lines: ScatterLines,
+        has_markers: bool,
+    },
     Bubble,
     Bubble3D,
-    Radar { has_markers: bool },
+    Radar {
+        has_markers: bool,
+    },
     FilledRadar,
-    Stock { has_open: bool, has_volume: bool },
-    Surface { is_wireframe: bool },
+    Stock {
+        has_open: bool,
+        has_volume: bool,
+    },
+    Surface {
+        is_wireframe: bool,
+    },
     /// A surface seen from above.
-    Contour { is_wireframe: bool },
+    Contour {
+        is_wireframe: bool,
+    },
+    Treemap,
+    Sunburst,
+    Histogram,
+    /// A histogram with the line of the sums.
+    Pareto,
+    BoxWhisker,
+    Waterfall,
+    Funnel,
 }
 
 /// A group of kinds in a list of charts.
@@ -66,6 +89,12 @@ pub enum ChartFamily {
     Stock,
     Surface,
     Radar,
+    /// Treemap and sunburst.
+    Hierarchy,
+    /// Histogram, Pareto, and box and whisker.
+    Statistical,
+    Waterfall,
+    Funnel,
 }
 
 /// The axes that a kind has.
@@ -138,6 +167,16 @@ impl ChartKind {
         ]
     };
 
+    /// The kinds that came with Office 2016. Their parts have another markup and another type, which
+    /// a program has to write that offers them, so they are not in [`ChartKind::ALL`].
+    pub const EXTENDED: &'static [Self] =
+        &[Self::Treemap, Self::Sunburst, Self::Histogram, Self::Pareto, Self::BoxWhisker, Self::Waterfall, Self::Funnel];
+
+    /// Whether it is one of [`ChartKind::EXTENDED`].
+    pub const fn is_extended(self) -> bool {
+        matches!(self.family(), ChartFamily::Hierarchy | ChartFamily::Statistical | ChartFamily::Waterfall | ChartFamily::Funnel)
+    }
+
     pub const fn family(self) -> ChartFamily {
         match self {
             Self::Column(_) | Self::Column3D(_) | Self::ColumnRows3D => ChartFamily::Column,
@@ -149,6 +188,10 @@ impl ChartKind {
             Self::Stock { .. } => ChartFamily::Stock,
             Self::Surface { .. } | Self::Contour { .. } => ChartFamily::Surface,
             Self::Radar { .. } | Self::FilledRadar => ChartFamily::Radar,
+            Self::Treemap | Self::Sunburst => ChartFamily::Hierarchy,
+            Self::Histogram | Self::Pareto | Self::BoxWhisker => ChartFamily::Statistical,
+            Self::Waterfall => ChartFamily::Waterfall,
+            Self::Funnel => ChartFamily::Funnel,
         }
     }
 
@@ -190,9 +233,7 @@ impl ChartKind {
             Self::Scatter { lines: ScatterLines::None, .. } => "Scatter",
             Self::Scatter { lines: ScatterLines::Smooth, has_markers: true } => "Scatter with Smooth Lines and Markers",
             Self::Scatter { lines: ScatterLines::Smooth, has_markers: false } => "Scatter with Smooth Lines",
-            Self::Scatter { lines: ScatterLines::Straight, has_markers: true } => {
-                "Scatter with Straight Lines and Markers"
-            }
+            Self::Scatter { lines: ScatterLines::Straight, has_markers: true } => "Scatter with Straight Lines and Markers",
             Self::Scatter { lines: ScatterLines::Straight, has_markers: false } => "Scatter with Straight Lines",
             Self::Bubble => "Bubble",
             Self::Bubble3D => "3-D Bubble",
@@ -207,6 +248,13 @@ impl ChartKind {
             Self::Surface { is_wireframe: true } => "Wireframe 3-D Surface",
             Self::Contour { is_wireframe: false } => "Contour",
             Self::Contour { is_wireframe: true } => "Wireframe Contour",
+            Self::Treemap => "Treemap",
+            Self::Sunburst => "Sunburst",
+            Self::Histogram => "Histogram",
+            Self::Pareto => "Pareto",
+            Self::BoxWhisker => "Box and Whisker",
+            Self::Waterfall => "Waterfall",
+            Self::Funnel => "Funnel",
         }
     }
 
@@ -252,9 +300,9 @@ impl ChartKind {
             "doughnutChart" => Self::Doughnut,
             "scatterChart" => {
                 let has_markers = value("scatterStyle") != Some("line") && has_markers();
-                let is_smooth = series().next().is_some_and(|series| {
-                    series.child_local("smooth").is_some_and(|smooth| units::on_off(smooth.attr("val")))
-                });
+                let is_smooth = series()
+                    .next()
+                    .is_some_and(|series| series.child_local("smooth").is_some_and(|smooth| units::on_off(smooth.attr("val"))));
                 let lines = match (has_lines(), is_smooth) {
                     (false, _) if has_markers => ScatterLines::None,
                     (_, true) => ScatterLines::Smooth,
@@ -263,16 +311,27 @@ impl ChartKind {
                 Self::Scatter { lines, has_markers }
             }
             "bubbleChart" => {
-                let has_depth = series().next().is_some_and(|series| {
-                    series.child_local("bubble3D").is_some_and(|depth| units::on_off(depth.attr("val")))
-                });
-                if has_depth { Self::Bubble3D } else { Self::Bubble }
+                let has_depth = series()
+                    .next()
+                    .is_some_and(|series| series.child_local("bubble3D").is_some_and(|depth| units::on_off(depth.attr("val"))));
+                if has_depth {
+                    Self::Bubble3D
+                } else {
+                    Self::Bubble
+                }
             }
             "radarChart" if value("radarStyle") == Some("filled") => Self::FilledRadar,
             "radarChart" => Self::Radar { has_markers: value("radarStyle") == Some("marker") && has_markers() },
             "stockChart" => Self::Stock { has_open: series().count() > 3, has_volume: false },
             "surface3DChart" => Self::Surface { is_wireframe: flag("wireframe") },
             "surfaceChart" => Self::Contour { is_wireframe: flag("wireframe") },
+            "treemapChart" => Self::Treemap,
+            "sunburstChart" => Self::Sunburst,
+            "histogramChart" if group.child_local("serLines").is_some() => Self::Pareto,
+            "histogramChart" => Self::Histogram,
+            "boxWhiskerChart" => Self::BoxWhisker,
+            "waterfallChart" => Self::Waterfall,
+            "funnelChart" => Self::Funnel,
             _ => return None,
         })
     }
@@ -306,18 +365,23 @@ impl ChartKind {
             Self::Stock { .. } => "stockChart",
             Self::Surface { .. } => "surface3DChart",
             Self::Contour { .. } => "surfaceChart",
+            Self::Treemap => "treemapChart",
+            Self::Sunburst => "sunburstChart",
+            Self::Histogram | Self::Pareto => "histogramChart",
+            Self::BoxWhisker => "boxWhiskerChart",
+            Self::Waterfall => "waterfallChart",
+            Self::Funnel => "funnelChart",
         }
     }
 
     pub(crate) const fn axes(self) -> Axes {
         match self {
             Self::Pie | Self::Pie3D | Self::PieOfPie | Self::BarOfPie | Self::Doughnut => Axes::None,
+            Self::Treemap | Self::Sunburst => Axes::None,
             Self::Scatter { .. } | Self::Bubble | Self::Bubble3D => Axes::Values,
-            Self::ColumnRows3D
-            | Self::Line3D
-            | Self::Area3D(Stacking::None)
-            | Self::Surface { .. }
-            | Self::Contour { .. } => Axes::Depth,
+            Self::ColumnRows3D | Self::Line3D | Self::Area3D(Stacking::None) | Self::Surface { .. } | Self::Contour { .. } => {
+                Axes::Depth
+            }
             _ => Axes::Category,
         }
     }
@@ -341,22 +405,26 @@ impl ChartKind {
     pub const fn can_combine(self) -> bool {
         matches!(
             self,
-            Self::Column(_) | Self::Bar(_) | Self::Line { .. } | Self::Area(_) | Self::Scatter { .. } | Self::Pie
-                | Self::Doughnut | Self::Radar { .. } | Self::FilledRadar
+            Self::Column(_)
+                | Self::Bar(_)
+                | Self::Line { .. }
+                | Self::Area(_)
+                | Self::Scatter { .. }
+                | Self::Pie
+                | Self::Doughnut
+                | Self::Radar { .. }
+                | Self::FilledRadar
         )
     }
 
     /// The color of a series is the one of a line, and not of an area.
     pub(crate) const fn is_line(self) -> bool {
-        matches!(
-            self,
-            Self::Line { .. } | Self::Scatter { .. } | Self::Radar { .. } | Self::Stock { .. }
-        )
+        matches!(self, Self::Line { .. } | Self::Scatter { .. } | Self::Radar { .. } | Self::Stock { .. })
     }
 
     /// Every point has a color of its own.
     pub(crate) const fn varies_colors(self) -> bool {
-        matches!(self.axes(), Axes::None)
+        matches!(self.family(), ChartFamily::Pie)
     }
 
     /// The series of the kind have a horizontal value instead of a category.
@@ -376,11 +444,18 @@ impl ChartKind {
         }
     }
 
+    /// How many series of a table the kind can show.
+    pub(crate) const fn most_series(self) -> Option<usize> {
+        match self {
+            Self::BoxWhisker => None,
+            kind if kind.is_extended() => Some(1),
+            _ => None,
+        }
+    }
+
     /// The places that labels may have. Office refuses a chart with another one.
     pub fn label_positions(self) -> &'static [LabelPosition] {
-        use LabelPosition::{
-            BestFit, Bottom, Center, InsideBase, InsideEnd, Left, OutsideEnd, Right, Top,
-        };
+        use LabelPosition::{BestFit, Bottom, Center, InsideBase, InsideEnd, Left, OutsideEnd, Right, Top};
         match self {
             Self::Column(Stacking::None) | Self::Bar(Stacking::None) => &[Center, InsideEnd, InsideBase, OutsideEnd],
             Self::Column(_) | Self::Bar(_) => &[Center, InsideEnd, InsideBase],
@@ -388,6 +463,8 @@ impl ChartKind {
                 &[Center, Left, Right, Top, Bottom]
             }
             Self::Pie | Self::Pie3D | Self::PieOfPie | Self::BarOfPie => &[Center, InsideEnd, OutsideEnd, BestFit],
+            Self::Waterfall | Self::Histogram | Self::Pareto => &[Center, InsideEnd, InsideBase, OutsideEnd],
+            Self::BoxWhisker => &[Left, Right, Top, Bottom],
             _ => &[],
         }
     }
@@ -408,6 +485,7 @@ impl ChartKind {
             "bubbleSize" | "bubble3D" => self.has_sizes(),
             "trendline" => self.allows_trendline(),
             "errBars" => self.allows_error_bars(),
+            "layoutPr" => self.is_extended(),
             _ => false,
         }
     }
@@ -442,9 +520,7 @@ impl ChartKind {
     /// The chart can have a table with its data below the axis.
     pub const fn allows_data_table(self) -> bool {
         matches!(self.axes(), Axes::Category | Axes::Depth)
-            && !matches!(
-                self,
-                Self::Radar { .. } | Self::FilledRadar | Self::Surface { .. } | Self::Contour { .. }
-            )
+            && !matches!(self, Self::Radar { .. } | Self::FilledRadar | Self::Surface { .. } | Self::Contour { .. })
+            && !self.is_extended()
     }
 }

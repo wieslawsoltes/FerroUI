@@ -4,9 +4,9 @@ use super::pointer::{Drag, Keys};
 use super::{GridRequest, SpreadsheetGrid};
 use ferroui_base::input::{Key, StandardCursorType};
 use ferroui_base::{Point, Rect, Vector};
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing};
+use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::EditError;
-use ferroui_spreadsheet_rendering::{anchor_at, SheetLayout};
+use ferroui_spreadsheet_rendering::{anchor_at, SheetLayout, SlicerPart};
 
 /// The distance of the handle that turns a drawing from its edge.
 const TURN_DISTANCE: f64 = 22.0;
@@ -105,10 +105,17 @@ impl SpreadsheetGrid {
 
     /// Selects drawings, or nothing of them: then the keys are for the cells again.
     pub fn select_drawings(&self, ids: &[u32]) {
+        let own = self.sheet_chart();
+        let ids = own.as_ref().map_or(ids, std::slice::from_ref);
         if *self.selected_drawings.borrow() == ids {
             return;
         }
+        self.end_shape_text();
+        self.leave_slicer();
         ids.clone_into(&mut self.selected_drawings.borrow_mut());
+        *self.cells_behind.borrow_mut() = self.session().map(|session| session.selection()).unwrap_or_default();
+        self.chart_part.set(None);
+        self.diagram_node.take();
         self.show_cell_in_bar();
         self.update_overlay();
         self.raise_state();
@@ -130,6 +137,14 @@ impl SpreadsheetGrid {
     }
 
     /// Where a drawing is in the grid.
+    pub(crate) fn bounds_of_drawing(&self, id: u32) -> Option<Rect> {
+        let corners = self.frame_of(id)?.corners();
+        let least = |of: fn(&Point) -> f64| corners.iter().map(of).fold(f64::INFINITY, f64::min);
+        let most = |of: fn(&Point) -> f64| corners.iter().map(of).fold(f64::NEG_INFINITY, f64::max);
+        let (left, top) = (least(|corner| corner.x), least(|corner| corner.y));
+        Some(Rect::new(left, top, most(|corner| corner.x) - left, most(|corner| corner.y) - top))
+    }
+
     pub(super) fn frame_of(&self, id: u32) -> Option<DrawingFrame> {
         let scene = self.scene.borrow();
         let scene = scene.as_ref()?;
@@ -150,21 +165,18 @@ impl SpreadsheetGrid {
     }
 
     /// A place of the worksheet in device pixels, in the grid. Drawings are in the pane that scrolls.
-    fn place_in_grid(&self, place: Point) -> Option<Point> {
+    pub(super) fn place_in_grid(&self, place: Point) -> Option<Point> {
         let view = self.layout()?;
         let unit = view.unit();
-        let (columns, rows) = (view.columns.last()?, view.rows.last()?);
-        let band = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64, last: &ferroui_spreadsheet_rendering::Band| {
-            let own =
-                bands.iter().find(|band| at >= band.origin as f64 && at < (band.origin + band.length) as f64).unwrap_or(last);
-            own.at as f64 + at - own.origin as f64
+        let (columns, rows) = view.single();
+        let band = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64| {
+            let is_in =
+                |band: &&ferroui_spreadsheet_rendering::Band| at >= band.origin as f64 && at < (band.origin + band.length) as f64;
+            let own = bands.iter().find(is_in).or(bands.last())?;
+            Some(own.at as f64 + at - own.origin as f64)
         };
-        let x = if view.sheet.is_mirrored {
-            view.size.0 as f64 - band(&view.columns, -place.x, columns)
-        } else {
-            band(&view.columns, place.x, columns)
-        };
-        Some(Point::new(x * unit, band(&view.rows, place.y, rows) * unit))
+        let x = if view.sheet.is_mirrored { view.size.0 as f64 - band(&columns, -place.x)? } else { band(&columns, place.x)? };
+        Some(Point::new(x * unit, band(&rows, place.y)? * unit))
     }
 
     /// The size of a drawing in pixels at 100%.
@@ -174,10 +186,7 @@ impl SpreadsheetGrid {
     }
 
     fn handle_at(&self, at: Point) -> Option<DrawingHandle> {
-        if self.is_read_only.get() {
-            return None;
-        }
-        for id in self.selected_drawings() {
+        for id in self.selected_drawings().into_iter().filter(|id| self.has_handles(*id)) {
             let Some(frame) = self.frame_of(id) else {
                 continue;
             };
@@ -194,16 +203,19 @@ impl SpreadsheetGrid {
         None
     }
 
-    /// Charts stay upright.
-    pub(super) fn can_turn(&self, id: u32) -> bool {
-        self.read(|_, sheet| {
-            sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(|drawing| !crate::charts::is_chart(drawing))
-        }) == Some(true)
+    /// Charts, slicers and form controls stay upright.
+    pub(crate) fn can_turn(&self, id: u32) -> bool {
+        let is_upright = |drawing: &Drawing| {
+            matches!(drawing.content, DrawingContent::Slicer(_) | DrawingContent::Control(_)) || crate::charts::is_chart(drawing)
+        };
+        self.read(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(|drawing| !is_upright(drawing)))
+            == Some(true)
     }
 
     /// What a press does to drawings. Says whether it was on one.
     pub(super) fn press_drawing(&self, at: Point, clicks: i32, keys: Keys) -> bool {
         if let Some(handle) = self.handle_at(at) {
+            self.end_shape_text();
             self.start_drag(Drag::Drawing { handle, start: at, now: at, keeps_shape: false, is_centered: false });
             return true;
         }
@@ -215,13 +227,29 @@ impl SpreadsheetGrid {
             if !self.selected_drawings().is_empty() {
                 self.select_drawings(&[]);
             }
+            if self.shows_chart_sheet() {
+                self.focus_cells();
+                self.select_chart_part(None);
+                return true;
+            }
             return false;
         };
         if self.edit_mode().is_some() && (self.is_pointing() || !self.finish_edit()) {
             return false;
         }
+        if self.is_used_by_press(id, keys) {
+            self.press_control(id, at, keys);
+            return true;
+        }
+        if self.press_shape_text(id, at, clicks, keys) || !self.is_read_only.get() && self.press_slicer(at, keys) {
+            return true;
+        }
+        self.end_shape_text();
         self.focus_cells();
         let mut selected = self.selected_drawings();
+        if selected == [id] && !keys.shift && !keys.command && (self.press_chart(at, clicks) || self.press_diagram(at, clicks)) {
+            return true;
+        }
         let mut then = None;
         if keys.shift || keys.command {
             match selected.iter().position(|known| *known == id) {
@@ -234,12 +262,17 @@ impl SpreadsheetGrid {
             then = (selected.len() > 1).then_some(id);
         } else {
             self.select_drawings(&[id]);
+            if self.press_field_button(at) {
+                return true;
+            }
         }
-        if clicks == 2 {
-            self.request(&GridRequest::OpenDrawing(id));
+        if clicks == 2 && self.slicer_at(at).is_none() {
+            if !self.type_in_shape(id, false, Some(at)) {
+                self.request(&GridRequest::OpenDrawing(id));
+            }
             return true;
         }
-        if !self.is_read_only.get() && self.selected_drawings().contains(&id) {
+        if !self.is_read_only.get() && self.selected_drawings().contains(&id) && !self.is_fixed(id) {
             self.start_drag(Drag::Drawings { start: at, now: at, is_moved: false, copies: false, then });
         }
         true
@@ -297,7 +330,23 @@ impl SpreadsheetGrid {
                 }
             });
         }
-        self.drawing_under(at).filter(|_| !self.is_pointing()).map(|_| StandardCursorType::SizeAll)
+        let id = self.drawing_under(at).filter(|_| !self.is_pointing());
+        if self.shows_chart_sheet() {
+            return Some(id.and_then(|_| self.chart_cursor(at)).unwrap_or(StandardCursorType::Arrow));
+        }
+        let id = id?;
+        if self.has_text_cursor(id, at) {
+            return Some(StandardCursorType::Ibeam);
+        }
+        if self.is_used_by_press(id, Keys::default()) {
+            return Some(StandardCursorType::Hand);
+        }
+        if self.slicer_at(at).is_some_and(|(id, part)| part != SlicerPart::Frame || self.is_fixed(id)) {
+            return Some(StandardCursorType::Arrow);
+        }
+        let part =
+            if self.selected_drawings() == [id] { self.chart_cursor(at).or_else(|| self.diagram_cursor(at)) } else { None };
+        Some(part.unwrap_or(StandardCursorType::SizeAll))
     }
 
     /// The frames of the drawings that are dragged, as they will be.
@@ -305,7 +354,7 @@ impl SpreadsheetGrid {
         match &*self.drag.borrow() {
             Drag::Drawings { start, now, is_moved: true, .. } => {
                 let by = Vector::from(*now - *start);
-                self.selected_drawings().into_iter().filter_map(|id| Some(self.frame_of(id)?.moved(by))).collect()
+                self.movable_frames().into_iter().map(|(_, frame)| frame.moved(by)).collect()
             }
             Drag::Drawing { handle, start, now, keeps_shape, is_centered } => self
                 .changed_frame(*handle, *start, *now, *keeps_shape, *is_centered)
@@ -335,13 +384,8 @@ impl SpreadsheetGrid {
     }
 
     fn keeps_shape(&self, id: u32) -> bool {
-        self.read(|_, sheet| {
-            sheet
-                .drawings
-                .iter()
-                .find(|drawing| drawing.id == id)
-                .is_some_and(|drawing| matches!(drawing.content, ferroui_spreadsheet_core::drawing::DrawingContent::Picture(_)))
-        }) == Some(true)
+        self.read(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(crate::objects::is_picture))
+            == Some(true)
     }
 
     /// The anchor of a drawing that has a frame in the grid.
@@ -351,16 +395,16 @@ impl SpreadsheetGrid {
             let scene = scene.as_ref()?;
             let view = scene.view()?;
             let density = 1.0 / view.unit();
-            let (Some(column), Some(row)) = (view.columns.last(), view.rows.last()) else {
-                return None;
-            };
+            let (columns, rows) = view.single();
             let (x, y) = (frame.center.x * density, frame.center.y * density);
             let x = if view.sheet.is_mirrored { view.size.0 as f64 - x } else { x };
-            let along = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64, last: &ferroui_spreadsheet_rendering::Band| {
-                let own = bands.iter().find(|band| at >= band.at as f64 && at < (band.at + band.length) as f64).unwrap_or(last);
-                at - own.at as f64 + own.origin as f64
+            let along = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64| {
+                let is_in =
+                    |band: &&ferroui_spreadsheet_rendering::Band| at >= band.at as f64 && at < (band.at + band.length) as f64;
+                let own = bands.iter().find(is_in).or(bands.last())?;
+                Some(at - own.at as f64 + own.origin as f64)
             };
-            (along(&view.columns, x, column), along(&view.rows, y, row))
+            (along(&columns, x)?, along(&rows, y)?)
         };
         let density = layout.scale.density;
         let (mut width, mut height) = (frame.width * density, frame.height * density);
@@ -370,6 +414,23 @@ impl SpreadsheetGrid {
         }
         let (left, top) = ((x - width / 2.0).max(0.0), (y - height / 2.0).max(0.0));
         Some(anchor_at(layout, like, [left, top, left + width, top + height]))
+    }
+
+    /// Gives a drawing another size in pixels at 100 %, as a part of a step that is typed. Its corner
+    /// at the left and top stays.
+    pub(super) fn resize_joined(&self, id: u32, name: &'static str, step: &str, size: ferroui_base::Size) {
+        let (Some(session), Some(layout), Some(frame)) = (self.session(), self.sheet_layout(), self.frame_of(id)) else {
+            return;
+        };
+        let (width, height) = (size.width * self.cells_zoom(), size.height * self.cells_zoom());
+        let grown = Vector::new((width - frame.width) / 2.0, (height - frame.height) / 2.0);
+        let frame = DrawingFrame { center: frame.center + turned(grown, frame.angle), width, height, ..frame };
+        let like = self.read(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).map(|drawing| drawing.anchor));
+        let anchor = like.flatten().and_then(|like| self.anchor_in(&layout, &frame, &like));
+        if let Some(anchor) = anchor {
+            let sheet = session.active_sheet();
+            session.edit_joined(name, step, |workbook| workbook.change_drawings(sheet, &[id], |drawing| drawing.anchor = anchor));
+        }
     }
 
     fn change_frames(&self, name: &'static str, frames: &[(u32, DrawingFrame)], copies: bool) {
@@ -444,6 +505,18 @@ impl SpreadsheetGrid {
         });
     }
 
+    /// Makes drawings as wide as said, in pixels at 100%. Their left side stays.
+    pub(crate) fn set_drawing_widths(&self, name: &'static str, widths: &[(u32, f64)]) {
+        self.place_drawings(name, |frames| {
+            for (id, frame) in frames {
+                let Some((_, width)) = widths.iter().find(|(known, _)| known == id) else { continue };
+                let width = width * self.cells_zoom();
+                frame.center.x += (width - frame.width) / 2.0;
+                frame.width = width;
+            }
+        });
+    }
+
     /// Turns the selected drawings, other than charts, to an angle.
     pub(crate) fn set_drawing_angle(&self, degrees: f64) {
         let frames = self.selected_drawings().into_iter().filter(|id| self.can_turn(*id));
@@ -462,7 +535,7 @@ impl SpreadsheetGrid {
     }
 
     pub(super) fn move_drawings(&self, by: Vector, copies: bool) {
-        let frames = self.selected_drawings().into_iter().filter_map(|id| Some((id, self.frame_of(id)?.moved(by))));
+        let frames = self.movable_frames().into_iter().map(|(id, frame)| (id, frame.moved(by)));
         let frames: Vec<_> = frames.collect();
         self.change_frames(if copies { "Copy Object" } else { "Move Object" }, &frames, copies);
     }
@@ -479,8 +552,31 @@ impl SpreadsheetGrid {
 
     /// What a key does to the selected drawings; `None` where it is for the cells.
     pub(super) fn drawing_key(&self, key: Key, command: bool, shift: bool, alt: bool) -> Option<bool> {
+        if let Some(is_done) = self.slicer_key(key, command) {
+            return Some(is_done);
+        }
         let step = if command { 1.0 } else { 8.0 };
+        // The arrows go through the parts of a chart; with the command key they move it.
+        let is_arrow = matches!(key, Key::Up | Key::Down | Key::Left | Key::Right);
+        if self.chart_part().is_some() || (is_arrow && !command && self.shown_chart().is_some()) {
+            match key {
+                Key::Up | Key::Down => return Some(self.step_chart_part(key == Key::Down, false)),
+                Key::Left | Key::Right => return Some(self.step_chart_part(key == Key::Left, true)),
+                Key::Tab if !command && !alt => return Some(self.step_chart_part(shift, false)),
+                Key::Delete | Key::Back => return Some(self.delete_chart_part()),
+                _ => {}
+            }
+        }
+        let is_step = is_arrow && !command || key == Key::Tab && !command && !alt && self.diagram_node().is_some();
+        if is_step && self.shown_diagram().is_some() {
+            return Some(self.step_diagram_node(matches!(key, Key::Up | Key::Left) || key == Key::Tab && shift));
+        }
+        if matches!(key, Key::Delete | Key::Back) && self.delete_diagram_node() {
+            return Some(true);
+        }
+        let is_fixed = self.shows_chart_sheet();
         let by = match key {
+            _ if is_fixed && (is_arrow || matches!(key, Key::Delete | Key::Back | Key::Tab)) => return Some(false),
             Key::Left => Vector::new(-step, 0.0),
             Key::Right => Vector::new(step, 0.0),
             Key::Up => Vector::new(0.0, -step),

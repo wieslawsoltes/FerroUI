@@ -6,6 +6,8 @@
 mod cache;
 mod canvas;
 mod changes;
+mod controls;
+mod diagrams;
 mod drawings;
 mod fit;
 mod headings;
@@ -14,8 +16,10 @@ mod outline;
 mod overlay;
 mod pages;
 mod paint;
+mod pivot_charts;
 mod scene;
 mod shapes;
+mod slicers;
 #[cfg(test)]
 mod testing;
 mod text;
@@ -24,6 +28,8 @@ mod view;
 
 pub use cache::{Appearance, Cache, CellFont};
 pub use canvas::{Canvas, ImmediateCanvas, RecordingCanvas, SceneCanvas};
+pub use controls::{ControlPart, ControlView, PaintedControl};
+pub use diagrams::{lay_out_diagram, PaintedDiagram};
 pub use drawings::{
     anchor_after, anchor_area, anchor_at, cells_under, DrawingInput, DrawingLayer, DrawingPlace, Painted, PaintedChart,
 };
@@ -34,6 +40,8 @@ pub use pages::{
     PageArea, PageBand, PageBreaks, PageContent, PageEdge, PageGrid, PageOptions, PagePlanner, Pages, PrintedSheet, SheetPage,
 };
 pub use paint::{expand_button, filter_button, PaintOptions, SheetPainter};
+pub use pivot_charts::{follow_pivot_tables, refresh_charts};
 pub use scene::{SceneView, SheetScene, Work};
+pub use slicers::{slicer_styles, PaintedSlicer, SlicerButtonColors, SlicerColors, SlicerPart, SlicerView};
 pub use theme::Colors;
 pub use view::{Band, Hit, ViewLayout, ViewOptions};

@@ -13,7 +13,7 @@ mod tests;
 
 pub use animate::{Base, Change, Moment, Scheduled, ShapeTexts, State, Step, Timeline};
 pub(crate) use behavior::ease;
-pub use behavior::{Behavior, BehaviorKind, ColorTarget, KeyFrame, Value};
+pub use behavior::{Behavior, BehaviorKind, ColorChange, ColorTarget, KeyFrame, Value};
 pub use presets::{AfterAnimation, ChartBuild, EffectOption, MediaCommand, Preset};
 
 use crate::transition::TransitionSound;

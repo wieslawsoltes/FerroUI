@@ -1,9 +1,14 @@
 //! New drawings: shapes, text boxes, connectors and charts as Excel makes them, and groups.
 
-use crate::drawings::{update_properties, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
+use crate::diagrams::free_id;
+use crate::drawings::{
+    is_chart, update_properties, used_relationships, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget,
+};
 use crate::text::{Attributes, Build};
+use ferroui_drawingml::picture::Blip;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
+use ferroui_openxml::compatibility::alternate;
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, Element, Ns, SmallStr};
 use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent, Picture};
@@ -32,6 +37,107 @@ fn rectangle(rect: EmuRect) -> [Element; 2] {
         a("off").with_attr("x", rect.x.to_string()).with_attr("y", rect.y.to_string()),
         a("ext").with_attr("cx", rect.width.to_string()).with_attr("cy", rect.height.to_string()),
     ]
+}
+
+/// The frame of a chart or a diagram, which `data` names.
+pub(crate) fn graphic_frame(kind: Ns, data: Element) -> Element {
+    let data = a("graphicData").with_attr("uri", kind.uri()).with_child(data);
+    xdr("graphicFrame")
+        .with_attr("macro", "")
+        .with_child(about("nvGraphicFramePr", xdr("cNvGraphicFramePr")))
+        .with_child(xdr("xfrm").with_children(rectangle(EmuRect::default())))
+        .with_child(a("graphic").with_child(data))
+}
+
+/// Whether a chart part is one of the kinds that came with Office 2016, which has another type.
+fn is_extended(space: &Element) -> bool {
+    space.is(Ns::CX, "chartSpace")
+}
+
+/// The name, the type and the relationship of a chart part.
+fn chart_part(space: &Element) -> (&'static str, &'static str, &'static str) {
+    if is_extended(space) {
+        ("/xl/charts/chartEx1.xml", ct::EXTENDED_CHART, rel::EXTENDED_CHART)
+    } else {
+        ("/xl/charts/chart1.xml", ct::CHART, rel::CHART)
+    }
+}
+
+/// The frame of a chart whose part has the relationship `id`. Programs that do not know the kinds of
+/// Office 2016 show a text instead.
+fn chart_frame(space: &Element, id: &SmallStr, about: Option<&Element>) -> Element {
+    let kind = if is_extended(space) { Ns::CX } else { Ns::C };
+    let data = Element::new(kind, "chart").with_declaration(kind).with_attr_ns(Ns::R, "id", id.clone());
+    let mut frame = graphic_frame(kind, data);
+    for known in about.into_iter().flat_map(Element::elements).filter(|known| known.local != "graphic") {
+        if let Some(part) = frame.child_mut(known.ns, &known.local) {
+            *part = known.clone();
+        }
+    }
+    if kind == Ns::C {
+        return frame;
+    }
+    // Each of these is a later version of the same markup.
+    let layouts = |name: &str| {
+        let mut is_there = false;
+        space.visit(&mut |element| is_there |= element.local == "series" && element.attr("layoutId") == Some(name));
+        is_there
+    };
+    let (prefix, version) = match () {
+        () if layouts("regionMap") => ("cx4", "2016/5/10"),
+        () if layouts("funnel") => ("cx2", "2015/10/21"),
+        () => ("cx1", "2015/9/8"),
+    };
+    let required = Ns::intern(&format!("http://schemas.microsoft.com/office/drawing/{version}/chartex"), prefix);
+    let locks = a("spLocks").with_attr("noTextEdit", "1");
+    let color = |name: &str| a("solidFill").with_child(a("prstClr").with_attr("val", name));
+    let shape = placed("spPr", "rect").with_child(color("white")).with_child(a("ln").with_child(color("gray")));
+    let text = "This chart is of a kind that came with Excel 2016, and this program cannot show it. It is lost when \
+                this shape is changed or the workbook is saved in another format.";
+    let fallback = xdr("sp")
+        .with_attr("macro", "")
+        .with_attr("textlink", "")
+        .with_child(self::about("nvSpPr", xdr("cNvSpPr").with_child(locks)))
+        .with_child(shape)
+        .with_child(text_body(text, false));
+    alternate(required, frame, Some(fallback))
+}
+
+/// Puts `new` in the place of the frame that shows the part with the relationship `id`, or of the
+/// `mc:AlternateContent` around it.
+fn replace_frame(element: &mut Element, id: &SmallStr, new: &mut dyn FnMut(&Element) -> Element) -> bool {
+    let shows = |element: &Element| {
+        let graphic = element.child_local("graphic").and_then(|graphic| graphic.child_local("graphicData"));
+        graphic.is_some_and(|data| data.elements().any(|chart| chart.attr_ns(Ns::R, "id") == Some(&**id)))
+    };
+    let frame = if element.is(Ns::MC, "AlternateContent") {
+        element.elements().flat_map(Element::elements).find(|frame| shows(frame))
+    } else {
+        Some(&*element).filter(|frame| shows(frame))
+    };
+    if let Some(made) = frame.map(&mut *new) {
+        *element = made;
+        return true;
+    }
+    element.elements_mut().any(|child| replace_frame(child, id, new))
+}
+
+/// Removes the children of an element that have one of the names.
+pub(crate) fn remove_children(element: &mut Element, names: &[&str]) {
+    element.children.retain(|node| !matches!(node, Node::Element(child) if names.contains(&&*child.local)));
+}
+
+/// Gives a group a name of its own and the coordinates of its members, which begin at 0, 0.
+pub(crate) fn frame_group(group: &mut Element, width: i64, height: i64) {
+    remove_children(group, &["nvGrpSpPr", "grpSpPr"]);
+    let inner = [
+        a("chOff").with_attr("x", "0").with_attr("y", "0"),
+        a("chExt").with_attr("cx", width.to_string()).with_attr("cy", height.to_string()),
+    ];
+    let rect = EmuRect { x: 0, y: 0, width, height };
+    let transform = a("xfrm").with_children(rectangle(rect).into_iter().chain(inner));
+    group.children.insert(0, Node::Element(xdr("grpSpPr").with_child(transform)));
+    group.children.insert(0, Node::Element(about("nvGrpSpPr", xdr("cNvGrpSpPr"))));
 }
 
 fn geometry(name: &str) -> Element {
@@ -91,17 +197,6 @@ pub(crate) fn picture_element(relationship: impl Into<SmallStr>, crop: [i32; 4],
         .with_child(xdr("spPr").with_child(transform).with_child(geometry("rect")))
 }
 
-/// The ending of the file of an image, from its type.
-fn extension(content_type: &str) -> &str {
-    match content_type.trim_start_matches("image/") {
-        "jpeg" => "jpeg",
-        "x-emf" => "emf",
-        "x-wmf" => "wmf",
-        "svg+xml" => "svg",
-        other => other,
-    }
-}
-
 impl DrawingObject {
     /// A shape with one of the forms of Office, such as `rect` or `rightArrow`.
     pub fn of_shape(form: &str, text: &str) -> Self {
@@ -153,45 +248,63 @@ impl DrawingObject {
         Self::new(element, Vec::new())
     }
 
-    /// A chart, from its `c:chartSpace`.
+    /// A chart, from its `c:chartSpace` or `cx:chartSpace`.
     pub fn of_chart(space: Element) -> Self {
-        let chart = Element::new(Ns::C, "chart").with_declaration(Ns::C).with_attr_ns(Ns::R, "id", "rId1");
-        let data = a("graphicData").with_attr("uri", Ns::C.uri()).with_child(chart);
-        let element = xdr("graphicFrame")
-            .with_attr("macro", "")
-            .with_child(about("nvGraphicFramePr", xdr("cNvGraphicFramePr")))
-            .with_child(xdr("xfrm").with_children(rectangle(EmuRect::default())))
-            .with_child(a("graphic").with_child(data));
+        let id = SmallStr::from("rId1");
+        let element = chart_frame(&space, &id, None);
+        let (uri, content_type, rel_type) = chart_part(&space);
         let part = EmbeddedPart {
-            uri: "/xl/charts/chart1.xml".into(),
-            content_type: ct::CHART.into(),
+            uri: uri.into(),
+            content_type: content_type.into(),
             content: PartContent::Markup(Arc::new(space)),
             related: Vec::new(),
         };
-        let related = RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) };
+        let related = RelatedPart { id, rel_type: rel_type.into(), target: RelatedTarget::Part(Arc::new(part)) };
         Self::new(element, vec![related])
     }
 
     /// A picture as markup, for the formats that a [`Picture`] does not have.
     pub fn of_picture(picture: &Picture) -> Self {
-        let part = EmbeddedPart {
-            uri: format!("/xl/media/image1.{}", extension(&picture.content_type)).into(),
-            content_type: picture.content_type.clone(),
-            content: PartContent::Data(picture.data.clone()),
-            related: Vec::new(),
-        };
-        let related = RelatedPart { id: "rId1".into(), rel_type: rel::IMAGE.into(), target: RelatedTarget::Part(Arc::new(part)) };
+        let related = RelatedPart::image("rId1".into(), &picture.data, &picture.content_type);
         Self::new(picture_element("rId1", picture.crop, (0, 0)), vec![related])
+    }
+
+    /// The same picture with an SVG image, which programs that can read one show in place of the
+    /// other.
+    pub fn with_svg(&self, data: &Arc<[u8]>) -> Self {
+        let (object, id) = self.with_image(data, ct::SVG);
+        object.with_changes(|element| {
+            let Some(blip) = element.child_mut(Ns::XDR, "blipFill").and_then(|fill| fill.child_mut(Ns::A, "blip")) else {
+                return;
+            };
+            let mut changed = Blip::read(blip);
+            changed.set_svg(Some(&id));
+            *blip = changed.write();
+        })
     }
 
     /// The same drawing with another chart, where it shows one.
     pub fn with_chart(&self, space: Element) -> Self {
+        let mut made = self.clone();
         let mut related = Vec::clone(&self.related);
-        let chart = related.iter_mut().find(|related| related.rel_type == rel::CHART);
-        if let Some(RelatedPart { target: RelatedTarget::Part(part), .. }) = chart {
-            Arc::make_mut(part).content = PartContent::Markup(Arc::new(space));
+        let chart = related.iter_mut().find(|related| is_chart(&related.rel_type));
+        if let Some(RelatedPart { id, rel_type, target: RelatedTarget::Part(part) }) = chart {
+            let part = Arc::make_mut(part);
+            let (uri, content_type, new_type) = chart_part(&space);
+            if *rel_type != new_type {
+                // It is a part of another type now. What was beside it was for the other one.
+                let mut element = Element::clone(&self.element);
+                if replace_frame(&mut element, id, &mut |frame| chart_frame(&space, id, Some(frame))) {
+                    made.element = Arc::new(element);
+                    made.alternate = None;
+                }
+                let used = used_relationships(&space);
+                part.related.retain(|related| used.contains(&related.id));
+                (part.uri, part.content_type, *rel_type) = (uri.into(), content_type.into(), new_type.into());
+            }
+            part.content = PartContent::Markup(Arc::new(space));
         }
-        Self { related: Arc::new(related), ..self.clone() }
+        Self { related: Arc::new(related), ..made }
     }
 
     /// The same drawing with its markup changed. Inside of an `mc:AlternateContent` the choice for
@@ -205,6 +318,23 @@ impl DrawingObject {
         };
         inner.map(change);
         Self { element: Arc::new(element), ..self.clone() }
+    }
+
+    /// The same drawing with an image that a fill can show, and the relationship that leads to it. In
+    /// a chart it is an image of the chart.
+    pub fn with_image(&self, data: &Arc<[u8]>, content_type: &str) -> (Self, SmallStr) {
+        let add = |related: &mut Vec<RelatedPart>| -> SmallStr {
+            let id = free_id(related);
+            related.push(RelatedPart::image(id.clone(), data, content_type));
+            id
+        };
+        let mut related = Vec::clone(&self.related);
+        let chart = related.iter_mut().find(|related| is_chart(&related.rel_type));
+        let id = match chart {
+            Some(RelatedPart { target: RelatedTarget::Part(part), .. }) => add(&mut Arc::make_mut(part).related),
+            _ => add(&mut related),
+        };
+        (Self { related: Arc::new(related), ..self.clone() }, id)
     }
 
     /// The text of a shape.
@@ -225,15 +355,14 @@ impl DrawingObject {
     }
 
     /// Several drawings as one. Each comes with its place before it is turned, and `around` is the
-    /// rectangle around all of them.
+    /// rectangle around all of them. Slicers cannot be in a group.
     pub fn group(members: &[(&Drawing, EmuRect)], around: EmuRect) -> Self {
         let [offset, extent] = rectangle(around);
         let [mut child_offset, mut child_extent] = rectangle(around);
         (child_offset.local, child_extent.local) = ("chOff".into(), "chExt".into());
         let transform = a("xfrm").with_children([offset, extent, child_offset, child_extent]);
-        let mut element = xdr("grpSp")
-            .with_child(about("nvGrpSpPr", xdr("cNvGrpSpPr")))
-            .with_child(xdr("grpSpPr").with_child(transform));
+        let mut element =
+            xdr("grpSp").with_child(about("nvGrpSpPr", xdr("cNvGrpSpPr"))).with_child(xdr("grpSpPr").with_child(transform));
         let mut all = Vec::new();
         for (drawing, place) in members {
             let object = match &drawing.content {
@@ -242,6 +371,7 @@ impl DrawingObject {
                     Some(object) => object.clone(),
                     None => continue,
                 },
+                DrawingContent::Slicer(_) | DrawingContent::Control(_) => continue,
             };
             let mut child = Element::clone(&object.element);
             // Every drawing counts its relationships from the beginning.
@@ -254,7 +384,9 @@ impl DrawingObject {
                     }
                 }
             });
-            all.extend(object.related.iter().enumerate().map(|(index, related)| RelatedPart { id: id(index), ..related.clone() }));
+            all.extend(
+                object.related.iter().enumerate().map(|(index, related)| RelatedPart { id: id(index), ..related.clone() }),
+            );
             update_properties(&mut child, drawing);
             set_place(&mut child, *place);
             element.push(child);
@@ -277,7 +409,9 @@ impl DrawingObject {
         let members = group.elements().filter(is_shape).map(|element| {
             let mut used = Vec::new();
             element.visit(&mut |element| {
-                used.extend(element.attributes.iter().filter(|attribute| attribute.ns == Ns::R).map(|attribute| attribute.value.clone()));
+                used.extend(
+                    element.attributes.iter().filter(|attribute| attribute.ns == Ns::R).map(|attribute| attribute.value.clone()),
+                );
             });
             let related = self.related.iter().filter(|related| used.contains(&related.id)).cloned().collect();
             let object = Self::new(element.clone(), related);
@@ -347,7 +481,8 @@ mod tests {
         let mut book = Workbook::default();
         let sheet = book.active_sheet;
         let data = Picture { data: Arc::from(*b"image"), content_type: "image/png".into(), crop: [10_000, 0, 0, 0] };
-        let space = Element::new(Ns::C, "chartSpace").with_child(Element::new(Ns::C, "chart").with_child(Element::new(Ns::C, "plotArea")));
+        let space = Element::new(Ns::C, "chartSpace")
+            .with_child(Element::new(Ns::C, "chart").with_child(Element::new(Ns::C, "plotArea")));
         let objects = [
             ("Rectangle", DrawingObject::of_shape("roundRect", "one\n\ntwo")),
             ("TextBox", DrawingObject::text_box("text")),
@@ -379,7 +514,10 @@ mod tests {
         let place = Transform2D::new(EmuRect::new(0, 0, 10 * 952_500, 476_250));
         let members = group.ungroup(place);
         let names: Vec<&str> = members.iter().map(|(_, name, _)| &**name).collect();
-        assert_eq!(names, ["Rectangle 1", "TextBox 1", "Connector 1", "Chart 1", "Picture 1"].map(|name| name.trim_end_matches(" 1")));
+        assert_eq!(
+            names,
+            ["Rectangle 1", "TextBox 1", "Connector 1", "Chart 1", "Picture 1"].map(|name| name.trim_end_matches(" 1"))
+        );
         assert_eq!(members[1].2.bounds, EmuRect::new(2 * 952_500, 0, 2 * 952_500, 476_250));
         assert!(members[3].0.chart().is_some() && members[0].0.related.is_empty());
     }

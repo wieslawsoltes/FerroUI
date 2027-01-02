@@ -149,6 +149,7 @@ members = [
     "src/OpenXml/FerroUI.DrawingML",
     "src/OpenXml/FerroUI.Metafile",
     "src/OpenXml/FerroUI.Presentation",
+    "src/OpenXml/FerroUI.Presentation.Automation",
     "src/OpenXml/FerroUI.OpenXml.Charts",
     "src/OpenXml/FerroUI.OpenXml.Encryption",
     "src/OpenXml/FerroUI.OpenXml.Diagram",
@@ -170,6 +171,11 @@ members = [
     "src/Spreadsheet/FerroUI.Spreadsheet.Core",
     "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
+    "src/VisualBasic/FerroUI.VisualBasic.Compiler",
+    "src/VisualBasic/FerroUI.VisualBasic.Host",
+    "src/VisualBasic/FerroUI.VisualBasic.Project",
+    "src/VisualBasic/FerroUI.VisualBasic.Runtime",
+    "src/VisualBasic/FerroUI.VisualBasic.Syntax",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
@@ -476,6 +482,7 @@ ferroui-document-text = { version = "=0.7.0-preview.1", path = "src/Documents/Fe
 ferroui-word-layout = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Layout" }
 ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Model" }
 ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
+ferroui-presentation-automation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation.Automation" }
 ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
 ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
 ferroui-openxml-diagram = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Diagram" }
@@ -560,6 +567,11 @@ ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeData
 ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
 ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
+ferroui-visualbasic-compiler = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Compiler" }
+ferroui-visualbasic-host = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Host" }
+ferroui-visualbasic-project = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Project" }
+ferroui-visualbasic-runtime = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Runtime" }
+ferroui-visualbasic-syntax = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Syntax" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }
 ferroui-static-view-locator-macros = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros" }

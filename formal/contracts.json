@@ -67671,6 +67671,91 @@
       "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
       "pattern": "ferroui_spelling::DictionaryChecker::register\\(\\);",
       "law": "FerroLean.Src.FerroUIDesktop.SpellCheckers.desktop_has_one_spell_checker"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_months_have_their_lengths",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "\\(153\\ \\*\\ month\\ \\+\\ 2\\)\\ /\\ 5",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_months_have_their_lengths"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_hours_with_am_and_pm_differ",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "hour\\ =\\ hour\\ %\\ 12\\ \\+\\ if\\ is_afternoon\\ \\{\\ 12\\ \\}\\ else\\ \\{\\ 0\\ \\}",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_hours_with_am_and_pm_differ"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_hours_with_am_and_pm_are_in_the_day",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "Some\\(_\\)\\ if\\ hour\\ >\\ 12\\ =>\\ return\\ None,",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_hours_with_am_and_pm_are_in_the_day"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_loop_finds_the_place",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "place\\ \\+=\\ at\\ as\\ usize\\ \\*\\ step;",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_place_is_inside",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "if\\ !\\(0\\.\\.i64::from\\(dimension\\.count\\)\\)\\.contains\\(\\&at\\)\\ \\{",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_place_is_inside"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_places_differ",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "step\\ \\*=\\ dimension\\.count\\ as\\ usize;",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_places_differ"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_compiler.basic_registers_do_not_overlap",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Compiler/body/mod.rs",
+      "pattern": "self\\.free\\ =\\ self\\.free\\.saturating_add\\(count\\.min\\(60_000\\)\\ as\\ u16\\);",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_registers_do_not_overlap"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_compiler.basic_free_registers_only_grow",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Compiler/body/mod.rs",
+      "pattern": "self\\.most\\ =\\ self\\.most\\.max\\(self\\.free\\);",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_free_registers_only_grow"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_project.basic_copy_distance_has_room",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Project/compress.rs",
+      "pattern": "\\(before\\.max\\(1\\)\\.next_power_of_two\\(\\)\\.trailing_zeros\\(\\)\\)\\.clamp\\(4,\\ 12\\)",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_distance_has_room"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_project.basic_copy_comes_back",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Project/compress.rs",
+      "pattern": "\\(\\(distance\\ \\-\\ 1\\)\\ <<\\ length_bits\\ \\|\\ \\(length\\ \\-\\ 3\\)\\)\\ as\\ u16",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_comes_back"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_host.basic_color_comes_back",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Host/drawing/color.rs",
+      "pattern": "\\(number\\ \\&\\ 0xFF\\)\\ <<\\ 16\\ \\|\\ number\\ \\&\\ 0xFF00\\ \\|\\ \\(number\\ >>\\ 16\\)\\ \\&\\ 0xFF",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_comes_back"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_host.basic_color_has_three_parts",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Host/drawing/color.rs",
+      "pattern": "rgb_of_number\\(rgb\\ as\\ i32\\)\\ as\\ i32",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_has_three_parts"
+    },
+    {
+      "id": "src.ferro_ui_presentation_automation.effect_numbers_come_back",
+      "file": "src/OpenXml/FerroUI.Presentation.Automation/animation/numbers.rs",
+      "pattern": "const\\ ENTRANCES:\\ \\[\\(i32,\\ i32\\);\\ (\\w+)\\]\\ =\\ \\[",
+      "expected": "53",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_numbers_come_back"
+    },
+    {
+      "id": "src.ferro_ui_presentation_automation.effect_paths_come_back",
+      "file": "src/OpenXml/FerroUI.Presentation.Automation/animation/numbers.rs",
+      "pattern": "Some\\(\\(EffectClass::Path,\\ number\\ \\-\\ FIRST_PATH\\ \\+\\ 1\\)\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_paths_come_back"
     }
   ]
 }

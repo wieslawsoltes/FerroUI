@@ -85,6 +85,7 @@ pub const DRAWINGS: &str = "application/vnd.openxmlformats-officedocument.drawin
 pub const ENDNOTES: &str =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml";
 pub const EXCEL_ATTACHED_TOOLBARS: &str = "application/vnd.ms-excel.attachedToolbars";
+pub const INK: &str = "application/inkml+xml";
 pub const EXTENDED_CHART: &str = "application/vnd.ms-office.chartex+xml";
 pub const EXTENDED_FILE_PROPERTIES: &str =
     "application/vnd.openxmlformats-officedocument.extended-properties+xml";

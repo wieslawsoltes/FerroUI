@@ -5,8 +5,10 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, OnceLock};
 
+#[path = "strict.rs"]
+mod strict;
+
 const CONTENT_TYPES: &str = "[Content_Types].xml";
-const STRICT_RELATIONSHIPS: &str = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
 const RELATIONSHIPS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 
 /// The limits [`Package::open_with`] keeps against files made to exhaust memory.
@@ -111,7 +113,9 @@ impl Relationships {
         self.items.retain(keep);
     }
 
-    fn parse(bytes: &[u8]) -> Result<Self> {
+    /// The relationships, and whether they have the names of the Strict form.
+    fn parse(bytes: &[u8]) -> Result<(Self, bool)> {
+        let mut strict = false;
         let text = xml::decode(bytes)?;
         let mut reader = Reader::new(&text);
         reader.root()?;
@@ -119,12 +123,9 @@ impl Relationships {
         while let Some(child) = reader.next_child()? {
             if child.local == "Relationship" {
                 let rel_type = reader.attr("Type").unwrap_or_default();
-                let rel_type = match rel_type.strip_prefix(STRICT_RELATIONSHIPS) {
-                    Some("extendedProperties") => rel::EXTENDED_FILE_PROPERTIES.into(),
-                    Some("customProperties") => rel::CUSTOM_FILE_PROPERTIES.into(),
-                    Some(name) => format!("{RELATIONSHIPS}{name}").into(),
-                    None => rel_type.into(),
-                };
+                let known = strict::transitional_type(&rel_type);
+                strict |= known.is_some();
+                let rel_type = known.map_or_else(|| rel_type.into(), SmallStr::from);
                 items.push(Relationship {
                     id: reader.attr("Id").unwrap_or_default().into(),
                     rel_type,
@@ -136,17 +137,18 @@ impl Relationships {
             }
             reader.skip_element()?;
         }
-        Ok(Self { items })
+        Ok((Self { items }, strict))
     }
 
-    fn to_part(&self) -> Vec<u8> {
+    fn to_part(&self, strict: bool) -> Vec<u8> {
         let mut writer = Writer::part();
         writer.start_with(Ns::RELS, "Relationships", &[(SmallStr::EMPTY, Ns::RELS)]);
         for item in &self.items {
+            let other = strict.then(|| strict::strict_type(&item.rel_type));
             writer.start(Ns::RELS, "Relationship");
             writer
                 .attr("Id", &item.id)
-                .attr("Type", &item.rel_type)
+                .attr("Type", other.flatten().as_deref().unwrap_or(&item.rel_type))
                 .attr("Target", &item.target);
             if item.external {
                 writer.attr("TargetMode", "External");
@@ -231,6 +233,8 @@ pub struct Package {
     relationships: HashMap<String, Relationships>,
     /// The content types by file extension, as the file declares them.
     defaults: Vec<(SmallStr, SmallStr)>,
+    /// Whether the package is written in the Strict form.
+    strict: bool,
 }
 
 fn key(uri: &str) -> String {
@@ -381,10 +385,10 @@ impl Package {
             }
             let uri = format!("/{}", percent_decode(name));
             if let Some(source) = relationships_source(&uri) {
-                package.relationships.insert(
-                    key(&source),
-                    Relationships::parse(&archive.read(entry, limit)?)?,
-                );
+                let (items, strict) = Relationships::parse(&archive.read(entry, limit)?)?;
+                // The relationships of the package itself say which form the file has.
+                package.strict |= strict && source == "/";
+                package.relationships.insert(key(&source), items);
                 continue;
             }
             let content_type = overrides
@@ -530,7 +534,7 @@ impl Package {
             |writer: &mut ZipWriter<_>, source: &str| match self.relationships.get(&key(source)) {
                 Some(items) if !items.is_empty() => writer.add(
                     relationships_name(source).trim_start_matches('/'),
-                    &items.to_part(),
+                    &items.to_part(self.strict),
                 ),
                 _ => Ok(()),
             };

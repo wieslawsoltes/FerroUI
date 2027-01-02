@@ -4,7 +4,7 @@ use super::statistics::summarize;
 use super::{values, Evaluator, Function, Outcome};
 use crate::address::CellRef;
 use crate::calc::criteria::Criteria;
-use crate::calc::value::{boolean, texts_are_equal, Value};
+use crate::calc::value::{boolean, texts_are_equal, AreaRef, Value};
 use crate::value::{CellValue, ErrorKind};
 
 /// A function of the chosen values by its number in `SUBTOTAL`.
@@ -47,16 +47,19 @@ fn count(e: &mut Evaluator, a: &[Value], kind: u32) -> Outcome {
     }
 }
 
-/// The rows of the list that fit one of the rows of the criteria, from 1 for the first after the header.
 fn matching_rows(e: &mut Evaluator, a: &[Value]) -> Result<Vec<u32>, ErrorKind> {
+    let (Value::Area(list), Value::Area(criteria)) = (&a[0], &a[2]) else { return Err(ErrorKind::Value) };
+    rows_that_fit(e, *list, *criteria)
+}
+
+/// The rows of a list that fit one of the rows of the criteria, from 1 for the first after the header.
+pub(in crate::calc) fn rows_that_fit(e: &mut Evaluator, list: AreaRef, criteria: AreaRef) -> Result<Vec<u32>, ErrorKind> {
     /// A condition of a criteria cell.
     enum Condition {
         Field(u32, Criteria),
         /// A formula for the first row of the list.
         Formula(CellRef),
     }
-    let (Value::Area(list), Value::Area(criteria)) = (&a[0], &a[2]) else { return Err(ErrorKind::Value) };
-    let (list, criteria) = (*list, *criteria);
     let table = e.array_of(list)?;
     let mut alternatives: Vec<Vec<Condition>> = Vec::new();
     for row in criteria.range.start.row + 1..=criteria.range.end.row {

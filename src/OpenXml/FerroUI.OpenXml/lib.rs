@@ -6,6 +6,7 @@
 //! - [`xml`]: a namespace-aware pull reader that borrows from the text, an element tree and a
 //!   streaming writer.
 //! - [`compatibility`]: markup compatibility (`mc:AlternateContent`).
+//! - [`ink`]: strokes of a pen (InkML).
 //! - [`properties`]: the core, extended and custom properties.
 //! - [`units`]: the measures and simple types of the markup.
 //! - [`schema`]: the order of child elements and the types of attributes, and validation.
@@ -18,6 +19,7 @@ pub mod compatibility;
 pub mod ct;
 mod error;
 pub mod flat;
+pub mod ink;
 mod ns;
 mod package;
 pub mod password;

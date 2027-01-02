@@ -174,5 +174,6 @@ import FerroLean.Src.StaticViewLocator
 import FerroLean.Src.Tools
 import FerroLean.Src.TreeDataGrid
 import FerroLean.Src.Vello
+import FerroLean.Src.VisualBasic
 import FerroLean.Src.Windows
 import FerroLean.Src.Word

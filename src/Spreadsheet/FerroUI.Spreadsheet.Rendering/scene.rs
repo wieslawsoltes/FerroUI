@@ -10,23 +10,27 @@
 use crate::cache::Cache;
 use crate::canvas::{Canvas, RecordingCanvas};
 use crate::changes::Changes;
+use crate::controls::ControlView;
 use crate::drawings::{margin, places, DrawingInput, DrawingLayer, DrawingPlace, Painted};
 use crate::headings::{draw_headings, states, HeadingState};
 use crate::layout::{SheetLayout, Track};
 use crate::overlay::Overlay;
-use crate::pages::{PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
+use crate::pages::{inner, PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
 use crate::paint::{PaintOptions, SheetPainter};
-use crate::view::{Hit, ViewLayout, ViewOptions};
+use crate::slicers::SlicerView;
+use crate::view::{Band, Hit, ViewLayout, ViewOptions};
 use ferroui_compositor::drawing::{CompositionRenderData, RenderDataDrawingContext};
 use ferroui_compositor::{
     CompositionContainerVisual, CompositionDrawListVisual, CompositionSolidColorVisual, CompositionVisual, Compositor,
 };
 use ferroui_geometry::{Matrix, Point, Rect, Size, Vector, Vector3D};
 use ferroui_graphics_contracts::color::Color;
+use ferroui_openxml_charts::figure::FigureText;
 use ferroui_spreadsheet_core::address::RangeRef;
 use ferroui_spreadsheet_core::conditional::{Looks, Prepared};
-use ferroui_spreadsheet_core::worksheet::{ViewMode, Worksheet};
-use ferroui_spreadsheet_core::{CalculationEnvironment, CellStyle, SheetId, SheetKind, Workbook};
+use ferroui_spreadsheet_core::problems::{ProblemFinder, ProblemSet};
+use ferroui_spreadsheet_core::worksheet::{Split, ViewMode, Worksheet};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellRef, CellStyle, SheetId, SheetKind, Workbook};
 use rustc_hash::FxHashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -203,15 +207,34 @@ impl PartialEq for Drawn {
     }
 }
 
+/// What a tile shows beside its cells.
+#[derive(Clone, PartialEq)]
+struct TileKind {
+    /// The lines before its cells, where a page begins: at the left, and above.
+    edges: (bool, bool),
+    /// The cells with a corner for a mistake.
+    problems: Vec<CellRef>,
+    /// The state of the workbook for which the mistakes were looked for.
+    checked: Checked,
+}
+
+/// The number of a state, which makes no difference between tiles.
+#[derive(Clone, Copy)]
+struct Checked(u64);
+
+impl PartialEq for Checked {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 /// A part of the cells with its own scroll position.
 struct Pane {
     clip: Rc<CompositionContainerVisual>,
     paper: CompositionSolidColorVisual,
     /// The pages of Page Layout, below the tiles.
     sheets: CompositionDrawListVisual,
-    /// Each tile with whether it draws the lines before its cells, where a page begins: at the left,
-    /// and above.
-    tiles: Deck<RangeRef, (bool, bool)>,
+    tiles: Deck<RangeRef, TileKind>,
     /// The drawings have a clip of their own, because the frame of the selection is below them.
     drawing_clip: Rc<CompositionContainerVisual>,
     drawings: Deck<u32, Drawn>,
@@ -292,6 +315,8 @@ pub struct SceneView {
     pub scroll: (i64, i64),
     /// The same for the part at the left and above, where the window is split.
     pub second_scroll: (i64, i64),
+    /// Which of the parts of a split window cells are looked for in; see [`ViewOptions`].
+    pub in_first: (bool, bool),
 }
 
 /// Shows a worksheet with the visuals of a compositor.
@@ -323,6 +348,10 @@ pub struct SheetScene {
     has_notes: Option<bool>,
     planner: std::cell::OnceCell<PagePlanner>,
     clock: u64,
+    /// The mistakes that cells are marked for.
+    problem_rules: ProblemSet,
+    /// Counts the states of the workbook in which cells may have other mistakes.
+    state: u64,
 }
 
 impl Drop for SheetScene {
@@ -363,7 +392,14 @@ impl SheetScene {
             drawings: DrawingLayer::default(),
             shown: None,
             view: None,
-            settings: SceneView { size: Size::default(), density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) },
+            settings: SceneView {
+                size: Size::default(),
+                density: 1.0,
+                zoom: 1.0,
+                scroll: (0, 0),
+                second_scroll: (0, 0),
+                in_first: (false, false),
+            },
             overlay: Overlay::default(),
             chrome: None,
             drawn_overlay: None,
@@ -371,6 +407,8 @@ impl SheetScene {
             has_notes: None,
             planner: std::cell::OnceCell::new(),
             clock: 0,
+            problem_rules: ProblemSet::NONE,
+            state: 0,
         }
     }
 
@@ -399,6 +437,14 @@ impl SheetScene {
         self.drawings = drawings;
         if let Some(shown) = &self.shown {
             self.drawings.follow(None, &shown.workbook);
+        }
+    }
+
+    /// Marks the cells that have some mistakes.
+    pub fn set_problem_rules(&mut self, rules: ProblemSet) {
+        if self.problem_rules != rules {
+            self.problem_rules = rules;
+            self.state += 1;
         }
     }
 
@@ -464,12 +510,18 @@ impl SheetScene {
             return;
         };
         let before = self.shown.take();
+        let is_chart = worksheet.kind != SheetKind::Worksheet;
         let pages = self.pages_of(before.as_ref(), workbook, worksheet, environment);
         // The pages of Page Layout are as large as their paper, and the cells as they are printed.
-        let zoom = self.settings.zoom * pages.grid().map_or(1.0, |grid| grid.scale);
+        let mut zoom = self.settings.zoom * pages.grid().map_or(1.0, |grid| grid.scale);
+        let (page, size) = (inner(&worksheet.page).size(), self.settings.size);
+        if is_chart && worksheet.view.fits_window {
+            zoom = (size.width / page.width).min(size.height / page.height).clamp(0.1, 4.0);
+        }
         let scale = self.cache.scale(workbook, zoom, self.settings.density);
         let is_same_plain = before.as_ref().is_some_and(|before| {
-            before.plain.scale == scale
+            !is_chart
+                && before.plain.scale == scale
                 && before.worksheet().is_some_and(|old| {
                     Arc::ptr_eq(&old.rows, &worksheet.rows)
                         && Arc::ptr_eq(&old.columns, &worksheet.columns)
@@ -478,6 +530,18 @@ impl SheetScene {
                 })
         });
         let plain = match &before {
+            _ if is_chart => {
+                let pixels = |length: f64| (length * scale.density).round();
+                let window = (pixels(size.width), pixels(size.height));
+                let chart = if worksheet.view.fits_window {
+                    window
+                } else {
+                    (pixels(page.width * scale.zoom), pixels(page.height * scale.zoom))
+                };
+                let whole = |(width, height): (f64, f64)| (width.max(1.0) as i32, height.max(1.0) as i32);
+                let window = (window.0 as i64, window.1 as i64);
+                Rc::new(SheetLayout::of_chart(whole(chart), window, scale))
+            }
             Some(before) if is_same_plain => before.plain.clone(),
             _ => Rc::new(SheetLayout::new(worksheet, scale)),
         };
@@ -489,7 +553,8 @@ impl SheetScene {
             }
             _ => plain.clone(),
         };
-        let is_same_layout = before.as_ref().is_some_and(|before| Rc::ptr_eq(&before.layout, &layout));
+        let is_same_layout =
+            before.as_ref().is_some_and(|before| Rc::ptr_eq(&before.layout, &layout) || is_chart && *before.layout == *layout);
         let is_same_outline = is_same_layout
             && before
                 .as_ref()
@@ -515,6 +580,9 @@ impl SheetScene {
                 self.forget_tiles(|_| false);
                 self.forget_headings();
             }
+        }
+        if rules.is_none() {
+            self.state += 1;
         }
         let rules = rules.unwrap_or_else(|| Looks::new(workbook, environment, sheet).prepared());
         self.drawings.follow(before.as_ref().map(|before| &before.workbook), workbook);
@@ -573,7 +641,11 @@ impl SheetScene {
         if self.settings == settings {
             return;
         }
-        let has_new_scale = self.settings.zoom != settings.zoom || self.settings.density != settings.density;
+        // The place of the chart on a chart sheet is that in the window.
+        let is_chart = self.is_chart();
+        let has_new_scale = self.settings.zoom != settings.zoom
+            || self.settings.density != settings.density
+            || is_chart && self.settings.size != settings.size;
         self.settings = settings;
         match self.shown.take() {
             Some(shown) if has_new_scale => {
@@ -607,8 +679,9 @@ impl SheetScene {
         let font = shown.workbook.styles.named.first().map_or(&normal, |named| &named.style.font);
         self.cache.prepare(&shown.workbook, scale);
         let heading_height = i64::from(self.cache.font(font).line) + (scale.density.round() as i64).max(1);
+        let is_worksheet = sheet.kind == SheetKind::Worksheet;
         let deepest = |axis: &ferroui_spreadsheet_core::worksheet::Axis| {
-            if sheet.view.show_outline {
+            if sheet.view.show_outline && is_worksheet {
                 u32::from(axis.outline_depth())
             } else {
                 0
@@ -618,14 +691,15 @@ impl SheetScene {
             size: self.settings.size,
             scroll: self.settings.scroll,
             second_scroll: self.settings.second_scroll,
-            show_headings: sheet.view.show_headings,
+            in_first: self.settings.in_first,
+            show_headings: sheet.view.show_headings && is_worksheet,
             outline_levels: (deepest(&sheet.rows), deepest(&sheet.columns)),
             heading_height,
         };
         // Page Layout has one pane.
         let is_paged = shown.pages.grid().is_some();
         let split = match sheet.view.split {
-            Some((x, y)) if !is_paged => {
+            Some(Split { at: (x, y), .. }) if !is_paged && is_worksheet => {
                 let pixels = |points: f64| {
                     (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64)
                 };
@@ -633,8 +707,13 @@ impl SheetScene {
             }
             _ => (None, None),
         };
-        let frozen = if is_paged { (0, 0) } else { sheet.view.frozen };
+        let frozen = if is_paged || !is_worksheet { (0, 0) } else { sheet.view.frozen };
         self.view = Some(ViewLayout::new(shown.layout.clone(), options, frozen, split));
+    }
+
+    /// Whether the scene shows a sheet without cells.
+    pub fn is_chart(&self) -> bool {
+        self.shown.as_ref().and_then(Shown::worksheet).is_some_and(|sheet| sheet.kind != SheetKind::Worksheet)
     }
 
     fn vector(pixels: (i64, i64), unit: f64) -> Vector3D {
@@ -748,13 +827,46 @@ impl SheetScene {
         Some(self.drawings.paint(&self.cache, input, drawing, place.size))
     }
 
+    /// How a slicer of the worksheet is scrolled, and what the pointer is over.
+    pub fn slicer_view(&self, id: u32) -> SlicerView {
+        self.shown.as_ref().map(|shown| self.drawings.slicer_view(shown.sheet, id)).unwrap_or_default()
+    }
+
+    /// Shows a slicer of the worksheet in another way. Returns whether that changes something.
+    pub fn set_slicer_view(&mut self, id: u32, view: SlicerView) -> bool {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        sheet.is_some_and(|sheet| self.drawings.set_slicer_view(sheet, id, view))
+    }
+
+    /// What the pointer does to a form control of the worksheet, and how a list is scrolled.
+    pub fn control_view(&self, id: u32) -> ControlView {
+        self.shown.as_ref().map(|shown| self.drawings.control_view(shown.sheet, id)).unwrap_or_default()
+    }
+
+    /// Shows a form control of the worksheet in another way. Returns whether that changes something.
+    pub fn set_control_view(&mut self, id: u32, view: ControlView) -> bool {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        sheet.is_some_and(|sheet| self.drawings.set_control_view(sheet, id, view))
+    }
+
+    /// Says which shape of the worksheet is typed into: one that bends its text does not, while it is.
+    pub fn set_edited_drawing(&mut self, id: Option<u32>) {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        self.drawings.set_edited(sheet.zip(id));
+    }
+
+    /// The color of a paragraph of a shape, `0xAARRGGBB`.
+    pub fn text_color(&self, text: &FigureText, paragraph: usize) -> Option<u32> {
+        self.drawings.text_color(text, paragraph)
+    }
+
     /// Records tiles around the visible ones, the nearest first, so that scrolling finds them ready.
     /// Returns whether there is more to do.
     pub fn prefetch(&mut self, most: usize) -> bool {
         let Some(view) = self.view.clone() else {
             return false;
         };
-        let (across, down) = (view.columns[view.columns.len() - 1], view.rows[view.rows.len() - 1]);
+        let (across, down) = view.scrolled();
         let (a, b) = (across.visible(), down.visible());
         let first = |start: i64, band: &[crate::view::Band]| start.max(if band.len() > 1 { band[0].length } else { 0 });
         let margin = (across.length / 2, down.length);
@@ -772,6 +884,9 @@ impl SheetScene {
 
     /// The tiles between positions.
     fn blocks_of(&self, view: &ViewLayout, across: Range<i64>, down: Range<i64>) -> Vec<RangeRef> {
+        if self.is_chart() {
+            return Vec::new();
+        }
         let most = |length: f64| (length * view.sheet.scale.density) as i64;
         let columns: Vec<Range<u32>> = blocks(&view.sheet.columns, across, most(TILE.0)).collect();
         blocks(&view.sheet.rows, down, most(TILE.1))
@@ -794,7 +909,20 @@ impl SheetScene {
     fn has_tile(&self, pane: usize, range: &RangeRef) -> bool {
         let Some(shown) = &self.shown else { return false };
         let card = self.panes[pane].tiles.cards.get(range);
-        card.is_some_and(|card| card.made_for == Self::has_edges(&shown.layout, range))
+        card.is_some_and(|card| {
+            card.made_for.edges == Self::has_edges(&shown.layout, range)
+                && (card.made_for.checked.0 == self.state || card.made_for.problems == self.problems_in(shown, *range))
+        })
+    }
+
+    /// The cells of a tile that are marked for a mistake.
+    fn problems_in(&self, shown: &Shown, range: RangeRef) -> Vec<CellRef> {
+        let mut cells = Vec::new();
+        if let Some(sheet) = shown.worksheet().filter(|sheet| !sheet.view.show_formulas) {
+            let finder = ProblemFinder::new(&shown.workbook, sheet, &shown.environment, self.problem_rules);
+            finder.for_each(range, |cell, _| cells.push(cell));
+        }
+        cells
     }
 
     /// Records the tiles of a pane that are not there yet, at most so many.
@@ -803,23 +931,40 @@ impl SheetScene {
         let Some(sheet) = shown.worksheet() else {
             return 0;
         };
-        let missing = ranges.iter().filter(|range| !self.has_tile(pane, range)).take(most);
+        let (mut missing, mut same) = (Vec::new(), Vec::new());
+        for range in ranges {
+            if !self.has_tile(pane, range) {
+                missing.push(range);
+            } else if self.panes[pane].tiles.cards.get(range).is_some_and(|card| card.made_for.checked.0 != self.state) {
+                same.push(*range);
+            }
+            if missing.len() == most {
+                break;
+            }
+        }
         let mut new = Vec::new();
         let mut looks = None;
         for range in missing {
             let looks =
                 looks.get_or_insert_with(|| Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone()));
-            let edges = Self::has_edges(&shown.layout, range);
+            let (edges, problems) = (Self::has_edges(&shown.layout, range), self.problems_in(shown, *range));
             let mut painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.plain, looks);
+            painter = painter.with_problems(&problems);
             if edges != (false, false) {
                 let options = PaintOptions { edges, ..painter.options() };
                 painter = painter.with_options(options);
             }
-            new.push((*range, self.record(|canvas| painter.paint(*range, canvas)), edges));
+            let data = self.record(|canvas| painter.paint(*range, canvas));
+            new.push((*range, data, TileKind { edges, problems, checked: Checked(self.state) }));
         }
         let count = new.len();
-        for (range, data, edges) in new {
-            self.panes[pane].tiles.insert(&self.compositor, range, data, edges, self.clock);
+        for range in same {
+            if let Some(card) = self.panes[pane].tiles.cards.get_mut(&range) {
+                card.made_for.checked = Checked(self.state);
+            }
+        }
+        for (range, data, kind) in new {
+            self.panes[pane].tiles.insert(&self.compositor, range, data, kind, self.clock);
         }
         count
     }
@@ -878,6 +1023,7 @@ impl SheetScene {
             take_apart(&pane.over_clip);
             take_apart(&pane.drawing_clip);
         }
+        let is_chart = self.is_chart();
         for (index, (column, row, area)) in view.panes().enumerate() {
             let (lead_x, lead_y) = self.lead(view, column, row);
             let pane = &mut self.panes[index];
@@ -890,7 +1036,14 @@ impl SheetScene {
             // The paper ends with the last row and column.
             let end_x = (view.columns[column].place(view.sheet.columns.end())).clamp(area[0], area[2]);
             let end_y = (view.rows[row].place(view.sheet.rows.end())).clamp(area[1], area[3]);
-            let paper = place([area[0], area[1], end_x, end_y]);
+            // That of a chart sheet is as large as its chart.
+            let (start_x, start_y) = if is_chart {
+                let start = |band: Band, track: &Track| band.place(track.start(0));
+                (start(view.columns[column], &view.sheet.columns), start(view.rows[row], &view.sheet.rows))
+            } else {
+                (area[0], area[1])
+            };
+            let paper = place([start_x.clamp(area[0], end_x), start_y.clamp(area[1], end_y), end_x, end_y]);
             pane.paper.set_offset(Vector3D::new(paper.x - outer.x, paper.y - outer.y, 0.0));
             pane.paper.set_size(Vector::new(paper.width, paper.height));
             pane.paper.set_color(Color::from_uint32(colors.paper));

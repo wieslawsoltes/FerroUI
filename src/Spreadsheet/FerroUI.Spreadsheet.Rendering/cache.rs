@@ -156,6 +156,11 @@ impl Cache {
         }
     }
 
+    /// The pictures of drawings. It gets the readers of more kinds of images.
+    pub fn images(&self) -> &ImageCache {
+        &self.images
+    }
+
     /// For pages without colors: texts and lines are black, and cells are not filled.
     #[must_use]
     pub(crate) fn in_black_and_white(mut self) -> Self {
@@ -377,7 +382,7 @@ fn advance(face: &Face, code: u8) -> Option<f64> {
 }
 
 /// Excel sets neither kerning nor ligatures.
-fn run_style(font: &Font, size: f64) -> RunStyle {
+pub(crate) fn run_style(font: &Font, size: f64) -> RunStyle {
     let mut style = RunStyle::new(&font.name, size as f32);
     style.kerning = false;
     style.ligatures = false;

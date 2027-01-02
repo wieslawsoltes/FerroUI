@@ -68,6 +68,92 @@ pub fn sample_workbook(kind: ChartKind) -> (Workbook, RangeRef) {
             has_dates = true;
             dated(&NAMES[..2], &[&[32.0, 12.0], &[32.0, 12.0], &[28.0, 12.0], &[12.0, 21.0], &[15.0, 28.0]])
         }
+        ChartKind::Treemap | ChartKind::Sunburst => {
+            let rows = [
+                (["Branch 1", "Stem 1", "Leaf 1"], 22.0),
+                (["", "", "Leaf 2"], 12.0),
+                (["", "", "Leaf 3"], 18.0),
+                (["", "Stem 2", "Leaf 4"], 87.0),
+                (["", "", "Leaf 5"], 88.0),
+                (["", "Leaf 6", ""], 17.0),
+                (["", "Leaf 7", ""], 9.0),
+                (["Branch 2", "Stem 3", "Leaf 8"], 25.0),
+                (["", "", "Leaf 9"], 23.0),
+                (["", "Leaf 10", ""], 24.0),
+                (["", "Leaf 11", ""], 89.0),
+                (["Branch 3", "Stem 4", "Leaf 12"], 16.0),
+                (["", "", "Leaf 13"], 19.0),
+                (["", "Stem 5", "Leaf 14"], 86.0),
+                (["", "", "Leaf 15"], 23.0),
+            ];
+            let cell = |name: &str| if name.is_empty() { CellValue::Empty } else { text(name) };
+            let head = vec![text("Branch"), text("Stem"), text("Leaf"), text("Size")];
+            let rows = rows
+                .iter()
+                .map(|(names, size)| names.iter().map(|name| cell(name)).chain(std::iter::once(number(*size))).collect());
+            std::iter::once(head).chain(rows).collect()
+        }
+        ChartKind::Histogram => {
+            let values = [
+                1.0, 3.0, 3.0, 3.0, 4.0, 5.0, 8.0, 8.0, 8.0, 9.0, 11.0, 13.0, 13.0, 14.0, 15.0, 15.0, 17.0, 19.0, 19.0, 19.0,
+                20.0, 21.0, 21.0, 22.0, 25.0, 25.0, 25.0, 27.0, 28.0, 28.0, 29.0, 33.0, 36.0, 38.0, 41.0, 46.0, 52.0, 58.0,
+            ];
+            let rows = values.iter().map(|value| vec![number(*value)]);
+            std::iter::once(vec![text("Series 1")]).chain(rows).collect()
+        }
+        ChartKind::BoxWhisker => {
+            let values: [[f64; 3]; 12] = [
+                [7.0, 1.0, 9.0],
+                [10.0, 4.0, 12.0],
+                [12.0, 6.0, 13.0],
+                [14.0, 9.0, 18.0],
+                [3.0, 8.0, 15.0],
+                [5.0, 11.0, 16.0],
+                [8.0, 12.0, 21.0],
+                [19.0, 17.0, 22.0],
+                [6.0, 5.0, 4.0],
+                [9.0, 7.0, 10.0],
+                [11.0, 8.0, 12.0],
+                [24.0, 10.0, 27.0],
+            ];
+            let head = std::iter::once(CellValue::Empty).chain(NAMES.iter().map(|name| text(name))).collect();
+            let rows = values.iter().enumerate().map(|(index, row)| {
+                let name = CellValue::text(format!("Category {}", index / 4 + 1));
+                std::iter::once(name).chain(row.iter().map(|value| number(*value))).collect()
+            });
+            std::iter::once(head).chain(rows).collect()
+        }
+        ChartKind::Pareto | ChartKind::Waterfall | ChartKind::Funnel => {
+            let (head, rows): (&str, &[(&str, f64)]) = match kind {
+                ChartKind::Pareto => (
+                    "Complaints",
+                    &[("Too noisy", 27.0), ("Overpriced", 789.0), ("Food is tasteless", 65.0), ("Small portions", 621.0)],
+                ),
+                ChartKind::Funnel => (
+                    "Count",
+                    &[
+                        ("Prospects", 500.0),
+                        ("Qualified", 425.0),
+                        ("Needs analysis", 200.0),
+                        ("Negotiations", 100.0),
+                        ("Closed sales", 90.0),
+                    ],
+                ),
+                _ => (
+                    "Series 1",
+                    &[
+                        ("Category 1", 100.0),
+                        ("Category 2", 20.0),
+                        ("Category 3", 50.0),
+                        ("Category 4", -40.0),
+                        ("Category 5", -60.0),
+                        ("Category 6", 70.0),
+                    ],
+                ),
+            };
+            let rows = rows.iter().map(|(name, value)| vec![text(name), number(*value)]);
+            std::iter::once(vec![CellValue::Empty, text(head)]).chain(rows).collect()
+        }
         kind if kind.varies_colors() => vec![
             vec![CellValue::Empty, text("Sales")],
             vec![text("1st Qtr"), number(8.2)],

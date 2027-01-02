@@ -17,8 +17,11 @@ use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInt
 use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
+use ferroui_spreadsheet_core::control::{ControlInput, ControlKind, FormControl};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
-use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift};
+use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift, SlicerTarget};
+use ferroui_spreadsheet_core::formula::parse_formula;
+use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::worksheet::{Comment, SheetView, ViewMode};
 use ferroui_spreadsheet_core::{CalculationEnvironment, SheetId, Workbook};
@@ -61,6 +64,10 @@ impl Host {
         Self { compositor, render_loop, renderer, cache }
     }
 
+    pub(crate) fn cache(&self) -> &Cache {
+        &self.cache
+    }
+
     /// Makes the columns of a worksheet 64 pixels wide, as they are with Calibri. The fonts of the
     /// system decide how wide they are otherwise.
     pub(crate) fn even_columns(&self, workbook: &mut Workbook, sheet: SheetId) {
@@ -79,6 +86,7 @@ impl Host {
         target.set_is_enabled(true);
         let mut scene = SheetScene::new(&self.compositor, self.cache.clone());
         target.set_root(Some(scene.root()));
+        scene.set_problem_rules(ProblemSet::usual());
         scene.set_view(view);
         Screen { window, target, scene }
     }
@@ -200,8 +208,23 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomN
     let drawings = &document.workbook().sheet(sheet).expect("the worksheet is there").drawings;
     let one = (!drawings.is_empty()).then(|| drawings[random.below(drawings.len() as u32) as usize].clone());
     let other = drawing(document, sheet, random);
-    let what = random.below(5);
+    let what = random.below(10);
+    let places = [random.below(4) as usize, random.below(7) as usize];
     let result = match (what, one) {
+        (5 | 6, _) => document.edit("slicer", |book| {
+            let table = book.sheet(sheet).and_then(|sheet| sheet.tables.last()).map(|table| table.id).unwrap_or(0);
+            let target = SlicerTarget::Table { sheet, table, column: places[0] as u32 };
+            let id = book.insert_slicer(sheet, &target, other.anchor)?;
+            book.change_drawings(sheet, &[id], |drawing| {
+                if let DrawingContent::Slicer(slicer) = &mut drawing.content {
+                    Arc::make_mut(slicer).columns = places[1] as u32 / 2;
+                }
+            })
+        }),
+        (7, _) => document.edit("slice", |book| {
+            let cache = book.slicer_caches.last().map(|cache| cache.name.clone()).unwrap_or_else(|| "".into());
+            book.slice(&cache, &places, false, &CalculationEnvironment::default())
+        }),
         (1, Some(one)) => document.edit("move", |book| {
             book.change_drawings(sheet, &[one.id], |one| (one.anchor, one.rotation) = (other.anchor, other.rotation))
         }),
@@ -210,6 +233,15 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomN
         }
         (3, Some(one)) => document.edit("delete", |book| book.remove_drawings(sheet, &[one.id])),
         (4, Some(one)) => document.edit("order", |book| book.arrange_drawings(sheet, &[one.id], Arrange::ToBack)),
+        (8 | 9, _) => document.edit("control", |book| {
+            let cell = |by: usize| RangeRef::cell(CellRef::new((places[0] + by) as u32, places[1] as u32));
+            let mut control = FormControl::new(ControlKind::ALL[(places[0] + places[1]) % 9]);
+            control.link = parse_formula(&cell(0).to_string()).ok().map(Arc::new);
+            control.source = parse_formula(&cell(0).union(&cell(5)).to_string()).ok().map(Arc::new);
+            let id = book.insert_control(sheet, control, other.anchor)?;
+            let input = [ControlInput::Press, ControlInput::Value(7), ControlInput::Items(vec![1])][places[1] % 3].clone();
+            book.use_control(sheet, id, &input, &CalculationEnvironment::default())
+        }),
         _ => document.edit("insert", |book| book.add_drawing(sheet, other).map(|_| ())),
     };
     format!("drawing {what} {result:?}")
@@ -225,6 +257,13 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut RandomNumbers, has
     let texts = ["7", "-1234.5", "a text that is longer than its cell", "=A1*2", "word", "=SUM(A1:C9)", "TRUE", "one\ntwo"];
     let text = texts[random.below(texts.len() as u32) as usize];
     let count = random.below(4);
+    // Some numbers are texts, and some formulas are mistakes.
+    let text = match (what, count) {
+        (4, 3) => "'12",
+        (3, 3) => "=A1*3",
+        (2, 3) => "=A1/0",
+        _ => text,
+    };
     let style = change(random);
     let result = match what {
         0..=4 => document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 45000.0 })),
@@ -292,7 +331,7 @@ fn check_history(seed: u64, view: impl Fn(&mut SheetView), zoom: f64, density: f
         step(&mut document, sheet, &mut random, has_drawings);
     }
     let size = Size::new(900.0 / density, 600.0 / density);
-    let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0) };
+    let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     host.picture(&mut screen);
@@ -377,7 +416,7 @@ fn an_edit_draws_little_again() {
     host.even_columns(&mut workbook, sheet);
     let mut document = Document::new(workbook, environment.clone());
     let size = Size::new(1600.0, 1200.0);
-    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     let all = screen.scene.update().tiles;
@@ -401,4 +440,54 @@ fn an_edit_draws_little_again() {
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     assert_eq!(screen.scene.update(), crate::Work::default());
     screen.close();
+}
+
+#[test]
+fn a_chart_sheet_shows_its_chart() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let host = Host::new();
+    let environment = CalculationEnvironment::default();
+    let mut document = Document::new(Workbook::default(), environment.clone());
+    let sheet = document.workbook().active_sheet;
+    for (row, text) in ["3", "5", "4"].into_iter().enumerate() {
+        let cell = CellRef::new(row as u32, 0);
+        let done = document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 0.0 }));
+        done.expect("the cell is free");
+    }
+    let range = RangeRef::new(CellRef::new(0, 0), CellRef::new(2, 0));
+    let data = WorkbookData { workbook: document.workbook(), environment: &environment, sheet };
+    let series = series_of_table(data, range, ChartKind::ALL[0], SeriesIn::Columns);
+    let chart = create(ChartKind::ALL[0], &series, Place::Worksheet, document.workbook().dates);
+    let anchor = Anchor::Absolute { x: 0, y: 0, width: 9525, height: 9525 };
+    let content = DrawingContent::Other(Arc::new(DrawingObject::of_chart(chart)));
+    let moved = document.edit("chart sheet", |book| {
+        let id = book.add_drawing(sheet, Drawing::new("Chart", anchor, content))?;
+        book.move_to_chart_sheet(sheet, id, "Chart1").map(|_| ())
+    });
+    moved.expect("the chart moves");
+    let chart = document.workbook().active_sheet;
+    let size = Size::new(600.0, 400.0);
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
+    let mut screen = host.screen(settings);
+    screen.scene.set_workbook(document.workbook(), chart, &environment);
+    let picture = host.picture(&mut screen);
+    host.save(&screen, "chart-sheet.png");
+    // The chart is as large as the window, and its texts are smaller than on a page of Letter.
+    let place = &screen.scene.drawing_places()[0];
+    assert_eq!((place.bounds.width, place.bounds.height), (600.0, 400.0));
+    assert!((place.size.height - 672.0).abs() < 1.0 && place.size.width > 1000.0);
+    assert!(screen.scene.is_chart() && screen.scene.view().is_some_and(|view| view.headings == (0, 0)));
+    // As large as its page it is in the middle.
+    document.change_view(chart, |view| view.fits_window = false);
+    screen.scene.set_workbook(document.workbook(), chart, &environment);
+    screen.scene.set_view(SceneView { zoom: 0.5, ..settings });
+    assert!(picture != host.picture(&mut screen));
+    let bounds = screen.scene.drawing_places()[0].bounds;
+    assert_eq!((bounds.x, bounds.y, bounds.width, bounds.height), (69.0, 32.0, 461.0, 336.0));
+    host.save(&screen, "chart-sheet-page.png");
+    // Another window moves it.
+    screen.scene.set_view(SceneView { zoom: 0.5, size: Size::new(700.0, 400.0), ..settings });
+    assert_eq!(screen.scene.drawing_places()[0].bounds.x, 119.0);
+    screen.close();
+    host.frame();
 }

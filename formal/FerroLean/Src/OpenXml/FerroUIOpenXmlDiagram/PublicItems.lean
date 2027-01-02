@@ -47,13 +47,15 @@ theorem gallery_colors_public_items : ([
     "colors"] : List String).Nodup := by
   decide
 
-/-- `gallery/mod.rs`: its 24 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `gallery/mod.rs`: its 25 public items have different names. -/
 theorem gallery_mod_public_items : ([
     "LayoutCategory", "LayoutCategory::name", "LayoutCategory::type_name", "LayoutKind", "LayoutKind::short_id",
     "LayoutKind::name", "LayoutKind::categories", "LayoutKind::id", "LayoutKind::category",
-    "LayoutKind::from_id", "LayoutKind::definition", "StyleKind", "StyleKind::name", "StyleKind::id",
-    "StyleKind::is_solid", "StyleKind::from_id", "StyleKind::definition", "ColorsKind", "ColorsKind::all",
-    "ColorsKind::id", "ColorsKind::from_id", "ColorsKind::accent", "ColorsKind::name", "ColorsKind::definition"] : List String).Nodup := by
+    "LayoutKind::from_id", "LayoutKind::usual_levels", "LayoutKind::definition", "StyleKind", "StyleKind::name",
+    "StyleKind::id", "StyleKind::is_solid", "StyleKind::from_id", "StyleKind::definition", "ColorsKind",
+    "ColorsKind::all", "ColorsKind::id", "ColorsKind::from_id", "ColorsKind::accent", "ColorsKind::name",
+    "ColorsKind::definition"] : List String).Nodup := by
   decide
 
 /-- `gallery/notation.rs`: its 1 public item has a name. -/
