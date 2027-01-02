@@ -64,6 +64,7 @@ commands! {
     Paste, "Paste", "Ctrl+V";
     PasteSource, "Keep Source Formatting", "";
     PasteText, "Keep Text Only", "Ctrl+Shift+V";
+    PastePicture, "Picture", "";
     Duplicate, "Duplicate", "Ctrl+D";
     Delete, "Delete", "";
     SelectAll, "Select All", "Ctrl+A";
@@ -246,12 +247,17 @@ commands! {
     HideShape, "Hide", "";
     LockShape, "Lock", "";
     LockAspectRatio, "Lock aspect ratio", "";
+    /// New shapes look like the selected one.
+    SetAsDefault, "Set as Default Shape", "";
 
     // Pictures
     Crop, "Crop", "";
     ChangePicture, "Change Picture…", "";
     ResetPicture, "Reset Picture", "";
     ResetPictureSize, "Reset Picture & Size", "";
+    CompressPictures, "Compress Pictures…", "";
+    /// Makes the color of the picture that is clicked transparent.
+    SetTransparentColor, "Set Transparent Color", "";
 
     // Tables
     InsertRowAbove, "Insert Above", "";
@@ -279,6 +285,10 @@ commands! {
     // Review
     Spelling, "Spelling", "F7";
     CheckSpelling, "Check Spelling as You Type", "";
+    /// Opens the pane with what makes the presentation hard to use for someone.
+    CheckAccessibility, "Check Accessibility", "";
+    /// Looks for what the author may not want to give away, and removes it.
+    InspectDocument, "Inspect Document…", "";
     /// Whether the selected text is left out when the spelling is checked.
     SkipSpelling, "Do Not Check Spelling", "";
     NewComment, "New Comment", "Ctrl+Alt+M";
@@ -294,6 +304,7 @@ commands! {
     NotesPageView, "Notes Page", "";
     MasterView, "Slide Master", "";
     NotesMasterView, "Notes Master", "";
+    HandoutMasterView, "Handout Master", "";
     CloseMaster, "Close Master View", "";
     ShowRulers, "Ruler", "Alt+Shift+F9";
     ShowGridlines, "Gridlines", "Shift+F9";
@@ -380,6 +391,7 @@ impl EditorCommand {
             C::ResetPictureSize => "ResetPicture",
             C::NotesPageView => "NotesPage",
             C::NotesMasterView => "Notes",
+            C::CheckAccessibility => "Accessibility",
             C::CloseMaster => "Close",
             C::ShowRulers => "Rulers",
             C::ShowGridlines => "Gridlines",

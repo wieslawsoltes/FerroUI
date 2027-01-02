@@ -45,6 +45,18 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// A text from another program.
+    pub fn of_text(text: &str) -> Self {
+        let shape = Shape::text_box(TextBody::new(text), Default::default());
+        Self {
+            kind: ClipKind::Text,
+            document: Presentation::new(),
+            from: SheetRef::Slide(0),
+            shapes: vec![Arc::new(shape)],
+            slides: Vec::new(),
+        }
+    }
+
     pub fn kind(&self) -> ClipKind {
         self.kind
     }

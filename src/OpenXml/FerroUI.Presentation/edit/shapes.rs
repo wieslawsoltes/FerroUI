@@ -243,7 +243,12 @@ impl Editor {
         self.change_these(name, &leaves, change)
     }
 
-    fn change_these(&mut self, name: &'static str, ids: &[u32], change: impl Fn(&mut Shape, &LaidShape)) -> bool {
+    pub(super) fn change_these(
+        &mut self,
+        name: &'static str,
+        ids: &[u32],
+        change: impl Fn(&mut Shape, &LaidShape),
+    ) -> bool {
         self.run(name, None, |editor| {
             let laid = editor.laid();
             let changed = editor.change_sheet(|sheet| {
@@ -585,7 +590,12 @@ impl Editor {
     pub fn set_alt_text(&mut self, text: &str) -> bool {
         let selected = self.state.selection.shapes.clone();
         let text = Some(SmallStr::new(text)).filter(|text| !text.is_empty());
-        self.change_these("Alt Text", &selected, |shape, _| shape.description.clone_from(&text))
+        self.change_these("Alt Text", &selected, |shape, _| {
+            shape.description.clone_from(&text);
+            if text.is_some() {
+                shape.set_decorative(false);
+            }
+        })
     }
 
     pub fn set_shape_hidden(&mut self, shape: u32, is_hidden: bool) -> bool {
@@ -625,7 +635,7 @@ fn set_place(sheet: &mut Sheet, laid: &LaidSheet, id: u32, place: &Transform2D) 
 
 /// Removes a shape, and the groups that have nothing in them then. A placeholder of a slide that has
 /// something in it becomes an empty one.
-fn delete_shape(sheet: &mut Sheet, id: u32, is_slide: bool) -> bool {
+pub(super) fn delete_shape(sheet: &mut Sheet, id: u32, is_slide: bool) -> bool {
     let Some(shape) = sheet.shape(id).cloned() else { return false };
     if let Some(place) = shape.placeholder.as_ref().filter(|place| is_slide && !place.kind.is_footer()) {
         let has_content =

@@ -198,6 +198,9 @@ fn main() {
             run(1_500);
             assert!(ribbon.select_tab_id("picture"), "the picture has a tab");
             save(&window, &folder.join("merged.png"));
+            studio.editor().execute(EditorCommand::CompressPictures);
+            save(&window, &folder.join("compress.png"));
+            studio.editor().close_dialog();
             studio.session().edit(|editor| {
                 editor.new_slide(None);
                 editor.insert_table(4, 5, None, BuiltInStyle::DEFAULT);
@@ -232,7 +235,23 @@ fn main() {
             ribbon.select_tab_id("master");
             save(&window, &folder.join("layout.png"));
             studio.editor().execute(EditorCommand::DeleteLayout);
+            studio.editor().execute(EditorCommand::HandoutMasterView);
+            studio.editor().execute(EditorCommand::HeaderFooter);
+            run(600);
+            save(&window, &folder.join("handout-footers.png"));
+            studio.editor().close_dialog();
+            assert!(ribbon.select_tab_id("paper"), "the pages have a tab");
+            save(&window, &folder.join("handout-master.png"));
             studio.editor().execute(EditorCommand::CloseMaster);
+            studio.editor().execute(EditorCommand::CheckAccessibility);
+            ribbon.select_tab_id("review");
+            run(600);
+            save(&window, &folder.join("accessibility.png"));
+            studio.editor().show_pane(None);
+            studio.editor().execute(EditorCommand::InspectDocument);
+            run(200);
+            save(&window, &folder.join("inspect.png"));
+            studio.editor().close_dialog();
             studio.editor().execute(EditorCommand::MarkAsFinal);
             run(1_500);
             save(&window, &folder.join("final.png"));

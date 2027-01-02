@@ -1,6 +1,7 @@
 //! The whole editor: the slides at the side, the slide, its notes, and a pane.
 
 mod chart_data;
+mod cleaning;
 mod comments;
 mod dialogs;
 mod files;
@@ -73,6 +74,8 @@ pub enum EditorPane {
     DiagramText,
     /// The wrong words, one after the other.
     Spelling,
+    /// What is hard to use for someone.
+    Accessibility,
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.

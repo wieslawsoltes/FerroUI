@@ -10,6 +10,7 @@ use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_base::{ObjectType, Point, Ref, Visual};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
@@ -242,6 +243,7 @@ fn views_show_their_parts() {
             (C::AnimationPane, EditorPane::Animation),
             (C::SelectionPane, EditorPane::Selection),
             (C::ReuseSlides, EditorPane::Reuse),
+            (C::CheckAccessibility, EditorPane::Accessibility),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -1358,5 +1360,146 @@ fn a_password_to_modify_is_asked_for() {
         assert!(!stage.control.has_dialog() && !stage.control.slide_editor().is_read_only());
         stage.execute(C::NewSlide);
         assert_eq!(stage.control.protection(), None);
+    });
+}
+
+#[test]
+fn issues_of_accessibility_are_fixed_in_their_pane() {
+    run(|| {
+        let stage = stage();
+        let session = Rc::clone(&stage.session);
+        session.edit(|editor| {
+            editor.insert_picture(&Arc::from(PICTURE), "one", None).unwrap();
+            editor.insert_picture(&Arc::from(PICTURE), "two", None).unwrap();
+            editor.insert_table(2, 2, None, "").unwrap();
+            editor.change_table_properties(|table| table.first_row = false);
+        });
+        let count = || session.read(|editor| editor.accessibility_issues().len());
+        stage.execute(C::CheckAccessibility);
+        // The two pictures, the table, and the slide without a title.
+        assert_eq!(count(), 4);
+        let lists = stage.all::<ListBox>();
+        let list = lists.iter().find(|list| list.items().count() == 4).unwrap();
+        list.set_selected_index(1);
+        settle();
+        assert_eq!(session.read(|editor| editor.selected()[0].shape.name.to_string()), "one");
+        let box_of = |name: &str| {
+            let boxes = stage.all::<TextBox>();
+            let name = Some(name.to_owned());
+            boxes.into_iter().find(|input| AutomationProperties::get_name(input) == name).unwrap()
+        };
+        box_of("Description").set_text(Some("A dot"));
+        stage.press("Save Description");
+        assert_eq!(count(), 3);
+        // The next one is chosen.
+        assert_eq!(session.read(|editor| editor.selected()[0].shape.name.to_string()), "two");
+        assert_eq!(box_of("Description").text().unwrap_or_default(), "");
+        stage.press("Mark as Decorative");
+        assert!(session.read(|editor| editor.document().slide(0).shapes.iter().any(|shape| shape.is_decorative())));
+        stage.press("Use First Row as Header");
+        list.set_selected_index(0);
+        settle();
+        stage.press("Add Slide Title");
+        stage.window.key_text_input("A title");
+        settle();
+        assert_eq!(count(), 0);
+        stage.close();
+    });
+}
+
+#[test]
+fn what_is_personal_is_removed_and_pictures_get_smaller() {
+    run(|| {
+        let stage = stage();
+        let session = Rc::clone(&stage.session);
+        stage.execute(C::InspectDocument);
+        stage.press("OK");
+        session.edit(|editor| {
+            editor.set_notes_text(0, "For me only");
+            editor.insert_picture(&Arc::from(PICTURE), "one", None).unwrap()
+        });
+        settle();
+        stage.execute(C::InspectDocument);
+        stage.press("Remove");
+        assert_eq!(session.read(|editor| editor.notes_text(0)), "");
+        assert_eq!(stage.session.read(|editor| editor.document().slide(0).shapes.len()), 1);
+
+        stage.execute(C::CompressPictures);
+        stage.press("OK");
+        assert!(stage.control.has_dialog(), "it says that the picture is small enough");
+        stage.press("OK");
+        stage.execute(C::SetTransparentColor);
+        assert!(session.is_picking_color());
+        session.finish_color(Some(ferroui_base::media::Color::from_rgb(1, 2, 3)));
+        let effects = session.read(|editor| editor.selected()[0].shape.picture_fill().unwrap().blip.effects.clone());
+        assert!(matches!(
+            &effects[..],
+            [ferroui_drawingml::picture::PictureEffect::ColorChange { from, .. }] if *from == DrawingColor::rgb(0x01_0203)
+        ));
+        stage.close();
+    });
+}
+
+#[test]
+fn new_shapes_look_like_the_default_one() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("");
+        let red = Fill::Solid(DrawingColor::rgb(0xFF_0000));
+        stage.select(&[id]);
+        stage.session.edit(|editor| editor.set_fill(&red));
+        stage.execute(C::SetAsDefault);
+        let canvas = stage.control.canvas();
+        canvas.set_tool(EditorTool::Shape(PresetShape::from_name("ellipse").unwrap()));
+        canvas.finish_shape(Point::new(300.0, 200.0), Point::new(400.0, 300.0));
+        settle();
+        let fill = stage.session.read(|editor| editor.selected()[0].shape.properties.fill.clone());
+        assert_eq!(fill, Some(red));
+        stage.close();
+    });
+}
+
+#[test]
+fn handouts_have_a_master_with_footers() {
+    run(|| {
+        let stage = stage();
+        let picture = || stage.control.slide_list().panel().place_of(0);
+        let before = picture();
+        stage.execute(C::HandoutMasterView);
+        assert_eq!(picture(), before, "the slides in the list keep their form");
+        let status = || stage.control.status().unwrap();
+        assert!(status().is_master() && status().is_checked(C::HandoutMasterView));
+        stage.execute(C::HeaderFooter);
+        let boxes = stage.all::<TextBox>();
+        let header = boxes.iter().find(|input| AutomationProperties::get_name(input).as_deref() == Some("Header"));
+        header.unwrap().set_text(Some("Course 7"));
+        stage.press("Apply to All");
+        let footers = stage.session.read(|editor| editor.paper_footers());
+        assert_eq!((footers.header.as_deref(), footers.has_number), (Some("Course 7"), true));
+        // From one master to the other, and back to the slide.
+        stage.execute(C::NotesMasterView);
+        stage.execute(C::CloseMaster);
+        assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
+        assert!(stage.session.read(|editor| editor.handout_page(1)).is_some());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_shape_is_pasted_as_a_picture() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("Words");
+        stage.select(&[id]);
+        stage.execute(C::Copy);
+        stage.execute(C::PastePicture);
+        stage.session.read(|editor| {
+            let shape = &editor.selected()[0].shape;
+            let bounds = shape.transform().unwrap().bounds;
+            assert!(shape.picture_fill().is_some());
+            // As large as the shape, with its line.
+            assert!((pixels_to_emu(300.0)..pixels_to_emu(306.0)).contains(&bounds.width), "{bounds:?}");
+        });
+        stage.close();
     });
 }

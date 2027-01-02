@@ -76,11 +76,21 @@ pub enum Context {
     Diagram,
     Equation,
     Master,
+    /// The masters of notes and handouts.
+    Paper,
 }
 
 impl Context {
-    pub const ALL: [Self; 7] =
-        [Self::Master, Self::Diagram, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
+    pub const ALL: [Self; 8] = [
+        Self::Master,
+        Self::Paper,
+        Self::Diagram,
+        Self::Shape,
+        Self::Picture,
+        Self::Table,
+        Self::Chart,
+        Self::Equation,
+    ];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -91,6 +101,7 @@ impl Context {
             Self::Diagram => "diagram",
             Self::Equation => "equation",
             Self::Master => "master",
+            Self::Paper => "paper",
         }
     }
 
@@ -103,6 +114,7 @@ impl Context {
             Self::Diagram => "SmartArt Tools",
             Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
+            Self::Paper => "Page Master",
         }
     }
 }
@@ -420,6 +432,7 @@ pub const TABS: &[Tab] = &[
                 70,
                 &[Command(C::Spelling, Large), Flyout(F::Languages, Large), Check(C::CheckSpelling)],
             ),
+            group("Accessibility", "Accessibility", 50, &[Command(C::CheckAccessibility, Large)]),
             group(
                 "Comments",
                 "NewComment",
@@ -456,7 +469,11 @@ pub const TABS: &[Tab] = &[
                 "Master Views",
                 "MasterView",
                 60,
-                &[Command(C::MasterView, Large), Command(C::NotesMasterView, Large)],
+                &[
+                    Command(C::MasterView, Large),
+                    Command(C::HandoutMasterView, Large),
+                    Command(C::NotesMasterView, Large),
+                ],
             ),
             group(
                 "Show",
@@ -527,6 +544,26 @@ pub const TABS: &[Tab] = &[
         ],
     ),
     context(
+        Context::Paper,
+        "paper",
+        "Page Master",
+        "M",
+        &[
+            group(
+                "Master Views",
+                "MasterView",
+                60,
+                &[
+                    Command(C::MasterView, Large),
+                    Command(C::HandoutMasterView, Large),
+                    Command(C::NotesMasterView, Large),
+                ],
+            ),
+            group("Placeholders", "HeaderFooter", 80, &[Command(C::HeaderFooter, Large)]),
+            group("Close", "CloseMaster", 90, &[Command(C::CloseMaster, Large)]),
+        ],
+    ),
+    context(
         Context::Shape,
         "shape",
         "Shape Format",
@@ -586,6 +623,8 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::PictureCorrections, Large),
                     Flyout(F::PictureColor, Large),
                     Flyout(F::PictureTransparency, Large),
+                    Command(C::SetTransparentColor, Medium),
+                    Command(C::CompressPictures, Medium),
                     Command(C::ChangePicture, Medium),
                     Split(C::ResetPicture, F::ResetPicture, Medium),
                 ],

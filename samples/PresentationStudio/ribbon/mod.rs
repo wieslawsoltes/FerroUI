@@ -19,6 +19,7 @@ use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::Control;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorStatus, PresentationEditor};
 use ferroui_presentation::edit::Editor;
+use ferroui_presentation::model::SheetRef;
 use gallery::RibbonTiles;
 use numbers::{Number, Switch};
 use std::cell::{Cell, RefCell};
@@ -271,8 +272,10 @@ impl Inner {
 
     fn show_contexts(&self, status: &EditorStatus) {
         let mut contexts = Vec::new();
-        if status.is_master() {
-            contexts.push(Context::Master);
+        match status.sheet {
+            SheetRef::NotesMaster | SheetRef::HandoutMaster => contexts.push(Context::Paper),
+            _ if status.is_master() => contexts.push(Context::Master),
+            _ => {}
         }
         if status.table.is_some() {
             contexts.push(Context::Table);

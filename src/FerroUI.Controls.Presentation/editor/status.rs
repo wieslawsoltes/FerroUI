@@ -11,7 +11,7 @@ use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
 use ferroui_openxml_charts::Part;
-use ferroui_presentation::edit::{DiagramFormat, Editor, SnapOptions, TextFormat};
+use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, SnapOptions, TextFormat};
 use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
@@ -74,6 +74,8 @@ pub struct EditorStatus {
     pub diagram: Option<DiagramStatus>,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
+    /// What new shapes of a kind can look like the selected one.
+    pub default_kind: Option<DefaultKind>,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -179,6 +181,7 @@ impl EditorStatus {
                     has_node: editor.diagram_node().is_some(),
                     can_have_picture: editor.can_have_diagram_picture(),
                 }),
+                default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
                     part: editor.chart_part(),
@@ -277,6 +280,8 @@ impl EditorStatus {
             | C::CheckSpelling
             | C::MasterView
             | C::NotesMasterView
+            | C::HandoutMasterView
+            | C::CheckAccessibility
             | C::ShowComments
             | C::CommentsPane
             | C::SelectionPane => return true,
@@ -300,6 +305,8 @@ impl EditorStatus {
             C::Paste
             | C::PasteSource
             | C::PasteText
+            | C::PastePicture
+            | C::InspectDocument
             | C::Replace
             | C::ShowSettings
             | C::SlideSize
@@ -310,7 +317,8 @@ impl EditorStatus {
             C::DuplicateSlide | C::HideSlide | C::ResetSlide | C::CutSlide | C::DeleteSlide => has_slide,
             C::MoveSlideUp => self.selected_slides.first().is_some_and(|slide| *slide > 0),
             C::MoveSlideDown => self.selected_slides.last().is_some_and(|slide| slide + 1 < slides),
-            C::AddSection | C::TransitionToAll | C::HeaderFooter | C::CustomShows => has_slide,
+            C::AddSection | C::TransitionToAll | C::CustomShows => has_slide,
+            C::HeaderFooter => has_slide || matches!(self.sheet, SheetRef::NotesMaster | SheetRef::HandoutMaster),
             C::RemoveSection | C::RemoveSectionWithSlides | C::RemoveAllSections => self.section.is_some(),
             C::MoveSectionUp => self.section.is_some_and(|section| section > 0),
             C::MoveSectionDown => self.section.is_some_and(|section| section + 1 < self.sections),
@@ -365,8 +373,10 @@ impl EditorStatus {
             }
             C::RotateRight | C::RotateLeft | C::FlipVertical | C::FlipHorizontal => has_shapes && self.table.is_none(),
             C::HideShape | C::LockShape | C::LockAspectRatio => has_shapes,
+            C::SetAsDefault => self.default_kind.is_some(),
             C::Crop => self.is_cropping || (self.shapes.len() == 1 && self.has_pictures()),
             C::ChangePicture | C::ResetPicture | C::ResetPictureSize => self.has_pictures(),
+            C::CompressPictures | C::SetTransparentColor => self.has_pictures(),
             C::InsertRowAbove | C::InsertRowBelow | C::InsertColumnLeft | C::InsertColumnRight => self.table.is_some(),
             C::DeleteRows | C::DeleteColumns | C::DeleteTable | C::DistributeRows => self.table.is_some(),
             C::DistributeColumns | C::HeaderRow | C::TotalRow | C::BandedRows | C::FirstColumn => self.table.is_some(),
@@ -464,6 +474,7 @@ impl EditorStatus {
             C::NotesPageView => matches!(self.sheet, SheetRef::Notes(_)),
             C::MasterView => matches!(self.sheet, SheetRef::Master(_) | SheetRef::Layout(..)),
             C::NotesMasterView => self.sheet == SheetRef::NotesMaster,
+            C::HandoutMasterView => self.sheet == SheetRef::HandoutMaster,
             C::PreserveMaster => self.master.is_some_and(|master| master.is_preserved),
             C::LayoutTitle => self.master.is_some_and(|master| master.has_title),
             C::LayoutText => self.master.is_some_and(|master| master.has_text),
@@ -473,6 +484,7 @@ impl EditorStatus {
             C::ShowGuides => self.options.shows_guides,
             C::ShowComments => self.options.shows_comments,
             C::Spelling => self.pane == Some(EditorPane::Spelling),
+            C::CheckAccessibility => self.pane == Some(EditorPane::Accessibility),
             C::CheckSpelling => self.options.checks_spelling,
             C::MarkAsFinal => self.is_final,
             C::SkipSpelling => characters.no_proof == Some(true),
@@ -558,11 +570,13 @@ impl EditorStatus {
                 | C::LayoutText
                 | C::LayoutFooters
                 | C::NotesMasterView
+                | C::HandoutMasterView
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides
                 | C::ShowComments
                 | C::Spelling
+                | C::CheckAccessibility
                 | C::CheckSpelling
                 | C::MarkAsFinal
                 | C::SkipSpelling

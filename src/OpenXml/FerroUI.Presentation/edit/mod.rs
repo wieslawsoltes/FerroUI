@@ -4,13 +4,16 @@
 //! [`Selection`], and turns keys and the pointer into its commands. Every command is one step of the
 //! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
 
+mod accessible;
 mod animate;
 mod arrange;
 mod chart;
 mod chart_part;
 mod clipboard;
+mod compress;
 mod connector;
 mod correct;
+mod defaults;
 mod diagram;
 #[cfg(test)]
 mod diagram_tests;
@@ -20,6 +23,7 @@ mod equation_tests;
 mod find;
 mod fit;
 mod insert;
+mod inspect;
 mod lists;
 mod merge;
 mod outline;
@@ -35,22 +39,26 @@ mod table;
 mod tests;
 mod text;
 
+pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel};
 pub use animate::EffectBuild;
 pub use arrange::{Alignment, Order};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
+pub use compress::CompressOptions;
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
+pub use defaults::DefaultKind;
 pub use diagram::DiagramFormat;
 pub use equation::{EquationForm, EquationMarks, EquationSelection};
 pub use ferroui_openxml_charts::{ChartTable, ChartWorkbook};
 pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
+pub use inspect::Personal;
 pub use lists::ListKind;
 pub use outline::OutlineText;
 pub use proof::ProofText;
 pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
-pub use slides::{BackgroundTone, FooterDate, Footers};
+pub use slides::{BackgroundTone, FooterDate, Footers, PaperFooters};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
 pub use text::{LetterCase, Motion, TextFormat, TextLook, TextView};
 
@@ -198,8 +206,10 @@ impl Editor {
 
     /// Edits another sheet.
     pub fn set_view(&mut self, view: SheetRef) {
-        if let SheetRef::Notes(_) | SheetRef::NotesMaster = view {
-            self.state.document.ensure_notes_master();
+        match view {
+            SheetRef::Notes(_) | SheetRef::NotesMaster => self.state.document.ensure_notes_master(),
+            SheetRef::HandoutMaster => self.state.document.ensure_handout_master(),
+            _ => {}
         }
         if self.state.view == view || self.state.document.sheet(view).is_none() {
             return;
@@ -274,6 +284,20 @@ impl Editor {
         }
         all.push(Laid { view, version, sheet: Rc::clone(&laid) });
         Some(laid)
+    }
+
+    /// What a page of a handout has from its master, with the number of the page; `None` when the
+    /// document has no master for them.
+    pub fn handout_page(&self, number: i32) -> Option<LaidSheet> {
+        let document = &self.state.document;
+        let mut sheet = Sheet::clone(&*document.handout_master()?);
+        let hidden = |kind| sheet.shows_in_corner(kind) == Some(false);
+        let hidden: Vec<_> = crate::model::CORNERS.into_iter().filter(|kind| hidden(*kind)).collect();
+        sheet.shapes.retain(|shape| shape.placeholder.as_ref().is_none_or(|place| !hidden.contains(&place.kind)));
+        let options =
+            RenderOptions { fields: FieldValues { number: Some(number), now: self.now }, shows_prompts: false };
+        let context = document.context(&Arc::new(sheet));
+        Some(self.renderer.lay_out(context, document.notes_size(), options, None))
     }
 
     pub fn selection(&self) -> &Selection {

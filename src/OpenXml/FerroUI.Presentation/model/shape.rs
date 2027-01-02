@@ -18,6 +18,8 @@ const TABLE: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
 const CHART: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const EXTENDED_CHART: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+/// The extension that marks a shape as one that only looks nice.
+const DECORATIVE: &str = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
 const OBJECT: &str = "http://schemas.openxmlformats.org/presentationml/2006/ole";
 
 /// What a shape has beside its outline and its text.
@@ -582,6 +584,27 @@ impl Shape {
     /// Whether the shape can have text.
     pub fn can_have_text(&self) -> bool {
         matches!(self.content, ShapeContent::Shape)
+    }
+
+    /// Whether the shape is only there to look nice, so that nobody has to be told about it.
+    pub fn is_decorative(&self) -> bool {
+        let extensions = self.identity_extensions.as_deref();
+        let mark = extensions.and_then(|list| ferroui_drawingml::xml::extension(list, DECORATIVE));
+        mark.and_then(|mark| mark.flag("val")).unwrap_or(false)
+    }
+
+    pub fn set_decorative(&mut self, is_decorative: bool) {
+        let mut list = self.identity_extensions.as_deref().cloned().unwrap_or_else(|| Element::new(Ns::A, "extLst"));
+        let is_mark = |node: &ferroui_openxml::xml::Node| match node {
+            ferroui_openxml::xml::Node::Element(element) => element.attr("uri") == Some(DECORATIVE),
+            ferroui_openxml::xml::Node::Text(_) => false,
+        };
+        list.children.retain(|node| !is_mark(node));
+        if is_decorative {
+            let mark = Element::new(Ns::ADEC, "decorative").with_declaration(Ns::ADEC).with_attr("val", "1");
+            list.push(Element::new(Ns::A, "ext").with_attr("uri", DECORATIVE).with_child(mark));
+        }
+        self.identity_extensions = (!list.children.is_empty()).then(|| Arc::new(list));
     }
 
     fn lock_element(&self) -> Option<&Element> {

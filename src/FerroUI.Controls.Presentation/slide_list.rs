@@ -639,8 +639,11 @@ impl SlideListPanel {
             return 0.0;
         };
         let (listed, size) = session.read(|editor| {
-            let first = editor.view();
-            (self.listed(editor), editor.document().sheet_size(first))
+            // A page with notes can be shown beside the slides, which keep their form.
+            let listed = self.listed(editor);
+            let first = listed.iter().find_map(|(_, view)| view.as_ref().ok().copied());
+            let size = editor.document().sheet_size(first.unwrap_or(SheetRef::Slide(0)));
+            (listed, size)
         });
         let ratio = size.1 as f64 / (size.0 as f64).max(1.0);
         let mut entries = Vec::with_capacity(listed.len());

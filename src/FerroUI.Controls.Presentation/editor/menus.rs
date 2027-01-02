@@ -8,6 +8,7 @@ use crate::spelling::Misspelling;
 use ferroui_base::{AnyValue, Point, Ref};
 use ferroui_controls::{Control, MenuFlyout, MenuItem, MenuItemToggleType, Separator};
 use ferroui_controls_office::OfficeIcon;
+use ferroui_presentation::edit::DefaultKind;
 use std::rc::Rc;
 
 /// What an item of the menu of a wrong word does.
@@ -36,6 +37,12 @@ pub(crate) fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
 pub(crate) fn merge_menu() -> Vec<Entry> {
     use EditorCommand as C;
     commands(&[C::MergeUnion, C::MergeCombine, C::MergeFragment, C::MergeIntersect, C::MergeSubtract])
+}
+
+/// The ways to paste on a slide.
+pub(crate) fn paste_menu() -> Vec<Entry> {
+    use EditorCommand as C;
+    commands(&[C::Paste, C::PasteSource, C::PastePicture, C::PasteText])
 }
 
 impl PresentationEditor {
@@ -110,7 +117,7 @@ impl PresentationEditor {
         }
         let mut menu = self.spelling_menu();
         menu.extend(commands(&[C::Cut, C::Copy]));
-        menu.push(Entry::Menu("Paste Options", commands(&[C::Paste, C::PasteSource, C::PasteText])));
+        menu.push(Entry::Menu("Paste Options", paste_menu()));
         menu.push(Entry::Line);
         if status.shapes.is_empty() {
             menu.push(Entry::Menu("Layout", self.layout_menu()));
@@ -195,9 +202,21 @@ impl PresentationEditor {
             }
             if status.has_pictures() {
                 menu.extend(commands(&[C::Crop, C::ChangePicture, C::ResetPicture, C::ResetPictureSize]));
+                menu.extend(commands(&[C::SetTransparentColor, C::CompressPictures]));
                 menu.push(Entry::Line);
             }
             menu.extend(commands(&[C::LockShape, C::HideShape, C::ExportSelection]));
+            let default = status.default_kind.filter(|_| status.is_enabled(C::SetAsDefault)).map(|kind| match kind {
+                DefaultKind::Shape => "Set as Default Shape",
+                DefaultKind::Line => "Set as Default Line",
+                DefaultKind::TextBox => "Set as Default Text Box",
+            });
+            if let Some(name) = default {
+                let run: Rc<dyn Fn(&Self)> = Rc::new(|this: &Self| {
+                    this.execute(C::SetAsDefault);
+                });
+                menu.push(Entry::Other(name.to_owned(), false, run));
+            }
             menu.push(Entry::Line);
         }
         menu.push(C::InsertLink.into());

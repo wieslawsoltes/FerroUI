@@ -32,6 +32,59 @@ pub enum FooterDate {
     Fixed(String),
 }
 
+/// What stands in the corners of pages of notes and of handouts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PaperFooters {
+    pub header: Option<String>,
+    pub date: Option<FooterDate>,
+    pub footer: Option<String>,
+    pub has_number: bool,
+}
+
+/// The placeholder of a sheet with the date, the number, the header or the footer.
+fn footer_of(sheet: &Sheet, kind: PlaceholderKind) -> Option<&Arc<Shape>> {
+    sheet.shapes.iter().find(|shape| shape.placeholder.as_ref().is_some_and(|place| place.kind == kind))
+}
+
+fn text_of(shape: &Shape) -> String {
+    shape.text.as_ref().map(|text| text.text()).unwrap_or_default()
+}
+
+fn date_of(shape: &Shape) -> FooterDate {
+    let runs = shape.text.iter().flat_map(|text| &text.paragraphs).flat_map(|paragraph| &paragraph.runs);
+    let mut kinds = runs.filter_map(|run| match &run.content {
+        ferroui_drawingml::text::RunContent::Field(field) => field.kind.clone(),
+        _ => None,
+    });
+    match kinds.next() {
+        Some(kind) => FooterDate::Today(kind.to_string()),
+        None => FooterDate::Fixed(text_of(shape)),
+    }
+}
+
+/// Writes the fields of dates and numbers.
+struct FooterWriter {
+    id: String,
+    now: Option<crate::render::SlideTime>,
+}
+
+impl FooterWriter {
+    fn date(&self, date: &FooterDate) -> TextBody {
+        match date {
+            // Programs that do not know the kind show this text.
+            FooterDate::Today(kind) => {
+                let text = self.now.and_then(|now| now.format(kind)).unwrap_or_else(|| "‹date›".to_owned());
+                TextBody::of_field(&self.id, kind, &text)
+            }
+            FooterDate::Fixed(text) => TextBody::new(text),
+        }
+    }
+
+    fn number(&self) -> TextBody {
+        TextBody::of_field(&self.id, "slidenum", "‹#›")
+    }
+}
+
 /// A background for another sheet: the pictures in it get a relationship there.
 fn moved_background(background: &Background, from: &Sheet, sheet: &mut Sheet) -> Background {
     let mut background = background.clone();
@@ -589,25 +642,13 @@ impl Editor {
 
     /// What stands at the bottom of the slide that is edited.
     pub fn footers(&self) -> Footers {
-        let sheet = self.sheet();
-        let find = |kind: PlaceholderKind| {
-            sheet.shapes.iter().find(|shape| shape.placeholder.as_ref().is_some_and(|place| place.kind == kind))
-        };
-        let text = |shape: &Arc<Shape>| shape.text.as_ref().map(|text| text.text()).unwrap_or_default();
+        // Notes and the masters of paper have others: `paper_footers`.
+        let sheet = self.slide().map_or_else(|| self.sheet(), |slide| self.document().slide(slide));
+        let find = |kind: PlaceholderKind| footer_of(&sheet, kind);
         Footers {
-            date: find(PlaceholderKind::Date).map(|shape| {
-                let runs = shape.text.iter().flat_map(|text| &text.paragraphs).flat_map(|paragraph| &paragraph.runs);
-                let kind = runs.filter_map(|run| match &run.content {
-                    ferroui_drawingml::text::RunContent::Field(field) => field.kind.clone(),
-                    _ => None,
-                });
-                match { kind }.next() {
-                    Some(kind) => FooterDate::Today(kind.to_string()),
-                    None => FooterDate::Fixed(text(shape)),
-                }
-            }),
+            date: find(PlaceholderKind::Date).map(|shape| date_of(shape)),
             has_number: find(PlaceholderKind::SlideNumber).is_some(),
-            footer: find(PlaceholderKind::Footer).map(text),
+            footer: find(PlaceholderKind::Footer).map(|shape| text_of(shape)),
             not_on_titles: false,
         }
     }
@@ -616,10 +657,7 @@ impl Editor {
     pub fn set_footers(&mut self, footers: &Footers, to_all: bool) -> bool {
         let slides = self.chosen_slides();
         let changed = if to_all { (0..self.document().slide_count()).collect() } else { slides.clone() };
-        let id = crate::model::new_guid((self.now, self.version()));
-        let now = self.now;
-        // Programs that do not know the kind show this text.
-        let today = |kind: &str| now.and_then(|now| now.format(kind)).unwrap_or_else(|| "‹date›".to_owned());
+        let writer = self.footer_writer();
         self.run_slides("Header and Footer", |_, document| {
             for index in &changed {
                 let slide = document.slide(*index);
@@ -631,26 +669,72 @@ impl Editor {
                     for shape in layout.shapes.iter().filter(|_| !is_bare) {
                         let Some(place) = &shape.placeholder else { continue };
                         let text = match place.kind {
-                            PlaceholderKind::Date => match &footers.date {
-                                Some(FooterDate::Today(kind)) => TextBody::of_field(&id, kind, &today(kind)),
-                                Some(FooterDate::Fixed(text)) => TextBody::new(text),
-                                None => continue,
-                            },
-                            PlaceholderKind::SlideNumber if footers.has_number => {
-                                TextBody::of_field(&id, "slidenum", "‹#›")
-                            }
-                            PlaceholderKind::Footer => match &footers.footer {
-                                Some(text) => TextBody::new(text),
-                                None => continue,
-                            },
-                            _ => continue,
+                            PlaceholderKind::Date => footers.date.as_ref().map(|date| writer.date(date)),
+                            PlaceholderKind::SlideNumber => footers.has_number.then(|| writer.number()),
+                            PlaceholderKind::Footer => footers.footer.as_deref().map(TextBody::new),
+                            _ => None,
                         };
+                        let Some(text) = text else { continue };
                         let stem = shape.name.trim_end_matches(|last: char| last.is_ascii_digit() || last == ' ');
                         sheet.add_shape(Shape::placeholder(place.clone(), text), stem);
                     }
                 });
             }
             Some(slides)
+        })
+    }
+
+    fn footer_writer(&self) -> FooterWriter {
+        FooterWriter { id: crate::model::new_guid((self.now, self.version())), now: self.now }
+    }
+
+    /// What stands in the corners of handouts and of pages of notes.
+    pub fn paper_footers(&self) -> PaperFooters {
+        let document = self.document();
+        let Some(master) = document.handout_master().or_else(|| document.notes_master()) else {
+            return PaperFooters { has_number: true, ..PaperFooters::default() };
+        };
+        let find = |kind| footer_of(&master, kind).filter(|_| master.shows_in_corner(kind).unwrap_or(true));
+        PaperFooters {
+            // An empty one is not seen, which is how it is in a new file.
+            header: find(PlaceholderKind::Header).map(|shape| text_of(shape)).filter(|text| !text.is_empty()),
+            date: find(PlaceholderKind::Date).map(|shape| date_of(shape)),
+            footer: find(PlaceholderKind::Footer).map(|shape| text_of(shape)).filter(|text| !text.is_empty()),
+            has_number: find(PlaceholderKind::SlideNumber).is_some(),
+        }
+    }
+
+    /// Sets what stands in the corners of handouts and of all pages of notes.
+    pub fn set_paper_footers(&mut self, footers: &PaperFooters) -> bool {
+        let writer = self.footer_writer();
+        self.change_document("Header and Footer", |document| {
+            document.ensure_notes_master();
+            document.ensure_handout_master();
+            let size = document.notes_size();
+            let text = |kind| match kind {
+                PlaceholderKind::Header => footers.header.as_deref().map(TextBody::new),
+                PlaceholderKind::Date => footers.date.as_ref().map(|date| writer.date(date)),
+                PlaceholderKind::Footer => footers.footer.as_deref().map(TextBody::new),
+                _ => footers.has_number.then(|| writer.number()),
+            };
+            for (master, first) in [(SheetRef::NotesMaster, [0, 1, 4, 5]), (SheetRef::HandoutMaster, [0, 1, 2, 3])] {
+                document.change_sheet(master, |sheet| {
+                    sheet.show_in_corners(|kind| text(kind).is_some());
+                    for (kind, index) in crate::model::CORNERS.into_iter().zip(first) {
+                        let Some(text) = text(kind) else { continue };
+                        let id = footer_of(sheet, kind).map(|shape| shape.id);
+                        let id = id.unwrap_or_else(|| sheet.add_corner(kind, index, size));
+                        sheet.change_shape(id, |shape| shape.text_mut().paragraphs = text.paragraphs);
+                    }
+                });
+            }
+            let Some(master) = document.notes_master() else { return true };
+            for slide in 0..document.slide_count() {
+                if document.notes_sheet(slide).is_some() {
+                    document.change_sheet(SheetRef::Notes(slide), |sheet| sheet.take_corners(&master));
+                }
+            }
+            true
         })
     }
 

@@ -22,6 +22,9 @@ use PlaceholderKind as K;
 const WIDTH: i64 = 12_192_000;
 const HEIGHT: i64 = 6_858_000;
 
+/// The title of a presentation that nobody gave one.
+pub(crate) const NEW_TITLE: &str = "PowerPoint Presentation";
+
 const LEVELS: &str = "Click to edit Master text styles\nSecond level\nThird level\nFourth level\nFifth level";
 
 /// A place on a layout.
@@ -392,7 +395,7 @@ pub(super) fn notes_place(kind: K, (width, height): (i64, i64), slide: (i64, i64
             EmuRect::new((width - image.0) / 2, height / 8, image.0, image.1)
         }
         K::Body => EmuRect::new(width / 10, height * 21 / 40, width * 4 / 5, height * 3 / 8),
-        _ => return None,
+        _ => return super::paper::corner_place(kind, (width, height)),
     };
     Some(Transform2D::new(bounds))
 }
@@ -404,6 +407,8 @@ pub(super) fn notes_master(uri: &str, (width, height): (i64, i64), slide: (i64, 
     let mut styles = plain_styles(12.0, 457_200);
     styles.default = None;
     sheet.text_styles = Some(Arc::new(TextStyles { body: Arc::new(styles), ..TextStyles::default() }));
+    sheet.add_corner(K::Header, 0, (width, height));
+    sheet.add_corner(K::Date, 1, (width, height));
     let mut shape = Shape::placeholder(Placeholder::new(K::SlideImage, 2), TextBody::new(""));
     shape.text = None;
     shape.set_transform(notes_place(K::SlideImage, (width, height), slide));
@@ -416,6 +421,8 @@ pub(super) fn notes_master(uri: &str, (width, height): (i64, i64), slide: (i64, 
     shape.set_transform(notes_place(K::Body, (width, height), slide));
     shape.properties_mut().geometry = Some(Geometry::rectangle());
     sheet.add_shape(shape, "Notes Placeholder");
+    sheet.add_corner(K::Footer, 4, (width, height));
+    sheet.add_corner(K::SlideNumber, 5, (width, height));
     sheet
 }
 
@@ -562,8 +569,7 @@ impl Presentation {
         let uri = "/ppt/tableStyles.xml";
         package.add_related(PRESENTATION, rel::TABLE_STYLES, uri, ct::TABLE_STYLES, styles.write().to_part());
         package.add_related(PRESENTATION, rel::THEME, THEME, ct::THEME, Theme::office().element().to_part());
-        CoreProperties { title: Some("PowerPoint Presentation".into()), ..CoreProperties::default() }
-            .write(&mut package);
+        CoreProperties { title: Some(NEW_TITLE.into()), ..CoreProperties::default() }.write(&mut package);
         // The package was just built, and has all that is read from it.
         let mut presentation = match Self::from_package(package) {
             Ok(presentation) => presentation,

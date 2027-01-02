@@ -112,8 +112,27 @@ impl Editor {
     /// else into the middle, no larger than the slide. `at` is its middle where it was dropped.
     pub fn insert_picture(&mut self, data: &Arc<[u8]>, name: &str, at: Option<Point>) -> Option<u32> {
         let size = self.image_size(data)?;
+        self.insert_picture_of_size("Insert Picture", data, size, name, at)
+    }
+
+    /// Pastes a drawing of something as a picture, in the size that it had: its file can have any
+    /// number of pixels.
+    pub fn paste_picture(&mut self, data: &Arc<[u8]>, size: Size) -> Option<u32> {
+        self.image_size(data)?;
+        let size = (pixels_to_emu(size.width).max(1), pixels_to_emu(size.height).max(1));
+        self.insert_picture_of_size("Paste", data, size, "", None)
+    }
+
+    fn insert_picture_of_size(
+        &mut self,
+        step: &'static str,
+        data: &Arc<[u8]>,
+        size: (i64, i64),
+        name: &str,
+        at: Option<Point>,
+    ) -> Option<u32> {
         let mut id = None;
-        self.run("Insert Picture", None, |editor| {
+        self.run(step, None, |editor| {
             let Some(blip) = editor.picture_blip(data) else { return false };
             if let Some(place) = editor.free_placeholder(&[K::Object, K::Picture, K::ClipArt]).filter(|_| at.is_none())
             {
@@ -129,7 +148,8 @@ impl Editor {
             } else {
                 let bounds = editor.free_place(size, at);
                 let mut shape = Shape::picture(blip, bounds);
-                shape.description = Some(name.into()).filter(|name: &ferroui_openxml::SmallStr| !name.is_empty());
+                // The name of a file says too little to stand for a description.
+                shape.name = name.into();
                 id = editor.change_sheet(|sheet| sheet.add_shape(shape, "Picture"));
             }
             editor.state.selection = id.map(Selection::shape).unwrap_or_default();
@@ -314,7 +334,9 @@ impl Editor {
         let mut id = None;
         self.run("Insert Shape", None, |editor| {
             let geometry = Geometry::Preset(PresetGeometry { shape, adjusts: Vec::new() });
-            id = editor.insert_shape("Insert Shape", Shape::drawn(geometry, bounds), "Action Button");
+            let mut button = Shape::drawn(geometry, bounds);
+            editor.start_from_default(&mut button);
+            id = editor.insert_shape("Insert Shape", button, "Action Button");
             id.is_some() && editor.set_link(Some(action), None, false)
         });
         id

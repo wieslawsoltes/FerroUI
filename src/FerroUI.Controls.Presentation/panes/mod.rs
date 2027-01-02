@@ -1,5 +1,6 @@
 //! The panes at the side of the editor.
 
+mod accessibility;
 mod animation;
 mod comments;
 mod diagram;
@@ -34,6 +35,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Selection => selection::SelectionPane::create(),
         EditorPane::Reuse => reuse::ReusePane::create(),
         EditorPane::Spelling => spelling::SpellingPane::create(),
+        EditorPane::Accessibility => accessibility::AccessibilityPane::create(),
         EditorPane::DiagramText => diagram::DiagramPane::create(),
     }
 }

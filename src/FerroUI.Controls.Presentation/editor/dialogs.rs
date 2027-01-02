@@ -15,7 +15,7 @@ use ferroui_controls::{
 use ferroui_controls_office::{ColorButton, PaletteColor};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
-use ferroui_presentation::edit::{FooterDate, Footers};
+use ferroui_presentation::edit::{FooterDate, Footers, PaperFooters};
 use ferroui_presentation::model::{CustomShow, SheetRef, SizeMode};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
 use std::cell::Cell;
@@ -60,7 +60,7 @@ impl Questions {
         input
     }
 
-    fn check(&self, name: &str, value: bool) -> Ref<CheckBox> {
+    pub(super) fn check(&self, name: &str, value: bool) -> Ref<CheckBox> {
         let check = CheckBox::new();
         check.set_content(Some(Rc::new(name.to_owned())));
         check.set_is_checked(Some(value));
@@ -68,7 +68,7 @@ impl Questions {
         check
     }
 
-    fn choice<S: AsRef<str>>(&self, name: &str, names: &[S], value: usize) -> Ref<ComboBox> {
+    pub(super) fn choice<S: AsRef<str>>(&self, name: &str, names: &[S], value: usize) -> Ref<ComboBox> {
         let choice = ComboBox::new();
         for name in names {
             choice.items().add(Some(Rc::new(name.as_ref().to_owned())));
@@ -77,6 +77,21 @@ impl Questions {
         choice.set_horizontal_alignment(HorizontalAlignment::Stretch);
         self.row(name, choice.clone());
         choice
+    }
+
+    /// A text that is there or not. It is there as soon as something is typed.
+    fn optional_text(&self, name: &str, value: Option<&str>) -> (Ref<CheckBox>, Ref<TextBox>) {
+        let check = self.check(name, value.is_some());
+        let input = self.text("Text", value.unwrap_or_default());
+        ferroui_controls::automation::AutomationProperties::set_name(&input, Some(name));
+        let weak = check.downgrade();
+        input.text_changed(move |sender, _| {
+            let has_text = sender.downcast_ref::<TextBox>().is_some_and(|input| !text_of(input).is_empty());
+            if let Some(check) = weak.upgrade().filter(|_| has_text) {
+                check.set_is_checked(Some(true));
+            }
+        });
+        (check, input)
     }
 
     fn number(&self, name: &str, kind: Number, value: f64) -> Ref<NumericUpDown> {
@@ -88,6 +103,36 @@ impl Questions {
         number.set_numeric_value(Some(Decimal::from_f64(value)));
         self.row(name, number.clone());
         number
+    }
+}
+
+/// The date at the bottom of slides or pages.
+struct DateQuestion {
+    has_date: Ref<CheckBox>,
+    kind: Ref<ComboBox>,
+    fixed: Ref<TextBox>,
+}
+
+impl DateQuestion {
+    fn new(questions: &Questions, date: Option<&FooterDate>) -> Self {
+        let now = crate::session::now();
+        let has_date = questions.check("Date and time", date.is_some());
+        let mut dates: Vec<String> = DATES.iter().filter_map(|kind| now.format(kind)).collect();
+        dates.push("Fixed".to_owned());
+        let (kind, fixed) = match date {
+            Some(FooterDate::Today(kind)) => (DATES.iter().position(|known| known == kind).unwrap_or(0), ""),
+            Some(FooterDate::Fixed(text)) => (DATES.len(), text.as_str()),
+            None => (0, ""),
+        };
+        let kind = questions.choice("Update automatically", &dates, kind);
+        Self { has_date, kind, fixed: questions.text("Fixed date", fixed) }
+    }
+
+    fn answer(&self) -> Option<FooterDate> {
+        is_on(&self.has_date).then(|| match DATES.get(index_of(&self.kind)) {
+            Some(kind) => FooterDate::Today((*kind).to_owned()),
+            None => FooterDate::Fixed(text_of(&self.fixed)),
+        })
     }
 }
 
@@ -484,29 +529,30 @@ impl PresentationEditor {
 
     pub(super) fn ask_for_footers(&self) -> bool {
         let Some(session) = self.session() else { return false };
-        let (footers, now) = session.read(|editor| (editor.footers(), crate::session::now()));
+        let (footers, paper, view) = session.read(|editor| (editor.footers(), editor.paper_footers(), editor.view()));
+        let is_paper = matches!(view, SheetRef::Notes(_) | SheetRef::NotesMaster | SheetRef::HandoutMaster);
         let questions = Questions::new();
-        let has_date = questions.check("Date and time", footers.date.is_some());
-        let mut dates: Vec<String> = DATES.iter().filter_map(|kind| now.format(kind)).collect();
-        dates.push("Fixed".to_owned());
-        let (kind, fixed) = match &footers.date {
-            Some(FooterDate::Today(kind)) => {
-                (DATES.iter().position(|known| *known == kind.as_str()).unwrap_or(0), String::new())
-            }
-            Some(FooterDate::Fixed(text)) => (DATES.len(), text.clone()),
-            None => (0, String::new()),
-        };
-        let date = questions.choice("Update automatically", &dates, kind);
-        let fixed = questions.text("Fixed date", &fixed);
-        let has_number = questions.check("Slide number", footers.has_number);
-        let has_footer = questions.check("Footer", footers.footer.is_some());
-        let footer = questions.text("Text", footers.footer.as_deref().unwrap_or_default());
-        let not_on_titles = questions.check("Don't show on title slide", footers.not_on_titles);
-        let weak = has_footer.downgrade();
-        footer.text_changed(move |sender, _| {
-            let has_text = sender.downcast_ref::<TextBox>().is_some_and(|input| !text_of(input).is_empty());
-            if let Some(check) = weak.upgrade().filter(|_| has_text) {
-                check.set_is_checked(Some(true));
+        let place = questions.choice("For", &["Slides", "Notes and Handouts"], usize::from(is_paper));
+        // Both have the same questions with their own answers.
+        let (slides, pages) = (Questions::new(), Questions::new());
+        let date = DateQuestion::new(&slides, footers.date.as_ref());
+        let has_number = slides.check("Slide number", footers.has_number);
+        let footer = slides.optional_text("Footer", footers.footer.as_deref());
+        let not_on_titles = slides.check("Don't show on title slide", footers.not_on_titles);
+        let paper_date = DateQuestion::new(&pages, paper.date.as_ref());
+        let header = pages.optional_text("Header", paper.header.as_deref());
+        let has_page_number = pages.check("Page number", paper.has_number);
+        let paper_footer = pages.optional_text("Footer", paper.footer.as_deref());
+        slides.0.set_is_visible(!is_paper);
+        pages.0.set_is_visible(is_paper);
+        questions.add(slides.0.clone());
+        questions.add(pages.0.clone());
+        let panels = (slides.0.downgrade(), pages.0.downgrade());
+        place.selection_changed(move |sender, _| {
+            let is_paper = sender.downcast_ref::<ComboBox>().is_some_and(|place| index_of(place) == 1);
+            if let (Some(slides), Some(pages)) = (panels.0.upgrade(), panels.1.upgrade()) {
+                slides.set_is_visible(!is_paper);
+                pages.set_is_visible(is_paper);
             }
         });
         self.ask(
@@ -515,14 +561,22 @@ impl PresentationEditor {
             &[("Apply", false), ("Apply to All", true)],
             None,
             move |_, to_all| {
-                let kind = DATES.get(index_of(&date));
+                let given = |(check, text): &(Ref<CheckBox>, Ref<TextBox>)| is_on(check).then(|| text_of(text));
+                if index_of(&place) == 1 {
+                    // All pages have the same.
+                    let footers = PaperFooters {
+                        header: given(&header),
+                        date: paper_date.answer(),
+                        footer: given(&paper_footer),
+                        has_number: is_on(&has_page_number),
+                    };
+                    session.edit(|editor| editor.set_paper_footers(&footers));
+                    return true;
+                }
                 let footers = Footers {
-                    date: is_on(&has_date).then(|| match kind {
-                        Some(kind) => FooterDate::Today((*kind).to_owned()),
-                        None => FooterDate::Fixed(text_of(&fixed)),
-                    }),
+                    date: date.answer(),
                     has_number: is_on(&has_number),
-                    footer: is_on(&has_footer).then(|| text_of(&footer)),
+                    footer: given(&footer),
                     not_on_titles: is_on(&not_on_titles),
                 };
                 session.edit(|editor| editor.set_footers(&footers, to_all));

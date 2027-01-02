@@ -97,10 +97,13 @@ history until it is taken.
 
 - **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
   slides from other presentations, and themes from other files (`.thmx` too). New masters and layouts
-  are made in the view of the masters, with placeholders for text, pictures, charts and all else.
+  are made in the view of the masters, with placeholders for text, pictures, charts and all else. Notes
+  and handouts have a master each, with their own headers and footers.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
   and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
-  eyedropper takes a color from the slide.
+  eyedropper takes a color from the slide. A shape, a line or a text box can be what new ones look like.
+- **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
+  files. Shapes, text and slides can be pasted as a picture.
 - **Text:** characters, paragraphs, bullets and numbers, columns, WordArt and the forms that it is
   bent into, equations, and what is corrected while one types.
 - **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
@@ -113,10 +116,13 @@ history until it is taken.
 - **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
   preview on the slide.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
+- **Accessibility:** a pane lists what makes the presentation hard to use for someone, such as pictures
+  without a description, slides without a title and text with too little contrast, and helps to fix it.
 - **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
   the pointer comes over a shape.
 - **Protection:** a password to modify, and the mark that a presentation is final. Such a presentation
-  is open for reading, and a bar above the slide says how to change it.
+  is open for reading, and a bar above the slide says how to change it. *Inspect Document* removes
+  comments, notes, hidden objects and the author before others get the file.
 
 Screen readers find the slide with its shapes and tables, and read, select and change its text by letters,
 words and lines.

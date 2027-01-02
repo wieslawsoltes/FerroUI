@@ -7,8 +7,11 @@ use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
 use crate::export::PictureFormat;
 use crate::session::{PresentationSession, ViewOptions};
+use ferroui_base::media::Color;
 use ferroui_base::Visual;
+use ferroui_drawingml::color::{DrawingColor, TransformKind};
 use ferroui_drawingml::geometry::Merge;
+use ferroui_drawingml::picture::PictureEffect;
 use ferroui_drawingml::table::{CellRange, TableProperties};
 use ferroui_drawingml::text::{
     Autofit, ParagraphProperties, TextAlignment, TextAnchor, TextSpacing, TextWrap, VerticalText,
@@ -109,6 +112,15 @@ fn move_effects(editor: &mut Editor, later: bool) -> bool {
                 }
             }
         }
+    })
+}
+
+/// Makes a color of the selected pictures transparent, beside the ones that are already.
+fn make_transparent(editor: &mut Editor, color: Color) -> bool {
+    let from = DrawingColor::rgb(u32::from_be_bytes([0, color.r, color.g, color.b]));
+    let to = from.clone().with(TransformKind::Alpha, 0);
+    editor.change_pictures("Set Transparent Color", |fill| {
+        fill.blip.effects.push(PictureEffect::ColorChange { from: from.clone(), to: to.clone(), uses_alpha: true });
     })
 }
 
@@ -233,10 +245,11 @@ impl PresentationEditor {
                 };
                 keep(session, visual, clip)
             }
-            C::Paste | C::PasteSource | C::PasteText => {
+            C::Paste | C::PasteSource | C::PasteText | C::PastePicture => {
                 let option = match command {
                     C::Paste => PasteOption::Destination,
                     C::PasteSource => PasteOption::Source,
+                    C::PastePicture => PasteOption::Picture,
                     _ => PasteOption::Text,
                 };
                 paste(session, visual, option);
@@ -411,6 +424,8 @@ impl PresentationEditor {
             C::DiagramToShapes => edit(&|editor| editor.diagram_to_shapes()),
             C::DiagramTextPane => self.toggle_pane(EditorPane::DiagramText),
             C::Spelling => self.toggle_pane(EditorPane::Spelling),
+            C::CheckAccessibility => self.toggle_pane(EditorPane::Accessibility),
+            C::InspectDocument => self.ask_to_inspect(),
             C::CheckSpelling => self.change_view(session, |view| view.checks_spelling = !view.checks_spelling),
             C::SkipSpelling => edit(&|editor| editor.toggle_proof()),
             C::DiagramPicture => self.ask_for_diagram_picture(),
@@ -458,6 +473,7 @@ impl PresentationEditor {
             C::FlipHorizontal => edit(&|editor| editor.flip_shapes(false)),
             C::HideShape => edit(&|editor| editor.change_shapes("Hide", |shape, _| shape.is_hidden = !shape.is_hidden)),
             C::LockShape => edit(&|editor| lock(editor, ShapeLock::Move, "Lock")),
+            C::SetAsDefault => edit(&|editor| editor.set_as_default()),
             C::LockAspectRatio => edit(&|editor| lock(editor, ShapeLock::ChangeAspect, "Lock Aspect Ratio")),
             // Pictures
             C::Crop => {
@@ -467,6 +483,16 @@ impl PresentationEditor {
             C::ChangePicture => self.change_picture_file(),
             C::ResetPicture => edit(&|editor| reset_pictures(editor, false)),
             C::ResetPictureSize => edit(&|editor| reset_pictures(editor, true)),
+            C::CompressPictures => self.ask_to_compress(),
+            C::SetTransparentColor => {
+                let weak = Rc::downgrade(session);
+                session.pick_color(Rc::new(move |color| {
+                    if let Some((session, color)) = weak.upgrade().zip(color) {
+                        session.edit(|editor| make_transparent(editor, color));
+                    }
+                }));
+                canvas.focus()
+            }
             // Tables
             C::InsertRowAbove => edit(&|editor| editor.insert_rows(false)),
             C::InsertRowBelow => edit(&|editor| editor.insert_rows(true)),
@@ -529,12 +555,16 @@ impl PresentationEditor {
                     true
                 })
             }
-            C::MasterView | C::NotesMasterView => {
+            C::MasterView | C::NotesMasterView | C::HandoutMasterView => {
                 self.set_view(EditorView::Normal);
-                self.before_master.set(session.read(|editor| editor.view()));
+                // From one master to the other: closing them leads to the slide before both.
+                if !self.status().is_some_and(|status| status.is_master()) {
+                    self.before_master.set(session.read(|editor| editor.view()));
+                }
                 edit(&|editor| {
                     match command {
                         C::MasterView => editor.show_masters(true),
+                        C::HandoutMasterView => editor.set_view(SheetRef::HandoutMaster),
                         _ => editor.set_view(SheetRef::NotesMaster),
                     }
                     true

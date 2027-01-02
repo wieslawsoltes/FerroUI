@@ -3,7 +3,7 @@
 use super::slides::has_transition_options;
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
-use crate::editor::menus::{commands, merge_menu, Entry};
+use crate::editor::menus::{commands, merge_menu, paste_menu, Entry};
 use crate::editor::{EditorPane, EditorStatus, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
@@ -184,7 +184,7 @@ impl PresentationEditor {
             rotate
         };
         Some(match flyout {
-            F::PasteOptions => commands(&[C::Paste, C::PasteSource, C::PasteText]),
+            F::PasteOptions => paste_menu(),
             F::LineSpacing => {
                 let steps = [C::LineSpacing10, C::LineSpacing15, C::LineSpacing20, C::LineSpacing25, C::LineSpacing30];
                 let mut menu = commands(&steps);

@@ -103,7 +103,7 @@ pub struct Presentation {
     pub(super) slides: Vec<Arc<SheetEntry>>,
     pub(super) masters: Vec<Arc<Master>>,
     notes_master: Option<Arc<Master>>,
-    handout_master: Option<Arc<Master>>,
+    pub(super) handout_master: Option<Arc<Master>>,
     pub(super) table_styles: Arc<TableStyleList>,
     pub(super) are_table_styles_changed: bool,
     default_text: Arc<ListStyle>,
@@ -618,8 +618,8 @@ impl Presentation {
         }
         let master = master
             .filter(|_| !matches!(sheet.kind, SheetKind::Master | SheetKind::NotesMaster | SheetKind::HandoutMaster));
-        let usual = || Arc::new(super::template::notes_master("", self.notes_size(), self.slide_size()));
-        let master = master.map(|master| master.entry.get(&self.package)).or_else(|| without.then(usual));
+        let master = master.map(|master| master.entry.get(&self.package));
+        let master = master.or_else(|| without.then(|| self.usual_notes_master()));
         let colors = sheet
             .colors
             .clone()
@@ -694,6 +694,11 @@ impl Presentation {
         self.notes_master.as_ref().map(|master| master.entry.get(&self.package))
     }
 
+    /// The master that pages of notes get in a document without one.
+    fn usual_notes_master(&self) -> Arc<Sheet> {
+        Arc::new(super::template::notes_master("", self.notes_size(), self.slide_size()))
+    }
+
     /// The notes of a slide.
     pub fn notes(&self, index: usize) -> Option<ferroui_drawingml::text::TextBody> {
         let sheet = self.notes_sheet(index)?;
@@ -707,6 +712,7 @@ impl Presentation {
         if let Some(master) = &self.notes_master {
             sheet.relate(rel::NOTES_MASTER, &master.entry.uri);
         }
+        sheet.take_corners(&self.notes_master().unwrap_or_else(|| self.usual_notes_master()));
         sheet
     }
 
@@ -749,10 +755,7 @@ impl Presentation {
             return;
         }
         let uri = self.free_uri(SheetKind::NotesMaster);
-        let theme_uri = self.package.free_uri("/ppt/theme/theme", "xml");
-        let theme = self.theme(0);
-        let data = theme.element().to_part();
-        Arc::make_mut(&mut self.package).add_part(&theme_uri, ct::THEME, data);
+        let (theme_uri, theme) = self.add_theme();
         let mut sheet = super::template::notes_master(&uri, self.notes_size(), self.slide_size());
         sheet.relate(rel::THEME, &theme_uri);
         self.notes_master = Some(Arc::new(Master::new(0, sheet, &theme_uri, theme)));

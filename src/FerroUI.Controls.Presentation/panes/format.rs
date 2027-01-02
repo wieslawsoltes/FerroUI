@@ -401,6 +401,15 @@ fn add_text_box(form: &Form) {
 
 fn add_alt_text(form: &Form) {
     let part = form.section("Alt Text", false, is_whole);
+    part.check(
+        "Mark as decorative",
+        |editor| first(editor).map(|laid| laid.shape.is_decorative()),
+        |editor, is_decorative| {
+            if first(editor).is_some_and(|laid| laid.shape.is_decorative() != is_decorative) {
+                editor.set_decorative(is_decorative);
+            }
+        },
+    );
     part.text(
         "",
         3,

@@ -1300,3 +1300,42 @@ fn every_variant_of_a_transition_has_its_name() {
         assert!(variants.len() == 1 || !names.contains(""), "{}", variants[0].name());
     }
 }
+
+#[test]
+fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
+    let mut editor = deck(&["One", "Two"]);
+    assert_eq!(editor.paper_footers(), PaperFooters { has_number: true, ..PaperFooters::default() });
+    editor.change_document("Notes", |document| {
+        document.set_notes(0, &TextBody::new("Say hello"));
+        true
+    });
+    let footers = PaperFooters {
+        header: Some("Course".into()),
+        date: Some(FooterDate::Fixed("May".into())),
+        footer: None,
+        has_number: true,
+    };
+    assert!(editor.set_paper_footers(&footers));
+    assert_eq!(editor.paper_footers(), footers);
+    let back = check(&editor);
+    let texts = |sheet: &Sheet| {
+        let corner = |shape: &&Arc<Shape>| shape.placeholder.as_ref().is_some_and(|place| place.kind.is_footer());
+        sheet.shapes.iter().filter(corner).map(|shape| shape.text.as_ref().unwrap().text()).collect::<Vec<_>>()
+    };
+    let shown = ["Course", "May", "‹#›"];
+    // The page that was there, and one that is made later.
+    for slide in 0..2 {
+        assert_eq!(texts(&back.sheet(SheetRef::Notes(slide)).unwrap()), shown);
+    }
+    let master = back.handout_master().unwrap();
+    assert_eq!(texts(&master), ["Course", "May", "", "‹#›"]);
+    assert_eq!(master.shows_in_corner(PlaceholderKind::Footer), Some(false));
+    let page = editor.handout_page(7).unwrap();
+    assert_eq!(page.shapes.len(), 3);
+    assert!(page.shapes.iter().all(|shape| !shape.is_left_out));
+    assert!(editor.set_paper_footers(&PaperFooters { footer: Some("End".into()), ..PaperFooters::default() }));
+    assert_eq!(texts(&editor.document().sheet(SheetRef::Notes(0)).unwrap()), ["End"]);
+    editor.set_view(SheetRef::HandoutMaster);
+    assert_eq!(editor.view(), SheetRef::HandoutMaster);
+    check(&editor);
+}

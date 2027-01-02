@@ -160,6 +160,12 @@ fn what_is_selected_brings_its_tab() {
         settle();
         let tab = stage.ribbon().ribbon().selected_tab().expect("a tab");
         assert_eq!(tab.id().as_deref(), Some("equation"));
+        stage.editor().execute(EditorCommand::MasterView);
+        settle();
+        assert!(has("master") && !has("paper"));
+        stage.editor().execute(EditorCommand::HandoutMasterView);
+        settle();
+        assert!(has("paper") && !has("master"));
         stage.close();
     });
 }
@@ -299,8 +305,11 @@ const ELSEWHERE: &[EditorCommand] = {
         C::ExportSelection,
         C::Print,
         C::ModifyPassword,
+        C::InspectDocument,
         C::MarkAsFinal,
         C::EditAnyway,
+        C::PastePicture,
+        C::SetAsDefault,
         C::Duplicate,
         C::Delete,
         C::FormatPainterLocked,

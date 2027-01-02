@@ -22,13 +22,23 @@ const FIELDS: [(&str, Field); 6] = [
 ];
 
 /// What protects a presentation, and what it says about it.
-const PROTECTION: [(EditorCommand, &str, &str); 2] = [
+const PROTECTION: [(EditorCommand, &str, &str); 4] = [
     (
         EditorCommand::ModifyPassword,
         "LockShape",
         "Everyone can read the presentation, and who knows the password can change it.",
     ),
     (EditorCommand::MarkAsFinal, "Info", "Says that the presentation is finished, and opens it for reading."),
+    (
+        EditorCommand::InspectDocument,
+        "InspectDocument",
+        "Removes comments, notes, hidden objects and the author before others get the file.",
+    ),
+    (
+        EditorCommand::CheckAccessibility,
+        "Accessibility",
+        "Finds what makes the presentation hard to use for people who do not see it, or not well.",
+    ),
 ];
 
 pub(super) struct InfoPage {
@@ -53,7 +63,7 @@ impl InfoPage {
         let content = stack(Orientation::Vertical, 8.0);
         let name = heading("");
         content.children().add(name.clone());
-        content.children().add(heading("Protect Presentation"));
+        content.children().add(heading("Protect and Inspect"));
         let protection = PROTECTION.map(|(command, icon, about)| {
             let run = context.clone();
             let button = action(icon, command.label(), about, move || run.run(command));

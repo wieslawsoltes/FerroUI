@@ -20,7 +20,7 @@ use ferroui_presentation::timing::{EffectClass, Preset, Target, Timing, Trigger}
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// The scenes, found by [`crate::scenes::scene`] like the others.
 pub const PRESENTATION_SCENES: &[Scene] = &[
@@ -70,6 +70,16 @@ pub const PRESENTATION_SCENES: &[Scene] = &[
         guards: "a show with 60 shapes that fly in one after another: only what moves is recorded again",
     },
 ];
+
+/// What the test `slides_open` shows once in a process: a presentation is read, and its first slide is
+/// laid out, recorded and drawn.
+pub const OPENING: Scene = Scene {
+    name: "slides-open",
+    build: opening,
+    pointer: false,
+    guards: "a file with 400 slides of 60 shapes opened in an editor, or the file that FERROUI_PRESENTATION \
+             names: only the slide that is seen is laid out",
+};
 
 /// The shapes of a slide, in columns and rows.
 const COLUMNS: i64 = 10;
@@ -134,6 +144,22 @@ fn editing(
 /// The identifier of a shape on the first slide.
 fn shape_at(document: &Presentation, index: usize) -> u32 {
     document.slide(0).shapes[index].id
+}
+
+/// The file that [`OPENING`] opens, which is made before the time is taken.
+pub fn file() -> &'static [u8] {
+    static FILE: OnceLock<Vec<u8>> = OnceLock::new();
+    FILE.get_or_init(|| match std::env::var_os("FERROUI_PRESENTATION") {
+        Some(path) => std::fs::read(path).expect("the presentation can be read"),
+        None => document(400).save().expect("the presentation can be written"),
+    })
+}
+
+fn opening() -> Ref<Control> {
+    let document = Presentation::open(file()).expect("the presentation can be opened");
+    let (session, control) = (PresentationSession::new(document), SlideEditor::new());
+    control.set_session(Some(&session));
+    root(control.upcast())
 }
 
 fn typing() -> Ref<Control> {
