@@ -217,6 +217,9 @@ impl WordEditor {
             story.is_some_and(|story| !story.fields_at(&at).is_empty())
         });
         if in_field {
+            if is_on(C::CitationDialog) {
+                menu.push(C::CitationDialog.into());
+            }
             menu.extend(commands(&[C::UpdateFields, C::ToggleFieldCodes]));
             menu.push(C::UnlinkFields.into());
             menu.push(Entry::Line);

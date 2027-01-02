@@ -310,6 +310,12 @@ commands! {
     FiguresDialog = "Insert Table of Figures";
     IndexDialog = "Insert Index";
     IndexEntryDialog = "Mark Entry", A | S, X;
+    SourceDialog = "Add New Source";
+    PlaceholderDialog = "Add New Placeholder";
+    SourcesDialog = "Manage Sources";
+    CitationDialog = "Edit Citation";
+    AuthorityDialog = "Mark Citation", A | S, I;
+    AuthoritiesDialog = "Insert Table of Authorities";
     NotesDialog = "Footnotes and Endnotes";
     BulletDialog = "Define New Bullet";
     NumberDialog = "Define New Number Format";
@@ -471,6 +477,10 @@ impl WordCommand {
             Is::ContentsDialog => "Contents",
             Is::IndexDialog => "Index",
             Is::IndexEntryDialog => "IndexEntry",
+            Is::SourceDialog | Is::PlaceholderDialog | Is::CitationDialog => "Citation",
+            Is::SourcesDialog => "Sources",
+            Is::AuthorityDialog => "Authority",
+            Is::AuthoritiesDialog => "Authorities",
             Is::BulletDialog => "Bullets",
             Is::NumberDialog | Is::NumberValueDialog => "Numbering",
             Is::MultilevelDialog => "MultilevelList",
@@ -723,6 +733,10 @@ impl WordCommand {
                     | FiguresDialog
                     | IndexDialog
                     | IndexEntryDialog
+                    | SourceDialog
+                    | PlaceholderDialog
+                    | AuthorityDialog
+                    | AuthoritiesDialog
             )
     }
 
@@ -1419,6 +1433,10 @@ impl WordCanvas {
             Is::OpenLink | Is::RemoveLink => session.read(|editor| {
                 let at = editor.selection().range().start;
                 editor.document().link_at(&at).is_some()
+            }),
+            Is::CitationDialog => session.read(|editor| {
+                let place = editor.selection().range().start;
+                editor.document().citation_at(&place).is_some()
             }),
             Is::RemoveControl | Is::ControlDialog => {
                 session.read(|editor| editor.control().is_some())

@@ -113,6 +113,9 @@ flyouts! {
     // References
     Contents, "Table of Contents", "Contents";
     Notes, "Next Footnote", "Footnote";
+    Citation, "Insert Citation", "Citation";
+    CitationStyle, "Style", "CitationStyle";
+    Bibliography, "Bibliography", "Bibliography";
     // Objects
     Position, "Position", "ObjectPosition";
     WrapText, "Wrap Text", "WrapText";
@@ -222,6 +225,7 @@ impl WordEditor {
             F::Margins => Some(page::margin_gallery(&session)),
             F::Columns => Some(page::column_gallery(&session)),
             F::Contents => Some(page::contents_gallery(&session)),
+            F::Bibliography => Some(page::bibliography_gallery(&session)),
             F::Position => objects::position_gallery(&session),
             F::ShapeStyles => objects::style_gallery(&session),
             F::ShapeEffects | F::PictureEffects => objects::effect_gallery(&session),

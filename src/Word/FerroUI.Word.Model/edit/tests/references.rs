@@ -323,3 +323,24 @@ fn authorities_have_tables_by_their_kind() {
     assert!(editor.update_fields(None, FieldUpdate::All, &Pages));
     assert_eq!(text(&editor), all);
 }
+
+#[test]
+fn text_goes_on_behind_a_citation() {
+    let mut editor = editor(&["Frogs"]);
+    let mut known = sources();
+    known.put(CitedSource::new(SourceKind::Other, "Later"));
+    editor.set_sources(&known);
+    editor.set_caret(at(0, 5));
+    editor.insert_citation("Cole10");
+    editor.insert_text(" and toads");
+    // A source that has only a name stands for one that comes later.
+    editor.insert_citation("Later");
+    editor.insert_text(".");
+    assert_eq!(text(&editor), "Frogs (Cole, 2010) and toads (Later).\n");
+    let controls = editor.document().controls(StoryId::BODY);
+    let held: Vec<String> = controls
+        .iter()
+        .map(|placed| editor.document().text_of(&placed.range))
+        .collect();
+    assert_eq!(held, ["(Cole, 2010)", "(Later)"]);
+}

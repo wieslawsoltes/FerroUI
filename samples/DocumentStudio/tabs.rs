@@ -256,6 +256,17 @@ const REFERENCES: Groups = &[
     )
     .more(C::NotesDialog),
     group(
+        "Citations & Bibliography",
+        "Citation",
+        25,
+        &[
+            Flyout(F::Citation, Large),
+            Command(C::SourcesDialog, Medium),
+            Flyout(F::CitationStyle, Medium),
+            Flyout(F::Bibliography, Medium),
+        ],
+    ),
+    group(
         "Captions",
         "Caption",
         20,
@@ -271,7 +282,16 @@ const REFERENCES: Groups = &[
         10,
         &[
             Command(C::IndexEntryDialog, Large),
-            Command(C::IndexDialog, Large),
+            Command(C::IndexDialog, Medium),
+        ],
+    ),
+    group(
+        "Table of Authorities",
+        "Authorities",
+        5,
+        &[
+            Command(C::AuthorityDialog, Large),
+            Command(C::AuthoritiesDialog, Medium),
         ],
     ),
 ];

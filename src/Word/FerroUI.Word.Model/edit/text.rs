@@ -1009,7 +1009,7 @@ fn same_time(one: &Author, other: &Author) -> bool {
 }
 
 /// The elements around the place between two runs: those that hold both, and a content control
-/// that ends there.
+/// that ends there. A citation is whole, and nothing is typed at its end.
 pub(crate) fn wrap_between(paragraph: &Paragraph, offset: usize) -> Option<Arc<Wrap>> {
     let left = offset
         .checked_sub(1)
@@ -1030,7 +1030,10 @@ pub(crate) fn wrap_between(paragraph: &Paragraph, offset: usize) -> Option<Arc<W
                 .as_ref()
                 .is_some_and(|common| Arc::ptr_eq(common, wrap))
         })
-        .find(|wrap| matches!(wrap.kind, WrapKind::Control(_)))
+        .find(|wrap| match &wrap.kind {
+            WrapKind::Control(control) => !matches!(control.kind, ControlKind::Citation),
+            _ => false,
+        })
         .cloned();
     control.or(common)
 }

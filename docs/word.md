@@ -98,6 +98,31 @@ copies.
 What the model does not know is kept and written again at its place, so that a document that was made
 by another program loses nothing when it is saved here.
 
+## Sources and citations
+
+The sources of a document are data in the file, and citations and the bibliography are fields that
+are made from them. `Document::sources` has them with the style of all citations: APA, Chicago,
+Harvard, IEEE, ISO 690 with names or numbers, MLA or Turabian. Another style or another year of a
+source changes every citation and the bibliography at once:
+
+```rust
+use ferroui_word_model::cite::CitationStyle;
+use ferroui_word_model::{CitedSource, Contributors, SourceKind};
+
+let mut sources = editor.document().sources();
+let mut book = CitedSource::new(SourceKind::Book, "Doe06");
+book.set_contributors("Author", &Contributors::parse("Doe, Ann"));
+book.set("Title", "Small Ponds");
+book.set("Year", "2006");
+sources.put(book);
+sources.style = Some(CitationStyle::Apa);
+editor.set_sources(&sources);
+editor.insert_citation("Doe06"); // (Doe, 2006)
+```
+
+`insert_bibliography` lists the sources, and `mark_authority` with `insert_authorities` make a table
+of authorities of what the text cites.
+
 ## Other kinds of files, and the clipboard
 
 `files::read` opens a file of any kind that the model knows, by what is in it. `FileFormat` has the

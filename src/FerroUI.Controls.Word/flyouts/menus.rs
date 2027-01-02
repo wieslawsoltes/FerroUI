@@ -7,6 +7,7 @@ use crate::look;
 use crate::menus::{commands, Entry};
 use crate::session::{PageFlow, ViewOptions, WordSession};
 use crate::word_editor::{WordEditor, ZoomMode};
+use ferroui_word_model::cite::CitationStyle;
 use ferroui_word_model::edit::{Case, DropCapLook, Editor, PageNumberPlace, SectionScope, Side};
 use ferroui_word_model::{
     Anchor, AnchorAlign, Border, Color, DropCap, HorizontalBase, Justification, LineNumberRestart,
@@ -421,6 +422,33 @@ fn notes() -> Vec<Entry> {
     ])
 }
 
+/// The sources that can be cited.
+fn citations(session: &WordSession) -> Vec<Entry> {
+    let sources = session.read(|editor| editor.document().sources());
+    let known = sources.list.iter().map(|source| {
+        let tag = source.tag().to_owned();
+        edit(source.summary(), false, move |editor| {
+            editor.insert_citation(&tag);
+        })
+    });
+    groups([
+        known.collect(),
+        commands(&[C::SourceDialog, C::PlaceholderDialog, C::CitationDialog]),
+    ])
+}
+
+fn citation_styles(session: &WordSession) -> Vec<Entry> {
+    let now = session.read(|editor| editor.document().sources().style);
+    let styles = CitationStyle::ALL.iter().map(|style| {
+        edit(style.name(), now == Some(*style), move |editor| {
+            let mut sources = editor.document().sources();
+            sources.style = Some(*style);
+            editor.set_sources(&sources);
+        })
+    });
+    styles.collect()
+}
+
 /// Where the selected object is between the margins or the edges of the page.
 fn alignments(session: &WordSession) -> Vec<Entry> {
     let anchor = session.read(|editor| {
@@ -552,6 +580,8 @@ impl F {
                 | F::DropCap
                 | F::PageNumber
                 | F::QuickParts
+                | F::Citation
+                | F::CitationStyle
                 | F::ContentControls
                 | F::Links
                 | F::ParagraphSpacing
@@ -630,6 +660,8 @@ impl WordEditor {
             F::Hyphenation => hyphenation(&session),
             F::TextDirection => text_directions(&session),
             F::Notes => notes(),
+            F::Citation => citations(&session),
+            F::CitationStyle => citation_styles(&session),
             F::WrapText => groups([
                 commands(&[
                     C::WrapInline,

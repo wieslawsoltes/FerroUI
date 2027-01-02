@@ -21,6 +21,7 @@ pub(crate) mod page;
 mod paragraph;
 mod preview;
 pub(crate) mod search;
+mod sources;
 mod style;
 mod table;
 
@@ -225,6 +226,12 @@ impl WordEditor {
             WordCommand::FiguresDialog => contents::open(&form, true),
             WordCommand::IndexDialog => contents::open_index(&form),
             WordCommand::IndexEntryDialog => contents::open_entry(&form),
+            WordCommand::SourceDialog => sources::open_new(&form),
+            WordCommand::SourcesDialog => sources::open_all(&form),
+            WordCommand::PlaceholderDialog => sources::open_placeholder(&form),
+            WordCommand::CitationDialog => sources::open_citation(&form),
+            WordCommand::AuthorityDialog => sources::open_authority(&form),
+            WordCommand::AuthoritiesDialog => sources::open_authorities(&form),
             WordCommand::NotesDialog => notes::open(&form),
             WordCommand::WatermarkDialog => page::open_watermark(&form),
             WordCommand::BulletDialog => list::open_bullet(&form),

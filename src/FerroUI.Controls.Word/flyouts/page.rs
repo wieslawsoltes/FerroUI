@@ -23,9 +23,9 @@ use ferroui_word_model::edit::{
     ShapeLook, StyleSet, Watermark,
 };
 use ferroui_word_model::{
-    Anchor, AnchorAlign, Border, Color, Columns, Document, FontRef, HorizontalBase, Justification,
-    LineRule, PageMargins, ParagraphBorders, ParagraphProps, Place, RunProps, Shading, StoryId,
-    TextWrap, ThemeColor, VerticalBase, WrapSide,
+    Anchor, AnchorAlign, Border, CitedSource, Color, Columns, Contributors, Document, FontRef,
+    HorizontalBase, Justification, LineRule, PageMargins, ParagraphBorders, ParagraphProps, Place,
+    RunProps, Shading, SourceKind, Sources, StoryId, TextWrap, ThemeColor, VerticalBase, WrapSide,
 };
 use std::rc::Rc;
 use std::sync::Arc;
@@ -1271,6 +1271,63 @@ pub(super) fn contents_gallery(session: &Rc<WordSession>) -> Gallery {
                 session.edit(Editor::remove_contents);
             }
         })
+}
+
+/// Two sources to show what a list of them looks like when the document has none.
+fn sample_sources(known: &Sources) -> Sources {
+    let mut sources = known.clone();
+    if !sources.list.is_empty() {
+        sources.list.truncate(2);
+        return sources;
+    }
+    for (tag, name, title, year) in [
+        ("Doe06", "Doe, Ann", "The Book of Gardens", "2006"),
+        ("Roe12", "Roe, Ben", "Water and Stones", "2012"),
+    ] {
+        let mut source = CitedSource::new(SourceKind::Book, tag);
+        source.set_contributors("Author", &Contributors::parse(name));
+        for (field, text) in [
+            ("Title", title),
+            ("Year", year),
+            ("City", "Cork"),
+            ("Publisher", "Green Press"),
+        ] {
+            source.set(field, text);
+        }
+        sources.put(source);
+    }
+    sources
+}
+
+pub(super) fn bibliography_gallery(session: &Rc<WordSession>) -> Gallery {
+    let samples = Samples::new(session);
+    let known = Rc::new(sample_sources(
+        &session.read(|editor| editor.document().sources()),
+    ));
+    let kinds = [
+        ("Bibliography", Some("Bibliography")),
+        ("References", Some("References")),
+        ("Works Cited", Some("Works Cited")),
+        ("Only the Sources", None),
+    ];
+    let choices = kinds.into_iter().map(|(name, title)| {
+        let known = Rc::clone(&known);
+        let draw = samples.tile(
+            Frame::paper(330.0, 132.0).margins(20.0, 10.0),
+            move |editor| {
+                editor.set_sources(&known);
+                editor.insert_bibliography(title, &NoSource);
+            },
+        );
+        Choice::new(name, draw, move |editor| {
+            editor.insert_bibliography(title, &NoSource);
+        })
+    });
+    Gallery::new((250.0, 100.0), 1)
+        .labels(TileLabels::Below(18.0))
+        .part("", choices.collect())
+        .without_preview()
+        .rows(&[C::SourcesDialog])
 }
 
 /// The entries for the room between paragraphs.

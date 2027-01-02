@@ -1139,7 +1139,14 @@ impl Sources {
             .items
             .iter()
             .map(|item| {
-                let Some(source) = self.get(&item.tag) else {
+                // A placeholder has a name and nothing else yet.
+                let is_known = |source: &&CitedSource| {
+                    source.title().is_some()
+                        || source.get("Year").is_some()
+                        || !source.creators().is_empty()
+                        || !source.contributors("Editor").is_empty()
+                };
+                let Some(source) = self.get(&item.tag).filter(is_known) else {
                     return item.tag.clone();
                 };
                 let text = if style.is_numbered() {
