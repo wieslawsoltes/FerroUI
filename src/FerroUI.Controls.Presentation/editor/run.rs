@@ -223,6 +223,7 @@ impl PresentationEditor {
             // What could not be changed can only be copied.
             C::Save => self.save_file(self.protection() == Some(Protection::Password)),
             C::SaveAs => self.save_file(true),
+            C::EncryptWithPassword => self.ask_for_open_password(),
             C::ModifyPassword => self.ask_for_write_password(),
             C::MarkAsFinal => self.mark_as_final(!session.read(|editor| editor.document().is_final())),
             C::EditAnyway => self.edit_anyway(),

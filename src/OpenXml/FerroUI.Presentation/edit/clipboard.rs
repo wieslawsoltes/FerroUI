@@ -95,6 +95,8 @@ impl Clip {
     /// The form of it for the clipboard of the system.
     pub fn save(&self) -> Result<Vec<u8>> {
         let mut document = self.document.clone();
+        // Whoever can copy has given the password already.
+        document.set_password(None);
         if self.kind == ClipKind::Slides {
             let others: Vec<usize> = (0..document.slide_count()).filter(|index| !self.slides.contains(index)).collect();
             document.delete_slides(&others);

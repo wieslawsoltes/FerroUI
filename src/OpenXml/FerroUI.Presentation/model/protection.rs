@@ -1,10 +1,13 @@
-//! What keeps a presentation from being changed by mistake: the password to modify it, and the mark
-//! that it is final. Neither encrypts anything; a program that does not ask can change the file.
+//! What protects a presentation. The password to open it encrypts the whole file. The password to
+//! modify it and the mark that it is final only keep it from being changed by mistake: a program that
+//! does not ask can change the file.
 
 use super::Presentation;
 use ferroui_openxml::password::{self, HashAlgorithm};
 use ferroui_openxml::properties::{CustomProperties, CustomValue};
-use ferroui_openxml::{Element, Ns, Package};
+use ferroui_openxml::{Element, Error, Ns, Package, Result};
+use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError};
+use std::fmt;
 use std::sync::Arc;
 
 /// The custom property of a presentation that is final, and what its status says then.
@@ -14,6 +17,16 @@ const FINAL_STATUS: &str = "Final";
 const ROUNDS: u32 = 100_000;
 /// More rounds than any program asks for would only keep the user waiting.
 const MOST_ROUNDS: u32 = 10_000_000;
+
+/// A password that is not written into logs.
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Password(Arc<str>);
+
+impl fmt::Debug for Password {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Password(..)")
+    }
+}
 
 /// The hash of a password, in the attributes of Office or in the ones of ISO/IEC 29500.
 struct Verifier {
@@ -46,6 +59,34 @@ pub(super) fn is_final(package: &Package) -> bool {
 }
 
 impl Presentation {
+    /// Opens a file that is encrypted. It is encrypted with the same password when it is saved.
+    /// [`is_encrypted`](ferroui_openxml_encryption::is_encrypted) says whether a file is.
+    pub fn open_with_password(bytes: &[u8], password: &str) -> std::result::Result<Self, EncryptionError> {
+        let mut presentation = Self::open(decrypt(bytes, password)?)
+            .map_err(|_| EncryptionError::Damaged("there is no presentation in it"))?;
+        presentation.set_password(Some(password));
+        Ok(presentation)
+    }
+
+    /// The password that is needed to open the file, when it has one.
+    pub fn password(&self) -> Option<&str> {
+        self.password.as_ref().map(|password| &*password.0)
+    }
+
+    /// Sets the password that is needed to open the file, which encrypts it, or takes it away.
+    pub fn set_password(&mut self, password: Option<&str>) {
+        self.password = password.filter(|password| !password.is_empty()).map(|password| Password(password.into()));
+    }
+
+    /// The bytes of a file, encrypted when the presentation has a password.
+    pub(super) fn file_of(&self, package: &Package) -> Result<Vec<u8>> {
+        let archive = package.save()?;
+        match self.password() {
+            Some(password) => encrypt(&archive, password).map_err(|error| Error::Io(error.to_string())),
+            None => Ok(archive),
+        }
+    }
+
     /// Whether a password is needed to change the presentation. Without it, it can be looked at.
     pub fn has_write_password(&self) -> bool {
         self.root().child_local("modifyVerifier").is_some()

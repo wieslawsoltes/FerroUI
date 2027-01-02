@@ -265,6 +265,10 @@ fn main() {
             run(200);
             save(&window, &folder.join("inspect.png"));
             studio.editor().close_dialog();
+            studio.editor().execute(EditorCommand::EncryptWithPassword);
+            run(200);
+            save(&window, &folder.join("encrypt.png"));
+            studio.editor().close_dialog();
             studio.editor().execute(EditorCommand::MarkAsFinal);
             run(1_500);
             save(&window, &folder.join("final.png"));

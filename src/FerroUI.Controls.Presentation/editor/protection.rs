@@ -1,5 +1,6 @@
-//! Presentations that their authors do not want to be changed: final ones, and the ones with a
-//! password to modify them. They are open for reading until the user says otherwise.
+//! Presentations that their authors protect: files with a password to open them, and what is not to
+//! be changed, because it is final or has a password to modify it. That is open for reading until the
+//! user says otherwise.
 
 use super::dialogs::Questions;
 use super::PresentationEditor;
@@ -10,6 +11,8 @@ use ferroui_base::media::{Color, TextWrapping};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::{Border, Button, Control, Dock, DockPanel, Panel, TextBlock, TextBox, ThemeVariantScope};
+use ferroui_openxml_encryption::{decrypt, is_encrypted, EncryptionError};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Why a presentation that could be changed is not.
@@ -139,6 +142,59 @@ impl PresentationEditor {
                 })
             })
         })
+    }
+
+    /// Gives what is in a file to `take`, after it asked for the password when the file is encrypted.
+    /// `take` also gets the password.
+    pub(super) fn unlock(
+        &self,
+        title: &'static str,
+        name: &str,
+        data: Vec<u8>,
+        take: impl FnOnce(&Self, Vec<u8>, Option<&str>) -> Result<(), String> + 'static,
+    ) -> Result<(), String> {
+        if !is_encrypted(&data) {
+            return take(self, data, None);
+        }
+        let questions = Questions::new();
+        questions.add(text(&format!("{name} is protected. Enter its password to open it.")));
+        let password = questions.password("Password");
+        let wrong = questions.error("This is not the password.");
+        let (first, take) = (password.clone().upcast(), Cell::new(Some(take)));
+        self.ask("Password", &questions, &[("OK", false)], Some(first), move |this, _| {
+            let given = password.text().unwrap_or_default();
+            let opened = match decrypt(&data, &given) {
+                Err(EncryptionError::WrongPassword) => {
+                    wrong.set_is_visible(true);
+                    return false;
+                }
+                Ok(data) => take.take().map_or(Ok(()), |take| take(this, data, Some(&given))),
+                Err(error) => Err(error.to_string()),
+            };
+            if let Err(error) = opened {
+                this.tell(title, &error);
+            }
+            true
+        });
+        Ok(())
+    }
+
+    /// Asks for the password to open the file with, which encrypts it. An empty one takes it away.
+    pub(super) fn ask_for_open_password(&self) -> bool {
+        self.ask_for_new_password(
+            "Encrypt with Password",
+            "The file is encrypted when it is saved, and cannot be opened without this password. Nobody can \
+             recover it when it is lost. Without one, everyone can open the file.",
+            |this, password| {
+                let Some(session) = this.session() else { return };
+                session.edit(|editor| {
+                    editor.change_document("Encrypt with Password", |document| {
+                        document.set_password(password);
+                        true
+                    })
+                });
+            },
+        )
     }
 
     /// Asks for the password to modify the presentation.

@@ -148,46 +148,51 @@ impl PresentationEditor {
     }
 
     /// Opens a file of this computer, after the editor asked about the changes of the presentation that
-    /// is open. Says when the file cannot be read, and returns whether it was.
+    /// is open, and for the password of the file when it has one. Says when the file cannot be read, and
+    /// returns whether it can be.
     pub fn open_path(&self, path: &Path) -> bool {
-        let Some(session) = self.session() else { return false };
+        let name = path.file_name().map(|name| name.to_string_lossy()).unwrap_or_default();
         let data = std::fs::read(path).map_err(|error| error.to_string());
-        match data.and_then(|data| Presentation::open(data).map_err(|error| error.to_string())) {
-            Ok(document) => {
-                let path = path.to_owned();
-                self.leave(move || session.open(document, Some(&path)));
-                true
-            }
-            Err(error) => {
-                self.tell("Open", &format!("{} cannot be opened: {error}", path.display()));
-                false
-            }
+        let opened = data.and_then(|data| self.open_data(&name, data, Some(path.to_owned())));
+        if let Err(error) = &opened {
+            self.tell("Open", &format!("{} cannot be opened: {error}", path.display()));
         }
+        opened.is_ok()
     }
 
-    pub(super) fn open_file(&self) -> bool {
-        self.run_files("Open", |this, session, storage| async move {
-            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
-            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
-            let Some(file) = files.first() else { return Ok(()) };
-            let data = read(file).await.map_err(|error| error.to_string())?;
-            let document = Presentation::open(data).map_err(|error| error.to_string())?;
-            let path = path_of(file);
+    /// Opens what is in a file.
+    fn open_data(&self, name: &str, data: Vec<u8>, path: Option<PathBuf>) -> Result<(), String> {
+        let session = self.session().ok_or("the editor has no place for it")?;
+        self.unlock("Open", name, data, move |this, data, password| {
+            let mut document = Presentation::open(data).map_err(|error| error.to_string())?;
+            document.set_password(password);
             this.leave(move || session.open(document, path.as_deref()));
             Ok(())
         })
     }
 
+    pub(super) fn open_file(&self) -> bool {
+        self.run_files("Open", |this, _, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            this.open_data(&file.name(), data, path_of(file))
+        })
+    }
+
     /// Asks for a theme, a presentation or a template, and gives the presentation its design.
     pub fn browse_for_theme(&self) -> bool {
-        self.run_files("Themes", |_, session, storage| async move {
+        self.run_files("Themes", |this, session, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![themes(), presentations()]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
-            let theme = ThemeFile::open(data).map_err(|error| error.to_string())?;
-            session.edit(|editor| editor.apply_theme_file(&theme, false));
-            Ok(())
+            this.unlock("Themes", &file.name(), data, move |_, data, _| {
+                let theme = ThemeFile::open(data).map_err(|error| error.to_string())?;
+                session.edit(|editor| editor.apply_theme_file(&theme, false));
+                Ok(())
+            })
         })
     }
 
@@ -198,9 +203,11 @@ impl PresentationEditor {
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
-            let document = Presentation::open(data).map_err(|error| error.to_string())?;
-            this.reuse_slides(&file.name(), document);
-            Ok(())
+            let name = file.name();
+            this.unlock("Reuse Slides", &file.name(), data, move |this, data, _| {
+                this.reuse_slides(&name, Presentation::open(data).map_err(|error| error.to_string())?);
+                Ok(())
+            })
         })
     }
 

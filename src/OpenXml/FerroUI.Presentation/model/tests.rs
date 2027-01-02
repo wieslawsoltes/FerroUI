@@ -5,6 +5,7 @@ use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::password::HashAlgorithm;
 use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
+use ferroui_openxml_encryption::{is_encrypted, EncryptionError};
 use std::sync::Arc;
 
 const SHAPES: &str = r#"<p:spTree xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
@@ -299,6 +300,22 @@ fn custom_shows_keep_their_slides() {
     let shows = reopened(&presentation).custom_shows();
     assert_eq!(shows.len(), 1);
     assert_eq!(shows[0].slides, [Arc::clone(&show.slides[0]), Arc::clone(&show.slides[2])]);
+}
+
+#[test]
+fn a_password_to_open_encrypts_the_file() {
+    let mut presentation = with_slides(2);
+    presentation.set_password(Some("Żółw 1"));
+    assert!(!format!("{presentation:?}").contains("Żółw"), "no log has it");
+    for file in [presentation.save().unwrap(), presentation.save_as(FileKind::Show, false).unwrap()] {
+        assert!(is_encrypted(&file));
+        assert!(Presentation::open(file.clone()).is_err());
+        assert_eq!(Presentation::open_with_password(&file, "żółw 1").unwrap_err(), EncryptionError::WrongPassword);
+        let mut opened = Presentation::open_with_password(&file, "Żółw 1").unwrap();
+        assert_eq!((opened.slide_count(), opened.password()), (2, Some("Żółw 1")));
+        opened.set_password(None);
+        assert_eq!(reopened(&opened).slide_count(), 2);
+    }
 }
 
 #[test]

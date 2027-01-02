@@ -305,6 +305,7 @@ const ELSEWHERE: &[EditorCommand] = {
         C::ExportSvg,
         C::ExportSelection,
         C::Print,
+        C::EncryptWithPassword,
         C::ModifyPassword,
         C::InspectDocument,
         C::MarkAsFinal,

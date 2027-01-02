@@ -1444,6 +1444,46 @@ fn a_final_presentation_is_changed_only_when_the_user_wants_to() {
 }
 
 #[test]
+fn a_file_with_a_password_is_opened_with_it() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-password-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("secret.pptx");
+        let stage = stage();
+        std::fs::write(&path, stage.session.document().save().unwrap()).unwrap();
+        assert!(stage.control.open_path(&path) && !stage.control.has_dialog());
+        stage.execute(C::EncryptWithPassword);
+        for input in stage.all::<TextBox>().into_iter().filter(|input| input.password_char() != '\0') {
+            input.set_text(Some("one"));
+        }
+        stage.control.accept_dialog();
+        settle();
+        assert!(!stage.control.has_dialog() && stage.session.read(|editor| editor.is_modified()));
+        stage.execute(C::Save);
+        settle();
+        assert!(!stage.session.read(|editor| editor.is_modified()));
+        assert!(ferroui_openxml_encryption::is_encrypted(&std::fs::read(&path).unwrap()));
+
+        stage.execute(C::NewPresentation);
+        assert_eq!(stage.session.document().password(), None);
+        assert!(stage.control.open_path(&path) && stage.control.has_dialog());
+        stage.window.key_text_input("two");
+        stage.key(Key::Enter, NONE);
+        assert!(stage.control.has_dialog() && stage.session.path().is_none(), "another password does not open it");
+        stage.control.accept_dialog();
+        stage.key(Key::Escape, NONE);
+        assert!(!stage.control.has_dialog() && stage.session.path().is_none());
+        assert!(stage.control.open_path(&path));
+        stage.window.key_text_input("one");
+        stage.key(Key::Enter, NONE);
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.session.path().as_deref(), Some(&*path));
+        assert_eq!(stage.session.document().password(), Some("one"));
+        std::fs::remove_dir_all(&folder).unwrap();
+    });
+}
+
+#[test]
 fn a_password_to_modify_is_asked_for() {
     run(|| {
         let stage = stage();

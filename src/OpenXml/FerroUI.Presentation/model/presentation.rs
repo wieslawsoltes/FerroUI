@@ -112,6 +112,8 @@ pub struct Presentation {
     are_properties_changed: bool,
     /// Whether its author said that it is finished.
     pub(super) is_final: bool,
+    /// What the file is encrypted with.
+    pub(super) password: Option<super::protection::Password>,
     /// The parts that were added since the file was opened.
     added: Vec<Arc<str>>,
 }
@@ -208,6 +210,7 @@ impl Presentation {
             properties: Arc::new(CoreProperties::read(&package).unwrap_or_default()),
             are_properties_changed: false,
             is_final: super::protection::is_final(&package),
+            password: None,
             added: Vec::new(),
             root: Arc::new(root),
             is_root_changed: false,
@@ -1013,9 +1016,9 @@ impl Presentation {
         }
     }
 
-    /// The file.
+    /// The file, encrypted when it has a [password](Self::password).
     pub fn save(&self) -> Result<Vec<u8>> {
-        self.to_package().save()
+        self.file_of(&self.to_package())
     }
 
     /// The custom properties of the document.

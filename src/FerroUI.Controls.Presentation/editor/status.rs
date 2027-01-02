@@ -298,7 +298,7 @@ impl EditorStatus {
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
-            C::ModifyPassword | C::MarkAsFinal => true,
+            C::EncryptWithPassword | C::ModifyPassword | C::MarkAsFinal => true,
             C::Undo => self.undo.is_some(),
             C::Redo => self.redo.is_some(),
             C::Cut | C::Delete | C::Duplicate => has_shapes || has_slide,

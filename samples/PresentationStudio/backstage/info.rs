@@ -22,7 +22,8 @@ const FIELDS: [(&str, Field); 6] = [
 ];
 
 /// What protects a presentation, and what it says about it.
-const PROTECTION: [(EditorCommand, &str, &str); 4] = [
+const PROTECTION: [(EditorCommand, &str, &str); 5] = [
+    (EditorCommand::EncryptWithPassword, "LockShape", "Only who knows the password can open the file."),
     (
         EditorCommand::ModifyPassword,
         "LockShape",

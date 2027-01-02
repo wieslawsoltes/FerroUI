@@ -28,6 +28,7 @@ these crates and FerroRibbon.
 | Crate | What it is |
 |-------|------------|
 | `ferroui-openxml` (`src/OpenXml/FerroUI.OpenXml`) | Packages, relationships, and XML that is written again as it was read. Shared with documents and spreadsheets. |
+| `ferroui-openxml-encryption` (`src/OpenXml/FerroUI.OpenXml.Encryption`) | Files that are encrypted with a password. Shared too. |
 | `ferroui-drawingml` (`src/OpenXml/FerroUI.DrawingML`) | Shapes, fills, lines, effects, pictures, text, tables, themes and depth: what the drawings of all Office documents have in common. |
 | `ferroui-openxml-charts`, `ferroui-openxml-math`, `ferroui-openxml-diagram`, `ferroui-metafile` | Charts, equations, SmartArt, and WMF and EMF pictures. |
 | `ferroui-document-text` | The lines of texts: shaping, line breaks, and both directions. |
@@ -49,7 +50,8 @@ FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignor
 ```
 
 `Presentation::save_as` writes a presentation as a template or a show, and leaves out its macros when
-the kind of file has none.
+the kind of file has none. `Presentation::open_with_password` opens an encrypted file, and
+`set_password` encrypts a presentation from the next time it is saved.
 
 | Part | Read and written |
 |------|------------------|
@@ -121,8 +123,9 @@ history until it is taken.
   without a description, slides without a title and text with too little contrast, and helps to fix it.
 - **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
   the pointer comes over a shape.
-- **Protection:** a password to modify, and the mark that a presentation is final. Such a presentation
-  is open for reading, and a bar above the slide says how to change it. *Inspect Document* removes
+- **Protection:** a password to open the file, which encrypts it; a password to modify it; and the mark
+  that it is final. What is not to be changed is open for reading, and a bar above the slide says how
+  to change it. *Inspect Document* removes
   comments, notes, hidden objects and the author before others get the file.
 
 Screen readers find the slide with its shapes and tables, and read, select and change its text by letters,
@@ -150,12 +153,11 @@ compositor of its own:
   geometries that did not change keep their layout.
 - **Zoom and scroll** are transforms of the compositor.
 - **Shows:** an animation changes the properties of visuals: no shape is drawn again while it moves.
+- **Transitions** draw each of the two slides once, and then only mix and move the two pictures.
 - **Lists** hold only the slides in view.
 
 The cost of a change does not depend on the size of the presentation: an edit shares everything that
 it does not touch with the state before it, which is also what undo goes back to.
-
-- **Transitions** draw each of the two slides once, and then only mix and move the two pictures.
 
 The scenes `slides-*` of `tests/FerroUI.FrameBenchmarks` measure it. These are their times for one
 frame of 2560 × 1640 pixels, in release without link-time optimization, drawn in software on a machine
@@ -186,6 +188,5 @@ notes, handouts with one to nine slides, and the outline through `ferroui-printi
 
 ## 6. Limits
 
-- Files with a password are not opened.
 - The older format `.ppt` is not read.
 - Cameos, 3-D models and zooms of sections are shown by their pictures.

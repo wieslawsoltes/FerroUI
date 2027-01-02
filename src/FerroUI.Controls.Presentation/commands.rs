@@ -52,6 +52,7 @@ commands! {
     ExportSvg, "Export Slides as SVG…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
+    EncryptWithPassword, "Encrypt with Password…", "";
     ModifyPassword, "Password to Modify…", "";
     MarkAsFinal, "Mark as Final", "";
     EditAnyway, "Edit Anyway", "";
@@ -439,7 +440,7 @@ impl EditorCommand {
             C::DiagramTextPane => "OutlineView",
             C::DiagramPicture => "InsertPicture",
             C::CheckSpelling => "Spelling",
-            C::ModifyPassword | C::EditAnyway => "LockShape",
+            C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
             C::MarkAsFinal => "Info",
             _ => self.name(),
         };
