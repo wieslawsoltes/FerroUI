@@ -55,6 +55,7 @@ pub use render_data_payloads::{
     PushOpacityPayload, PushRenderOptionsPayload, PushTextOptionsPayload, PushTransformPayload,
 };
 pub use render_data_reader::RenderDataReader;
+pub(crate) use render_data_stream::may_have_places_below_surface;
 pub use render_data_stream::{has_application_drawings, note_application_drawing, RenderDataStream};
 pub use render_data_stream_bounds::{BoundsScope, BoundsVisitor};
 pub use render_data_stream_hit_test::{HitTestScope, HitTestVisitor};

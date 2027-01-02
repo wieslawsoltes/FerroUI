@@ -7,6 +7,13 @@
 //! and overrides `pointInside:withEvent:` / `hitTest:withEvent:` using the
 //! slice's exact [`PixelRegion`] so touches outside painted FerroUI widgets
 //! pass straight through natively to the hosted `UIView`.
+//!
+//! The view of a top-level draws over its native views, so none of these tiles is needed there
+//! (#2672): a native view is placed below the view of the top-level, whose layer is not opaque then,
+//! and shows through the place its host clears in the scene. `hitTest:withEvent:` of the view gives
+//! the touches to it in the region [`set_native_regions`] is given.
+//!
+//! [`set_native_regions`]: INativeOverlaySurfaceProvider::set_native_regions
 
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use ferroui_rendering_contracts::rendering::composition::{
@@ -184,6 +191,16 @@ impl INativeOverlaySurface for FerroOverlayUIViewSlot {
     }
 }
 
+/// Who gets the rectangles where the touches go to the native views, in points.
+type NativeViews = Rc<dyn Fn(Vec<Rect>)>;
+
+/// The rectangles of `region` in points of the view.
+fn point_rectangles(region: &PixelRegion, render_scaling: f64) -> Vec<Rect> {
+    let scale = if render_scaling.is_finite() && render_scaling > 0.0 { render_scaling } else { 1.0 };
+    let points = |pixels: i32| f64::from(pixels) / scale;
+    region.rects().map(|rect| Rect::new(points(rect.x), points(rect.y), points(rect.width), points(rect.height))).collect()
+}
+
 /// Pooled iOS UIKit `INativeOverlaySurfaceProvider` (#2501).
 pub struct IosOverlaySurfaceProvider {
     layer_kind: IosOverlayLayerKind,
@@ -191,9 +208,17 @@ pub struct IosOverlaySurfaceProvider {
     pool: RefCell<Vec<Rc<FerroOverlayUIViewSlot>>>,
     active_count: Cell<usize>,
     render_scaling: Cell<f64>,
+    /// The view of the top-level, when there is one.
+    native_views: RefCell<Option<NativeViews>>,
 }
 
 impl IosOverlaySurfaceProvider {
+    /// Gives the provider the view of the top-level. The native views lie below it from then on.
+    #[cfg(any(target_os = "ios", test))]
+    pub(crate) fn set_native_views(&self, native_views: NativeViews) {
+        *self.native_views.borrow_mut() = Some(native_views);
+    }
+
     pub fn new(layer_kind: IosOverlayLayerKind) -> Rc<Self> {
         Rc::new(Self {
             layer_kind,
@@ -201,6 +226,7 @@ impl IosOverlaySurfaceProvider {
             pool: RefCell::new(Vec::new()),
             active_count: Cell::new(0),
             render_scaling: Cell::new(1.0),
+            native_views: RefCell::new(None),
         })
     }
 
@@ -282,6 +308,17 @@ impl INativeOverlaySurfaceProvider for IosOverlaySurfaceProvider {
         pool.clear();
         self.active_count.set(0);
     }
+
+    fn draws_over_native_hosts(&self) -> bool {
+        self.native_views.borrow().is_some()
+    }
+
+    fn set_native_regions(&self, _shown: &PixelRegion, interactive: &PixelRegion, render_scaling: f64) {
+        let native_views = self.native_views.borrow().clone();
+        if let Some(native_views) = native_views {
+            native_views(point_rectangles(interactive, render_scaling));
+        }
+    }
 }
 
 #[cfg(test)]
@@ -290,6 +327,30 @@ mod tests {
     use ferroui_rendering_contracts::rendering::composition::{
         NativeHostSliceEntry, OverlaySlicePlanner, OverlayVisualCandidate,
     };
+
+    // The native views lie below the view of the top-level (#2672).
+    #[test]
+    fn the_touches_of_the_native_views_are_handed_to_the_view_in_points() {
+        let provider = IosOverlaySurfaceProvider::new(IosOverlayLayerKind::CaMetalLayer);
+        // Without a view there is nothing to draw over.
+        assert!(!provider.draws_over_native_hosts());
+
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let log = told.clone();
+        provider.set_native_views(Rc::new(move |rectangles| log.borrow_mut().push(rectangles)));
+        assert!(provider.draws_over_native_hosts());
+
+        // A menu covers the upper part of the native view.
+        let shown = PixelRegion::from_rect(PixelRect::new(30, 60, 600, 450));
+        let mut interactive = shown.clone();
+        interactive.difference_with(&PixelRegion::from_rect(PixelRect::new(30, 60, 600, 150)));
+        provider.set_native_regions(&shown, &interactive, 3.0);
+        assert_eq!(vec![vec![Rect::new(10.0, 70.0, 200.0, 100.0)]], told.take());
+
+        // The last native view has left.
+        provider.set_native_regions(&PixelRegion::new(), &PixelRegion::new(), 3.0);
+        assert_eq!(vec![Vec::<Rect>::new()], told.take());
+    }
 
     #[test]
     fn ios_overlay_provider_scales_3x_and_routes_point_inside_natively() {

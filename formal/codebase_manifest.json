@@ -296,7 +296,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1022,
+      "fileCount": 1023,
       "primaryLaw": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"
     },
     {
@@ -356,13 +356,13 @@
     {
       "path": "src/FerroUI.Compositor",
       "domain": "graphicsAndGpu",
-      "fileCount": 334,
+      "fileCount": 335,
       "primaryLaw": "FerroLean.Src.FerroUICompositor.Root.compositor_facade_exports_contract"
     },
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1196,
+      "fileCount": 1198,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {

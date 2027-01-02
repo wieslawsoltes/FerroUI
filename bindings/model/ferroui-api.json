@@ -19828,7 +19828,7 @@
    "children": "none",
    "properties": [],
    "events": [],
-   "doc": "The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, the high contrast setting of the platform and whether the window is active."
+   "doc": "The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, or of the element that has the backdrop, the high contrast setting of the platform and whether the window is active."
   },
   {
    "id": 426,
@@ -72264,7 +72264,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -1583289931048183981,
+ "model_fingerprint": 7540576624939675874,
  "generated_areas": [
   {
    "name": "base",
@@ -77457,6 +77457,8 @@
     "ferro_i_native_overlay_surface_provider_overlay_surface",
     "ferro_i_native_overlay_surface_provider_overlay_contains_point",
     "ferro_i_native_overlay_surface_provider_dispose_all_overlays",
+    "ferro_i_native_overlay_surface_provider_draws_over_native_hosts",
+    "ferro_i_native_overlay_surface_provider_set_native_regions",
     "ferro_base_light_map_cell",
     "ferro_base_light_map_max_cells",
     "ferro_base_light_map_sample_spacing",
@@ -77494,6 +77496,7 @@
     "ferro_i_custom_draw_operation_hit_test_geometry",
     "ferro_i_custom_draw_operation_equals",
     "ferro_i_custom_draw_operation_dispose",
+    "ferro_i_custom_draw_operation_place_below_surface",
     "ferro_effect_parameter_value_as_bool",
     "ferro_effect_parameter_value_as_int",
     "ferro_effect_parameter_value_as_float",
@@ -90294,6 +90297,7 @@
     "ferro_i_native_control_host_control_top_level_attachment_is_compatible_with",
     "ferro_i_native_control_host_control_top_level_attachment_hide_with_size",
     "ferro_i_native_control_host_control_top_level_attachment_show_in_bounds",
+    "ferro_i_native_control_host_control_top_level_attachment_set_below_surface",
     "ferro_i_platform_dialog_impl_use_system_dialog_by_default",
     "ferro_i_platform_dialog_impl_dismiss",
     "ferro_i_platform_dialog_impl_is_open",
