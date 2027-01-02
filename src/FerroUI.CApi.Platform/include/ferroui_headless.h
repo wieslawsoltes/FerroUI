@@ -43,6 +43,22 @@ FerroStatus ferro_headless_windowing_platform_options(FerroHandle this, FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_windowing_platform_render_loop(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_headless::HeadlessWindowingPlatform::clipboard`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_clipboard(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowingPlatform::cursor_factory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_cursor_factory(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowingPlatform::platform_settings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_platform_settings(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowingPlatform::icon_loader`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_icon_loader(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_headless::HeadlessWindowingPlatform::force_render_timer_tick`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_windowing_platform_force_render_timer_tick(FerroHandle this, int32_t count);

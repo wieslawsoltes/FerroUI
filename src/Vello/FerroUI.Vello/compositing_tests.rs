@@ -81,13 +81,11 @@ fn render(
     save_opacity_layers: bool,
     draw: impl FnOnce(&mut DrawingContext<'_>),
 ) -> Arc<dyn IRenderTargetBitmapImpl> {
-    let scope = FerroLocator::enter_scope();
-    FerroLocator::current_mutable().bind_to_self(Rc::new(VelloOptions {
+    let bitmap = PlatformRenderInterface::new(VelloOptions {
         use_opacity_save_layer: save_opacity_layers,
         ..VelloOptions::default()
-    }));
-    let bitmap = PlatformRenderInterface::default()
-        .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
+    })
+    .create_render_target_bitmap(PixelSize::new(100, 100), Vector::new(96.0, 96.0));
     {
         let mut implementation = bitmap.create_drawing_context();
         implementation.clear(Colors::TRANSPARENT);
@@ -98,7 +96,6 @@ fn render(
         }
         implementation.dispose();
     }
-    scope.dispose();
     bitmap
 }
 
