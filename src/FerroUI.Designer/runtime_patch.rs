@@ -1312,7 +1312,7 @@ fn anonymous_scroll_offset_unchanged_unbound(
     before: Option<&Document>,
     after: Option<&Document>,
 ) -> bool {
-    fn extract<'a>(doc: Option<&'a Document>) -> Option<Option<&'a str>> {
+    fn extract(doc: Option<&Document>) -> Option<Option<&str>> {
         let doc = doc?;
         let mut found = Vec::new();
         for node in doc.ast().elements() {

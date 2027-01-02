@@ -194,7 +194,7 @@ pub struct FerroXamlIlCompiler {
     binding_transformer: Rc<FerroBindingExtensionTransformer>,
     add_source_info_transformer: Rc<FerroXamlIlAddSourceInfoTransformer>,
     resource_transformer: Rc<FerroXamlResourceTransformer>,
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     resource_capacity_transformer: Rc<FerroXamlIlEnsureResourceDictionaryCapacityTransformer>,
     /// How custom conditions of conditional namespaces are answered.
     custom_conditions: std::cell::Cell<CustomConditions>,
@@ -351,7 +351,7 @@ impl FerroXamlIlCompiler {
             binding_transformer,
             add_source_info_transformer,
             resource_transformer,
-            #[cfg(feature = "runtime")]
+            #[cfg(feature = "loader")]
             resource_capacity_transformer,
             custom_conditions: std::cell::Cell::new(CustomConditions::default()),
         })
@@ -360,7 +360,7 @@ impl FerroXamlIlCompiler {
     /// Clears per-compilation transient state held inside transformers so a
     /// pooled compiler can be safely reused across hot-reload edits without
     /// retaining previous AST nodes or stale source snapshots.
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     pub(crate) fn reset_per_compile_state(&self) {
         self.resource_capacity_transformer.clear();
         self.add_source_info_transformer.set_source_snapshot(None);

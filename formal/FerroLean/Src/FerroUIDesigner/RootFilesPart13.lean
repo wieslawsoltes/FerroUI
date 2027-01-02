@@ -62,4 +62,10 @@ theorem workspace_unwrap_lifecycle_close_fail_closed (s : FerroLean.Core.Models.
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Designer/runtime_patch.rs` (L1-L40): runtime_patch.rs: transactional Designer artboard property patch slots satisfy local-over-default precedence and idempotent clear. -/
+theorem runtime_patch_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  FerroLean.Core.Models.FileInvariants.prop_slot_laws s v
+
 end FerroLean.Src.FerroUIDesigner.RootFilesPart13

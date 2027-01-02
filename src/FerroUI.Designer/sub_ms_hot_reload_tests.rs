@@ -60,7 +60,7 @@ fn designer_artboard_patches_xaml_in_place_preserving_live_controls_scroll_and_s
 
     let window = Window::new();
     let host = ContentControl::new();
-    window.set_content(Some(Control::boxed(&host.clone().upcast::<Control>())));
+    window.set_content(Some(Control::boxed(host.clone().upcast::<Control>())));
 
     let mut session = DesignerSession::new(source, host.clone()).unwrap();
     assert!(matches!(session.preview_status(), PreviewStatus::Ready { .. }));
@@ -368,7 +368,7 @@ fn in_place_artboard_patch_handles_nan_width_rejects_invalid_auto_and_property_e
 
     let window = Window::new();
     let host = ContentControl::new();
-    window.set_content(Some(Control::boxed(&host.clone().upcast::<Control>())));
+    window.set_content(Some(Control::boxed(host.clone().upcast::<Control>())));
     window.show();
     let loaded = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
         ferroui_markup_xaml::RuntimeXamlLoaderDocument::new(v1),

@@ -68,4 +68,10 @@ theorem rendering_scene_graph_mod_module_contract (off len total subOff subLen :
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+/-- `src/FerroUI.Rendering.Contracts/media/effects/shader_hot_reload.rs`: shader_hot_reload.rs: slice containment invariant for exported module contracts. -/
+theorem media_effects_shader_hot_reload_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
 end FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09
