@@ -62,6 +62,8 @@ struct ReactiveSessionInner {
     revision: Signal<u64>,
     can_undo: Signal<bool>,
     can_redo: Signal<bool>,
+    undo_label: Signal<Option<String>>,
+    redo_label: Signal<Option<String>>,
     peers: Signal<Vec<PeerPresence>>,
     change_token: Cell<Option<ListenerToken>>,
     presence_token: Cell<Option<ListenerToken>>,
@@ -103,6 +105,8 @@ impl ReactiveCrdtSession {
         let revision = signal(session.revision());
         let can_undo = signal(session.can_undo());
         let can_redo = signal(session.can_redo());
+        let undo_label = signal(session.peek_undo_label());
+        let redo_label = signal(session.peek_redo_label());
         let peers = signal(session.active_peers());
 
         let inner = Rc::new(ReactiveSessionInner {
@@ -111,6 +115,8 @@ impl ReactiveCrdtSession {
             revision,
             can_undo,
             can_redo,
+            undo_label,
+            redo_label,
             peers,
             change_token: Cell::new(None),
             presence_token: Cell::new(None),
@@ -160,9 +166,13 @@ impl ReactiveCrdtSession {
                 this.detach_listeners();
                 return;
             }
+            let next_undo_label = this.session.peek_undo_label();
+            let next_redo_label = this.session.peek_redo_label();
             batch(move || {
                 this.can_undo.set_if_changed(u);
                 this.can_redo.set_if_changed(r);
+                this.undo_label.set_if_changed(next_undo_label);
+                this.redo_label.set_if_changed(next_redo_label);
             });
         });
         inner.undo_token.set(Some(undo_token));
@@ -218,9 +228,24 @@ impl ReactiveCrdtSession {
         self.inner.session.poll()
     }
 
+    /// Requests missing operations from peers over the attached transport.
+    pub fn request_sync(&self) -> Result<()> {
+        self.inner.session.request_sync()
+    }
+
     /// Merges a remote [`SyncEnvelope`] directly, batching all resulting UI signal updates.
     pub fn merge(&self, envelope: SyncEnvelope) -> Result<ChangeSet> {
         self.inner.session.merge(envelope)
+    }
+
+    /// Merges a durable [`DocumentSnapshot`] directly, batching all resulting UI signal updates.
+    pub fn merge_snapshot(&self, snapshot: DocumentSnapshot) -> Result<ChangeSet> {
+        self.inner.session.merge_snapshot(snapshot)
+    }
+
+    /// Captures a complete durable [`DocumentSnapshot`].
+    pub fn snapshot(&self) -> DocumentSnapshot {
+        self.inner.session.snapshot()
     }
 
     /// Undoes the latest local transaction conflict-freely.
@@ -246,8 +271,9 @@ impl ReactiveCrdtSession {
     }
 
     /// Updates local peer status.
-    pub fn set_status(&self, status: PeerStatus) {
-        self.inner.session.set_status(status);
+    pub fn set_status(&self, status: PeerStatus) -> Result<()> {
+        self.inner.session.set_status(status)?;
+        Ok(())
     }
 
     /// Monotonic revision signal incrementing on every local or remote CRDT change.
@@ -263,6 +289,16 @@ impl ReactiveCrdtSession {
     /// Fine-grained signal reporting whether local conflict-free redo is currently available.
     pub fn can_redo_signal(&self) -> Signal<bool> {
         self.inner.can_redo
+    }
+
+    /// Fine-grained signal holding the label of the next local transaction to undo, if any.
+    pub fn undo_label_signal(&self) -> Signal<Option<String>> {
+        self.inner.undo_label
+    }
+
+    /// Fine-grained signal holding the label of the next local transaction to redo, if any.
+    pub fn redo_label_signal(&self) -> Signal<Option<String>> {
+        self.inner.redo_label
     }
 
     /// Fine-grained signal holding currently active remote peers (excluding the local peer).
@@ -282,6 +318,8 @@ impl ReactiveCrdtSession {
             session: self.inner.session.clone(),
             can_undo: self.inner.can_undo,
             can_redo: self.inner.can_redo,
+            undo_label: self.inner.undo_label,
+            redo_label: self.inner.redo_label,
         }
     }
 
@@ -724,18 +762,27 @@ where
         self.inner.with_untracked(f)
     }
 
-    /// Commits a new value as a causal LWW CRDT operation (and updates local subscribers).
-    pub fn set(&self, value: T) {
+    /// Commits a new value as a causal LWW CRDT operation, returning an error without mutating
+    /// the signal if validation fails (for example `f64::NAN`).
+    pub fn try_set(&self, value: T) -> Result<()> {
         if *self.last_committed.borrow() == value && self.inner.get_untracked() == value {
-            return;
+            return Ok(());
         }
+        self.session
+            .set_register(self.key.as_str(), value.clone().into_crdt_value())?;
         self.syncing_from_crdt.set(true);
         *self.last_committed.borrow_mut() = value.clone();
-        self.inner.set_if_changed(value.clone());
+        self.inner.set_if_changed(value);
         self.syncing_from_crdt.set(false);
-        let _ = self
-            .session
-            .set_register(self.key.as_str(), value.into_crdt_value());
+        Ok(())
+    }
+
+    /// Commits a new value as a causal LWW CRDT operation (and updates local subscribers).
+    ///
+    /// If validation rejects the value (e.g. non-finite float), the signal stays at its previous
+    /// committed value. Use [`try_set`](Self::try_set) to inspect validation errors.
+    pub fn set(&self, value: T) {
+        let _ = self.try_set(value);
     }
 
     /// Mutates the value in place and commits the updated value to the CRDT.
@@ -767,8 +814,18 @@ where
                 }
                 let changed = *last.borrow() != current;
                 if changed {
-                    *last.borrow_mut() = current.clone();
-                    let _ = session.set_register(key.as_str(), current.into_crdt_value());
+                    match session.set_register(key.as_str(), current.clone().into_crdt_value()) {
+                        Ok(_) => {
+                            *last.borrow_mut() = current;
+                        }
+                        Err(_) => {
+                            // Keep the reactive signal consistent with the CRDT if validation fails.
+                            let prev = last.borrow().clone();
+                            syncing.set(true);
+                            inner.set_if_changed(prev);
+                            syncing.set(false);
+                        }
+                    }
                 }
             });
         }
@@ -787,6 +844,17 @@ impl<
     fn into_prop(self) -> PropValue {
         <Signal<V> as IntoProp<T, FromSignal<V>>>::into_prop(self.signal())
     }
+}
+
+/// Active remote peer caret / selection inside a [`CrdtTextSignal`], resolved to live UTF-8
+/// character offsets even after concurrent insertions or deletions elsewhere in the document.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResolvedTextPeerSelection {
+    pub identity: crate::presence::PeerIdentity,
+    /// Character index of the selection anchor.
+    pub anchor_index: usize,
+    /// Character index of the active caret/focus.
+    pub focus_index: usize,
 }
 
 /// Fine-grained collaborative text signal backed by character-level [`crate::RgaText`].
@@ -851,6 +919,44 @@ impl CrdtTextSignal {
         let name = self.name.clone();
         self.session
             .with_doc_mut(|doc| doc.text_mut(&name).resolve_anchor(anchor))
+    }
+
+    /// Broadcasts the local peer's caret / text selection range using relative [`TextAnchor`]s
+    /// so remote carets stay anchored through concurrent typing.
+    pub fn set_local_selection(&self, anchor_char: usize, focus_char: usize) -> Result<()> {
+        let anchor = self.anchor_at(anchor_char, AnchorBias::Left);
+        let focus = self.anchor_at(focus_char, AnchorBias::Right);
+        self.session.set_cursor(Some(PeerCursor::TextSelection {
+            target_id: self.name.as_str().to_owned(),
+            anchor,
+            focus,
+        }))?;
+        Ok(())
+    }
+
+    /// Resolves all active remote peers targeting this collaborative text into live UTF-8
+    /// character indices.
+    pub fn peer_selections(&self) -> Vec<ResolvedTextPeerSelection> {
+        let peers = self.session.text_peers(self.name.as_str());
+        let name = self.name.clone();
+        self.session.with_doc_mut(|doc| {
+            let text = doc.text_mut(&name);
+            peers
+                .into_iter()
+                .filter_map(|peer| match peer.cursor {
+                    Some(PeerCursor::TextSelection {
+                        target_id,
+                        anchor,
+                        focus,
+                    }) if target_id == name.as_str() => Some(ResolvedTextPeerSelection {
+                        identity: peer.identity,
+                        anchor_index: text.resolve_anchor(&anchor),
+                        focus_index: text.resolve_anchor(&focus),
+                    }),
+                    _ => None,
+                })
+                .collect()
+        })
     }
 
     /// Returns the underlying `ferroui_view::Signal<String>`.
@@ -1072,6 +1178,8 @@ pub struct CrdtUndoHandle {
     session: MultiplayerSession,
     pub can_undo: Signal<bool>,
     pub can_redo: Signal<bool>,
+    pub undo_label: Signal<Option<String>>,
+    pub redo_label: Signal<Option<String>>,
 }
 
 impl CrdtUndoHandle {

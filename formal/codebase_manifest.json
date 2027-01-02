@@ -492,6 +492,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"
     },
     {
+      "path": "src/FerroUI.Crdt",
+      "domain": "dataReactiveDi",
+      "fileCount": 30,
+      "primaryLaw": "FerroLean.Src.FerroUICrdt.Root.crdt_causal_space_neighbor_transitivity"
+    },
+    {
       "path": "src/FerroUI.Dawn",
       "domain": "graphicsAndGpu",
       "fileCount": 15,
@@ -1434,7 +1440,7 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 223,
+  "totalUnits": 224,
   "unitCount": 219,
   "totalSourceFiles": 13111,
   "totalFiles": 13111,

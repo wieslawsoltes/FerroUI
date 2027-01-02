@@ -314,3 +314,204 @@ fn presence_sequence_immunity_ttl_expiry_explicit_leave_and_interpolation() {
     assert_eq!(alice_store.active_peers_default(2_010).len(), 0);
     assert!(!alice_store.apply_message(m4, 2_020).unwrap());
 }
+
+#[test]
+fn coalesced_lww_edits_across_register_map_table_and_tree_undo_without_false_conflicts() {
+    let session = MultiplayerSession::new("alice", "coalesce-lww", "Alice").unwrap();
+    session.set_undo_capture_timeout_ms(500);
+    session.set_manual_clock_ms(Some(1_000));
+
+    // Seed baseline state, then break coalescing group.
+    session.set_register("r", "orig").unwrap();
+    session.map_set("m", "k", "m0").unwrap();
+    let row = session
+        .table_insert_row("tbl", 0, map_of(&[("Name", "t0".into())]))
+        .unwrap();
+    let node = session
+        .tree_insert_node("tr", TreeParent::Root, 0, map_of(&[("Title", "n0".into())]))
+        .unwrap();
+    session.stop_undo_capturing();
+
+    // Rapidly drag/edit each LWW target 3 times inside the 500ms coalescing window.
+    session.set_manual_clock_ms(Some(2_000));
+    session.set_register("r", "r1").unwrap();
+    session.set_manual_clock_ms(Some(2_050));
+    session.set_register("r", "r2").unwrap();
+    session.set_manual_clock_ms(Some(2_100));
+    session.set_register("r", "r3").unwrap();
+    session.stop_undo_capturing();
+
+    session.map_set("m", "k", "m1").unwrap();
+    session.map_set("m", "k", "m2").unwrap();
+    session.stop_undo_capturing();
+
+    session
+        .table_set_cell("tbl", row.clone(), "Name", "t1")
+        .unwrap();
+    session
+        .table_set_cell("tbl", row.clone(), "Name", "t2")
+        .unwrap();
+    session.stop_undo_capturing();
+
+    session
+        .tree_set_field("tr", node.clone(), "Title", "n1")
+        .unwrap();
+    session
+        .tree_set_field("tr", node.clone(), "Title", "n2")
+        .unwrap();
+
+    // Each coalesced group undoes cleanly in ONE step with ZERO false SkipOverwritten conflicts!
+    let o_tree = session.undo().unwrap();
+    assert!(o_tree.skipped_conflicts.is_empty());
+    assert_eq!(
+        session.with_doc(|d| d
+            .tree("tr")
+            .unwrap()
+            .fields(&node)
+            .unwrap()
+            .get("Title")
+            .cloned()),
+        Some(CrdtValue::from("n0"))
+    );
+
+    let o_tbl = session.undo().unwrap();
+    assert!(o_tbl.skipped_conflicts.is_empty());
+    assert_eq!(
+        session.with_doc(|d| d.table("tbl").unwrap().cell(&row, "Name").cloned()),
+        Some(CrdtValue::from("t0"))
+    );
+
+    let o_map = session.undo().unwrap();
+    assert!(o_map.skipped_conflicts.is_empty());
+    assert_eq!(
+        session.with_doc(|d| d.map("m").unwrap().get("k").cloned()),
+        Some(CrdtValue::from("m0"))
+    );
+
+    let o_reg = session.undo().unwrap();
+    assert!(o_reg.skipped_conflicts.is_empty());
+    assert_eq!(session.get_register("r"), Some(CrdtValue::from("orig")));
+}
+
+#[test]
+fn move_tree_undo_honors_skip_overwritten_and_force_restore() {
+    let hub = InMemoryHub::new();
+    let alice = MultiplayerSession::new("alice", "tree-undo-conflict", "Alice").unwrap();
+    let bob = MultiplayerSession::new("bob", "tree-undo-conflict", "Bob").unwrap();
+    alice.set_undo_capture_timeout_ms(0);
+    bob.set_undo_capture_timeout_ms(0);
+    alice.attach_transport(hub.connect(alice.actor()));
+    bob.attach_transport(hub.connect(bob.actor()));
+
+    let a = alice
+        .tree_insert_node("t", TreeParent::Root, 0, map_of(&[("Name", "A".into())]))
+        .unwrap();
+    let b = alice
+        .tree_insert_node("t", TreeParent::Root, 1, map_of(&[("Name", "B".into())]))
+        .unwrap();
+    let c = alice
+        .tree_insert_node("t", TreeParent::Root, 2, map_of(&[("Name", "C".into())]))
+        .unwrap();
+    bob.poll().unwrap();
+
+    // Alice moves B under A, then Bob moves B under C.
+    alice
+        .tree_move_node("t", b.clone(), TreeParent::Node(a.clone()), 0)
+        .unwrap();
+    bob.poll().unwrap();
+    bob.tree_move_node("t", b.clone(), TreeParent::Node(c.clone()), 0)
+        .unwrap();
+    alice.poll().unwrap();
+
+    // Under default SkipOverwritten, Alice's undo skips moving B so Bob's placement under C survives!
+    let skipped = alice.undo().unwrap();
+    assert!(!skipped.skipped_conflicts.is_empty());
+    assert_eq!(
+        alice.with_doc_mut(|d| d.tree_mut("t").location(&b).map(|(p, _)| p)),
+        Some(TreeParent::Node(c.clone()))
+    );
+
+    // Move B back to Root, then under ForceRestore: Alice moves B -> A, Bob moves B -> C,
+    // and Alice's ForceRestore undo restores B back to Root!
+    alice
+        .tree_move_node("t", b.clone(), TreeParent::Root, 1)
+        .unwrap();
+    bob.poll().unwrap();
+
+    alice.set_undo_policy(ConflictPolicy::ForceRestore);
+    alice
+        .tree_move_node("t", b.clone(), TreeParent::Node(a.clone()), 0)
+        .unwrap();
+    bob.poll().unwrap();
+    bob.tree_move_node("t", b.clone(), TreeParent::Node(c.clone()), 0)
+        .unwrap();
+    alice.poll().unwrap();
+    let forced = alice.undo().unwrap();
+    assert!(forced.skipped_conflicts.is_empty());
+    assert_eq!(
+        alice.with_doc_mut(|d| d.tree_mut("t").location(&b).map(|(p, _)| p)),
+        Some(TreeParent::Root)
+    );
+}
+
+#[test]
+fn counter_i64_min_undo_presence_validation_and_viewport_snap() {
+    let session = MultiplayerSession::new("alice", "edge-presence", "Alice").unwrap();
+    session.set_undo_capture_timeout_ms(0);
+
+    // i64::MIN counter undo saturates safely without overflow panic.
+    session.counter_add("big", i64::MIN).unwrap();
+    session.undo().unwrap();
+
+    // Invalid PeerStatus::Editing("") and invalid TextAnchor OpId are rejected.
+    assert!(matches!(
+        session.set_status(PeerStatus::Editing(String::new())),
+        Err(CrdtError::InvalidIdentifier(_))
+    ));
+    let bad_anchor = TextAnchor {
+        char_id: Some(CharId::new(OpId::new(0, "bob", 0), 0)),
+        bias: AnchorBias::Left,
+    };
+    assert!(matches!(
+        session.set_cursor(Some(PeerCursor::TextSelection {
+            target_id: "notes".into(),
+            anchor: bad_anchor.clone(),
+            focus: bad_anchor,
+        })),
+        Err(CrdtError::InvalidValue(_))
+    ));
+
+    // CursorInterpolator snaps immediately when a peer switches viewports (zero cross-viewport streaking).
+    let bob = PeerIdentity::new(ActorId::new("bob").unwrap(), "Bob").unwrap();
+    let mut interp = CursorInterpolator::new(100.0);
+    let p1 = PeerPresence {
+        identity: bob.clone(),
+        sequence: 1,
+        cursor: Some(PeerCursor::Canvas {
+            x: 10.0,
+            y: 10.0,
+            viewport_id: Some("vp-1".into()),
+        }),
+        selection: PeerSelection::default(),
+        status: PeerStatus::Active,
+        custom: BTreeMap::new(),
+    };
+    interp.sync_targets(&[p1]);
+    let p2 = PeerPresence {
+        identity: bob,
+        sequence: 2,
+        cursor: Some(PeerCursor::Canvas {
+            x: 900.0,
+            y: 700.0,
+            viewport_id: Some("vp-2".into()),
+        }),
+        selection: PeerSelection::default(),
+        status: PeerStatus::Active,
+        custom: BTreeMap::new(),
+    };
+    interp.sync_targets(&[p2]);
+    let snapped = interp.cursors().next().unwrap();
+    assert_eq!(snapped.x, 900.0);
+    assert_eq!(snapped.y, 700.0);
+    assert_eq!(snapped.viewport_id.as_deref(), Some("vp-2"));
+}

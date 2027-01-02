@@ -64,7 +64,7 @@ pub mod prelude {
     };
     pub use crate::error::{
         CrdtError, Result, MAX_EDITS_PER_TRANSACTION, MAX_MESSAGE_BYTES, MAX_OPERATIONS,
-        MAX_PRESENCE_PEERS, MAX_SNAPSHOT_BYTES, PROTOCOL_VERSION,
+        MAX_PRESENCE_PEERS, MAX_SNAPSHOT_BYTES, MAX_VALUE_DEPTH, PROTOCOL_VERSION,
     };
     pub use crate::order_key::OrderKey;
     pub use crate::presence::{
@@ -83,25 +83,31 @@ pub mod prelude {
     pub use crate::undo::{ConflictPolicy, PreCommitCapture, UndoManager, UndoOutcome};
     pub use crate::value::{CrdtValue, FromCrdtValue, IntoCrdtValue, JsonCrdt};
 
+    #[cfg(all(feature = "signals", feature = "controls"))]
+    pub use crate::hooks::use_crdt_table;
     #[cfg(feature = "signals")]
     pub use crate::hooks::{
         provide_crdt_session, try_use_crdt_session, use_crdt_counter, use_crdt_list, use_crdt_map,
         use_crdt_presence, use_crdt_session, use_crdt_signal, use_crdt_text, use_crdt_undo,
     };
+    #[cfg(all(feature = "signals", feature = "treedatagrid"))]
+    pub use crate::hooks::{use_crdt_flat_grid, use_crdt_hierarchical_grid};
     #[cfg(feature = "signals")]
     pub use crate::signals::{
         CrdtCounterSignal, CrdtListSignal, CrdtMapSignal, CrdtSignal, CrdtTextSignal,
         CrdtUndoHandle, FromCrdtCounter, FromCrdtSignal, FromCrdtText, ReactiveCrdtSession,
+        ResolvedTextPeerSelection,
     };
 
     #[cfg(feature = "controls")]
     pub use crate::overlay::{
-        attach_cursor_tracker, CursorTrackerGuard, PresenceOverlay, ViewportTransform,
+        attach_cursor_tracker, attach_undo_redo_shortcuts, CursorTrackerGuard, PresenceOverlay,
+        TextPresenceGeometry, UndoShortcutGuard, ViewportTransform,
     };
     #[cfg(feature = "controls")]
     pub use crate::table_model::{
         register_table_row_model_type, CrdtDataGridModel, CrdtTableModel, CrdtTableRow,
-        ResolvedTablePeerCursor,
+        ResolvedTablePeerCursor, TableSelectionPresenceGuard,
     };
 
     #[cfg(feature = "treedatagrid")]
@@ -112,7 +118,9 @@ pub mod prelude {
     };
 
     #[cfg(feature = "view")]
-    pub use crate::view_helpers::{presence_bar, presence_overlay, undo_redo_bar};
+    pub use crate::view_helpers::{
+        presence_bar, presence_overlay, undo_redo_bar, with_undo_redo_shortcuts,
+    };
 }
 
 pub use prelude::*;

@@ -147,10 +147,22 @@ impl RgaText {
         text: &str,
         op_id: OpId,
     ) -> Vec<CharId> {
+        self.apply_insert_with_offset(origin_left, text, op_id, 0)
+    }
+
+    /// Inserts a run of characters starting at `base_offset` within `op_id`, allowing multiple
+    /// `TextInsert` edits inside one atomic [`crate::Operation`] to receive disjoint [`CharId`]s.
+    pub fn apply_insert_with_offset(
+        &mut self,
+        origin_left: Option<CharId>,
+        text: &str,
+        op_id: OpId,
+        base_offset: u32,
+    ) -> Vec<CharId> {
         let mut inserted = Vec::new();
         let mut prev = origin_left;
         for (idx, ch) in text.chars().enumerate() {
-            let id = CharId::new(op_id.clone(), idx as u32);
+            let id = CharId::new(op_id.clone(), base_offset.saturating_add(idx as u32));
             if !self.nodes.contains_key(&id) {
                 let (deleted, delete_writer) = match self.pending_deletes.remove(&id) {
                     Some((del, writer)) => (del, Some(writer)),

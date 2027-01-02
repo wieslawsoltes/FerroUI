@@ -20,6 +20,9 @@ pub const MAX_PRESENCE_PEERS: usize = 1024;
 /// Maximum number of edits inside a single atomic transaction.
 pub const MAX_EDITS_PER_TRANSACTION: usize = 8192;
 
+/// Maximum nesting depth for recursive [`crate::CrdtValue::List`] / [`crate::CrdtValue::Map`] payloads.
+pub const MAX_VALUE_DEPTH: usize = 64;
+
 /// Error returned by CRDT, synchronization, presence, or wire codec operations.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CrdtError {

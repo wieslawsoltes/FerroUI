@@ -132,6 +132,7 @@ enum UndoUnit {
         before_key: OrderKey,
         after_parent: TreeParent,
         after_key: OrderKey,
+        writer: OpId,
     },
     TreeField {
         tree: String,
@@ -594,6 +595,8 @@ impl UndoManager {
             return;
         }
         let op_id = op.id.clone();
+        let mut text_offsets: std::collections::BTreeMap<String, u32> =
+            std::collections::BTreeMap::new();
         let units: Vec<UndoUnit> = capture
             .entries
             .into_iter()
@@ -658,8 +661,11 @@ impl UndoManager {
                     writer: op_id.clone(),
                 },
                 PreEditSnapshot::TextInsert { text, char_count } => {
+                    let slot = text_offsets.entry(text.clone()).or_insert(0);
+                    let base = *slot;
+                    *slot = slot.saturating_add(char_count as u32);
                     let ids = (0..char_count)
-                        .map(|idx| CharId::new(op_id.clone(), idx as u32))
+                        .map(|idx| CharId::new(op_id.clone(), base.saturating_add(idx as u32)))
                         .collect();
                     UndoUnit::TextInsert { text, ids }
                 }
@@ -734,6 +740,7 @@ impl UndoManager {
                     before_key,
                     after_parent,
                     after_key,
+                    writer: op_id.clone(),
                 },
                 PreEditSnapshot::TreeField {
                     tree,
@@ -754,24 +761,26 @@ impl UndoManager {
 
         self.redo_stack.clear();
 
-        // Coalesce rapid sequential edits to the same key/text within `capture_timeout_ms`.
+        // Coalesce rapid sequential edits to the same key/cell/text within `capture_timeout_ms`.
         if self.capture_timeout_ms > 0 {
             if let (Some(new_key), Some(last)) = (&coalesce_key, self.undo_stack.back_mut()) {
                 if last.coalesce_key.as_deref() == Some(new_key.as_str())
                     && now_ms.saturating_sub(last.timestamp_ms) <= self.capture_timeout_ms
                 {
                     last.timestamp_ms = now_ms;
-                    last.units.extend(units);
+                    merge_coalesced_units(&mut last.units, units);
                     return;
                 }
             }
         }
 
+        let mut merged_units = Vec::with_capacity(units.len());
+        merge_coalesced_units(&mut merged_units, units);
         self.undo_stack.push_back(UndoStep {
             label: op.label.clone(),
             timestamp_ms: now_ms,
             coalesce_key,
-            units,
+            units: merged_units,
         });
         while self.undo_stack.len() > self.max_history {
             self.undo_stack.pop_front();
@@ -859,10 +868,7 @@ impl UndoManager {
             units.iter().collect()
         };
 
-        // For coalesced steps that touched the same LWW key multiple times, compute the newest
-        // writer per LWW key inside this step so earlier writes in the same coalesced group do not
-        // falsely appear overwritten by later writes within the SAME step.
-        for (idx, unit) in ordered.iter().enumerate() {
+        for unit in ordered {
             match unit {
                 UndoUnit::Register {
                     key,
@@ -870,62 +876,19 @@ impl UndoManager {
                     after,
                     writer,
                 } => {
-                    // If this coalesced step has another later edit to the same key, skip intermediate
-                    // states when undoing and emit only the oldest `before` (or newest `after` for redo).
-                    let earlier_in_step_handles = ordered[..idx]
-                        .iter()
-                        .any(|u| matches!(u, UndoUnit::Register { key: k, .. } if k == key));
-                    if earlier_in_step_handles {
-                        continue;
-                    }
-                    let newest_writer_in_step = units
-                        .iter()
-                        .rev()
-                        .find_map(|u| match u {
-                            UndoUnit::Register {
-                                key: k, writer: w, ..
-                            } if k == key => Some(w),
-                            _ => None,
-                        })
-                        .unwrap_or(writer);
-                    let oldest_before = units
-                        .iter()
-                        .find_map(|u| match u {
-                            UndoUnit::Register {
-                                key: k, before: b, ..
-                            } if k == key => Some(b),
-                            _ => None,
-                        })
-                        .unwrap_or(before);
-                    let newest_after = units
-                        .iter()
-                        .rev()
-                        .find_map(|u| match u {
-                            UndoUnit::Register {
-                                key: k, after: a, ..
-                            } if k == key => Some(a),
-                            _ => None,
-                        })
-                        .unwrap_or(after);
-
                     let current_writer = doc.register(key).and_then(|r| r.writer());
                     if self.policy == ConflictPolicy::SkipOverwritten
-                        && current_writer != Some(newest_writer_in_step)
+                        && current_writer != Some(writer)
                     {
                         skipped.push(format!("register:{key}"));
                         continue;
                     }
-                    let target = if is_undo { oldest_before } else { newest_after };
+                    let target = if is_undo { before } else { after };
                     edits.push(CrdtEdit::SetRegister {
                         key: key.clone(),
                         value: target.clone(),
                     });
-                    mirror.push(UndoUnit::Register {
-                        key: key.clone(),
-                        before: oldest_before.clone(),
-                        after: newest_after.clone(),
-                        writer: writer.clone(),
-                    });
+                    mirror.push((*unit).clone());
                 }
                 UndoUnit::MapEntry {
                     map,
@@ -1080,7 +1043,11 @@ impl UndoManager {
                 UndoUnit::CounterAdd { counter, delta } => {
                     edits.push(CrdtEdit::CounterAdd {
                         counter: counter.clone(),
-                        delta: if is_undo { -*delta } else { *delta },
+                        delta: if is_undo {
+                            delta.saturating_neg()
+                        } else {
+                            *delta
+                        },
                     });
                     mirror.push((*unit).clone());
                 }
@@ -1195,7 +1162,15 @@ impl UndoManager {
                     before_key,
                     after_parent,
                     after_key,
+                    writer,
                 } => {
+                    let current_writer = doc.tree(tree).and_then(|t| t.location_writer(node_id));
+                    if self.policy == ConflictPolicy::SkipOverwritten
+                        && current_writer != Some(writer)
+                    {
+                        skipped.push(format!("tree:{tree}[{node_id}].move"));
+                        continue;
+                    }
                     let (parent, order_key) = if is_undo {
                         (before_parent.clone(), before_key.clone())
                     } else {
@@ -1253,6 +1228,222 @@ impl UndoManager {
     }
 }
 
+/// Collapses repeated LWW writes targeting the exact same register/map key/list item/table cell/
+/// tree node inside one coalesced undo step, preserving the earliest `before` state while advancing
+/// `after` and `writer` to the newest local write.
+fn merge_coalesced_units(dest: &mut Vec<UndoUnit>, incoming: Vec<UndoUnit>) {
+    for unit in incoming {
+        let merged = match &unit {
+            UndoUnit::Register {
+                key, after, writer, ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::Register {
+                    key: pk,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pk == key => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::MapEntry {
+                map,
+                key,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::MapEntry {
+                    map: pm,
+                    key: pk,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pm == map && pk == key => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::ListValue {
+                list,
+                id,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::ListValue {
+                    list: pl,
+                    id: pi,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pl == list && pi == id => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::ListMove {
+                list,
+                id,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::ListMove {
+                    list: pl,
+                    id: pi,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pl == list && pi == id => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::ListAlive {
+                list,
+                id,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::ListAlive {
+                    list: pl,
+                    id: pi,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pl == list && pi == id => {
+                    *pa = *after;
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::TableCell {
+                table,
+                row_id,
+                column,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::TableCell {
+                    table: pt,
+                    row_id: pr,
+                    column: pc,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pt == table && pr == row_id && pc == column => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::TableMoveRow {
+                table,
+                row_id,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::TableMoveRow {
+                    table: pt,
+                    row_id: pr,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pt == table && pr == row_id => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::TableRowAlive {
+                table,
+                row_id,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::TableRowAlive {
+                    table: pt,
+                    row_id: pr,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pt == table && pr == row_id => {
+                    *pa = *after;
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::TreeMove {
+                tree,
+                node_id,
+                after_parent,
+                after_key,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::TreeMove {
+                    tree: pt,
+                    node_id: pn,
+                    after_parent: pap,
+                    after_key: pak,
+                    writer: pw,
+                    ..
+                } if pt == tree && pn == node_id => {
+                    *pap = after_parent.clone();
+                    *pak = after_key.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            UndoUnit::TreeField {
+                tree,
+                node_id,
+                field,
+                after,
+                writer,
+                ..
+            } => dest.iter_mut().rev().find_map(|prev| match prev {
+                UndoUnit::TreeField {
+                    tree: pt,
+                    node_id: pn,
+                    field: pf,
+                    after: pa,
+                    writer: pw,
+                    ..
+                } if pt == tree && pn == node_id && pf == field => {
+                    *pa = after.clone();
+                    *pw = writer.clone();
+                    Some(())
+                }
+                _ => None,
+            }),
+            _ => None,
+        };
+        if merged.is_none() {
+            dest.push(unit);
+        }
+    }
+}
+
 fn stamp_writer(units: &mut [UndoUnit], op_id: &OpId) {
     for unit in units {
         match unit {
@@ -1266,13 +1457,13 @@ fn stamp_writer(units: &mut [UndoUnit], op_id: &OpId) {
             | UndoUnit::TableCell { writer, .. }
             | UndoUnit::TableMoveRow { writer, .. }
             | UndoUnit::TableRowAlive { writer, .. }
+            | UndoUnit::TreeMove { writer, .. }
             | UndoUnit::TreeField { writer, .. } => {
                 *writer = op_id.clone();
             }
             UndoUnit::TextInsert { .. }
             | UndoUnit::TextDeleted { .. }
-            | UndoUnit::CounterAdd { .. }
-            | UndoUnit::TreeMove { .. } => {}
+            | UndoUnit::CounterAdd { .. } => {}
         }
     }
 }

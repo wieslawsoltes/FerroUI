@@ -819,6 +819,70 @@ impl CrdtDoc {
                 duplicates += 1;
                 continue;
             }
+            // Validate per-actor causal-space monotonicity against immediate predecessor & successor:
+            // for any s1 < s2 of the same actor, l2 - l1 >= s2 - s1 (strictly increasing slack).
+            let actor_ref = &op.id.actor;
+            let seq = op.id.sequence;
+            let prev_existing = self
+                .identities
+                .range((
+                    Included((actor_ref.clone(), 0)),
+                    Excluded((actor_ref.clone(), seq)),
+                ))
+                .next_back()
+                .map(|(_, id)| id);
+            let prev_staged = staged_ids
+                .range((
+                    Included((actor_ref.clone(), 0)),
+                    Excluded((actor_ref.clone(), seq)),
+                ))
+                .next_back()
+                .map(|(_, id)| id);
+            let pred = match (prev_existing, prev_staged) {
+                (Some(a), Some(b)) => Some(if a.sequence >= b.sequence { a } else { b }),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            };
+            if let Some(p) = pred {
+                let d_seq = op.id.sequence.saturating_sub(p.sequence);
+                if op.id.lamport < p.lamport.saturating_add(d_seq) {
+                    return Err(CrdtError::InvalidValue(format!(
+                        "actor {} violated causal Lamport monotonicity between seq {} and {}",
+                        op.id.actor, p.sequence, op.id.sequence
+                    )));
+                }
+            }
+            let next_existing = self
+                .identities
+                .range((
+                    Excluded((actor_ref.clone(), seq)),
+                    Included((actor_ref.clone(), u64::MAX)),
+                ))
+                .next()
+                .map(|(_, id)| id);
+            let next_staged = staged_ids
+                .range((
+                    Excluded((actor_ref.clone(), seq)),
+                    Included((actor_ref.clone(), u64::MAX)),
+                ))
+                .next()
+                .map(|(_, id)| id);
+            let succ = match (next_existing, next_staged) {
+                (Some(a), Some(b)) => Some(if a.sequence <= b.sequence { a } else { b }),
+                (Some(a), None) => Some(a),
+                (None, Some(b)) => Some(b),
+                (None, None) => None,
+            };
+            if let Some(s) = succ {
+                let d_seq = s.sequence.saturating_sub(op.id.sequence);
+                if s.lamport < op.id.lamport.saturating_add(d_seq) {
+                    return Err(CrdtError::InvalidValue(format!(
+                        "actor {} violated causal Lamport monotonicity between seq {} and {}",
+                        op.id.actor, op.id.sequence, s.sequence
+                    )));
+                }
+            }
             staged_ids.insert(actor_key, op.id.clone());
             staged.insert(op.id.clone(), op);
         }
@@ -861,6 +925,7 @@ impl CrdtDoc {
 
     fn apply_operation_to_state(&mut self, op: &Operation, changes: &mut ChangeSet) {
         let op_id = &op.id;
+        let mut text_offsets: BTreeMap<&str, u32> = BTreeMap::new();
         for (edit_index, edit) in op.edits.iter().enumerate() {
             match edit {
                 CrdtEdit::SetRegister { key, value } => {
@@ -929,9 +994,18 @@ impl CrdtDoc {
                     origin_left,
                     content,
                 } => {
+                    let offset_slot = text_offsets.entry(text.as_str()).or_insert(0);
+                    let base_offset = *offset_slot;
+                    let char_count = content.chars().count() as u32;
+                    *offset_slot = offset_slot.saturating_add(char_count);
                     let t = self.texts.entry(text.clone()).or_default();
                     if !t
-                        .apply_insert(origin_left.clone(), content, op_id.clone())
+                        .apply_insert_with_offset(
+                            origin_left.clone(),
+                            content,
+                            op_id.clone(),
+                            base_offset,
+                        )
                         .is_empty()
                     {
                         changes.texts.insert(text.clone());
@@ -1642,6 +1716,88 @@ impl<'a> Transaction<'a> {
         id
     }
 
+    /// Updates an existing list item's value inside this transaction.
+    pub fn list_set_value(
+        &mut self,
+        list: impl Into<String>,
+        id: ItemId,
+        value: impl Into<CrdtValue>,
+    ) -> &mut Self {
+        self.edits.push(CrdtEdit::ListSetValue {
+            list: list.into(),
+            id,
+            value: value.into(),
+        });
+        self
+    }
+
+    /// Reorders an existing list item inside this transaction.
+    pub fn list_move(
+        &mut self,
+        list: impl Into<String>,
+        id: ItemId,
+        target_index: usize,
+    ) -> &mut Self {
+        let list = list.into();
+        let order_key = self
+            .doc
+            .lists
+            .get(&list)
+            .map_or_else(OrderKey::initial, |l| l.key_for_move_to(&id, target_index));
+        self.edits.push(CrdtEdit::ListMove {
+            list,
+            id,
+            order_key,
+        });
+        self
+    }
+
+    /// Soft-deletes a list item inside this transaction.
+    pub fn list_remove(&mut self, list: impl Into<String>, id: ItemId) -> &mut Self {
+        self.edits.push(CrdtEdit::ListSetAlive {
+            list: list.into(),
+            id,
+            alive: false,
+        });
+        self
+    }
+
+    /// Inserts UTF-8 text at `char_index` inside this transaction.
+    pub fn text_insert(
+        &mut self,
+        text: impl Into<String>,
+        char_index: usize,
+        content: impl Into<String>,
+    ) -> &mut Self {
+        let text = text.into();
+        let origin_left = self.doc.text_mut(&text).origin_left_at(char_index);
+        self.edits.push(CrdtEdit::TextInsert {
+            text,
+            origin_left,
+            content: content.into(),
+        });
+        self
+    }
+
+    /// Deletes `len` characters starting at `char_index` inside this transaction.
+    pub fn text_delete(
+        &mut self,
+        text: impl Into<String>,
+        char_index: usize,
+        len: usize,
+    ) -> &mut Self {
+        let text = text.into();
+        let ids = self.doc.text_mut(&text).char_ids_in_range(char_index, len);
+        if !ids.is_empty() {
+            self.edits.push(CrdtEdit::TextSetDeleted {
+                text,
+                ids,
+                deleted: true,
+            });
+        }
+        self
+    }
+
     /// Adds `delta` to a counter inside this transaction.
     pub fn counter_add(&mut self, counter: impl Into<String>, delta: i64) -> &mut Self {
         self.edits.push(CrdtEdit::CounterAdd {
@@ -1697,6 +1853,54 @@ impl<'a> Transaction<'a> {
         self
     }
 
+    /// Removes (tombstones) one table cell inside this transaction.
+    pub fn table_remove_cell(
+        &mut self,
+        table: impl Into<String>,
+        row_id: ItemId,
+        column: impl Into<String>,
+    ) -> &mut Self {
+        self.edits.push(CrdtEdit::TableRemoveCell {
+            table: table.into(),
+            row_id,
+            column: column.into(),
+        });
+        self
+    }
+
+    /// Reorders a table row to `target_index` inside this transaction.
+    pub fn table_move_row(
+        &mut self,
+        table: impl Into<String>,
+        row_id: ItemId,
+        target_index: usize,
+    ) -> &mut Self {
+        let table = table.into();
+        let order_key = self
+            .doc
+            .tables
+            .get(&table)
+            .map_or_else(OrderKey::initial, |t| {
+                t.rows.key_for_move_to(&row_id, target_index)
+            });
+        self.edits.push(CrdtEdit::TableMoveRow {
+            table,
+            row_id,
+            order_key,
+        });
+        self
+    }
+
+    /// Soft-deletes a table row inside this transaction.
+    pub fn table_remove_row(&mut self, table: impl Into<String>, row_id: ItemId) -> &mut Self {
+        self.edits.push(CrdtEdit::TableSetRowAlive {
+            table: table.into(),
+            row_id,
+            alive: false,
+        });
+        self
+    }
+
     /// Inserts a tree node inside this transaction, returning its allocated [`NodeId`].
     /// Multiple sibling or parent+child inserts in one transaction preserve exact order.
     pub fn tree_insert_node(
@@ -1731,6 +1935,39 @@ impl<'a> Transaction<'a> {
         node_id
     }
 
+    /// Reparents or reorders a tree node inside this transaction.
+    pub fn tree_move_node(
+        &mut self,
+        tree: impl Into<String>,
+        node_id: NodeId,
+        new_parent: TreeParent,
+        index: usize,
+    ) -> &mut Self {
+        let tree = tree.into();
+        let order_key = self
+            .doc
+            .tree_mut(&tree)
+            .key_for_move_to(&node_id, &new_parent, index);
+        self.edits.push(CrdtEdit::TreeMoveNode {
+            tree,
+            node_id,
+            parent: new_parent,
+            order_key,
+        });
+        self
+    }
+
+    /// Soft-deletes a tree node by moving it to [`TreeParent::Trash`] inside this transaction.
+    pub fn tree_remove_node(&mut self, tree: impl Into<String>, node_id: NodeId) -> &mut Self {
+        self.edits.push(CrdtEdit::TreeMoveNode {
+            tree: tree.into(),
+            node_id,
+            parent: TreeParent::Trash,
+            order_key: OrderKey::initial(),
+        });
+        self
+    }
+
     /// Sets one tree node field inside this transaction.
     pub fn tree_set_field(
         &mut self,
@@ -1744,6 +1981,21 @@ impl<'a> Transaction<'a> {
             node_id,
             field: field.into(),
             value: value.into(),
+        });
+        self
+    }
+
+    /// Removes (tombstones) one tree node field inside this transaction.
+    pub fn tree_remove_field(
+        &mut self,
+        tree: impl Into<String>,
+        node_id: NodeId,
+        field: impl Into<String>,
+    ) -> &mut Self {
+        self.edits.push(CrdtEdit::TreeRemoveField {
+            tree: tree.into(),
+            node_id,
+            field: field.into(),
         });
         self
     }

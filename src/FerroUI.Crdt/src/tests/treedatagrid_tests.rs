@@ -220,3 +220,134 @@ fn hierarchical_treedatagrid_concurrent_cyclic_reparenting_undo_and_presence() {
     assert_eq!(a_tree.index_path_of(&dir_a), b_tree.index_path_of(&dir_a));
     assert_eq!(a_tree.index_path_of(&dir_b), b_tree.index_path_of(&dir_b));
 }
+
+#[test]
+fn treedatagrid_hierarchical_parity_atomic_flat_ops_and_reentrant_listeners() {
+    let hub = InMemoryHub::new();
+    let alice = MultiplayerSession::new("alice", "tdg-parity", "Alice").unwrap();
+    let bob = MultiplayerSession::new("bob", "tdg-parity", "Bob").unwrap();
+    alice.set_undo_capture_timeout_ms(0);
+    bob.set_undo_capture_timeout_ms(0);
+    alice.attach_transport(hub.connect(alice.actor()));
+    bob.attach_transport(hub.connect(bob.actor()));
+
+    // 1. Hierarchical numeric getters, readonly_text_column, bind_row_selection, cell_range, and re-entrancy!
+    let a_tree = CrdtHierarchicalGridModel::new(alice.clone(), "outline");
+    let b_tree = CrdtHierarchicalGridModel::new(bob.clone(), "outline");
+    let b_tree_reent = b_tree.clone();
+    let tree_tok = b_tree
+        .root_models()
+        .add_collection_changed(Rc::new(move |e| {
+            for node in e.new_items {
+                assert!(b_tree_reent.node_by_id(node.id()).is_some());
+            }
+            if e.action == ferroui_base::collections::NotifyCollectionChangedAction::Remove {
+                for node in e.old_items {
+                    assert!(b_tree_reent.node_by_id(node.id()).is_none());
+                }
+            }
+        }))
+        .unwrap();
+
+    let a_src = a_tree.to_hierarchical_source(vec![
+        CrdtHierarchicalGridModel::expander_column(
+            CrdtHierarchicalGridModel::readonly_text_column(
+                "Name",
+                "Name",
+                Some(GridLength::star()),
+            ),
+        ),
+        CrdtHierarchicalGridModel::text_column("Notes", "Notes", Some(GridLength::auto())),
+    ]);
+    let n1 = a_tree
+        .insert_root(
+            0,
+            fields(&[
+                ("Name", "Root".into()),
+                ("Count", 42i64.into()),
+                ("Weight", 3.5f64.into()),
+            ]),
+        )
+        .unwrap();
+    bob.poll().unwrap();
+    let b_node = b_tree.node_by_id(&n1).unwrap();
+    assert_eq!(b_node.get_i64("Count"), 42);
+    assert!((b_node.get_f64("Weight") - 3.5).abs() < 1e-9);
+
+    let a_src_of: Rc<dyn ITreeDataGridSourceOf<CrdtTreeRow>> = a_src.clone();
+    let a_row_sel = TreeDataGridRowSelectionModel::new(&a_src_of);
+    let row_guard = a_tree.bind_row_selection(&a_row_sel);
+    a_row_sel.base().select(&IndexPath::new(0));
+    bob.poll().unwrap();
+    assert_eq!(
+        bob.active_peers()[0].selection.items,
+        vec![n1.as_str().to_owned()]
+    );
+    drop(row_guard);
+
+    let a_cell_sel = TreeDataGridCellSelectionModel::new(&a_src_of);
+    let cell_guard = a_tree.bind_cell_selection(&a_src, &a_cell_sel);
+    a_cell_sel.set_selected_index(CellIndex::new(1, IndexPath::new(0)));
+    bob.poll().unwrap();
+    let range = bob.active_peers()[0]
+        .selection
+        .cell_range
+        .clone()
+        .expect("hierarchical cell selection should publish cell_range");
+    assert_eq!(range.grid_id, "outline");
+    assert_eq!(range.focus_row, n1.as_str());
+    assert_eq!(range.focus_column, "Notes");
+    drop(cell_guard);
+
+    a_tree.remove_node(&n1).unwrap();
+    bob.poll().unwrap();
+    b_tree.root_models().remove_collection_changed(tree_tok);
+
+    // 2. Flat grid re-entrant collection listener & single-op atomic MutableModelCollection::set/insert.
+    let a_flat = CrdtFlatGridModel::new(alice.clone(), "sheet");
+    let b_flat = CrdtFlatGridModel::new(bob.clone(), "sheet");
+    let b_flat_reent = b_flat.clone();
+    let flat_tok = b_flat
+        .models()
+        .add_collection_changed(Rc::new(move |e| {
+            for r in e.new_items {
+                assert!(b_flat_reent.row_by_id(r.id()).is_some());
+            }
+            if e.action == ferroui_base::collections::NotifyCollectionChangedAction::Remove {
+                for r in e.old_items {
+                    assert!(b_flat_reent.row_by_id(r.id()).is_none());
+                }
+            }
+        }))
+        .unwrap();
+
+    let r1 = a_flat
+        .append_row(fields(&[("A", "1".into()), ("B", "2".into())]))
+        .unwrap();
+    let r2 = a_flat
+        .append_row(fields(&[("A", "10".into()), ("B", "20".into())]))
+        .unwrap();
+    bob.poll().unwrap();
+
+    let ops_before = alice.with_doc(CrdtDoc::operation_count);
+    let flat_models = a_flat.models();
+    let mutable = flat_models.as_mutable().unwrap();
+    let replacement = a_flat.row_by_id(&r2).unwrap();
+    mutable.set(0, replacement.clone());
+    // Multi-cell `set` commits ONE atomic op, not one per cell!
+    assert_eq!(alice.with_doc(CrdtDoc::operation_count), ops_before + 1);
+    assert_eq!(a_flat.row_by_id(&r1).unwrap().get_str("A"), "10");
+    assert_eq!(a_flat.row_by_id(&r1).unwrap().get_str("B"), "20");
+
+    // Drag-and-drop move (remove_at + insert existing row) restores+moves atomically in one op.
+    mutable.remove_at(1);
+    let ops_before_insert = alice.with_doc(CrdtDoc::operation_count);
+    mutable.insert(0, replacement);
+    assert_eq!(
+        alice.with_doc(CrdtDoc::operation_count),
+        ops_before_insert + 1
+    );
+    assert_eq!(a_flat.row_at(0).unwrap().id(), &r2);
+    bob.poll().unwrap();
+    b_flat.models().remove_collection_changed(flat_tok);
+}

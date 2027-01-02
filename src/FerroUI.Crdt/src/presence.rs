@@ -66,6 +66,16 @@ pub enum PeerStatus {
     Away,
 }
 
+impl PeerStatus {
+    /// Validates activity status metadata.
+    pub fn validate(&self) -> Result<()> {
+        if let Self::Editing(target) = self {
+            crate::error::validate_key(target, "presence status editing target")?;
+        }
+        Ok(())
+    }
+}
+
 /// Live cursor location broadcast by a peer.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind")]
@@ -97,7 +107,7 @@ pub enum PeerCursor {
 }
 
 impl PeerCursor {
-    /// Validates coordinate finiteness and identifier bounds.
+    /// Validates coordinate finiteness, anchors, and identifier bounds.
     pub fn validate(&self) -> Result<()> {
         match self {
             Self::Canvas { x, y, viewport_id } => {
@@ -122,8 +132,19 @@ impl PeerCursor {
                 validate_identifier(column_id, "column_id")?;
                 Ok(())
             }
-            Self::TextSelection { target_id, .. } => {
-                validate_identifier(target_id, "text target_id")
+            Self::TextSelection {
+                target_id,
+                anchor,
+                focus,
+            } => {
+                validate_identifier(target_id, "text target_id")?;
+                if let Some(char_id) = &anchor.char_id {
+                    char_id.op.validate()?;
+                }
+                if let Some(char_id) = &focus.char_id {
+                    char_id.op.validate()?;
+                }
+                Ok(())
             }
         }
     }
@@ -215,6 +236,7 @@ impl PeerPresence {
             cursor.validate()?;
         }
         self.selection.validate()?;
+        self.status.validate()?;
         if self.custom.len() > 64 {
             return Err(CrdtError::LimitExceeded(
                 "presence custom map exceeds 64 keys".into(),
@@ -355,10 +377,11 @@ impl PresenceStore {
     }
 
     /// Updates local activity status and advances the local presence sequence.
-    pub fn set_local_status(&mut self, status: PeerStatus) -> AwarenessMessage {
+    pub fn set_local_status(&mut self, status: PeerStatus) -> Result<AwarenessMessage> {
+        status.validate()?;
         self.local.status = status;
         self.local.sequence = self.local.sequence.saturating_add(1);
-        self.local_update_message()
+        Ok(self.local_update_message())
     }
 
     /// Sets an extensible custom presence key-value pair.
@@ -503,6 +526,19 @@ impl PresenceStore {
             })
             .collect()
     }
+
+    /// Returns active remote peers that have a [`PeerCursor::TextSelection`] targeting `target_id`.
+    pub fn text_peers(&self, target_id: &str, now_ms: u64) -> Vec<PeerPresence> {
+        self.active_peers_default(now_ms)
+            .into_iter()
+            .filter(|p| {
+                matches!(
+                    &p.cursor,
+                    Some(PeerCursor::TextSelection { target_id: t, .. }) if t == target_id
+                )
+            })
+            .collect()
+    }
 }
 
 /// Interpolated visual cursor position for smooth 60/120fps rendering between network presence ticks.
@@ -550,7 +586,12 @@ impl CursorInterpolator {
                         entry.identity = peer.identity.clone();
                         entry.target_x = *x;
                         entry.target_y = *y;
-                        entry.viewport_id = viewport_id.clone();
+                        if entry.viewport_id != *viewport_id {
+                            // Snap immediately when a peer switches viewports to avoid cross-viewport streaking.
+                            entry.x = *x;
+                            entry.y = *y;
+                            entry.viewport_id = viewport_id.clone();
+                        }
                     }
                     None => {
                         self.cursors.insert(

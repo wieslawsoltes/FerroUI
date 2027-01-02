@@ -1,9 +1,10 @@
 //! Zero-boilerplate declarative `ferroui-view` builders for multiplayer UI:
 //! - [`presence_overlay`]: wraps any [`Element`] with automatic pointer tracking + remote cursors
+//! - [`with_undo_redo_shortcuts`]: wraps any [`Element`] with conflict-free `Ctrl/Cmd+Z` / `Ctrl+Y`
 //! - [`presence_bar`]: reactive horizontal pill strip showing online peers and editing status
 //! - [`undo_redo_bar`]: reactive Undo / Redo toolbar buttons wired to conflict-free undo/redo.
 
-use crate::overlay::{attach_cursor_tracker, PresenceOverlay};
+use crate::overlay::{attach_cursor_tracker, attach_undo_redo_shortcuts, PresenceOverlay};
 use crate::presence::{PeerPresence, PeerStatus};
 use crate::signals::ReactiveCrdtSession;
 use ferroui_base::layout::Orientation;
@@ -52,6 +53,24 @@ pub fn presence_overlay(
                     overlay.bind(overlay_session.clone());
                 }),
         )
+        .into()
+}
+
+/// Wraps `content` in a container that handles `Ctrl/Cmd+Z` (conflict-free undo) and
+/// `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` (conflict-free redo) automatically, cleaning up listeners
+/// when the `ferroui-view` owner disposes.
+pub fn with_undo_redo_shortcuts(
+    session: ReactiveCrdtSession,
+    content: impl IntoElement,
+) -> Element {
+    let shortcut_session = session.session().clone();
+    grid()
+        .with(move |host| {
+            let guard =
+                attach_undo_redo_shortcuts(&host.clone().upcast(), shortcut_session.clone());
+            on_cleanup(move || drop(guard));
+        })
+        .child(content)
         .into()
 }
 
@@ -112,18 +131,30 @@ fn peer_pill(name: &str, color_argb: u32, status: Option<&str>) -> Element {
         .into()
 }
 
-/// Ready-to-drop-in reactive Undo / Redo button pair wired to conflict-free local undo/redo.
+/// Ready-to-drop-in reactive Undo / Redo button pair wired to conflict-free local undo/redo,
+/// automatically displaying the next operation label when available.
 pub fn undo_redo_bar(session: ReactiveCrdtSession) -> Element {
     let undo_handle = session.undo_handle();
     let undo_click = undo_handle.clone();
     let redo_click = undo_handle.clone();
+    let undo_label_sig = undo_handle.undo_label;
+    let redo_label_sig = undo_handle.redo_label;
+
+    let undo_text = memo(move |_| match undo_label_sig.get() {
+        Some(label) if !label.is_empty() => format!("Undo: {label}"),
+        _ => "Undo".to_owned(),
+    });
+    let redo_text = memo(move |_| match redo_label_sig.get() {
+        Some(label) if !label.is_empty() => format!("Redo: {label}"),
+        _ => "Redo".to_owned(),
+    });
 
     stack_panel()
         .orientation(Orientation::Horizontal)
         .spacing(6.0)
         .child(
             button()
-                .content("Undo")
+                .content(undo_text)
                 .is_enabled(undo_handle.can_undo)
                 .on_click(move |_| {
                     let _ = undo_click.undo();
@@ -131,7 +162,7 @@ pub fn undo_redo_bar(session: ReactiveCrdtSession) -> Element {
         )
         .child(
             button()
-                .content("Redo")
+                .content(redo_text)
                 .is_enabled(undo_handle.can_redo)
                 .on_click(move |_| {
                     let _ = redo_click.redo();

@@ -503,3 +503,290 @@ fn network_partition_reconnect_and_callback_transport_json_bridge() {
         Some(CrdtValue::from("hello-wasm"))
     );
 }
+
+#[test]
+fn causal_space_monotonicity_and_max_value_depth_reject_atomically() {
+    let mut doc = CrdtDoc::new("bob", "guard-doc").unwrap();
+    let op1 = Operation {
+        id: OpId::new(5, "eve", 1),
+        document_id: "guard-doc".into(),
+        label: "ok".into(),
+        edits: vec![CrdtEdit::SetRegister {
+            key: "k".into(),
+            value: "v1".into(),
+        }],
+    };
+    doc.merge(SyncEnvelope {
+        protocol: PROTOCOL_VERSION,
+        document_id: "guard-doc".into(),
+        operations: vec![op1],
+    })
+    .unwrap();
+
+    // Violation: l2 - l1 = 5 - 5 = 0 < s2 - s1 = 2 - 1 = 1.
+    let bad_neighbor = Operation {
+        id: OpId::new(5, "eve", 2),
+        document_id: "guard-doc".into(),
+        label: "bad".into(),
+        edits: vec![CrdtEdit::SetRegister {
+            key: "k".into(),
+            value: "v2".into(),
+        }],
+    };
+    let err = doc.merge(SyncEnvelope {
+        protocol: PROTOCOL_VERSION,
+        document_id: "guard-doc".into(),
+        operations: vec![bad_neighbor],
+    });
+    assert!(matches!(err, Err(CrdtError::InvalidValue(_))));
+    assert_eq!(doc.get_register("k"), Some(&CrdtValue::from("v1")));
+
+    // Deeply nested CrdtValue exceeding MAX_VALUE_DEPTH is rejected cleanly without stack overflow.
+    let mut deep = CrdtValue::Int(1);
+    for _ in 0..=(MAX_VALUE_DEPTH + 2) {
+        deep = CrdtValue::List(vec![deep]);
+    }
+    assert!(matches!(deep.validate(), Err(CrdtError::LimitExceeded(_))));
+    assert!(matches!(
+        doc.set_register("deep", deep),
+        Err(CrdtError::LimitExceeded(_))
+    ));
+}
+
+#[test]
+fn multi_text_insert_and_full_transaction_mutators_converge_and_undo() {
+    let hub = InMemoryHub::new();
+    let alice = MultiplayerSession::new("alice", "tx-full", "Alice").unwrap();
+    let bob = MultiplayerSession::new("bob", "tx-full", "Bob").unwrap();
+    alice.set_undo_capture_timeout_ms(0);
+    alice.attach_transport(hub.connect(alice.actor()));
+    bob.attach_transport(hub.connect(bob.actor()));
+
+    // Seed baseline items across list, table, and tree.
+    let item1 = alice.list_insert("tasks", 0, "A").unwrap();
+    let item2 = alice.list_insert("tasks", 1, "B").unwrap();
+    let row1 = alice
+        .table_insert_row(
+            "tbl",
+            0,
+            map_of(&[("Name", "R1".into()), ("Tag", "x".into())]),
+        )
+        .unwrap();
+    let row2 = alice
+        .table_insert_row("tbl", 1, map_of(&[("Name", "R2".into())]))
+        .unwrap();
+    let n1 = alice
+        .tree_insert_node(
+            "tree",
+            TreeParent::Root,
+            0,
+            map_of(&[("Title", "N1".into()), ("Extra", "e".into())]),
+        )
+        .unwrap();
+    let n2 = alice
+        .tree_insert_node(
+            "tree",
+            TreeParent::Root,
+            1,
+            map_of(&[("Title", "N2".into())]),
+        )
+        .unwrap();
+    bob.poll().unwrap();
+
+    // Perform TWO text inserts + list/table/tree mutators in ONE atomic Transaction!
+    alice
+        .transact("Bulk update", |tx| {
+            tx.text_insert("doc", 0, "Hello ")
+                .text_insert("doc", 0, "World")
+                .list_set_value("tasks", item1.clone(), "A-updated")
+                .list_move("tasks", item2.clone(), 0)
+                .table_remove_cell("tbl", row1.clone(), "Tag")
+                .table_move_row("tbl", row2.clone(), 0)
+                .tree_move_node("tree", n2.clone(), TreeParent::Node(n1.clone()), 0)
+                .tree_remove_field("tree", n1.clone(), "Extra");
+            Ok(())
+        })
+        .unwrap();
+    bob.poll().unwrap();
+
+    // Both text inserts received disjoint CharIds and converged identically on Alice & Bob!
+    assert_eq!(alice.get_text("doc").len(), "Hello ".len() + "World".len());
+    assert_eq!(alice.get_text("doc"), bob.get_text("doc"));
+    assert_eq!(
+        bob.with_doc(|d| d.table("tbl").unwrap().cell(&row1, "Tag").cloned()),
+        None
+    );
+    assert_eq!(
+        bob.with_doc(|d| d.table("tbl").unwrap().live_row_ids()),
+        vec![row2.clone(), row1.clone()]
+    );
+    assert_eq!(
+        bob.with_doc_mut(|d| d.tree_mut("tree").index_path(&n2)),
+        Some(vec![0, 0])
+    );
+    assert_eq!(
+        bob.with_doc(|d| d
+            .tree("tree")
+            .unwrap()
+            .fields(&n1)
+            .unwrap()
+            .get("Extra")
+            .cloned()),
+        None
+    );
+
+    // Single undo reverts the entire atomic transaction cleanly across both replicas!
+    alice.undo().unwrap();
+    bob.poll().unwrap();
+    assert_eq!(alice.get_text("doc"), "");
+    assert_eq!(bob.get_text("doc"), "");
+    assert_eq!(
+        bob.with_doc(|d| d.table("tbl").unwrap().cell(&row1, "Tag").cloned()),
+        Some(CrdtValue::from("x"))
+    );
+    assert_eq!(
+        bob.with_doc_mut(|d| d.tree_mut("tree").index_path(&n2)),
+        Some(vec![1])
+    );
+
+    // Redo restores it identically.
+    alice.redo().unwrap();
+    bob.poll().unwrap();
+    assert_eq!(alice.get_text("doc"), bob.get_text("doc"));
+    assert_eq!(
+        bob.with_doc_mut(|d| d.tree_mut("tree").index_path(&n2)),
+        Some(vec![0, 0])
+    );
+}
+
+#[test]
+fn reentrant_transport_foreign_doc_filtering_bounded_paging_and_merge_snapshot() {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    // 1. Re-entrant CallbackTransport calling back into MultiplayerSession during send & poll.
+    let s = MultiplayerSession::new("alice", "reent-doc", "Alice").unwrap();
+    let s_cb = s.clone();
+    let sent_count = Rc::new(Cell::new(0usize));
+    let sc = sent_count.clone();
+    let cb_transport = CallbackTransport::new(move |_pkt| {
+        // Re-entering session during transport.send MUST NOT panic on RefCell borrow!
+        let _ = s_cb.revision();
+        let _ = s_cb.version();
+        let _ = s_cb.active_peers();
+        sc.set(sc.get() + 1);
+        Ok(())
+    });
+    s.attach_transport(cb_transport.clone());
+    s.set_register("a", 1i64).unwrap();
+    s.set_cursor(Some(PeerCursor::Canvas {
+        x: 10.0,
+        y: 20.0,
+        viewport_id: None,
+    }))
+    .unwrap();
+    s.set_status(PeerStatus::Editing("a".into())).unwrap();
+    s.undo().unwrap();
+    s.request_sync().unwrap();
+    assert!(sent_count.get() >= 5);
+
+    // 2. Foreign document packets ignored cleanly; malformed packet still flushes valid batch updates.
+    let notified = Rc::new(Cell::new(0usize));
+    let n_cb = notified.clone();
+    s.subscribe_changes(move |cs| {
+        if cs.registers.contains("remote_ok") {
+            n_cb.set(n_cb.get() + 1);
+        }
+    });
+
+    let mut foreign = CrdtDoc::new("other", "different-doc").unwrap();
+    let (_, _) = foreign.set_register("ignored", "nope").unwrap();
+    cb_transport.push_packet(WirePacket::Sync(
+        foreign.changes_since(&VersionVector::new()),
+    ));
+
+    let mut valid_peer = CrdtDoc::new("bob", "reent-doc").unwrap();
+    let (valid_op, _) = valid_peer.set_register("remote_ok", "yes").unwrap();
+    cb_transport.push_packet(WirePacket::Sync(
+        valid_peer.envelope(vec![valid_op.clone()]),
+    ));
+
+    // Equivocated packet with same OpId as valid_op but conflicting payload:
+    let mut equiv_op = valid_op;
+    equiv_op.edits = vec![CrdtEdit::SetRegister {
+        key: "remote_ok".into(),
+        value: "tampered".into(),
+    }];
+    cb_transport.push_packet(WirePacket::Sync(valid_peer.envelope(vec![equiv_op])));
+
+    let poll_res = s.poll();
+    assert!(matches!(poll_res, Err(CrdtError::Equivocation(_))));
+    // Earlier valid packet STILL flushed its UI notification!
+    assert_eq!(notified.get(), 1);
+    assert_eq!(s.get_register("remote_ok"), Some(CrdtValue::from("yes")));
+    assert_eq!(s.get_register("ignored"), None);
+
+    s.detach_transport();
+
+    // 3. Bounded SyncRequest paging splits large catch-up into multiple Sync pages.
+    let a = MultiplayerSession::new("alice", "paged-doc", "Alice").unwrap();
+    let b = MultiplayerSession::new("bob", "paged-doc", "Bob").unwrap();
+    a.set_sync_page_budget(512);
+    let pages_sent = Rc::new(Cell::new(0usize));
+    let ps = pages_sent.clone();
+    let hub_out: Rc<RefCell<Vec<WirePacket>>> = Default::default();
+    let ho = hub_out.clone();
+    let t_a = CallbackTransport::new(move |pkt| {
+        if matches!(pkt, WirePacket::Sync(_)) {
+            ps.set(ps.get() + 1);
+        }
+        ho.borrow_mut().push(pkt);
+        Ok(())
+    });
+    let t_b = CallbackTransport::new(|_| Ok(()));
+    a.attach_transport(t_a.clone());
+    b.attach_transport(t_b.clone());
+
+    for i in 0..12 {
+        a.set_register(format!("key_{i}"), format!("payload_{i}_0123456789abcdef"))
+            .unwrap();
+    }
+    hub_out.borrow_mut().clear();
+    pages_sent.set(0);
+
+    // Send SyncRequest from Bob to Alice -> Alice pages response into multiple WirePacket::Sync frames!
+    t_a.push_packet(WirePacket::SyncRequest {
+        from: b.actor(),
+        document_id: "paged-doc".into(),
+        version: b.version(),
+    });
+    a.poll().unwrap();
+    assert!(
+        pages_sent.get() >= 2,
+        "expected multiple bounded sync pages, got {}",
+        pages_sent.get()
+    );
+    for pkt in hub_out.borrow_mut().drain(..) {
+        t_b.push_packet(pkt);
+    }
+    b.poll().unwrap();
+    for i in 0..12 {
+        assert_eq!(
+            b.get_register(&format!("key_{i}")),
+            Some(CrdtValue::from(format!("payload_{i}_0123456789abcdef")))
+        );
+    }
+
+    // 4. Live session.merge_snapshot notifies change listeners and converges.
+    let c = MultiplayerSession::new("carol", "paged-doc", "Carol").unwrap();
+    let snap_notified = Rc::new(Cell::new(false));
+    let sn = snap_notified.clone();
+    c.subscribe_changes(move |cs| {
+        if cs.registers.contains("key_0") {
+            sn.set(true);
+        }
+    });
+    c.merge_snapshot(a.snapshot()).unwrap();
+    assert!(snap_notified.get());
+    assert_eq!(c.get_register("key_11"), a.get_register("key_11"));
+}

@@ -317,23 +317,30 @@ impl ModelCollection<CrdtGridRow> for CrdtFlatRowCollection {
 impl MutableModelCollection<CrdtGridRow> for CrdtFlatRowCollection {
     fn insert(&self, index: usize, model: Rc<CrdtGridRow>) {
         // If this model already exists in the CRDT table (e.g. TreeDataGrid drag-and-drop move),
-        // resurrect/move it to `index`; otherwise insert its cells as a new CRDT row.
-        let exists = self.session.with_doc(|doc| {
-            doc.table(self.table_name.as_str())
-                .and_then(|t| t.rows.entry(model.id()))
-                .is_some()
+        // atomically move and resurrect it to `index` in a single CRDT op / undo step;
+        // otherwise insert its cells as a new CRDT row.
+        let existing_key = self.session.with_doc(|doc| {
+            doc.table(self.table_name.as_str()).and_then(|t| {
+                t.rows
+                    .entry(model.id())
+                    .map(|_| t.rows.key_for_move_to(model.id(), index))
+            })
         });
-        if exists {
-            let _ =
-                self.session
-                    .table_move_row(self.table_name.as_str(), model.id().clone(), index);
+        if let Some(order_key) = existing_key {
             let _ = self.session.commit_local(
-                format!("Restore row in {}", self.table_name),
-                vec![crate::doc::CrdtEdit::TableSetRowAlive {
-                    table: self.table_name.as_str().to_owned(),
-                    row_id: model.id().clone(),
-                    alive: true,
-                }],
+                format!("Move row in {}", self.table_name),
+                vec![
+                    crate::doc::CrdtEdit::TableMoveRow {
+                        table: self.table_name.as_str().to_owned(),
+                        row_id: model.id().clone(),
+                        order_key,
+                    },
+                    crate::doc::CrdtEdit::TableSetRowAlive {
+                        table: self.table_name.as_str().to_owned(),
+                        row_id: model.id().clone(),
+                        alive: true,
+                    },
+                ],
                 None,
             );
         } else {
@@ -355,14 +362,23 @@ impl MutableModelCollection<CrdtGridRow> for CrdtFlatRowCollection {
         if index < self.list.count() {
             let target_id = self.list.get(index).id().clone();
             let cells = model.cells.borrow().clone();
-            for (col, val) in cells {
-                let _ = self.session.table_set_cell(
-                    self.table_name.as_str(),
-                    target_id.clone(),
-                    col,
-                    val,
-                );
+            if cells.is_empty() {
+                return;
             }
+            let edits: Vec<crate::doc::CrdtEdit> = cells
+                .into_iter()
+                .map(|(column, value)| crate::doc::CrdtEdit::TableSetCell {
+                    table: self.table_name.as_str().to_owned(),
+                    row_id: target_id.clone(),
+                    column,
+                    value,
+                })
+                .collect();
+            let _ = self.session.commit_local(
+                format!("Update row in {}", self.table_name),
+                edits,
+                None,
+            );
         }
     }
 }
@@ -783,7 +799,7 @@ impl CrdtFlatGridModel {
 
         reconcile_list(
             &self.inner.rows,
-            &mut self.inner.by_id.borrow_mut(),
+            &self.inner.by_id,
             target,
             |id, cells| {
                 CrdtGridRow::new(
@@ -933,6 +949,24 @@ impl CrdtTreeRow {
             .unwrap_or(false)
     }
 
+    /// Reads an `i64` field (defaults to `0`).
+    pub fn get_i64(&self, field: &str) -> i64 {
+        self.fields
+            .borrow()
+            .get(field)
+            .and_then(CrdtValue::as_i64)
+            .unwrap_or(0)
+    }
+
+    /// Reads an `f64` field (defaults to `0.0`).
+    pub fn get_f64(&self, field: &str) -> f64 {
+        self.fields
+            .borrow()
+            .get(field)
+            .and_then(CrdtValue::as_f64)
+            .unwrap_or(0.0)
+    }
+
     /// Writes a field directly into the backing CRDT MoveTree (undoable & broadcast).
     pub fn set_field(&self, field: impl Into<String>, value: impl IntoCrdtValue) -> Result<()> {
         self.session.tree_set_field(
@@ -1048,6 +1082,24 @@ impl CrdtHierarchicalGridModel {
         })
         .with_setter(move |row: &Rc<CrdtTreeRow>, value: String| {
             let _ = row.set_field(field_key, value);
+        });
+        TextColumn::new(
+            Some(Rc::new(header.to_owned()) as BoxedValue),
+            accessor,
+            width,
+            Some(ColumnOptions::default()),
+            Some(field_key.to_owned()),
+        )
+    }
+
+    /// Builds a read-only text column for [`CrdtTreeRow`].
+    pub fn readonly_text_column(
+        header: &str,
+        field_key: &'static str,
+        width: Option<GridLength>,
+    ) -> ColumnRef<CrdtTreeRow> {
+        let accessor = Accessor::member(field_key, move |row: &Rc<CrdtTreeRow>| {
+            row.get_str(field_key)
         });
         TextColumn::new(
             Some(Rc::new(header.to_owned()) as BoxedValue),
@@ -1185,8 +1237,42 @@ impl CrdtHierarchicalGridModel {
         self.node_by_id(&id)
     }
 
-    /// Wires a [`TreeDataGridCellSelectionModel<CrdtTreeRow>`] to broadcast local cell focus
-    /// by stable `(node_id, column_id)`.
+    /// Wires a [`TreeDataGridRowSelectionModel<CrdtTreeRow>`] so local row selections are
+    /// automatically broadcast by stable [`NodeId`] into multiplayer presence.
+    pub fn bind_row_selection(
+        &self,
+        selection: &Rc<TreeDataGridRowSelectionModel<CrdtTreeRow>>,
+    ) -> GridSelectionPresenceGuard {
+        let session = self.inner.session.clone();
+        let weak_sel = Rc::downgrade(selection);
+        let token = selection.add_state_changed(Rc::new(move || {
+            let Some(sel) = weak_sel.upgrade() else {
+                return;
+            };
+            let items_list = sel.base().selected_items();
+            let count = ferroui_treedatagrid_core::selection::IReadOnlyList::count(&*items_list);
+            let mut stable_ids = Vec::with_capacity(count);
+            for i in 0..count {
+                if let Some(node) =
+                    ferroui_treedatagrid_core::selection::IReadOnlyList::get(&*items_list, i)
+                {
+                    stable_ids.push(node.id().as_str().to_owned());
+                }
+            }
+            let _ = session.set_selection(PeerSelection {
+                items: stable_ids,
+                cell_range: None,
+                bounds: Vec::new(),
+            });
+        }));
+        let sel_clone = selection.clone();
+        GridSelectionPresenceGuard {
+            cleanup: Some(Box::new(move || sel_clone.remove_state_changed(token))),
+        }
+    }
+
+    /// Wires a [`TreeDataGridCellSelectionModel<CrdtTreeRow>`] to broadcast local cell focus and
+    /// range selections by stable `(node_id, column_id)`.
     pub fn bind_cell_selection(
         &self,
         source: &Rc<HierarchicalTreeDataGridSource<CrdtTreeRow>>,
@@ -1215,9 +1301,30 @@ impl CrdtHierarchicalGridModel {
                 let _ = session.set_cursor(Some(PeerCursor::GridCell {
                     grid_id: grid_id.clone(),
                     row_id: node.id().as_str().to_owned(),
-                    column_id: col_id,
+                    column_id: col_id.clone(),
                     editing: false,
                 }));
+                let anchor = sel.anchor_index();
+                if anchor.column_index >= 0 && !anchor.row_index.is_empty() {
+                    let a_col_idx = anchor.column_index as usize;
+                    if let Some(a_node) = src.try_get_model_at(&anchor.row_index) {
+                        let a_col = cols
+                            .get(a_col_idx)
+                            .map(|c| c.id())
+                            .unwrap_or_else(|| a_col_idx.to_string());
+                        let _ = session.set_selection(PeerSelection {
+                            items: vec![node.id().as_str().to_owned()],
+                            cell_range: Some(GridSelectionRange {
+                                grid_id: grid_id.clone(),
+                                anchor_row: a_node.id().as_str().to_owned(),
+                                anchor_column: a_col,
+                                focus_row: node.id().as_str().to_owned(),
+                                focus_column: col_id,
+                            }),
+                            bounds: Vec::new(),
+                        });
+                    }
+                }
             }
         }));
         let sel_clone = selection.clone();
@@ -1314,49 +1421,59 @@ impl CrdtHierarchicalGridModel {
         });
 
         let live_set: BTreeSet<NodeId> = field_map.keys().cloned().collect();
-        let mut by_id = self.inner.by_id.borrow_mut();
 
-        // Ensure every live NodeId has a stable Rc<CrdtTreeRow> instance and synced fields.
-        for (id, fields) in field_map {
-            if let Some(existing) = by_id.get(&id).cloned() {
-                let dirty = diff_cell_keys(&existing.fields.borrow(), &fields);
-                if !dirty.is_empty() {
-                    existing.apply_doc_fields(fields, &dirty);
+        // Update `by_id` and collect planned field/list mutations, then drop the `by_id` borrow
+        // BEFORE raising any INotifyPropertyChanged or FerroList collection events (re-entrancy safe).
+        let (field_updates, target_roots, target_children) = {
+            let mut by_id = self.inner.by_id.borrow_mut();
+            let mut pending_field_updates = Vec::new();
+
+            for (id, fields) in field_map {
+                if let Some(existing) = by_id.get(&id).cloned() {
+                    let dirty = diff_cell_keys(&existing.fields.borrow(), &fields);
+                    if !dirty.is_empty() {
+                        pending_field_updates.push((existing, fields, dirty));
+                    }
+                } else {
+                    let row = CrdtTreeRow::new(
+                        id.clone(),
+                        self.inner.tree_name.clone(),
+                        self.inner.session.clone(),
+                        fields,
+                    );
+                    by_id.insert(id, row);
                 }
-            } else {
-                let row = CrdtTreeRow::new(
-                    id.clone(),
-                    self.inner.tree_name.clone(),
-                    self.inner.session.clone(),
-                    fields,
-                );
-                by_id.insert(id, row);
             }
-        }
 
-        // Prune dead/trashed nodes from the lookup map.
-        by_id.retain(|id, _| live_set.contains(id));
+            // Prune dead/trashed nodes from the lookup map.
+            by_id.retain(|id, _| live_set.contains(id));
+
+            let target_roots: Vec<Rc<CrdtTreeRow>> = roots_ids
+                .iter()
+                .filter_map(|id| by_id.get(id).cloned())
+                .collect();
+            let target_children: Vec<(Rc<CrdtTreeRow>, bool, Vec<Rc<CrdtTreeRow>>)> = child_map
+                .into_iter()
+                .filter_map(|(node_id, kid_ids)| {
+                    let node = by_id.get(&node_id)?.clone();
+                    let had_children = node.has_children();
+                    let kids = kid_ids
+                        .iter()
+                        .filter_map(|id| by_id.get(id).cloned())
+                        .collect();
+                    Some((node, had_children, kids))
+                })
+                .collect();
+
+            (pending_field_updates, target_roots, target_children)
+        };
+
+        for (node, fields, dirty) in field_updates {
+            node.apply_doc_fields(fields, &dirty);
+        }
 
         // Two-phase reconciliation: remove detached/moved children everywhere FIRST so a
         // reparented node never transiently appears under two parents simultaneously.
-        let target_roots: Vec<Rc<CrdtTreeRow>> = roots_ids
-            .iter()
-            .filter_map(|id| by_id.get(id).cloned())
-            .collect();
-        let target_children: Vec<(Rc<CrdtTreeRow>, bool, Vec<Rc<CrdtTreeRow>>)> = child_map
-            .into_iter()
-            .filter_map(|(node_id, kid_ids)| {
-                let node = by_id.get(&node_id)?.clone();
-                let had_children = node.has_children();
-                let kids = kid_ids
-                    .iter()
-                    .filter_map(|id| by_id.get(id).cloned())
-                    .collect();
-                Some((node, had_children, kids))
-            })
-            .collect();
-
-        // Pass 1: removals.
         remove_absent_row_refs(&self.inner.roots, &target_roots);
         for (node, _, kids) in &target_children {
             remove_absent_row_refs(&node.children, kids);
@@ -1417,7 +1534,7 @@ fn insert_and_order_row_refs<R: PartialEq + 'static>(list: &FerroList<Rc<R>>, ta
 
 fn reconcile_list<Row, Id, Data>(
     list: &FerroList<Rc<Row>>,
-    by_id: &mut BTreeMap<Id, Rc<Row>>,
+    by_id: &RefCell<BTreeMap<Id, Rc<Row>>>,
     target: Vec<(Id, Data)>,
     mut make_row: impl FnMut(Id, Data) -> Rc<Row>,
     mut update_row: impl FnMut(&Rc<Row>, Data),
@@ -1427,26 +1544,33 @@ fn reconcile_list<Row, Id, Data>(
 {
     let target_ids: BTreeSet<Id> = target.iter().map(|(id, _)| id.clone()).collect();
 
-    let mut to_remove_indices = Vec::new();
-    let mut removed_ids = Vec::new();
-    for i in 0..list.count() {
-        let row = list.get(i);
-        if let Some((id, _)) = by_id.iter().find(|(_, r)| Rc::ptr_eq(r, &row)) {
-            if !target_ids.contains(id) {
-                to_remove_indices.push(i);
-                removed_ids.push(id.clone());
+    // Remove dead entries from `by_id` BEFORE raising FerroList notifications so re-entrant
+    // collection listeners querying `row_by_id(...)` never panic or see stale rows.
+    let to_remove_indices = {
+        let mut map = by_id.borrow_mut();
+        let mut indices = Vec::new();
+        let mut removed_ids = Vec::new();
+        for i in 0..list.count() {
+            let row = list.get(i);
+            if let Some((id, _)) = map.iter().find(|(_, r)| Rc::ptr_eq(r, &row)) {
+                if !target_ids.contains(id) {
+                    indices.push(i);
+                    removed_ids.push(id.clone());
+                }
             }
         }
-    }
+        for id in removed_ids {
+            map.remove(&id);
+        }
+        indices
+    };
     for idx in to_remove_indices.into_iter().rev() {
         list.remove_at(idx);
     }
-    for id in removed_ids {
-        by_id.remove(&id);
-    }
 
     for (target_idx, (id, data)) in target.into_iter().enumerate() {
-        if let Some(existing) = by_id.get(&id).cloned() {
+        let existing = by_id.borrow().get(&id).cloned();
+        if let Some(existing) = existing {
             update_row(&existing, data);
             let current_pos = (0..list.count()).find(|&i| Rc::ptr_eq(&list.get(i), &existing));
             match current_pos {
@@ -1456,7 +1580,7 @@ fn reconcile_list<Row, Id, Data>(
             }
         } else {
             let row = make_row(id.clone(), data);
-            by_id.insert(id, row.clone());
+            by_id.borrow_mut().insert(id, row.clone());
             list.insert(target_idx, row);
         }
     }

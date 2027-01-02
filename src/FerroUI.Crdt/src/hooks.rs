@@ -95,3 +95,40 @@ pub fn use_crdt_presence() -> Signal<Vec<PeerPresence>> {
 pub fn use_crdt_undo() -> CrdtUndoHandle {
     use_hook(|| use_crdt_session().undo_handle())
 }
+
+/// Hook returning a stable [`crate::table_model::CrdtTableModel`] bound to `table_name` in the current session.
+#[cfg(feature = "controls")]
+pub fn use_crdt_table(table_name: impl Into<String>) -> crate::table_model::CrdtTableModel {
+    let table_name = table_name.into();
+    use_hook(move || {
+        crate::table_model::CrdtTableModel::new(use_crdt_session().session().clone(), table_name)
+    })
+}
+
+/// Hook returning a stable [`crate::tree_grid_model::CrdtFlatGridModel`] bound to `table_name` in the current session.
+#[cfg(feature = "treedatagrid")]
+pub fn use_crdt_flat_grid(
+    table_name: impl Into<String>,
+) -> crate::tree_grid_model::CrdtFlatGridModel {
+    let table_name = table_name.into();
+    use_hook(move || {
+        crate::tree_grid_model::CrdtFlatGridModel::new(
+            use_crdt_session().session().clone(),
+            table_name,
+        )
+    })
+}
+
+/// Hook returning a stable [`crate::tree_grid_model::CrdtHierarchicalGridModel`] bound to `tree_name` in the current session.
+#[cfg(feature = "treedatagrid")]
+pub fn use_crdt_hierarchical_grid(
+    tree_name: impl Into<String>,
+) -> crate::tree_grid_model::CrdtHierarchicalGridModel {
+    let tree_name = tree_name.into();
+    use_hook(move || {
+        crate::tree_grid_model::CrdtHierarchicalGridModel::new(
+            use_crdt_session().session().clone(),
+            tree_name,
+        )
+    })
+}

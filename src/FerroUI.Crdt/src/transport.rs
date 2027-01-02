@@ -11,7 +11,7 @@
 
 use crate::clock::{ActorId, VersionVector};
 use crate::doc::SyncEnvelope;
-use crate::error::{CrdtError, Result};
+use crate::error::{CrdtError, Result, MAX_MESSAGE_BYTES};
 use crate::presence::AwarenessMessage;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -35,13 +35,24 @@ pub enum WirePacket {
 }
 
 impl WirePacket {
-    /// Encodes a wire packet to JSON.
+    /// Encodes a wire packet to JSON, enforcing [`MAX_MESSAGE_BYTES`].
     pub fn to_json(&self) -> Result<String> {
-        serde_json::to_string(self).map_err(|e| CrdtError::Codec(e.to_string()))
+        let json = serde_json::to_string(self).map_err(|e| CrdtError::Codec(e.to_string()))?;
+        if json.len() > MAX_MESSAGE_BYTES {
+            return Err(CrdtError::LimitExceeded(format!(
+                "wire packet exceeds limit of {MAX_MESSAGE_BYTES} bytes"
+            )));
+        }
+        Ok(json)
     }
 
-    /// Decodes a wire packet from JSON.
+    /// Decodes a wire packet from JSON, enforcing [`MAX_MESSAGE_BYTES`] before parsing.
     pub fn from_json(json: &str) -> Result<Self> {
+        if json.len() > MAX_MESSAGE_BYTES {
+            return Err(CrdtError::LimitExceeded(format!(
+                "wire packet exceeds limit of {MAX_MESSAGE_BYTES} bytes"
+            )));
+        }
         serde_json::from_str(json).map_err(|e| CrdtError::Codec(e.to_string()))
     }
 }
@@ -303,6 +314,9 @@ pub mod wasm_broadcast {
         fn close(this: &BroadcastChannel);
     }
 
+    /// Maximum inbound packets buffered while a tab is backgrounded before oldest ephemeral packets drop.
+    const MAX_INBOUND_QUEUE: usize = 4096;
+
     /// Browser `BroadcastChannel` transport for instant multi-tab WASM collaboration.
     pub struct WasmBroadcastTransport {
         channel: BroadcastChannel,
@@ -322,7 +336,21 @@ pub mod wasm_broadcast {
                 if let Ok(data) = js_sys::Reflect::get(&event, &JsValue::from_str("data")) {
                     if let Some(text) = data.as_string() {
                         if let Ok(packet) = WirePacket::from_json(&text) {
-                            queue.borrow_mut().push_back(packet);
+                            let mut q = queue.borrow_mut();
+                            if q.len() >= MAX_INBOUND_QUEUE {
+                                // Prefer dropping ephemeral awareness frames when congested.
+                                if matches!(packet, WirePacket::Awareness(_)) {
+                                    return;
+                                }
+                                if let Some(idx) =
+                                    q.iter().position(|p| matches!(p, WirePacket::Awareness(_)))
+                                {
+                                    q.remove(idx);
+                                } else {
+                                    q.pop_front();
+                                }
+                            }
+                            q.push_back(packet);
                         }
                     }
                 }

@@ -4,7 +4,7 @@
 
 use crate::doc::{ChangeSet, TableDelta};
 use crate::error::Result;
-use crate::presence::{PeerCursor, PeerIdentity, PeerSelection};
+use crate::presence::{PeerCursor, PeerIdentity, PeerSelection, PeerStatus};
 use crate::session::{ListenerToken, MultiplayerSession};
 use crate::types::ItemId;
 use crate::value::{CrdtValue, IntoCrdtValue};
@@ -12,10 +12,14 @@ use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction};
 use ferroui_base::data::core::{Value, ValueType, INDEXER_NAME};
 use ferroui_base::data::model::{Event, IBindableIndexer, INotifyPropertyChanged, ModelTypes};
 use ferroui_base::data::BindingError;
+use ferroui_base::interactivity::{Interactive, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::{BoxedValue, Ref};
+use ferroui_controls::primitives::SelectingItemsControl;
+use ferroui_controls::selection::IReadOnlySelectionList;
 use ferroui_controls::{
     IItemsList, IKeyIndexMapping, ItemsChangedEventArgs, ItemsChangedHandler, ItemsSource,
-    ItemsView, TableView, TableViewSource,
+    ItemsView, SelectionChangedEventArgs, TableView, TableViewBeginningEditEventArgs,
+    TableViewCellEditEndingEventArgs, TableViewColumn, TableViewSource,
 };
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -663,10 +667,120 @@ impl CrdtTableModel {
         out
     }
 
+    /// Attaches multiplayer row-selection and in-place cell-editing presence listeners to `table`
+    /// without replacing its existing `ItemsSource`.
+    ///
+    /// Returns a [`TableSelectionPresenceGuard`] that detaches all handlers on drop.
+    pub fn attach_table_view_presence(
+        &self,
+        table: &Ref<TableView>,
+    ) -> TableSelectionPresenceGuard {
+        let model_sel = self.clone();
+        let weak_tbl_sel = table.downgrade();
+        let sel_token = table.add_handler_with(
+            SelectingItemsControl::selection_changed_event(),
+            move |_: &Interactive, _: &SelectionChangedEventArgs| {
+                let Some(tbl) = weak_tbl_sel.upgrade() else {
+                    return;
+                };
+                let selected_items = tbl.selection().selected_items();
+                let count = IReadOnlySelectionList::count(&*selected_items);
+                let mut stable_ids = Vec::with_capacity(count);
+                for i in 0..count {
+                    if let Some(boxed) = IReadOnlySelectionList::get(&*selected_items, i) {
+                        if let Some(row) = boxed.downcast_ref::<CrdtTableRow>() {
+                            stable_ids.push(row.id().clone());
+                        }
+                    }
+                }
+                let _ = model_sel.set_local_selected_rows(stable_ids);
+            },
+            RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+            true,
+        );
+
+        let model_begin = self.clone();
+        let weak_tbl_begin = table.downgrade();
+        let begin_edit_token = table.add_handler_with(
+            TableView::beginning_edit_event(),
+            move |_: &Interactive, args: &TableViewBeginningEditEventArgs| {
+                if args.cancel() {
+                    return;
+                }
+                let Some(tbl) = weak_tbl_begin.upgrade() else {
+                    return;
+                };
+                if let Some(row) = args
+                    .item()
+                    .as_ref()
+                    .and_then(|b| b.downcast_ref::<CrdtTableRow>())
+                {
+                    let col_id = resolve_table_column_id(&tbl, args.column());
+                    let _ = model_begin.set_local_cell_cursor(row.id(), col_id.clone(), true);
+                    let _ = model_begin
+                        .session()
+                        .set_status(PeerStatus::Editing(format!(
+                            "{}.{col_id}",
+                            model_begin.table_name()
+                        )));
+                }
+            },
+            RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+            true,
+        );
+
+        let model_end = self.clone();
+        let weak_tbl_end = table.downgrade();
+        let end_edit_token = table.add_handler_with(
+            TableView::cell_edit_ending_event(),
+            move |_: &Interactive, args: &TableViewCellEditEndingEventArgs| {
+                if args.cancel() {
+                    return;
+                }
+                let Some(tbl) = weak_tbl_end.upgrade() else {
+                    return;
+                };
+                if let Some(row) = args
+                    .item()
+                    .as_ref()
+                    .and_then(|b| b.downcast_ref::<CrdtTableRow>())
+                {
+                    let col_id = resolve_table_column_id(&tbl, args.column());
+                    let _ = model_end.set_local_cell_cursor(row.id(), col_id, false);
+                    let _ = model_end.session().set_status(PeerStatus::Active);
+                }
+            },
+            RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
+            true,
+        );
+
+        TableSelectionPresenceGuard {
+            table: Some(table.clone()),
+            sel_token: Some(sel_token),
+            begin_edit_token: Some(begin_edit_token),
+            end_edit_token: Some(end_edit_token),
+        }
+    }
+
     /// Wires this model directly to a FerroUI [`TableView`], setting its `ItemsSource` and
-    /// publishing local row selection into multiplayer presence automatically.
-    pub fn bind_table_view(&self, table: &Ref<TableView>) {
+    /// automatically publishing local row selections and in-place cell edits into multiplayer presence.
+    ///
+    /// Hold the returned [`TableSelectionPresenceGuard`] for as long as presence publishing should
+    /// stay active.
+    pub fn bind_table_view(&self, table: &Ref<TableView>) -> TableSelectionPresenceGuard {
         table.set_items_source(Some(self.items_source()));
+        self.attach_table_view_presence(table)
+    }
+
+    /// Wires a filtered/sorted [`TableViewSource`] created from this model to `table` and publishes
+    /// local row selections and in-place cell edits into multiplayer presence automatically.
+    pub fn bind_table_view_source(
+        &self,
+        table: &Ref<TableView>,
+        source: &Rc<TableViewSource>,
+    ) -> TableSelectionPresenceGuard {
+        table.set_items_source(Some(ItemsSource::new(source.clone())));
+        self.attach_table_view_presence(table)
     }
 
     fn apply_delta(&self, delta: &TableDelta) {
@@ -714,7 +828,7 @@ impl CrdtTableModel {
 
         reconcile_ferro_list_rows(
             &self.inner.rows,
-            &mut self.inner.by_id.borrow_mut(),
+            &self.inner.by_id,
             target,
             |id, cells| {
                 CrdtTableRow::new(
@@ -748,12 +862,58 @@ impl CrdtTableModel {
     }
 }
 
+/// RAII subscription guard returned by [`CrdtTableModel::bind_table_view`] and
+/// [`CrdtTableModel::attach_table_view_presence`]; detaches `TableView` selection and editing
+/// presence listeners on drop.
+pub struct TableSelectionPresenceGuard {
+    table: Option<Ref<TableView>>,
+    sel_token: Option<RoutedEventHandlerToken>,
+    begin_edit_token: Option<RoutedEventHandlerToken>,
+    end_edit_token: Option<RoutedEventHandlerToken>,
+}
+
+impl Drop for TableSelectionPresenceGuard {
+    fn drop(&mut self) {
+        if let Some(table) = self.table.take() {
+            if let Some(t) = self.sel_token.take() {
+                table.remove_handler(SelectingItemsControl::selection_changed_event(), t);
+            }
+            if let Some(t) = self.begin_edit_token.take() {
+                table.remove_handler(TableView::beginning_edit_event(), t);
+            }
+            if let Some(t) = self.end_edit_token.take() {
+                table.remove_handler(TableView::cell_edit_ending_event(), t);
+            }
+        }
+    }
+}
+
+fn resolve_table_column_id(table: &Ref<TableView>, column: &Ref<TableViewColumn>) -> String {
+    if let Some(path) = column.sort_member_path().filter(|s| !s.is_empty()) {
+        return path;
+    }
+    if let Some(header) = column
+        .header()
+        .and_then(|h| h.downcast_ref::<String>().cloned())
+        .filter(|s| !s.is_empty())
+    {
+        return header;
+    }
+    let cols = table.columns();
+    for i in 0..cols.count() {
+        if cols.get(i) == *column {
+            return format!("col_{i}");
+        }
+    }
+    "cell".to_owned()
+}
+
 /// Incrementally reconciles a `FerroList<Rc<Row>>` against an ordered list of `(ItemId, Data)`,
 /// emitting minimal `Remove`, `Insert`, and `Move` collection notifications without resetting
-/// unaffected rows.
+/// unaffected rows or holding `by_id` borrowed across callbacks.
 pub(crate) fn reconcile_ferro_list_rows<Row, Id, Data>(
     list: &FerroList<Rc<Row>>,
-    by_id: &mut BTreeMap<Id, Rc<Row>>,
+    by_id: &RefCell<BTreeMap<Id, Rc<Row>>>,
     target: Vec<(Id, Data)>,
     mut make_row: impl FnMut(Id, Data) -> Rc<Row>,
     mut update_row: impl FnMut(&Rc<Row>, Data),
@@ -763,32 +923,35 @@ pub(crate) fn reconcile_ferro_list_rows<Row, Id, Data>(
 {
     let target_ids: BTreeSet<Id> = target.iter().map(|(id, _)| id.clone()).collect();
 
-    // 1. Remove deleted rows (back-to-front so earlier indexes stay valid).
-    let current_len = list.count();
-    let mut to_remove_indices = Vec::new();
-    let mut removed_ids = Vec::new();
-    for i in 0..current_len {
-        let row = list.get(i);
-        // Find ID in by_id by pointer equality.
-        if let Some((id, _)) = by_id.iter().find(|(_, r)| Rc::ptr_eq(r, &row)) {
-            if !target_ids.contains(id) {
-                to_remove_indices.push(i);
-                removed_ids.push(id.clone());
+    // 1. Prune removed rows from `by_id` BEFORE raising FerroList notifications so re-entrant
+    //    listeners querying `row_by_id(...)` never panic or see deleted entries.
+    let to_remove_indices = {
+        let mut map = by_id.borrow_mut();
+        let mut indices = Vec::new();
+        let mut removed_ids = Vec::new();
+        for i in 0..list.count() {
+            let row = list.get(i);
+            if let Some((id, _)) = map.iter().find(|(_, r)| Rc::ptr_eq(r, &row)) {
+                if !target_ids.contains(id) {
+                    indices.push(i);
+                    removed_ids.push(id.clone());
+                }
             }
         }
-    }
+        for id in removed_ids {
+            map.remove(&id);
+        }
+        indices
+    };
     for idx in to_remove_indices.into_iter().rev() {
         list.remove_at(idx);
-    }
-    for id in removed_ids {
-        by_id.remove(&id);
     }
 
     // 2. Insert new rows and reorder existing rows into exact target order.
     for (target_idx, (id, data)) in target.into_iter().enumerate() {
-        if let Some(existing) = by_id.get(&id).cloned() {
+        let existing = by_id.borrow().get(&id).cloned();
+        if let Some(existing) = existing {
             update_row(&existing, data);
-            // Locate existing row in list.
             let current_pos = (0..list.count()).find(|&i| Rc::ptr_eq(&list.get(i), &existing));
             if let Some(cur) = current_pos {
                 if cur != target_idx {
@@ -799,7 +962,7 @@ pub(crate) fn reconcile_ferro_list_rows<Row, Id, Data>(
             }
         } else {
             let row = make_row(id.clone(), data);
-            by_id.insert(id, row.clone());
+            by_id.borrow_mut().insert(id, row.clone());
             list.insert(target_idx, row);
         }
     }

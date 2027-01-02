@@ -246,3 +246,94 @@ fn owner_disposal_detaches_watchers_and_context_hooks_work() {
 
     root.dispose();
 }
+
+#[test]
+fn crdt_signal_try_set_rejects_nan_and_reactive_undo_labels_and_text_peer_selections_work() {
+    let hub = InMemoryHub::new();
+    let owner = Owner::new_root();
+
+    owner.with(|| {
+        let alice = ReactiveCrdtSession::open("alice", "sig-extra", "Alice").unwrap();
+        let bob = ReactiveCrdtSession::open("bob", "sig-extra", "Bob").unwrap();
+        alice.session().set_undo_capture_timeout_ms(0);
+        alice.attach_transport(hub.connect(alice.session().actor()));
+        bob.attach_transport(hub.connect(bob.session().actor()));
+
+        // 1. CrdtSignal::try_set rejects f64::NAN without desyncing signal or CRDT.
+        let zoom = alice.signal("zoom", 1.0f64);
+        zoom.try_set(2.5).unwrap();
+        assert_eq!(zoom.get(), 2.5);
+        assert!(matches!(
+            zoom.try_set(f64::NAN),
+            Err(CrdtError::InvalidValue(_))
+        ));
+        assert_eq!(zoom.get(), 2.5);
+
+        // two_way also rolls back rejected NaN writes to stay in sync with CrdtDoc.
+        let _tw = zoom.two_way();
+        zoom.signal().set_if_changed(f64::NAN);
+        assert_eq!(zoom.get(), 2.5);
+
+        // 2. Reactive undo/redo labels update across commits, undo, and redo.
+        let undo = alice.undo_handle();
+        assert_eq!(undo.undo_label.get().as_deref(), Some("Set zoom"));
+        assert_eq!(undo.redo_label.get(), None);
+        undo.undo().unwrap();
+        assert_eq!(undo.redo_label.get().as_deref(), Some("Set zoom"));
+        undo.redo().unwrap();
+        assert_eq!(undo.undo_label.get().as_deref(), Some("Set zoom"));
+        assert_eq!(undo.redo_label.get(), None);
+
+        // 3. CrdtTextSignal::set_local_selection & peer_selections survive concurrent edits!
+        let a_text = alice.text("editor", "Hello World");
+        bob.poll().unwrap();
+        let b_text = bob.text("editor", "");
+        assert_eq!(b_text.get(), "Hello World");
+
+        // Bob selects "World" (indices 6..11).
+        b_text.set_local_selection(6, 11).unwrap();
+        alice.poll().unwrap();
+        let before = a_text.peer_selections();
+        assert_eq!(before.len(), 1);
+        assert_eq!(before[0].anchor_index, 6);
+        assert_eq!(before[0].focus_index, 11);
+
+        // Alice prepends "Ferro " (6 chars) before Bob's selection!
+        a_text.insert(0, "Ferro ").unwrap();
+        let after = a_text.peer_selections();
+        assert_eq!(after.len(), 1);
+        assert_eq!(after[0].anchor_index, 12);
+        assert_eq!(after[0].focus_index, 17);
+
+        // 4. ReactiveCrdtSession::merge_snapshot updates signals cleanly.
+        let carol = ReactiveCrdtSession::open("carol", "sig-extra", "Carol").unwrap();
+        let c_zoom = carol.signal("zoom", 0.0f64);
+        carol.merge_snapshot(alice.snapshot()).unwrap();
+        assert_eq!(c_zoom.get(), 2.5);
+    });
+
+    owner.dispose();
+}
+
+#[cfg(all(feature = "controls", feature = "treedatagrid"))]
+#[test]
+fn grid_context_hooks_work_inside_rerender() {
+    let owner = Owner::new_root();
+    owner.with(|| {
+        let rx = ReactiveCrdtSession::open("alice", "grid-hooks", "Alice").unwrap();
+        provide_crdt_session(rx);
+
+        let el = rerender(|| {
+            let tbl = use_crdt_table("orders");
+            let flat = use_crdt_flat_grid("tasks");
+            let hier = use_crdt_hierarchical_grid("files");
+            assert_eq!(tbl.table_name(), "orders");
+            assert_eq!(flat.table_name(), "tasks");
+            assert_eq!(hier.tree_name(), "files");
+            text_block().text("ok")
+        });
+        let mounted = el.mount();
+        drop(mounted);
+    });
+    owner.dispose();
+}

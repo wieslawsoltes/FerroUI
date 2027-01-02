@@ -5,7 +5,7 @@ use crate::clock::{ActorId, MonotonicClock, VersionVector};
 use crate::doc::{
     ChangeSet, CrdtDoc, CrdtEdit, DocumentSnapshot, Operation, SyncEnvelope, Transaction,
 };
-use crate::error::Result;
+use crate::error::{CrdtError, Result, MAX_MESSAGE_BYTES};
 use crate::order_key::OrderKey;
 use crate::presence::{
     AwarenessMessage, PeerCursor, PeerIdentity, PeerPresence, PeerSelection, PeerStatus,
@@ -32,7 +32,8 @@ struct SessionInner {
     presence: PresenceStore,
     clock: MonotonicClock,
     manual_now_ms: Option<u64>,
-    transport: Option<Box<dyn SyncTransport>>,
+    transport: Option<Rc<dyn SyncTransport>>,
+    sync_page_budget: usize,
     next_token: u64,
     change_listeners: Vec<(ListenerToken, ChangeListener)>,
     presence_listeners: Vec<(ListenerToken, PresenceListener)>,
@@ -80,6 +81,7 @@ impl MultiplayerSession {
                 clock: MonotonicClock::new(),
                 manual_now_ms: None,
                 transport: None,
+                sync_page_budget: MAX_MESSAGE_BYTES.saturating_sub(256),
                 next_token: 1,
                 change_listeners: Vec::new(),
                 presence_listeners: Vec::new(),
@@ -107,6 +109,7 @@ impl MultiplayerSession {
                 clock: MonotonicClock::new(),
                 manual_now_ms: None,
                 transport: None,
+                sync_page_budget: MAX_MESSAGE_BYTES.saturating_sub(256),
                 next_token: 1,
                 change_listeners: Vec::new(),
                 presence_listeners: Vec::new(),
@@ -116,13 +119,20 @@ impl MultiplayerSession {
         })
     }
 
+    fn transport(&self) -> Option<Rc<dyn SyncTransport>> {
+        self.inner.borrow().transport.clone()
+    }
+
+    fn try_send_via_transport(&self, packet: WirePacket) {
+        if let Some(transport) = self.transport() {
+            let _ = transport.send(packet);
+        }
+    }
+
     /// Overrides the local peer's cursor/highlight color (`0xAARRGGBB`).
     pub fn set_local_color(&self, color_argb: u32) {
-        let mut inner = self.inner.borrow_mut();
-        let msg = inner.presence.set_local_color(color_argb);
-        if let Some(transport) = &inner.transport {
-            let _ = transport.send(WirePacket::Awareness(msg));
-        }
+        let msg = self.inner.borrow_mut().presence.set_local_color(color_argb);
+        self.try_send_via_transport(WirePacket::Awareness(msg));
     }
 
     /// Injects an explicit monotonic clock value (milliseconds) for deterministic tests.
@@ -137,14 +147,17 @@ impl MultiplayerSession {
 
     /// Attaches a [`SyncTransport`] for automatic outbound broadcast and inbound polling.
     pub fn attach_transport(&self, transport: impl SyncTransport + 'static) {
-        self.inner.borrow_mut().transport = Some(Box::new(transport));
+        self.inner.borrow_mut().transport = Some(Rc::new(transport));
     }
 
     /// Detaches any active transport (sending a graceful `Leave` awareness packet first).
     pub fn detach_transport(&self) {
-        let mut inner = self.inner.borrow_mut();
-        let leave = inner.presence.local_leave_message();
-        if let Some(transport) = inner.transport.take() {
+        let (transport, leave) = {
+            let mut inner = self.inner.borrow_mut();
+            let leave = inner.presence.local_leave_message();
+            (inner.transport.take(), leave)
+        };
+        if let Some(transport) = transport {
             let _ = transport.send(WirePacket::Awareness(leave));
         }
     }
@@ -210,6 +223,24 @@ impl MultiplayerSession {
     /// Returns whether local redo is currently available.
     pub fn can_redo(&self) -> bool {
         self.inner.borrow().undo.can_redo()
+    }
+
+    /// Returns the human-readable label of the next step to undo, if any.
+    pub fn peek_undo_label(&self) -> Option<String> {
+        self.inner
+            .borrow()
+            .undo
+            .peek_undo_label()
+            .map(str::to_owned)
+    }
+
+    /// Returns the human-readable label of the next step to redo, if any.
+    pub fn peek_redo_label(&self) -> Option<String> {
+        self.inner
+            .borrow()
+            .undo
+            .peek_redo_label()
+            .map(str::to_owned)
     }
 
     /// Subscribes to fine-grained [`ChangeSet`] notifications (both local and remote).
@@ -327,7 +358,7 @@ impl MultiplayerSession {
         edits: Vec<CrdtEdit>,
         coalesce_key: Option<String>,
     ) -> Result<(Operation, ChangeSet)> {
-        let (op, changes) = {
+        let (op, changes, sync_packet) = {
             let mut inner = self.inner.borrow_mut();
             let now = inner.now_ms();
             let SessionInner {
@@ -339,12 +370,14 @@ impl MultiplayerSession {
             let capture = undo.capture_before(doc, &edits);
             let (op, changes) = doc.commit(label, edits)?;
             undo.record(capture, &op, now, coalesce_key);
-            if let Some(transport) = transport {
-                let env = doc.envelope(vec![op.clone()]);
-                let _ = transport.send(WirePacket::Sync(env));
-            }
-            (op, changes)
+            let sync_packet = transport
+                .as_ref()
+                .map(|t| (t.clone(), WirePacket::Sync(doc.envelope(vec![op.clone()]))));
+            (op, changes, sync_packet)
         };
+        if let Some((transport, packet)) = sync_packet {
+            let _ = transport.send(packet);
+        }
         self.emit_changes(&changes);
         self.emit_undo_state();
         Ok((op, changes))
@@ -699,6 +732,27 @@ impl MultiplayerSession {
         Ok(op)
     }
 
+    /// Removes one cell `(row_id, column)` from a named CRDT table.
+    pub fn table_remove_cell(
+        &self,
+        table: impl Into<String>,
+        row_id: ItemId,
+        column: impl Into<String>,
+    ) -> Result<Operation> {
+        let table = table.into();
+        let column = column.into();
+        let (op, _) = self.commit_local(
+            format!("Clear {table}.{column}"),
+            vec![CrdtEdit::TableRemoveCell {
+                table,
+                row_id,
+                column,
+            }],
+            None,
+        )?;
+        Ok(op)
+    }
+
     /// Reorders `row_id` to `target_index` inside a named CRDT table.
     pub fn table_move_row(
         &self,
@@ -843,11 +897,32 @@ impl MultiplayerSession {
         Ok(op)
     }
 
+    /// Removes one cell/field from `node_id` inside a named [`crate::MoveTree`].
+    pub fn tree_remove_field(
+        &self,
+        tree: impl Into<String>,
+        node_id: NodeId,
+        field: impl Into<String>,
+    ) -> Result<Operation> {
+        let tree = tree.into();
+        let field = field.into();
+        let (op, _) = self.commit_local(
+            format!("Clear {tree}.{field}"),
+            vec![CrdtEdit::TreeRemoveField {
+                tree,
+                node_id,
+                field,
+            }],
+            None,
+        )?;
+        Ok(op)
+    }
+
     // ---- Conflict-free Undo / Redo ----
 
     /// Undoes the latest local transaction conflict-freely, broadcasting the compensating op.
     pub fn undo(&self) -> Result<UndoOutcome> {
-        let outcome = {
+        let (outcome, sync_packet) = {
             let mut inner = self.inner.borrow_mut();
             let SessionInner {
                 doc,
@@ -856,12 +931,17 @@ impl MultiplayerSession {
                 ..
             } = &mut *inner;
             let outcome = undo.undo(doc)?;
-            if let (Some(op), Some(transport)) = (&outcome.operation, transport) {
-                let env = doc.envelope(vec![op.clone()]);
-                let _ = transport.send(WirePacket::Sync(env));
-            }
-            outcome
+            let sync_packet = match (&outcome.operation, transport) {
+                (Some(op), Some(t)) => {
+                    Some((t.clone(), WirePacket::Sync(doc.envelope(vec![op.clone()]))))
+                }
+                _ => None,
+            };
+            (outcome, sync_packet)
         };
+        if let Some((transport, packet)) = sync_packet {
+            let _ = transport.send(packet);
+        }
         if outcome.operation.is_some() {
             self.emit_changes(&outcome.changes);
         }
@@ -871,7 +951,7 @@ impl MultiplayerSession {
 
     /// Redoes the latest undone local transaction conflict-freely, broadcasting the compensating op.
     pub fn redo(&self) -> Result<UndoOutcome> {
-        let outcome = {
+        let (outcome, sync_packet) = {
             let mut inner = self.inner.borrow_mut();
             let SessionInner {
                 doc,
@@ -880,12 +960,17 @@ impl MultiplayerSession {
                 ..
             } = &mut *inner;
             let outcome = undo.redo(doc)?;
-            if let (Some(op), Some(transport)) = (&outcome.operation, transport) {
-                let env = doc.envelope(vec![op.clone()]);
-                let _ = transport.send(WirePacket::Sync(env));
-            }
-            outcome
+            let sync_packet = match (&outcome.operation, transport) {
+                (Some(op), Some(t)) => {
+                    Some((t.clone(), WirePacket::Sync(doc.envelope(vec![op.clone()]))))
+                }
+                _ => None,
+            };
+            (outcome, sync_packet)
         };
+        if let Some((transport, packet)) = sync_packet {
+            let _ = transport.send(packet);
+        }
         if outcome.operation.is_some() {
             self.emit_changes(&outcome.changes);
         }
@@ -898,38 +983,27 @@ impl MultiplayerSession {
     /// Sets the local peer's cursor (canvas coordinates, grid cell, or relative text selection)
     /// and broadcasts the awareness packet over any attached transport.
     pub fn set_cursor(&self, cursor: Option<PeerCursor>) -> Result<AwarenessMessage> {
-        let msg = {
-            let mut inner = self.inner.borrow_mut();
-            let msg = inner.presence.set_local_cursor(cursor)?;
-            if let Some(transport) = &inner.transport {
-                let _ = transport.send(WirePacket::Awareness(msg.clone()));
-            }
-            msg
-        };
+        let msg = self.inner.borrow_mut().presence.set_local_cursor(cursor)?;
+        self.try_send_via_transport(WirePacket::Awareness(msg.clone()));
         Ok(msg)
     }
 
     /// Sets the local peer's selection and broadcasts it over any attached transport.
     pub fn set_selection(&self, selection: PeerSelection) -> Result<AwarenessMessage> {
-        let msg = {
-            let mut inner = self.inner.borrow_mut();
-            let msg = inner.presence.set_local_selection(selection)?;
-            if let Some(transport) = &inner.transport {
-                let _ = transport.send(WirePacket::Awareness(msg.clone()));
-            }
-            msg
-        };
+        let msg = self
+            .inner
+            .borrow_mut()
+            .presence
+            .set_local_selection(selection)?;
+        self.try_send_via_transport(WirePacket::Awareness(msg.clone()));
         Ok(msg)
     }
 
     /// Sets the local peer's status and broadcasts it.
-    pub fn set_status(&self, status: PeerStatus) -> AwarenessMessage {
-        let mut inner = self.inner.borrow_mut();
-        let msg = inner.presence.set_local_status(status);
-        if let Some(transport) = &inner.transport {
-            let _ = transport.send(WirePacket::Awareness(msg.clone()));
-        }
-        msg
+    pub fn set_status(&self, status: PeerStatus) -> Result<AwarenessMessage> {
+        let msg = self.inner.borrow_mut().presence.set_local_status(status)?;
+        self.try_send_via_transport(WirePacket::Awareness(msg.clone()));
+        Ok(msg)
     }
 
     /// Sets custom presence metadata and broadcasts it.
@@ -938,20 +1012,28 @@ impl MultiplayerSession {
         key: impl Into<String>,
         value: impl Into<CrdtValue>,
     ) -> Result<AwarenessMessage> {
-        let mut inner = self.inner.borrow_mut();
-        let msg = inner.presence.set_local_custom(key, value.into())?;
-        if let Some(transport) = &inner.transport {
-            let _ = transport.send(WirePacket::Awareness(msg.clone()));
-        }
+        let msg = self
+            .inner
+            .borrow_mut()
+            .presence
+            .set_local_custom(key, value.into())?;
+        self.try_send_via_transport(WirePacket::Awareness(msg.clone()));
         Ok(msg)
     }
 
     /// Broadcasts a presence heartbeat immediately.
     pub fn broadcast_presence(&self) {
-        let inner = self.inner.borrow();
-        if let Some(transport) = &inner.transport {
-            let msg = inner.presence.local_update_message();
-            let _ = transport.send(WirePacket::Awareness(msg));
+        let packet = {
+            let inner = self.inner.borrow();
+            inner.transport.as_ref().map(|t| {
+                (
+                    t.clone(),
+                    WirePacket::Awareness(inner.presence.local_update_message()),
+                )
+            })
+        };
+        if let Some((transport, packet)) = packet {
+            let _ = transport.send(packet);
         }
     }
 
@@ -967,9 +1049,21 @@ impl MultiplayerSession {
         inner.presence.grid_peers(grid_id, inner.now_ms())
     }
 
+    /// Returns active remote peers whose text caret/selection targets `target_id`.
+    pub fn text_peers(&self, target_id: &str) -> Vec<PeerPresence> {
+        let inner = self.inner.borrow();
+        inner.presence.text_peers(target_id, inner.now_ms())
+    }
+
     /// Configures remote peer presence expiry TTL in milliseconds.
     pub fn set_presence_ttl_ms(&self, ttl_ms: u64) {
         self.inner.borrow_mut().presence.set_ttl_ms(ttl_ms);
+    }
+
+    /// Configures the per-message JSON byte budget used when paging `SyncRequest` catch-up replies.
+    pub fn set_sync_page_budget(&self, max_bytes: usize) {
+        self.inner.borrow_mut().sync_page_budget =
+            max_bytes.clamp(256, MAX_MESSAGE_BYTES.saturating_sub(256));
     }
 
     /// Prunes expired peers and notifies presence listeners if any expired.
@@ -997,6 +1091,15 @@ impl MultiplayerSession {
         Ok(changes)
     }
 
+    /// Merges a full [`DocumentSnapshot`] directly and notifies affected listeners.
+    pub fn merge_snapshot(&self, snapshot: DocumentSnapshot) -> Result<ChangeSet> {
+        let changes = self.inner.borrow_mut().doc.merge_snapshot(snapshot)?;
+        if !changes.is_empty() || changes.applied_ops > 0 {
+            self.emit_changes(&changes);
+        }
+        Ok(changes)
+    }
+
     /// Applies a remote [`AwarenessMessage`] directly and notifies presence listeners if changed.
     pub fn apply_awareness(&self, message: AwarenessMessage) -> Result<bool> {
         let changed = {
@@ -1012,13 +1115,21 @@ impl MultiplayerSession {
 
     /// Sends a `SyncRequest` packet over the attached transport to catch up after joining or reconnecting.
     pub fn request_sync(&self) -> Result<()> {
-        let inner = self.inner.borrow();
-        if let Some(transport) = &inner.transport {
-            transport.send(WirePacket::SyncRequest {
-                from: inner.doc.actor().clone(),
-                document_id: inner.doc.document_id().to_owned(),
-                version: inner.doc.version(),
-            })?;
+        let request = {
+            let inner = self.inner.borrow();
+            inner.transport.as_ref().map(|t| {
+                (
+                    t.clone(),
+                    WirePacket::SyncRequest {
+                        from: inner.doc.actor().clone(),
+                        document_id: inner.doc.document_id().to_owned(),
+                        version: inner.doc.version(),
+                    },
+                )
+            })
+        };
+        if let Some((transport, packet)) = request {
+            transport.send(packet)?;
         }
         Ok(())
     }
@@ -1034,31 +1145,52 @@ impl MultiplayerSession {
     }
 
     /// Drains all inbound packets from the attached transport, merges CRDT deltas, answers
-    /// `SyncRequest`s, updates remote presence, prunes expired peers, and dispatches batched
-    /// listener notifications.
+    /// `SyncRequest`s using wire-budgeted pages, updates remote presence, prunes expired peers,
+    /// and dispatches batched listener notifications.
+    ///
+    /// Packets targeting a different `document_id` on a shared channel are safely ignored.
+    /// If a packet fails validation, earlier/other valid packets in the same batch still flush
+    /// their UI notifications before returning the first encountered error.
     pub fn poll(&self) -> Result<ChangeSet> {
-        let packets = {
-            let inner = self.inner.borrow();
-            match &inner.transport {
-                Some(transport) => transport.poll(),
-                None => Vec::new(),
-            }
-        };
+        let packets = self.transport().map(|t| t.poll()).unwrap_or_default();
+        let doc_id = self.document_id();
 
         let mut aggregate = ChangeSet::default();
         let mut presence_changed = false;
+        let mut first_err: Option<CrdtError> = None;
 
         for packet in packets {
             match packet {
                 WirePacket::Sync(env) => {
-                    let delta = self.inner.borrow_mut().doc.merge(env)?;
-                    aggregate.merge_from(delta);
+                    if env.document_id != doc_id {
+                        continue;
+                    }
+                    match self.inner.borrow_mut().doc.merge(env) {
+                        Ok(delta) => aggregate.merge_from(delta),
+                        Err(err) => {
+                            if first_err.is_none() {
+                                first_err = Some(err);
+                            }
+                        }
+                    }
                 }
                 WirePacket::Awareness(msg) => {
-                    let mut inner = self.inner.borrow_mut();
-                    let now = inner.now_ms();
-                    if inner.presence.apply_message(msg, now)? {
-                        presence_changed = true;
+                    if msg.document_id != doc_id {
+                        continue;
+                    }
+                    let res = {
+                        let mut inner = self.inner.borrow_mut();
+                        let now = inner.now_ms();
+                        inner.presence.apply_message(msg, now)
+                    };
+                    match res {
+                        Ok(true) => presence_changed = true,
+                        Ok(false) => {}
+                        Err(err) => {
+                            if first_err.is_none() {
+                                first_err = Some(err);
+                            }
+                        }
                     }
                 }
                 WirePacket::SyncRequest {
@@ -1066,15 +1198,38 @@ impl MultiplayerSession {
                     version,
                     ..
                 } => {
-                    let inner = self.inner.borrow();
-                    if document_id == inner.doc.document_id() {
-                        if let Some(transport) = &inner.transport {
-                            let delta = inner.doc.changes_since(&version);
-                            if !delta.operations.is_empty() {
-                                let _ = transport.send(WirePacket::Sync(delta));
+                    if document_id != doc_id {
+                        continue;
+                    }
+                    let outbound: Option<(Rc<dyn SyncTransport>, Vec<WirePacket>)> = {
+                        let inner = self.inner.borrow();
+                        inner.transport.as_ref().map(|t| {
+                            let mut packets_out = Vec::new();
+                            let budget = inner.sync_page_budget;
+                            let mut cursor = version;
+                            loop {
+                                match inner.doc.changes_since_bounded(&cursor, None, budget) {
+                                    Ok(page) if !page.operations.is_empty() => {
+                                        let prev = cursor.clone();
+                                        for op in &page.operations {
+                                            cursor.advance(op.id.actor.clone(), op.id.sequence);
+                                        }
+                                        packets_out.push(WirePacket::Sync(page));
+                                        if cursor == prev {
+                                            break;
+                                        }
+                                    }
+                                    _ => break,
+                                }
                             }
-                            let _ = transport
-                                .send(WirePacket::Awareness(inner.presence.local_update_message()));
+                            packets_out
+                                .push(WirePacket::Awareness(inner.presence.local_update_message()));
+                            (t.clone(), packets_out)
+                        })
+                    };
+                    if let Some((transport, packets_out)) = outbound {
+                        for out in packets_out {
+                            let _ = transport.send(out);
                         }
                     }
                 }
@@ -1096,6 +1251,11 @@ impl MultiplayerSession {
         if presence_changed {
             self.emit_presence();
         }
-        Ok(aggregate)
+
+        if let Some(err) = first_err {
+            Err(err)
+        } else {
+            Ok(aggregate)
+        }
     }
 }

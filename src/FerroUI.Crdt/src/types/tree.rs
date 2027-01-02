@@ -146,6 +146,9 @@ pub struct MoveTree {
     /// Materialized structural parents & order keys derived from `move_log`.
     #[serde(skip)]
     structure: BTreeMap<NodeId, (TreeParent, OrderKey)>,
+    /// Winning `OpId` that last moved each node in `structure` (for `SkipOverwritten` undo).
+    #[serde(skip)]
+    structure_writers: BTreeMap<NodeId, OpId>,
     #[serde(skip)]
     max_applied: Option<(OpId, u32)>,
     #[serde(skip)]
@@ -175,7 +178,7 @@ impl MoveTree {
         let is_in_order =
             !self.needs_replay && self.max_applied.as_ref().is_none_or(|max| log_key > *max);
         if is_in_order {
-            Self::execute_single_move(&mut self.structure, &op);
+            Self::execute_single_move(&mut self.structure, &mut self.structure_writers, &op);
             self.max_applied = Some(log_key);
         } else {
             self.needs_replay = true;
@@ -207,9 +210,10 @@ impl MoveTree {
 
     fn replay_structure(&mut self) {
         self.structure.clear();
+        self.structure_writers.clear();
         let mut last = None;
         for (key, op) in &self.move_log {
-            Self::execute_single_move(&mut self.structure, op);
+            Self::execute_single_move(&mut self.structure, &mut self.structure_writers, op);
             last = Some(key.clone());
         }
         self.max_applied = last;
@@ -244,18 +248,25 @@ impl MoveTree {
 
     fn execute_single_move(
         structure: &mut BTreeMap<NodeId, (TreeParent, OrderKey)>,
+        writers: &mut BTreeMap<NodeId, OpId>,
         op: &TreeMoveOp,
     ) {
         if Self::would_create_cycle(structure, &op.node, &op.parent) {
             return;
         }
         structure.insert(op.node.clone(), (op.parent.clone(), op.order_key.clone()));
+        writers.insert(op.node.clone(), op.id.clone());
     }
 
     /// Returns the current structural parent and order key of `node`.
     pub fn location(&mut self, node: &NodeId) -> Option<(TreeParent, OrderKey)> {
         self.ensure_materialized();
         self.structure.get(node).cloned()
+    }
+
+    /// Returns the [`OpId`] of the move that placed `node` in its current materialized location.
+    pub fn location_writer(&self, node: &NodeId) -> Option<&OpId> {
+        self.structure_writers.get(node)
     }
 
     /// Returns `true` if `node` is reachable from [`TreeParent::Root`] (not in Trash or orphaned).

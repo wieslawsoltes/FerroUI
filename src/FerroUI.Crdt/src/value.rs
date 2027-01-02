@@ -47,22 +47,33 @@ impl PartialEq for CrdtValue {
 impl Eq for CrdtValue {}
 
 impl CrdtValue {
-    /// Validates that any nested floating-point numbers are finite (rejecting NaN/Inf on the wire).
+    /// Validates that any nested floating-point numbers are finite and nesting depth is bounded
+    /// (rejecting NaN/Inf and deeply nested DoS payloads on the wire).
     pub fn validate(&self) -> Result<()> {
+        self.validate_depth(0)
+    }
+
+    fn validate_depth(&self, depth: usize) -> Result<()> {
+        if depth > crate::error::MAX_VALUE_DEPTH {
+            return Err(CrdtError::LimitExceeded(format!(
+                "CRDT value nesting exceeds maximum depth of {}",
+                crate::error::MAX_VALUE_DEPTH
+            )));
+        }
         match self {
             Self::Float(v) if !v.is_finite() => Err(CrdtError::InvalidValue(
                 "CRDT float values must be finite".into(),
             )),
             Self::List(items) => {
                 for item in items {
-                    item.validate()?;
+                    item.validate_depth(depth + 1)?;
                 }
                 Ok(())
             }
             Self::Map(entries) => {
                 for (k, v) in entries {
                     crate::error::validate_key(k, "map value key")?;
-                    v.validate()?;
+                    v.validate_depth(depth + 1)?;
                 }
                 Ok(())
             }
@@ -155,6 +166,16 @@ impl CrdtValue {
     }
 
     fn from_json_value(value: serde_json::Value) -> Result<Self> {
+        Self::from_json_value_depth(value, 0)
+    }
+
+    fn from_json_value_depth(value: serde_json::Value, depth: usize) -> Result<Self> {
+        if depth > crate::error::MAX_VALUE_DEPTH {
+            return Err(CrdtError::LimitExceeded(format!(
+                "JSON CRDT value nesting exceeds maximum depth of {}",
+                crate::error::MAX_VALUE_DEPTH
+            )));
+        }
         match value {
             serde_json::Value::Null => Ok(Self::Null),
             serde_json::Value::Bool(b) => Ok(Self::Bool(b)),
@@ -173,13 +194,14 @@ impl CrdtValue {
             serde_json::Value::String(s) => Ok(Self::String(s)),
             serde_json::Value::Array(arr) => arr
                 .into_iter()
-                .map(Self::from_json_value)
+                .map(|item| Self::from_json_value_depth(item, depth + 1))
                 .collect::<Result<Vec<_>>>()
                 .map(Self::List),
             serde_json::Value::Object(obj) => {
                 let mut map = BTreeMap::new();
                 for (k, v) in obj {
-                    map.insert(k, Self::from_json_value(v)?);
+                    crate::error::validate_key(&k, "JSON map key")?;
+                    map.insert(k, Self::from_json_value_depth(v, depth + 1)?);
                 }
                 Ok(Self::Map(map))
             }
@@ -443,6 +465,11 @@ impl From<i64> for CrdtValue {
         Self::Int(v)
     }
 }
+impl From<f32> for CrdtValue {
+    fn from(v: f32) -> Self {
+        Self::Float(f64::from(v))
+    }
+}
 impl From<f64> for CrdtValue {
     fn from(v: f64) -> Self {
         Self::Float(v)
@@ -456,5 +483,10 @@ impl From<&str> for CrdtValue {
 impl From<String> for CrdtValue {
     fn from(v: String) -> Self {
         Self::String(v)
+    }
+}
+impl From<Vec<u8>> for CrdtValue {
+    fn from(v: Vec<u8>) -> Self {
+        Self::Bytes(v)
     }
 }
