@@ -63,18 +63,18 @@ const EDITING: i32 = 21;
 const EDITING_ENDED: i32 = 22;
 
 /// The script of every document: the page interface and the status text.
-fn document_script() -> String {
+fn document_script(application: Option<&str>) -> String {
     format!(
         "{}{}",
-        bridge::document_script(POST_MESSAGE),
+        bridge::document_script_with(POST_MESSAGE, application),
         bridge::status_script(POST_STATUS)
     )
 }
 
 /// The script of every document in the frame modes: also the caret of the focused editable
 /// element.
-fn frame_document_script() -> String {
-    format!("{}{}", document_script(), CARET_SCRIPT)
+fn frame_document_script(application: Option<&str>) -> String {
+    format!("{}{}", document_script(application), CARET_SCRIPT)
 }
 
 /// What the Java class calls back into.
@@ -434,10 +434,11 @@ impl IWebViewEngineFactory for AndroidEngineFactory {
         let called: Weak<Owner> = Rc::downgrade(&owner);
         let callback =
             JavaCallback::new(move |args| called.upgrade().is_some_and(|owner| owner.called(args)));
+        let application = options.document_script.as_deref();
         let script = if use_frames {
-            frame_document_script()
+            frame_document_script(application)
         } else {
-            document_script()
+            document_script(application)
         };
         let java = new_object(
             &class,

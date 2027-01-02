@@ -139,6 +139,7 @@ impl WebGlFrameProducer {
             last_sequence: Cell::new(0),
             pending: RefCell::new(None),
             retrying: Cell::new(false),
+            alpha: Cell::new(None),
         }
     }
     pub fn is_current(&self) -> bool {
@@ -159,7 +160,8 @@ impl WebGlFrameProducer {
         height: u32,
     ) -> Result<Option<PendingWebGlFrame>, MediaError> {
         if self.transfer {
-            let metadata = self.metadata(identity, width, height, Duration::ZERO, true, None)?;
+            let image = ImageLayout::opaque(true);
+            let metadata = self.metadata(identity, width, height, Duration::ZERO, image, None)?;
             let reservation = match self.budget.reserve(metadata) {
                 Ok(v) => v,
                 Err(FrameError::BudgetExceeded) => return Ok(None),
@@ -174,7 +176,8 @@ impl WebGlFrameProducer {
             };
             return Ok(Some(PendingWebGlFrame { frame, ready }));
         }
-        self.produce(identity, width, height, Duration::ZERO, false, |texture| {
+        let image = ImageLayout::opaque(false);
+        self.produce(identity, width, height, Duration::ZERO, image, |texture| {
             native::quadrants(texture, width, height)
         })
     }
@@ -188,6 +191,19 @@ impl WebGlFrameProducer {
         timestamp: Duration,
         source: &JsValue,
     ) -> Result<Option<PendingWebGlFrame>, MediaError> {
+        self.upload_as(identity, width, height, timestamp, source, FrameAlpha::Opaque)
+    }
+    /// [`upload`](Self::upload) for a picture whose transparency is known.
+    fn upload_as(
+        &self,
+        identity: FrameIdentity,
+        width: u32,
+        height: u32,
+        timestamp: Duration,
+        source: &JsValue,
+        alpha: FrameAlpha,
+    ) -> Result<Option<PendingWebGlFrame>, MediaError> {
+        let image = ImageLayout { top_left_origin: true, alpha };
         if !native::is_video_source(source) {
             let bytes = u64::from(width)
                 .saturating_mul(u64::from(height))
@@ -202,9 +218,9 @@ impl WebGlFrameProducer {
             ));
         }
         if self.transfer {
-            return self.produce_transferred(identity, width, height, timestamp, source);
+            return self.produce_transferred(identity, width, height, timestamp, image, source);
         }
-        self.produce(identity, width, height, timestamp, true, |texture| {
+        self.produce(identity, width, height, timestamp, image, |texture| {
             self.budget
                 .counters()
                 .gpu_copy(GpuTransferReason::NativeImageTransfer);
@@ -220,9 +236,10 @@ impl WebGlFrameProducer {
         width: u32,
         height: u32,
         timestamp: Duration,
+        image: ImageLayout,
         source: &JsValue,
     ) -> Result<Option<PendingWebGlFrame>, MediaError> {
-        let metadata = self.metadata(identity, width, height, timestamp, true, None)?;
+        let metadata = self.metadata(identity, width, height, timestamp, image, None)?;
         let reservation = match self.budget.reserve(metadata) {
             Ok(v) => v,
             Err(FrameError::BudgetExceeded) => return Ok(None),
@@ -253,7 +270,7 @@ impl WebGlFrameProducer {
         width: u32,
         height: u32,
         timestamp: Duration,
-        top_left_origin: bool,
+        image: ImageLayout,
         device: Option<DeviceIdentity>,
     ) -> Result<FrameMetadata, MediaError> {
         let bytes = u64::from(width)
@@ -273,10 +290,10 @@ impl WebGlFrameProducer {
             },
             format: FrameFormat::Rgba8,
             color: FrameColor::Srgb,
-            alpha: FrameAlpha::Opaque,
+            alpha: image.alpha,
             rotation: FrameRotation::None,
             mirrored: false,
-            top_left_origin,
+            top_left_origin: image.top_left_origin,
             timestamp,
             device,
             device_generation: self.generation,
@@ -300,7 +317,7 @@ impl WebGlFrameProducer {
         width: u32,
         height: u32,
         timestamp: Duration,
-        top_left_origin: bool,
+        image: ImageLayout,
         write: impl FnOnce(u32) -> Result<(), MediaError>,
     ) -> Result<Option<PendingWebGlFrame>, MediaError> {
         if !self.is_current() {
@@ -313,7 +330,7 @@ impl WebGlFrameProducer {
             width,
             height,
             timestamp,
-            top_left_origin,
+            image,
             Some(self.device()),
         )?;
         let reservation = match self.budget.reserve(metadata) {
@@ -344,6 +361,20 @@ impl WebGlFrameProducer {
             frame,
             ready: FrameReadiness::Gpu(ready),
         }))
+    }
+}
+/// How the pixels of a frame lie in its texture, and whether they let the scene through.
+#[derive(Clone, Copy)]
+struct ImageLayout {
+    top_left_origin: bool,
+    alpha: FrameAlpha,
+}
+impl ImageLayout {
+    fn opaque(top_left_origin: bool) -> Self {
+        Self {
+            top_left_origin,
+            alpha: FrameAlpha::Opaque,
+        }
     }
 }
 /// Cancellation drops the caller's view; the fence retains submitted storage.
@@ -396,6 +427,8 @@ pub struct BrowserFrameStream {
     last_sequence: Cell<u64>,
     pending: RefCell<Option<PendingWebGlFrame>>,
     retrying: Cell<bool>,
+    /// What the first picture of the source said; the later ones have the same channels.
+    alpha: Cell<Option<FrameAlpha>>,
 }
 impl BrowserFrameStream {
     /// Retire queued producer output on seek/stop. Submitted GPU storage is
@@ -431,7 +464,15 @@ impl BrowserFrameStream {
         if sample.sequence <= self.last_sequence.get() {
             return Ok(frame);
         }
-        if let Some(pending) = self.producer.upload(
+        let alpha = self.alpha.get().unwrap_or_else(|| {
+            let alpha = match native::has_alpha(&sample.image) {
+                true => FrameAlpha::Premultiplied,
+                false => FrameAlpha::Opaque,
+            };
+            self.alpha.set(Some(alpha));
+            alpha
+        });
+        if let Some(pending) = self.producer.upload_as(
             FrameIdentity {
                 source: self.source,
                 generation: self.generation,
@@ -441,6 +482,7 @@ impl BrowserFrameStream {
             sample.height,
             sample.timestamp,
             &sample.image,
+            alpha,
         )? {
             self.last_sequence.set(sample.sequence);
             *self.pending.borrow_mut() = Some(pending);

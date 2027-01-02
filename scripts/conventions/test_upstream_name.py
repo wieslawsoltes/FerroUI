@@ -24,6 +24,10 @@ class UpstreamName(unittest.TestCase):
         self.assertEqual(upstream_name.named(contract % "bindings/dotnet/src/A.cs"), [])
         self.assertEqual(len(upstream_name.named(contract % "src/FerroUI.Base/visual.rs")), 1)
 
+    def test_names_of_apple_are_left_alone(self):
+        for text in ("static AVNumberOfChannelsKey: &NSString;", "AVFormatIDKey", "AVAudioPlayer"):
+            self.assertEqual(upstream_name.named(text), [], text)
+
     def test_the_name_beside_one_of_the_package_is_found(self):
         self.assertEqual(upstream_name.named("FerroUI.DotNet, as Avalonia"), [(1, "FerroUI.DotNet, as Avalonia")])
 

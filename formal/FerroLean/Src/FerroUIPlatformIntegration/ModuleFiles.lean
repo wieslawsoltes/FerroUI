@@ -164,4 +164,13 @@ theorem x11_module_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+/-- `macos.rs`, `PlatformMenu::enable` and the `platform-menu` feature of the windowing subsystem of macOS: a
+    menu opens as one of the platform when the platform has one, the controls were told so and the
+    menu asks for it. -/
+def opensOnPlatform (hasMenu enabled wanted : Bool) : Bool := hasMenu && enabled && wanted
+
+theorem macos_enables_the_platform_menu (wanted : Bool) :
+    opensOnPlatform true false wanted = false ∧ opensOnPlatform true true wanted = wanted := by
+  cases wanted <;> exact ⟨rfl, rfl⟩
+
 end FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles

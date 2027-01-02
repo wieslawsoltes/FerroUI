@@ -679,13 +679,19 @@ impl MenuIconState {
             remove();
             return this.finish(key, None);
         };
-        let task = composition.compositor().create_composition_visual_snapshot(&composition, scale);
+        // The icon gets its place below the composition target with the update of the renderer, which
+        // runs before the next commit: the snapshot is asked for after it.
         let this = this.clone();
-        let result = task.clone();
-        task.on_completed(move || {
-            remove();
-            let image = result.take_result().and_then(Result::ok).and_then(|bitmap| image_of(&bitmap));
-            this.finish(key, image.map(Rc::new));
+        let compositor = composition.compositor().clone();
+        let snapshots = compositor.clone();
+        compositor.request_composition_update(move || {
+            let task = snapshots.create_composition_visual_snapshot(&composition, scale);
+            let result = task.clone();
+            task.on_completed(move || {
+                remove();
+                let image = result.take_result().and_then(Result::ok).and_then(|bitmap| image_of(&bitmap));
+                this.finish(key, image.map(Rc::new));
+            });
         });
     }
 

@@ -208,4 +208,27 @@ theorem region_pro_gpu_region_type_contract (s : FerroLean.Core.Models.FileInvar
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
+/-! ## A border between two rounded rectangles that lie in each other
+
+  `geometry.rs` (`PathData::nests`, `PathData::without_nested`): where the engine has no answer, the
+  border is the edges of both rounded rectangles, filled by the even-odd rule.
+-/
+
+/-- At one corner and along one axis, `x` from the side of the inner rounded rectangle, which is `gap`
+    from the outer one: with a radius that is the outer one less the gap, or larger, a point is no
+    farther into the inner corner than into the outer one, so nothing that the outer corner cuts off is
+    inside the inner one. And what is in the outer shape but not in the inner one, which lies in it, is
+    what the even-odd rule fills. -/
+theorem progpu_nested_border_is_even_odd (x gap outer inner : Int) (hx : 0 ≤ x) (hi : x ≤ inner)
+    (hg : 0 ≤ gap) (hr : outer - gap ≤ inner) (inOuter inInner : Bool) (nested : inInner = true → inOuter = true) :
+    x * outer ≤ (x + gap) * inner ∧ (inOuter && !inInner) = (inOuter != inInner) := by
+  constructor
+  · have h1 : x * (outer - gap) ≤ x * inner := Int.mul_le_mul_of_nonneg_left hr hx
+    have h2 : gap * x ≤ gap * inner := Int.mul_le_mul_of_nonneg_left hi hg
+    rw [Int.mul_sub] at h1
+    rw [Int.add_mul]
+    rw [Int.mul_comm gap x] at h2
+    omega
+  · cases inOuter <;> cases inInner <;> simp_all
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01

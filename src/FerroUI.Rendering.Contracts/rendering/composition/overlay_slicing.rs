@@ -21,9 +21,11 @@ pub enum NativeOverlayMode {
     /// Traditional airspace: hosted OS view sits above FerroUI's main surface
     /// and clips/occludes in-tree visuals painted after it.
     AirspaceClipped,
-    /// Flutter `DlRegion`-style overlay slicing: only post-host visuals that
-    /// actually intersect a preceding native host are routed into minimal,
-    /// pooled transparent GPU overlay layers/tiles.
+    /// What is painted after the host shows above it and takes its input. Where the main surface
+    /// can lie over native views ([`INativeOverlaySurfaceProvider::draws_over_native_hosts`]) the
+    /// view is placed below the surface and the host clears its place in the scene; elsewhere the
+    /// visuals that intersect a preceding native host are planned into minimal tiles for the
+    /// pooled overlay surfaces of the platform.
     #[default]
     SlicedGpuOverlay,
 }
@@ -512,6 +514,22 @@ pub trait INativeOverlaySurfaceProvider {
 
     /// Disposes all pooled overlay surfaces and views.
     fn dispose_all_overlays(&self);
+
+    /// Whether the main surface of the top level lies over its native hosts: a native view is
+    /// placed below the surface and shows where its host clears the scene, so what is painted
+    /// after the host is drawn over the view by the main surface itself and no tile is needed.
+    /// The default is `false`: the native views lie above the surface.
+    fn draws_over_native_hosts(&self) -> bool {
+        false
+    }
+
+    /// Where the native views below the main surface show, and the part of it where the pointer
+    /// goes to them: the rest of the top level takes its pointer input itself. In device pixels
+    /// of the top level; called when one of the regions changes, with empty ones when the last
+    /// native view leaves. Only for a provider that draws over native hosts.
+    fn set_native_regions(&self, shown: &PixelRegion, interactive: &PixelRegion, render_scaling: f64) {
+        let _ = (shown, interactive, render_scaling);
+    }
 }
 
 // --- Overlay Input, Capture, Hover & Accessibility Router (#2500) -----------
