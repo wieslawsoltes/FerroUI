@@ -40,14 +40,15 @@ theorem editor_comments_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `editor/dialogs.rs`: its 33 public items have different names. -/
+/-- `editor/dialogs.rs`: its 34 public items have different names. -/
 theorem editor_dialogs_public_items : ([
     "Dialog", "ProgressCard", "ProgressCard::set", "Questions", "Questions::new", "Questions::add",
     "Questions::text", "Questions::check", "Questions::choice", "ZoomKind", "PresentationEditor::ask",
-    "PresentationEditor::accept_dialog", "PresentationEditor::has_dialog", "PresentationEditor::close_dialog",
-    "PresentationEditor::leave", "PresentationEditor::tell", "PresentationEditor::ask_for_section",
-    "PresentationEditor::ask_for_chart_title", "PresentationEditor::ask_for_layout_name",
-    "PresentationEditor::ask_for_split", "PresentationEditor::add_bookmark", "PresentationEditor::ask_for_link",
+    "PresentationEditor::show_dialog", "PresentationEditor::accept_dialog", "PresentationEditor::has_dialog",
+    "PresentationEditor::close_dialog", "PresentationEditor::leave", "PresentationEditor::tell",
+    "PresentationEditor::ask_for_section", "PresentationEditor::ask_for_chart_title",
+    "PresentationEditor::ask_for_layout_name", "PresentationEditor::ask_for_split",
+    "PresentationEditor::add_bookmark", "PresentationEditor::ask_for_link",
     "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
     "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_zooms",
     "PresentationEditor::ask_for_album", "PresentationEditor::ask_for_film",
@@ -128,13 +129,20 @@ theorem editor_preview_public_items : ([
     "PresentationEditor::start_show", "PresentationEditor::start_show_at"] : List String).Nodup := by
   decide
 
-/-- `editor/protection.rs`: its 16 public items have different names. -/
+/-- `editor/protection.rs`: its 17 public items have different names. -/
 theorem editor_protection_public_items : ([
     "Protection", "Notice", "Notice::new", "Notice::add_to", "PresentationEditor::protection",
     "PresentationEditor::is_locked", "PresentationEditor::follow_protection", "PresentationEditor::follow_lock",
     "PresentationEditor::edit_anyway", "PresentationEditor::mark_as_final", "PresentationEditor::unlock",
     "PresentationEditor::ask_for_open_password", "PresentationEditor::ask_to_unlock",
-    "PresentationEditor::ask_for_write_password", "Questions::password", "Questions::error"] : List String).Nodup := by
+    "PresentationEditor::ask_for_write_password", "text", "Questions::password", "Questions::error"] : List String).Nodup := by
+  decide
+
+/-- `editor/recovery.rs`: its 7 public items have different names. -/
+theorem editor_recovery_public_items : ([
+    "Recovery", "PresentationEditor::set_recovery", "PresentationEditor::has_recovery",
+    "PresentationEditor::write_recovery", "PresentationEditor::follow_recovery",
+    "PresentationEditor::show_recovered", "PresentationEditor::recover"] : List String).Nodup := by
   decide
 
 /-- `editor/reuse.rs`: its 8 public items have different names. -/
@@ -231,10 +239,10 @@ theorem flyouts_text_public_items : ([
     "symbol_gallery", "language_gallery"] : List String).Nodup := by
   decide
 
-/-- `macros/deck.rs`: its 7 public items have different names. -/
+/-- `macros/deck.rs`: its 9 public items have different names. -/
 theorem macros_deck_public_items : ([
-    "OpenDeck", "OpenDeck::new", "OpenDeck::admit", "OpenDeck::show_bar", "OpenDeck::note_project",
-    "OpenDeck::new_slides", "OpenDeck::editor"] : List String).Nodup := by
+    "OpenDeck", "OpenDeck::new", "OpenDeck::admit", "OpenDeck::show_bar", "OpenDeck::has_problem",
+    "OpenDeck::make_project", "OpenDeck::note_project", "OpenDeck::new_slides", "OpenDeck::editor"] : List String).Nodup := by
   decide
 
 /-- `macros/events.rs`: its 9 public items have different names. -/

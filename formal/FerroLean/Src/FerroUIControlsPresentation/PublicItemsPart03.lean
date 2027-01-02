@@ -18,16 +18,24 @@ theorem macros_mod_public_items : ([
     "PresentationMacros::names_of", "PresentationMacros::is_running"] : List String).Nodup := by
   decide
 
-/-- `macros/runner.rs`: its 10 public items have different names. -/
+/-- `macros/runner.rs`: its 14 public items have different names. -/
 theorem macros_runner_public_items : ([
-    "Running", "Running::new", "PresentationMacros::runner", "PresentationMacros::run",
-    "PresentationMacros::run_of", "PresentationMacros::run_in", "PresentationMacros::run_for_shape",
-    "PresentationMacros::show_list", "PresentationMacros::show_list_with", "PresentationMacros::show_security"] : List String).Nodup := by
+    "Running", "Running::new", "PresentationMacros::runner", "PresentationMacros::running",
+    "PresentationMacros::title", "PresentationMacros::place_desk", "PresentationMacros::place_desk_in",
+    "PresentationMacros::run", "PresentationMacros::run_of", "PresentationMacros::run_in",
+    "PresentationMacros::run_for_shape", "PresentationMacros::show_list", "PresentationMacros::show_list_with",
+    "PresentationMacros::show_security"] : List String).Nodup := by
   decide
 
 /-- `macros/show.rs`: its 1 public item has a name. -/
 theorem macros_show_public_items : ([
     "RunningShow"] : List String).Nodup := by
+  decide
+
+/-- `macros/visual_basic.rs`: its 4 public items have different names. -/
+theorem macros_visual_basic_public_items : ([
+    "Projects", "PresentationMacros::place_for_editor", "PresentationMacros::visual_basic",
+    "PresentationMacros::show_visual_basic"] : List String).Nodup := by
   decide
 
 /-- `objects/cells.rs`: its 3 public items have different names. -/

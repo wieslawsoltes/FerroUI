@@ -98,11 +98,11 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Map", .controlsAndThemes, 12, "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
-  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 39, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
+  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 40, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
   ⟨"src/FerroUI.Controls.OpenGL", .controlsAndThemes, 17, "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.build_module_contract"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
   ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
-  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 101, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 103, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩
 ]
 
@@ -111,7 +111,7 @@ private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Spreadsheet", .controlsAndThemes, 98, "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,
   ⟨"src/FerroUI.Controls.VirtualImage", .controlsAndThemes, 18, "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"⟩,
-  ⟨"src/FerroUI.Controls.VisualBasic", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"⟩,
+  ⟨"src/FerroUI.Controls.VisualBasic", .controlsAndThemes, 35, "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"⟩,
   ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"⟩,
   ⟨"src/FerroUI.Controls.Wizard", .controlsAndThemes, 15, "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"⟩,
   ⟨"src/FerroUI.Controls.Word", .controlsAndThemes, 61, "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"⟩,
@@ -306,7 +306,7 @@ private def fcbChunk14 : List CodebaseUnit := [
   ⟨"src/VisualBasic/FerroUI.VisualBasic.Compiler", .textAndEdit, 27, "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_registers_do_not_overlap"⟩,
   ⟨"src/VisualBasic/FerroUI.VisualBasic.Host", .textAndEdit, 27, "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_comes_back"⟩,
   ⟨"src/VisualBasic/FerroUI.VisualBasic.Project", .textAndEdit, 17, "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_distance_has_room"⟩,
-  ⟨"src/VisualBasic/FerroUI.VisualBasic.Runtime", .textAndEdit, 38, "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"⟩,
+  ⟨"src/VisualBasic/FerroUI.VisualBasic.Runtime", .textAndEdit, 39, "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"⟩,
   ⟨"src/VisualBasic/FerroUI.VisualBasic.Syntax", .textAndEdit, 12, "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_months_have_their_lengths"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 25, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Uwp", .platformOs, 23, "FerroLean.Src.Windows.FerroUIUwp.Root.uwp_pixel_size_clamped_bounds"⟩,

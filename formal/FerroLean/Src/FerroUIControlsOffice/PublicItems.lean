@@ -60,10 +60,10 @@ theorem languages_public_items : ([
     "language_name"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 23 items have different names. -/
+/-- `lib.rs`: its 24 items have different names. -/
 theorem lib_items : ([
     "automation", "automation_text", "charts", "diagram_outline", "diagrams", "equations", "fonts", "format",
-    "icons", "languages", "palette", "palette_color", "recorder", "register_types", "rust_paths",
+    "icons", "languages", "palette", "palette_color", "recorder", "recovery", "register_types", "rust_paths",
     "scene_target", "shapes", "sheet_icons", "svg", "table_size", "tests", "tiles", "word_icons"] : List String).Nodup := by
   decide
 
@@ -88,6 +88,13 @@ theorem palette_color_public_items : ([
 /-- `recorder.rs`: its 1 public item has a name. -/
 theorem recorder_public_items : ([
     "record"] : List String).Nodup := by
+  decide
+
+/-- `recovery.rs`: its 11 public items have different names. -/
+theorem recovery_public_items : ([
+    "RecoveryCopy", "RecoveredCopy", "RecoveryCopy::new", "RecoveryCopy::write", "RecoveryCopy::finish",
+    "RecoveryCopy::clear", "RecoveryCopy::keep", "RecoveredCopy::read", "RecoveredCopy::delete",
+    "RecoveredCopy::take_over", "recovered_copies"] : List String).Nodup := by
   decide
 
 /-- `register_types.rs`: its 1 public item has a name. -/

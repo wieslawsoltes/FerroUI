@@ -446,7 +446,7 @@
     {
       "path": "src/FerroUI.Controls.Office",
       "domain": "controlsAndThemes",
-      "fileCount": 39,
+      "fileCount": 40,
       "primaryLaw": "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"
     },
     {
@@ -470,7 +470,7 @@
     {
       "path": "src/FerroUI.Controls.Presentation",
       "domain": "controlsAndThemes",
-      "fileCount": 101,
+      "fileCount": 103,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
     },
     {
@@ -506,7 +506,7 @@
     {
       "path": "src/FerroUI.Controls.VisualBasic",
       "domain": "controlsAndThemes",
-      "fileCount": 13,
+      "fileCount": 35,
       "primaryLaw": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"
     },
     {
@@ -1496,7 +1496,7 @@
     {
       "path": "src/VisualBasic/FerroUI.VisualBasic.Runtime",
       "domain": "textAndEdit",
-      "fileCount": 38,
+      "fileCount": 39,
       "primaryLaw": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"
     },
     {

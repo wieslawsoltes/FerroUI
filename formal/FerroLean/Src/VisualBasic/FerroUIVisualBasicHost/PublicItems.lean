@@ -35,15 +35,15 @@ theorem lib_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `macros.rs`: its 32 public items have different names. -/
+/-- `macros.rs`: its 35 public items have different names. -/
 theorem macros_public_items : ([
     "MacroApplication", "MacroError", "MacroInfo", "MacroInfo::full_name", "MacroName", "parse_macro_name",
     "Macros", "Macros::new", "Macros::set_project", "Macros::project", "Macros::change_project",
     "Macros::revision", "Macros::change_settings", "Macros::has_code", "Macros::is_enabled",
-    "Macros::set_enabled", "Macros::libraries", "Macros::compilation", "Macros::with_machine", "Macros::lend",
-    "Macros::is_running", "Macros::list", "Macros::functions", "Macros::call_function", "Macros::start",
-    "Macros::start_statements", "Macros::raise", "Macros::handle", "Macros::step", "Macros::answer",
-    "Macros::stop", "Macros::reset"] : List String).Nodup := by
+    "Macros::set_enabled", "Macros::libraries", "Macros::compilation", "Macros::compile_with",
+    "Macros::with_machine", "Macros::lend", "Macros::is_running", "Macros::list", "Macros::functions",
+    "Macros::call_function", "Macros::start", "Macros::start_statements", "Macros::evaluate", "Macros::abandon",
+    "Macros::raise", "Macros::handle", "Macros::step", "Macros::answer", "Macros::stop", "Macros::reset"] : List String).Nodup := by
   decide
 
 /-- `office.rs`: its 3 public items have different names. -/

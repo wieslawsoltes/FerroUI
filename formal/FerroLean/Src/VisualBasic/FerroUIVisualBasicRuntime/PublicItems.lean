@@ -122,18 +122,25 @@ theorem machine_calls_public_items : ([
     "Machine::plan_named", "Machine::call", "Machine::unwind_to"] : List String).Nodup := by
   decide
 
-/-- `machine/debug.rs`: its 21 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `machine/debug.rs`: its 29 public items have different names. -/
 theorem machine_debug_public_items : ([
-    "Step", "FrameInfo", "Variable", "Machine::set_breakpoints", "Machine::set_step", "Machine::depth",
-    "Machine::is_watched", "Machine::pauses_at", "Machine::pause", "Machine::calls", "Machine::variables",
-    "Machine::object_of_call", "Machine::places", "Machine::members", "Machine::globals_of",
-    "Machine::plan_code", "Machine::set_next_statement", "Machine::stop", "Machine::abandon", "Machine::start",
-    "Machine::start_call"] : List String).Nodup := by
+    "Step", "Stand", "Aside", "FrameInfo", "Variable", "Machine::set_breakpoints", "Machine::set_step",
+    "Machine::depth", "Machine::is_watched", "Machine::pauses_at", "Machine::pause", "Machine::is_at_stop",
+    "Machine::stand_at_error", "Machine::look", "Machine::put_aside", "Machine::take_back",
+    "Machine::end_activation", "Machine::calls", "Machine::variables", "Machine::object_of_call",
+    "Machine::places", "Machine::members", "Machine::globals_of", "Machine::plan_code",
+    "Machine::set_next_statement", "Machine::stop", "Machine::abandon", "Machine::start", "Machine::start_call"] : List String).Nodup := by
   decide
 
 /-- `machine/errors.rs`: its 3 public items have different names. -/
 theorem machine_errors_public_items : ([
     "Machine::handle", "Machine::forget_error", "Machine::resume"] : List String).Nodup := by
+  decide
+
+/-- `machine/inspect.rs`: its 5 public items have different names. -/
+theorem machine_inspect_public_items : ([
+    "Part", "Machine::text_of", "Machine::type_text", "Machine::has_parts", "Machine::parts"] : List String).Nodup := by
   decide
 
 /-- `machine/mod.rs`: its 16 public items have different names. -/

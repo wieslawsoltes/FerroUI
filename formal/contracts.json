@@ -67227,6 +67227,13 @@
       "description": "Host C ABI ring decoder uses content-addressed normalized positioned glyph-run cache."
     },
     {
+      "id": "src.ferro_ui_uwp.uwp_platform_binds_compositor",
+      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
+      "pattern": "locator\\.bind_to_self\\(Compositor::new\\(graphics, false\\)\\);",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_fps_and_lifecycle_contract",
+      "description": "UWP platform initialization installs platform core hooks and binds a Compositor in FerroLocator while preserving cloned platform graphics for ANGLE and None for native surfaces."
+    },
+    {
       "id": "src.ferro_ui_open_xml.package_relative_target_round_trip",
       "file": "src/OpenXml/FerroUI.OpenXml/package.rs",
       "pattern": "pub\\ fn\\ relative_target\\(source:\\ \\&str,\\ uri:\\ \\&str\\)\\ \\->\\ String\\ \\{",
@@ -67768,13 +67775,6 @@
       "file": "src/FerroUI.Controls.VisualBasic/boxes.rs",
       "pattern": "match\\ number\\ \\&\\ 0xF0\\ \\{",
       "law": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_parts_are_apart"
-    },
-    {
-      "id": "src.ferro_ui_uwp.uwp_platform_binds_compositor",
-      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
-      "pattern": "locator\\.bind_to_self\\(Compositor::new\\(graphics, false\\)\\);",
-      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_fps_and_lifecycle_contract",
-      "description": "UWP platform initialization installs platform core hooks and binds a Compositor in FerroLocator while preserving cloned platform graphics for ANGLE and None for native surfaces."
     }
   ]
 }
