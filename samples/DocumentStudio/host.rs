@@ -463,6 +463,28 @@ impl File for Word {
         });
     }
 
+    fn protection(&self) -> Vec<(WordCommand, &'static str)> {
+        vec![
+            (
+                WordCommand::PasswordDialog,
+                "Only who knows the password can open the file.",
+            ),
+            (
+                WordCommand::ProtectDialog,
+                "Others can only read the document, comment on it, or fill in its fields.",
+            ),
+            (
+                WordCommand::InspectDialog,
+                "Removes comments, hidden text and the author before others get the file.",
+            ),
+            (
+                WordCommand::AccessibilityPane,
+                "Finds what makes the document hard to use for people who do not see it, or not \
+                 well.",
+            ),
+        ]
+    }
+
     fn facts(&self) -> Vec<(String, String)> {
         let pages = self.session.layout(|layout, _| {
             layout.finish();

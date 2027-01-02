@@ -591,6 +591,7 @@ impl F {
                 | F::Find
                 | F::Select
                 | F::ChangeCase
+                | F::AsianLayout
                 | F::LineSpacing
                 | F::Borders
                 | F::DropCap
@@ -606,6 +607,7 @@ impl F {
                 | F::FinishMerge
                 | F::ContentControls
                 | F::Links
+                | F::InkEraser
                 | F::ParagraphSpacing
                 | F::Orientation
                 | F::PageSize
@@ -647,6 +649,16 @@ impl WordEditor {
             F::Find => commands(&[C::Find, C::Replace, C::GoTo]),
             F::Select => commands(&[C::SelectAll, C::SelectSimilar]),
             F::ChangeCase => groups([cases(), commands(&[C::SmallCaps, C::AllCaps, C::Hidden])]),
+            F::AsianLayout => groups([
+                commands(&[C::PhoneticDialog, C::EncloseDialog]),
+                commands(&[
+                    C::CombineCharactersDialog,
+                    C::TwoLinesDialog,
+                    C::LevelTextDialog,
+                ]),
+                commands(&[C::FitTextDialog]),
+            ]),
+            F::InkEraser => super::draw::erasers(self),
             F::LineSpacing => line_spacings(&session),
             F::Borders => borders(),
             F::DropCap => drop_caps(&session),

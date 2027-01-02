@@ -180,8 +180,8 @@ pub struct PageClip {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageCommand {
     /// Commands drawn with a state: in the coordinates of `transform` (relative to the group
-    /// around), inside `clip` (in those coordinates), at `opacity` as one layer, through
-    /// `opacity_mask`.
+    /// around), inside `clip` (in those coordinates), at `opacity` as one layer, mixed by `blend`,
+    /// through `opacity_mask`.
     Group(PageGroup),
     /// Fills a path.
     Fill { path: GeometryPath, brush: PageBrush },
@@ -199,13 +199,28 @@ pub struct PageGroup {
     pub transform: Matrix,
     pub clip: Option<PageClip>,
     pub opacity: f64,
+    /// How its colors are mixed with what is below.
+    pub blend: BitmapBlendingMode,
     pub opacity_mask: Option<(PageBrush, Rect)>,
     pub children: Vec<PageCommand>,
 }
 
 impl PageGroup {
     fn new() -> Self {
-        Self { transform: Matrix::IDENTITY, clip: None, opacity: 1.0, opacity_mask: None, children: Vec::new() }
+        Self {
+            transform: Matrix::IDENTITY,
+            clip: None,
+            opacity: 1.0,
+            blend: BitmapBlendingMode::SourceOver,
+            opacity_mask: None,
+            children: Vec::new(),
+        }
+    }
+
+    /// The name that PDF files have for its blending, such as `ColorDodge`. `None` when it only
+    /// covers what is below.
+    pub fn blend_name(&self) -> Option<&'static str> {
+        blend_name(self.blend)
     }
 }
 
@@ -648,8 +663,18 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
         self.push_group(PageGroup::new());
     }
 
-    fn try_push_compositing_layer_core(&mut self, _blend: BitmapBlendingMode, _opacity: f64, _bounds: Rect) -> bool {
-        false
+    fn try_push_compositing_layer_core(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
+        let blend = match blend {
+            BitmapBlendingMode::Unspecified => BitmapBlendingMode::SourceOver,
+            blend if blend == BitmapBlendingMode::SourceOver || blend_name(blend).is_some() => blend,
+            _ => return false,
+        };
+        self.push_group(PageGroup { opacity: opacity.clamp(0.0, 1.0), blend, ..PageGroup::new() });
+        true
+    }
+
+    fn pop_compositing_layer_core(&mut self) {
+        self.pop_group();
     }
 
     fn pop_clip_core(&mut self) {
@@ -681,6 +706,29 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
     }
 
     fn dispose_core(&mut self) {}
+}
+
+/// The name that a PDF file has for a way to mix colors. One that only covers what is below, or that
+/// changes where there is something, has none.
+fn blend_name(blend: BitmapBlendingMode) -> Option<&'static str> {
+    Some(match blend {
+        BitmapBlendingMode::Screen => "Screen",
+        BitmapBlendingMode::Overlay => "Overlay",
+        BitmapBlendingMode::Darken => "Darken",
+        BitmapBlendingMode::Lighten => "Lighten",
+        BitmapBlendingMode::ColorDodge => "ColorDodge",
+        BitmapBlendingMode::ColorBurn => "ColorBurn",
+        BitmapBlendingMode::HardLight => "HardLight",
+        BitmapBlendingMode::SoftLight => "SoftLight",
+        BitmapBlendingMode::Difference => "Difference",
+        BitmapBlendingMode::Exclusion => "Exclusion",
+        BitmapBlendingMode::Multiply => "Multiply",
+        BitmapBlendingMode::Hue => "Hue",
+        BitmapBlendingMode::Saturation => "Saturation",
+        BitmapBlendingMode::Color => "Color",
+        BitmapBlendingMode::Luminosity => "Luminosity",
+        _ => return None,
+    })
 }
 
 /// The pixels of a bitmap as RGBA without premultiplied alpha, if the backend can read them.

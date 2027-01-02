@@ -27,6 +27,7 @@ pub fn understands(ns: Ns) -> bool {
         || ns == Ns::W15
         || ns == Ns::A14
         || ns == Ns::AM3D
+        || ns == ferroui_openxml::ink::requirement()
         || ferroui_openxml::compatibility::is_chart_requirement(ns)
 }
 

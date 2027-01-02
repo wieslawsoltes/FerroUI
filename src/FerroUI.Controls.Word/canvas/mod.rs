@@ -9,6 +9,7 @@ mod controls;
 mod diagram;
 mod draw_table;
 mod equation;
+mod ink;
 mod keyboard;
 mod marks;
 mod members;
@@ -47,6 +48,7 @@ use ferroui_controls::{ControlImpl, Panel, PanelImpl, TopLevel};
 use ferroui_word_layout::{PaintOptions, Pale, Reach};
 use ferroui_word_model::edit::{Editor, PlacedControl};
 use ferroui_word_model::{StoryKind, TextRange};
+pub use ink::WordPen;
 pub(crate) use keyboard::platform_keys;
 pub use motion::Motion;
 pub(crate) use objects::Arrangement;
@@ -116,6 +118,10 @@ pub struct WordCanvas {
     /// Where the caret would be on lines that are long enough, while it moves up and down.
     column: Cell<Option<f64>>,
     tool: RefCell<WordTool>,
+    pens: Cell<ink::Pens>,
+    last_ink: RefCell<ink::LastInk>,
+    /// How hard the pen that went down last is pressed.
+    force: Cell<Option<f64>>,
     drag: RefCell<Drag>,
     /// The last press was one of a finger, which needs larger things to take.
     is_touched: Cell<bool>,
@@ -281,6 +287,9 @@ impl WordCanvas {
             focus_page: Cell::new(0),
             column: Cell::new(None),
             tool: RefCell::new(WordTool::Select),
+            pens: Cell::default(),
+            last_ink: RefCell::default(),
+            force: Cell::new(None),
             drag: RefCell::new(Drag::None),
             is_touched: Cell::new(false),
             scrolling: RefCell::default(),

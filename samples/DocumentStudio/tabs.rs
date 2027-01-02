@@ -63,6 +63,7 @@ const HOME: Groups = &[
                 Split(C::Numbering, F::Numbering, Small),
                 Flyout(F::Multilevel, Small),
                 Joined(&[Command(C::Outdent, Small), Command(C::Indent, Small)]),
+                Flyout(F::AsianLayout, Small),
                 Command(C::SortDialog, Small),
                 Command(C::ShowMarks, Small),
             ]),
@@ -165,6 +166,21 @@ const INSERT: Groups = &[
             Flyout(F::Symbols, Large),
         ],
     ),
+];
+
+const DRAW: Groups = &[
+    group(
+        "Tools",
+        "Pen",
+        0,
+        &[
+            Command(C::EndDrawing, Large),
+            Split(C::EraseInk, F::InkEraser, Large),
+            Split(C::DrawPen, F::Pen, Large),
+            Split(C::DrawHighlighter, F::Highlighter, Large),
+        ],
+    ),
+    group("Ink", "DeleteInk", 10, &[Command(C::DeleteAllInk, Large)]),
 ];
 
 const DESIGN: Groups = &[
@@ -406,12 +422,19 @@ const REVIEW: Groups = &[
     ),
     group("Compare", "Compare", 5, &[Flyout(F::Compare, Large)]),
     group(
+        "Accessibility",
+        "Accessibility",
+        5,
+        &[Command(C::AccessibilityPane, Large)],
+    ),
+    group(
         "Protect",
         "LockShape",
         5,
         &[
             Command(C::ProtectDialog, Large),
             Command(C::PasswordDialog, Large),
+            Command(C::InspectDialog, Large),
         ],
     ),
 ];
@@ -858,6 +881,7 @@ const OUTLINING: Groups = &[
 const TABS: &[Tab<Word>] = &[
     tab("home", "Home", "H", HOME),
     tab("insert", "Insert", "N", INSERT),
+    tab("draw", "Draw", "JI", DRAW),
     tab("design", "Design", "G", DESIGN),
     tab("layout", "Layout", "P", LAYOUT),
     tab("references", "References", "S", REFERENCES),

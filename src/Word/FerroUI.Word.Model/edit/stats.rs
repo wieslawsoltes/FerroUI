@@ -1,7 +1,7 @@
 //! Counting words and lines.
 
 use crate::content::*;
-use crate::{Document, TextRange};
+use crate::{chars, Document, TextRange};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -15,12 +15,6 @@ pub struct Statistics {
     pub characters_with_spaces: usize,
     /// Paragraphs that are not empty.
     pub paragraphs: usize,
-}
-
-/// Letters that are words of their own.
-fn is_ideograph(unit: u16) -> bool {
-    matches!(unit, 0x2E80..=0x2FDF | 0x3005..=0x3007 | 0x3040..=0x30FF | 0x3400..=0x4DBF
-        | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF66..=0xFF9F | 0xD840..=0xD87F)
 }
 
 impl Statistics {
@@ -39,8 +33,7 @@ impl Statistics {
                 continue;
             }
             self.characters += 1;
-            let mut units = [0; 2];
-            if is_ideograph(char.encode_utf16(&mut units)[0]) {
+            if chars::is_ideograph(char) {
                 self.words += 1;
                 in_word = false;
             } else if !in_word {

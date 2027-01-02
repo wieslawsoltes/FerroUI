@@ -501,6 +501,13 @@ impl WordCanvas {
                     context.draw_line(&make_pen(OUTLINE, 1.0, &[3.0, 3.0]), from, to);
                 }
             }
+            Drag::Ink(drawn) => self.draw_wet_ink(context, drawn),
+            Drag::Erase(at, width) => {
+                let (line, radius) = (pen(OUTLINE, 1.0), self.eraser_radius(*width));
+                let fill = brush(0x40FF_FFFF);
+                let circle = Rect::new(at.x, at.y, 0.0, 0.0).inflate(radius);
+                context.draw_ellipse(Some(&fill), Some(&line), circle);
+            }
             Drag::Draw { start, now } => {
                 let tool = self.tool();
                 let line = pen(ACCENT, 1.0);

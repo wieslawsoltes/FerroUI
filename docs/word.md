@@ -363,6 +363,8 @@ layout has what only some documents use:
 - Hyphenation by the patterns of each language, with the zone and the limit of the settings.
 - Right-to-left and complex text, East Asian rules for the ends of lines, emphasis marks, fitted
   text, two lines in one, and text above text (ruby).
+- What `EQ` fields draw: fractions, roots, limits, arrays, brackets and text over other text, as old
+  equations and the commands for Asian typography write them.
 - Text from top to bottom in sections, cells and text boxes: East Asian characters stand upright,
   and the keys with arrows follow the lines.
 - Borders of pages with pictures, line numbers, watermarks, and headers for first and even pages.
@@ -397,6 +399,35 @@ let options = IndexOptions { columns: 3, ..IndexOptions::default() };
 
 `Editor::insert_index` and `insert_contents` ask a `FieldSource` for the numbers of the pages. The
 commands of the editor give them the one of the session.
+
+### Asian typography
+
+The Asian Layout menu puts small text over words (the phonetic guide), a circle, square, triangle or
+diamond around characters, up to six characters in the place of one, two lines in one, level text in
+an upright line, and text in a given width. Each has a dialog with a preview, and the same commands
+are in the model:
+
+```rust
+session.edit(|editor| {
+    let Some(mut guide) = editor.phonetic_guide() else { return false };
+    guide.words[0].guide = "kan".into();
+    editor.set_phonetic_guide(&guide)
+});
+```
+
+`Editor::enclose` and `combine` write `EQ` fields, as Word does, so other programs show them too.
+
+### Ink
+
+The Draw tab has pens, text markers and an eraser. They draw with the mouse, a finger or a pen, whose
+force makes a stroke thicker, and the eraser end of a pen erases. Strokes near each other are one
+drawing, which can be moved, sized and grouped like a picture, and is anchored to the paragraph beside
+it. The eraser takes whole strokes or what is below it. `WordCanvas::take_pen` and
+`take_ink_eraser` start to draw, `EndDrawing` (or Esc) ends it.
+
+Ink is kept in files as Word keeps it (InkML), with a picture of the strokes for programs that do not
+know ink. Without a window, `Editor::insert_ink`, `set_ink`, `erase_ink` and `delete_ink` change it, and
+`Document::ink_in` gives the strokes of a drawing.
 
 ## Charts, SmartArt and equations
 
@@ -451,6 +482,29 @@ alternative text as their name, and the text of cells and shapes can be replaced
 
 A control that draws its text itself gets the same with `PartsAutomationPeer` and `AutomationText` of
 `ferroui-controls-office`.
+
+## Accessibility, and what others may see
+
+Check Accessibility (Review tab) lists what makes a document hard to use for someone, with the
+reason and with buttons that mend it: objects without a description, tables without a header row,
+text in a color that is too close to the one behind it, objects that float, links whose text says
+nothing, headings that skip a level, long texts without headings, rows of empty paragraphs and a
+missing title. In code the same is `Editor::accessibility_issues` and `Editor::mend`:
+
+```rust
+use ferroui_word_model::edit::{IssueKind, Mend};
+
+for issue in editor.accessibility_issues() {
+    if issue.kind == IssueKind::NoHeaderRow {
+        editor.mend(&issue, Mend::HeaderRow, "");
+    }
+}
+```
+
+Inspect Document (File, Info) counts what others may not be meant to see and removes what is chosen
+of it: comments, tracked changes, the author and other properties, headers and footers, hidden text,
+hidden objects and custom XML data. In code: `Editor::count_personal` and `Editor::remove_personal`
+with each of `Personal::ALL`.
 
 ## Printing and PDF
 

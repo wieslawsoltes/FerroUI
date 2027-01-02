@@ -8,6 +8,7 @@ mod drawing;
 mod effects;
 mod ink;
 mod page;
+mod strokes;
 mod text;
 mod upright;
 mod vml;
@@ -37,6 +38,7 @@ use ink::{Ground, Ink, Side};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+pub use strokes::draw_stroke;
 
 /// The namespace of the word processor.
 pub(crate) const W: ferroui_openxml::Ns = ferroui_openxml::Ns::W;
@@ -85,6 +87,7 @@ pub struct PagePainter {
     #[allow(clippy::type_complexity)] // The theme of the document with what it became here.
     theme: RefCell<Option<(Arc<Theme>, Rc<(DrawingTheme, ColorMap)>)>>,
     drawings: drawing::Drawings,
+    strokes: strokes::Known,
 }
 
 impl PagePainter {
@@ -114,6 +117,7 @@ impl PagePainter {
             images,
             theme: RefCell::default(),
             drawings: drawing::Drawings::default(),
+            strokes: strokes::Known::default(),
         }
     }
 

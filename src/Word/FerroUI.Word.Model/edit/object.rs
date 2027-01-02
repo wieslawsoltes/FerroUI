@@ -1062,6 +1062,9 @@ pub(super) fn shape_transform(place: &mut Element) -> Option<&mut Element> {
         .child_mut(Ns::A, "graphicData")?
         .elements_mut()
         .next()?;
+    if content.is(Ns::W14, "contentPart") {
+        return content.child_mut(Ns::W14, "xfrm");
+    }
     content
         .elements_mut()
         .find(|child| matches!(&*child.local, "spPr" | "grpSpPr"))?

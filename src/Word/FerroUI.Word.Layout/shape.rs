@@ -2,6 +2,7 @@
 //! fields in it, and without what is hidden.
 
 use crate::context::{Context, Look, Markup, Rgb};
+use crate::figure;
 use crate::math::{stands_alone, MathBox};
 use crate::node::{is_removed, OpenField, ParagraphNode};
 use crate::objects::{Inline, SmallText};
@@ -503,6 +504,11 @@ impl Shape {
                         }
                         Object::FieldEnd => {
                             let field = fields.pop();
+                            let is_figure = !codes
+                                && field.as_ref().is_some_and(|field| {
+                                    let name = field.open.code.trim_start().get(..2);
+                                    name.is_some_and(|name| name.eq_ignore_ascii_case("EQ"))
+                                });
                             let outside = !fields
                                 .iter()
                                 .any(|field| field.open.result == codes || field.value.is_some());
@@ -520,8 +526,23 @@ impl Shape {
                                         .flatten()
                                     })
                                 });
+                            let is_hidden = look.hidden && !options.hidden_text;
+                            let figure = (is_figure && outside && !removed && !is_hidden)
+                                .then(|| paragraph.figure_of(index))
+                                .flatten()
+                                .and_then(|parts| {
+                                    figure::lay_out(context, &parts, &look, &node.format)
+                                });
                             match value {
                                 Some(value) => builder.instead(1, &value, shape_run(None)),
+                                _ if let Some((small, size)) = figure => {
+                                    let small = Inline::Small(Rc::new(small));
+                                    builder.object(
+                                        1,
+                                        size,
+                                        shape_run(Some((object.clone(), small))),
+                                    );
+                                }
                                 None if codes && !removed && outside => {
                                     builder.instead(1, "}", shape_run(None))
                                 }

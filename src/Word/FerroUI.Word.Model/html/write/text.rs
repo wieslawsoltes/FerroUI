@@ -761,7 +761,13 @@ impl Writer<'_, '_> {
         match object {
             Object::FieldBegin(_) => return self.begin_field(),
             Object::FieldSeparator => return self.separate_field(),
-            Object::FieldEnd => return self.end_field(),
+            Object::FieldEnd => {
+                if let Some(text) = self.figure() {
+                    self.enter(place, revision, link, look, base);
+                    self.out.push_str(&text);
+                }
+                return self.end_field();
+            }
             Object::Note {
                 endnote,
                 story,
@@ -974,6 +980,21 @@ impl Writer<'_, '_> {
             .push_str("<span style='mso-element:field-separator'></span>");
         let words = std::mem::take(&mut field.words);
         self.field_words(&words);
+    }
+
+    /// The text of an `EQ` field without a result, where it is not in the code of another one.
+    fn figure(&self) -> Option<String> {
+        let (field, outer) = self.fields.0.split_last()?;
+        if !field.in_code || outer.iter().any(|field| field.in_code) {
+            return None;
+        }
+        let parts = crate::eq::parse(&[(field.code.as_str().into(), Arc::default())])?;
+        let mut text = String::new();
+        escape(&crate::eq::linear(&parts), &mut text);
+        Some(match self.options.plain {
+            true => text,
+            false => format!("<!--[if !supportFields]-->{text}<!--[endif]-->"),
+        })
     }
 
     fn end_field(&mut self) {

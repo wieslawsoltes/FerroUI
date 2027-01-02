@@ -28,6 +28,13 @@ pub fn is_break(unit: u16) -> bool {
     matches!(unit, RETURN | LINE_BREAK | PAGE_BREAK | COLUMN_BREAK)
 }
 
+/// Whether a character is of a script without spaces between words, and a word of its own.
+pub fn is_ideograph(char: char) -> bool {
+    matches!(char, '\u{2E80}'..='\u{2FDF}' | '\u{3005}'..='\u{3007}' | '\u{3040}'..='\u{30FF}'
+        | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}'
+        | '\u{FF66}'..='\u{FF9F}' | '\u{20000}'..='\u{3FFFF}')
+}
+
 /// The plain text of a character, or nothing for one that has none.
 pub fn plain(unit: u16) -> Option<char> {
     match unit {

@@ -180,4 +180,8 @@ pub trait File: Host {
     fn set_properties(&self, properties: CoreProperties);
     /// What is counted in the document: names and values.
     fn facts(&self) -> Vec<(String, String)>;
+    /// The commands that protect the document or look through it, each with what it does.
+    fn protection(&self) -> Vec<(Self::Command, &'static str)> {
+        Vec::new()
+    }
 }

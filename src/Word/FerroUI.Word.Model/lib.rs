@@ -33,6 +33,7 @@ mod depict;
 mod document;
 pub mod docx;
 pub mod edit;
+pub mod eq;
 mod exchange;
 pub mod fields;
 mod figures;

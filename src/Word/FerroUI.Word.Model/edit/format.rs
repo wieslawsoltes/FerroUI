@@ -292,6 +292,13 @@ macro_rules! note_change {
 }
 pub(crate) use note_change;
 
+fn ruby_of(run: &Run) -> Option<&Ruby> {
+    match &**run.content.object()? {
+        Object::Ruby(ruby) => Some(ruby),
+        _ => None,
+    }
+}
+
 fn equation_of(run: &Run) -> Option<&Equation> {
     match &run.content {
         Content::Object(object) => match &**object {
@@ -495,9 +502,13 @@ impl Editor {
                 }
             };
             let mark = mark || (whole && from == 0 && to == paragraph.len());
-            // What is in an equation has its own properties.
-            let has_equations = paragraph.spans().any(|(_, run)| equation_of(run).is_some());
-            let document = has_equations.then(|| self.document.clone());
+            // What is in an equation, and text with small text over it, have their own properties.
+            let has_own =
+                |(_, run): (usize, &Run)| equation_of(run).is_some() || ruby_of(run).is_some();
+            let document = paragraph
+                .spans()
+                .any(has_own)
+                .then(|| self.document.clone());
             self.update_paragraph(story, &path, |paragraph| {
                 paragraph.change_runs(from..to, &mut |run| {
                     changed.apply(&mut run.props, &format, &mut change);
@@ -508,6 +519,12 @@ impl Editor {
                             props.change = None;
                         });
                         run.content = Content::Object(Arc::new(Object::Equation(new)));
+                    }
+                    if let (Some(document), Some(ruby)) = (&document, ruby_of(run)) {
+                        let mut size =
+                            |props: &Arc<RunProps>| resolver.run(props, &format).size.unwrap_or(20);
+                        let new = ruby.with_format(document, &mut size, &mut change);
+                        run.content = Content::Object(Arc::new(Object::Ruby(new)));
                     }
                 });
                 if mark {

@@ -8,7 +8,7 @@ use crate::props::*;
 use crate::{Comment, Document, Note, Numbering, Settings, Styles, Theme};
 use ferroui_openxml::properties::{CoreProperties, CustomProperties, ExtendedProperties};
 use ferroui_openxml::xml::{decode, Reader, Writer};
-use ferroui_openxml::{ct, rel, Element, Error, Ns, Package, Relationships, Result};
+use ferroui_openxml::{ct, rel, Element, Error, Ns, Package, Relationship, Relationships, Result};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 
@@ -742,7 +742,14 @@ impl Saver<'_> {
             return Ok(());
         }
         let mut relationships = package.rels(&self.main).clone();
-        relationships.retain(|relationship| !follows_text(&relationship.rel_type));
+        // The data of other programs stays, but ink has the same relationship and is in the text.
+        let is_ink = |relationship: &Relationship| {
+            let uri = ferroui_openxml::resolve_target(&self.main, &relationship.target);
+            let part = package.part(&uri).filter(|_| !relationship.external);
+            part.is_some_and(|part| part.content_type() == ct::INK)
+        };
+        relationships
+            .retain(|relationship| !follows_text(&relationship.rel_type) && !is_ink(relationship));
         let mut writer = PartWriter::new(document, &mut self.names, &self.main, relationships);
         writer.root("document");
         if let Some(background) = &document.background {

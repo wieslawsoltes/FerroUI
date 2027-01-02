@@ -8,7 +8,9 @@
 //! caret one line up, the number of a page in a table of contents) the caller passes what the
 //! layout found.
 
+mod accessible;
 mod arrange;
+mod asian;
 mod authorities;
 mod background;
 mod building;
@@ -34,6 +36,8 @@ mod group;
 mod guard;
 mod history;
 mod import;
+mod ink;
+mod inspect;
 mod items;
 mod links;
 mod list;
@@ -62,6 +66,10 @@ mod update;
 #[cfg(test)]
 mod tests;
 
+pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel, Mend};
+pub use asian::{
+    CombinedText, EnclosedText, Enclosure, PhoneticAlignment, PhoneticGuide, PhoneticWord,
+};
 pub use authorities::{AuthorityOptions, AUTHORITIES};
 pub use background::{
     GradientDirection, GradientOrder, PageFill, PageGradient, PagePattern, PagePicture,
@@ -80,6 +88,8 @@ pub use find::{Found, Replacement, Search};
 pub use format::{next_size, Format, Toggle};
 pub use fragment::{Fragment, PasteMode};
 pub use history::Action;
+pub use ink::MOST_STROKES;
+pub use inspect::Personal;
 pub use list::Outline;
 pub use mailings::{Envelope, EnvelopeSize, LabelSheet, ENVELOPES, LABEL_SHEETS};
 pub use member::{Member, MemberPath};

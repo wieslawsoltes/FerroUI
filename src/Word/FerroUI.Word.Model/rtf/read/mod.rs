@@ -1520,14 +1520,15 @@ impl Reader {
         if let Some(font) = parts.font {
             small.font_east_asia = Some(FontRef::Name(font));
         }
-        let ruby = crate::exchange::ruby(
-            &self.document,
-            vec![(parts.base, props.clone())],
-            vec![(parts.small, Arc::new(small))],
-            parts.alignment,
-            parts.size,
-            parts.raise,
-        );
+        let look = crate::exchange::RubyLook {
+            alignment: parts.alignment,
+            size: parts.size,
+            raise: parts.raise,
+            base_size: props.size.unwrap_or(20),
+        };
+        let base = vec![(parts.base, props.clone())];
+        let small = vec![(parts.small, Arc::new(small))];
+        let ruby = crate::exchange::ruby(&self.document, base, small, &look);
         let wrap = self.wrap();
         self.builder()
             .paragraph

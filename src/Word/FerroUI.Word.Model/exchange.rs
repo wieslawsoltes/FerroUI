@@ -565,15 +565,27 @@ pub(crate) fn column_edges(table: &Table, text_width: i32) -> Vec<i32> {
         .collect()
 }
 
+/// Where small text over other text is, and how large both are in half-points.
+pub(crate) struct RubyLook<'a> {
+    pub alignment: &'a str,
+    pub size: i32,
+    pub raise: i32,
+    pub base_size: i32,
+}
+
 /// Small text over other text, with its element.
 pub(crate) fn ruby(
     document: &Document,
     base: Vec<(Arc<str>, Arc<RunProps>)>,
     text: Vec<(Arc<str>, Arc<RunProps>)>,
-    alignment: &str,
-    size: i32,
-    raise: i32,
+    look: &RubyLook<'_>,
 ) -> Ruby {
+    let &RubyLook {
+        alignment,
+        size,
+        raise,
+        base_size,
+    } = look;
     let w = |local: &str| Element::new(Ns::W, local);
     let value = |local: &str, value: &str| {
         let mut element = w(local);
@@ -592,7 +604,6 @@ pub(crate) fn ruby(
         }
         part
     };
-    let base_size = base.first().and_then(|(_, props)| props.size).unwrap_or(20);
     let props = w("rubyPr")
         .with_child(value("rubyAlign", alignment))
         .with_child(value("hps", &size.to_string()))

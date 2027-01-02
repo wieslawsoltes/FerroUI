@@ -218,7 +218,7 @@ impl Finder<'_> {
                     }
                 }
                 "sp" | "wsp" | "pic" | "cxnSp" => self.single(child, frame),
-                "graphicFrame" => {
+                "graphicFrame" | "contentPart" => {
                     let place = child
                         .child_local("xfrm")
                         .and_then(|transform| place_of(transform, "off", "ext"));

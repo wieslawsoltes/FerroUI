@@ -358,6 +358,14 @@ impl Sheet<'_> {
                     self.graphic(scene, child, Some(&frame), size, None);
                 }
             }
+            "contentPart" if item.ns == Ns::W14 => {
+                let own = props("xfrm").map(Transform2D::read);
+                let frame = Transform2D {
+                    children: None,
+                    ..place(own)
+                };
+                self.content_part(scene, item, &frame);
+            }
             "AlternateContent" => {
                 let chosen = ferroui_openxml::compatibility::select(item, |ns| ns != Ns::NONE);
                 for child in chosen.into_iter().flat_map(Element::elements) {

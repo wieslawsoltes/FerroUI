@@ -530,6 +530,21 @@ impl WordSession {
         &self.drawn_diagram
     }
 
+    /// The width of the selected text on its lines, in twips.
+    pub(crate) fn selected_width(&self) -> Option<f64> {
+        self.locate(|editor, locator| {
+            let range = editor.selection().range();
+            let first = locator.page_of(&range.start, 0)?;
+            let last = locator.page_of(&range.end, first)?;
+            let widths = (first..=last).flat_map(|page| {
+                let lines = locator.text_lines(page, &range).into_iter();
+                lines.map(|(patch, _)| patch.rect.width)
+            });
+            let width: f64 = widths.sum();
+            (width > 0.0).then_some(width * 15.0)
+        })
+    }
+
     /// The height of the line of the caret, in points.
     pub(crate) fn line_height(&self) -> Option<f64> {
         self.locate(|editor, locator| {

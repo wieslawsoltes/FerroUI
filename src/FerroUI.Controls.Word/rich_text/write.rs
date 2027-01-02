@@ -567,7 +567,7 @@ impl Writer<'_> {
         let mut line = Line::new(base);
         // Runs beside each other are often in the same link.
         let mut wrapped: Option<Rc<Hyperlink>> = None;
-        for (start, run) in paragraph.spans() {
+        for (index, (start, run)) in paragraph.spans().enumerate() {
             let text = &paragraph.text[start..start + run.length as usize];
             let mut removed = Wrap::revisions(run.wrap.as_ref());
             if removed.any(|revision| revision.kind.removes()) {
@@ -580,7 +580,11 @@ impl Writer<'_> {
                     }
                     continue;
                 }
-                Content::Object(object) if self.field(object) => continue,
+                Content::Object(object)
+                    if self.field(object) && !matches!(**object, Object::FieldEnd) =>
+                {
+                    continue;
+                }
                 _ => {}
             }
             if self.fields.iter().any(|field| field.in_code) {
@@ -604,6 +608,9 @@ impl Writer<'_> {
             line.set_link(link.filter(|link| link.target.is_some()));
             line.set_look(Look::of(&self.resolver, &props));
             match &run.content {
+                Content::Object(object) if matches!(**object, Object::FieldEnd) => {
+                    line.push_text(&paragraph.figure_text(index));
+                }
                 Content::Object(object) => self.object(object, &mut line),
                 _ if props.caps == Some(true) => {
                     let text = String::from_utf16_lossy(text).to_uppercase();

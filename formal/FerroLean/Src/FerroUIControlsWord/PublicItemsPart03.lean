@@ -8,6 +8,20 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `flyouts/gallery.rs`: its 22 public items have different names. -/
+theorem flyouts_gallery_public_items : ([
+    "Choice::new", "Gallery::new", "Gallery::part", "Gallery::labels", "Gallery::selected", "Gallery::rows",
+    "Gallery::row", "Gallery::more", "Gallery::without_preview", "Gallery::after", "Gallery::control",
+    "FlyoutRow", "FlyoutChoices", "FlyoutChoices::groups", "FlyoutChoices::count",
+    "FlyoutChoices::tile_size", "FlyoutChoices::labels", "FlyoutChoices::selected", "FlyoutChoices::rows",
+    "FlyoutChoices::pick_row", "FlyoutChoices::preview", "FlyoutChoices::pick"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/mailings.rs`: its 5 items for its own crate have different names. -/
+theorem flyouts_mailings_public_items : ([
+    "kinds", "recipients", "fields", "rules", "endings"] : List String).Nodup := by
+  decide
+
 /-- `flyouts/menus.rs`: its 3 public items have different names. -/
 theorem flyouts_menus_public_items : ([
     "F::is_menu", "WordEditor::is_flyout_enabled", "WordEditor::is_flyout_enabled_for"] : List String).Nodup := by
@@ -49,6 +63,11 @@ theorem flyouts_text_public_items : ([
     "style_gallery", "set_color", "color_palette", "highlight_of", "set_highlight", "highlight_gallery",
     "effect_gallery", "underline_gallery", "bullet_gallery", "number_gallery", "outline_gallery",
     "symbol_gallery", "word_art_gallery", "select_story", "equation_gallery", "equation_tiles", "part"] : List String).Nodup := by
+  decide
+
+/-- `panes/accessibility.rs`: it has one item for its own crate. -/
+theorem panes_accessibility_public_items : ([
+    "fill"] : List String).Nodup := by
   decide
 
 /-- `panes/changes.rs`: it has one item for its own crate. -/

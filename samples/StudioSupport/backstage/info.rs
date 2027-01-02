@@ -1,10 +1,10 @@
 //! What is known about the document.
 
-use super::{heading, input, row, stack, text, Context, Page};
+use super::{action, heading, input, row, stack, text, Context, Page};
 use crate::File;
 use ferroui_base::layout::Orientation;
 use ferroui_base::Ref;
-use ferroui_controls::{Control, StackPanel, TextBlock, TextBox};
+use ferroui_controls::{Button, Control, StackPanel, TextBlock, TextBox};
 use ferroui_openxml::properties::CoreProperties;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -26,6 +26,7 @@ pub struct InfoPage<H: File> {
     name: Ref<TextBlock>,
     inputs: Vec<Ref<TextBox>>,
     facts: Ref<StackPanel>,
+    protection: Vec<(H::Command, Ref<Button>)>,
     /// The properties that the fields showed.
     shown: RefCell<CoreProperties>,
 }
@@ -42,6 +43,20 @@ impl<H: File> InfoPage<H> {
         let content = stack(Orientation::Vertical, 8.0);
         let name = heading("");
         content.children().add(name.clone());
+        let commands = context.host.protection();
+        if !commands.is_empty() {
+            content.children().add(heading("Protect and Inspect"));
+        }
+        let protection = commands.into_iter().map(|(command, does)| {
+            let about = context.host.about(command);
+            let run = context.clone();
+            let button = action(about.icon, &about.label, does, move || {
+                run.run(command);
+            });
+            content.children().add(button.clone());
+            (command, button)
+        });
+        let protection = protection.collect();
         content.children().add(heading("Properties"));
         let mut inputs = Vec::new();
         for (field, _) in FIELDS {
@@ -56,6 +71,7 @@ impl<H: File> InfoPage<H> {
             name,
             inputs,
             facts,
+            protection,
             shown: RefCell::default(),
         };
         (Rc::new(this), content.upcast())
@@ -74,6 +90,11 @@ impl<H: File> Page for InfoPage<H> {
             None => format!("This {} is not in a file yet.", H::KIND),
         };
         self.name.set_text(Some(&place));
+        if let Some(status) = self.context.host.status() {
+            for (command, button) in &self.protection {
+                button.set_is_enabled(self.context.host.state(&status, *command).is_enabled);
+            }
+        }
         let mut properties = self.context.host.properties();
         for ((_, field), input) in FIELDS.iter().zip(&self.inputs) {
             let value = field(&mut properties).as_deref().unwrap_or_default();

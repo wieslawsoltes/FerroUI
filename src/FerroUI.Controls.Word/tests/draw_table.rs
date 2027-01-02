@@ -7,7 +7,7 @@ use ferroui_word_model::{Path, StoryId};
 
 impl Stage {
     /// A point of the first page in the window.
-    fn on_page(&self, at: Point) -> Point {
+    pub(super) fn on_page(&self, at: Point) -> Point {
         let canvas = self.editor.canvas();
         canvas
             .translate_point(canvas.to_canvas(0, at), &self.window)

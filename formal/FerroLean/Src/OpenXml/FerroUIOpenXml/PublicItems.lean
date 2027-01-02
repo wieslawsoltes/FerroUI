@@ -28,10 +28,17 @@ theorem flat_public_items : ([
     "is_flat", "read", "write", "to_base64", "from_base64"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 14 items have different names. -/
+/-- `ink.rs`: its 18 public items have different names. -/
+theorem ink_public_items : ([
+    "requirement", "InkPoint", "InkPoint::new", "InkPoint::with_force", "InkTip", "InkBrush",
+    "InkBrush::pen", "InkBrush::highlighter", "InkShape", "InkStroke", "InkStroke::shape",
+    "InkStroke::is_near", "Ink", "Ink::read", "Ink::to_element", "Ink::bounds", "Ink::size", "Ink::erase"] : List String).Nodup := by
+  decide
+
+/-- `lib.rs`: its 15 items have different names. -/
 theorem lib_public_items : ([
-    "compatibility", "ct", "error", "flat", "ns", "package", "password", "properties", "rel", "schema",
-    "small_str", "units", "xml", "zip"] : List String).Nodup := by
+    "compatibility", "ct", "error", "flat", "ink", "ns", "package", "password", "properties", "rel",
+    "schema", "small_str", "units", "xml", "zip"] : List String).Nodup := by
   decide
 
 /-- `namespaces.rs`: its 2 items have different names. -/

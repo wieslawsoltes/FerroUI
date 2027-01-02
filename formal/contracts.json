@@ -67525,6 +67525,18 @@
       "law": "FerroLean.Src.FerroUIPrinting.WrittenImages.printing_image_index_has_the_image"
     },
     {
+      "id": "src.ferro_ui_platform_integration.platform_blend_names_have_no_capitals",
+      "file": "src/FerroUI.Platform.Integration/browser_svg_page.rs",
+      "pattern": "out\\.push\\(letter\\.to_ascii_lowercase\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIPlatformIntegration.BlendNames.platform_blend_names_have_no_capitals"
+    },
+    {
+      "id": "src.ferro_ui_platform_integration.platform_blend_names_begin_with_their_letter",
+      "file": "src/FerroUI.Platform.Integration/browser_svg_page.rs",
+      "pattern": "letter\\.is_ascii_uppercase\\(\\)\\ \\&\\&\\ !out\\.is_empty\\(\\)",
+      "law": "FerroLean.Src.FerroUIPlatformIntegration.BlendNames.platform_blend_names_begin_with_their_letter"
+    },
+    {
       "id": "src.ferro_ui_printing.printing_images_are_written_once",
       "file": "src/FerroUI.Printing/xps/mod.rs",
       "pattern": "self\\.images\\.iter\\(\\)\\.position\\(\\|\\(k,\\ _\\)\\|\\ \\*k\\ ==\\ key\\)",

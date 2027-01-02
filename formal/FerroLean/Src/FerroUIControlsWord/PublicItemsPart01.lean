@@ -254,6 +254,12 @@ theorem canvas_equation_public_items : ([
     "WordCanvas::format_text"] : List String).Nodup := by
   decide
 
+/-- `canvas/ink.rs`: its 7 public items have different names. -/
+theorem canvas_ink_public_items : ([
+    "WordPen", "WordPen::widths", "WordPen::brush", "WordCanvas::pen", "WordCanvas::take_pen",
+    "WordCanvas::ink_eraser", "WordCanvas::take_ink_eraser"] : List String).Nodup := by
+  decide
+
 /-- `canvas/keyboard.rs`: its 2 public items have different names. -/
 theorem canvas_keyboard_public_items : ([
     "WordCanvas::type_text", "WordCanvas::apply"] : List String).Nodup := by

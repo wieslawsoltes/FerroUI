@@ -600,7 +600,7 @@ impl<'d> PartWriter<'d> {
                 .attr_ns(W, "fldCharType", kind);
         };
         match object {
-            Object::Drawing(drawing) => self.element(&drawing.element),
+            Object::Drawing(drawing) => self.drawing(drawing),
             Object::Equation(equation) => self.element(&equation.element),
             Object::FieldBegin(mark) => {
                 field(self, "begin");
@@ -693,6 +693,21 @@ impl<'d> PartWriter<'d> {
                 self.out.empty(W, kind.name());
             }
             Object::Other(element) => self.element(element),
+        }
+    }
+
+    /// Writes a drawing. Ink gets shapes beside it for the programs that do not know it.
+    fn drawing(&mut self, drawing: &Drawing) {
+        let has_older = drawing.element.child(Ns::MC, "Fallback").is_some();
+        let is_alone = drawing.is_ink() && !has_older;
+        let older = is_alone.then(|| self.document.ink_for_older(drawing));
+        match older.flatten() {
+            Some(older) => {
+                let mut element = (*drawing.element).clone();
+                element.push(Element::new(Ns::MC, "Fallback").with_child(older));
+                self.element(&element);
+            }
+            None => self.element(&drawing.element),
         }
     }
 

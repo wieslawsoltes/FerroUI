@@ -65,6 +65,7 @@ fn pictures(folder: &Path, path: Option<&Path>) {
     let tabs = [
         "home",
         "insert",
+        "draw",
         "design",
         "layout",
         "references",

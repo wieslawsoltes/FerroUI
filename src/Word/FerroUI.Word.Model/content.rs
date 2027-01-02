@@ -814,7 +814,7 @@ impl Paragraph {
     pub fn plain_text(&self) -> String {
         let mut text = Vec::with_capacity(self.text.len());
         let mut depth: SmallVec<[bool; 4]> = SmallVec::new();
-        for (start, run) in self.spans() {
+        for (index, (start, run)) in self.spans().enumerate() {
             match &run.content {
                 Content::Object(object) => match &**object {
                     Object::FieldBegin(_) => depth.push(true),
@@ -824,7 +824,10 @@ impl Paragraph {
                         }
                     }
                     Object::FieldEnd => {
-                        depth.pop();
+                        let was_code = depth.pop() == Some(true);
+                        if was_code && !depth.contains(&true) {
+                            text.extend(self.figure_text(index).encode_utf16());
+                        }
                     }
                     _ if depth.contains(&true) => {}
                     Object::Tab { .. } => text.push(chars::TAB),

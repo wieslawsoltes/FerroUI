@@ -3,11 +3,12 @@
 //! `cargo run -p ferroui-controls-word --example drive_editor -- FOLDER [FILE.docx] < SCRIPT`
 //!
 //! Every line of the script is a step: `click X Y [COUNT]`, `tap X Y [COUNT]` with a finger,
-//! `menu X Y`, `drag X Y X Y`, `move X Y`,
-//! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
-//! `table ROWS COLUMNS`, `image FILE`, `object FILE`, `insert FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
-//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `data FILE`, `picture NAME` and
-//! `save NAME`, `pdf NAME`, `archive NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
+//! `menu X Y`, `drag X Y X Y`, `move X Y`, `draw X Y X Y …` along many points, `keys Ctrl+B`,
+//! `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`, `table ROWS COLUMNS`,
+//! `image FILE`, `object FILE`, `insert FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`,
+//! `text`, `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`,
+//! `data FILE`, `picture NAME`, `save NAME`, `pdf NAME` and `archive NAME`. `Ctrl+`, `Shift+` and
+//! `Alt+` can stand in front of `click` and `drag`; `hold` and `holddraw` leave the button down.
 
 use ferroui_base::input::{
     Key, KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers,
@@ -134,6 +135,18 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
                 window.mouse_up(to, MouseButton::Left, keys);
             }
         }
+        "draw" | "holddraw" => {
+            let points = numbers.as_chunks::<2>().0;
+            let points: Vec<Point> = points.iter().map(|[x, y]| Point::new(*x, *y)).collect();
+            window.mouse_move(points[0], keys);
+            window.mouse_down(points[0], MouseButton::Left, keys);
+            for at in &points[1..] {
+                window.mouse_move(*at, keys | RawInputModifiers::LEFT_MOUSE_BUTTON);
+            }
+            if word == "draw" {
+                window.mouse_up(points[points.len() - 1], MouseButton::Left, keys);
+            }
+        }
         "keys" => press(window, rest),
         "type" => rest
             .chars()
@@ -169,6 +182,9 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             "table" => WordTool::Table,
             "eraser" => WordTool::Eraser,
             "painter" => WordTool::FormatPainter { keeps: false },
+            "pen" => WordTool::Pen(editor.canvas().pen(false)),
+            "highlighter" => WordTool::Pen(editor.canvas().pen(true)),
+            "ink-eraser" => WordTool::InkEraser(editor.canvas().ink_eraser()),
             shape => WordTool::Shape(shape.to_owned()),
         }),
         "wait" => {

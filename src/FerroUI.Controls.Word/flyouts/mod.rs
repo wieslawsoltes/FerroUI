@@ -3,6 +3,7 @@
 
 pub(crate) mod charts;
 pub(crate) mod diagrams;
+mod draw;
 mod gallery;
 mod mailings;
 mod menus;
@@ -75,6 +76,7 @@ flyouts! {
     Bullets, "Bullets", "Bullets";
     Numbering, "Numbering", "Numbering";
     Multilevel, "Multilevel List", "MultilevelList";
+    AsianLayout, "Asian Layout", "AsianLayout";
     LineSpacing, "Line and Paragraph Spacing", "LineSpacing";
     Shading, "Shading", "ShapeFill";
     Borders, "Borders", "Borders";
@@ -96,6 +98,10 @@ flyouts! {
     QuickParts, "Quick Parts", "QuickParts";
     ContentControls, "Content Controls", "RichTextControl";
     Links, "Links", "InsertLink";
+    // Drawing
+    Pen, "Pen", "Pen";
+    Highlighter, "Highlighter", "Highlight";
+    InkEraser, "Eraser", "Eraser";
     // The look of the document
     Themes, "Themes", "Themes";
     ThemeColors, "Colors", "ThemeColors";
@@ -284,6 +290,8 @@ impl WordEditor {
             F::Shapes => Some(objects::shape_picker(self, false, &done)),
             F::ChangeShape => Some(objects::shape_picker(self, true, &done)),
             F::Table => Some(tables::picker(self, &done)),
+            F::Pen => Some(draw::pen_flyout(self, &session, false, &done)),
+            F::Highlighter => Some(draw::pen_flyout(self, &session, true, &done)),
             F::Equation => Some(text::equation_gallery(self, &session, &done)),
             F::EquationStructures | F::EquationSymbols => {
                 Some(text::equation_tiles(self, &session, flyout, &done))

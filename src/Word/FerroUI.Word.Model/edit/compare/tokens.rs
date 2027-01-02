@@ -1,7 +1,7 @@
 //! A story as words, marks of paragraphs and tables, which can be compared.
 
 use crate::content::*;
-use crate::{Document, Str};
+use crate::{chars, Document, Str};
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{Element, Ns};
 use rustc_hash::{FxHashMap, FxHasher};
@@ -388,13 +388,6 @@ fn is_combining(char: char) -> bool {
         | '\u{FE00}'..='\u{FE0F}')
 }
 
-/// Letters that are words of their own.
-fn is_ideograph(char: char) -> bool {
-    matches!(char, '\u{2E80}'..='\u{2FDF}' | '\u{3005}'..='\u{3007}' | '\u{3040}'..='\u{30FF}'
-        | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}'
-        | '\u{FF66}'..='\u{FF9F}' | '\u{20000}'..='\u{3FFFF}')
-}
-
 fn kind_of(char: char) -> TokenKind {
     if char.is_alphanumeric() || char == '_' || is_combining(char) {
         TokenKind::Word
@@ -410,7 +403,7 @@ fn word_at(text: &[u16], at: usize) -> (TokenKind, usize) {
     let first = char_at(text, at);
     let kind = kind_of(first);
     let mut end = at + first.len_utf16();
-    if kind == TokenKind::Other || is_ideograph(first) || u32::from(first) < 0x20 {
+    if kind == TokenKind::Other || chars::is_ideograph(first) || u32::from(first) < 0x20 {
         return (kind, end - at);
     }
     let mut last = first;
@@ -418,7 +411,7 @@ fn word_at(text: &[u16], at: usize) -> (TokenKind, usize) {
         let char = char_at(text, end);
         let goes_on = match kind {
             TokenKind::Space => kind_of(char) == kind && u32::from(char) >= 0x20,
-            _ if is_ideograph(char) => false,
+            _ if chars::is_ideograph(char) => false,
             _ if kind_of(char) == TokenKind::Word => true,
             // An apostrophe in a word, and the signs in a number.
             _ => {

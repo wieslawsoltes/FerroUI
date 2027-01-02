@@ -178,7 +178,7 @@ pub(super) fn pair(local: &str, names: [&str; 2], values: [i64; 2]) -> Element {
 
 /// The place of a child in its group.
 pub(super) fn child_transform(child: &mut Element) -> Option<&mut Element> {
-    if &*child.local == "graphicFrame" {
+    if matches!(&*child.local, "graphicFrame" | "contentPart") {
         return child.elements_mut().find(|part| &*part.local == "xfrm");
     }
     let props = child
@@ -193,7 +193,12 @@ pub(super) fn child_transform(child: &mut Element) -> Option<&mut Element> {
 /// The `cNvPr` of a child of a group, which is in another element for a picture.
 pub(super) fn names_of(child: &Element) -> Option<&Element> {
     let own = child.elements().find(|part| &*part.local == "cNvPr");
-    own.or_else(|| child.child(Ns::PIC, "nvPicPr")?.child(Ns::PIC, "cNvPr"))
+    let in_props = |props: &str| {
+        let props = child.child_local(props)?;
+        props.child_local("cNvPr")
+    };
+    own.or_else(|| in_props("nvPicPr"))
+        .or_else(|| in_props("nvContentPartPr"))
 }
 
 impl Drawing {
@@ -203,7 +208,8 @@ impl Drawing {
             .is_some_and(|content| content.is(Ns::WPG, "wgp"))
     }
 
-    /// Whether it can be one of a group: it floats, and is a shape, a picture, a chart or a group.
+    /// Whether it can be one of a group: it floats, and is a shape, a picture, a chart, ink
+    /// or a group.
     pub fn can_be_grouped(&self) -> bool {
         self.anchor.is_some()
             && self.graphic_content().is_some_and(|content| {
@@ -211,6 +217,7 @@ impl Drawing {
                     || content.is(Ns::PIC, "pic")
                     || content.is(Ns::WPG, "wgp")
                     || content.is(Ns::C, "chart")
+                    || content.is(Ns::W14, "contentPart")
             })
     }
 
@@ -249,9 +256,15 @@ impl Drawing {
                     .with_child(a("graphic").with_child(data)),
             );
         }
-        if child.is(Ns::PIC, "pic") {
-            let own = child.child_mut(Ns::PIC, "nvPicPr");
-            if let Some(own) = own.and_then(|props| props.child_mut(Ns::PIC, "cNvPr")) {
+        let inner = match &*child.local {
+            "pic" => Some("nvPicPr"),
+            "contentPart" => Some("nvContentPartPr"),
+            _ => None,
+        };
+        if let Some(inner) = inner {
+            let ns = child.ns;
+            let own = child.child_mut(ns, inner);
+            if let Some(own) = own.and_then(|props| props.child_mut(ns, "cNvPr")) {
                 *own = Element {
                     local: own.local.clone(),
                     ns: own.ns,
@@ -316,6 +329,11 @@ impl Drawing {
                 let content = content.unwrap_or_default();
                 let drawing = Self::graphic(&name, &description, size, &uri, content, stories);
                 return with_links(drawing);
+            }
+            "contentPart" => {
+                let uri = ferroui_openxml::ink::requirement().uri();
+                let drawing = Self::graphic(&name, &description, size, &uri, child, stories);
+                return with_links(drawing.as_ink());
             }
             "pic" => PICTURE,
             "wsp" => SHAPE,

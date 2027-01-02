@@ -1,6 +1,7 @@
 //! The panes beside the pages. Each is made when it is opened, follows its session while it is
 //! open, and is let go when it is closed.
 
+mod accessibility;
 mod changes;
 mod comments;
 mod data;
@@ -74,6 +75,8 @@ pub enum WordPane {
     Mapping,
     /// The pictures and shapes of the page, which can be hidden.
     Selection,
+    /// What makes the document hard to use for someone.
+    Accessibility,
 }
 
 impl WordPane {
@@ -100,6 +103,7 @@ impl WordPane {
             Self::DiagramText => "SmartArt Text",
             Self::Mapping => "XML Mapping",
             Self::Selection => "Selection",
+            Self::Accessibility => "Accessibility",
         }
     }
 
@@ -117,6 +121,7 @@ impl WordPane {
             WordCommand::DiagramTextPane => Self::DiagramText,
             WordCommand::MappingPane => Self::Mapping,
             WordCommand::SelectionPane => Self::Selection,
+            WordCommand::AccessibilityPane => Self::Accessibility,
             _ => return None,
         })
     }
@@ -181,6 +186,7 @@ impl Pane {
             WordPane::DiagramText => diagram::fill(&this),
             WordPane::Mapping => mapping::fill(&this),
             WordPane::Selection => selection::fill(&this),
+            WordPane::Accessibility => accessibility::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {

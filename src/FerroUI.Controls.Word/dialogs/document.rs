@@ -4,7 +4,7 @@ use super::form::{above, column, grid, heading, nothing, tabs, text, wide, Form,
 use super::measure::Unit;
 use super::DialogButtons;
 use ferroui_openxml::properties::{CoreProperties, CustomValue};
-use ferroui_word_model::edit::Action;
+use ferroui_word_model::edit::{Action, Personal};
 use ferroui_word_model::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -525,6 +525,73 @@ pub(super) fn open_options(form: &Rc<Form>) -> bool {
                 })
             });
         }
+        true
+    })
+}
+
+fn name_of(what: Personal) -> &'static str {
+    match what {
+        Personal::Comments => "Comments",
+        Personal::Changes => "Tracked changes",
+        Personal::Properties => "Author and other properties",
+        Personal::HeadersAndFooters => "Headers, footers and watermarks",
+        Personal::HiddenText => "Hidden text",
+        Personal::HiddenObjects => "Hidden pictures and shapes",
+        Personal::Ink => "Ink",
+        Personal::CustomData => "Custom XML data",
+    }
+}
+
+/// Shows what the file has that its author may not want to give away, and removes what is chosen
+/// of it.
+pub(super) fn open_inspect(form: &Rc<Form>) -> bool {
+    const TITLE: &str = "Inspect Document";
+    let session = form.session.clone();
+    let found = session.ask(|editor| Personal::ALL.map(|what| (what, editor.count_personal(what))));
+    if found.iter().all(|(_, count)| *count == 0) {
+        let view = wide(
+            text("There are no comments, changes, properties or hidden parts in this document."),
+            400.0,
+        );
+        let buttons = DialogButtons {
+            accept: None,
+            cancel: "Close",
+            ..DialogButtons::default()
+        };
+        return form.show(TITLE, view, buttons, || true);
+    }
+    let checks = found.map(|(what, count)| {
+        let check = form.check(&format!("{} ({count})", name_of(what)), Some(count > 0));
+        // The headers are usually meant to be seen.
+        check.set(count > 0 && what != Personal::HeadersAndFooters);
+        check.enable(count > 0);
+        (what, check)
+    });
+    let about = text(
+        "What others may not be meant to see. Choose what is removed from the document. \
+         Changes are accepted before their marks go.",
+    );
+    let views = checks.iter().map(|(_, check)| check.view());
+    let view = wide(column(std::iter::once(about).chain(views)), 400.0);
+    let chosen = checks.clone();
+    let own = Rc::downgrade(form);
+    form.on_change(move || {
+        if let Some(form) = own.upgrade() {
+            form.allow(chosen.iter().any(|(_, check)| check.is_on()));
+        }
+    });
+    let buttons = DialogButtons {
+        accept: Some("Remove"),
+        ..DialogButtons::default()
+    };
+    form.show(TITLE, view, buttons, move || {
+        session.edit(|editor| {
+            editor.change(Action::Other, |editor| {
+                for (what, _) in checks.iter().filter(|(_, check)| check.is_on()) {
+                    editor.remove_personal(*what);
+                }
+            });
+        });
         true
     })
 }

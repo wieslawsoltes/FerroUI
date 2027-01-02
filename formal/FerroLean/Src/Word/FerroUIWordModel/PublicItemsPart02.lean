@@ -8,6 +8,30 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02
 
+/-- `edit/accessible.rs`: its 11 public items have different names. -/
+theorem edit_accessible_public_items : ([
+    "IssueLevel", "IssueKind", "Mend", "Mend::takes_text", "IssueKind::level", "IssueKind::mends",
+    "AccessibilityIssue", "contrast", "Editor::accessibility_issues", "Editor::show_issue", "Editor::mend"] : List String).Nodup := by
+  decide
+
+/-- `edit/arrange.rs`: its 12 public items have different names. -/
+theorem edit_arrange_public_items : ([
+    "Editor::reset_paragraphs", "Editor::set_outline", "Editor::change_outline",
+    "Editor::change_shown_outline", "Editor::move_paragraphs", "Editor::move_shown_paragraphs",
+    "Editor::comment_here", "Editor::repeats_header", "Editor::unlink_fields", "Editor::select_similar",
+    "Editor::select_style", "Editor::toggle_code"] : List String).Nodup := by
+  decide
+
+/-- `edit/asian.rs`: its 25 public items have different names. -/
+theorem edit_asian_public_items : ([
+    "PhoneticAlignment", "PhoneticAlignment::name", "PhoneticWord", "PhoneticGuide", "PhoneticGuide::group",
+    "PhoneticGuide::split", "Enclosure", "Enclosure::sign", "Enclosure::of", "EnclosedText", "CombinedText",
+    "Editor::phonetic_guide", "Editor::set_phonetic_guide", "Editor::enclosed_text",
+    "Editor::selected_characters", "Editor::enclose", "Editor::combined_text", "Editor::combined_size",
+    "Editor::combine", "Editor::set_two_lines", "Editor::set_level_text", "Editor::east_asian_layout",
+    "Editor::set_east_asian_layout", "Editor::set_fit_width", "Editor::fit_width"] : List String).Nodup := by
+  decide
+
 /-- `edit/authorities.rs`: its 4 public items have different names. -/
 theorem edit_authorities_public_items : ([
     "AuthorityOptions", "Editor::mark_authority", "Editor::marked_authorities", "Editor::insert_authorities"] : List String).Nodup := by
@@ -195,6 +219,17 @@ theorem edit_import_public_items : ([
     "Importer::style"] : List String).Nodup := by
   decide
 
+/-- `edit/ink.rs`: its 9 public items have different names. -/
+theorem edit_ink_public_items : ([
+    "Drawing::ink", "Drawing::is_ink", "Document::ink_of", "Document::ink_in", "Editor::insert_ink",
+    "Editor::set_ink", "Editor::erase_ink", "Editor::delete_ink", "Editor::has_ink"] : List String).Nodup := by
+  decide
+
+/-- `edit/inspect.rs`: its 3 public items have different names. -/
+theorem edit_inspect_public_items : ([
+    "Personal", "Editor::count_personal", "Editor::remove_personal"] : List String).Nodup := by
+  decide
+
 /-- `edit/items.rs`: its 4 public items have different names. -/
 theorem edit_items_public_items : ([
     "Editor::is_in_item", "Editor::can_remove_item", "Editor::repeat_item", "Editor::remove_item"] : List String).Nodup := by
@@ -241,39 +276,6 @@ theorem edit_mod_public_items : ([
     "Editor::story", "Editor::tracks_changes", "Editor::now", "Editor::change", "Editor::end_typing",
     "Editor::undo", "Editor::redo", "Editor::undo_actions", "Editor::redo_actions", "Editor::clear_history",
     "Editor::mark_saved", "Editor::mark_changed", "Editor::is_changed"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 20000 in
-/-- `edit/object.rs`: its 54 public items have different names. -/
-theorem edit_object_public_items : ([
-    "Picture", "ObjectOrder", "Corner", "Corner::alignment", "Drawing::graphic", "Drawing::picture",
-    "Drawing::shape", "Drawing::place", "Drawing::can_have_text", "Drawing::graphic_content",
-    "Drawing::part", "Drawing::edit_part", "Drawing::set_look", "Drawing::set_style",
-    "Drawing::keeps_ratio", "Drawing::set_keeps_ratio", "Drawing::is_line", "Drawing::brightness",
-    "Drawing::set_brightness", "Drawing::set_hidden", "Drawing::rename", "Drawing::is_decorative",
-    "Drawing::set_decorative", "Drawing::picture_resource", "Drawing::rotation", "Drawing::edit",
-    "Drawing::set_size", "Drawing::set_rotation", "Drawing::flip", "Drawing::set_anchor",
-    "Drawing::set_crop", "Drawing::crop", "ShapeLook", "ShapeLook::accent", "ShapeLook::line",
-    "ShapeLook::text_box", "ShapeLook::plain_text", "lies_across", "Document::drawing_at",
-    "Document::drawing_of", "Document::drawings", "Editor::selected_object", "Editor::insert_drawing",
-    "Editor::insert_picture", "Editor::add_picture", "Editor::add_part", "Editor::insert_shape",
-    "Editor::open_shape_text", "Editor::change_drawing", "Editor::set_object_wrap", "Editor::move_object",
-    "Editor::order_object", "Editor::replace_picture", "Editor::describe_object"] : List String).Nodup := by
-  decide
-
-/-- `edit/outline.rs`: its 15 public items have different names. -/
-theorem edit_outline_public_items : ([
-    "Heading", "Heading::block", "Editor::headings", "Editor::select_heading", "Editor::move_heading",
-    "Editor::change_heading", "Editor::section_at", "Editor::select_blocks", "Editor::move_section",
-    "Editor::fold", "Editor::forget_folds", "Editor::fold_all", "Editor::heading_above",
-    "Editor::is_folded_away", "Editor::unfold_around"] : List String).Nodup := by
-  decide
-
-/-- `edit/paragraph.rs`: its 12 public items have different names. -/
-theorem edit_paragraph_public_items : ([
-    "Paragraph::is_folded", "Paragraph::divide_run", "Paragraph::split_off", "Paragraph::append",
-    "Paragraph::slice", "Paragraph::remove", "Paragraph::insert", "Paragraph::add_point",
-    "Paragraph::change_runs", "Paragraph::run_of", "Paragraph::after", "Paragraph::before"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02

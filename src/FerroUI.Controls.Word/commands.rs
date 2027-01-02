@@ -212,6 +212,12 @@ commands! {
     DrawTable = "Draw Table";
     EraseTable = "Eraser";
 
+    DrawPen = "Pen";
+    DrawHighlighter = "Highlighter";
+    EraseInk = "Eraser";
+    EndDrawing = "Select";
+    DeleteAllInk = "Delete All Ink";
+
     EditHeader = "Edit Header";
     EditFooter = "Edit Footer";
     CloseHeader = "Close Header and Footer";
@@ -341,6 +347,12 @@ commands! {
     FieldDialog = "Field";
     DateDialog = "Date and Time";
     DropCapDialog = "Drop Cap";
+    PhoneticDialog = "Phonetic Guide";
+    EncloseDialog = "Enclose Characters";
+    CombineCharactersDialog = "Combine Characters";
+    TwoLinesDialog = "Two Lines in One";
+    LevelTextDialog = "Horizontal in Vertical";
+    FitTextDialog = "Fit Text";
     ContentsDialog = "Table of Contents";
     FiguresDialog = "Insert Table of Figures";
     IndexDialog = "Insert Index";
@@ -399,6 +411,7 @@ commands! {
     WordCount = "Word Count", C | S, G;
     PropertiesDialog = "Properties";
     ProtectDialog = "Restrict Editing";
+    InspectDialog = "Inspect Document";
     PasswordDialog = "Encrypt with Password";
     CompareDialog = "Compare";
     CombineDialog = "Combine";
@@ -417,6 +430,7 @@ commands! {
     NavigationPane = "Navigation Pane";
     CommentsPane = "Comments";
     ReviewPane = "Reviewing Pane";
+    AccessibilityPane = "Check Accessibility";
 }
 
 /// Whether a command can run now, and whether what it turns on is on.
@@ -492,7 +506,11 @@ impl WordCommand {
             Is::CellMiddle => "TextMiddle",
             Is::CellBottom => "TextBottom",
             Is::SelectCell | Is::SelectRow | Is::SelectColumn => "SelectTable",
-            Is::EraseTable => "Eraser",
+            Is::EraseTable | Is::EraseInk => "Eraser",
+            Is::DrawPen => "Pen",
+            Is::DrawHighlighter => "Highlight",
+            Is::EndDrawing => "SelectObjects",
+            Is::DeleteAllInk => "DeleteInk",
             Is::GroupObjects => "Group",
             Is::UngroupObjects => "Ungroup",
             Is::AlignObjectsLeft => "AlignLeft",
@@ -565,6 +583,12 @@ impl WordCommand {
             Is::CaptionDialog | Is::FiguresDialog => "Caption",
             Is::SymbolDialog => "Symbol",
             Is::DropCapDialog => "DropCap",
+            Is::PhoneticDialog => "PhoneticGuide",
+            Is::EncloseDialog => "EncloseCharacters",
+            Is::CombineCharactersDialog => "CombineCharacters",
+            Is::TwoLinesDialog => "TwoLinesInOne",
+            Is::LevelTextDialog => "TextDirection",
+            Is::FitTextDialog => "CharacterSpacing",
             Is::ContentsDialog => "Contents",
             Is::IndexDialog => "Index",
             Is::IndexEntryDialog => "IndexEntry",
@@ -604,6 +628,8 @@ impl WordCommand {
             Is::PageColorDialog => "PageColor",
             Is::PropertiesDialog => "Info",
             Is::ProtectDialog => "LockShape",
+            Is::InspectDialog => "InspectDocument",
+            Is::AccessibilityPane => "Accessibility",
             Is::PasswordDialog => "EncryptDocument",
             Is::CompareDialog | Is::CombineDialog => "Compare",
             Is::InsertEquation | Is::EquationPane => "Equation",
@@ -739,6 +765,7 @@ impl WordCommand {
                 | NavigationPane
                 | CommentsPane
                 | ReviewPane
+                | AccessibilityPane
                 | EquationPane
                 | HighlightMergeFields
                 | CheckMerge
@@ -822,6 +849,10 @@ impl WordCommand {
                     | FormatPainter
                     | DrawTable
                     | EraseTable
+                    | DrawPen
+                    | DrawHighlighter
+                    | EraseInk
+                    | EndDrawing
                     | ZoomPageWidth
                     | ZoomWholePage
                     | PrintView
@@ -1250,6 +1281,17 @@ impl WordCanvas {
                 self.set_tool(if is_on { WordTool::Select } else { tool });
                 true
             }
+            Is::DrawPen | Is::DrawHighlighter | Is::EraseInk | Is::EndDrawing => {
+                let tool = match command {
+                    Is::EndDrawing => WordTool::Select,
+                    Is::EraseInk => WordTool::InkEraser(self.ink_eraser()),
+                    _ => WordTool::Pen(self.pen(command == Is::DrawHighlighter)),
+                };
+                let is_on = self.tool() == tool;
+                self.set_tool(if is_on { WordTool::Select } else { tool });
+                true
+            }
+            Is::DeleteAllInk => edit(&mut |editor| editor.delete_ink() > 0),
             Is::SectionNextPage => section(SectionStart::NextPage),
             Is::SectionContinuous => section(SectionStart::Continuous),
             Is::SectionEvenPage => section(SectionStart::EvenPage),
@@ -1548,6 +1590,12 @@ impl WordCanvas {
             Is::FormatPainter => matches!(self.tool(), WordTool::FormatPainter { .. }),
             Is::DrawTable => self.tool() == WordTool::Table,
             Is::EraseTable => self.tool() == WordTool::Eraser,
+            Is::DrawPen | Is::DrawHighlighter => {
+                let is_highlighter = command == Is::DrawHighlighter;
+                matches!(self.tool(), WordTool::Pen(pen) if pen.is_highlighter == is_highlighter)
+            }
+            Is::EraseInk => matches!(self.tool(), WordTool::InkEraser(_)),
+            Is::EndDrawing => self.tool() == WordTool::Select,
             Is::ZoomPageWidth => self.zoom_mode() == Some(ZoomMode::PageWidth),
             Is::ZoomWholePage => self.zoom_mode() == Some(ZoomMode::WholePage),
             Is::PasteFormat => session.copied_format().is_some(),

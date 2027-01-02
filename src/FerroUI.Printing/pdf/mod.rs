@@ -276,7 +276,7 @@ pub(crate) fn load_font_tables(font: &PageFont) -> Option<FontTables> {
 struct Resources {
     fonts: Vec<FontUse>,
     font_index: HashMap<usize, usize>,
-    graphics_states: Vec<(u32, u32)>,
+    graphics_states: Vec<(u32, u32, Option<&'static str>)>,
     shadings: Vec<String>,
     /// The images and the object of each.
     images: Vec<(PageImageKey, u32)>,
@@ -294,9 +294,10 @@ impl Resources {
         index
     }
 
-    /// The graphics state of a fill and a stroke alpha, in thousandths.
-    fn graphics_state(&mut self, fill: f64, stroke: f64) -> usize {
-        let key = ((fill.clamp(0.0, 1.0) * 1000.0).round() as u32, (stroke.clamp(0.0, 1.0) * 1000.0).round() as u32);
+    /// The graphics state of a fill and a stroke alpha, in thousandths, and of a way to mix colors.
+    fn graphics_state(&mut self, fill: f64, stroke: f64, blend: Option<&'static str>) -> usize {
+        let thousandths = |alpha: f64| (alpha.clamp(0.0, 1.0) * 1000.0).round() as u32;
+        let key = (thousandths(fill), thousandths(stroke), blend);
         if let Some(index) = self.graphics_states.iter().position(|state| *state == key) {
             return index;
         }
@@ -315,10 +316,11 @@ impl Resources {
         }
         if !self.graphics_states.is_empty() {
             out.push_str(" /ExtGState <<");
-            for (index, (fill, stroke)) in self.graphics_states.iter().enumerate() {
+            for (index, (fill, stroke, blend)) in self.graphics_states.iter().enumerate() {
+                let blend = blend.map(|blend| format!(" /BM /{blend}")).unwrap_or_default();
                 let _ = write!(
                     out,
-                    " /GS{index} << /Type /ExtGState /ca {} /CA {} >>",
+                    " /GS{index} << /Type /ExtGState /ca {} /CA {}{blend} >>",
                     num(f64::from(*fill) / 1000.0),
                     num(f64::from(*stroke) / 1000.0)
                 );
@@ -407,7 +409,7 @@ impl Content<'_> {
     }
 
     fn set_alpha(&mut self, fill: f64, stroke: f64) {
-        let index = self.resources.graphics_state(fill, stroke);
+        let index = self.resources.graphics_state(fill, stroke, None);
         let _ = writeln!(self.out, "/GS{index} gs");
     }
 
@@ -572,10 +574,11 @@ impl Content<'_> {
         if let Some(clip) = &group.clip {
             self.clip(&clip.path);
         }
-        if opacity < 1.0 {
+        let blend = group.blend_name();
+        if opacity < 1.0 || blend.is_some() {
             let form = self.form(&group.children);
-            self.set_alpha(opacity, opacity);
-            let _ = writeln!(self.out, "/Fm{form} Do");
+            let state = self.resources.graphics_state(opacity, opacity, blend);
+            let _ = writeln!(self.out, "/GS{state} gs\n/Fm{form} Do");
         } else {
             self.commands(&group.children);
             self.end_mark();

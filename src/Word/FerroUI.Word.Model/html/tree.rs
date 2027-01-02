@@ -187,7 +187,7 @@ struct Builder<'a> {
     tokens: usize,
     start: Option<NodeId>,
     end: Option<NodeId>,
-    /// An equation was taken from a comment, and the picture that stands for it is skipped.
+    /// An equation or a field was taken from a comment, and what stands for it is skipped.
     skips_picture: bool,
 }
 
@@ -403,6 +403,10 @@ impl<'a> Builder<'a> {
         else {
             return;
         };
+        if condition == "!supportFields" {
+            self.skips_picture = true;
+            return;
+        }
         if condition == "gte mso 9" {
             // The styles of Word, where others do not see them.
             let sheets = Tokens::new(content).filter_map(|token| match token {

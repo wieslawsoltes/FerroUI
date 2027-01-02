@@ -75,7 +75,7 @@ impl Form {
         self.tell();
     }
 
-    fn tell(&self) {
+    pub fn tell(&self) {
         if self.is_quiet.get() {
             return;
         }

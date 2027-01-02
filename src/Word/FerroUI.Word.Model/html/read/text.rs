@@ -492,14 +492,15 @@ impl Reader<'_> {
                 self.add_text(&base, level);
                 continue;
             }
-            let ruby = crate::exchange::ruby(
-                &self.document,
-                vec![(base.into(), base_props.clone())],
-                vec![(text.into(), text_props.clone())],
-                "distributeSpace",
-                small,
-                size - 2,
-            );
+            let look = crate::exchange::RubyLook {
+                alignment: "distributeSpace",
+                size: small,
+                raise: size - 2,
+                base_size: size,
+            };
+            let base = vec![(base.into(), base_props.clone())];
+            let text = vec![(text.into(), text_props.clone())];
+            let ruby = crate::exchange::ruby(&self.document, base, text, &look);
             self.add_object(Object::Ruby(ruby), base_props, level);
         }
         true

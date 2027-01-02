@@ -1,17 +1,23 @@
 use crate::flow::{Content, FragmentKind};
-use crate::objects::FloatContent;
-use crate::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions};
+use crate::objects::{FloatContent, Inline};
+use crate::{Arrangement, Layout, Options, Outlining, PagePainter, PaintOptions, Scene};
 use ferroui_document_text::TextContext;
+use ferroui_drawingml::drawing::{DrawCommand, Layer};
+use ferroui_openxml::ink::{Ink, InkBrush, InkPoint, InkStroke};
 use ferroui_openxml::{ct, rel, Package};
 use ferroui_platform_core::FerroLocator;
 use ferroui_render::Renderer;
+use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
 use ferroui_rendering_contracts::platform::{
     IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl,
 };
+use ferroui_rendering_contracts::Rect;
 use ferroui_word_model::docx::read_bytes;
+use ferroui_word_model::edit::Editor;
 use ferroui_word_model::{Block, Document, Paragraph, Path, Position, StoryId, TextRange};
 use std::fmt::Write;
 use std::rc::Rc;
+use std::sync::Arc;
 
 const HEAD: &str = concat!(
     r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" "#,
@@ -519,6 +525,108 @@ fn east_asian_text_can_fit_and_stand_in_two_lines() {
         small > large * 0.2 && small < large * 0.35,
         "{small} {large}"
     );
+    let (wrong, _) = walk(&layout, &painter, 1_000);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The text of each line in the small texts of a paragraph with where they are, and how many lines
+/// are drawn.
+fn small_texts(layout: &Layout, paragraph: usize) -> (Vec<(String, f64, f64)>, usize) {
+    let parts = layout.parts(0);
+    let blocks = parts.iter().flat_map(|part| &part.content.blocks);
+    let fragment = blocks
+        .filter_map(|fragment| match &fragment.kind {
+            FragmentKind::Paragraph(paragraph) => Some(paragraph),
+            FragmentKind::Table(_) => None,
+        })
+        .nth(paragraph)
+        .expect("a paragraph");
+    let live = crate::shape::Live::default();
+    let shape = fragment.node.shape(layout.context(), &live);
+    let (mut texts, mut strokes) = (Vec::new(), 0);
+    for run in &shape.runs {
+        let Some((_, Inline::Small(small))) = &run.object else {
+            continue;
+        };
+        strokes += small.strokes.len();
+        for (piece, place) in &small.pieces {
+            let units = piece.shape.text();
+            let units = &units[piece.line.start as usize..piece.line.end as usize];
+            let (x, y) = (place.m31, place.m32);
+            texts.push((String::from_utf16_lossy(units), x, y));
+        }
+    }
+    (texts, strokes)
+}
+
+#[test]
+fn two_lines_in_one_end_between_words() {
+    let _renderer = platform();
+    let run = |text: &str| {
+        let props = r#"<w:eastAsianLayout w:id="2" w:combine="1"/>"#;
+        let text = format!(r#"<w:t xml:space="preserve">{text}</w:t>"#);
+        format!("<w:p><w:r><w:rPr>{props}</w:rPr>{text}</w:r></w:p>")
+    };
+    let body = run("a longer one") + &run("unbroken");
+    let layout = laid_out(&document(&body));
+    let lines = |paragraph: usize| -> Vec<String> {
+        let (texts, _) = small_texts(&layout, paragraph);
+        texts.into_iter().map(|(text, ..)| text).collect()
+    };
+    assert_eq!(lines(0), ["a longer ", "one"]);
+    // One word has no other place than one between two letters.
+    assert_eq!(lines(1).len(), 2);
+    assert_eq!(lines(1).concat(), "unbroken");
+}
+
+#[test]
+fn fields_draw_formulas_from_text() {
+    let renderer = platform();
+    let paragraph = |code: &str| {
+        format!(
+            concat!(
+                r#"<w:p><w:r><w:t>x</w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r>"#,
+                r#"<w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r>"#,
+                r#"<w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t>y</w:t></w:r></w:p>"#,
+            ),
+            code = code
+        )
+    };
+    let codes = [
+        r"EQ \f(1,23)",
+        r"eq \o\ac(○,5)",
+        r"EQ \r(3,x)",
+        r"EQ \b\bc\[(\a\al\co2(a,b,c,d))",
+        r"PAGE \f(1,2)",
+    ];
+    let body: String = codes.iter().map(|code| paragraph(code)).collect();
+    let layout = laid_out(&document(&body));
+    let of = |paragraph: usize| small_texts(&layout, paragraph);
+    // A fraction has one line, and both parts have the same middle.
+    let (texts, strokes) = of(0);
+    let [(above, left, up), (below, other, down)] = &texts[..] else {
+        panic!("{texts:?}")
+    };
+    assert_eq!((&**above, &**below, strokes), ("1", "23", 1));
+    assert!(up < down && left > other, "{texts:?}");
+    // The circle is drawn, whatever the font has for it.
+    let (texts, strokes) = of(1);
+    assert_eq!((texts.len(), &*texts[0].0, strokes), (1, "5", 1));
+    let (texts, strokes) = of(2);
+    // The sign of a root has a thin, a thick and a long line.
+    assert_eq!((texts.len(), strokes), (2, 3));
+    let (texts, strokes) = of(3);
+    let all: String = texts.iter().map(|(text, ..)| &**text).collect();
+    assert_eq!((&*all, strokes), ("abcd", 2));
+    assert_eq!(texts[0].2, texts[1].2);
+    assert_eq!(texts[0].1, texts[2].1);
+    // Another kind of field has nothing to do with it.
+    assert_eq!(of(4).0.len(), 0);
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let locator = layout.locator(&painter);
+    let reading = locator.reading(StoryId::BODY);
+    let text = String::from_utf16_lossy(reading.text());
+    assert!(text.starts_with("x1/23y\n"), "{text}");
     let (wrong, _) = walk(&layout, &painter, 1_000);
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
@@ -1176,4 +1284,49 @@ fn footnotes_begin_again_on_every_page() {
     layout.update(editor.document(), Options::default());
     layout.finish();
     assert_eq!(all(&layout), counts);
+}
+
+/// Where a scene draws layers that are multiplied with what is below them.
+fn multiplied(scene: &Scene, found: &mut Vec<Rect>) {
+    for command in scene.commands() {
+        if let DrawCommand::Group(group) = command {
+            let is_multiplied = |layer: Layer| layer.blend == BitmapBlendingMode::Multiply;
+            match group.layer.is_some_and(is_multiplied) {
+                true => found.push(group.content.bounds()),
+                false => multiplied(&group.content, found),
+            }
+        }
+    }
+}
+
+#[test]
+fn ink_is_painted_and_found_near_its_strokes() {
+    let renderer = platform();
+    let mut editor = Editor::new(document(r#"<w:p><w:r><w:t>Text</w:t></w:r></w:p>"#));
+    let brush = Arc::new(InkBrush::highlighter([255, 255, 0], 400.0));
+    let points = [(0, 0), (5_080, 0), (5_080, 2_540)];
+    let points = points.map(|(x, y)| InkPoint::new(x, y)).into();
+    let ink = Ink {
+        strokes: vec![InkStroke { brush, points }],
+    };
+    let start = Position::new(StoryId::BODY, Path::top(0), 0);
+    let at = editor.insert_ink(&start, (0, 0), &ink).unwrap();
+    let layout = laid_out(editor.document());
+    let painter = PagePainter::new(renderer.render_interface().clone());
+    let scene = layout.paint(0, &painter, PaintOptions::default()).unwrap();
+    let mut layers = Vec::new();
+    multiplied(&scene, &mut layers);
+    // The strokes of a text marker are as high as the tip around their points, in pixels.
+    let tip = 400.0 * 96.0 / 2_540.0;
+    assert_eq!(layers.len(), 1);
+    assert!((layers[0].height - 96.0 - tip).abs() < 1.5, "{layers:?}");
+
+    let locator = layout.locator(&painter);
+    let frame = locator.object(&at, 0).unwrap().place.bounds();
+    assert!((frame.width - 192.0).abs() < 0.1 && (frame.height - 96.0).abs() < 0.1);
+    let touched = |x: f64, y: f64| locator.inks_at(0, (frame.x + x, frame.y + y), 100.0);
+    assert!(touched(60.0, 60.0).is_empty());
+    let (found, middle) = touched(192.0, 48.0).pop().unwrap();
+    assert_eq!(found, at);
+    assert!((middle.0 - 5_080.0).abs() < 1.0 && (middle.1 - 1_270.0).abs() < 1.0);
 }

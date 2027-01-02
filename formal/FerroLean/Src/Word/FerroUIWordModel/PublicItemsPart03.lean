@@ -8,6 +8,39 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03
 
+set_option maxRecDepth 20000 in
+/-- `edit/object.rs`: its 54 public items have different names. -/
+theorem edit_object_public_items : ([
+    "Picture", "ObjectOrder", "Corner", "Corner::alignment", "Drawing::graphic", "Drawing::picture",
+    "Drawing::shape", "Drawing::place", "Drawing::can_have_text", "Drawing::graphic_content",
+    "Drawing::part", "Drawing::edit_part", "Drawing::set_look", "Drawing::set_style",
+    "Drawing::keeps_ratio", "Drawing::set_keeps_ratio", "Drawing::is_line", "Drawing::brightness",
+    "Drawing::set_brightness", "Drawing::set_hidden", "Drawing::rename", "Drawing::is_decorative",
+    "Drawing::set_decorative", "Drawing::picture_resource", "Drawing::rotation", "Drawing::edit",
+    "Drawing::set_size", "Drawing::set_rotation", "Drawing::flip", "Drawing::set_anchor",
+    "Drawing::set_crop", "Drawing::crop", "ShapeLook", "ShapeLook::accent", "ShapeLook::line",
+    "ShapeLook::text_box", "ShapeLook::plain_text", "lies_across", "Document::drawing_at",
+    "Document::drawing_of", "Document::drawings", "Editor::selected_object", "Editor::insert_drawing",
+    "Editor::insert_picture", "Editor::add_picture", "Editor::add_part", "Editor::insert_shape",
+    "Editor::open_shape_text", "Editor::change_drawing", "Editor::set_object_wrap", "Editor::move_object",
+    "Editor::order_object", "Editor::replace_picture", "Editor::describe_object"] : List String).Nodup := by
+  decide
+
+/-- `edit/outline.rs`: its 15 public items have different names. -/
+theorem edit_outline_public_items : ([
+    "Heading", "Heading::block", "Editor::headings", "Editor::select_heading", "Editor::move_heading",
+    "Editor::change_heading", "Editor::section_at", "Editor::select_blocks", "Editor::move_section",
+    "Editor::fold", "Editor::forget_folds", "Editor::fold_all", "Editor::heading_above",
+    "Editor::is_folded_away", "Editor::unfold_around"] : List String).Nodup := by
+  decide
+
+/-- `edit/paragraph.rs`: its 12 public items have different names. -/
+theorem edit_paragraph_public_items : ([
+    "Paragraph::is_folded", "Paragraph::divide_run", "Paragraph::split_off", "Paragraph::append",
+    "Paragraph::slice", "Paragraph::remove", "Paragraph::insert", "Paragraph::add_point",
+    "Paragraph::change_runs", "Paragraph::run_of", "Paragraph::after", "Paragraph::before"] : List String).Nodup := by
+  decide
+
 /-- `edit/places.rs`: its 4 public items have different names. -/
 theorem edit_places_public_items : ([
     "PlaceKind", "Editor::places", "Editor::go_to_place", "Editor::go_to_numbered"] : List String).Nodup := by
@@ -237,41 +270,6 @@ theorem html_tokens_public_items : ([
 theorem html_tree_public_items : ([
     "NodeId", "Node", "Kind", "Element", "Element::attr", "Tree", "Tree::element", "Tree::children",
     "Tree::ancestors", "Tree::behind", "Tree::all_in", "Tree::text_of", "Tree::add", "parse"] : List String).Nodup := by
-  decide
-
-/-- `html/write/css.rs`: its 20 items for its own crate have different names. -/
-theorem html_write_css_public_items : ([
-    "Css", "Css::add", "Css::name", "Css::points", "Css::color", "Css::direction", "Css::is_empty",
-    "Css::extend", "points", "color", "Fonts", "Fonts::of", "paragraph_text", "run", "shade", "dashed",
-    "side", "exact_side", "is_common", "borders"] : List String).Nodup := by
-  decide
-
-/-- `html/write/list.rs`: its 9 items for its own crate have different names. -/
-theorem html_write_list_public_items : ([
-    "OpenList", "ListItem", "WordLists", "Writer::list_item", "Writer::close_lists", "Writer::shown_sign",
-    "Writer::item", "Writer::word_list", "Writer::list_rules"] : List String).Nodup := by
-  decide
-
-/-- `html/write/mod.rs`: its 2 public items have different names. -/
-theorem html_write_mod_public_items : ([
-    "PictureNames", "Options"] : List String).Nodup := by
-  decide
-
-/-- `html/write/paragraph.rs`: its 12 items for its own crate have different names. -/
-theorem html_write_paragraph_public_items : ([
-    "Indents", "Around", "indents", "Writer::paragraph", "Writer::inline_paragraph", "Writer::write_boxes",
-    "Writer::attributes", "Writer::is_heading", "Writer::usual", "Writer::paragraph_css",
-    "Writer::frame_css", "space"] : List String).Nodup := by
-  decide
-
-/-- `html/write/picture.rs`: it has one item for its own crate. -/
-theorem html_write_picture_public_items : ([
-    "Writer::drawing"] : List String).Nodup := by
-  decide
-
-/-- `html/write/sheet.rs`: its 3 items for its own crate have different names. -/
-theorem html_write_sheet_public_items : ([
-    "Writer::class_of", "Writer::page_rules", "Writer::sheet"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03

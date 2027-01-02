@@ -736,6 +736,16 @@ impl Sheet<'_> {
                     self.piece(&mut text, piece, (0.0, 0.0), color);
                     scene.transformed(&Rc::new(text), *place * at);
                 }
+                for stroke in &small.strokes {
+                    let points: Vec<(f64, f64)> = stroke
+                        .points
+                        .iter()
+                        .map(|(left, down)| (x + left, baseline + down))
+                        .collect();
+                    let path = self.ink.path(&points, stroke.is_curved);
+                    let pen = self.ink.pen(color, stroke.width, None, false);
+                    scene.geometry(&path, None, Some(pen));
+                }
                 self.upright.set(outer);
             }
             Inline::Equation(equation, piece) => {

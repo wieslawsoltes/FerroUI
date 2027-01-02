@@ -54,7 +54,7 @@ mod themes;
 mod typing;
 mod word_editor;
 
-pub use canvas::{Motion, PageView, WordCanvas, WordOverlay, WordTool};
+pub use canvas::{Motion, PageView, WordCanvas, WordOverlay, WordPen, WordTool};
 pub use clipboard::PasteOption;
 pub use commands::{CommandState, WordCommand};
 pub use dialogs::WordDialog;

@@ -30,6 +30,10 @@ pub(crate) fn read(package: &Package, main: &str) -> Vec<DataPart> {
         let Some(part) = package.part(&uri).filter(|part| part.size() <= MAX_SIZE) else {
             continue;
         };
+        // Ink has the same relationship, and belongs to the text.
+        if part.content_type() == ct::INK {
+            continue;
+        }
         // What is no XML stays as it is in the package.
         let Ok(element) = part.element() else {
             continue;

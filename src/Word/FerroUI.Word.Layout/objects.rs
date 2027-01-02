@@ -2,6 +2,7 @@
 
 use crate::context::{Context, Look};
 use crate::exclusion::{Exclusion, FloatKey};
+use crate::figure::Stroke;
 use crate::flow::Content;
 use crate::math::MathBox;
 use crate::shape::NO_ROOM;
@@ -42,12 +43,23 @@ pub(crate) struct Piece {
 pub(crate) struct SmallText {
     /// Each piece with what leads from it to the start of the character on the baseline.
     pub pieces: Vec<(Piece, Matrix)>,
+    pub strokes: Vec<Stroke>,
     /// The text is level where the line goes from top to bottom.
     pub is_level: bool,
 }
 
 /// How far the middle of a letter is above the baseline, for a font size of 1.
 pub(crate) const MIDDLE: f64 = 0.38;
+
+/// Whether a place is between two letters of a word, which are not those of Chinese or Japanese.
+fn is_in_word(text: &[u16], at: usize) -> bool {
+    let is_letter = |unit: &u16| {
+        let char = char::from_u32(u32::from(*unit)).unwrap_or('a');
+        char.is_alphanumeric() && !chars::is_ideograph(char)
+    };
+    let before = at.checked_sub(1).and_then(|index| text.get(index));
+    before.is_some_and(is_letter) && text.get(at).is_some_and(is_letter)
+}
 
 impl SmallText {
     /// Text in two lines of half the size, in brackets if wanted.
@@ -73,7 +85,10 @@ impl SmallText {
         let step = (total / 40.0).max(0.5);
         let mut width = total / 2.0;
         let mut second = None;
-        // The first line is as short as it can be with the rest in the second one.
+        let text: String = parts.iter().map(|(text, _)| &**text).collect();
+        let units: Vec<u16> = text.encode_utf16().collect();
+        // The first line is as short as it can be with the rest in the second one. A word is only
+        // broken when there is no other place.
         while width < total {
             let options = LineOptions::new(width);
             let line = first.shape.break_line(&context.text, 0, &options)?;
@@ -82,12 +97,20 @@ impl SmallText {
                     .shape
                     .break_line(&context.text, line.end as usize, &LineOptions::new(1e6));
             if rest.as_ref().is_some_and(|rest| rest.width <= width) {
-                first.line = line;
-                second = rest;
-                break;
+                let is_end = !is_in_word(&units, line.end as usize);
+                if is_end || second.is_none() {
+                    second = rest.map(|rest| (line, rest));
+                }
+                if is_end {
+                    break;
+                }
             }
             width += step;
         }
+        let second = second.map(|(line, rest)| {
+            first.line = line;
+            rest
+        });
         let (ascent, descent) = (f64::from(whole.line.ascent), f64::from(whole.line.descent));
         let (above, below) = (f64::from(first.line.ascent), f64::from(first.line.descent));
         let lower = descent - below;
@@ -136,8 +159,12 @@ impl SmallText {
             ascent: ascent.max(above - upper),
             descent,
         };
-        let is_level = false;
-        Some((Self { pieces, is_level }, size))
+        let small = Self {
+            pieces,
+            strokes: Vec::new(),
+            is_level: false,
+        };
+        Some((small, size))
     }
 
     /// Text that is level in a line from top to bottom.
@@ -168,6 +195,7 @@ impl SmallText {
         };
         let small = Self {
             pieces: vec![(text, place)],
+            strokes: Vec::new(),
             is_level: true,
         };
         Some((small, size))
@@ -232,7 +260,7 @@ impl Inline {
     }
 }
 
-fn piece(
+pub(crate) fn piece(
     context: &Context,
     parts: &[(Arc<str>, Arc<RunProps>)],
     format: &Arc<ParagraphFormat>,

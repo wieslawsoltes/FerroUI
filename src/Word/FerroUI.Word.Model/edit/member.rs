@@ -15,6 +15,8 @@ pub type MemberPath = Vec<u32>;
 pub struct Member {
     pub path: MemberPath,
     pub name: Str,
+    /// What it shows, for people who cannot see it.
+    pub description: Str,
     /// Left, top, width and height in the drawing before it is turned, in EMU. The member itself
     /// is not turned either.
     pub rect: [f64; 4],
@@ -74,7 +76,7 @@ fn is_group(element: &Element) -> bool {
 fn is_member(element: &Element) -> bool {
     matches!(
         &*element.local,
-        "wsp" | "pic" | "grpSp" | "wgp" | "graphicFrame"
+        "wsp" | "pic" | "grpSp" | "wgp" | "graphicFrame" | "contentPart"
     )
 }
 
@@ -84,7 +86,7 @@ fn members(group: &Element) -> impl Iterator<Item = &Element> {
 
 /// The place of a child of a group says itself.
 fn own_bounds(child: &Element) -> Bounds {
-    let transform = if &*child.local == "graphicFrame" {
+    let transform = if matches!(&*child.local, "graphicFrame" | "contentPart") {
         child.elements().find(|part| &*part.local == "xfrm")
     } else {
         let props = child
@@ -205,9 +207,15 @@ fn put_back(old: &Element, drawing: &Drawing) -> Option<Element> {
             false => names.set_attr(Ns::NONE, "descr", &*drawing.description),
         }
     };
-    if content.is(Ns::PIC, "pic") {
-        let own = content.child_mut(Ns::PIC, "nvPicPr");
-        if let Some(own) = own.and_then(|props| props.child_mut(Ns::PIC, "cNvPr")) {
+    let inner = match &*content.local {
+        "pic" => Some("nvPicPr"),
+        "contentPart" => Some("nvContentPartPr"),
+        _ => None,
+    };
+    if let Some(inner) = inner {
+        let ns = content.ns;
+        let own = content.child_mut(ns, inner);
+        if let Some(own) = own.and_then(|props| props.child_mut(ns, "cNvPr")) {
             named(own);
         }
         return Some(content);
@@ -293,10 +301,11 @@ impl Drawing {
                     add(child, &frame, known, &path, all);
                     continue;
                 }
-                let name = names_of(child).and_then(|names| names.attr("name"));
+                let named = |name: &str| names_of(child).and_then(|names| names.attr(name));
                 all.push(Member {
                     path,
-                    name: name.unwrap_or_default().into(),
+                    name: named("name").unwrap_or_default().into(),
+                    description: named("descr").unwrap_or_default().into(),
                     rect: bounds.rect,
                     rotation: bounds.rotation,
                     stories: stories_in(child, known),

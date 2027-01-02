@@ -96,6 +96,11 @@ theorem canvas_view_public_items : ([
     "WordCanvas::view", "WordCanvas::set_view", "WordCanvas::turn_screen", "WordCanvas::screen"] : List String).Nodup := by
   decide
 
+/-- `dialogs/asian.rs`: its 6 items for its own crate have different names. -/
+theorem dialogs_asian_public_items : ([
+    "open_phonetic", "open_enclose", "open_combine", "open_two_lines", "open_level", "open_fit"] : List String).Nodup := by
+  decide
+
 /-- `dialogs/background.rs`: its 3 public items have different names. -/
 theorem dialogs_background_public_items : ([
     "PictureField::new", "PictureField::view", "PictureField::picked"] : List String).Nodup := by
@@ -121,9 +126,9 @@ theorem dialogs_control_public_items : ([
     "open"] : List String).Nodup := by
   decide
 
-/-- `dialogs/document.rs`: its 4 items for its own crate have different names. -/
+/-- `dialogs/document.rs`: its 5 items for its own crate have different names. -/
 theorem dialogs_document_public_items : ([
-    "open_properties", "open_count", "open_protect", "open_options"] : List String).Nodup := by
+    "open_properties", "open_count", "open_protect", "open_options", "open_inspect"] : List String).Nodup := by
   decide
 
 /-- `dialogs/font.rs`: its 3 public items have different names. -/
@@ -132,11 +137,11 @@ theorem dialogs_font_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `dialogs/form.rs`: its 80 public items have different names. -/
+/-- `dialogs/form.rs`: its 81 public items have different names. -/
 theorem dialogs_form_public_items : ([
-    "Form::new", "Form::on_change", "Form::quietly", "Form::clear", "Form::twips", "Form::emus",
-    "Form::show", "Form::start_with", "Form::on_other", "Form::allow", "Form::close", "Form::go_on_with",
-    "Form::change_to", "Form::button", "Form::check", "Form::choice", "Form::language",
+    "Form::new", "Form::on_change", "Form::tell", "Form::quietly", "Form::clear", "Form::twips",
+    "Form::emus", "Form::show", "Form::start_with", "Form::on_other", "Form::allow", "Form::close",
+    "Form::go_on_with", "Form::change_to", "Form::button", "Form::check", "Form::choice", "Form::language",
     "Form::picture_choice", "Form::radio", "Form::number", "Form::editable", "Form::line", "Form::list",
     "Form::color", "Form::font", "Form::font_size", "Check::view", "Check::get", "Check::is_on",
     "Check::set", "Check::changed", "Check::enable", "Choice::view", "Choice::get", "Choice::set",
@@ -261,18 +266,9 @@ theorem flyouts_diagrams_public_items : ([
     "insert_gallery", "layout_gallery", "style_gallery", "color_gallery", "nodes", "branches", "menu"] : List String).Nodup := by
   decide
 
-/-- `flyouts/gallery.rs`: its 22 public items have different names. -/
-theorem flyouts_gallery_public_items : ([
-    "Choice::new", "Gallery::new", "Gallery::part", "Gallery::labels", "Gallery::selected", "Gallery::rows",
-    "Gallery::row", "Gallery::more", "Gallery::without_preview", "Gallery::after", "Gallery::control",
-    "FlyoutRow", "FlyoutChoices", "FlyoutChoices::groups", "FlyoutChoices::count",
-    "FlyoutChoices::tile_size", "FlyoutChoices::labels", "FlyoutChoices::selected", "FlyoutChoices::rows",
-    "FlyoutChoices::pick_row", "FlyoutChoices::preview", "FlyoutChoices::pick"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/mailings.rs`: its 5 items for its own crate have different names. -/
-theorem flyouts_mailings_public_items : ([
-    "kinds", "recipients", "fields", "rules", "endings"] : List String).Nodup := by
+/-- `flyouts/draw.rs`: its 2 items for its own crate have different names. -/
+theorem flyouts_draw_public_items : ([
+    "pen_flyout", "erasers"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

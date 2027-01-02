@@ -11,6 +11,7 @@ use crate::{
     RecordedPage,
 };
 use ferroui_base::media::fonts::testing::TestPlatformTypeface;
+use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
     Color, FillRule, FontSimulations, GeometryPath, GeometryPathSegment, GlyphTypeface, GradientSpreadMethod,
     IPlatformTypeface, PenLineCap, PenLineJoin,
@@ -114,6 +115,7 @@ pub(crate) fn rich_page(typeface: &Rc<GlyphTypeface>) -> RecordedPage {
                 transform: Matrix::create_translation(0.0, 150.0),
                 clip: Some(PageClip { path: rect_path(Rect::new(0.0, 0.0, 400.0, 150.0)) }),
                 opacity: 0.5,
+                blend: BitmapBlendingMode::SourceOver,
                 opacity_mask: None,
                 children: vec![
                     PageCommand::Image {
@@ -180,6 +182,40 @@ fn the_output_is_a_pdf_whose_objects_the_table_finds() {
             PdfOptions { title: Some("Rapport \u{e9}t\u{e9}".to_string()), ..PdfOptions::default() }
         )
     );
+}
+
+#[test]
+fn a_group_is_mixed_with_what_is_below() {
+    let group = |blend, opacity| {
+        PageCommand::Group(PageGroup {
+            transform: Matrix::IDENTITY,
+            clip: None,
+            opacity,
+            blend,
+            opacity_mask: None,
+            children: vec![PageCommand::Fill {
+                path: rect_path(Rect::new(10.0, 10.0, 100.0, 50.0)),
+                brush: PageBrush::Solid(Color::from_rgb(255, 255, 0)),
+            }],
+        })
+    };
+    let page = RecordedPage {
+        page_size: Size::new(400.0, 300.0),
+        commands: vec![
+            group(BitmapBlendingMode::SourceOver, 1.0),
+            group(BitmapBlendingMode::Multiply, 1.0),
+            group(BitmapBlendingMode::ColorBurn, 0.5),
+        ],
+        unsupported: Vec::new(),
+    };
+    let pdf = PdfFile::parse(write_pdf_document(&[page], PdfOptions::default()));
+    let content = pdf.content(pdf.pages()[0]);
+    assert!(content.contains("/GS0 gs\n/Fm0 Do") && content.contains("/GS1 gs\n/Fm1 Do"), "{content}");
+    assert!(!content.contains("/Fm2"), "the first group needs no form: {content}");
+    let page = pdf.dict(pdf.pages()[0]);
+    let resources = pdf.dict(reference_after(&page, "/Resources ").unwrap());
+    assert!(resources.contains("/ca 1 /CA 1 /BM /Multiply >>"), "{resources}");
+    assert!(resources.contains("/ca 0.5 /CA 0.5 /BM /ColorBurn >>"), "{resources}");
 }
 
 #[test]

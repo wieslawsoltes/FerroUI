@@ -9,8 +9,10 @@ use crate::page::{Layout, Part, StoryNodes};
 use crate::paint::PagePainter;
 use crate::shape::Shape;
 use crate::table::TableBox;
+use crate::units::emu;
 use ferroui_document_text::ItemKind;
 use ferroui_geometry::{Matrix, Point, Rect};
+use ferroui_openxml::ink::{Ink, EMU_PER_INK_UNIT};
 use ferroui_openxml_math::MathLayout;
 use ferroui_rendering_contracts::media::text_formatting::unicode::{
     SentenceBreakEnumerator, WordBreakEnumerator,
@@ -348,6 +350,18 @@ struct Found {
     spot: Spot,
     fragment: usize,
     line: usize,
+}
+
+/// A drawing with strokes of a pen, and a place in its frame in thousandths of a centimeter.
+pub type InkTouch = (Position, (f64, f64));
+
+/// How far from a stroke a click can be, in thousandths of a centimeter.
+const NEAR_INK: f64 = 100.0;
+
+/// Where a point is from the corner of a rectangle, in thousandths of a centimeter.
+fn to_ink(point: Point, rect: Rect) -> (f64, f64) {
+    let unit = emu(EMU_PER_INK_UNIT);
+    ((point.x - rect.x) / unit, (point.y - rect.y) / unit)
 }
 
 /// Finds places on the pages of a [`Layout`]. Pages that are not made yet are not searched.
@@ -911,7 +925,16 @@ impl Locator<'_> {
                 return Some(hit);
             }
         }
-        place.contains(point).then(|| TextHit {
+        // The text between the strokes of a pen can be clicked.
+        let is_there = match floating.then(|| self.ink(object)).flatten() {
+            Some(ink) => {
+                let at = to_ink(spot.inward(point), rect);
+                let strokes = &mut ink.strokes.iter();
+                strokes.any(|stroke| stroke.is_near(at, NEAR_INK))
+            }
+            None => place.contains(point),
+        };
+        is_there.then(|| TextHit {
             position,
             trailing: false,
             inside: true,
@@ -1524,6 +1547,50 @@ impl Locator<'_> {
             }
             found
         })
+    }
+
+    fn ink(&self, object: &Arc<Object>) -> Option<Rc<Ink>> {
+        self.painter.ink(&self.layout.context.document, object)
+    }
+
+    /// The drawings with strokes of a pen that a circle on a page touches, and where its middle is
+    /// from the corner of the frame of each, in thousandths of a centimeter like the radius.
+    pub fn inks_at(&self, page: usize, point: (f64, f64), radius: f64) -> Vec<InkTouch> {
+        let point = Point::new(point.0, point.1);
+        let mut found = Vec::new();
+        let mut touch = |spot: &Spot, rect: Rect, block: usize, object: &Arc<Object>| {
+            let Some(ink) = self.ink(object) else { return };
+            let at = to_ink(spot.inward(point), rect);
+            if ink.strokes.iter().any(|stroke| stroke.is_near(at, radius)) {
+                let position = self.anchor(spot, block, object);
+                found.extend(position.map(|position| (position, at)));
+            }
+        };
+        for part in self
+            .layout
+            .pages
+            .get(page)
+            .iter()
+            .flat_map(|one| &one.page.parts)
+        {
+            let spot = self.spot(page, part);
+            self.visit_contents(page, &spot, part.story, &mut |spot| {
+                for float in &spot.content.floats {
+                    if let FloatContent::Drawing(object) = &float.content {
+                        let (spot, rect) = spot.beside(float);
+                        touch(&spot, rect, float.block, object);
+                    }
+                }
+                for fragment in &spot.content.blocks {
+                    if let FragmentKind::Paragraph(paragraph) = &fragment.kind {
+                        self.inline_drawings(page, paragraph, &mut |_, object, rect| {
+                            touch(spot, rect, fragment.block, object);
+                        });
+                    }
+                }
+            });
+        }
+        found
     }
 
     /// The area a story has on a page, as the one of a header, a note or the text of a shape.

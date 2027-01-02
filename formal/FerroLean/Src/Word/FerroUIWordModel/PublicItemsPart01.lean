@@ -20,9 +20,9 @@ theorem builtin_public_items : ([
     "Document::blank", "Document::empty_like"] : List String).Nodup := by
   decide
 
-/-- `chars.rs`: its 2 public items have different names. -/
+/-- `chars.rs`: its 3 public items have different names. -/
 theorem chars_public_items : ([
-    "is_break", "plain"] : List String).Nodup := by
+    "is_break", "is_ideograph", "plain"] : List String).Nodup := by
   decide
 
 /-- `cite.rs`: its 14 public items have different names. -/
@@ -74,10 +74,17 @@ theorem document_public_items : ([
     "Document::package", "Document::package_mut", "Document::sections", "Document::section_at"] : List String).Nodup := by
   decide
 
-/-- `exchange.rs`: its 13 items for its own crate have different names. -/
+/-- `eq.rs`: its 9 public items have different names. -/
+theorem eq_public_items : ([
+    "FigureText", "FigureAlign", "Operator", "Shift", "Figure", "parse", "Paragraph::figure_of",
+    "Paragraph::figure_text", "linear"] : List String).Nodup := by
+  decide
+
+/-- `exchange.rs`: its 14 items for its own crate have different names. -/
 theorem exchange_public_items : ([
     "leave_out_styles", "need_separators", "Beside", "Beside::new", "beside_style", "cell_look",
-    "column_edges", "ruby", "PictureInfo", "picture_info", "bitmap_file", "placeable_metafile", "gif_to_png"] : List String).Nodup := by
+    "column_edges", "RubyLook", "ruby", "PictureInfo", "picture_info", "bitmap_file", "placeable_metafile",
+    "gif_to_png"] : List String).Nodup := by
   decide
 
 /-- `fields.rs`: its 9 public items have different names. -/
@@ -265,14 +272,6 @@ theorem docx_read_public_items : ([
 theorem docx_write_public_items : ([
     "Names", "PartWriter", "PartWriter::new", "PartWriter::root", "PartWriter::next_annotation",
     "PartWriter::header_relationship", "PartWriter::element", "PartWriter::blocks"] : List String).Nodup := by
-  decide
-
-/-- `edit/arrange.rs`: its 12 public items have different names. -/
-theorem edit_arrange_public_items : ([
-    "Editor::reset_paragraphs", "Editor::set_outline", "Editor::change_outline",
-    "Editor::change_shown_outline", "Editor::move_paragraphs", "Editor::move_shown_paragraphs",
-    "Editor::comment_here", "Editor::repeats_header", "Editor::unlink_fields", "Editor::select_similar",
-    "Editor::select_style", "Editor::toggle_code"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart01

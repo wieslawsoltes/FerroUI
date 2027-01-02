@@ -1,7 +1,7 @@
 //! The tools that draw something new with the pointer, and the one that copies formatting.
 
 use super::pointer::Keys;
-use super::WordCanvas;
+use super::{WordCanvas, WordPen};
 use crate::session::{CopiedFormat, WordView};
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
@@ -30,6 +30,11 @@ pub enum WordTool {
         /// Whether it stays for more than one text.
         keeps: bool,
     },
+    /// Draws strokes. It stays until another tool is chosen.
+    Pen(WordPen),
+    /// Wipes strokes away: whole ones, or what is in a circle of a width in thousandths of a
+    /// centimeter.
+    InkEraser(Option<u32>),
 }
 
 impl WordTool {
@@ -52,12 +57,16 @@ impl WordCanvas {
             return;
         }
         self.cancel_drag();
-        let draws = matches!(tool, WordTool::Shape(_) | WordTool::TextBox);
+        let draws = matches!(
+            tool,
+            WordTool::Shape(_) | WordTool::TextBox | WordTool::Pen(_) | WordTool::InkEraser(_)
+        );
         if draws && matches!(self.view(), WordView::Draft | WordView::Outline) {
             // What floats beside the text is not seen there.
             self.set_view(WordView::Print);
         }
         *self.tool.borrow_mut() = tool;
+        self.last_ink.take();
         for (_, handler) in self.tool_handlers.snapshot().iter() {
             handler();
         }

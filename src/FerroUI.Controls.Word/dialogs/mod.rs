@@ -5,6 +5,7 @@
 //! fields that were changed change the document, so text with several fonts keeps them when only
 //! its size is set.
 
+mod asian;
 mod background;
 pub(crate) mod borders;
 mod compare;
@@ -235,6 +236,12 @@ impl WordEditor {
             WordCommand::FieldDialog => insert::open_field(&form),
             WordCommand::DateDialog => insert::open_date(&form),
             WordCommand::DropCapDialog => insert::open_drop_cap(&form),
+            WordCommand::PhoneticDialog => asian::open_phonetic(&form),
+            WordCommand::EncloseDialog => asian::open_enclose(&form),
+            WordCommand::CombineCharactersDialog => asian::open_combine(&form),
+            WordCommand::TwoLinesDialog => asian::open_two_lines(&form),
+            WordCommand::LevelTextDialog => asian::open_level(&form),
+            WordCommand::FitTextDialog => asian::open_fit(&form),
             WordCommand::ContentsDialog => contents::open(&form, false),
             WordCommand::FiguresDialog => contents::open(&form, true),
             WordCommand::IndexDialog => contents::open_index(&form),
@@ -279,6 +286,7 @@ impl WordEditor {
             WordCommand::LanguageDialog => font::open_language(&form),
             WordCommand::PropertiesDialog => document::open_properties(&form),
             WordCommand::ProtectDialog => document::open_protect(&form),
+            WordCommand::InspectDialog => document::open_inspect(&form),
             WordCommand::PasswordDialog => password::open(&form),
             WordCommand::CompareDialog => compare::open(&form, false),
             WordCommand::CombineDialog => compare::open(&form, true),

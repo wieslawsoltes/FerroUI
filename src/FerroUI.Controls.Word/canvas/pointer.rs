@@ -2,6 +2,7 @@
 //! drawing with the tools.
 
 use super::chart::ChartDrag;
+use super::ink::{force_of, Stroke};
 use super::objects::ObjectDrag;
 use super::outline::SectionDrag;
 use super::table_marks::TableDrag;
@@ -74,6 +75,10 @@ pub(super) enum Drag {
         other: Option<Position>,
         to_line: Vector,
     },
+    /// A stroke of a pen.
+    Ink(Box<Stroke>),
+    /// The eraser for strokes: where it was last, and how wide it is.
+    Erase(Point, Option<u32>),
     /// A rectangle for something new.
     Draw {
         start: Point,
@@ -126,7 +131,13 @@ impl InputElementImpl for WordCanvas {
         } else if point.properties.is_left_button_pressed {
             this.capture_pointer(e.pointer());
             this.pointer.set(Some(point.position));
-            this.press(point.position, e.click_count(), keys);
+            this.force.set(force_of(&point));
+            let turned = point.properties.is_eraser || point.properties.is_inverted;
+            match turned && !this.is_read_only() {
+                // The other end of a pen wipes away, whatever the tool is.
+                true => this.press_ink(&WordTool::InkEraser(this.ink_eraser()), point.position),
+                false => this.press(point.position, e.click_count(), keys),
+            }
             e.set_handled(true);
         }
     }
@@ -148,6 +159,12 @@ impl InputElementImpl for WordCanvas {
             return;
         }
         e.prevent_gesture_recognition();
+        if matches!(&*this.drag.borrow(), Drag::Ink(_)) {
+            e.set_handled(true);
+        }
+        if e.handled() {
+            return this.move_ink(&e.get_intermediate_points(Some(this)));
+        }
         this.drag_to(at, keys);
         this.scroll_to_pointer(keys);
         e.set_handled(true);
@@ -272,6 +289,9 @@ impl WordCanvas {
             self.extends.set(false);
         }
         let tool = self.tool();
+        if matches!(tool, WordTool::Pen(_) | WordTool::InkEraser(_)) {
+            return self.press_ink(&tool, at);
+        }
         if !matches!(tool, WordTool::Select | WordTool::FormatPainter { .. }) {
             self.start_drag(Drag::Draw { start: at, now: at });
             return;
@@ -649,6 +669,11 @@ impl WordCanvas {
             }
             Drag::Section(section) => self.drag_section(section, at),
             Drag::Draw { now, .. } => *now = at,
+            Drag::Ink(_) => {}
+            Drag::Erase(last, width) => {
+                self.erase_between(*last, at, *width);
+                *last = at;
+            }
             Drag::Touch { .. } => {}
             Drag::Grip { other, to_line } => {
                 self.drag_grip(
@@ -716,6 +741,10 @@ impl WordCanvas {
             Drag::Chart(chart) => self.release_chart(&chart),
             Drag::Section(section) => self.drop_section(&section),
             Drag::Draw { start, .. } => self.draw(start, at, keys),
+            Drag::Ink(drawn) => self.release_ink(*drawn),
+            Drag::Erase(..) => {
+                self.edit(Editor::end_typing);
+            }
             Drag::Text { .. } | Drag::Rows(..) | Drag::Columns(..) | Drag::Cells(..)
                 if self.tool() == WordTool::Select =>
             {

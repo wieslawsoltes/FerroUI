@@ -6,6 +6,7 @@
 mod context;
 mod diagrams;
 mod exclusion;
+mod figure;
 mod flow;
 mod headings;
 mod hyphens;
@@ -32,13 +33,13 @@ pub use ferroui_drawingml::drawing::{DrawTarget, Scene};
 pub use ferroui_openxml_math as equations;
 pub use headings::HeadingPlace;
 pub use locate::{
-    Caret, CellPlace, EquationHit, EquationPart, EquationPlace, Locator, ObjectPlace, Patch, Reach,
-    TableEdge, TextHit,
+    Caret, CellPlace, EquationHit, EquationPart, EquationPlace, InkTouch, Locator, ObjectPlace,
+    Patch, Reach, TableEdge, TextHit,
 };
 pub use page::{Layout, PageEdge};
 pub use paint::{
-    bitmap_png, document_theme, read_diagram, scene_bitmap, write_diagram, DocumentChart,
-    PagePainter, PaintOptions, Pale, BORDER_PICTURES,
+    bitmap_png, document_theme, draw_stroke, read_diagram, scene_bitmap, write_diagram,
+    DocumentChart, PagePainter, PaintOptions, Pale, BORDER_PICTURES,
 };
 pub use reading::{StoryReading, TextLook};
 pub use shape::author_color;

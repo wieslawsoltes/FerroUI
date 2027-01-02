@@ -1,8 +1,10 @@
 //! Tests of the editor with the pointer and the keys of a window that draws into memory.
 
+mod asian;
 mod automation;
 mod characters;
 mod charts;
+mod checks;
 mod compare;
 mod diagrams;
 mod dialogs;
@@ -10,6 +12,7 @@ mod draw_table;
 mod embedding;
 mod exchange;
 mod frames;
+mod ink;
 mod links;
 mod mailings;
 mod mapping;

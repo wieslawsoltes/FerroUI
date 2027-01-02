@@ -42,7 +42,7 @@ impl Reading {
         let own_numbers = node.notes.borrow();
         let mut numbers = own_numbers.iter();
         let paragraph = node.paragraph();
-        for (start, run) in paragraph.spans() {
+        for (index, (start, run)) in paragraph.spans().enumerate() {
             let own = start as u32..start as u32 + run.length;
             let is_hidden = codes.contains(&true)
                 || is_removed(options, run.wrap.as_ref())
@@ -67,7 +67,12 @@ impl Reading {
                     }
                 }
                 Object::FieldEnd => {
-                    codes.pop();
+                    let was_code = codes.pop() == Some(true);
+                    if was_code && !codes.contains(&true) && !is_removed(options, run.wrap.as_ref())
+                    {
+                        reading.instead(own, paragraph.figure_text(index).encode_utf16());
+                        continue;
+                    }
                 }
                 Object::Note { .. } | Object::NoteNumber { .. } => {
                     let number = numbers.next().filter(|_| !is_hidden);

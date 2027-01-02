@@ -158,7 +158,7 @@ impl Ink {
         scene.geometry(&geometry, None, Some(pen));
     }
 
-    fn path(&self, points: &[(f64, f64)], curved: bool) -> Arc<dyn IGeometryImpl> {
+    pub fn path(&self, points: &[(f64, f64)], curved: bool) -> Arc<dyn IGeometryImpl> {
         let point = |(x, y): (f64, f64)| Point::new(x, y);
         let mut builder = self.render.create_stream_geometry_builder(None);
         builder.begin_figure(point(points[0]), false);

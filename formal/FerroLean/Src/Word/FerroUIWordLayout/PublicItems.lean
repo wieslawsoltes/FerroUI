@@ -28,6 +28,11 @@ theorem exclusion_public_items : ([
     "Exclusions::last_bottom"] : List String).Nodup := by
   decide
 
+/-- `figure.rs`: its 2 items for its own crate have different names. -/
+theorem figure_public_items : ([
+    "Stroke", "lay_out"] : List String).Nodup := by
+  decide
+
 /-- `flow.rs`: its 5 public items have different names. -/
 theorem flow_public_items : ([
     "Token::at", "ParagraphBox::starts", "ParagraphBox::boxes", "Flow::new", "Flow::run"] : List String).Nodup := by
@@ -43,10 +48,11 @@ theorem hyphens_public_items : ([
     "Hyphens::new", "Hyphens::apply", "Ladder::add"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 21 items have different names. -/
+/-- `lib.rs`: its 22 items have different names. -/
 theorem lib_public_items : ([
-    "context", "diagrams", "exclusion", "flow", "headings", "hyphens", "lines", "locate", "math", "node",
-    "objects", "page", "paint", "reading", "shape", "table", "tests", "texts", "turn", "units", "vml"] : List String).Nodup := by
+    "context", "diagrams", "exclusion", "figure", "flow", "headings", "hyphens", "lines", "locate", "math",
+    "node", "objects", "page", "paint", "reading", "shape", "table", "tests", "texts", "turn", "units",
+    "vml"] : List String).Nodup := by
   decide
 
 /-- `lines.rs`: its 5 public items have different names. -/
@@ -56,18 +62,19 @@ theorem lines_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `locate.rs`: its 51 public items have different names. -/
+/-- `locate.rs`: its 53 public items have different names. -/
 theorem locate_public_items : ([
     "Patch", "Patch::bounds", "Patch::contains", "Patch::turns", "Caret", "Caret::along", "ObjectPlace",
     "TextHit", "EquationHit", "EquationPlace", "EquationPart", "EquationPlace::caret",
     "EquationPlace::selection", "EquationPlace::hit", "EquationPlace::beside", "EquationPlace::areas",
-    "Reach", "TableEdge", "CellPlace", "Base::path", "Spot::cell", "Spot::float", "Spot::beside", "Locator",
-    "Layout::locator", "Locator::page_of", "Locator::caret", "Locator::column", "Locator::anchor_near",
-    "Locator::hit", "Locator::selection", "Locator::text_lines", "Locator::line", "Locator::beside_line",
-    "Locator::equation", "Locator::object", "Locator::story_area", "Locator::header", "Locator::cells",
-    "Locator::rows", "Locator::table_edge", "Locator::grid", "Locator::page_start", "Locator::tables",
-    "Locator::next", "Locator::previous", "Locator::next_word", "Locator::previous_word", "Locator::word",
-    "Locator::sentence", "Locator::line_number"] : List String).Nodup := by
+    "Reach", "TableEdge", "CellPlace", "Base::path", "Spot::cell", "Spot::float", "Spot::beside",
+    "InkTouch", "Locator", "Layout::locator", "Locator::page_of", "Locator::caret", "Locator::column",
+    "Locator::anchor_near", "Locator::hit", "Locator::selection", "Locator::text_lines", "Locator::line",
+    "Locator::beside_line", "Locator::equation", "Locator::object", "Locator::inks_at",
+    "Locator::story_area", "Locator::header", "Locator::cells", "Locator::rows", "Locator::table_edge",
+    "Locator::grid", "Locator::page_start", "Locator::tables", "Locator::next", "Locator::previous",
+    "Locator::next_word", "Locator::previous_word", "Locator::word", "Locator::sentence",
+    "Locator::line_number"] : List String).Nodup := by
   decide
 
 /-- `math.rs`: its 3 public items have different names. -/
@@ -171,10 +178,10 @@ theorem paint_effects_public_items : ([
     "Sheet::text_effects"] : List String).Nodup := by
   decide
 
-/-- `paint/ink.rs`: its 17 public items have different names. -/
+/-- `paint/ink.rs`: its 18 public items have different names. -/
 theorem paint_ink_public_items : ([
     "Ink::new", "Ink::render", "Ink::brush", "Ink::plain_brush", "Ink::letters", "Ink::snap",
-    "Ink::rectangle", "Ink::ring", "Ink::fill", "Ink::horizontal", "Ink::pen", "Ink::line",
+    "Ink::rectangle", "Ink::ring", "Ink::fill", "Ink::horizontal", "Ink::pen", "Ink::line", "Ink::path",
     "Ink::underline", "Ink::border", "Ink::frame", "Ground::with", "Ground::readable"] : List String).Nodup := by
   decide
 
@@ -188,6 +195,11 @@ theorem paint_mod_public_items : ([
 /-- `paint/page.rs`: its 4 public items have different names. -/
 theorem paint_page_public_items : ([
     "Layout::paint", "Layout::ground", "Sheet::bullet", "Context::sign"] : List String).Nodup := by
+  decide
+
+/-- `paint/strokes.rs`: its 2 public items have different names. -/
+theorem paint_strokes_public_items : ([
+    "PagePainter::ink", "draw_stroke"] : List String).Nodup := by
   decide
 
 /-- `paint/text.rs`: it has one public item. -/

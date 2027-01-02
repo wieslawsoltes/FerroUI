@@ -8,6 +8,41 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart04
 
+/-- `html/write/css.rs`: its 20 items for its own crate have different names. -/
+theorem html_write_css_public_items : ([
+    "Css", "Css::add", "Css::name", "Css::points", "Css::color", "Css::direction", "Css::is_empty",
+    "Css::extend", "points", "color", "Fonts", "Fonts::of", "paragraph_text", "run", "shade", "dashed",
+    "side", "exact_side", "is_common", "borders"] : List String).Nodup := by
+  decide
+
+/-- `html/write/list.rs`: its 9 items for its own crate have different names. -/
+theorem html_write_list_public_items : ([
+    "OpenList", "ListItem", "WordLists", "Writer::list_item", "Writer::close_lists", "Writer::shown_sign",
+    "Writer::item", "Writer::word_list", "Writer::list_rules"] : List String).Nodup := by
+  decide
+
+/-- `html/write/mod.rs`: its 2 public items have different names. -/
+theorem html_write_mod_public_items : ([
+    "PictureNames", "Options"] : List String).Nodup := by
+  decide
+
+/-- `html/write/paragraph.rs`: its 12 items for its own crate have different names. -/
+theorem html_write_paragraph_public_items : ([
+    "Indents", "Around", "indents", "Writer::paragraph", "Writer::inline_paragraph", "Writer::write_boxes",
+    "Writer::attributes", "Writer::is_heading", "Writer::usual", "Writer::paragraph_css",
+    "Writer::frame_css", "space"] : List String).Nodup := by
+  decide
+
+/-- `html/write/picture.rs`: it has one item for its own crate. -/
+theorem html_write_picture_public_items : ([
+    "Writer::drawing"] : List String).Nodup := by
+  decide
+
+/-- `html/write/sheet.rs`: its 3 items for its own crate have different names. -/
+theorem html_write_sheet_public_items : ([
+    "Writer::class_of", "Writer::page_rules", "Writer::sheet"] : List String).Nodup := by
+  decide
+
 /-- `html/write/table.rs`: it has one item for its own crate. -/
 theorem html_write_table_public_items : ([
     "Writer::table"] : List String).Nodup := by
