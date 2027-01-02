@@ -1,0 +1,56 @@
+node list
+  vars dir levels exact
+  alg lin linDir=fromL|fromR
+  shape
+  - column.w = w
+  - column.h = h
+  - space.w = column.w * 0.075
+  - *title.primFontSz == 65
+  - *child.primFontSz == 65
+  - *child.primFontSz <= *title.primFontSz
+  each ch node
+    node column
+      alg composite
+      shape
+      - back.w = w
+      - back.h = h
+      - title.w = w
+      - title.h = h * 0.3
+      - inner.w = w * 0.8
+      - inner.ctrX = w * 0.5
+      - inner.t = h * 0.3
+      - inner.h = h * 0.65
+      node back style=bgShp
+        alg sp
+        shape roundRect adj=0.1
+      node title style=bgShp
+        alg tx
+        shape roundRect hidden adj=0.1
+        of self node
+        - marg = primFontSz * 0.3
+        ! primFontSz 5
+      node inner
+        alg lin linDir=fromT
+        shape
+        - child.w = w
+        - child.h = h
+        - gap.h = child.h * 0.1538
+        each ch node
+          node child style=node1
+            vars bullets
+            alg tx
+            shape roundRect adj=0.1
+            of desOrSelf node
+            - tMarg = primFontSz * 0.15
+            - bMarg = primFontSz * 0.15
+            - lMarg = primFontSz * 0.2
+            - rMarg = primFontSz * 0.2
+            ! primFontSz 5
+          each followSib sibTrans cnt=1
+            node gap
+              alg sp
+              shape
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

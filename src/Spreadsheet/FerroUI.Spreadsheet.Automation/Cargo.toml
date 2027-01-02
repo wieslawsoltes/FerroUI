@@ -1,0 +1,43 @@
+[package]
+name = "ferroui-spreadsheet-automation"
+description = "The object model of spreadsheets for macros in FerroUI: workbooks, worksheets, ranges, formats, charts and events as Visual Basic knows them from Excel, and functions of macros in the formulas of cells"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# The forms of macros, whose controls can be bound to cells.
+forms = ["dep:ferroui-visualbasic-forms", "ferroui-visualbasic-host/forms"]
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-drawingml = { workspace = true }
+ferroui-openxml = { workspace = true }
+ferroui-openxml-charts = { workspace = true }
+ferroui-rendering-contracts = { workspace = true }
+ferroui-spreadsheet-core = { workspace = true }
+ferroui-spreadsheet-xlsx = { workspace = true }
+ferroui-visualbasic-forms = { workspace = true, optional = true }
+ferroui-visualbasic-host = { workspace = true, features = ["charts"] }
+ferroui-visualbasic-project = { workspace = true }
+ferroui-visualbasic-runtime = { workspace = true }
+rustc-hash = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

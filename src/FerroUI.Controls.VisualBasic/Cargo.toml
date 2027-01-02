@@ -1,0 +1,72 @@
+[package]
+name = "ferroui-controls-visualbasic"
+description = "Visual Basic in applications made with FerroUI: runs macros with their message boxes and forms, lists them, and edits and debugs them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+links = "ferroui_controls_visualbasic_xaml"
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# The windows of user forms.
+forms = [
+    "ferroui-visualbasic-host/forms",
+    "dep:ferroui-drawingml",
+    "dep:ferroui-metafile",
+    "dep:ferroui-visualbasic-forms",
+    "dep:rustc-hash",
+]
+# The editor for Visual Basic: projects, code with help while writing, and the debugger.
+editor = ["forms", "dep:ferroui-edit"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-drawingml = { workspace = true, optional = true }
+ferroui-edit = { workspace = true, optional = true }
+ferroui-metafile = { workspace = true, optional = true }
+ferroui-visualbasic-compiler.workspace = true
+ferroui-visualbasic-forms = { workspace = true, optional = true }
+ferroui-visualbasic-host.workspace = true
+ferroui-visualbasic-project.workspace = true
+ferroui-visualbasic-runtime.workspace = true
+ferroui-visualbasic-syntax.workspace = true
+rustc-hash = { workspace = true, optional = true }
+
+[build-dependencies]
+ferroui-build-scan.workspace = true
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+# The tests draw with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-themes-fluent.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"
+
+[[example]]
+name = "render_editor"
+path = "examples/render_editor.rs"
+required-features = ["editor"]
+
+[[example]]
+name = "render_forms"
+path = "examples/render_forms.rs"
+required-features = ["forms"]

@@ -1,0 +1,52 @@
+node list
+  vars dir exact
+  alg composite
+  shape
+  - row.w = w
+  - row.h = h
+  - arrow.w = w * 0.92
+  - arrow.h = h * 0.15
+  - arrow.ctrX = w * 0.5
+  - arrow.t = h * 0.8
+  node row
+    alg lin linDir=fromL|fromR
+    shape
+    - column.w = w
+    - column.h = h
+    - space.w = column.w * 0.03
+    - *text.primFontSz == 65
+    each ch node
+      node column
+        alg composite
+        shape
+        - back.w = w
+        - back.h = h
+        - picture.w = w * 0.6
+        - picture.w <= h * 0.333
+        - picture.h = picture.w
+        - picture.ctrX = w * 0.5
+        - picture.t = h * 0.06
+        - text.w = w
+        - text.t = h * 0.4
+        - text.h = h * 0.4
+        node back style=node1
+          alg sp
+          shape roundRect adj=0.1
+          of desOrSelf node
+        node text style=node1
+          vars bullets
+          alg tx
+          shape roundRect hidden adj=0.1
+          of desOrSelf node
+          - marg = primFontSz * 0.56
+          ! primFontSz 5
+        node picture style=fgImgPlace1
+          alg sp
+          shape ellipse pic
+      each followSib sibTrans cnt=1
+        node space
+          alg sp
+          shape
+  node arrow style=fgShp
+    alg sp
+    shape leftRightArrow

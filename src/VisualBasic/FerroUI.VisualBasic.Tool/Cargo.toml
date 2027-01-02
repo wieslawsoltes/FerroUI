@@ -1,0 +1,36 @@
+[package]
+name = "ferroui-visualbasic-tool"
+description = "ferroui-vb, the command line compiler of Visual Basic for FerroUI: checks, runs and builds projects of Visual Basic 6 and macros, and takes macros out of Office files and puts them back"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["visual-basic", "vba", "vb6", "compiler", "macros"]
+categories = ["command-line-utilities", "compilers"]
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "ferroui-vb"
+path = "main.rs"
+
+[dependencies]
+ferroui-openxml.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-visualbasic-compiler.workspace = true
+ferroui-visualbasic-project = { workspace = true, features = ["packages"] }
+ferroui-visualbasic-runtime = { workspace = true, features = ["native"] }
+ferroui-visualbasic-syntax.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

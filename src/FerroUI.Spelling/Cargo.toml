@@ -1,0 +1,32 @@
+[package]
+name = "ferroui-spelling"
+description = "A portable spell checker for FerroUI that reads dictionaries in the Hunspell format, with suggestions, the words of running text and a user dictionary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["encodings"]
+# Dictionaries in the encodings of a single byte, such as ISO-8859-2 and KOI8-R, with the tables of
+# `encoding_rs`. Without it only UTF-8 and ISO-8859-1 are read.
+encodings = ["dep:encoding_rs"]
+
+[dependencies]
+encoding_rs = { workspace = true, optional = true }
+ferroui-platform-core.workspace = true
+ferroui-windowing-contracts.workspace = true
+icu_normalizer.workspace = true
+icu_segmenter.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

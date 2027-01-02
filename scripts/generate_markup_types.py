@@ -88,7 +88,9 @@ RUST_PATH_CRATES = [
     "FerroUI.Controls",
     "FerroUI.Controls.ColorPicker",
     "FerroUI.Controls.Inking",
+    "FerroUI.Controls.Office",
     "FerroUI.Controls.Pdf",
+    "FerroUI.Controls.Presentation",
     "FerroUI.Controls.Repeater",
     os.path.join("Markup", "FerroUI.Markup.Xaml"),
     os.path.join("Markup", "FerroUI.Markup.Xaml.WinUI"),
@@ -578,8 +580,7 @@ def generate_named_values(sources, report):
         "use std::rc::Rc;\n\n"
     )
     out.append("// The named values are static properties in the managed original.\n")
-    out.append('ferro_markup_type!(static Colors {
-    external_fns: true,\n    namespace: "FerroUI.Media",\n    static_properties: [\n')
+    out.append('ferro_markup_type!(static Colors {\n    external_fns: true,\n    namespace: "FerroUI.Media",\n    static_properties: [\n')
     for name in colors:
         if re.search(r"pub const " + screaming(name) + r": Color", rust_colors):
             out.append("        %s: Color { get: || Colors::%s },\n" % (name, screaming(name)))

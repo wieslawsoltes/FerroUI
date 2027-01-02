@@ -1,0 +1,19 @@
+node venn
+  vars exact
+  alg cycle stAng=0 spanAng=360
+  shape
+  - node.w = w
+  - node.primFontSz == 65
+  - sibSp = node.w * -0.26
+  each ch node
+    node node style=vennNode1
+      vars bullets
+      alg tx txAnchorVertCh=mid
+      shape ellipse
+      of desOrSelf node
+      - h = w
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = w * 0.2
+      - rMarg = w * 0.2
+      ! primFontSz 5

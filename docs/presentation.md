@@ -1,0 +1,192 @@
+# Presentations
+
+`ferroui-controls-presentation` opens, shows, edits and plays PowerPoint presentations: `.pptx`,
+`.potx` and `.ppsx`, and those with macros. `ferroui-presentation` reads, draws and changes them
+without a control, for a server or a converter. Both are written from the published standard
+(ECMA-376, ISO/IEC 29500); no code of another implementation is in them.
+
+```rust
+let session = PresentationSession::new(Presentation::open(std::fs::read("talk.pptx")?)?);
+let editor = PresentationEditor::new();
+editor.set_session(Some(&session));
+editor.execute(EditorCommand::NewSlide);
+```
+
+```rust
+// Without a control: a changed file.
+let renderer = Rc::new(SlideRenderer::new(render_interface(), TextContext::new()));
+let mut editor = Editor::new(renderer, Presentation::open(bytes)?);
+editor.insert_shape("Insert Shape", Shape::drawn(geometry, bounds), "Rectangle");
+let file = editor.document().save()?;
+```
+
+[`samples/PresentationStudio`](../samples/PresentationStudio) is a complete application made of
+these crates and FerroRibbon.
+
+## 1. Crates
+
+| Crate | What it is |
+|-------|------------|
+| `ferroui-openxml` (`src/OpenXml/FerroUI.OpenXml`) | Packages, relationships, and XML that is written again as it was read. Shared with documents and spreadsheets. |
+| `ferroui-openxml-encryption` (`src/OpenXml/FerroUI.OpenXml.Encryption`) | Files that are encrypted with a password. Shared too. |
+| `ferroui-drawingml` (`src/OpenXml/FerroUI.DrawingML`) | Shapes, fills, lines, effects, pictures, text, tables, themes and depth: what the drawings of all Office documents have in common. |
+| `ferroui-openxml-charts`, `ferroui-openxml-math`, `ferroui-openxml-diagram`, `ferroui-metafile` | Charts, equations, SmartArt, and WMF and EMF pictures. |
+| `ferroui-document-text` | The lines of texts: shaping, line breaks, and both directions. |
+| `ferroui-presentation` (`src/OpenXml/FerroUI.Presentation`) | `model` (the presentation), `render` (slides through the rendering contracts), `edit` (every change, with undo), `timing`, `transition` and `show` (the slide show). |
+| `ferroui-controls-office` (`src/FerroUI.Controls.Office`) | What editors of Office documents share: icons, galleries, color palettes, the rows of format panes, and the choices for charts, equations and SmartArt. |
+| `ferroui-controls-presentation` (`src/FerroUI.Controls.Presentation`) | The controls of section 3. |
+
+None of them is part of the facade, so an application without presentations does not change.
+
+## 2. Files
+
+A presentation keeps what it does not know. Only the parts that were changed are written again; all
+others are copied from the file as they are, without being unpacked. In a part that is written again,
+extensions and elements that are not known stay with the shape or the property they belong to. A test
+writes all sheets of the presentations in a folder again and compares them with what was read:
+
+```bash
+FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored folder
+```
+
+`Presentation::save_as` writes a presentation as a template or a show, and leaves out its macros when
+the kind of file has none. `Presentation::open_with_password` opens an encrypted file, and
+`set_password` encrypts a presentation from the next time it is saved.
+
+| Part | Read and written |
+|------|------------------|
+| Slides, layouts, masters, notes, handouts | All of them, with sections, comments (both kinds), custom shows, guides, headers and footers. |
+| Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures (also SVG, TIFF, WMF and EMF) with crop and effects, tables with styles, charts with their workbooks, equations, ink, video and audio. |
+| SmartArt | Shown from the drawing that is saved with it until it is changed; then it is laid out anew, and its data and drawing are written. |
+| Transitions | Every transition of PowerPoint, with Morph. |
+| Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
+| What is kept only | Macros, and ActiveX controls, embedded OLE objects and 3-D models, whose picture is shown. |
+
+## 3. Controls
+
+| Control | What it does |
+|---------|--------------|
+| `PresentationEditor` | The whole editor without a ribbon: the slide, the list of slides, the outline, the sorter, notes, panes, menus and keys. |
+| `SlideEditor`, `SlideCanvas` | One slide to edit, with zoom, rulers and guides. |
+| `SlideList` | Slides as small pictures, in a column or as a sorter. Only the slides in view are drawn. |
+| `SlideView` | A slide that is only shown. |
+| `SlideShowView`, `PresenterView` | The slide show, and the view of who presents, with the next slide, the notes and a clock. |
+
+`PresentationSession` is a presentation with everybody that shows it. Several controls can show one
+session, and each follows the changes of the others.
+
+### 3.1 Commands
+
+Everything that an editor can do without a question is an `EditorCommand`; what has more than one
+answer is an `EditorFlyout`: a gallery, a menu or a palette. A ribbon or a toolbar is built from both,
+and needs nothing else:
+
+```rust
+split_button.set_flyout(Some(editor.flyout(EditorFlyout::ShapeStyles)));
+let changes = editor.status_changed(move || {
+    if let Some(status) = own_editor.status() {
+        button.set_is_enabled(status.is_enabled(EditorCommand::Group));
+    }
+});
+```
+
+An application takes over a command, such as the one to save, with `command_requested`.
+
+While the pointer is over a tile of a gallery, the slide shows what the choice does. It is not in the
+history until it is taken.
+
+### 3.2 What can be edited
+
+- **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
+  slides from other presentations, and themes from other files (`.thmx` too). New masters and layouts
+  are made in the view of the masters, with placeholders for text, pictures, charts and all else. Notes
+  and handouts have a master each, with their own headers and footers.
+- **Shapes:** every property of their look; their points; union, combination, fragments, intersection
+  and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
+  eyedropper takes a color from the slide. A shape, a line or a text box can be what new ones look like.
+- **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
+  files. Shapes, text and slides can be pasted as a picture.
+- **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
+  that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
+  Numbering…* and *Paragraph…* open all of their properties in the format pane.
+- **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
+  data in a grid below the slide.
+- **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
+  shapes on the slide or as lines of text in a pane; text to SmartArt and back to text or shapes.
+- **Spelling:** wrong words have a wavy line, and a pane goes from one to the next. The words come from
+  the [spell checker](../src/FerroUI.Spelling) that the application registers with
+  `ferroui_base::platform::register_spell_checker`, or `use_platform_spell_checker()` of the desktop.
+- **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
+  preview on the slide.
+- **Review:** comments with answers, and finding and replacing of text and of fonts.
+- **Accessibility:** a pane lists what makes the presentation hard to use for someone, such as pictures
+  without a description, slides without a title and text with too little contrast, and helps to fix it.
+- **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
+  the pointer comes over a shape.
+- **Protection:** a password to open the file, which encrypts it; a password to modify it; and the mark
+  that it is final. What is not to be changed is open for reading, and a bar above the slide says how
+  to change it. *Inspect Document* removes
+  comments, notes, hidden objects and the author before others get the file.
+
+Screen readers find the slide with its shapes and tables, and read, select and change its text by letters,
+words and lines.
+
+### 3.3 Themes
+
+Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
+`PresentationWinUITheme`, `PresentationSimpleTheme`, `PresentationMaterialTheme` and
+`PresentationMacOSTheme`. Add the one that belongs to the theme of the application.
+
+### 3.4 Features
+
+| Feature | What it adds |
+|---------|--------------|
+| `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`. |
+
+## 4. Drawing
+
+`SlideRenderer` lays a slide out once and draws it through the rendering contracts, so every render
+backend draws slides as it draws the interface. In the editor each shape is a visual of the
+compositor of its own:
+
+- **Edits:** a change draws the shapes again that it is about, not the slide. Shapes, texts and
+  geometries that did not change keep their layout.
+- **Zoom and scroll** are transforms of the compositor.
+- **Shows:** an animation changes the properties of visuals: no shape is drawn again while it moves.
+- **Transitions** draw each of the two slides once, and then only mix and move the two pictures.
+- **Lists** hold only the slides in view.
+
+The cost of a change does not depend on the size of the presentation: an edit shares everything that
+it does not touch with the state before it, which is also what undo goes back to.
+
+The scenes `slides-*` of `tests/FerroUI.FrameBenchmarks` measure it. These are their times for one
+frame of 2560 × 1640 pixels, in release without link-time optimization, drawn in software on a machine
+with 4 cores. The slides have 60 shapes each:
+
+| Scene | What happens | UI thread, ms | Render thread, ms |
+|-------|--------------|--------------:|------------------:|
+| `slides-type` | Letters are typed into a shape | 0.2 | 8.2 |
+| `slides-drag` | A shape is dragged | 0.1 | 8.1 |
+| `slides-zoom` | The slide gets larger | 0.1 | 11.7 |
+| `slides-pages` | Every frame shows another slide | 1.9 | 10.7 |
+| `slides-list` | The list of slides is scrolled | 1.7 | 7.8 |
+| `slides-transition` | One slide fades into the next | 0.6 | 10.9 |
+| `slides-animation` | Shapes fly in | 0.05 | 2.8 |
+
+```bash
+cargo test -p ferroui-frame-benchmarks --release --features presentation --test frames -- --ignored --nocapture --test-threads=1 slides
+```
+
+The test `open_slides` opens a file with 400 such slides. It takes 7 ms to read it and to make its
+editor, and 24 ms more until the first slide is on the screen, with 38 MB of memory.
+
+## 5. Export and print
+
+`PresentationSession::pdf` writes PDF, `slide_png` pictures of any size, and `slide_svg` SVG pictures
+with the outlines of the letters, which need no fonts. `PresentationEditor::print` prints slides,
+notes, handouts with one to nine slides, and the outline through `ferroui-printing`.
+
+## 6. Limits
+
+- The older format `.ppt` is not read.
+- Cameos, 3-D models and zooms of sections are shown by their pictures.

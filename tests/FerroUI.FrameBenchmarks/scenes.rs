@@ -236,17 +236,40 @@ pub const WARM_UP: Scene = Scene {
 };
 
 /// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start;
-/// with the feature `pdf`, a scene of the PDF control as well.
+/// with the features `pdf` and `presentation`, a scene of those controls as well.
 pub fn scene(name: &str) -> Option<&'static Scene> {
     match name.strip_prefix("startup/") {
         Some(name) => STARTUP_SCENES.iter().find(|scene| scene.name == name),
-        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)),
+        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)).or_else(|| presentation_scene(name)),
     }
 }
 
 #[cfg(feature = "pdf")]
 fn pdf_scene(name: &str) -> Option<&'static Scene> {
     crate::pdf_scenes::PDF_SCENES.iter().find(|scene| scene.name == name)
+}
+
+#[cfg(feature = "presentation")]
+fn presentation_scene(name: &str) -> Option<&'static Scene> {
+    presentation_scenes().iter().find(|scene| scene.name == name)
+}
+
+/// The scenes of slides, with the feature `presentation`.
+#[cfg(feature = "presentation")]
+pub fn presentation_scenes() -> &'static [Scene] {
+    crate::presentation_scenes::PRESENTATION_SCENES
+}
+
+/// The start with a presentation, whose file is made here, before the time is taken.
+#[cfg(feature = "presentation")]
+pub fn opening_scene() -> &'static Scene {
+    crate::presentation_scenes::file();
+    &crate::presentation_scenes::OPENING
+}
+
+#[cfg(not(feature = "presentation"))]
+fn presentation_scene(_name: &str) -> Option<&'static Scene> {
+    None
 }
 
 #[cfg(not(feature = "pdf"))]

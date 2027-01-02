@@ -1,0 +1,154 @@
+node chart
+  vars org chPref=1 dir branches levels exact
+  alg hierChild linDir=fromL|fromR
+  shape
+  - *text.w = w
+  - *text.h = *text.w * 0.5
+  - *text.primFontSz == 65
+  - *root.sp = *text.w * 0.21
+  - sibSp = *text.w * 0.21
+  - *below.sibSp = *text.w * 0.21
+  - *below.secSibSp = *text.w * 0.21
+  - *beside.sibSp = *text.w * 0.21
+  - *beside.secSibSp = *text.w * 0.21
+  each ch node
+    node root
+      vars hierBranch=init
+      if var hierBranch = l
+        alg hierRoot hierAlign=tR
+        - alignOff = 0.65
+      elif var hierBranch = r
+        alg hierRoot hierAlign=tL
+        - alignOff = 0.65
+      elif var hierBranch = hang
+        alg hierRoot
+        - alignOff = 0.65
+      elif var hierBranch = std
+        alg hierRoot
+        - alignOff
+      else
+        if cnt des node > 0
+          alg hierRoot
+          - alignOff
+        else
+          alg hierRoot hierAlign=tL
+          - alignOff = 0.65
+      shape
+      of self all
+      node text style=node0
+        vars chPref=3
+        alg tx
+        shape rect
+        of self node
+        - marg = primFontSz * 0.05
+        ! primFontSz 5
+      node below
+        if var hierBranch = l
+          alg hierChild linDir=fromT chAlign=r
+        elif var hierBranch = r
+          alg hierChild linDir=fromT chAlign=l
+        elif var hierBranch = hang
+          alg hierChild linDir=fromL|fromR secLinDir=fromT chAlign=t secChAlign=l
+        else
+          alg hierChild linDir=fromL|fromR
+        shape
+        each ch nonAsst name=children
+          each precedSib parTrans st=-1 cnt=1
+            if var hierBranch = std
+              node line style=parChTrans1D2
+                alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=tCtr bendPt=end srcNode=text dstNode=text
+                shape conn z=-99999
+                of self all
+                - begPad
+                - endPad
+            elif var hierBranch = init
+              node line style=parChTrans1D2
+                alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=tCtr bendPt=end srcNode=text dstNode=text
+                shape conn z=-99999
+                of self all
+                - begPad
+                - endPad
+            elif var hierBranch = hang
+              node line style=parChTrans1D2
+                alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=midR,midL srcNode=text dstNode=text
+                shape conn z=-99999
+                of self all
+                - begPad
+                - endPad
+            else
+              node line style=parChTrans1D2
+                alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=midL,midR srcNode=text dstNode=text
+                shape conn z=-99999
+                of self all
+                - begPad
+                - endPad
+          node root
+            vars hierBranch=init
+            if var hierBranch = l
+              alg hierRoot hierAlign=tR
+              - alignOff = 0.65
+            elif var hierBranch = r
+              alg hierRoot hierAlign=tL
+              - alignOff = 0.65
+            elif var hierBranch = hang
+              alg hierRoot
+              - alignOff = 0.65
+            else
+              alg hierRoot
+              - alignOff
+            shape
+            of self all
+            node text style=node2
+              vars chPref=3
+              alg tx
+              shape rect
+              of self node
+              - marg = primFontSz * 0.05
+              ! primFontSz 5
+            node below
+              if var hierBranch = l
+                alg hierChild linDir=fromT chAlign=r
+              elif var hierBranch = r
+                alg hierChild linDir=fromT chAlign=l
+              elif var hierBranch = hang
+                alg hierChild linDir=fromL|fromR secLinDir=fromT chAlign=t secChAlign=l
+              else
+                alg hierChild linDir=fromL|fromR
+              shape
+              each ref=children
+            node beside
+              alg hierChild linDir=fromL|fromR secLinDir=fromT chAlign=t secChAlign=l
+              shape
+              each ref=assistants
+      node beside
+        alg hierChild linDir=fromL|fromR secLinDir=fromT chAlign=t secChAlign=l
+        shape
+        each ch asst name=assistants
+          each precedSib parTrans st=-1 cnt=1
+            node line style=parChTrans1D2
+              alg conn connRout=bend dim=1D endSty=noArr begPts=bCtr endPts=midL,midR srcNode=text dstNode=text
+              shape conn z=-99999
+              of self all
+              - begPad
+              - endPad
+          node root
+            vars hierBranch=init
+            alg hierRoot
+            - alignOff
+            shape
+            of self all
+            node text style=asst1
+              vars chPref=3
+              alg tx
+              shape rect
+              of self node
+              - marg = primFontSz * 0.05
+              ! primFontSz 5
+            node below
+              alg hierChild linDir=fromL|fromR
+              shape
+              each ref=children
+            node beside
+              alg hierChild linDir=fromL|fromR secLinDir=fromT chAlign=t secChAlign=l
+              shape
+              each ref=assistants

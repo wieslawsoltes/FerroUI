@@ -1,0 +1,320 @@
+//! Opening and saving, and pictures from files.
+
+use crate::commands::WordCommand;
+use crate::session::WordSession;
+use crate::word_editor::WordEditor;
+use ferroui_base::platform::storage::{
+    FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile, IStorageItem,
+    IStorageProvider,
+};
+use ferroui_base::threading::Dispatcher;
+use ferroui_base::{Ref, Visual};
+use ferroui_controls::TopLevel;
+use ferroui_printing::{
+    PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
+    TopLevelPrintExtensions,
+};
+use ferroui_word_model::{docx, Document};
+use std::future::Future;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+
+const DOCUMENT: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType> {
+    let kind = FilePickerFileType::new(Some(name));
+    let strings = |list: &[&str]| Some(list.iter().map(|one| (*one).to_owned()).collect());
+    kind.set_patterns(strings(patterns));
+    kind.set_mime_types(strings(types));
+    kind
+}
+
+fn documents() -> Rc<FilePickerFileType> {
+    let patterns = ["*.docx", "*.docm", "*.dotx", "*.dotm"];
+    kind("Word Documents", &patterns, &[DOCUMENT])
+}
+
+fn pictures() -> Rc<FilePickerFileType> {
+    let patterns = [
+        "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.svg", "*.webp", "*.tif", "*.tiff",
+        "*.emf", "*.wmf",
+    ];
+    kind("Pictures", &patterns, &["image/*"])
+}
+
+async fn read(file: &Rc<dyn IStorageFile>) -> Result<Vec<u8>, String> {
+    let mut data = Vec::new();
+    let stream = file.open_read_async().await;
+    stream
+        .and_then(|mut stream| stream.read_to_end(&mut data))
+        .map_err(|error| error.to_string())?;
+    Ok(data)
+}
+
+async fn write(file: &Rc<dyn IStorageFile>, data: &[u8]) -> Result<(), String> {
+    let stream = file.open_write_async().await;
+    stream
+        .and_then(|mut stream| stream.write_all(data).and_then(|()| stream.flush()))
+        .map_err(|error| error.to_string())
+}
+
+/// The path of a file on this computer; absent for one of another kind, such as in a browser.
+fn path_of(file: &Rc<dyn IStorageFile>) -> Option<PathBuf> {
+    let item: Rc<dyn IStorageItem> = Rc::clone(file) as _;
+    item.try_get_local_path().map(PathBuf::from)
+}
+
+fn stem_of(file: &Rc<dyn IStorageFile>) -> String {
+    let name = file.name();
+    let stem = Path::new(&name).file_stem();
+    stem.map_or(String::new(), |stem| stem.to_string_lossy().into_owned())
+}
+
+/// Writes a file so that the old one stays when something fails.
+fn write_path(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".new");
+    let new = path.with_file_name(name);
+    let written = std::fs::write(&new, data).and_then(|()| std::fs::rename(&new, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&new);
+    }
+    written
+}
+
+/// Text as the name of a file, without the signs that are no part of one.
+fn file_name(text: &str) -> String {
+    let allowed = |char: &char| !char.is_control() && !r#"\/:*?"<>|"#.contains(*char);
+    let name: String = text.chars().filter(allowed).take(60).collect();
+    match name.trim().trim_matches('.') {
+        "" => "Document".to_owned(),
+        name => name.to_owned(),
+    }
+}
+
+/// Opens an address of the web or of mail in the program for it. Other kinds of addresses are
+/// not followed: a document can come from anyone.
+pub(crate) fn open_address(visual: &Visual, address: &str) -> bool {
+    let scheme = address.split_once(':').map(|(scheme, _)| scheme);
+    let scheme = scheme.map(str::to_ascii_lowercase);
+    if !matches!(scheme.as_deref(), Some("http" | "https" | "mailto")) {
+        return false;
+    }
+    let (Ok(url), Some(top_level)) = (address.parse(), TopLevel::get_top_level(Some(visual)))
+    else {
+        return false;
+    };
+    let launcher = top_level.launcher();
+    Dispatcher::ui_thread().spawn_local(async move {
+        launcher.launch_uri_async(&url).await;
+    });
+    true
+}
+
+/// A document from the data of a file. A template gives a new document.
+pub(crate) fn read_document(data: &[u8]) -> Result<Document, String> {
+    docx::read_bytes(data).map_err(|error| error.to_string())
+}
+
+impl WordEditor {
+    /// Runs something that waits for files, and says it when it fails.
+    fn run_files<T, F>(&self, title: &'static str, run: T) -> bool
+    where
+        T: FnOnce(Rc<WordSession>, Rc<dyn IStorageProvider>) -> F,
+        F: Future<Output = Result<(), String>> + 'static,
+    {
+        let storage = TopLevel::get_top_level(Some(self)).map(|top| top.storage_provider());
+        let (Some(storage), Some(session)) = (storage, self.session()) else {
+            return false;
+        };
+        let this: Ref<Self> = self.to_ref();
+        let future = run(session, storage);
+        Dispatcher::ui_thread().spawn_local(async move {
+            if let Err(error) = future.await {
+                this.tell(title, &error);
+            }
+            this.canvas().focus();
+        });
+        true
+    }
+
+    pub(crate) fn new_document(&self) -> bool {
+        self.leave(|this| {
+            if let Some(session) = this.session() {
+                session.open(Document::blank(), None);
+            }
+        })
+    }
+
+    pub(crate) fn open_file(&self) -> bool {
+        self.leave(|this| {
+            this.run_files("Open", |session, storage| async move {
+                let options = FilePickerOpenOptions::new().with_file_type_filter(vec![documents()]);
+                let files = storage.open_file_picker_async(options).await;
+                let files = files.map_err(|error| error.to_string())?;
+                let Some(file) = files.first() else {
+                    return Ok(());
+                };
+                let document = read_document(&read(file).await?)?;
+                session.open(document, path_of(file).as_deref());
+                Ok(())
+            });
+        })
+    }
+
+    /// Opens a file of this computer. What was changed in the other one is asked for first.
+    pub fn open_path(&self, path: &Path) -> bool {
+        let path = path.to_owned();
+        self.leave(move |this| {
+            let data = std::fs::read(&path).map_err(|error| error.to_string());
+            match data.and_then(|data| read_document(&data)) {
+                Ok(document) => {
+                    if let Some(session) = this.session() {
+                        session.open(document, Some(&path));
+                    }
+                }
+                Err(error) => this.tell("Open", &format!("{}: {error}", path.display())),
+            }
+        })
+    }
+
+    /// Saves to the file that the document is from, or to another one.
+    pub(crate) fn save_file(&self, elsewhere: bool) -> bool {
+        self.save_and(elsewhere, |_| {})
+    }
+
+    /// Saves, and goes on when that was done.
+    pub(crate) fn save_and(
+        &self,
+        elsewhere: bool,
+        then: impl FnOnce(&WordEditor) + 'static,
+    ) -> bool {
+        let this: Ref<Self> = self.to_ref();
+        self.run_files("Save", move |session, storage| async move {
+            let document = session.document();
+            let data = docx::write_bytes(&document, Default::default());
+            let data = data.map_err(|error| error.to_string())?;
+            let path = session.path();
+            // What was made from a template is saved as a document of its own.
+            let is_kept = |path: &PathBuf| path.extension().is_some_and(|known| known == "docx");
+            if let Some(path) = path.clone().filter(is_kept).filter(|_| !elsewhere) {
+                write_path(&path, &data).map_err(|error| error.to_string())?;
+                session.saved_to(Some(&path));
+                then(&this);
+                return Ok(());
+            }
+            let name = Self::document_name(&session);
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("docx")
+                .with_file_type_choices(vec![kind("Word Document", &["*.docx"], &[DOCUMENT])]);
+            options.set_suggested_file_name(Some(format!("{name}.docx")));
+            let file = storage.save_file_picker_async(options).await;
+            let Some(file) = file.map_err(|error| error.to_string())? else {
+                return Ok(());
+            };
+            write(&file, &data).await?;
+            session.saved_to(path_of(&file).as_deref());
+            then(&this);
+            Ok(())
+        })
+    }
+
+    /// A name for the document: that of its file, its title or what it begins with.
+    fn document_name(session: &WordSession) -> String {
+        let path = session.path();
+        if let Some(stem) = path.as_ref().and_then(|path| path.file_stem()) {
+            return stem.to_string_lossy().into_owned();
+        }
+        let document = session.document();
+        let title = document.core.title.clone();
+        let title = title.filter(|title| !title.trim().is_empty());
+        file_name(&title.unwrap_or_else(|| first_line(&document)))
+    }
+
+    /// Writes the document into a PDF document.
+    pub(crate) fn export_pdf(&self) -> bool {
+        let print = self.print_options();
+        self.run_files("Export", move |session, storage| async move {
+            let kind = kind("PDF Document", &["*.pdf"], &["application/pdf"]);
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("pdf")
+                .with_file_type_choices(vec![kind]);
+            let name = Self::document_name(&session);
+            options.set_suggested_file_name(Some(format!("{name}.pdf")));
+            let file = storage.save_file_picker_async(options).await;
+            let Some(file) = file.map_err(|error| error.to_string())? else {
+                return Ok(());
+            };
+            let data = session.pdf(&print).map_err(|error| error.to_string())?;
+            write(&file, &data).await
+        })
+    }
+
+    /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is
+    /// the paper that is offered first, without one it is that of the document.
+    pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
+        let top_level = TopLevel::get_top_level(Some(self));
+        let (Some(top_level), Some(session)) = (top_level, self.session()) else {
+            return false;
+        };
+        let (options, this) = (self.print_options(), self.to_ref());
+        let provider = top_level.print_provider();
+        let name = Self::document_name(&session);
+        let ticket = ticket.unwrap_or_else(|| options.ticket(&session));
+        let pages = session.print_pages(options);
+        Dispatcher::ui_thread().spawn_local(async move {
+            let mut dialog = PrintDialogOptions::new()
+                .with_job_name(name.clone())
+                .with_initial_settings(PrintSettings::new(None, ticket.clone()))
+                .with_document(Rc::clone(&pages));
+            dialog.page_count = Some(pages.paginate(&ticket).count());
+            let settings = match provider.show_print_dialog_async(dialog).await {
+                Ok(Some(settings)) => settings,
+                Ok(None) => return,
+                Err(error) => return this.tell("Print", &error.to_string()),
+            };
+            let job = PrintJob::new(name, pages, settings);
+            if let PrintJobResult::Failed(error) = provider.print_async(job).await {
+                this.tell("Print", &error.to_string());
+            }
+        });
+        true
+    }
+
+    /// Asks for a picture and puts it at the caret, or into the selected one.
+    pub(crate) fn choose_picture(&self, command: WordCommand) -> bool {
+        let is_change = command == WordCommand::ChangePicture;
+        let title = command.name();
+        self.run_files(title, move |session, storage| async move {
+            let options = FilePickerOpenOptions::new()
+                .with_allow_multiple(!is_change)
+                .with_file_type_filter(vec![pictures()]);
+            let files = storage.open_file_picker_async(options).await;
+            for file in &files.map_err(|error| error.to_string())? {
+                let data: Arc<[u8]> = read(file).await?.into();
+                let is_known = match is_change {
+                    true => session.replace_picture(data),
+                    false => session.insert_picture(data, &stem_of(file)),
+                };
+                if !is_known {
+                    let name = file.name();
+                    return Err(format!("{name} is not a picture that can be shown."));
+                }
+            }
+            Ok(())
+        })
+    }
+}
+
+/// The text a document begins with, as a name for its file.
+fn first_line(document: &Document) -> String {
+    let body = document.body();
+    let mut paragraphs = body.blocks.iter().filter_map(|block| block.paragraph());
+    let text = paragraphs.find_map(|paragraph| {
+        let text = paragraph.plain_text();
+        (!text.trim().is_empty()).then(|| text.trim().to_owned())
+    });
+    text.unwrap_or_default()
+}

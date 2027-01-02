@@ -1,0 +1,38 @@
+//! The document: what is in a presentation, and how it is read and written.
+
+mod comments;
+mod context;
+mod design;
+pub(crate) mod diagram;
+mod equation;
+mod file_kind;
+mod import;
+mod legacy;
+mod lists;
+mod paper;
+mod placeholder;
+mod presentation;
+mod protection;
+mod scale;
+mod shape;
+mod sheet;
+mod template;
+#[cfg(test)]
+mod tests;
+
+pub(crate) use comments::new_guid;
+pub use comments::{Comment, CommentAuthor, CommentStatus};
+pub use context::SheetContext;
+pub use design::Design;
+pub use diagram::DiagramFrame;
+pub use ferroui_drawingml::designs::{DesignColors, DesignFonts};
+pub use file_kind::{FileKind, ThemeFile};
+pub use import::PasteLook;
+pub use lists::{CustomShow, Guide, Section};
+pub(crate) use paper::CORNERS;
+pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
+pub use presentation::{Presentation, SheetRef};
+pub use scale::SizeMode;
+pub use shape::{Connection, Media, Shape, ShapeContent, ShapeLock};
+pub use sheet::{Background, Sheet, SheetKind, TextStyles};
+pub(crate) use template::NEW_TITLE;

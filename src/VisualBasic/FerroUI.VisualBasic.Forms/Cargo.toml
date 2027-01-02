@@ -1,0 +1,28 @@
+[package]
+name = "ferroui-visualbasic-forms"
+description = "Forms of Visual Basic for FerroUI: the controls of Microsoft Forms with their files ([MS-OFORMS]) and of Visual Basic 6, their properties, methods and events, and the state of forms while a program runs. It draws nothing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-visualbasic-project.workspace = true
+ferroui-visualbasic-runtime.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

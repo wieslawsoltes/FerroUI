@@ -1,0 +1,53 @@
+[package]
+name = "ferroui-visualbasic-host"
+description = "Hosting of macros for FerroUI: the macros of a document with their security, events and functions, the constants of the object models of Office, and the objects that its applications share"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The looks and the texts of shapes, which the applications of Office share.
+drawing = ["dep:ferroui-drawingml"]
+# The forms of projects: their controls and the library MSForms.
+forms = ["dep:ferroui-visualbasic-forms"]
+# The properties of documents in the packages of Office.
+packages = ["dep:ferroui-openxml"]
+# The charts that Excel, Word and PowerPoint have.
+charts = [
+    "drawing",
+    "packages",
+    "dep:ferroui-geometry",
+    "dep:ferroui-openxml-charts",
+    "dep:ferroui-spreadsheet-core",
+]
+
+[dependencies]
+ferroui-drawingml = { workspace = true, optional = true }
+ferroui-geometry = { workspace = true, optional = true }
+ferroui-openxml = { workspace = true, optional = true }
+ferroui-openxml-charts = { workspace = true, optional = true }
+ferroui-spreadsheet-core = { workspace = true, optional = true }
+ferroui-visualbasic-compiler = { workspace = true }
+ferroui-visualbasic-forms = { workspace = true, optional = true }
+ferroui-visualbasic-project = { workspace = true }
+ferroui-visualbasic-runtime = { workspace = true }
+ferroui-visualbasic-syntax = { workspace = true }
+rustc-hash = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"

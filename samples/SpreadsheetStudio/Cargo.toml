@@ -1,0 +1,69 @@
+[package]
+name = "spreadsheet-studio"
+default-run = "spreadsheet-studio"
+description = "A complete editor of Excel workbooks, made of the spreadsheet controls of FerroUI and FerroRibbon"
+version.workspace = true
+edition.workspace = true
+# The ribbon is a component with a newer compiler than the framework.
+rust-version = "1.93"
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+autobins = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "spreadsheet-studio"
+path = "main.rs"
+test = false
+required-features = ["desktop"]
+
+# Pictures of the window without a screen: `-- FOLDER [WORKBOOK]`.
+[[bin]]
+name = "spreadsheet-studio-preview"
+path = "preview.rs"
+test = false
+required-features = ["preview"]
+
+[features]
+default = ["skia"]
+desktop = ["dep:ferroui-desktop", "dep:ferroui-visualbasic-runtime"]
+skia = ["desktop", "ferroui-desktop/skia"]
+direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders"]
+quartz-metal = ["desktop", "ferroui-desktop/quartz-runtime-shaders"]
+preview = ["dep:ferroui-headless", "dep:ferroui-platform-integration"]
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-controls-office.workspace = true
+ferroui-controls-spreadsheet = { workspace = true, features = ["visual-basic-editor"] }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-openxml.workspace = true
+ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
+# The pictures are drawn with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, optional = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-printing.workspace = true
+ferroui-spreadsheet-core.workspace = true
+ferroui-spreadsheet-xlsx.workspace = true
+# The files and the settings that macros can use.
+ferroui-visualbasic-runtime = { workspace = true, optional = true, features = ["native"] }
+studio-support = { path = "../StudioSupport" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The spell checker where the system has none. It uses the dictionaries that are installed.
+ferroui-spelling.workspace = true
+
+[dev-dependencies]
+ferroribbon.workspace = true
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }

@@ -1,0 +1,61 @@
+node matrix
+  vars chMax=4 dir exact
+  alg composite ar=1
+  shape
+  - back.w = w
+  - back.h = h
+  - tile1.l = w * 0.065|0.535
+  - tile2.l = w * 0.535|0.065
+  - tile3.l = w * 0.065|0.535
+  - tile4.l = w * 0.535|0.065
+  - tile1.t = h * 0.065
+  - tile2.t = h * 0.065
+  - tile3.t = h * 0.535
+  - tile4.t = h * 0.535
+  - tile1.w = w * 0.4
+  - tile1.h = h * 0.4
+  - tile2.w = w * 0.4
+  - tile2.h = h * 0.4
+  - tile3.w = w * 0.4
+  - tile3.h = h * 0.4
+  - tile4.w = w * 0.4
+  - tile4.h = h * 0.4
+  - tile1.primFontSz == 65
+  - tile2.primFontSz == tile1.primFontSz
+  - tile3.primFontSz == tile1.primFontSz
+  - tile4.primFontSz == tile1.primFontSz
+  node back style=bgShp
+    alg sp
+    shape quadArrow adj=0.02,0.04,0.05
+  each ch node st=1 cnt=1
+    node tile1 style=node1
+      vars bullets
+      alg tx
+      shape roundRect
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=2 cnt=1
+    node tile2 style=node1
+      vars bullets
+      alg tx
+      shape roundRect
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=3 cnt=1
+    node tile3 style=node1
+      vars bullets
+      alg tx
+      shape roundRect
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+  each ch node st=4 cnt=1
+    node tile4 style=node1
+      vars bullets
+      alg tx
+      shape roundRect
+      of desOrSelf node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5

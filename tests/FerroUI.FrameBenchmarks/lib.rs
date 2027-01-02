@@ -20,7 +20,9 @@
 //!   the window suite in an emulator and in a simulator (`gate.py --window-device`).
 //!
 //! With the feature `pdf`, the scenes of the PDF control's page textures (`pdf_scenes.rs`) are
-//! shown by name as well; no list of the harness runs them.
+//! shown by name as well; no list of the harness runs them. It is the same with the feature
+//! `presentation` and the scenes of slides (`presentation_scenes.rs`), which the test `slides` of
+//! `tests/frames.rs` runs.
 //!
 //! Every frame advances a frame index ([`Clock`]); the scenes follow it, never wall time.
 
@@ -30,6 +32,8 @@ mod fonts;
 mod host;
 #[cfg(feature = "pdf")]
 mod pdf_scenes;
+#[cfg(feature = "presentation")]
+mod presentation_scenes;
 mod report;
 mod residency;
 pub mod scenes;

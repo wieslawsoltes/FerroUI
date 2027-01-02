@@ -1,0 +1,43 @@
+[package]
+name = "ferroui-word-layout"
+description = "Page layout for Word documents on the FerroUI rendering contracts: text, lists, tables, columns, headers, notes and floating objects, with incremental pagination, display lists, hit testing and selection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["hyphenation"]
+# The patterns for the automatic hyphenation of 35 languages, about 1.1 MiB.
+hyphenation = ["dep:hypher"]
+
+[dependencies]
+ferroui-document-text.workspace = true
+ferroui-drawingml.workspace = true
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-metafile.workspace = true
+ferroui-openxml.workspace = true
+ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
+ferroui-openxml-math.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-rendering-contracts.workspace = true
+ferroui-word-model.workspace = true
+hypher = { workspace = true, optional = true }
+rustc-hash.workspace = true
+smallvec.workspace = true
+
+[dev-dependencies]
+ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
+
+[package.metadata.release]
+group = "documents"

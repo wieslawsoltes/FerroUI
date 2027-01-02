@@ -1,0 +1,202 @@
+AboveAverage P:CalcFor
+Action M:Execute P:Application P:Caption P:Content P:Coordinate P:Creator P:Name P:Parent P:Type
+Actions P:Application P:Count P:Creator P:Item(Index) P:Parent
+AddIn P:Application P:CLSID P:Creator P:FullName P:Installed P:IsOpen P:Name P:Parent P:Path P:progID
+AddIns M:Add(FileName,[CopyFile])
+AddIns2 M:Add(FileName,[CopyFile])
+AllowEditRange M:ChangePassword(Password) M:Delete M:Unprotect([Password]) P:Range P:Title P:Users
+AllowEditRanges M:Add(Title,Range,[Password]) P:Count P:Item(Index)
+Application E:ProtectedViewWindowActivate(ByVal_Pvw_As_ProtectedViewWindow) E:ProtectedViewWindowBeforeClose(ByVal_Pvw_As_ProtectedViewWindow,ByVal_Reason_As_XlProtectedViewCloseReason,Cancel_As_Boolean) E:ProtectedViewWindowBeforeEdit(ByVal_Pvw_As_ProtectedViewWindow,Cancel_As_Boolean) E:ProtectedViewWindowDeactivate(ByVal_Pvw_As_ProtectedViewWindow) E:ProtectedViewWindowOpen(ByVal_Pvw_As_ProtectedViewWindow) E:ProtectedViewWindowResize(ByVal_Pvw_As_ProtectedViewWindow) E:SheetLensGalleryRenderComplete(ByVal_Sh_As_Object) E:SheetPivotTableBeforeAllocateChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:SheetPivotTableBeforeCommitChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:SheetPivotTableBeforeDiscardChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long) E:WorkbookAddinInstall(ByVal_Wb_As_Workbook) E:WorkbookAddinUninstall(ByVal_Wb_As_Workbook) E:WorkbookAfterXmlExport(ByVal_Wb_As_Workbook,ByVal_Map_As_XmlMap,ByVal_Url_As_String,ByVal_Result_As_XlXmlExportResult) E:WorkbookAfterXmlImport(ByVal_Wb_As_Workbook,ByVal_Map_As_XmlMap,ByVal_IsRefresh_As_Boolean,ByVal_Result_As_XlXmlImportResult) E:WorkbookBeforeXmlExport(ByVal_Wb_As_Workbook,ByVal_Map_As_XmlMap,ByVal_Url_As_String,Cancel_As_Boolean) E:WorkbookBeforeXmlImport(ByVal_Wb_As_Workbook,ByVal_Map_As_XmlMap,ByVal_Url_As_String,ByVal_IsRefresh_As_Boolean,Cancel_As_Boolean) E:WorkbookModelChange(ByVal_Wb_As_Workbook,ByVal_Changes_As_ModelChanges) E:WorkbookPivotTableCloseConnection(ByVal_Wb_As_Workbook,ByVal_Target_As_PivotTable) E:WorkbookPivotTableOpenConnection(ByVal_Wb_As_Workbook,ByVal_Target_As_PivotTable) E:WorkbookRowsetComplete(ByVal_Wb_As_Workbook,ByVal_Description_As_String,ByVal_Sheet_As_String,Success_As_Boolean) E:WorkbookSync M:ActivateMicrosoftApp(Index) M:DDEExecute(Channel,String) M:DDEInitiate(App,Topic) M:DDEPoke(Channel,Item,Data) M:DDERequest(Channel,Item) M:DDETerminate(Channel) M:DisplayXMLSourcePane([XmlMap]) M:DoubleClick M:ExecuteExcel4Macro(String) M:FindFile M:GetPhonetic([Text]) M:MailLogoff M:MailLogon([Name],[Password],[DownloadNewMail]) M:NextLetter M:RecordMacro([BasicCode],[XlmCode]) M:RegisterXLL(FileName) M:SharePointVersion(bstrUrl) P:ActiveEncryptionSession P:ActiveProtectedViewWindow P:Assistance P:ClipboardFormats([Index]) P:ClusterConnector P:CommandUnderlines P:DDEAppReturnCode P:Excel4IntlMacroSheets P:Excel4MacroSheets P:FileConverters([Index1],[Index2]) P:FileExportConverters P:LanguageSettings P:MailSession P:MailSystem P:ODBCTimeout P:OnWindow P:PivotTableSelection P:PreviousSelections([Index]) P:QuickAnalysis P:RTD P:RecordRelative P:RegisteredFunctions([Index1],[Index2]) P:SensitivityLabelPolicy P:SmartArtColors P:SmartArtLayouts P:SmartArtQuickStyles P:TransitionMenuKey P:TransitionMenuKeyAction P:TransitionNavigKeys P:UseClusterConnector P:VBE P:WarnOnFunctionNameConflict P:WindowsForPens
+Author P:Application P:Creator P:Name P:Parent P:ProviderID P:UserID
+Axes P:Creator
+AxisTitle P:FormulaR1C1 P:FormulaR1C1Local
+CalculatedMember M:Delete P:Application P:Creator P:DisplayFolder P:Dynamic P:FlattenHierarchies P:Formula P:HierarchizeDistinct P:IsValid P:MeasureGroup P:Name P:NumberFormat P:Parent P:ParentHierarchy P:ParentMember P:SolveOrder P:SourceName P:Type
+CalculatedMembers M:Add(Name,Formula,[SolveOrder],[Type],[Dynamic],[DisplayFolder],[HierarchizeDistinct]) M:AddCalculatedMember(Name,Formula,[SolveOrder],[Type],[DisplayFolder],[MeasureGroup],[ParentHierarchy],[ParentMember],[NumberFormat]) P:Application P:Count P:Creator P:Item(Index) P:Parent
+CalloutFormat M:AutomaticLength M:CustomDrop(Drop) M:CustomLength(Length) M:PresetDrop(DropType) P:Accent P:Angle P:Application P:AutoAttach P:AutoLength P:Border P:Creator P:Drop P:DropType P:Gap P:Length P:Parent P:Type
+CategoryCollection M:Item(Index) P:Application P:Count P:Creator P:Parent
+Characters P:PhoneticCharacters
+Chart M:ApplyChartTemplate(FileName) M:CheckSpelling([CustomDictionary],[IgnoreUppercase],[AlwaysSuggest],[SpellLang]) M:OLEObjects([Index]) M:SaveAs(FileName,[FileFormat],[Password],[WriteResPassword],[ReadOnlyRecommended],[CreateBackup],[AddToMru],[TextCodepage],[TextVisualLayout],[Local]) M:SaveChartTemplate(FileName) M:SetBackgroundPicture(FileName) P:Hyperlinks P:MailEnvelope P:PrintedCommentPages
+ChartCategory P:Application P:Creator P:IsFiltered P:Name P:Parent
+ChartFormat P:Adjustments P:AutoShapeType P:Creator P:PictureFormat P:ThreeD
+ChartGroup M:CategoryCollection([Index]) M:FullCategoryCollection([Index]) P:Creator
+ChartGroups M:AreaGroups M:BarGroups M:ColumnGroups M:DoughnutGroups M:LineGroups M:PieGroups P:Creator
+ChartObjects M:CopyPicture([Appearance],[Format]) P:ProtectChartObject
+Charts P:HPageBreaks P:VPageBreaks
+ChartTitle P:FormulaR1C1 P:FormulaR1C1Local
+ChartView P:Application P:Creator P:Parent P:Sheet
+ColorFormat P:Creator
+ColorScale P:Formula
+ColorStop P:Application P:Creator P:Parent
+ColorStops P:Application P:Creator P:Parent
+ConditionValue P:Application P:Creator P:Parent
+Connections M:Add(Name,Description,ConnectionString,CommandText,[lCmdtype],[CreateModelConnection],[ImportRelationships]) M:AddFromFile(FileName,[CreateModelConnection],[ImportRelationships])
+CubeField M:AddMemberPropertyField(Property,[PropertyOrder],[PropertyDisplayedIn]) M:AutoGroup([Orientation],[Position]) M:ClearManualFilter M:CreatePivotFields M:Delete P:AllItemsVisible P:Application P:Caption P:Creator P:CubeFieldSubType P:CubeFieldType P:CurrentPageName P:DragToColumn P:DragToData P:DragToHide P:DragToPage P:DragToRow P:EnableMultiplePageItems P:FlattenHierarchies P:HasMemberProperties P:HierarchizeDistinct P:IncludeNewItemsInFilter P:IsDate P:LayoutForm P:LayoutSubtotalLocation P:Name P:Orientation P:Parent P:PivotFields P:Position P:ShowInFieldList P:TreeviewControl P:Value
+CubeFields M:AddSet(Name,Caption) M:GetMeasure(AttributeHierarchy,Function,[Caption]) P:Application P:Count P:Creator P:Item(Index) P:Parent
+CustomProperties M:Add(Name,Value)
+CustomProperty M:Delete P:Application P:Creator P:Name P:Parent P:Value
+CustomView M:Delete M:Show P:Application P:Creator P:Name P:Parent P:PrintSettings P:RowColSettings
+CustomViews M:Add(ViewName,[PrintSettings],[RowColSettings])
+Databar P:Formula
+DataBarBorder P:Application P:Creator P:Parent
+DataFeedConnection M:CancelRefresh M:Refresh M:SaveAsODC(ODCFileName,[Description],[Keywords]) P:AlwaysUseConnectionFile P:Application P:CommandText P:CommandType P:Connection P:Creator P:EnableRefresh P:Parent P:RefreshDate P:RefreshOnFileOpen P:RefreshPeriod P:Refreshing P:SavePassword P:ServerCredentialsMethod P:SourceConnectionFile P:SourceDataFile
+DataLabel P:FormulaR1C1 P:FormulaR1C1Local
+DataLabels P:HorizontalAlignment P:ReadingOrder P:VerticalAlignment
+DefaultWebOptions P:AlwaysSaveInDefaultEncoding P:CheckIfOfficeIsHTMLEditor P:Fonts P:LoadPictures P:LocationOfComponents P:SaveHiddenData P:SaveNewWebPagesAsWebArchives P:ScreenSize P:TargetBrowser
+DialogSheetView P:Application P:Creator P:Parent P:Sheet
+DisplayFormat P:Characters([Start],[Length]) P:MergeCells P:Style
+DisplayUnitLabel P:FormulaR1C1 P:FormulaR1C1Local
+FileExportConverter P:Application P:Creator P:Description P:Extensions P:FileFormat P:Parent
+FileExportConverters P:Application P:Count P:Creator P:Item(Index) P:Parent
+FillFormat M:PresetGradient(Style,Variant,PresetGradientType) M:PresetTextured(PresetTexture) M:UserTextured(TextureFile) P:Creator P:GradientDegree P:GradientVariant P:PictureEffects P:PresetGradientType P:PresetTexture P:TextureAlignment P:TextureHorizontalScale P:TextureName P:TextureOffsetX P:TextureOffsetY P:TextureTile P:TextureType P:TextureVerticalScale
+Floor M:Paste P:PictureType
+Font P:Background
+FormatColor P:Application P:ColorIndex P:Creator P:Parent
+FullSeriesCollection P:Creator
+HeaderFooter P:Picture
+HPageBreak M:DragOff(Direction,RegionIndex)
+Hyperlink M:AddToFavorites M:CreateNewDocument(FileName,EditNow,Overwrite) P:Shape
+IconSetCondition P:Formula P:PercentileValues
+Interior P:InvertIfNegative
+LeaderLines M:Delete
+LegendEntries P:Creator
+LegendKey M:ClearFormats M:Delete P:Application P:Creator P:Format P:Height P:InvertIfNegative P:Left P:MarkerBackgroundColor P:MarkerBackgroundColorIndex P:MarkerForegroundColor P:MarkerForegroundColorIndex P:MarkerSize P:MarkerStyle P:Parent P:PictureType P:PictureUnit2 P:Shadow P:Smooth P:Top P:Width
+LinearGradient P:Application P:Creator P:Parent
+LineFormat P:Creator P:Pattern
+LinkFormat M:Update P:Application P:AutoUpdate P:Creator P:Locked P:Parent
+ListColumn P:XPath
+ListDataFormat P:AllowFillIn P:Application P:Choices P:Creator P:DecimalPlaces P:DefaultValue P:IsPercent P:MaxCharacters P:MaxNumber P:MinNumber P:Parent P:ReadOnly P:Required P:Type P:lcid
+ListObject M:ExportToVisio M:Publish(Target,LinkSource) M:Unlink P:AlternativeText P:DisplayRightToLeft P:QueryTable P:SharePointURL P:Slicers P:Summary P:TableObject P:XmlMap
+Mailer P:Application P:BCCRecipients P:CCRecipients P:Creator P:Enclosures P:Parent P:Received P:SendDateTime P:Sender P:Subject P:ToRecipients P:WhichAddress
+Model M:AddConnection(ConnectionToDataSource) M:CreateModelWorkbookConnection(ModelTable) M:Initialize M:Refresh P:Application P:Creator P:DataModelConnection P:ModelFormatBoolean P:ModelFormatCurrency P:ModelFormatDate P:ModelFormatDecimalNumber P:ModelFormatGeneral P:ModelFormatPercentageNumber P:ModelFormatScientificNumber P:ModelFormatWholeNumber P:ModelMeasures P:ModelRelationships P:ModelTables P:Name P:Parent
+Model3DFormat M:IncrementRotationX(Increment) M:IncrementRotationY(Increment) M:IncrementRotationZ(Increment) M:ResetModel(ResetSize) P:Application P:AutoFit P:CameraPositionX P:CameraPositionY P:CameraPositionZ P:Creator P:FieldOfView P:LookAtPointX P:LookAtPointY P:LookAtPointZ P:Parent P:RotationX P:RotationY P:RotationZ
+ModelChanges P:Application P:ColumnsAdded P:ColumnsChanged P:ColumnsDeleted P:Creator P:MeasuresAdded P:Parent P:RelationshipChange P:Source P:TableNamesChanged P:TablesAdded P:TablesDeleted P:TablesModified P:UnknownChange
+ModelColumnChange P:Application P:ColumnName P:Creator P:Parent P:TableName
+ModelColumnChanges M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelColumnName P:Application P:ColumnName P:Creator P:Parent P:TableName
+ModelColumnNames M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelConnection P:ADOConnection P:Application P:CalculatedMembers P:CommandText P:CommandType P:Creator P:Parent
+ModelFormatBoolean P:Application P:Creator P:Parent
+ModelFormatCurrency P:Application P:Creator P:DecimalPlaces P:Parent P:Symbol
+ModelFormatDate P:Application P:Creator P:FormatString P:Parent
+ModelFormatDecimalNumber P:Application P:Creator P:DecimalPlaces P:Parent P:UseThousandSeparator
+ModelFormatGeneral P:Application P:Creator P:Parent
+ModelFormatPercentageNumber P:Application P:Creator P:DecimalPlaces P:Parent P:UseThousandSeparator
+ModelFormatScientificNumber P:Application P:Creator P:DecimalPlaces P:Parent
+ModelFormatWholeNumber P:Application P:Creator P:Parent P:UseThousandSeparator
+ModelMeasure M:Delete P:Application P:AssociatedTable P:Creator P:Description P:FormatInformation P:Formula P:Name P:Parent
+ModelMeasureName P:Application P:Creator P:MeasureName P:Parent P:TableName
+ModelMeasureNames M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelMeasures M:Add(MeasureName,AssociatedTable,Formula,FormatInformation,[Description]) M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelRelationship M:Delete P:Active P:Application P:Creator P:ForeignKeyColumn P:ForeignKeyTable P:Parent P:PrimaryKeyColumn P:PrimaryKeyTable
+ModelRelationships M:Add(ForeignKeyColumn,PrimaryKeyColumn) M:DetectRelationships(PivotTable) M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelTable M:Refresh P:Application P:Creator P:ModelTableColumns P:Name P:Parent P:RecordCount P:SourceName P:SourceWorkbookConnection
+ModelTableColumn P:Application P:Creator P:DataType P:Name P:Parent
+ModelTableColumns M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelTableNameChange P:Application P:Creator P:Parent P:TableNameNew P:TableNameOld
+ModelTableNameChanges M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelTableNames M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModelTables M:Item(Index) P:Application P:Count P:Creator P:Parent
+ModuleView P:Application P:Creator P:Parent P:Sheet
+Name P:Category P:CategoryLocal P:MacroType P:RefersToR1C1Local P:ShortcutKey P:ValidWorkbookParameter P:WorkbookParameter
+NegativeBarFormat P:Application P:Creator P:Parent
+ODBCConnection M:CancelRefresh M:Refresh M:SaveAsODC(ODCFileName,[Description],[Keywords]) P:AlwaysUseConnectionFile P:Application P:BackgroundQuery P:CommandText P:CommandType P:Connection P:Creator P:EnableRefresh P:Parent P:RefreshDate P:RefreshOnFileOpen P:RefreshPeriod P:Refreshing P:RobustConnect P:SavePassword P:ServerCredentialsMethod P:ServerSSOApplicationID P:SourceConnectionFile P:SourceData P:SourceDataFile
+ODBCError P:Application P:Creator P:ErrorString P:Parent P:SqlState
+OLEDBConnection M:CancelRefresh M:MakeConnection M:Reconnect M:Refresh M:SaveAsODC(ODCFileName,[Description],[Keywords]) P:ADOConnection P:AlwaysUseConnectionFile P:Application P:BackgroundQuery P:CalculatedMembers P:CommandText P:CommandType P:Connection P:Creator P:EnableRefresh P:IsConnected P:LocalConnection P:LocaleID P:MaintainConnection P:MaxDrillthroughRecords P:OLAP P:Parent P:RefreshDate P:RefreshOnFileOpen P:RefreshPeriod P:Refreshing P:RetrieveInOfficeUILang P:RobustConnect P:SavePassword P:ServerCredentialsMethod P:ServerFillColor P:ServerFontStyle P:ServerNumberFormat P:ServerSSOApplicationID P:ServerTextColor P:SourceConnectionFile P:SourceDataFile P:UseLocalConnection
+OLEDBError P:Application P:Creator P:ErrorString P:Native P:Number P:Parent P:SqlState P:Stage
+OLEFormat M:Activate M:Verb([Verb]) P:Application P:Creator P:Object P:Parent P:progID
+OLEObject E:GotFocus E:LostFocus M:Activate M:BringToFront M:Copy M:CopyPicture([Appearance],[Format]) M:Cut M:Delete M:Duplicate M:Select([Replace]) M:SendToBack M:Update M:Verb([Verb]) P:Application P:AutoLoad P:AutoUpdate P:Border P:BottomRightCell P:Creator P:Enabled P:Height P:Index P:Interior P:Left P:LinkedCell P:ListFillRange P:Locked P:Name P:OLEType P:Object P:Parent P:Placement P:PrintObject P:Shadow P:ShapeRange P:SourceName P:Top P:TopLeftCell P:Visible P:Width P:ZOrder P:progID
+OLEObjects M:Add([ClassType],[FileName],[Link],[DisplayAsIcon],[IconFileName],[IconIndex],[IconLabel],[Left],[Top],[Width],[Height]) M:BringToFront M:Copy M:CopyPicture([Appearance],[Format]) M:Cut M:Delete M:Duplicate M:Select([Replace]) M:SendToBack P:AutoLoad P:Border P:Enabled P:Height P:Interior P:Left P:Locked P:Placement P:PrintObject P:Shadow P:ShapeRange P:SourceName P:Top P:Visible P:Width P:ZOrder
+Pages P:Count P:Item(Index)
+PageSetup P:CenterFooterPicture P:CenterHeaderPicture P:LeftFooterPicture P:LeftHeaderPicture P:Pages P:RightFooterPicture P:RightHeaderPicture
+Pane M:PointsToScreenPixelsX(Points) M:PointsToScreenPixelsY(Points) M:ScrollIntoView(Left,Top,Width,Height,[Start])
+Parameter M:SetParam(Type,Value) P:Application P:Creator P:DataType P:Name P:Parent P:PromptString P:RefreshOnChange P:SourceRange P:Type P:Value
+Parameters M:Add(Name,[iDataType]) M:Delete M:Item(Index) P:Application P:Count P:Creator P:Parent
+Phonetic P:Alignment P:Application P:CharacterType P:Creator P:Font P:Parent P:Text P:Visible
+Phonetics M:Add(Start,Length,Text) M:Delete P:Alignment P:Application P:CharacterType P:Count P:Creator P:Font P:Item(Index) P:Length P:Parent P:Start P:Text P:Visible
+PictureFormat P:ColorType P:Crop P:TransparencyColor P:TransparentBackground
+PivotCache M:CreatePivotChart(ChartDestination,[XlChartType],[Left],[Top],[Width],[Height]) M:MakeConnection M:ResetTimer M:SaveAsODC(ODCFileName,[Description],[Keywords]) P:ADOConnection P:CommandType P:LocalConnection P:Recordset P:RobustConnect P:SourceConnectionFile P:SourceDataFile P:UseLocalConnection P:WorkbookConnection
+PivotCell M:AllocateChange M:DiscardChange P:CellChanged P:DataSourceValue P:MDX P:ServerActions
+PivotField M:DrillTo(PivotFieldName) P:AutoSortCustomSubtotal P:AutoSortPivotLine P:ChildItems([Index]) P:CubeField P:CurrentPageList P:HiddenItemsList P:MemberPropertyCaption P:ParentItems([Index]) P:PropertyOrder P:PropertyParentField P:StandardFormula P:SubtotalName P:VisibleItemsList
+PivotFilter P:DataCubeField P:MemberPropertyField
+PivotFormulas M:Add(Formula,[UseStandardFormula])
+PivotItem M:Delete M:DrillTo(PivotItemName) P:ChildItems([Index]) P:Formula P:ParentItem P:ParentShowDetail P:SourceNameStandard P:StandardFormula
+PivotItems M:Add(Name)
+PivotTable M:AllocateChanges M:ChangeConnection(conn) M:CommitChanges M:ConvertToFormulas(ConvertFilters) M:CreateCubeFile(File,[Measures],[Levels],[Members],[Properties]) M:DiscardChanges M:DrillDown(PivotItem,[PivotLine]) M:DrillTo(PivotItem,CubeField,[PivotLine]) M:DrillUp(PivotItem,[PivotLine],[LevelUniqueName]) M:GetData(Name) M:ListFormulas M:PivotValueCell([RowLine],[ColumnLine]) M:RefreshDataSourceValues M:ShowPages([PageField]) P:ActiveFilters P:Allocation P:AllocationMethod P:AllocationValue P:AllocationWeightExpression P:AlternativeText P:CalculatedMembers P:CalculatedMembersInFilters P:ChangeList P:CubeFields P:Hidden P:PageFieldStyle P:PivotChart P:PivotSelection P:PivotSelectionStandard P:Summary P:Tag P:VacatedStyle P:VisualTotalsForSets
+PivotTableChangeList M:Add(Tuple,Value,[AllocationValue],[AllocationMethod],[AllocationWeightExpression]) P:Application P:Count P:Creator P:Item(Index) P:Parent
+PivotValueCell M:ShowDetail P:Application P:Creator P:Parent P:PivotCell P:ServerActions P:Value
+Point M:Copy M:Delete M:Paste M:PieSliceLocation(loc,[Index]) P:ApplyPictToEnd P:ApplyPictToFront P:ApplyPictToSides P:PictureUnit2
+Points P:Creator
+ProtectedViewWindow M:Activate M:Close M:Edit([WriteResPassword],[UpdateLinks]) P:Caption P:EnableResize P:Height P:Left P:SourceName P:SourcePath P:Top P:Visible P:Width P:WindowState P:Workbook
+ProtectedViewWindows M:Open(FileName,[Password],[AddToMru],[RepairMode])
+Protection P:AllowEditRanges
+PublishObject M:Delete M:Publish([Create]) P:Application P:AutoRepublish P:Creator P:DivID P:Filename P:HtmlType P:Parent P:Sheet P:Source P:SourceType P:Title
+PublishObjects M:Add(SourceType,[FileName],[Sheet],[Source],[HtmlType],[DivID],[Title]) M:Delete M:Publish
+Queries M:Add(Name,Formula,[Description]) P:FastCombine
+QueryTable E:AfterRefresh(Success_As_Boolean) E:BeforeRefresh(Cancel_As_Boolean) M:CancelRefresh M:Delete M:Refresh([BackgroundQuery]) M:ResetTimer M:SaveAsODC(ODCFileName,[Description],[Keywords]) P:AdjustColumnWidth P:Application P:BackgroundQuery P:CommandText P:CommandType P:Connection P:Creator P:Destination P:EditWebPage P:EnableEditing P:EnableRefresh P:FetchedRowOverflow P:FieldNames P:FillAdjacentFormulas P:ListObject P:MaintainConnection P:Name P:Parameters P:Parent P:PostText P:PreserveColumnInfo P:PreserveFormatting P:QueryType P:Recordset P:RefreshOnFileOpen P:RefreshPeriod P:RefreshStyle P:Refreshing P:ResultRange P:RobustConnect P:RowNumbers P:SaveData P:SavePassword P:Sort P:SourceConnectionFile P:SourceDataFile P:TextFileColumnDataTypes P:TextFileCommaDelimiter P:TextFileConsecutiveDelimiter P:TextFileDecimalSeparator P:TextFileFixedColumnWidths P:TextFileOtherDelimiter P:TextFileParseType P:TextFilePlatform P:TextFilePromptOnRefresh P:TextFileSemicolonDelimiter P:TextFileSpaceDelimiter P:TextFileStartRow P:TextFileTabDelimiter P:TextFileTextQualifier P:TextFileThousandsSeparator P:TextFileTrailingMinusNumbers P:TextFileVisualLayout P:WebConsecutiveDelimitersAsOne P:WebDisableDateRecognition P:WebDisableRedirections P:WebFormatting P:WebPreFormattedTextToColumns P:WebSelectionType P:WebSingleBlockTextImport P:WebTables P:WorkbookConnection
+QueryTables M:Add(Connection,Destination,[Sql])
+QuickAnalysis M:Hide([XlQuickAnalysisMode]) M:Show([XlQuickAnalysisMode]) P:Application P:Creator P:Parent
+Range M:AllocateChanges M:ApplyOutlineStyles M:AutoComplete(String) M:CalculateRowMajorOrder M:ConvertToLinkedDataType(ServiceID,LanguageCulture) M:CopyFromRecordset(Data,[MaxRows],[MaxColumns]) M:DataTypeToText M:DialogBox M:DiscardChanges M:EditionOptions(Type,Option,[Name],[Reference],[Appearance],[ChartSize],[Format]) M:FunctionWizard M:Run M:SetCellDataTypeFromCell(Range,LanguageCulture) M:SetPhonetic M:ShowCard M:SortSpecial([SortMethod],[Key1],[Order1],[Type],[Key2],[Order2],[Key3],[Order3],[Header],[OrderCustom],[MatchCase],[Orientation],[DataOption1],[DataOption2],[DataOption3]) M:SubscribeTo(Edition,[Format]) P:HasRichDataType P:ID P:LinkedDataTypeState P:LocationInTable P:MDX P:Phonetic P:Phonetics P:QueryTable P:ServerActions P:SoundNote P:XPath
+Ranges P:Application P:Count P:Creator P:Item(Index) P:Parent
+RecentFile M:Delete M:Open P:Application P:Creator P:Index P:Name P:Parent P:Path
+RecentFiles M:Add(Name) P:Maximum
+RectangularGradient P:Application P:ColorStops P:Creator P:Parent P:RectangleBottom P:RectangleLeft P:RectangleRight P:RectangleTop
+Research M:IsResearchService(ServiceID) M:Query(ServiceID,[QueryString],[QueryLanguage],[UseSelection],[RequeryContextXML],[NewQueryContextXML],[LaunchQuery]) M:SetLanguagePair(LanguageFrom,LanguageTo) P:Application P:Creator P:Parent
+RoutingSlip M:Reset P:Application P:Creator P:Delivery P:Message P:Parent P:Recipients P:ReturnWhenDone P:Status P:Subject P:TrackStatus
+RTD M:RefreshData M:RestartServers P:ThrottleInterval
+Series M:Copy M:Paste P:ApplyPictToEnd P:ApplyPictToFront P:ApplyPictToSides P:FormulaR1C1 P:FormulaR1C1Local P:GeoMappingLevel P:GeoProjectionType P:InvertColorIndex P:ParentDataLabelOption P:PictureUnit2 P:PlotColorIndex P:RegionLabelOptions
+SeriesCollection M:Paste([RowCol],[SeriesLabels],[CategoryLabels],[Replace],[NewSeries]) P:Creator
+ServerViewableItems M:Add(Obj) M:Delete(Index) M:DeleteAll M:Item(Index) P:Application P:Count P:Creator P:Parent
+ShadowFormat P:Creator
+Shape M:RerouteConnections M:SetShapesDefaultProperties P:BackgroundStyle P:BlackWhiteMode P:Callout P:GraphicStyle P:Hyperlink P:LinkFormat P:Model3D P:Nodes P:OLEFormat P:SmartArt P:TextEffect P:ThreeD P:Vertices
+ShapeNode P:Application P:Creator P:EditingType P:Parent P:Points P:SegmentType
+ShapeNodes M:Delete(Index) M:Insert(Index,SegmentType,EditingType,X1,Y1,X2,Y2,X3,Y3) M:Item(Index) M:SetEditingType(Index,EditingType) M:SetPosition(Index,X1,Y1) M:SetSegmentType(Index,SegmentType) P:Application P:Count P:Creator P:Parent
+ShapeRange M:RerouteConnections M:SetShapesDefaultProperties P:BackgroundStyle P:BlackWhiteMode P:Callout P:GraphicStyle P:Model3D P:Nodes P:TextEffect P:ThreeD P:Vertices
+Shapes M:Add3DModel(FileName,[LinkToFile],[SaveWithDocument],[Left],[Top],[Width],[Height]) M:AddOLEObject([ClassType],[FileName],[Link],[DisplayAsIcon],[IconFileName],[IconIndex],[IconLabel],[Left],[Top],[Width],[Height]) M:AddSmartArt(Layout,[Left],[Top],[Width],[Height])
+Sheets P:HPageBreaks P:VPageBreaks
+SheetViews P:Application P:Count P:Creator P:Item(Index) P:Parent
+Slicer P:ActiveItem P:ColumnWidth P:SlicerCacheLevel P:TimelineViewState
+SlicerCache M:ClearDateFilter P:ListObject P:RequireManualUpdate P:SlicerCacheLevels P:TimelineState P:VisibleSlicerItemsList P:WorkbookConnection
+SlicerCacheLevel P:Application P:Count P:Creator P:CrossFilterType P:Name P:Ordinal P:Parent P:SlicerItems P:SortItems P:VisibleSlicerItemsList
+SlicerCacheLevels P:Application P:Count P:Creator P:Item([Level]) P:Parent
+SpellingOptions P:ArabicModes P:ArabicStrictAlefHamza P:ArabicStrictFinalYaa P:ArabicStrictTaaMarboota P:BrazilReform P:HebrewModes P:KoreanCombineAux P:KoreanProcessCompound P:KoreanUseAutoChangeList P:PortugalReform P:RussianStrictE P:SpanishModes P:UserDict
+Style P:MergeCells
+TableObject M:Delete M:Refresh P:AdjustColumnWidth P:Application P:Creator P:Destination P:EnableEditing P:EnableRefresh P:FetchedRowOverflow P:ListObject P:Parent P:PreserveColumnInfo P:PreserveFormatting P:RefreshStyle P:ResultRange P:RowNumbers P:WorkbookConnection
+TableStyle M:Delete M:Duplicate([NewTableStyleName]) P:ShowAsAvailablePivotTableStyle P:ShowAsAvailableSlicerStyle P:ShowAsAvailableTableStyle P:ShowAsAvailableTimelineStyle P:TableStyleElements
+TableStyleElement M:Clear P:Application P:Borders P:Creator P:Font P:HasFormat P:Interior P:Parent P:StripeSize
+TableStyleElements M:Item(Index) P:Application P:Count P:Creator P:Parent
+TableStyles M:Add(TableStyleName)
+TextConnection P:Application P:Connection P:Creator P:Parent P:TextFileColumnDataTypes P:TextFileCommaDelimiter P:TextFileConsecutiveDelimiter P:TextFileDecimalSeparator P:TextFileFixedColumnWidths P:TextFileHeaderRow P:TextFileOtherDelimiter P:TextFileParseType P:TextFilePlatform P:TextFilePromptOnRefresh P:TextFileSemicolonDelimiter P:TextFileSpaceDelimiter P:TextFileStartRow P:TextFileTabDelimiter P:TextFileTextQualifier P:TextFileThousandsSeparator P:TextFileTrailingMinusNumbers P:TextFileVisualLayout
+TextEffectFormat M:ToggleVerticalText P:Alignment P:Application P:Creator P:FontBold P:FontItalic P:FontName P:FontSize P:KernedPairs P:NormalizedHeight P:Parent P:PresetShape P:PresetTextEffect P:RotatedChars P:Text P:Tracking
+ThreeDFormat M:IncrementRotationHorizontal(Increment) M:IncrementRotationVertical(Increment) M:IncrementRotationX(Increment) M:IncrementRotationY(Increment) M:IncrementRotationZ(Increment) M:ResetRotation M:SetExtrusionDirection(PresetExtrusionDirection) M:SetPresetCamera(PresetCamera) M:SetThreeDFormat(PresetThreeDFormat) P:Application P:BevelBottomDepth P:BevelBottomInset P:BevelBottomType P:BevelTopDepth P:BevelTopInset P:BevelTopType P:ContourColor P:ContourWidth P:Creator P:Depth P:ExtrusionColor P:ExtrusionColorType P:FieldOfView P:LightAngle P:Parent P:Perspective P:PresetCamera P:PresetExtrusionDirection P:PresetLighting P:PresetLightingDirection P:PresetLightingSoftness P:PresetMaterial P:PresetThreeDFormat P:ProjectText P:RotationX P:RotationY P:RotationZ P:Visible P:Z
+TimelineState M:SetFilterDateRange(StartDate,EndDate) P:Application P:Creator P:EndDate P:FilterType P:FilterValue1 P:FilterValue2 P:Parent P:SingleRangeFilterState P:StartDate
+TimelineViewState P:Application P:Creator P:Level P:Parent P:ShowHeader P:ShowHorizontalScrollbar P:ShowSelectionLabel P:ShowTimeLevel
+Top10 P:CalcFor
+TreeviewControl P:Application P:Creator P:Drilled P:Hidden P:Parent
+Trendlines P:Creator
+UserAccess M:Delete P:AllowEdit P:Name
+UserAccessList M:Add(Name,AllowEdit) M:DeleteAll P:Count P:Item(Index)
+ValueChange M:Delete P:AllocationMethod P:AllocationValue P:AllocationWeightExpression P:Application P:Creator P:Order P:Parent P:PivotCell P:Tuple P:Value P:VisibleInPivotTable
+VPageBreak M:DragOff(Direction,RegionIndex)
+Walls M:Paste P:PictureType P:PictureUnit
+Watch M:Delete P:Application P:Creator P:Parent P:Source
+Watches M:Add(Source) M:Delete
+WebOptions M:UseDefaultFolderSuffix P:LocationOfComponents P:ScreenSize P:TargetBrowser
+Window M:NewWindow M:PointsToScreenPixelsX(Points) M:PointsToScreenPixelsY(Points) M:RangeFromPoint(x,y) P:ActiveSheetView P:OnWindow P:SheetViews
+Windows M:BreakSideBySide M:CompareSideBySideWith(WindowName) M:ResetPositionsSideBySide P:SyncScrollingSideBySide
+Workbook E:AddinInstall E:AddinUninstall E:AfterRemoteChange E:AfterXmlExport(ByVal_Map_As_XmlMap,ByVal_Url_As_String,ByVal_Result_As_XlXmlExportResult) E:AfterXmlImport(ByVal_Map_As_XmlMap,ByVal_IsRefresh_As_Boolean,ByVal_Result_As_XlXmlImportResult) E:BeforeRemoteChange E:BeforeXmlExport(ByVal_Map_As_XmlMap,ByVal_Url_As_String,Cancel_As_Boolean) E:BeforeXmlImport(ByVal_Map_As_XmlMap,ByVal_Url_As_String,ByVal_IsRefresh_As_Boolean,Cancel_As_Boolean) E:ModelChange(ByVal_Changes_As_ModelChanges) E:PivotTableCloseConnection(ByVal_Target_As_PivotTable) E:PivotTableOpenConnection(ByVal_Target_As_PivotTable) E:RowsetComplete(ByVal_Description_As_String,ByVal_Sheet_As_String,Success_As_Boolean) E:SheetLensGalleryRenderComplete(ByVal_Sh_As_Object) E:SheetPivotTableBeforeAllocateChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:SheetPivotTableBeforeCommitChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:SheetPivotTableBeforeDiscardChanges(ByVal_Sh_As_Object,ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long) E:SheetPivotTableChangeSync(ByVal_Sh_As_Object,ByVal_Target_As_PivotTable) E:Sync M:AcceptAllChanges([When],[Who],[Where]) M:AddToFavorites M:ApplyTheme(FileName) M:CanCheckIn M:ChangeFileAccess(Mode,[WritePassword],[Notify]) M:CheckIn([SaveChanges],[Comments],[MakePublic]) M:CheckInWithVersion([SaveChanges],[Comments],[MakePublic],[VersionType]) M:ConvertComments M:CreateForecastSheet(Timeline,Values,[ForecastStart],[ForecastEnd],[ConfInt],[Seasonality],[DataCompletion],[Aggregation],[ChartType],[ShowStatsTable]) M:DeleteNumberFormat(NumberFormat) M:EnableConnections M:EndReview M:ExclusiveAccess M:ForwardMailer M:GetWorkflowTasks M:GetWorkflowTemplates M:HighlightChangesOptions([When],[Who],[Where]) M:LockServerFile M:MergeWorkbook(FileName) M:NewWindow M:OpenLinks(Name,[ReadOnly],[Type]) M:Post([DestName]) M:ProtectSharing([FileName],[Password],[WriteResPassword],[ReadOnlyRecommended],[CreateBackup],[SharingPassword],[FileFormat]) M:PublishToDocs M:PurgeChangeHistoryNow(Days,[SharingPassword]) M:RejectAllChanges([When],[Who],[Where]) M:ReloadAs(Encoding) M:RemoveDocumentInformation(RemoveDocInfoType) M:RemoveUser(Index) M:Reply M:ReplyAll M:ReplyWithChanges([ShowMessage]) M:SaveAsXMLData(FileName,Map) M:SendFaxOverInternet([Recipients],[Subject],[ShowMessage]) M:SendForReview([Recipients],[Subject],[ShowMessage],[IncludeAttachment]) M:SendMail(Recipients,[Subject],[ReturnReceipt]) M:SendMailer([FileFormat],[Priority]) M:SetLinkOnData(Name,[Procedure]) M:SetPasswordEncryptionOptions([PasswordEncryptionProvider],[PasswordEncryptionAlgorithm],[PasswordEncryptionKeyLength],[PasswordEncryptionFileProperties]) M:ToggleFormsDesign M:UnprotectSharing([SharingPassword]) M:UpdateFromFile M:WebPagePreview M:XmlImport(Url,ImportMap,[Overwrite],[Destination]) M:XmlImportXml(Data,ImportMap,[Overwrite],[Destination]) P:ActiveSlicer P:AutoUpdateFrequency P:AutoUpdateSaveChanges P:ChangeHistoryDuration P:Container P:ContentTypeProperties P:DefaultPivotTableStyle P:DefaultSlicerStyle P:DefaultTimelineStyle P:DocumentInspectors P:DocumentLibraryVersions P:EncryptionProvider P:Excel4IntlMacroSheets P:Excel4MacroSheets P:HighlightChangesOnScreen P:ListChangesOnNewSheet P:Mailer P:Model P:Password P:PasswordEncryptionAlgorithm P:PasswordEncryptionFileProperties P:PasswordEncryptionKeyLength P:PasswordEncryptionProvider P:Permission P:PersonalViewListSettings P:PersonalViewPrintSettings P:Research P:SensitivityLabel P:ServerPolicy P:ServerViewableItems P:SharedWorkspace P:ShowConflictHistory P:Signatures P:SmartDocument P:Sync P:Theme P:UpdateRemoteReferences P:UserStatus P:VBProject P:WritePassword
+WorkbookConnection M:Delete M:Refresh P:Application P:Creator P:DataFeedConnection P:Description P:InModel P:ModelConnection P:ModelTables P:Name P:ODBCConnection P:OLEDBConnection P:Parent P:Ranges P:RefreshWithRefreshAll P:TextConnection P:Type P:WorksheetDataConnection
+WorkbookQuery M:Delete([DeleteConnection]) M:Refresh P:Application P:Creator P:Description P:Formula P:Name P:Parent
+Workbooks M:CanCheckOut(FileName) M:CheckOut(FileName) M:OpenDatabase(FileName,[CommandText],[CommandType],[BackgroundQuery],[ImportDataAs]) M:OpenXML(FileName,[Stylesheets],[LoadOption])
+Worksheet E:LensGalleryRenderComplete E:PivotTableBeforeAllocateChanges(ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:PivotTableBeforeCommitChanges(ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long,Cancel_As_Boolean) E:PivotTableBeforeDiscardChanges(ByVal_TargetPivotTable_As_PivotTable,ByVal_ValueChangeStart_As_Long,ByVal_ValueChangeEnd_As_Long) E:PivotTableChangeSync(ByVal_Target_As_PivotTable) M:CheckSpelling([CustomDictionary],[IgnoreUppercase],[AlwaysSuggest],[SpellLang]) M:SetBackgroundPicture(FileName) M:ShowDataForm M:XmlDataQuery(XPath,[SelectionNamespaces],[Map]) M:XmlMapQuery(XPath,[SelectionNamespaces],[Map]) P:ConsolidationFunction P:ConsolidationOptions P:ConsolidationSources P:MailEnvelope P:PrintedCommentPages
+WorksheetDataConnection P:Application P:CommandText P:CommandType P:Connection P:Creator P:Parent
+WorksheetFunction M:FilterXML(Arg1,Arg2) M:RTD(progID,server,topic1) M:USDollar(Arg1,Arg2) M:WebService(Url)
+Worksheets P:HPageBreaks P:VPageBreaks
+WorksheetView P:Application P:Creator P:DisplayFormulas P:DisplayGridlines P:DisplayHeadings P:DisplayOutline P:DisplayZeros P:Parent P:Sheet
+XmlDataBinding M:ClearSettings M:LoadSettings(Url) M:Refresh P:Application P:Creator P:Parent P:SourceUrl
+XmlMap M:Delete M:Export(Url,[Overwrite]) M:ExportXml(Data) M:Import(Url,[Overwrite]) M:ImportXml(XmlData,[Overwrite]) P:AdjustColumnWidth P:AppendOnImport P:Application P:Creator P:DataBinding P:IsExportable P:Name P:Parent P:PreserveColumnFilter P:PreserveNumberFormatting P:RootElementName P:RootElementNamespace P:SaveDataSourceDefinition P:Schemas P:ShowImportExportValidationErrors P:WorkbookConnection
+XmlMaps M:Add(Schema,[RootElementName])
+XmlNamespace P:Application P:Creator P:Parent P:Prefix P:Uri
+XmlNamespaces M:InstallManifest(Path,[InstallForAllUsers]) P:Value
+XmlSchema P:Application P:Creator P:Name P:Namespace P:Parent P:XML
+XmlSchemas P:Application P:Count P:Creator P:Item(Index) P:Parent
+XPath M:Clear M:SetValue(Map,XPath,[SelectionNamespace],[Repeating]) P:Application P:Creator P:Map P:Parent P:Repeating P:Value
