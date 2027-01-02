@@ -5893,6 +5893,111 @@
       "kind": "method",
       "path": "ferroui_vello::web_gl::VelloWebGlGpu::try_create_render_target_with_opacity_save_layer",
       "reason": "WASM WebGL2 feature-gated Vello helper taking `self: &Rc<Self>` (#2652) threading explicit use_opacity_save_layer into WebGL render targets without FerroLocator reads."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::platform::surfaces::IDirectScanoutBuffer::with_mapped_data",
+      "reason": "Direct-scanout Rust backend contract taking a scoped `&mut dyn FnMut(&mut [u8], u32)` mmap callback whose slice lifetime cannot escape the active KMS dumb-buffer lock across the C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::test_primary_fb",
+      "reason": "Linux DRM/KMS atomic modesetting helper returning `std::io::Result<bool>` for kernel `DRM_MODE_ATOMIC_TEST_ONLY` validation."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::test_planes",
+      "reason": "Linux DRM/KMS atomic plane-configuration test helper returning `std::io::Result<bool>` for primary and overlay plane validation."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::commit_modeset",
+      "reason": "Linux DRM/KMS atomic modesetting commit helper returning `std::io::Result<()>` for low-level CRTC/connector/plane configuration."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::commit_page_flip",
+      "reason": "Linux DRM/KMS atomic page-flip helper returning `std::io::Result<()>` with raw DRM event user_data and batched cursor plane state."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::commit_page_flip_with_overlays",
+      "reason": "Linux DRM/KMS atomic multi-plane page-flip helper returning `std::io::Result<()>` with overlay plane descriptors and batched cursor state."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::commit_cursor_plane",
+      "reason": "Linux DRM/KMS non-blocking atomic cursor-plane update helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::commit_cursor_plane_blocking",
+      "reason": "Linux DRM/KMS synchronous atomic cursor-plane teardown helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::set_dpms_mode",
+      "reason": "Linux DRM/KMS connector DPMS power-state helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::set_vrr_enabled",
+      "reason": "Linux DRM/KMS variable refresh rate toggle helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DrmAtomicController::switch_mode",
+      "reason": "Linux DRM/KMS runtime display mode-switch helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::switch_mode",
+      "reason": "Linux ProGPU DRM direct-scanout runtime mode-switch helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::hardware_cursor",
+      "reason": "Linux ProGPU DRM output accessor returning `Option<&Arc<DrmHardwareCursorController>>` for Rust compositor/input cursor integration."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::set_dpms_mode",
+      "reason": "Linux ProGPU DRM connector DPMS power-state helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::set_vrr_enabled",
+      "reason": "Linux ProGPU DRM variable refresh rate toggle helper returning `std::io::Result<()>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::test_overlay_planes",
+      "reason": "Linux ProGPU DRM hardware overlay plane atomic test helper returning `std::io::Result<bool>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::test_external_dmabuf_scanout",
+      "reason": "Linux ProGPU DRM external Wayland client DMA-BUF direct-scanout admission helper returning `std::io::Result<bool>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::present_external_dmabuf",
+      "reason": "Linux ProGPU DRM external client zero-copy DMA-BUF presentation helper returning `std::io::Result<DirectScanoutPresentOutcome>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::present_external_rgba8888",
+      "reason": "Linux ProGPU DRM external client RGBA8888 fullscreen direct-scanout helper returning `std::io::Result<DirectScanoutPresentOutcome>`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::ProGpuDrmOutput::present_external_bgra8888",
+      "reason": "Linux ProGPU DRM external client BGRA8888 fullscreen direct-scanout helper returning `std::io::Result<DirectScanoutPresentOutcome>`."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_linuxframebuffer::output::DrmFormatModifierSet::from_entries",
+      "reason": "Linux DRM `IN_FORMATS` modifier-set constructor taking a Rust `BTreeMap<u32, Vec<u64>>` map container."
     }
   ]
 }
