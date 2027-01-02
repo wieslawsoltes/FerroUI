@@ -77,9 +77,11 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **The transport controls of a video show "pause" while it plays** (`ferroui-media-video-controls`), and the symbols of mute, full window and repeat follow their states too: the styles of the states did not reach the icons of the buttons in the WinUI theme.
 - Content of a dock panel that is shown after other content (`DeferredContentControl`, `DeferredContentPresenter`) comes to its full opacity: it stayed at 85 % after the reveal (#2679, `ferrodock`).
 - **Notifications in a browser** (#2667, `ferroui-browser`): a click of a notification goes to a page of the application and never to one of another application of the same origin; a notification that replaces another one alerts again; and one that is removed right after it was shown does not stay.
 - A click of a notification on iOS and macOS is reported as handled when the handlers returned, not before they were called (#2667, `ferroui-ios`, `ferroui-native`).
+- An application with both notifications and a web view links for the browser: what calls their functions was exported twice under one name, and `wasm-opt` refused the module (`ferroui-browser`).
 - Animations and transitions go on in frames a program plays by hand (`force_render_timer_tick` of the headless platform, `ForceRenderTimerTick` of FerroUI.DotNet) (`ferroui-headless`, `ferroui-base`, docs/porting/DEVIATIONS.md).
 - FerroUI.DotNet: code that listens or binds to a part of a template hears the size of the font, the weight and the letter spacing the part inherits; and the memory of elements a program dropped is given back also where the collector runs again before the last look for them has ended.
 - **An adorner follows what it adorns in every case** (`ferroui-base`, docs/porting/DEVIATIONS.md): it is placed again when that visual goes to another parent, and drawn again when a clip above the visual, or whether the adorner is clipped at all, changes. Before, it showed the old place or the old cut until something else moved it.
