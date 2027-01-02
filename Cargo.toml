@@ -388,6 +388,7 @@ members = [
     "samples/PhysicsSandbox",
     "samples/DocumentStudio",
     "samples/PresentationStudio",
+    "samples/SpreadsheetStudio",
     "samples/StudioSupport",
     "samples/FluxRelay",
     "samples/StandaloneWindowWgpu",

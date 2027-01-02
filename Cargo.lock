@@ -9,6 +9,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "aes"
+version = "0.9.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
+dependencies = [
+ "cipher",
+ "cpubits",
+ "cpufeatures 0.3.1",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -880,6 +891,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpubits"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1109,6 +1126,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
  "block-buffer 0.10.4",
  "crypto-common 0.1.7",
+ "subtle",
 ]
 
 [[package]]
@@ -2758,7 +2776,9 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-openxml",
  "ferroui-openxml-charts",
+ "ferroui-openxml-encryption",
  "ferroui-platform-integration",
+ "ferroui-printing",
  "ferroui-rendering-contracts",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-rendering",
@@ -4309,6 +4329,18 @@ dependencies = [
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
+]
+
+[[package]]
+name = "ferroui-openxml-encryption"
+version = "0.7.0-preview.1"
+dependencies = [
+ "aes",
+ "ferroui-openxml",
+ "getrandom 0.4.3",
+ "hmac",
+ "sha1",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -6100,8 +6132,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 6.0.0",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -6394,6 +6428,15 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "hmac"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
+dependencies = [
+ "digest 0.10.7",
+]
 
 [[package]]
 name = "hot-reload-demo"
@@ -9666,6 +9709,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "spreadsheet-studio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-controls-spreadsheet",
+ "ferroui-desktop",
+ "ferroui-headless",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-platform-integration",
+ "ferroui-printing",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
+ "studio-support",
 ]
 
 [[package]]
