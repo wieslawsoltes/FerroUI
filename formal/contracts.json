@@ -57186,6 +57186,18 @@
       "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded"
     },
     {
+      "id": "src.ferro_dock.revealed_content_rests_at_the_full_opacity",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "post_local\\(move \\|\\| control\\.set_opacity\\(1\\.0\\), DispatcherPriority::BACKGROUND\\)",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.revealed_content_rests_at_the_full_opacity"
+    },
+    {
+      "id": "src.ferro_dock.reveal_starts_dimmed",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "if control\\.opacity\\(\\) != DIMMED \\{[\\s\\S]{0,260}?control\\.set_opacity\\(1\\.0\\);\\s*return;",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.reveal_starts_dimmed"
+    },
+    {
       "id": "src.ferro_dock.dock_recycling_key_requires_non_whitespace_id",
       "file": "src/Dock/FerroDock/controls/recycling/control_recycling.rs",
       "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{",
