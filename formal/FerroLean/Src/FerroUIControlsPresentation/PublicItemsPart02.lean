@@ -1,0 +1,261 @@
+/-!
+  # FerroUI.Controls.Presentation: the public items of its files
+
+  An inventory: which public types and functions a file has, or which ones it has for its own crate
+  when none is public. It says nothing about what they do; the laws about that are in the other files
+  of this directory.
+-/
+
+namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02
+
+/-- `editor/cleaning.rs`: its 2 public items have different names. -/
+theorem editor_cleaning_public_items : ([
+    "PresentationEditor::ask_to_inspect", "PresentationEditor::ask_to_compress"] : List String).Nodup := by
+  decide
+
+/-- `editor/comments.rs`: its 9 public items have different names. -/
+theorem editor_comments_public_items : ([
+    "PresentationEditor::current_comment", "PresentationEditor::set_current_comment",
+    "PresentationEditor::written_comment", "PresentationEditor::set_written_comment",
+    "PresentationEditor::comment_changed", "PresentationEditor::new_comment",
+    "PresentationEditor::show_comment", "PresentationEditor::delete_comment",
+    "PresentationEditor::go_to_comment"] : List String).Nodup := by
+  decide
+
+/-- `editor/dialogs.rs`: its 23 public items have different names. -/
+theorem editor_dialogs_public_items : ([
+    "Dialog", "Questions", "Questions::new", "Questions::add", "Questions::text", "Questions::check",
+    "Questions::choice", "PresentationEditor::ask", "PresentationEditor::accept_dialog",
+    "PresentationEditor::has_dialog", "PresentationEditor::close_dialog", "PresentationEditor::leave",
+    "PresentationEditor::tell", "PresentationEditor::ask_for_section",
+    "PresentationEditor::ask_for_chart_title", "PresentationEditor::ask_for_layout_name",
+    "PresentationEditor::ask_for_split", "PresentationEditor::ask_for_link",
+    "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
+    "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_custom_shows",
+    "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
+  decide
+
+/-- `editor/files.rs`: its 19 public items have different names. -/
+theorem editor_files_public_items : ([
+    "PresentationEditor::new_presentation", "PresentationEditor::open_path", "PresentationEditor::open_file",
+    "PresentationEditor::browse_for_theme", "PresentationEditor::browse_for_slides",
+    "PresentationEditor::save_file", "PresentationEditor::save_then", "PresentationEditor::export_pdf",
+    "PresentationEditor::export_selection", "PresentationEditor::print_options",
+    "PresentationEditor::set_print_options", "PresentationEditor::print", "PresentationEditor::export_pictures",
+    "PresentationEditor::insert_picture_files", "PresentationEditor::ask_for_diagram_picture",
+    "PresentationEditor::change_picture_file", "PresentationEditor::fill_with_picture_file",
+    "PresentationEditor::insert_media_file", "PresentationEditor::open_link"] : List String).Nodup := by
+  decide
+
+/-- `editor/menus.rs`: its 9 public items have different names. -/
+theorem editor_menus_public_items : ([
+    "Entry", "commands", "merge_menu", "paste_menu", "PresentationEditor::items",
+    "PresentationEditor::canvas_menu", "PresentationEditor::show_canvas_menu", "PresentationEditor::list_menu",
+    "PresentationEditor::show_list_menu"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `editor/mod.rs`: its 37 public items have different names. -/
+theorem editor_mod_public_items : ([
+    "EditorView", "EditorPane", "FormatSection", "FormatSection::title", "EditorRequest",
+    "EditorRequest::handle", "PresentationEditor", "PresentationEditor::is_read_only_property",
+    "PresentationEditor::construct", "PresentationEditor::new", "PresentationEditor::is_read_only",
+    "PresentationEditor::set_is_read_only", "PresentationEditor::session", "PresentationEditor::set_session",
+    "PresentationEditor::slide_editor", "PresentationEditor::canvas", "PresentationEditor::focus_slide",
+    "PresentationEditor::last_colors", "PresentationEditor::slide_list", "PresentationEditor::slide_sorter",
+    "PresentationEditor::notes_box", "PresentationEditor::outline_view", "PresentationEditor::search_bar",
+    "PresentationEditor::view", "PresentationEditor::set_view", "PresentationEditor::shows_notes",
+    "PresentationEditor::set_shows_notes", "PresentationEditor::aligns_to_slide",
+    "PresentationEditor::set_aligns_to_slide", "PresentationEditor::pane", "PresentationEditor::show_pane",
+    "PresentationEditor::show_format", "PresentationEditor::status", "PresentationEditor::status_changed",
+    "PresentationEditor::post_status", "PresentationEditor::command_requested", "PresentationEditor::execute"] : List String).Nodup := by
+  decide
+
+/-- `editor/preview.rs`: its 14 public items have different names. -/
+theorem editor_preview_public_items : ([
+    "Preview", "PresentationEditor::preview_transition", "PresentationEditor::preview_animations",
+    "PresentationEditor::can_play_media", "PresentationEditor::is_playing_media",
+    "PresentationEditor::play_media", "PresentationEditor::play", "PresentationEditor::is_playing",
+    "PresentationEditor::stop_preview", "PresentationEditor::show", "PresentationEditor::show_host",
+    "PresentationEditor::set_show_media", "PresentationEditor::start_show", "PresentationEditor::rehearse"] : List String).Nodup := by
+  decide
+
+/-- `editor/protection.rs`: its 16 public items have different names. -/
+theorem editor_protection_public_items : ([
+    "Protection", "Notice", "Notice::new", "Notice::add_to", "PresentationEditor::protection",
+    "PresentationEditor::is_locked", "PresentationEditor::follow_protection", "PresentationEditor::follow_lock",
+    "PresentationEditor::edit_anyway", "PresentationEditor::mark_as_final", "PresentationEditor::unlock",
+    "PresentationEditor::ask_for_open_password", "PresentationEditor::ask_to_unlock",
+    "PresentationEditor::ask_for_write_password", "Questions::password", "Questions::error"] : List String).Nodup := by
+  decide
+
+/-- `editor/reuse.rs`: its 6 public items have different names. -/
+theorem editor_reuse_public_items : ([
+    "SlideSource", "PresentationEditor::reuse_slides", "PresentationEditor::slide_source",
+    "PresentationEditor::source_changed", "PresentationEditor::insert_source_slides",
+    "PresentationEditor::apply_source_design"] : List String).Nodup := by
+  decide
+
+/-- `editor/run.rs`: its 2 public items have different names. -/
+theorem editor_run_public_items : ([
+    "PresentationEditor::take_tool", "PresentationEditor::run"] : List String).Nodup := by
+  decide
+
+/-- `editor/status.rs`: its 13 public items have different names. -/
+theorem editor_status_public_items : ([
+    "EquationStatus", "ChartStatus", "DiagramStatus", "MediaStatus", "EditorStatus", "MasterStatus",
+    "EditorStatus::new", "EditorStatus::has_pictures", "EditorStatus::has_chart", "EditorStatus::is_master",
+    "EditorStatus::is_enabled", "EditorStatus::is_checked", "EditorStatus::is_toggle"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/charts.rs`: its 9 public items have different names. -/
+theorem flyouts_charts_public_items : ([
+    "insert_gallery", "kind_gallery", "layout_gallery", "style_gallery", "color_gallery", "elements", "parts",
+    "series_kinds", "chart_menu"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/diagrams.rs`: its 8 public items have different names. -/
+theorem flyouts_diagrams_public_items : ([
+    "insert_gallery", "layout_gallery", "text_gallery", "style_gallery", "color_gallery", "nodes", "branches",
+    "diagram_menu"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/equations.rs`: its 1 public item has a name. -/
+theorem flyouts_equations_public_items : ([
+    "gallery"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `flyouts/gallery.rs`: its 31 public items have different names. -/
+theorem flyouts_gallery_public_items : ([
+    "Run", "Act", "Choice", "Choice::new", "Part", "Row", "Gallery", "Gallery::new", "Gallery::part",
+    "Gallery::labels", "Gallery::selected", "Gallery::rows", "Gallery::commands", "Gallery::row",
+    "Gallery::after", "Gallery::without_preview", "Gallery::control", "FlyoutRow", "FlyoutChoices",
+    "FlyoutChoices::new", "FlyoutChoices::groups", "FlyoutChoices::count", "FlyoutChoices::tile_size",
+    "FlyoutChoices::labels", "FlyoutChoices::selected", "FlyoutChoices::rows", "FlyoutChoices::pick_row",
+    "FlyoutChoices::preview", "FlyoutChoices::pick", "add_rows", "palette"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/menus.rs`: its 4 public items have different names. -/
+theorem flyouts_menus_public_items : ([
+    "media_starts", "PresentationEditor::flyout_menu", "PresentationEditor::is_flyout_enabled",
+    "EditorStatus::is_flyout_enabled"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/mod.rs`: its 13 public items have different names. -/
+theorem flyouts_mod_public_items : ([
+    "EditorFlyout", "EditorFlyout::name", "EditorFlyout::label", "EditorFlyout::icon",
+    "EditorFlyout::from_name", "EditorFlyout::is_palette", "PresentationEditor::flyout_choices",
+    "PresentationEditor::flyout_commands", "PresentationEditor::flyout_content", "PresentationEditor::flyout",
+    "PresentationEditor::last_color", "PresentationEditor::last_color_shown",
+    "PresentationEditor::apply_last_color"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/motion.rs`: its 2 public items have different names. -/
+theorem flyouts_motion_public_items : ([
+    "effect_gallery", "effect_options"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/sample.rs`: its 10 public items have different names. -/
+theorem flyouts_sample_public_items : ([
+    "fitted", "fill", "inside", "Samples", "Samples::new", "Samples::sheet", "Samples::tile", "centered",
+    "sheet_tile", "scene_tile"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/shapes.rs`: its 15 public items have different names. -/
+theorem flyouts_shapes_public_items : ([
+    "shape_picker", "style_gallery", "effect_gallery", "set_fill_color", "set_line_color", "set_cell_color",
+    "fill_palette", "cell_palette", "outline_flyout", "table_style_gallery", "table_picker",
+    "picture_style_gallery", "correction_gallery", "recolor_gallery", "transparency_gallery"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/slides.rs`: its 11 public items have different names. -/
+theorem flyouts_slides_public_items : ([
+    "layout_gallery", "new_slide_gallery", "write", "slide_tile", "theme_gallery", "color_gallery",
+    "font_gallery", "background_gallery", "transition_gallery", "transition_options", "has_transition_options"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/text.rs`: its 13 public items have different names. -/
+theorem flyouts_text_public_items : ([
+    "style_gallery", "insert_gallery", "effect_gallery", "transform_gallery", "set_text_color", "set_highlight",
+    "set_text_outline", "color_palette", "outline_palette", "highlight_palette", "list_gallery",
+    "symbol_gallery", "language_gallery"] : List String).Nodup := by
+  decide
+
+/-- `panes/accessibility.rs`: its 2 public items have different names. -/
+theorem panes_accessibility_public_items : ([
+    "AccessibilityPane", "AccessibilityPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/animation.rs`: its 2 public items have different names. -/
+theorem panes_animation_public_items : ([
+    "AnimationPane", "AnimationPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/comments.rs`: its 2 public items have different names. -/
+theorem panes_comments_public_items : ([
+    "CommentsPane", "CommentsPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/diagram.rs`: its 2 public items have different names. -/
+theorem panes_diagram_public_items : ([
+    "DiagramPane", "DiagramPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/form.rs`: its 2 public items have different names. -/
+theorem panes_form_public_items : ([
+    "Form", "first"] : List String).Nodup := by
+  decide
+
+/-- `panes/format.rs`: its 4 public items have different names. -/
+theorem panes_format_public_items : ([
+    "FormatPane", "FormatPane::create", "inches", "from_inches"] : List String).Nodup := by
+  decide
+
+/-- `panes/mod.rs`: its 4 public items have different names. -/
+theorem panes_mod_public_items : ([
+    "Pane", "create", "flat_button", "frame"] : List String).Nodup := by
+  decide
+
+/-- `panes/reuse.rs`: its 2 public items have different names. -/
+theorem panes_reuse_public_items : ([
+    "ReusePane", "ReusePane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/rows.rs`: its 4 public items have different names. -/
+theorem panes_rows_public_items : ([
+    "Rows", "Rows::new", "Rows::item", "Rows::set"] : List String).Nodup := by
+  decide
+
+/-- `panes/selection.rs`: its 2 public items have different names. -/
+theorem panes_selection_public_items : ([
+    "SelectionPane", "SelectionPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/spelling.rs`: its 2 public items have different names. -/
+theorem panes_spelling_public_items : ([
+    "SpellingPane", "SpellingPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/text.rs`: its 3 public items have different names. -/
+theorem panes_text_public_items : ([
+    "add_characters", "add_bullets", "add_paragraph"] : List String).Nodup := by
+  decide
+
+/-- `show/host.rs`: its 4 public items have different names. -/
+theorem show_host_public_items : ([
+    "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views"] : List String).Nodup := by
+  decide
+
+/-- `show/ink.rs`: its 10 public items have different names. -/
+theorem show_ink_public_items : ([
+    "InkStroke", "InkStroke::new", "InkStroke::add", "InkStroke::is_near", "Overlay", "ShowInkLayer",
+    "ShowInkLayer::construct", "ShowInkLayer::new", "ShowInkLayer::of", "ShowInkLayer::set_session"] : List String).Nodup := by
+  decide
+
+/-- `show/media_player.rs`: its 2 public items have different names. -/
+theorem show_media_player_public_items : ([
+    "MediaElementPlayers", "MediaElementPlayers::new"] : List String).Nodup := by
+  decide
+
+end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

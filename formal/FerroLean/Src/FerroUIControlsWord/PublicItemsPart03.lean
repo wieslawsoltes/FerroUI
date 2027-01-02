@@ -1,0 +1,93 @@
+/-!
+  # FerroUI.Controls.Word: the public items of its files
+
+  An inventory: which public types and functions a file has, or which ones it has for its own crate or
+  for itself when none is public. It says nothing about what they do; the laws about that are in the
+  other files of this directory.
+-/
+
+namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
+
+/-- `panes/comments.rs`: its 3 items for its own crate have different names. -/
+theorem panes_comments_public_items : ([
+    "fill", "author_name", "date_text"] : List String).Nodup := by
+  decide
+
+/-- `panes/data.rs`: it has one item for its own crate. -/
+theorem panes_data_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/diagram.rs`: it has one item for its own crate. -/
+theorem panes_diagram_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/equation.rs`: it has one item for its own crate. -/
+theorem panes_equation_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/format.rs`: it has one item for its own crate. -/
+theorem panes_format_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/mapping.rs`: it has one item for its own crate. -/
+theorem panes_mapping_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/mod.rs`: its 16 public items have different names. -/
+theorem panes_mod_public_items : ([
+    "PaneSide", "WordPane", "WordPane::side", "WordPane::title", "Pane::open", "Pane::add", "Pane::fill",
+    "Pane::set_is_needed", "Pane::editor", "Pane::set_focus", "Pane::cells", "Pane::focus",
+    "Pane::on_update", "Pane::on_command", "Pane::run", "Pane::close"] : List String).Nodup := by
+  decide
+
+/-- `panes/navigation.rs`: it has one item for its own crate. -/
+theorem panes_navigation_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/replace.rs`: its 3 items for its own crate have different names. -/
+theorem panes_replace_public_items : ([
+    "fill", "scrolling", "fill_go_to"] : List String).Nodup := by
+  decide
+
+/-- `panes/rows.rs`: its 6 public items have different names. -/
+theorem panes_rows_public_items : ([
+    "Rows::new", "Rows::on_pick", "Rows::on_enter", "Rows::fill", "Rows::choose", "Rows::chosen"] : List String).Nodup := by
+  decide
+
+/-- `panes/selection.rs`: it has one item for its own crate. -/
+theorem panes_selection_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/spelling.rs`: it has one item for its own crate. -/
+theorem panes_spelling_public_items : ([
+    "fill"] : List String).Nodup := by
+  decide
+
+/-- `panes/styles.rs`: its 2 items for its own crate have different names. -/
+theorem panes_styles_public_items : ([
+    "fill", "shown_name"] : List String).Nodup := by
+  decide
+
+/-- `rich_text/mod.rs`: its 6 items have different names. -/
+theorem rich_text_mod_public_items : ([
+    "read", "write", "PIXELS_PER_TWIP", "PIXELS_PER_HALF_POINT", "NUMBERS", "STYLES"] : List String).Nodup := by
+  decide
+
+/-- `rich_text/read.rs`: it has one public item. -/
+theorem rich_text_read_public_items : ([
+    "to_document"] : List String).Nodup := by
+  decide
+
+/-- `rich_text/write.rs`: it has one public item. -/
+theorem rich_text_write_public_items : ([
+    "from_document"] : List String).Nodup := by
+  decide
+
+end FerroLean.Src.FerroUIControlsWord.PublicItemsPart03

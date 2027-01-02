@@ -112,7 +112,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_visible_is_drawn" "coreFramework" "src/FerroUI.Base/visual.rs" "L3703-L3705" "What is effectively visible is drawn: a request to keep a visual visible never hides anything.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.without_requests_drawn_is_visible" "coreFramework" "src/FerroUI.Base/visual.rs" "L3709-L3718" "Without such requests what is drawn is exactly what is effectively visible.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it" "coreFramework" "src/FerroUI.Base/visual.rs" "L3722-L3726" "What was visible in an element is drawn until the hide animation of the element completes, although it is not effectively visible.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_hides_itself_is_not_drawn" "coreFramework" "src/FerroUI.Base/visual.rs" "L3709-L3718" "What is hidden in an element stays hidden while the element plays its hide animation."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_hides_itself_is_not_drawn" "coreFramework" "src/FerroUI.Base/visual.rs" "L3709-L3718" "What is hidden in an element stays hidden while the element plays its hide animation.",
+  LawEntry.mk "FerroLean.Src.FerroUIPrinting.WrittenImages.printing_image_index_has_the_image" "coreFramework" "src/FerroUI.Printing/pdf/mod.rs" "L715-L727" "The image object of a page has the pixels that were asked for, whichever pages were before.",
+  LawEntry.mk "FerroLean.Src.FerroUIPrinting.WrittenImages.printing_images_are_written_once" "coreFramework" "src/FerroUI.Printing/xps/mod.rs" "L166-L178" "No image is written twice, and the ones that are written keep their index."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
