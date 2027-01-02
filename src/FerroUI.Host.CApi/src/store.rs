@@ -2,7 +2,7 @@
 //! thread-safe `EventLoopProxy` registry, and thread-local diagnostic error buffer.
 
 use crate::abi::{FerroHostHandle, FerroHostStatus, FERRO_HOST_ERR_INVALID_HANDLE, FERRO_HOST_HANDLE_NULL};
-use crate::compositor::{HostCompositor, HostTarget};
+use crate::compositor::{HostCompositor, HostDisplayList, HostTarget};
 use crate::renderer::{HostBitmap, HostFont, HostGeometry, HostGlyphRun, HostRenderer};
 use crate::windowing::{HostEventLoop, HostUserEvent, HostWindow};
 use ferroui_window::EventLoopProxy;
@@ -233,6 +233,7 @@ pub enum HostObject {
     Geometry(HostGeometry),
     GlyphRun(HostGlyphRun),
     Font(HostFont),
+    DisplayList(HostDisplayList),
 }
 
 struct Slot {
@@ -548,6 +549,16 @@ impl HostStore {
             Some(HostObject::Font(v)) => Ok(v),
             _ => {
                 set_last_error("invalid font handle");
+                Err(FERRO_HOST_ERR_INVALID_HANDLE)
+            }
+        }
+    }
+
+    pub fn display_list(&self, h: FerroHostHandle) -> Result<&HostDisplayList, FerroHostStatus> {
+        match self.get(h) {
+            Some(HostObject::DisplayList(v)) => Ok(v),
+            _ => {
+                set_last_error("invalid display list handle");
                 Err(FERRO_HOST_ERR_INVALID_HANDLE)
             }
         }

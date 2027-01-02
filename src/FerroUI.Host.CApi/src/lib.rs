@@ -15,9 +15,9 @@ mod store;
 mod windowing;
 
 use crate::abi::*;
-use crate::compositor::{HostCompositor, HostTarget};
+use crate::compositor::{HostCompositor, HostDisplayList, HostTarget};
 use crate::renderer::HostRenderer;
-use crate::ring::{submit_and_render_scene_ring, submit_scene_ring};
+use crate::ring::{decode_display_list_ring, submit_and_render_scene_ring, submit_scene_ring};
 use crate::store::{
     clear_last_error, get_event_loop_proxy, read_last_error_utf8, register_event_loop_proxy,
     release_any_handle, release_handle_batch, set_last_error, with_store_mut, HostObject,
@@ -157,6 +157,9 @@ static HOST_API_TABLE: FerroHostApi = FerroHostApi {
     window_haptic_feedback: ferro_host_window_haptic_feedback,
     platform_open_file_dialog_async: ferro_host_platform_open_file_dialog_async,
     async_result_read: ferro_host_async_result_read,
+
+    bitmap_update_rgba: ferro_host_bitmap_update_rgba,
+    display_list_create_from_ring: ferro_host_display_list_create_from_ring,
 };
 
 #[no_mangle]
@@ -176,7 +179,11 @@ pub extern "C" fn ferro_host_capabilities() -> u64 {
         | FERRO_HOST_CAP_MOBILE_NATIVE
         | FERRO_HOST_CAP_ASYNC_DIALOGS
         | FERRO_HOST_CAP_DRAG_DROP
-        | FERRO_HOST_CAP_RAW_SURFACE_REBIND;
+        | FERRO_HOST_CAP_RAW_SURFACE_REBIND
+        | FERRO_HOST_CAP_BITMAP_UPDATE
+        | FERRO_HOST_CAP_DISPLAY_LISTS
+        | FERRO_HOST_CAP_INLINE_PATH_BATCH
+        | FERRO_HOST_CAP_SCROLL_BLIT;
 
     #[cfg(feature = "headless")]
     {
@@ -1214,7 +1221,7 @@ pub unsafe extern "C" fn ferro_host_bitmap_get_size(
                 Ok(v) => v,
                 Err(code) => return code,
             };
-            let sz = b.bitmap.pixel_size();
+            let sz = b.pixel_size();
             if !out_width.is_null() {
                 unsafe { *out_width = sz.width.max(0) as u32 };
             }
@@ -2189,6 +2196,71 @@ pub unsafe extern "C" fn ferro_host_async_result_read(
                 Err(code) => return code,
             };
             el.read_async_result(request_id, out_buf, cap, out_len)
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_bitmap_update_rgba(
+    renderer: FerroHostHandle,
+    bitmap: FerroHostHandle,
+    x: u32,
+    y: u32,
+    width: u32,
+    height: u32,
+    stride_bytes: u32,
+    rgba: *const u8,
+    rgba_len: u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        let slice = match unsafe { slice_from_raw_opt(rgba, rgba_len) } {
+            Ok(s) => s,
+            Err(code) => return code,
+        };
+        with_store_mut(|store| {
+            let r = match store.renderer(renderer) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let b = match store.bitmap(bitmap) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            r.update_bitmap_rgba(b, x, y, width, height, stride_bytes, slice)
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_display_list_create_from_ring(
+    compositor: FerroHostHandle,
+    ring_ptr: *const u8,
+    ring_bytes: u32,
+    out_display_list: *mut FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if out_display_list.is_null() {
+            set_last_error("out_display_list pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        let ring = match unsafe { slice_from_raw_opt(ring_ptr, ring_bytes) } {
+            Ok(s) => s,
+            Err(code) => return code,
+        };
+        with_store_mut(|store| {
+            let comp = match store.compositor(compositor) {
+                Ok(c) => c.clone(),
+                Err(code) => return code,
+            };
+            let cmds = match decode_display_list_ring(store, &comp, ring) {
+                Ok(c) => c,
+                Err(code) => return code,
+            };
+            let handle = store.insert(HostObject::DisplayList(HostDisplayList::new(cmds)));
+            unsafe { *out_display_list = handle };
+            FERRO_HOST_OK
         })
     })
 }
