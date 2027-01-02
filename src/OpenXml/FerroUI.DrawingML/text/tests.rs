@@ -224,6 +224,20 @@ fn lines_wrap_and_stand_at_their_anchor() {
 }
 
 #[test]
+fn a_point_beside_a_narrow_letter_of_a_stacked_text_is_on_it() {
+    with_context(|context, _| {
+        let mut text = TextBody::new("WiW");
+        text.properties = Arc::new(BodyProperties::read(&parse(r#"<a:bodyPr vert="wordArtVert"/>"#)));
+        let layout = layout_in(context, &text, Rect::new(10.0, 20.0, 260.0, 240.0));
+        let caret = |offset| layout.caret(TextPosition::new(0, offset), false).unwrap();
+        let (wide, narrow) = (caret(0).0, caret(1));
+        assert!(wide.x + 1.0 < narrow.0.x);
+        let beside = Point::new(wide.x + 0.5, (narrow.0.y + narrow.1.y) / 2.0);
+        assert_eq!(layout.hit(beside).unwrap().0, TextPosition::new(0, 1));
+    });
+}
+
+#[test]
 fn a_caret_is_found_again_where_it_was_drawn() {
     with_context(|context, _| {
         for vertical in ["horz", "vert", "vert270", "mongolianVert", "wordArtVert"] {

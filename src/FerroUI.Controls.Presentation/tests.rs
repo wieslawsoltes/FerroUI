@@ -340,11 +340,12 @@ fn an_equation_is_edited_with_the_pointer_and_keys() {
         };
         stage.click(250.0, 380.0, NONE);
         assert_eq!(equation(), None);
-        stage.click(frame.x + 2.0, frame.center().y, NONE);
+        // Not where the drag begins, which would be a double click.
+        stage.click(frame.center().x, frame.center().y, NONE);
         assert!(equation().is_some());
-        stage.drag((frame.x + 1.0, frame.center().y), (frame.right() - 1.0, frame.center().y), NONE);
+        stage.drag((frame.x + 0.25, frame.center().y), (frame.right() - 0.25, frame.center().y), NONE);
         let part = stage.session.read(|editor| editor.equation().unwrap().1);
-        assert!(!part.is_empty());
+        assert!(!part.is_empty(), "{part:?}");
         stage.key(Key::Delete, NONE);
         assert_eq!(equation().as_deref(), Some(""));
         stage.key(Key::Z, CONTROL);

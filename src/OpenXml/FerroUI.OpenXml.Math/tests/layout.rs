@@ -147,7 +147,8 @@ fn scripts_are_small_and_do_not_touch() {
         own.area(&[(0, 2)]),
     );
     assert!(own.baseline(&[(0, 2)]) < -0.2 * SIZE && own.baseline(&[(0, 1)]) > 0.05 * SIZE);
-    assert!(sup.width < width("2") * 0.9);
+    // Some fonts have wider digits for scripts.
+    assert!(sup.width < width("2") * 0.95);
     assert!(own.baseline(&[(0, 1)]) - own.baseline(&[(0, 2)]) > 0.5 * SIZE);
     assert!(sub.x >= right(base) - 0.3 * SIZE && sup.x >= sub.x);
     // A script of a script is smaller again, but not for ever.

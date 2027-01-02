@@ -41,6 +41,7 @@ fn a_worksheet_is_split_into_pages() {
     let host = Host::new();
     let mut workbook = numbers(60, 12);
     let sheet = workbook.active_sheet;
+    host.even_columns(&mut workbook, sheet);
     // Letter with the usual margins has room for 45 rows of 20 pixels and 10 columns of 64.
     assert_eq!(cells(&pages(&host, &workbook, &[])), ["A1:J45", "A46:J60", "K1:L45", "K46:L60"]);
     workbook.change_page(sheet, |page| (page.over_then_down, page.row_breaks) = (true, vec![10])).unwrap();
@@ -81,6 +82,7 @@ fn comments_are_listed_at_the_end() {
     let host = Host::new();
     let mut workbook = numbers(3, 3);
     let sheet = workbook.active_sheet;
+    host.even_columns(&mut workbook, sheet);
     let comments = Arc::make_mut(&mut workbook.sheet_mut(sheet).unwrap().comments);
     for row in 0..30 {
         let text = "a comment with some words\nin two lines".into();
@@ -132,11 +134,13 @@ fn breaks_are_moved_by_hand() {
 fn pages_lie_beside_each_other() {
     let _dispatcher = Dispatcher::unit_test_scope();
     let host = Host::new();
-    let workbook = numbers(60, 12);
-    let sheet = workbook.sheet(workbook.active_sheet).unwrap();
+    let mut workbook = numbers(60, 12);
+    let sheet = workbook.active_sheet;
+    host.even_columns(&mut workbook, sheet);
+    let sheet = workbook.sheet(sheet).unwrap();
     let grid = planner(&host).grid(&workbook, &CalculationEnvironment::default(), sheet.id).unwrap();
     assert_eq!((grid.used, &grid.rows[..3], &grid.columns[..3]), ((2, 2), &[0, 45, 90][..], &[0, 10, 20][..]));
-    let plain = SheetLayout::new(sheet, Scale { zoom: 1.0, density: 1.0, digit_width: 7.0 });
+    let plain = SheetLayout::new(sheet, host.cache.scale(&workbook, 1.0, 1.0));
     let layout = grid.place(&sheet.page, &plain);
     let (top, left) = ((sheet.page.margins[2] * INCH) as i64, (sheet.page.margins[0] * INCH) as i64);
     assert_eq!((layout.columns.start(0), layout.rows.start(0)), (24 + left, 24 + top));

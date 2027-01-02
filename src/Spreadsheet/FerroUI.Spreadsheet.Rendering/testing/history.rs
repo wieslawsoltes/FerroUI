@@ -44,7 +44,7 @@ pub(crate) struct Host {
     compositor: Rc<Compositor>,
     render_loop: Arc<ManualRenderLoop>,
     pub(crate) renderer: Renderer,
-    cache: Rc<Cache>,
+    pub(crate) cache: Rc<Cache>,
 }
 
 impl Host {
@@ -59,6 +59,14 @@ impl Host {
         let context = TextContext::new().into();
         let cache = Rc::new(Cache::new(renderer.render_interface().clone(), context, Colors::default()));
         Self { compositor, render_loop, renderer, cache }
+    }
+
+    /// Makes the columns of a worksheet 64 pixels wide, as they are with Calibri. The fonts of the
+    /// system decide how wide they are otherwise.
+    pub(crate) fn even_columns(&self, workbook: &mut Workbook, sheet: SheetId) {
+        let width = self.cache.scale(workbook, 1.0, 1.0).column_width(64.0);
+        let columns = &mut workbook.sheet_mut(sheet).expect("a worksheet").columns;
+        Arc::make_mut(columns).default_size = width;
     }
 
     fn screen(&self, view: SceneView) -> Screen {
@@ -364,8 +372,10 @@ fn an_edit_draws_little_again() {
     let _dispatcher = Dispatcher::unit_test_scope();
     let host = Host::new();
     let environment = CalculationEnvironment::default();
-    let mut document = Document::new(Workbook::default(), environment.clone());
-    let sheet = document.workbook().active_sheet;
+    let mut workbook = Workbook::default();
+    let sheet = workbook.active_sheet;
+    host.even_columns(&mut workbook, sheet);
+    let mut document = Document::new(workbook, environment.clone());
     let size = Size::new(1600.0, 1200.0);
     let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
     let mut screen = host.screen(settings);
