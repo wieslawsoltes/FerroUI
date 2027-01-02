@@ -168,7 +168,7 @@ impl DiagramParts {
 
 impl Editor {
     /// Puts a diagram at the caret. It is as wide as the text, but at most six inches, and gets
-    /// selected. `height` is for a width of one.
+    /// selected. `size` is the width and the height in EMU.
     pub fn insert_diagram(&mut self, parts: &DiagramParts, size: (i64, i64), name: &str) -> bool {
         if !self.can_edit_selection() {
             return false;

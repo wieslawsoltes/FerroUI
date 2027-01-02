@@ -146,6 +146,7 @@ flyouts! {
     DeleteComments, "Delete", "DeleteComment";
     Accept, "Accept", "AcceptChange";
     Reject, "Reject", "RejectChange";
+    Compare, "Compare", "Compare";
     PageFlow, "Page Arrangement", "MultiplePages";
     // Equations
     EquationStructures, "Structures", "Equation";

@@ -179,7 +179,7 @@ fn add_text(run: &mut Element, text: &str) {
 
 /// The Office Math of a `math` element.
 pub(super) fn from_mathml(tree: &Tree<'_>, node: NodeId) -> Option<Element> {
-    let children = Converter { tree }.children(node, 0);
+    let children = MathReader { tree }.children(node, 0);
     if children.is_empty() {
         return None;
     }
@@ -194,7 +194,7 @@ pub(super) fn from_mathml(tree: &Tree<'_>, node: NodeId) -> Option<Element> {
     })
 }
 
-struct Converter<'t> {
+struct MathReader<'t> {
     tree: &'t Tree<'t>,
 }
 
@@ -204,7 +204,7 @@ enum Base {
     Other,
 }
 
-impl Converter<'_> {
+impl MathReader<'_> {
     fn tags(&self, node: NodeId) -> Vec<(NodeId, &Tag<'_>)> {
         self.tree
             .children(node)

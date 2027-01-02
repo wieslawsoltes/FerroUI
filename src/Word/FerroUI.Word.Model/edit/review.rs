@@ -264,6 +264,32 @@ impl Document {
         }
         names
     }
+
+    /// Takes all tracked changes into the text.
+    pub(crate) fn accept_changes(&mut self) {
+        let filter = ChangeFilter::default();
+        let mut settle = Settle {
+            accept: true,
+            range: None,
+            filter: &filter,
+            wraps: FxHashMap::default(),
+        };
+        for id in self.shown_stories() {
+            let Some(story) = self.story(id).cloned() else {
+                continue;
+            };
+            if let Some(mut blocks) = settle.blocks(&story.blocks, &Path::top(0)) {
+                if blocks.is_empty() {
+                    blocks.push(Arc::new(Block::Paragraph(Paragraph::default())));
+                }
+                let kind = story.kind;
+                self.set_story(id, Arc::new(Story { kind, blocks }));
+            }
+        }
+        if self.section.change.is_some() {
+            Arc::make_mut(&mut self.section).change = None;
+        }
+    }
 }
 
 /// Takes changes into the text, or out of it.

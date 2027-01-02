@@ -575,6 +575,7 @@ impl F {
                 | F::DeleteComments
                 | F::Accept
                 | F::Reject
+                | F::Compare
                 | F::PageFlow
         )
     }
@@ -666,6 +667,7 @@ impl WordEditor {
             F::DeleteComments => commands(&[C::DeleteComment, C::DeleteAllComments]),
             F::Accept => settle(true),
             F::Reject => settle(false),
+            F::Compare => commands(&[C::CompareDialog, C::CombineDialog]),
             F::PageFlow => page_flows(&session, self.zoom_mode()),
             _ => return None,
         })
@@ -731,6 +733,7 @@ impl WordEditor {
             F::DeleteComments => has(&[C::DeleteComment, C::DeleteAllComments]),
             F::Accept => has(&[C::AcceptChange]),
             F::Reject => has(&[C::RejectChange]),
+            F::Compare => true,
             _ => is_open,
         }
     }

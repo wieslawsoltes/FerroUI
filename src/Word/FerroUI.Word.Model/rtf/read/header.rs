@@ -3,7 +3,7 @@
 use super::build::RowDef;
 use super::chars::Chars;
 use super::paragraph::{BorderPlace, OldNumber, Par, Side};
-use super::{Encoding, Reader};
+use super::{CodePage, Reader};
 use crate::exchange::{beside_style, Beside};
 use crate::props::*;
 use crate::rtf::words::{self, value_of};
@@ -26,14 +26,14 @@ const MAX_STYLES: usize = 4000;
 #[derive(Clone, Debug)]
 pub(super) struct Font {
     pub face: FontRef,
-    pub encoding: Option<Encoding>,
+    pub encoding: Option<CodePage>,
 }
 
 /// The font that is described now.
 #[derive(Debug, Default)]
 pub(super) struct FontEntry {
     number: i32,
-    pub encoding: Option<Encoding>,
+    pub encoding: Option<CodePage>,
     theme: Option<ThemeFont>,
     pub name: Vec<u16>,
 }
@@ -112,8 +112,8 @@ impl Reader {
                 }
                 self.font.number = number;
             }
-            "fcharset" => self.font.encoding = Encoding::of_charset(number),
-            "cpg" => self.font.encoding = Some(Encoding::of_page(number)),
+            "fcharset" => self.font.encoding = CodePage::of_charset(number),
+            "cpg" => self.font.encoding = Some(CodePage::of_page(number)),
             _ => {
                 if let Some(font) = value_of(words::THEME_FONTS, word) {
                     self.font.theme = Some(font);

@@ -470,7 +470,7 @@ impl Editor {
                 kind: RevisionKind::Inserted,
                 author,
             };
-            mark_inserted(&mut blocks, &revision);
+            mark_revised(&mut blocks, &revision, false);
         } else {
             accept_all(&mut blocks);
         }
@@ -843,21 +843,35 @@ fn merge_looks(blocks: &mut [Arc<Block>], props: &Arc<ParagraphProps>, text: &Ar
     });
 }
 
-/// Marks all content as inserted.
-fn mark_inserted(blocks: &mut [Arc<Block>], revision: &Revision) {
+/// Marks all content as inserted or deleted. `keeps` leaves what has a revision as it is; without
+/// it, the new one is the only one.
+pub(crate) fn mark_revised(blocks: &mut [Arc<Block>], revision: &Revision, keeps: bool) {
     for block in blocks.iter_mut() {
         if let Block::Table(table) = Arc::make_mut(block) {
             for row in &mut table.rows {
-                let row = Arc::make_mut(row);
-                Arc::make_mut(&mut row.props).inserted = Some(revision.author.clone());
+                if keeps && (row.props.inserted.is_some() || row.props.deleted.is_some()) {
+                    continue;
+                }
+                let props = Arc::make_mut(&mut Arc::make_mut(row).props);
+                let author = Some(revision.author.clone());
+                if revision.kind.removes() {
+                    props.deleted = author;
+                } else {
+                    props.inserted = author;
+                }
             }
         }
     }
     let mark = Arc::new(revision.clone());
     change_paragraphs(blocks, &mut |paragraph| {
-        paragraph.mark_revisions = smallvec::smallvec![mark.clone()];
+        if !keeps || paragraph.mark_revisions.is_empty() {
+            paragraph.mark_revisions = smallvec::smallvec![mark.clone()];
+        }
         let mut known: Vec<(Option<Arc<Wrap>>, Arc<Wrap>)> = Vec::new();
         for run in &mut paragraph.runs {
+            if keeps && Wrap::revisions(run.wrap.as_ref()).next().is_some() {
+                continue;
+            }
             let found = known.iter().find(|(old, _)| same_wrap(old, &run.wrap));
             let new = match found {
                 Some((_, new)) => new.clone(),

@@ -15,7 +15,7 @@ mod table;
 pub(crate) use picture::shape_name;
 pub(super) use picture::shape_number;
 
-use super::codepage::Encoding;
+use super::codepage::CodePage;
 use super::math::{self, MathReader};
 use super::tokens::{Token, Tokens};
 use super::words;
@@ -216,7 +216,7 @@ struct Reader {
     builders: Vec<Builder>,
     fields: Vec<OpenField>,
 
-    encoding: Encoding,
+    encoding: CodePage,
     default_font: Option<i32>,
     default_fonts: [Option<i32>; 4],
     default_language: Option<i32>,
@@ -346,7 +346,7 @@ impl Reader {
             collected: Vec::new(),
             builders: vec![Builder::new(StoryKind::Body)],
             fields: Vec::new(),
-            encoding: Encoding::WESTERN,
+            encoding: CodePage::WESTERN,
             default_font: None,
             default_fonts: [None; 4],
             default_language: None,
@@ -503,12 +503,12 @@ impl Reader {
     }
 
     /// How the bytes of text are to be read.
-    fn text_encoding(&self) -> Encoding {
+    fn text_encoding(&self) -> CodePage {
         match self.state.place {
             Destination::Font | Destination::Fonts => {
                 match self.font.encoding.unwrap_or(self.encoding) {
                     // The name of a symbol font is no text in it.
-                    Encoding::Symbol => self.encoding,
+                    CodePage::Symbol => self.encoding,
                     encoding => encoding,
                 }
             }
@@ -516,8 +516,8 @@ impl Reader {
                 let font = self.current_font().and_then(|font| self.fonts.get(&font));
                 match font.and_then(|font| font.encoding) {
                     // East Asian text is often in a font that says it is western.
-                    Some(Encoding::WESTERN)
-                        if self.is_east_asian() && matches!(self.encoding, Encoding::Double(_)) =>
+                    Some(CodePage::WESTERN)
+                        if self.is_east_asian() && matches!(self.encoding, CodePage::Double(_)) =>
                     {
                         self.encoding
                     }

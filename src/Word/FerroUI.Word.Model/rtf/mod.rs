@@ -13,7 +13,7 @@ mod tokens;
 mod words;
 mod write;
 
-pub(crate) use codepage::{western_byte, western_unit, Encoding};
+pub(crate) use codepage::{western_byte, western_unit, CodePage};
 pub(crate) use read::shape_name;
 
 use crate::Document;

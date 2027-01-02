@@ -278,7 +278,7 @@ impl Sheet<'_> {
                     text,
                 );
             }
-            "wgp" | "grpSp" => {
+            "wgp" | "grpSp" | "lockedCanvas" => {
                 let element = props("grpSpPr");
                 let mut transform = place(own(element));
                 if transform

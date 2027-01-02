@@ -302,6 +302,8 @@ commands! {
     WordCount = "Word Count", C | S, G;
     PropertiesDialog = "Properties";
     ProtectDialog = "Restrict Editing";
+    CompareDialog = "Compare";
+    CombineDialog = "Combine";
     OptionsDialog = "Options";
     InsertEquation = "Equation", A, OemPlus;
     EquationDisplay = "Display on Its Own Line";
@@ -438,6 +440,7 @@ impl WordCommand {
             Is::PageColorDialog => "PageColor",
             Is::PropertiesDialog => "Info",
             Is::ProtectDialog => "LockShape",
+            Is::CompareDialog | Is::CombineDialog => "Compare",
             Is::InsertEquation | Is::EquationPane => "Equation",
             _ => self.id(),
         };
@@ -551,6 +554,8 @@ impl WordCommand {
                 | ZoomWholePage
                 | OptionsDialog
                 | ProtectDialog
+                | CompareDialog
+                | CombineDialog
                 | StylesPane
                 | NavigationPane
                 | CommentsPane

@@ -1,6 +1,6 @@
 //! The encoding of files.
 
-use crate::rtf::Encoding;
+use crate::rtf::CodePage;
 use std::borrow::Cow;
 
 /// The text of a file, by its mark of the byte order, by what its `meta` elements say, or as
@@ -30,7 +30,7 @@ pub(super) fn text(data: &[u8]) -> Cow<'_, str> {
     match page(data) {
         Some(page) => {
             let mut units = Vec::with_capacity(data.len());
-            Encoding::of_page(page).decode(data, &mut units);
+            CodePage::of_page(page).decode(data, &mut units);
             Cow::Owned(String::from_utf16_lossy(&units))
         }
         None => String::from_utf8_lossy(data),

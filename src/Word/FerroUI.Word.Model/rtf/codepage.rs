@@ -18,7 +18,7 @@ const UNKNOWN: u16 = 0xFFFD;
 
 /// How bytes become characters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Encoding {
+pub(crate) enum CodePage {
     /// A single-byte code page, by its place in the tables.
     Single(usize),
     Double(usize),
@@ -27,7 +27,7 @@ pub(crate) enum Encoding {
     Utf8,
 }
 
-impl Encoding {
+impl CodePage {
     pub(super) const WESTERN: Self = Self::Single(19);
 
     /// The encoding of a code page; the western one for those without a table.
@@ -154,7 +154,7 @@ mod tests {
 
     fn decoded(page: i32, bytes: &[u8]) -> String {
         let mut text = Vec::new();
-        Encoding::of_page(page).decode(bytes, &mut text);
+        CodePage::of_page(page).decode(bytes, &mut text);
         String::from_utf16_lossy(&text)
     }
 

@@ -252,6 +252,58 @@ fn text_boxes_are_stories_and_their_form_for_older_programs_follows() {
 }
 
 #[test]
+fn a_place_can_be_a_share_of_the_page() {
+    let position = |local: &str, share: &str, value: &str| {
+        format!(
+            concat!(
+                r#"<mc:AlternateContent><mc:Choice Requires="wp14"><wp:{0} relativeFrom="page">"#,
+                r#"<wp14:{1}>{2}</wp14:{1}></wp:{0}></mc:Choice><mc:Fallback>"#,
+                r#"<wp:{0} relativeFrom="page"><wp:posOffset>5</wp:posOffset></wp:{0}>"#,
+                r#"</mc:Fallback></mc:AlternateContent>"#,
+            ),
+            local, share, value
+        )
+    };
+    let namespace =
+        r#"xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing""#;
+    let body = format!(
+        concat!(
+            r#"<w:p><w:r><w:drawing><wp:anchor {} behindDoc="0" relativeHeight="7">{}{}"#,
+            r#"<wp:extent cx="100" cy="200"/><wp:wrapNone/></wp:anchor></w:drawing></w:r></w:p>"#,
+        ),
+        namespace,
+        position("positionH", "pctPosHOffset", "45500"),
+        position("positionV", "pctPosVOffset", "2.5%"),
+    );
+    let document = document(&body);
+    let run = &paragraphs(&document)[0].runs[0];
+    let Some(Object::Drawing(drawing)) = run.content.object().map(|object| &**object) else {
+        panic!("no drawing");
+    };
+    let anchor = drawing.anchor.as_deref().unwrap();
+    assert_eq!(
+        anchor.horizontal,
+        (HorizontalBase::Page, Place::Percent(45_500))
+    );
+    assert_eq!(anchor.vertical, (VerticalBase::Page, Place::Percent(2_500)));
+    // The same when it is written anew.
+    let (mut copy, anchor) = (drawing.clone(), anchor.clone());
+    assert!(copy.set_anchor(None) && copy.anchor.is_none());
+    assert!(copy.set_anchor(Some(&anchor)));
+    let read = Drawing::from_element((*copy.element).clone(), Vec::new());
+    let read = read.anchor.as_deref().unwrap();
+    assert_eq!(
+        (read.horizontal, read.vertical),
+        (anchor.horizontal, anchor.vertical)
+    );
+    let xml = copy.element.to_xml();
+    assert!(
+        xml.contains("<wp:posOffset>3536442</wp:posOffset>"),
+        "{xml}"
+    );
+}
+
+#[test]
 fn headers_notes_and_pictures_keep_their_parts() {
     let body = concat!(
         r#"<w:p><w:r><w:t>x</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>"#,

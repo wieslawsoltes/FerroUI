@@ -150,7 +150,16 @@ fn read_anchor(element: &Element) -> Anchor {
             .map_or(usual, |value| on_off(Some(value)))
     };
     let place = |local: &str| {
-        let position = element.child(Ns::WP, local);
+        // Word writes a share of the page with another place for programs that do not know it.
+        let position = element.child(Ns::WP, local).or_else(|| {
+            let choices = element
+                .elements()
+                .filter(|child| child.is(Ns::MC, "AlternateContent"));
+            let mut chosen = choices.filter_map(|child| {
+                compatibility::select(child, super::read::understands)?.child(Ns::WP, local)
+            });
+            chosen.next()
+        });
         let base = position
             .and_then(|position| position.attr("relativeFrom"))
             .unwrap_or_default();
@@ -159,7 +168,13 @@ fn read_anchor(element: &Element) -> Anchor {
         let place = match content.map(|content| &*content.local) {
             Some("align") => AnchorAlign::parse(text.trim()).map_or(Place::Offset(0), Place::Align),
             Some("pctPosHOffset" | "pctPosVOffset") => {
-                Place::Percent(text.trim().parse().unwrap_or(0))
+                // In thousandths of a percent, or with its sign.
+                let text = text.trim();
+                let share = text.strip_suffix('%').map(str::parse::<f64>);
+                Place::Percent(match share {
+                    Some(share) => (share.unwrap_or(0.0) * 1_000.0) as i32,
+                    None => text.parse().unwrap_or(0),
+                })
             }
             _ => Place::Offset(text.trim().parse::<f64>().unwrap_or(0.0) as i64),
         };

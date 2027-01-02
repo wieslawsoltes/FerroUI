@@ -360,11 +360,11 @@ impl Reader {
             }
             "stshfbi" => self.default_fonts[3] = Some(number),
             "deflang" => self.default_language = Some(number),
-            "ansicpg" => self.encoding = super::Encoding::of_page(number),
-            "ansi" => self.encoding = super::Encoding::WESTERN,
-            "mac" => self.encoding = super::Encoding::of_page(10_000),
-            "pc" => self.encoding = super::Encoding::of_page(437),
-            "pca" => self.encoding = super::Encoding::of_page(850),
+            "ansicpg" => self.encoding = super::CodePage::of_page(number),
+            "ansi" => self.encoding = super::CodePage::WESTERN,
+            "mac" => self.encoding = super::CodePage::of_page(10_000),
+            "pc" => self.encoding = super::CodePage::of_page(437),
+            "pca" => self.encoding = super::CodePage::of_page(850),
             _ => {
                 if let Some(known) = PROTECTIONS.iter().find(|(_, known)| *known == word) {
                     self.protection = Some(*known);

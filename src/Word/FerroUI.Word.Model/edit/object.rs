@@ -989,15 +989,32 @@ fn set_effect_extent(place: &mut Element, sides: [i64; 4]) {
 fn anchor_element(anchor: &Anchor) -> Element {
     let flag = |on: bool| if on { "1" } else { "0" };
     let [left, top, right, bottom] = anchor.distance;
-    let place = |local: &str, base: &str, place: Place, share: &str| {
-        let content = match place {
-            Place::Offset(offset) => wp("posOffset").with_text(offset.to_string()),
-            Place::Align(align) => wp("align").with_text(align.name()),
-            Place::Percent(part) => Element::new(Ns::WP14, share).with_text(part.to_string()),
+    let place = |local: &str, base: &str, place: Place, share: &str, paper: i64| {
+        let position = |content: Element| {
+            wp(local)
+                .with_attr("relativeFrom", base)
+                .with_child(content)
         };
-        wp(local)
-            .with_attr("relativeFrom", base)
-            .with_child(content)
+        let offset = |offset: i64| position(wp("posOffset").with_text(offset.to_string()));
+        match place {
+            Place::Offset(place) => offset(place),
+            Place::Align(align) => position(wp("align").with_text(align.name())),
+            // Older programs get the place that it is at on letter paper.
+            Place::Percent(part) => {
+                let choice = Element::new(Ns::WP14, share).with_text(part.to_string());
+                Element::new(Ns::MC, "AlternateContent")
+                    .with_child(
+                        Element::new(Ns::MC, "Choice")
+                            .with_attr("Requires", "wp14")
+                            .with_declaration(Ns::WP14)
+                            .with_child(position(choice)),
+                    )
+                    .with_child(
+                        Element::new(Ns::MC, "Fallback")
+                            .with_child(offset(paper * i64::from(part) / 100_000)),
+                    )
+            }
+        }
     };
     wp("anchor")
         .with_attr("distT", top.to_string())
@@ -1016,12 +1033,14 @@ fn anchor_element(anchor: &Anchor) -> Element {
             anchor.horizontal.0.name(),
             anchor.horizontal.1,
             "pctPosHOffset",
+            7_772_400,
         ))
         .with_child(place(
             "positionV",
             anchor.vertical.0.name(),
             anchor.vertical.1,
             "pctPosVOffset",
+            10_058_400,
         ))
 }
 

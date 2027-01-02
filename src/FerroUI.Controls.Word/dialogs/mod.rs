@@ -6,6 +6,7 @@
 //! its size is set.
 
 pub(crate) mod borders;
+mod compare;
 pub(crate) mod contents;
 mod control;
 mod document;
@@ -239,6 +240,8 @@ impl WordEditor {
             WordCommand::LanguageDialog => font::open_language(&form),
             WordCommand::PropertiesDialog => document::open_properties(&form),
             WordCommand::ProtectDialog => document::open_protect(&form),
+            WordCommand::CompareDialog => compare::open(&form, false),
+            WordCommand::CombineDialog => compare::open(&form, true),
             WordCommand::OptionsDialog => document::open_options(&form),
             _ => false,
         }

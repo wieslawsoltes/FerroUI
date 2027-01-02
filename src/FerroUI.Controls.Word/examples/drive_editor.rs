@@ -5,8 +5,8 @@
 //! Every line of the script is a step: `click X Y [COUNT]`, `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
 //! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
-//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `picture NAME` and `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can
-//! stand in front of `click` and `drag`.
+//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `picture NAME` and
+//! `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
 
 use ferroui_base::input::{
     Key, KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers,
@@ -171,6 +171,17 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
         "dark" => {
             let application = Application::current().expect("an application");
             application.set_requested_theme_variant(Some(ThemeVariant::dark()));
+        }
+        "compare" => {
+            let data = std::fs::read(rest).expect("the other version");
+            let old = ferroui_word_model::files::read(&data, Some(Path::new(rest)));
+            let session = editor.session().expect("a session");
+            let result = ferroui_word_model::Document::compare(
+                &old.expect("a document"),
+                &session.document(),
+                &Default::default(),
+            );
+            editor.show_changes(result);
         }
         "flyout" => {
             let kind = WordFlyout::from_name(rest).expect("a flyout of this name");

@@ -64,6 +64,38 @@ impl<'d> Importer<'d> {
         }
     }
 
+    /// Styles and lists that are the same in both documents, as in two versions of one, stay the
+    /// same.
+    pub fn know_same_names(&mut self) {
+        let (source, target) = (self.source, &*self.target);
+        for style in source.styles.iter() {
+            let other = target.styles.get(&style.id);
+            if other.is_some_and(|other| (other.kind, &other.name) == (style.kind, &style.name)) {
+                self.styles.insert(style.id.clone(), Some(style.id.clone()));
+            }
+        }
+        for list in source.numbering.lists() {
+            let Some(other) = target.numbering.list(list.id) else {
+                continue;
+            };
+            let one = source.numbering.definition_of(list, &source.styles);
+            let two = target.numbering.definition_of(other, &target.styles);
+            let same = match (one, two) {
+                (Some(one), Some(two)) => one.levels == two.levels,
+                _ => false,
+            };
+            if same && list.overrides == other.overrides {
+                self.lists.insert(list.id, list.id);
+            }
+        }
+    }
+
+    /// A number for a point that is not in use.
+    pub fn new_point(&mut self) -> u32 {
+        self.next_point += 1;
+        self.next_point - 1
+    }
+
     pub fn blocks(&mut self, blocks: &[Arc<Block>]) -> Vec<Arc<Block>> {
         blocks.iter().map(|block| self.block(block)).collect()
     }
@@ -105,7 +137,7 @@ impl<'d> Importer<'d> {
         })
     }
 
-    fn table_props(&mut self, props: &Arc<TableProps>) -> Arc<TableProps> {
+    pub fn table_props(&mut self, props: &Arc<TableProps>) -> Arc<TableProps> {
         let Some(style) = &props.style else {
             return props.clone();
         };
@@ -158,7 +190,7 @@ impl<'d> Importer<'d> {
     }
 
     /// A range of text keeps its name only when nothing here has it.
-    fn point(&mut self, kind: &PointKind) -> Option<PointKind> {
+    pub fn point(&mut self, kind: &PointKind) -> Option<PointKind> {
         let mut number = |id: u32| {
             *self.points.entry(id).or_insert_with(|| {
                 self.next_point += 1;
@@ -207,7 +239,7 @@ impl<'d> Importer<'d> {
         })
     }
 
-    fn object(&mut self, object: &Arc<Object>) -> Arc<Object> {
+    pub fn object(&mut self, object: &Arc<Object>) -> Arc<Object> {
         Arc::new(match &**object {
             Object::Drawing(drawing) => {
                 let stories: Vec<StoryId> = drawing
@@ -292,7 +324,7 @@ impl<'d> Importer<'d> {
         new
     }
 
-    fn comment(&mut self, id: u32) -> Option<u32> {
+    pub fn comment(&mut self, id: u32) -> Option<u32> {
         if let Some(known) = self.comments.get(&id) {
             return Some(*known);
         }
@@ -325,7 +357,7 @@ impl<'d> Importer<'d> {
         Arc::new(copy)
     }
 
-    fn wrap(&mut self, wrap: Option<&Arc<Wrap>>) -> Option<Arc<Wrap>> {
+    pub fn wrap(&mut self, wrap: Option<&Arc<Wrap>>) -> Option<Arc<Wrap>> {
         let wrap = wrap?;
         let key = Arc::as_ptr(wrap) as usize;
         if let Some((_, new)) = self.wraps.get(&key) {
@@ -369,7 +401,7 @@ impl<'d> Importer<'d> {
         new
     }
 
-    fn paragraph_props(&mut self, props: &Arc<ParagraphProps>) -> Arc<ParagraphProps> {
+    pub fn paragraph_props(&mut self, props: &Arc<ParagraphProps>) -> Arc<ParagraphProps> {
         if self.same || (props.style.is_none() && props.list.is_none()) {
             return props.clone();
         }

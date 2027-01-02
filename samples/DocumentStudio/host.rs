@@ -5,10 +5,10 @@ use ferroui_base::media::Color;
 use ferroui_base::Ref;
 use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::Control;
-use ferroui_controls_office::TileGroup;
+use ferroui_controls_office::{language_name, TileGroup};
 use ferroui_controls_word::{
-    language_name, FlyoutChoices, Markup, WordCommand, WordContext, WordEditor, WordFlyout,
-    WordNumber, WordSession, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR,
+    FlyoutChoices, Markup, WordCommand, WordContext, WordEditor, WordFlyout, WordNumber,
+    WordSession, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR,
 };
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_word_model::edit::{Action, Counter, Format, Statistics};

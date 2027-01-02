@@ -321,6 +321,7 @@ const REVIEW: Groups = &[
             Command(C::NextChange, Medium),
         ],
     ),
+    group("Compare", "Compare", 5, &[Flyout(F::Compare, Large)]),
     group(
         "Protect",
         "LockShape",

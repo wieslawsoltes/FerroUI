@@ -203,7 +203,7 @@ fn percent_decoded(address: &str) -> Option<String> {
 
 /// The text of a document with the numbers of its lists, as in a text file.
 pub fn text(document: &Document) -> String {
-    let mut writer = TextWriter {
+    let mut writer = PlainText {
         resolver: Resolver::new(document),
         counters: ListCounters::default(),
         text: String::new(),
@@ -215,13 +215,13 @@ pub fn text(document: &Document) -> String {
     }
 }
 
-struct TextWriter {
+struct PlainText {
     resolver: Resolver,
     counters: ListCounters,
     text: String,
 }
 
-impl TextWriter {
+impl PlainText {
     fn blocks(&mut self, blocks: &[Arc<Block>]) {
         for block in blocks {
             match &**block {

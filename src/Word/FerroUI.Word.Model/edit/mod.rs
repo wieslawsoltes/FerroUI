@@ -13,6 +13,7 @@ mod building;
 mod case;
 mod chart;
 mod comment;
+mod compare;
 mod control;
 mod convert;
 mod design;
@@ -47,6 +48,7 @@ mod update;
 mod tests;
 
 pub use case::Case;
+pub use compare::CompareSettings;
 pub use control::PlacedControl;
 pub use convert::{DropCapLook, Separator, SortKey, SortKind};
 pub use design::{ParagraphSpacing, StyleSet};

@@ -3,7 +3,6 @@
 use super::rows::Rows;
 use super::{solid, Pane};
 use crate::dialogs::form::{above, boxed, later, row, text, Line, View};
-use crate::languages::language_name;
 use crate::session::{SessionChange, WordSession};
 use crate::spelling::{Misspelling, NextMisspelling};
 use ferroui_base::media::{Color, FontWeight, TextWrapping};
@@ -11,6 +10,7 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::documents::Run;
 use ferroui_controls::{Button, Dock, StackPanel, TextBlock, ToolTip};
+use ferroui_controls_office::language_name;
 use ferroui_word_model::edit::Selection;
 use ferroui_word_model::Position;
 use std::cell::{Cell, RefCell};

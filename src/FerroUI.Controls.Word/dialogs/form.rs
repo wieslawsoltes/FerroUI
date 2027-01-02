@@ -43,6 +43,8 @@ pub(crate) struct Form {
     /// The fields are set by the dialog and not by the user.
     is_quiet: Cell<bool>,
     dialog: RefCell<Option<WeakRef<WordDialog>>>,
+    /// The first button can be used.
+    is_allowed: Cell<bool>,
     groups: Cell<u32>,
 }
 
@@ -59,6 +61,7 @@ impl Form {
             other: RefCell::default(),
             is_quiet: Cell::new(false),
             dialog: RefCell::default(),
+            is_allowed: Cell::new(true),
             groups: Cell::new(0),
         })
     }
@@ -151,6 +154,7 @@ impl Form {
                 })
                 .detach();
         }
+        dialog.set_is_primary_button_enabled(self.is_allowed.get());
         *self.dialog.borrow_mut() = Some(dialog.downgrade());
         let form = Rc::clone(self);
         dialog.closed(move |_| form.clear()).detach();
@@ -160,6 +164,15 @@ impl Form {
     /// What the second button does; it is called before [`Form::show`].
     pub fn on_other(&self, done: impl Fn() -> bool + 'static) {
         *self.other.borrow_mut() = Some(Box::new(done));
+    }
+
+    /// Whether the first button can be used: not before all that it needs is there.
+    pub fn allow(&self, is_allowed: bool) {
+        self.is_allowed.set(is_allowed);
+        let dialog = self.dialog.borrow().as_ref().and_then(WeakRef::upgrade);
+        if let Some(dialog) = dialog {
+            dialog.set_is_primary_button_enabled(is_allowed);
+        }
     }
 
     fn keep(&self, action: impl Fn() + 'static) -> usize {

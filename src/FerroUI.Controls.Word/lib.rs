@@ -51,7 +51,6 @@ pub use dialogs::WordDialog;
 pub use equations::equation_tiles;
 pub use ferroui_word_layout::Markup;
 pub use flyouts::{document_tile, FlyoutChoices, FlyoutRow, WordFlyout};
-pub use languages::language_name;
 pub use numbers::{WordContext, WordNumber};
 pub use panes::{PaneSide, WordPane};
 pub use print::{PaperFit, WordPrintOptions};

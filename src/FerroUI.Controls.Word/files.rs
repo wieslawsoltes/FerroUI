@@ -154,7 +154,9 @@ impl WordEditor {
             if let Err(error) = future.await {
                 this.tell(title, &error);
             }
-            this.canvas().focus();
+            if !this.has_dialog() {
+                this.canvas().focus();
+            }
         });
         true
     }
@@ -181,6 +183,20 @@ impl WordEditor {
                 session.open(document, path_of(file).as_deref());
                 Ok(())
             });
+        })
+    }
+
+    /// Asks for a file and reads its document, which does not replace the one that is open.
+    pub(crate) fn choose_document(&self, then: impl FnOnce(String, Document) + 'static) -> bool {
+        self.run_files("Open", |_, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(documents());
+            let files = storage.open_file_picker_async(options).await;
+            let files = files.map_err(|error| error.to_string())?;
+            if let Some(file) = files.first() {
+                let path = path_of(file).unwrap_or_else(|| file.name().into());
+                then(file.name(), read_document(&read(file).await?, Some(&path))?);
+            }
+            Ok(())
         })
     }
 
