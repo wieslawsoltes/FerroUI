@@ -1,5 +1,5 @@
-// A paste with the keyboard where the page may not read the clipboard: it comes from the paste
-// event, which needs no permission. The browser suite (themed_view.test.mjs) covers a real browser.
+// A paste with the keyboard comes from the paste event, which needs no permission, unless the page
+// has the permission to read the clipboard. The browser suite (themed_view.test.mjs) covers a real browser.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
@@ -22,14 +22,15 @@ const bundled = await build({
 const source = "data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64");
 
 let copies = 0;
-// A page whose clipboard may be read or not, with one focused element.
-async function page(t, state) {
+// A page whose clipboard may be read or not, with one focused element. `functions` tells whether the
+// browser has a function to read it with.
+async function page(t, state, functions = true) {
     const { InputHelper, FerroExports } = await import(`${source}#${++copies}`);
     const permission = Object.assign(new EventTarget(), { state });
     const element = new EventTarget();
     const document = Object.assign(new EventTarget(), { activeElement: element });
     const reads = { count: 0 };
-    const clipboard = {
+    const clipboard = !functions ? {} : {
         read() {
             reads.count++;
             return permission.state === "denied"
@@ -78,13 +79,15 @@ async function page(t, state) {
     };
 }
 
-test("a refused read takes the text from the paste event", async (t) => {
-    const { press, paste, reads } = await page(t, "denied");
-    const { key, answer } = press();
-    assert.equal(key.defaultPrevented, false, "the browser must still paste");
-    assert.equal(paste("text").defaultPrevented, true);
-    assert.deepEqual(await answer, { result: [{ type: "string", value: "text", format: "text/plain" }] });
-    assert.equal(reads.count, 0);
+test("a paste takes the text from the paste event, and nobody is asked", async (t) => {
+    for (const state of ["denied", "prompt", undefined]) {
+        const { press, paste, reads } = await page(t, state);
+        const { key, answer } = press();
+        assert.equal(key.defaultPrevented, false, "the browser must still paste");
+        assert.equal(paste("text").defaultPrevented, true);
+        assert.deepEqual(await answer, { result: [{ type: "string", value: "text", format: "text/plain" }] });
+        assert.equal(reads.count, 0);
+    }
 });
 
 test("the paste event may come in a later task", async (t) => {
@@ -95,9 +98,15 @@ test("the paste event may come in a later task", async (t) => {
     assert.equal((await answer).result[0].value, "later");
 });
 
-test("without a paste event the read is refused in the end", async (t) => {
-    const { press } = await page(t, "denied");
+test("without a paste event the read is refused in the end, or asked for", async (t) => {
+    const { press, reads } = await page(t, "denied");
     assert.deepEqual(await press().answer, { error: "denied" });
+    assert.equal(reads.count, 0);
+    for (const state of ["prompt", undefined]) {
+        const { press, reads } = await page(t, state);
+        assert.equal((await press().answer).result[0].type, "clipboardItem");
+        assert.equal(reads.count, 1);
+    }
 });
 
 test("a read without a key stays refused", async (t) => {
@@ -106,12 +115,27 @@ test("a read without a key stays refused", async (t) => {
     assert.equal(reads.count, 1);
 });
 
-test("a permission that is given or not known reads the clipboard", async (t) => {
+test("a permission that is given reads the clipboard", async (t) => {
+    const { press, reads } = await page(t, "granted");
+    const { key, answer } = press();
+    assert.equal(key.defaultPrevented, true);
+    assert.equal((await answer).result[0].type, "clipboardItem");
+    assert.equal(reads.count, 1);
+});
+
+test("a permission without a function to read with leaves the paste to the paste event", async (t) => {
+    const { press, paste, InputHelper, window } = await page(t, "granted", false);
+    const { key, answer } = press();
+    assert.equal(key.defaultPrevented, false, "the browser must still paste");
+    paste("text");
+    assert.equal((await answer).result[0].value, "text");
+    assert.deepEqual(await InputHelper.readClipboard(window), { error: "denied" });
+});
+
+test("a read without a key asks", async (t) => {
     for (const state of ["granted", "prompt", undefined]) {
-        const { press, reads } = await page(t, state);
-        const { key, answer } = press();
-        assert.equal(key.defaultPrevented, true);
-        assert.equal((await answer).result[0].type, "clipboardItem");
+        const { InputHelper, window, reads } = await page(t, state);
+        assert.equal((await InputHelper.readClipboard(window)).result[0].type, "clipboardItem");
         assert.equal(reads.count, 1);
     }
 });
