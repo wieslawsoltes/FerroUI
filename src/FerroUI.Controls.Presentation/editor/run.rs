@@ -23,6 +23,7 @@ use ferroui_presentation::edit::{
     Alignment, ConnectorKind, Editor, EquationForm, LetterCase, MediaPlayback, Order, Selection, SnapOptions,
 };
 use ferroui_presentation::model::{Guide, PlaceholderKind, ShapeLock, SheetRef};
+use ferroui_presentation::render::SheetColors;
 use std::rc::Rc;
 
 /// How far the zoom goes with a step.
@@ -638,6 +639,9 @@ impl PresentationEditor {
                     true
                 })
             }
+            C::ColorView => self.change_view(session, |view| view.colors = SheetColors::Own),
+            C::GrayscaleView => self.change_view(session, |view| view.colors = SheetColors::Grayscale),
+            C::BlackAndWhiteView => self.change_view(session, |view| view.colors = SheetColors::BlackAndWhite),
             C::ShowRulers => self.change_view(session, |view| view.shows_rulers = !view.shows_rulers),
             C::ShowGridlines => self.change_view(session, |view| view.shows_grid = !view.shows_grid),
             C::ShowGuides => {

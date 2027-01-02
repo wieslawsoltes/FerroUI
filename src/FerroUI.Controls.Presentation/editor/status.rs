@@ -13,6 +13,7 @@ use ferroui_drawingml::text::{
 use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, MediaPlayback, SnapOptions, TextFormat};
 use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef, Zoom};
+use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
 
@@ -320,6 +321,7 @@ impl EditorStatus {
             | C::CommentsPane
             | C::SelectionPane => return true,
             C::ReuseSlides | C::Compare => return !self.is_master(),
+            C::ColorView | C::GrayscaleView | C::BlackAndWhiteView => return self.is_sheet_shown(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
@@ -543,6 +545,9 @@ impl EditorStatus {
             C::LayoutTitle => self.master.is_some_and(|master| master.has_title),
             C::LayoutText => self.master.is_some_and(|master| master.has_text),
             C::LayoutFooters => self.master.is_some_and(|master| master.has_footers),
+            C::ColorView => self.options.colors == SheetColors::Own,
+            C::GrayscaleView => self.options.colors == SheetColors::Grayscale,
+            C::BlackAndWhiteView => self.options.colors == SheetColors::BlackAndWhite,
             C::ShowRulers => self.options.shows_rulers,
             C::ShowGridlines => self.options.shows_grid,
             C::ShowGuides => self.options.shows_guides,
@@ -648,6 +653,9 @@ impl EditorStatus {
                 | C::LayoutFooters
                 | C::NotesMasterView
                 | C::HandoutMasterView
+                | C::ColorView
+                | C::GrayscaleView
+                | C::BlackAndWhiteView
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides

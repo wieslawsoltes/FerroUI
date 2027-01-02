@@ -137,17 +137,17 @@ theorem drawing_effects_public_items : ([
     "EffectInput", "Painter::apply_effects", "Painter::inside_shadow"] : List String).Nodup := by
   decide
 
-/-- `drawing/images.rs`: its 17 public items have different names. -/
+/-- `drawing/images.rs`: its 18 public items have different names. -/
 theorem drawing_images_public_items : ([
     "Image", "ImageSource", "NoImages", "ImageContent", "ImageContent::size", "VectorReader", "ImageCache",
     "ImageCache::new", "ImageCache::add_vector_reader", "ImageCache::bytes", "ImageCache::clear",
     "ImageCache::decode", "ImageCache::with_effects", "ImageCache::part", "ImageCache::mask", "read_pixels",
-    "make_bitmap"] : List String).Nodup := by
+    "make_bitmap", "change_pixels"] : List String).Nodup := by
   decide
 
-/-- `drawing/mod.rs`: its 10 items have different names. -/
+/-- `drawing/mod.rs`: its 11 items have different names. -/
 theorem drawing_mod_items : ([
-    "effects", "images", "paint", "print", "scene", "shape", "stroke", "svg", "tests", "tiff"] : List String).Nodup := by
+    "effects", "images", "paint", "print", "scene", "shape", "stroke", "svg", "tests", "tiff", "tones"] : List String).Nodup := by
   decide
 
 /-- `drawing/paint.rs`: its 8 public items have different names. -/
@@ -188,6 +188,11 @@ theorem drawing_svg_public_items : ([
 /-- `drawing/tiff.rs`: its 2 public items have different names. -/
 theorem drawing_tiff_public_items : ([
     "Picture", "read"] : List String).Nodup := by
+  decide
+
+/-- `drawing/tones.rs`: its 4 public items have different names. -/
+theorem drawing_tones_public_items : ([
+    "Tone", "Tones", "Tones::all", "Scene::toned"] : List String).Nodup := by
   decide
 
 /-- `geometry/combine.rs`: its 2 public items have different names. -/

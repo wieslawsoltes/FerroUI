@@ -7,7 +7,7 @@ use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
 use ferroui_presentation::edit::{Clip, CopiedEffects, CopiedFormat, CorrectOptions, Editor, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
-use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
+use ferroui_presentation::render::{LaidSheet, SheetColors, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -48,6 +48,8 @@ pub struct ViewOptions {
     /// Whether wrong words are looked for and marked, if the application has a
     /// [spell checker](ferroui_base::platform::register_spell_checker).
     pub checks_spelling: bool,
+    /// Whether the sheet is shown as it is printed without colors.
+    pub colors: SheetColors,
 }
 
 impl Default for ViewOptions {
@@ -58,6 +60,7 @@ impl Default for ViewOptions {
             shows_rulers: false,
             shows_comments: true,
             checks_spelling: true,
+            colors: SheetColors::Own,
         }
     }
 }
@@ -254,6 +257,11 @@ impl PresentationSession {
     /// A sheet as it is laid out now.
     pub fn laid_at(&self, view: SheetRef) -> Option<Rc<LaidSheet>> {
         self.read(|editor| editor.laid_at(view))
+    }
+
+    /// A sheet laid out to be drawn without its colors, or with them.
+    pub fn laid_in(&self, view: SheetRef, colors: SheetColors) -> Option<Rc<LaidSheet>> {
+        self.read(|editor| editor.laid_in(view, colors))
     }
 
     /// What was copied last in this application.

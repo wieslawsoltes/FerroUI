@@ -205,14 +205,20 @@ theorem render_morph_public_items : ([
     "SlideRenderer::morph"] : List String).Nodup := by
   decide
 
-/-- `render/paint.rs`: its 19 public items have different names. -/
+/-- `render/paint.rs`: its 21 public items have different names. -/
 theorem render_paint_public_items : ([
     "GraphicInput", "GraphicRenderer", "SlideRenderer::painter", "SlideRenderer::background",
-    "SlideRenderer::scene", "SlideRenderer::parts", "SlideRenderer::text_scene", "SlideRenderer::draw",
-    "SlideRenderer::draw_behind", "SlideRenderer::draw_shapes", "SlideRenderer::draw_final",
-    "SlideRenderer::draw_laid", "SlideRenderer::draw_to", "SlideRenderer::plain_painter",
-    "SlideRenderer::frame", "SlideRenderer::with_slide_image", "SlideRenderer::bitmap_of",
-    "SlideRenderer::flatten", "SlideRenderer::flatten_frame"] : List String).Nodup := by
+    "SlideRenderer::scene", "SlideRenderer::parts", "SlideRenderer::text_scene", "SlideRenderer::frame_of",
+    "SlideRenderer::draw_shape", "SlideRenderer::draw", "SlideRenderer::draw_behind",
+    "SlideRenderer::draw_shapes", "SlideRenderer::draw_final", "SlideRenderer::draw_laid",
+    "SlideRenderer::draw_to", "SlideRenderer::plain_painter", "SlideRenderer::frame",
+    "SlideRenderer::with_slide_image", "SlideRenderer::bitmap_of", "SlideRenderer::flatten",
+    "SlideRenderer::flatten_frame"] : List String).Nodup := by
+  decide
+
+/-- `render/tones.rs`: its 4 public items have different names. -/
+theorem render_tones_public_items : ([
+    "SheetColors", "LaidShape::is_toned", "SlideRenderer::toned_body", "SlideRenderer::toned_text"] : List String).Nodup := by
   decide
 
 /-- `show/action.rs`: its 3 public items have different names. -/
@@ -245,13 +251,6 @@ theorem show_mod_public_items : ([
 /-- `show/settings.rs`: its 5 public items have different names. -/
 theorem show_settings_public_items : ([
     "ShowKind", "ShowSlides", "ShowSettings", "ShowSettings::read", "ShowSettings::write"] : List String).Nodup := by
-  decide
-
-/-- `timing/animate.rs`: its 15 public items have different names. -/
-theorem timing_animate_public_items : ([
-    "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",
-    "Moment", "Base", "Change", "Change::apply", "State", "State::is_plain", "State::is_gone",
-    "State::is_recolored"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

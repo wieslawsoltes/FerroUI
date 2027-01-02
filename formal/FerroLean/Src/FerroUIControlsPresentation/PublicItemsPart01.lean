@@ -83,7 +83,7 @@ theorem search_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `session.rs`: its 36 public items have different names. -/
+/-- `session.rs`: its 37 public items have different names. -/
 theorem session_public_items : ([
     "SessionChange", "SessionChange::is_any", "ViewOptions", "PresentationSession", "PresentationSession::new",
     "PresentationSession::with_renderer", "PresentationSession::read", "PresentationSession::edit",
@@ -91,13 +91,14 @@ theorem session_public_items : ([
     "PresentationSession::downgrade", "PresentationSession::raise", "PresentationSession::color_picker",
     "PresentationSession::raise_options", "PresentationSession::open", "PresentationSession::path",
     "PresentationSession::saved_to", "PresentationSession::document", "PresentationSession::renderer",
-    "PresentationSession::laid_at", "PresentationSession::clip", "PresentationSession::set_clip",
-    "PresentationSession::copied_format", "PresentationSession::set_copied_format",
-    "PresentationSession::copied_effects", "PresentationSession::set_copied_effects",
-    "PresentationSession::correct_options", "PresentationSession::set_correct_options",
-    "PresentationSession::snap_options", "PresentationSession::set_snap_options",
-    "PresentationSession::view_options", "PresentationSession::set_view_options", "PresentationSession::author",
-    "PresentationSession::set_author", "now"] : List String).Nodup := by
+    "PresentationSession::laid_at", "PresentationSession::laid_in", "PresentationSession::clip",
+    "PresentationSession::set_clip", "PresentationSession::copied_format",
+    "PresentationSession::set_copied_format", "PresentationSession::copied_effects",
+    "PresentationSession::set_copied_effects", "PresentationSession::correct_options",
+    "PresentationSession::set_correct_options", "PresentationSession::snap_options",
+    "PresentationSession::set_snap_options", "PresentationSession::view_options",
+    "PresentationSession::set_view_options", "PresentationSession::author", "PresentationSession::set_author",
+    "now"] : List String).Nodup := by
   decide
 
 /-- `slide_editor.rs`: its 22 public items have different names. -/

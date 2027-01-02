@@ -1525,7 +1525,7 @@ fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
     let master = back.handout_master().unwrap();
     assert_eq!(texts(&master), ["Course", "May", "", "‹#›"]);
     assert_eq!(master.shows_in_corner(PlaceholderKind::Footer), Some(false));
-    let page = editor.handout_page(7).unwrap();
+    let page = editor.handout_page(7, crate::render::SheetColors::Own).unwrap();
     assert_eq!(page.shapes.len(), 3);
     assert!(page.shapes.iter().all(|shape| !shape.is_left_out));
     assert!(editor.set_paper_footers(&PaperFooters { footer: Some("End".into()), ..PaperFooters::default() }));
@@ -1533,4 +1533,34 @@ fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
     editor.set_view(SheetRef::HandoutMaster);
     assert_eq!(editor.view(), SheetRef::HandoutMaster);
     check(&editor);
+}
+
+#[test]
+fn what_shapes_look_like_without_colors_is_saved() {
+    use ferroui_drawingml::properties::BlackWhiteMode as M;
+    let mut editor = editor();
+    let rectangle = Shape::new(Geometry::rectangle(), EmuRect::new(0, 0, 914_400, 914_400));
+    let line = Shape::new(Geometry::of_name("line"), EmuRect::new(0, 914_400, 914_400, 0));
+    let shape = editor.insert_shape("Insert Shape", rectangle, "Rectangle").unwrap();
+    let other = editor.insert_shape("Insert Shape", line, "Line").unwrap();
+    let table = editor.insert_table(2, 2, None, "").unwrap();
+    editor.select(Selection::shapes(vec![shape, other, table]));
+    assert_eq!(editor.selected_tones(), Some(M::Automatic));
+    assert!(editor.set_tones(M::InverseGray));
+    assert_eq!(editor.selected_tones(), Some(M::InverseGray));
+    // The frame of a table has no place for it.
+    check(&editor);
+    let back = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let modes: Vec<_> = back.slide(0).shapes.iter().map(|shape| shape.properties.black_white).collect();
+    assert_eq!(modes, [Some(M::InverseGray), Some(M::InverseGray), None]);
+    editor.select(Selection::shape(other));
+    assert!(editor.set_tones(M::Automatic));
+    assert_eq!(editor.sheet().shape(other).unwrap().properties.black_white, None);
+    editor.select(Selection::shapes(vec![shape, other]));
+    assert_eq!(editor.selected_tones(), None);
+    assert!(editor.undo() && editor.undo());
+    editor.select(Selection::shapes(vec![shape, other]));
+    assert_eq!(editor.selected_tones(), Some(M::Automatic));
+    editor.select(Selection::shape(table));
+    assert!(!editor.set_tones(M::Black));
 }

@@ -342,6 +342,9 @@ commands! {
     NotesMasterView, "Notes Master", "";
     HandoutMasterView, "Handout Master", "";
     CloseMaster, "Close Master View", "";
+    ColorView, "Color", "";
+    GrayscaleView, "Grayscale", "";
+    BlackAndWhiteView, "Black and White", "";
     ShowRulers, "Ruler", "Alt+Shift+F9";
     ShowGridlines, "Gridlines", "Shift+F9";
     ShowGuides, "Guides", "Alt+F9";
@@ -443,6 +446,7 @@ impl EditorCommand {
             C::NotesMasterView => "Notes",
             C::CheckAccessibility => "Accessibility",
             C::CloseMaster => "Close",
+            C::ColorView => "ColorView",
             C::ShowRulers => "Rulers",
             C::ShowGridlines => "Gridlines",
             C::ShowGuides => "Guides",

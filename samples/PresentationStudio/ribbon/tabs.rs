@@ -510,6 +510,17 @@ pub const TABS: &[Tab] = &[
             ),
             group("Zoom", "ZoomIn", 70, &[Command(C::ZoomTo100, Large), Command(C::ZoomToFit, Large)]),
             group(
+                "Color/Grayscale",
+                "ColorView",
+                55,
+                &[
+                    Command(C::ColorView, Medium),
+                    Command(C::GrayscaleView, Medium),
+                    Command(C::BlackAndWhiteView, Medium),
+                    Flyout(F::ShapeTones, Medium),
+                ],
+            ),
+            group(
                 "Panes",
                 "FormatPane",
                 50,

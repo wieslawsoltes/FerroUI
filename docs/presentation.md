@@ -203,6 +203,12 @@ quarter of its code.
 with the outlines of the letters, which need no fonts. `PresentationEditor::print` prints slides,
 notes, handouts with one to nine slides, and the outline through `ferroui-printing`.
 
+Slides are printed in color, in grays, or in black and white, as the ticket says, and `SheetColors` shows
+them like that in the editor. Without colors the background is white, and text and lines are black. Fills
+have light grays, so that the text on them can be read; in black and white they are white, and a shape
+that had no line gets a thin one. Each shape can say how it looks then, which is saved with it
+(`bwMode`). Tables, charts and SmartArt have no place for that in a file.
+
 `FilmWriter` makes an animated GIF or a video of a show, with its transitions and animations, frame by
 frame: the editor shows how far it is, and it can be stopped. Slides are seen as long as their own
 times say, or as long as one asks for; what waits for a click comes by itself. The video is an AVI file

@@ -14,7 +14,7 @@ pub use film::{Film, FilmFrame, FilmOptions};
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 
 use crate::model::{Presentation, Sheet, Zoom};
-use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SlideRenderer, States};
+use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SheetColors, SlideRenderer, States};
 use crate::timing::{Behavior, BehaviorKind, MediaNode, Moment, State, Target, Timeline, Timing};
 use crate::transition::{Frame, Transition, TransitionKind, TransitionSound, ZoomWay};
 use ferroui_drawingml::drawing::Scene;
@@ -487,7 +487,11 @@ impl SlideShow {
     fn lay_out(&self, renderer: &SlideRenderer, index: usize) -> Rc<LaidSheet> {
         let slide = self.presentation.slide(index);
         let number = Some(self.presentation.first_number() + index as i32);
-        let options = RenderOptions { fields: FieldValues { number, ..self.fields }, shows_prompts: false };
+        let options = RenderOptions {
+            fields: FieldValues { number, ..self.fields },
+            shows_prompts: false,
+            colors: SheetColors::Own,
+        };
         let context = self.presentation.context(&slide);
         Rc::new(renderer.lay_out(context, self.presentation.slide_size(), options, None))
     }

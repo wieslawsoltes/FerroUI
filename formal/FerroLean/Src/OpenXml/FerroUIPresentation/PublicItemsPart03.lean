@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+/-- `timing/animate.rs`: its 15 public items have different names. -/
+theorem timing_animate_public_items : ([
+    "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",
+    "Moment", "Base", "Change", "Change::apply", "State", "State::is_plain", "State::is_gone",
+    "State::is_recolored"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 4000 in
 /-- `timing/behavior.rs`: its 25 public items have different names. -/
 theorem timing_behavior_public_items : ([

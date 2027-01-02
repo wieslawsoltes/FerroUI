@@ -32,6 +32,7 @@ use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
 use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape, SheetRef};
+use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
@@ -1758,7 +1759,7 @@ fn handouts_have_a_master_with_footers() {
         stage.execute(C::NotesMasterView);
         stage.execute(C::CloseMaster);
         assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
-        assert!(stage.session.read(|editor| editor.handout_page(1)).is_some());
+        assert!(stage.session.read(|editor| editor.handout_page(1, Default::default())).is_some());
         stage.close();
     });
 }
@@ -1929,6 +1930,33 @@ fn a_film_is_made_while_the_editor_goes_on() {
         stage.control.close_dialog();
         settle();
         assert_eq!(*made.borrow(), Some(None));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_slide_is_seen_without_its_colors() {
+    run(|| {
+        let stage = stage();
+        let shape = stage.add("Words");
+        stage.select(&[shape]);
+        let colors = || stage.control.canvas().laid().map(|sheet| sheet.options.colors);
+        assert_eq!(colors(), Some(SheetColors::Own));
+        assert!(stage.control.status().unwrap().is_checked(C::ColorView));
+        stage.execute(C::GrayscaleView);
+        assert_eq!(colors(), Some(SheetColors::Grayscale));
+        assert!(stage.control.status().unwrap().is_checked(C::GrayscaleView));
+        // What is changed is the same document, and it is seen at once.
+        stage.session.edit(|editor| editor.set_tones(ferroui_drawingml::properties::BlackWhiteMode::Hidden));
+        settle();
+        let sheet = stage.control.canvas().laid().unwrap();
+        assert!(stage.session.renderer().scene(sheet.shape(shape).unwrap()).is_empty());
+        let own = stage.session.laid_at(SheetRef::Slide(0)).unwrap();
+        assert!(!stage.session.renderer().scene(own.shape(shape).unwrap()).is_empty());
+        stage.execute(C::BlackAndWhiteView);
+        assert_eq!(colors(), Some(SheetColors::BlackAndWhite));
+        stage.execute(C::ColorView);
+        assert_eq!(colors(), Some(SheetColors::Own));
         stage.close();
     });
 }

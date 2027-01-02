@@ -330,6 +330,10 @@ fn main() {
             run(200);
             save(&window, &folder.join("album-dialog.png"));
             studio.editor().close_dialog();
+            studio.editor().execute(EditorCommand::GrayscaleView);
+            run(200);
+            save(&window, &folder.join("grayscale.png"));
+            studio.editor().execute(EditorCommand::ColorView);
             studio.editor().execute(EditorCommand::ExportVideo);
             run(200);
             save(&window, &folder.join("video-dialog.png"));

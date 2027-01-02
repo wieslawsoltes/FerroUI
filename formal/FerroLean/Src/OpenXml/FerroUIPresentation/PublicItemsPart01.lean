@@ -200,17 +200,18 @@ theorem edit_selection_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/shapes.rs`: its 41 public items have different names. -/
+/-- `edit/shapes.rs`: its 43 public items have different names. -/
 theorem edit_shapes_public_items : ([
     "ResizeHandle", "ResizeOptions", "direction", "into_group", "union", "fit_group", "Shape::drawn",
     "Shape::drawn_line", "Shape::drawn_path", "Shape::drawn_text_box", "Editor::selected", "Editor::leaves",
-    "Editor::change_shapes", "Editor::change_these", "Editor::set_transforms", "Editor::place_only",
-    "Editor::move_shapes", "Editor::nudge_shapes", "Editor::resize_shapes", "Editor::set_size",
-    "Editor::set_transform", "Editor::rotate_shapes", "Editor::set_rotation", "Editor::flip_shapes",
-    "Editor::delete", "Editor::delete_shapes_named", "Editor::insert_shape", "Editor::middle",
-    "Editor::set_fill", "Editor::change_line", "Editor::change_effects", "Editor::set_style",
-    "Editor::change_geometry", "Editor::set_adjusts", "Editor::drag_adjust", "Editor::rename_shape",
-    "Editor::set_alt_text", "Editor::set_shape_hidden", "delete_shape", "ungrouped", "clean_up"] : List String).Nodup := by
+    "Editor::change_shapes", "Editor::selected_tones", "Editor::set_tones", "Editor::change_these",
+    "Editor::set_transforms", "Editor::place_only", "Editor::move_shapes", "Editor::nudge_shapes",
+    "Editor::resize_shapes", "Editor::set_size", "Editor::set_transform", "Editor::rotate_shapes",
+    "Editor::set_rotation", "Editor::flip_shapes", "Editor::delete", "Editor::delete_shapes_named",
+    "Editor::insert_shape", "Editor::middle", "Editor::set_fill", "Editor::change_line",
+    "Editor::change_effects", "Editor::set_style", "Editor::change_geometry", "Editor::set_adjusts",
+    "Editor::drag_adjust", "Editor::rename_shape", "Editor::set_alt_text", "Editor::set_shape_hidden",
+    "delete_shape", "ungrouped", "clean_up"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in

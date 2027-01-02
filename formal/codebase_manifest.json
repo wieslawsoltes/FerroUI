@@ -1250,7 +1250,7 @@
     {
       "path": "src/OpenXml/FerroUI.DrawingML",
       "domain": "textAndEdit",
-      "fileCount": 61,
+      "fileCount": 62,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"
     },
     {
@@ -1292,7 +1292,7 @@
     {
       "path": "src/OpenXml/FerroUI.Presentation",
       "domain": "textAndEdit",
-      "fileCount": 91,
+      "fileCount": 92,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"
     },
     {

@@ -71,7 +71,7 @@ pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
 pub use text::{LetterCase, Motion, TextFormat, TextLook, TextView};
 
 use crate::model::{Presentation, Sheet, SheetRef};
-use crate::render::{FieldValues, LaidSheet, RenderOptions, SlideRenderer};
+use crate::render::{FieldValues, LaidSheet, RenderOptions, SheetColors, SlideRenderer};
 use ferroui_drawingml::text::CharacterProperties;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -114,6 +114,7 @@ enum Merge {
 /// A sheet that was laid out, with the state it is from.
 struct Laid {
     view: SheetRef,
+    colors: SheetColors,
     version: u64,
     sheet: Rc<LaidSheet>,
 }
@@ -269,9 +270,14 @@ impl Editor {
 
     /// A sheet of the document, laid out. It is kept until something in it changes.
     pub fn laid_at(&self, view: SheetRef) -> Option<Rc<LaidSheet>> {
+        self.laid_in(view, SheetColors::Own)
+    }
+
+    /// A sheet of the document, laid out to be drawn without its colors, or with them.
+    pub fn laid_in(&self, view: SheetRef, colors: SheetColors) -> Option<Rc<LaidSheet>> {
         let version = self.state.version;
         let mut all = self.laid.borrow_mut();
-        let place = all.iter().position(|laid| laid.view == view);
+        let place = all.iter().position(|laid| laid.view == view && laid.colors == colors);
         if let Some(laid) = place.map(|place| &all[place]).filter(|laid| laid.version == version) {
             return Some(Rc::clone(&laid.sheet));
         }
@@ -281,13 +287,13 @@ impl Editor {
             SheetRef::Slide(index) | SheetRef::Notes(index) => Some(document.first_number() + index as i32),
             _ => None,
         };
-        let options = RenderOptions { fields: FieldValues { number, now: self.now }, shows_prompts: true };
+        let options = RenderOptions { fields: FieldValues { number, now: self.now }, shows_prompts: true, colors };
         let previous = place.map(|place| all.remove(place).sheet);
         let context = document.context(&sheet);
         if let Some(same) = previous.as_ref().filter(|old| old.is_of(&context, document.sheet_size(view), options)) {
             // The change was on another sheet.
             let sheet = Rc::clone(same);
-            all.push(Laid { view, version, sheet: Rc::clone(&sheet) });
+            all.push(Laid { view, colors, version, sheet: Rc::clone(&sheet) });
             return Some(sheet);
         }
         let mut laid = self.renderer.lay_out(context, document.sheet_size(view), options, previous.as_deref());
@@ -304,20 +310,20 @@ impl Editor {
                 all.remove(oldest);
             }
         }
-        all.push(Laid { view, version, sheet: Rc::clone(&laid) });
+        all.push(Laid { view, colors, version, sheet: Rc::clone(&laid) });
         Some(laid)
     }
 
     /// What a page of a handout has from its master, with the number of the page; `None` when the
     /// document has no master for them.
-    pub fn handout_page(&self, number: i32) -> Option<LaidSheet> {
+    pub fn handout_page(&self, number: i32, colors: SheetColors) -> Option<LaidSheet> {
         let document = &self.state.document;
         let mut sheet = Sheet::clone(&*document.handout_master()?);
         let hidden = |kind| sheet.shows_in_corner(kind) == Some(false);
         let hidden: Vec<_> = crate::model::CORNERS.into_iter().filter(|kind| hidden(*kind)).collect();
         sheet.shapes.retain(|shape| shape.placeholder.as_ref().is_none_or(|place| !hidden.contains(&place.kind)));
         let options =
-            RenderOptions { fields: FieldValues { number: Some(number), now: self.now }, shows_prompts: false };
+            RenderOptions { fields: FieldValues { number: Some(number), now: self.now }, shows_prompts: false, colors };
         let context = document.context(&Arc::new(sheet));
         Some(self.renderer.lay_out(context, document.notes_size(), options, None))
     }

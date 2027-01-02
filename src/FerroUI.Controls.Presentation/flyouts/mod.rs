@@ -156,6 +156,8 @@ flyouts! {
     PictureColor, "Color", "PictureColor";
     PictureTransparency, "Transparency", "Transparency";
     ResetPicture, "Reset Picture", "ResetPicture";
+    /// How the selected shapes look where there are no colors.
+    ShapeTones, "Shape in Grayscale", "GrayscaleView";
     // Zooms
     InsertZoom, "Zoom", "InsertSlideZoom";
     // Sounds and videos

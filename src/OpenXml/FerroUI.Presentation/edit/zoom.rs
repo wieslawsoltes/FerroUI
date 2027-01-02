@@ -3,7 +3,7 @@
 use super::shapes::union;
 use super::{Editor, Selection};
 use crate::model::{Presentation, Shape, ShapeContent, SheetRef, SlideLook, Zoom, ZoomTarget};
-use crate::render::{FieldValues, RenderOptions};
+use crate::render::{FieldValues, RenderOptions, SheetColors};
 use crate::show::LinkAction;
 use ferroui_drawingml::color::{ColorBase, DrawingColor};
 use ferroui_drawingml::fill::Fill;
@@ -158,7 +158,11 @@ impl Editor {
         let (document, renderer) = (&self.state.document, &self.renderer);
         let sheet = document.slide(slide);
         let number = Some(document.first_number() + slide as i32);
-        let options = RenderOptions { fields: FieldValues { number, now: self.now }, shows_prompts: false };
+        let options = RenderOptions {
+            fields: FieldValues { number, now: self.now },
+            shows_prompts: false,
+            colors: SheetColors::Own,
+        };
         let laid = renderer.lay_out(document.context(&sheet), document.slide_size(), options, None);
         let frame = renderer.frame(&laid);
         let scene = if shows_background { frame.whole } else { frame.content };

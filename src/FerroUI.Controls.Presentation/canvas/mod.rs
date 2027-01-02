@@ -294,7 +294,11 @@ impl SlideCanvas {
         let Some(session) = self.session() else {
             return;
         };
-        let (renderer, laid) = session.read(|editor| (Rc::clone(editor.renderer()), editor.laid()));
+        let colors = session.view_options().colors;
+        let (renderer, laid) = session.read(|editor| {
+            let laid = editor.laid_in(editor.view(), colors).unwrap_or_else(|| editor.laid());
+            (Rc::clone(editor.renderer()), laid)
+        });
         let size = self.surface.sheet().map(|sheet| sheet.size);
         self.surface.set_sheet(&renderer, Some(&laid));
         if size != Some(laid.size) {

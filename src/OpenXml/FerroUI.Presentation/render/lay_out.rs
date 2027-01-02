@@ -1,12 +1,12 @@
 //! Laying out: from the shapes of a sheet to places, outlines and lines of text.
 
-use super::{Behind, Equations, RenderOptions, SlideChart, SlideRenderer};
+use super::{Behind, Equations, RenderOptions, SheetColors, SlideChart, SlideRenderer};
 use crate::model::diagram::shapes_of;
 use crate::model::{DiagramFrame, PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
 use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::ShapeGeometry;
-use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
+use ferroui_drawingml::properties::{Appearance, BlackWhiteMode, Geometry, Styled};
 use ferroui_drawingml::table::{TableInput, TableLayout};
 use ferroui_drawingml::text::{
     BodyProperties, Field, ListStyle, TextBody, TextInput, TextLayout, TextPosition, TextRange,
@@ -120,6 +120,9 @@ pub struct LaidShape {
     pub(super) fill_images: Option<Rc<PartImages>>,
     pub(super) context: Rc<SheetContext>,
     pub(super) background: Rc<Scene>,
+    pub(super) colors: SheetColors,
+    /// How the shape is drawn when its sheet has no colors.
+    pub(super) mode: BlackWhiteMode,
     pub(super) scene: OnceCell<Rc<Scene>>,
     pub(super) chart: OnceCell<Option<Rc<SlideChart>>>,
 }
@@ -225,6 +228,8 @@ struct Frame<'a> {
 struct Around<'a> {
     matrix: Matrix,
     fill: Option<Styled<Fill>>,
+    /// What the group or the frame around the shape says about its tones.
+    mode: Option<BlackWhiteMode>,
     /// The laid out shapes of an earlier state.
     previous: &'a [Rc<LaidShape>],
 }
@@ -247,7 +252,7 @@ impl SlideRenderer {
         let background = previous
             .filter(|previous| previous.context.sheet.background == sheet.background)
             .map(|previous| Rc::clone(&previous.background))
-            .unwrap_or_else(|| Rc::new(self.background(&context, pixels)));
+            .unwrap_or_else(|| Rc::new(self.background(&context, pixels, options.colors)));
         let mut behind: [Rc<[Rc<LaidShape>]>; 2] = [Rc::new([]), Rc::new([])];
         if sheet.shows_master_shapes() {
             if context.layout.as_ref().is_none_or(|layout| layout.shows_master_shapes()) {
@@ -268,13 +273,19 @@ impl SlideRenderer {
         let around = Around {
             matrix: Matrix::IDENTITY,
             fill: None,
+            mode: None,
             previous: previous
                 .filter(|previous| Rc::ptr_eq(&previous.background, &background))
                 .map_or(&[][..], |previous| &previous.shapes),
         };
         if !context.sheet.controls.is_empty() {
             // The pictures of the controls are of this slide and not of the layout.
-            let around = Around { matrix: Matrix::IDENTITY, fill: None, previous: last.map_or(&[][..], |last| last) };
+            let around = Around {
+                matrix: Matrix::IDENTITY,
+                fill: None,
+                mode: None,
+                previous: last.map_or(&[][..], |last| last),
+            };
             let controls = context.sheet.controls.iter().map(|control| frame.shape(control, &around));
             let list: Vec<_> = behind[1].iter().cloned().chain(controls).collect();
             let is_same = |last: &&Rc<[Rc<LaidShape>]>| {
@@ -303,7 +314,7 @@ impl SlideRenderer {
         };
         let mut scene = Scene::new();
         let place = Transform2D::new(EmuRect::new(0, 0, width, height));
-        for laid in frame.children(&shapes, &place, Matrix::IDENTITY, None, &[]) {
+        for laid in frame.children(&shapes, &place, Matrix::IDENTITY, (None, None), &[]) {
             scene.transformed(&self.scene(&laid), laid.to_sheet());
         }
         scene
@@ -319,7 +330,7 @@ impl SlideRenderer {
             is_slide: matches!(laid.context.sheet.kind, SheetKind::Slide | SheetKind::Notes),
             background: Rc::clone(&laid.background),
         };
-        frame.shape(&Arc::new(shape), &Around { matrix: laid.outer, fill: None, previous: &[] })
+        frame.shape(&Arc::new(shape), &Around { matrix: laid.outer, fill: None, mode: Some(laid.mode), previous: &[] })
     }
 
     /// The shapes of a layout or a master behind a sheet: all but the placeholders.
@@ -336,6 +347,7 @@ impl SlideRenderer {
         }
         let known = self.behind.borrow().iter().find_map(|known| {
             let is_same = known.kind == kind
+                && known.colors == options.colors
                 && Arc::ptr_eq(&known.context.sheet, &behind.sheet)
                 && known.context.is_same(&behind)
                 && (known.fields == options.fields || !known.shapes.iter().any(|laid| laid.has_fields));
@@ -353,7 +365,7 @@ impl SlideRenderer {
             is_slide: false,
             background: Rc::clone(background),
         };
-        let around = Around { matrix: Matrix::IDENTITY, fill: None, previous: &[] };
+        let around = Around { matrix: Matrix::IDENTITY, fill: None, mode: None, previous: &[] };
         let shapes = shared.sheet.shapes.iter().filter(|shape| shape.placeholder.is_none());
         let shapes: Rc<[Rc<LaidShape>]> = shapes.map(|shape| frame.shape(shape, &around)).collect();
         // A shape that shows the background of one slide is not for another one.
@@ -363,8 +375,8 @@ impl SlideRenderer {
             if list.len() >= LIMIT {
                 list.remove(0);
             }
-            let (context, fields) = (SheetContext::clone(&shared), options.fields);
-            list.push(Behind { context, kind, fields, shapes: Rc::clone(&shapes) });
+            let (context, RenderOptions { fields, colors, .. }) = (SheetContext::clone(&shared), options);
+            list.push(Behind { context, kind, fields, colors, shapes: Rc::clone(&shapes) });
         }
         shapes
     }
@@ -435,6 +447,8 @@ impl LaidShape {
             fill_images: self.fill_images.clone(),
             context: Rc::clone(&self.context),
             background: Rc::clone(&self.background),
+            colors: self.colors,
+            mode: self.mode,
             scene: self.scene.clone(),
             chart: self.chart.clone(),
         })
@@ -448,6 +462,8 @@ impl Frame<'_> {
 
     fn shape(&self, shape: &Arc<Shape>, around: &Around<'_>) -> Rc<LaidShape> {
         let old = around.previous.iter().find(|laid| laid.shape.id == shape.id);
+        let mode = shape.properties.black_white.or(around.mode);
+        let old = old.filter(|old| old.mode == mode.unwrap_or(BlackWhiteMode::Automatic));
         if let Some(old) = old.filter(|old| Arc::ptr_eq(&old.shape, shape) && old.outer == around.matrix) {
             return Rc::clone(old);
         }
@@ -478,9 +494,9 @@ impl Frame<'_> {
             ShapeContent::Group(shapes) => {
                 geometry = ShapeGeometry::default();
                 let fill = appearance.fill.clone();
-                children = self.children(shapes, &transform, to_sheet, fill, previous);
+                children = self.children(shapes, &transform, to_sheet, (fill, mode), previous);
             }
-            ShapeContent::Diagram(frame) => children = self.diagram(frame, &transform, to_sheet, previous),
+            ShapeContent::Diagram(frame) => children = self.diagram(frame, &transform, to_sheet, mode, previous),
             _ => {}
         }
         let has_fields = Cell::new(children.iter().any(|child: &Rc<LaidShape>| child.has_fields));
@@ -524,6 +540,8 @@ impl Frame<'_> {
             appearance: Rc::new(appearance),
             context: Rc::clone(&self.context),
             background: Rc::clone(&self.background),
+            colors: self.options.colors,
+            mode: mode.unwrap_or(BlackWhiteMode::Automatic),
             scene: OnceCell::new(),
             chart: OnceCell::new(),
         })
@@ -534,7 +552,7 @@ impl Frame<'_> {
         shapes: &[Arc<Shape>],
         group: &Transform2D,
         to_sheet: Matrix,
-        fill: Option<Styled<Fill>>,
+        (fill, mode): (Option<Styled<Fill>>, Option<BlackWhiteMode>),
         previous: &[Rc<LaidShape>],
     ) -> Vec<Rc<LaidShape>> {
         // A group stretches its shapes, but neither their text nor their lines: they are laid out
@@ -545,7 +563,7 @@ impl Frame<'_> {
             ..Transform2D::default()
         };
         let is_plain = group.children.is_none_or(|children| children == plain.bounds);
-        let around = Around { matrix: to_sheet, fill, previous };
+        let around = Around { matrix: to_sheet, fill, mode, previous };
         let lay_out = |shape: &Arc<Shape>| {
             if is_plain {
                 return self.shape(shape, &around);
@@ -557,11 +575,14 @@ impl Frame<'_> {
             // The shape as it is in the document is the one that is looked for the next time.
             let old = previous.iter().find(|laid| laid.shape.id == shape.id);
             if let Some(old) = old.filter(|old| {
-                Arc::ptr_eq(&old.shape, shape) && old.outer == to_sheet && Some(old.transform) == placed.transform()
+                Arc::ptr_eq(&old.shape, shape)
+                    && old.outer == to_sheet
+                    && old.mode == shape.properties.black_white.or(mode).unwrap_or(BlackWhiteMode::Automatic)
+                    && Some(old.transform) == placed.transform()
             }) {
                 return Rc::clone(old);
             }
-            let fresh = Around { matrix: to_sheet, fill: around.fill.clone(), previous: &[] };
+            let fresh = Around { matrix: to_sheet, fill: around.fill.clone(), mode, previous: &[] };
             let mut laid = self.shape(&placed, &fresh);
             if let Some(laid) = Rc::get_mut(&mut laid) {
                 laid.shape = Arc::clone(shape);
@@ -577,6 +598,7 @@ impl Frame<'_> {
         diagram: &DiagramFrame,
         frame: &Transform2D,
         to_sheet: Matrix,
+        mode: Option<BlackWhiteMode>,
         previous: &[Rc<LaidShape>],
     ) -> Vec<Rc<LaidShape>> {
         let context = &self.context;
@@ -598,7 +620,7 @@ impl Frame<'_> {
             background: Rc::clone(&self.background),
             is_slide: false,
         };
-        frame_of_part.children(shapes, frame, to_sheet, None, previous)
+        frame_of_part.children(shapes, frame, to_sheet, (None, mode), previous)
     }
 
     fn geometry(&self, shape: &Shape, size: Size) -> ShapeGeometry {

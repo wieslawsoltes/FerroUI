@@ -449,7 +449,7 @@ pub(super) fn make_bitmap(
     ))
 }
 
-fn change_pixels(
+pub(super) fn change_pixels(
     bitmap: &Bitmap,
     render: &dyn IPlatformRenderInterface,
     change: impl Fn(Rgba) -> Rgba,
