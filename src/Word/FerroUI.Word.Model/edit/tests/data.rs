@@ -93,7 +93,7 @@ fn controls_show_their_data() {
     assert_eq!(value(&editor, "size"), "1");
     let day = placed(&editor, 3);
     let date = crate::DateTime::parse("2025-12-24").unwrap();
-    assert!(editor.set_control_date(&day, date, &crate::English));
+    assert!(editor.set_control_date(&day, date));
     assert_eq!(value(&editor, "day"), "2025-12-24");
     let note = placed(&editor, 4);
     assert!(editor.set_control_text(&note, "One\nTwo"));
@@ -173,7 +173,7 @@ fn properties_of_the_document_are_in_its_text() {
     assert_eq!(own.as_deref(), Some("Night Frogs"));
     let day = placed(&editor, 3);
     let date = crate::DateTime::parse("2025-12-24").unwrap();
-    editor.set_control_date(&day, date, &crate::English);
+    editor.set_control_date(&day, date);
     assert_eq!(shown(&editor)[3], "12/24/2025");
 
     // The other way: the properties change in a dialog.

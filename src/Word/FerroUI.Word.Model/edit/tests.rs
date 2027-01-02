@@ -1,7 +1,8 @@
 use super::*;
-use crate::{builtin_style, chars, table_style_names, AbstractList};
+use crate::{builtin_style, chars, table_style_names, AbstractList, DocumentProperty};
 
 mod data;
+mod members;
 mod merging;
 mod references;
 
@@ -926,7 +927,16 @@ fn comments_make_threads() {
 /// A page for every block of the body.
 struct Pages;
 
-impl crate::DateNames for Pages {}
+impl crate::DateNames for Pages {
+    fn month(&self, language: Option<&str>, _: u8, _: bool, beside_day: bool) -> String {
+        match (language, beside_day) {
+            (Some("pl-PL"), true) => "maja",
+            (Some("pl-PL"), false) => "maj",
+            _ => "May",
+        }
+        .into()
+    }
+}
 
 impl FieldSource for Pages {
     fn page(&self, position: &Position) -> Option<(i32, NumberFormat)> {
@@ -1129,6 +1139,22 @@ fn fields_show_dates_numbers_and_conditions() {
     assert_eq!(shown("USERNAME \\* Upper"), "ADA");
     assert_eq!(shown("REF nowhere"), "Error! Reference source not found.");
     assert_eq!(shown("NUMWORDS"), "6");
+}
+
+#[test]
+fn dates_are_in_the_language_of_their_text() {
+    let mut editor = editor(&["", ""]);
+    let polish = RunProps {
+        language: Some("pl-PL".into()),
+        ..RunProps::default()
+    };
+    for (block, picture) in [(0, "d MMMM yyyy"), (1, "MMMM yyyy")] {
+        editor.set_caret(at(block, 0));
+        editor.format_text(&polish);
+        editor.insert_field(&format!("DATE \\@ \"{picture}\""), "");
+    }
+    editor.update_fields(None, FieldUpdate::All, &Pages);
+    assert_eq!(text(&editor), "6 maja 2024\nmaj 2024\n");
 }
 
 #[test]
@@ -2062,19 +2088,62 @@ fn a_cover_page_is_put_before_the_text_and_taken_away() {
     assert!(editor.set_cover(Some(&cover("One"))));
     assert!(editor.has_cover());
     let text = |editor: &Editor| editor.document().body().plain_text();
-    assert_eq!(text(&editor), "One\n\nThe text\n");
-    let last = editor.document().body().blocks[1].clone();
-    assert!(format!("{last:?}").contains("Page"), "{last:?}");
+    assert_eq!(text(&editor), "One\n\u{c}\nThe text\n");
+    assert_eq!(top(&editor, 1).text, [chars::PAGE_BREAK]);
     // The caret is behind the cover.
     assert_eq!(editor.selection().focus.path, Path::top(2));
     // A new one takes the place of the old one.
     assert!(editor.set_cover(Some(&cover("Two"))));
-    assert_eq!(text(&editor), "Two\n\nThe text\n");
+    assert_eq!(text(&editor), "Two\n\u{c}\nThe text\n");
     assert!(editor.set_cover(None));
     assert_eq!(text(&editor), "The text\n");
     assert!(!editor.set_cover(None));
     editor.undo();
     assert!(editor.has_cover());
+}
+
+#[test]
+fn a_cover_page_shows_the_properties_of_the_document() {
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("The text");
+    let mut cover = Editor::new(Document::blank());
+    let words = |property, words| PropertyPrompt::new(property, words);
+    cover.insert_property_prompt(&words(DocumentProperty::Title, "[Document title]"));
+    cover.insert_text(" by ");
+    cover.insert_property_prompt(&PropertyPrompt {
+        usual: Some("Ada"),
+        ..words(DocumentProperty::Author, "[Author name]")
+    });
+    cover.insert_text(" in ");
+    cover.insert_property_prompt(&PropertyPrompt {
+        usual: Some("2024-05-06"),
+        picture: Some("yyyy"),
+        ..words(DocumentProperty::PublishDate, "[Year]")
+    });
+    // A box on the page shows one too.
+    let look = ShapeLook::default();
+    let anchor = Anchor::default();
+    cover.insert_box(("rect", "Box"), (9525, 9525), &anchor, &look);
+    cover.insert_property_prompt(&PropertyPrompt {
+        usual: Some("Ferro"),
+        ..words(DocumentProperty::Company, "[Company name]")
+    });
+    let cover = Fragment::new(cover.document().clone(), false);
+    assert!(editor.set_cover(Some(&cover)));
+    let company = editor.document().extended.get("Company");
+    assert_eq!(company.as_deref(), Some("Ferro"));
+    let line = |editor: &Editor| top(editor, 0).plain_text();
+    assert_eq!(line(&editor), "[Document title] by Ada in 2024");
+    assert_eq!(editor.document().core.creator.as_deref(), Some("Ada"));
+    // What is typed there is the property.
+    editor.set_caret(at(0, 3));
+    editor.insert_text("Report");
+    assert_eq!(line(&editor), "Report by Ada in 2024");
+    assert_eq!(editor.document().core.title.as_deref(), Some("Report"));
+    let again = reread(&editor);
+    let all = again.controls(StoryId::BODY);
+    let bound = all.iter().filter_map(|placed| placed.control.property());
+    assert_eq!(bound.count(), 3);
 }
 
 #[test]

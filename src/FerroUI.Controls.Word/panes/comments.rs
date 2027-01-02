@@ -15,7 +15,7 @@ use ferroui_base::{CornerRadius, Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Border, Button, Control, Dock, DockPanel, StackPanel, TextBlock, TextBox};
 use ferroui_word_model::edit::{Editor, Selection};
-use ferroui_word_model::{Author, DateNames, DateTime};
+use ferroui_word_model::{Author, DateTime, English};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -475,8 +475,6 @@ pub(crate) fn author_name(author: &Author) -> &str {
 
 /// When somebody wrote something, to the minute.
 pub(crate) fn date_text(author: &Author) -> Option<String> {
-    struct Names;
-    impl DateNames for Names {}
     let date = DateTime::parse(author.date.as_deref()?)?;
-    Some(date.format("d MMM yyyy HH:mm", &Names))
+    Some(date.format("d MMM yyyy HH:mm", None, &English))
 }

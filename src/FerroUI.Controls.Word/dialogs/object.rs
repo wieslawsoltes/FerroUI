@@ -8,13 +8,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The selected drawing and its place in the text.
+/// The selected drawing and its place in the text. In a group it is the one that is selected in
+/// it.
 fn selected(form: &Form) -> Option<(Position, Drawing)> {
-    form.session.read(|editor| {
-        let at = editor.selected_object()?;
-        let drawing = editor.document().drawing_at(&at)?.clone();
-        Some((at, drawing))
-    })
+    form.session
+        .read(|editor| Some((editor.selected_object()?, editor.selected_drawing()?)))
 }
 
 /// How text goes around an object.
@@ -82,7 +80,8 @@ pub(super) fn open_layout(form: &Rc<Form>) -> bool {
         return false;
     };
     let session = form.session.clone();
-    let old = drawing.anchor.clone();
+    // Text goes around a group, and not around what is in it.
+    let old = session.read(|editor| editor.document().drawing_at(&at)?.anchor.clone());
     let anchor = old.as_deref().cloned().unwrap_or_default();
     let emu = form.emus(-22.0, 22.0);
 
@@ -413,6 +412,8 @@ pub(super) fn open_layout(form: &Rc<Form>) -> bool {
                     if new.as_ref() != drawing.anchor.as_deref() {
                         drawing.set_anchor(new.as_ref());
                     }
+                });
+                editor.change_chosen(&at, |drawing| {
                     if let (Some(width), Some(height)) = size {
                         if (width as i64, height as i64) != (drawing.width, drawing.height) {
                             drawing.set_size(width as i64, height as i64);
@@ -461,7 +462,7 @@ pub(super) fn open_text(form: &Rc<Form>) -> bool {
             editor.change(ferroui_word_model::edit::Action::Object, |editor| {
                 editor.describe_object(&at, text.trim());
                 if decorative.changed().is_some() {
-                    editor.change_drawing(&at, |drawing| {
+                    editor.change_chosen(&at, |drawing| {
                         drawing.set_decorative(is_decorative);
                     });
                 }

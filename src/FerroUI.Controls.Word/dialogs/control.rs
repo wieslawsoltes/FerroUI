@@ -2,24 +2,12 @@
 
 use super::form::{above, column, grid, heading, nothing, row, text, wide, Form};
 use super::DialogButtons;
+use crate::dates::pictures;
 use ferroui_base::Thickness;
+use ferroui_word_model::edit::Action;
 use ferroui_word_model::*;
 use std::cell::RefCell;
 use std::rc::Rc;
-
-/// The forms of dates that are offered for a date picker, as pictures of fields.
-pub(crate) const DATES: [&str; 10] = [
-    "M/d/yyyy",
-    "dddd, MMMM d, yyyy",
-    "MMMM d, yyyy",
-    "M/d/yy",
-    "yyyy-MM-dd",
-    "d-MMM-yy",
-    "d.M.yyyy",
-    "MMM. d, yy",
-    "d MMMM yyyy",
-    "MMMM yy",
-];
 
 pub(super) fn open(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
@@ -87,11 +75,17 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         "Allow carriage returns (multiple paragraphs)",
         Some(matches!(known.kind, ControlKind::Text { multi_line: true })),
     );
-    let picture = match &known.kind {
-        ControlKind::Date(date) => text_of(&date.format),
-        _ => String::new(),
+    let date = match &known.kind {
+        ControlKind::Date(date) => date.clone(),
+        _ => ControlDate::default(),
     };
-    let picture = form.editable(&DATES, &picture);
+    let text_language = || session.ask(|editor| editor.format()).run.language;
+    let language = date.language.clone().or_else(text_language);
+    let picture = form.editable(
+        &pictures(language.as_deref(), false),
+        &text_of(&date.format),
+    );
+    let language = form.language(language.as_deref());
     let items = match &known.kind {
         ControlKind::ComboBox(list) | ControlKind::DropDown(list) => list.items.clone(),
         _ => Vec::new(),
@@ -112,6 +106,7 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         ControlKind::Date(_) => parts.extend([
             heading("Date picker"),
             above("Display the date like this", picture.view()),
+            above("Language", language.view()),
         ]),
         ControlKind::CheckBox(_) => parts.extend([
             heading("Check box"),
@@ -194,6 +189,25 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         _ => {}
     }
     let view = wide(column(parts), 440.0);
+    let (tongue, own) = (language.clone(), picture.clone());
+    let last = RefCell::new(language.get());
+    form.on_change(move || {
+        let (new, old) = (tongue.get(), last.borrow().clone());
+        if new == old {
+            return;
+        }
+        // The form that is chosen goes along with the language.
+        let (from, to) = (
+            pictures(old.as_deref(), false),
+            pictures(new.as_deref(), false),
+        );
+        let index = from.iter().position(|picture| *picture == own.get());
+        own.fill(&to);
+        if let Some(same) = index.and_then(|index| to.get(index)) {
+            own.set(same);
+        }
+        *last.borrow_mut() = new;
+    });
     form.show(
         "Content Control Properties",
         view,
@@ -227,7 +241,12 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
             };
             match &mut new.kind {
                 ControlKind::Text { multi_line } => *multi_line = multi.is_on(),
-                ControlKind::Date(date) => date.format = some(picture.get()),
+                ControlKind::Date(date) => {
+                    date.format = some(picture.get());
+                    if let Some(language) = language.changed() {
+                        date.language = Some(language);
+                    }
+                }
                 ControlKind::ComboBox(list) | ControlKind::DropDown(list) => {
                     list.items.clone_from(&items.borrow());
                 }
@@ -247,7 +266,23 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
                 }
                 _ => {}
             }
-            session.edit(|editor| editor.change_control(&placed, |control| *control = new));
+            session.edit(|editor| {
+                editor.change(Action::Control, |editor| {
+                    // A date is shown in its new form.
+                    let date = match &new.kind {
+                        ControlKind::Date(date) if new.kind != known.kind => date.value.clone(),
+                        _ => None,
+                    };
+                    let is_changed = editor.change_control(&placed, |control| *control = new);
+                    let date = date.as_deref().and_then(DateTime::parse);
+                    if let Some((date, placed)) = date.zip(editor.control()) {
+                        if !placed.control.shows_placeholder {
+                            editor.set_control_date(&placed, date);
+                        }
+                    }
+                    is_changed
+                })
+            });
             true
         },
     )

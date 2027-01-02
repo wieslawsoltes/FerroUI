@@ -210,3 +210,20 @@ fn a_file_keeps_the_zoom() {
         assert_eq!(stage.editor.zoom_mode(), ZoomMode::WholePage);
     });
 }
+
+#[test]
+fn the_caret_stays_in_its_text_when_the_zoom_changes() {
+    run(|| {
+        let stage = stage();
+        stage.write("Some words");
+        for zoom in [0.5, 1.5, 0.3, 1.0] {
+            stage.editor.set_zoom_factor(zoom);
+            settle();
+            let canvas = stage.editor.canvas();
+            let (wanted, _) = canvas.caret_line().unwrap();
+            let (drawn, _) = canvas.drawn_caret().unwrap();
+            let is_near = (wanted.x - drawn.x).abs() < 2.0 && (wanted.y - drawn.y).abs() < 2.0;
+            assert!(is_near, "{wanted:?} and {drawn:?} at {zoom}");
+        }
+    });
+}

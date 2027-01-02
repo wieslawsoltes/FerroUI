@@ -310,6 +310,20 @@ impl Editor {
             return None;
         }
         let origin = Some(self.origin);
+        if let Some(members) = self.members_out() {
+            let mut paragraph = Paragraph::default();
+            for drawing in members {
+                paragraph.push_object(Object::Drawing(drawing), &Arc::default(), None);
+            }
+            return Some(Fragment {
+                document: self
+                    .document
+                    .with_body(vec![Arc::new(Block::Paragraph(paragraph))]),
+                whole: false,
+                cells: None,
+                origin,
+            });
+        }
         if let Some(cells) = self.selection.cell_range(&self.document) {
             let whole_rows = self
                 .document
@@ -374,6 +388,11 @@ impl Editor {
             return None;
         }
         let fragment = self.copy()?;
+        if self.selected_members().is_some() {
+            return self
+                .change(Action::Cut, |editor| editor.delete_members())
+                .then_some(fragment);
+        }
         let rows = fragment.cells == Some(true);
         self.change(Action::Cut, |editor| {
             if rows {

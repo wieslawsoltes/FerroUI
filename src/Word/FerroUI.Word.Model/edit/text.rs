@@ -131,6 +131,17 @@ impl Editor {
         if text.is_empty() || !self.can_edit_selection() {
             return false;
         }
+        if let Some(at) = self.selected_shape() {
+            // What is typed while a shape is selected is the text of it.
+            return self.change(Action::Typing, |editor| {
+                if !editor.open_shape_text(&at) {
+                    return false;
+                }
+                let end = editor.document.end_of(editor.selection.focus.story);
+                editor.selection = Selection::at(end);
+                editor.insert_text(text)
+            });
+        }
         let mut typing = self.typing_props();
         let caret = self.selection.is_caret();
         let mut units_typed = units(text);
@@ -509,6 +520,9 @@ impl Editor {
     /// Deletes what is selected. With the key that deletes backwards whole rows go too; the other
     /// one empties the cells.
     fn delete_cells_or_text(&mut self, rows: bool) -> bool {
+        if self.selected_members().is_some() {
+            return self.delete_members();
+        }
         if rows {
             if let Some(cells) = self.selection.cell_range(&self.document) {
                 let whole = self
@@ -535,6 +549,12 @@ impl Editor {
     /// Deletes the selected text as a part of a change and sets the caret behind it, where new
     /// text goes.
     pub(crate) fn delete_selected(&mut self) {
+        if self.selected_members().is_some() {
+            // What is selected in a group does not stand in the text, so the group stays.
+            let end = self.selection.range().end;
+            self.selection = Selection::at(end);
+            return;
+        }
         if let Some(gap) = self.erase_selected() {
             self.selection = Selection::at(gap.end);
         }

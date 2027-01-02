@@ -518,7 +518,7 @@
     {
       "path": "src/FerroUI.Controls.Word",
       "domain": "controlsAndThemes",
-      "fileCount": 131,
+      "fileCount": 133,
       "primaryLaw": "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"
     },
     {
@@ -1496,7 +1496,7 @@
     {
       "path": "src/Word/FerroUI.Word.Model",
       "domain": "textAndEdit",
-      "fileCount": 161,
+      "fileCount": 163,
       "primaryLaw": "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"
     },
     {

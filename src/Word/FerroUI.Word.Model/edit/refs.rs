@@ -497,10 +497,22 @@ impl Editor {
         })
     }
 
+    /// The link at the start of the selection, or that of what is selected in a group.
+    pub fn link_here(&self) -> Option<Hyperlink> {
+        if self.selected_members().is_some() {
+            return self.document.drawing_link(&self.selected_drawing()?);
+        }
+        let known = self.document.link_at(&self.selection.range().start);
+        known.map(|(_, link)| link)
+    }
+
     /// Makes links in the selection, or the one at the caret, plain text.
     pub fn remove_link(&mut self) -> bool {
         if !self.can_edit_selection() {
             return false;
+        }
+        if let Some((at, _)) = self.selected_members() {
+            return self.link_here().is_some() && self.link_drawing(&at, None);
         }
         let mut range = self.selection.range();
         let object = self.selected_object();

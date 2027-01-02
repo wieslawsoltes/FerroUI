@@ -44,7 +44,7 @@ impl Filler<'_> {
     }
 
     /// The text of a field for a column.
-    fn field(&self, code: &FieldCode) -> String {
+    fn field(&self, code: &FieldCode, language: Option<&str>) -> String {
         let name = code.argument(0).unwrap_or_default();
         if self.letter >= self.end {
             return String::new();
@@ -56,7 +56,7 @@ impl Filler<'_> {
         if let Some(picture) = code.switch("@") {
             let moment: Option<DateTime> = crate::merge::date_in(value);
             if let Some(moment) = moment {
-                text = moment.format(picture, self.source);
+                text = moment.format(picture, language, self.source);
             }
         } else if let Some(picture) = code.switch("#") {
             if let Some(number) = crate::formula::number_in(value) {
@@ -579,7 +579,11 @@ impl Editor {
         }
         let code = FieldCode::parse(&code);
         let text = match &*code.name {
-            "MERGEFIELD" => filler.field(&code),
+            "MERGEFIELD" => {
+                let has_picture = code.switch("@").is_some();
+                let language = has_picture.then(|| self.language_at(&field.begin));
+                filler.field(&code, language.flatten().as_deref())
+            }
             "ADDRESSBLOCK" | "GREETINGLINE" if filler.letter >= filler.end => String::new(),
             "ADDRESSBLOCK" | "GREETINGLINE" => filler.block(&code),
             "MERGEREC" => {

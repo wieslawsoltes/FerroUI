@@ -5,7 +5,7 @@ use super::control::PlacedControl;
 use super::{Action, Editor};
 use crate::binding::{DataBinding, DocumentProperty};
 use crate::content::*;
-use crate::{DataPart, DateTime, Document, English, Path, Position, StoryId, Str};
+use crate::{DataPart, DateTime, Document, Path, Position, StoryId, Str};
 use ferroui_openxml::flat::to_base64;
 use ferroui_openxml::{rel, Element, Ns};
 use std::ops::Range;
@@ -250,7 +250,7 @@ impl Editor {
             self.show_data();
             return;
         }
-        let changed = record.changed_blocks();
+        let changed = record.changed_blocks(&self.document);
         let mut is_new = false;
         // The items first, because the others are counted by them.
         for (story, blocks) in &changed {
@@ -355,7 +355,7 @@ impl Editor {
                                 date.value = Some(format!("{day}T00:00:00Z").into());
                             }
                         });
-                        new.format(format, &English)
+                        new.format(format, date.language.as_deref(), &*self.names)
                     }
                     None => value,
                 }

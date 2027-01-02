@@ -8,6 +8,21 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart02
 
+/-- `canvas/objects.rs`: its 4 public items have different names. -/
+theorem canvas_objects_public_items : ([
+    "ObjectDrag::is_far", "ObjectDrag::moves", "WordCanvas::is_cropping", "WordCanvas::toggle_crop"] : List String).Nodup := by
+  decide
+
+/-- `canvas/outline.rs`: its 4 public items have different names. -/
+theorem canvas_outline_public_items : ([
+    "WordCanvas::fold", "WordCanvas::fold_all", "WordCanvas::show_level", "WordCanvas::set_outlining"] : List String).Nodup := by
+  decide
+
+/-- `canvas/overlay.rs`: its 4 public items have different names. -/
+theorem canvas_overlay_public_items : ([
+    "WordOverlay", "WordOverlay::construct", "WordOverlay::new", "WordOverlay::drawn"] : List String).Nodup := by
+  decide
+
 /-- `canvas/page.rs`: its 13 public items have different names. -/
 theorem canvas_page_public_items : ([
     "PageLayer", "PageLayer::construct", "PageLayer::new", "MarkLayer", "MarkLayer::construct",
@@ -102,22 +117,22 @@ theorem dialogs_font_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `dialogs/form.rs`: its 77 public items have different names. -/
+/-- `dialogs/form.rs`: its 80 public items have different names. -/
 theorem dialogs_form_public_items : ([
     "Form::new", "Form::on_change", "Form::quietly", "Form::clear", "Form::twips", "Form::emus",
     "Form::show", "Form::start_with", "Form::on_other", "Form::allow", "Form::close", "Form::go_on_with",
-    "Form::change_to", "Form::button", "Form::check", "Form::choice", "Form::picture_choice", "Form::radio",
-    "Form::number", "Form::editable", "Form::line", "Form::list", "Form::color", "Form::font",
-    "Form::font_size", "Check::view", "Check::get", "Check::is_on", "Check::set", "Check::changed",
-    "Check::enable", "Choice::view", "Choice::get", "Choice::set", "Choice::changed", "Choice::enable",
-    "Radio::view", "Radio::views", "Radio::get", "Radio::is", "Radio::set", "Radio::changed",
-    "Radio::enable", "Number::text_box", "Number::with_word", "Number::view", "Number::get",
-    "Number::is_word", "Number::whole", "Number::set", "Number::changed", "Number::is_changed",
-    "Number::enable", "Line::view", "Line::text_box", "Line::tall", "Line::hint", "Line::secret",
-    "Line::get", "Line::set", "Line::changed", "Line::enable", "Editable::view", "Editable::get",
-    "ListField::view", "ListField::fill", "ListField::choose", "ListField::get", "Swatch::view",
-    "Swatch::get", "Swatch::color", "Swatch::enable", "Swatch::changed", "Font::view", "Font::changed",
-    "FontSize::view", "FontSize::changed"] : List String).Nodup := by
+    "Form::change_to", "Form::button", "Form::check", "Form::choice", "Form::language",
+    "Form::picture_choice", "Form::radio", "Form::number", "Form::editable", "Form::line", "Form::list",
+    "Form::color", "Form::font", "Form::font_size", "Check::view", "Check::get", "Check::is_on",
+    "Check::set", "Check::changed", "Check::enable", "Choice::view", "Choice::get", "Choice::set",
+    "Choice::changed", "Choice::enable", "Radio::view", "Radio::views", "Radio::get", "Radio::is",
+    "Radio::set", "Radio::changed", "Radio::enable", "Number::text_box", "Number::with_word",
+    "Number::view", "Number::get", "Number::is_word", "Number::whole", "Number::set", "Number::changed",
+    "Number::is_changed", "Number::enable", "Line::view", "Line::text_box", "Line::tall", "Line::hint",
+    "Line::secret", "Line::get", "Line::set", "Line::changed", "Line::enable", "Editable::view",
+    "Editable::fill", "Editable::set", "Editable::get", "ListField::view", "ListField::fill",
+    "ListField::choose", "ListField::get", "Swatch::view", "Swatch::get", "Swatch::color", "Swatch::enable",
+    "Swatch::changed", "Font::view", "Font::changed", "FontSize::view", "FontSize::changed"] : List String).Nodup := by
   decide
 
 /-- `dialogs/insert.rs`: its 9 items for its own crate have different names. -/
@@ -255,25 +270,6 @@ theorem flyouts_mod_public_items : ([
     "WordFlyout::from_name", "WordFlyout::is_palette", "WordEditor::flyout_choices",
     "WordEditor::flyout_content", "WordEditor::flyout", "WordEditor::last_color",
     "WordEditor::last_color_shown", "WordEditor::apply_last_color"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/objects.rs`: its 12 items for its own crate have different names. -/
-theorem flyouts_objects_public_items : ([
-    "position_gallery", "style_gallery", "effect_gallery", "set_fill", "set_outline", "fill_palette",
-    "outline_flyout", "shape_picker", "picture_style_gallery", "correction_gallery", "recolor_gallery",
-    "transparency_gallery"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/page.rs`: its 14 items for its own crate have different names. -/
-theorem flyouts_page_public_items : ([
-    "margin_gallery", "column_gallery", "color_palette", "watermark_gallery", "style_set_gallery",
-    "theme_gallery", "theme_color_gallery", "theme_font_gallery", "edge_gallery", "text_box_gallery",
-    "cover_gallery", "contents_gallery", "bibliography_gallery", "spacings"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/sample.rs`: its 6 public items have different names. -/
-theorem flyouts_sample_public_items : ([
-    "document_tile", "Frame::of", "Frame::paper", "Frame::margins", "Samples::new", "Samples::tile"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

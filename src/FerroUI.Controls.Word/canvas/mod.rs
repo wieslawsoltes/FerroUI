@@ -11,6 +11,7 @@ mod draw_table;
 mod equation;
 mod keyboard;
 mod marks;
+mod members;
 mod motion;
 mod objects;
 mod outline;
@@ -105,6 +106,8 @@ pub struct WordCanvas {
     settling: RefCell<Option<Subscription>>,
     /// Where each page is; the middle of the canvas is at 0.
     places: RefCell<Vec<Rect>>,
+    /// The places are others than those that were arranged last.
+    is_replaced: Cell<bool>,
     /// The middle of the canvas.
     middle: Cell<f64>,
     viewport: Cell<Rect>,
@@ -225,7 +228,8 @@ impl LayoutableImpl for WordCanvas {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let scale = this.render_scale();
         let middle = (final_size.width / 2.0 * scale).round() / scale;
-        let is_moved = this.middle.replace(middle) != middle;
+        let is_replaced = this.is_replaced.take();
+        let is_moved = this.middle.replace(middle) != middle || is_replaced;
         for view in this.views.borrow().iter() {
             if let Some(place) = this.page_rect(view.page()) {
                 let size = view.desired_size();
@@ -271,6 +275,7 @@ impl WordCanvas {
             sharp: Cell::new(1.0),
             settling: RefCell::default(),
             places: RefCell::default(),
+            is_replaced: Cell::default(),
             middle: Cell::new(0.0),
             viewport: Cell::default(),
             focus_page: Cell::new(0),
@@ -485,6 +490,13 @@ impl WordCanvas {
         size
     }
 
+    fn put_places(&self, places: Vec<Rect>) {
+        if *self.places.borrow() != places {
+            *self.places.borrow_mut() = places;
+            self.is_replaced.set(true);
+        }
+    }
+
     fn place(&self, session: &WordSession, pages: &[(f64, f64)], width: f64) -> Size {
         let (zoom, scale) = (self.zoom.get(), self.render_scale());
         let whole = |value: f64| (value * scale).round() / scale;
@@ -499,7 +511,7 @@ impl WordCanvas {
                 top += tall * zoom;
                 place
             });
-            *self.places.borrow_mut() = places.collect();
+            self.put_places(places.collect());
             return Size::new((widest - 0.01).ceil(), top.ceil());
         }
         let most = match options.flow {
@@ -535,7 +547,7 @@ impl WordCanvas {
             top += high + gap;
             next += count;
         }
-        *self.places.borrow_mut() = places;
+        self.put_places(places);
         Size::new(
             (widest + 2.0 * edge - 0.01).ceil(),
             (top - gap + edge - 0.01).ceil(),

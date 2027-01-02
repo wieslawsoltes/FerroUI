@@ -37,8 +37,7 @@ use std::rc::Rc;
 fn selected(session: &WordSession) -> Option<(Position, Drawing)> {
     session.read(|editor| {
         let at = editor.selected_object()?;
-        let drawing = editor.document().drawing_at(&at)?.clone();
-        Some((at, drawing))
+        Some((at, editor.selected_drawing()?))
     })
 }
 

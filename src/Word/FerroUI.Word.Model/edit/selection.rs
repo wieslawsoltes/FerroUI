@@ -1,5 +1,6 @@
 //! What is selected.
 
+use super::MemberPath;
 use crate::content::*;
 use crate::{Document, Path, Position, TextRange};
 
@@ -17,6 +18,9 @@ pub struct Selection {
     pub cells: bool,
     /// More selected text, which the ends do not belong to.
     pub others: Vec<TextRange>,
+    /// What is selected in the group between the ends, by the ways to it ([`MemberPath`]). Empty
+    /// when the group itself is.
+    pub members: Vec<MemberPath>,
 }
 
 /// Selected cells of a table: a rectangle of its grid.
@@ -171,6 +175,13 @@ impl Selection {
                 && story.valid(&range.start) == range.start
                 && story.valid(&range.end) == range.end
         });
+        if !valid.members.is_empty() {
+            let range = valid.range();
+            let is_single = range.end == range.start.with_offset(range.start.offset as usize + 1);
+            let group = document.drawing_at(&range.start).filter(|_| is_single);
+            let has = |path: &MemberPath| group.is_some_and(|group| group.has_member(path));
+            valid.members.retain(has);
+        }
         valid
     }
 

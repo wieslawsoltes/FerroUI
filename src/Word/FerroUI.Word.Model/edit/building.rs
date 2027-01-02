@@ -3,7 +3,7 @@
 use super::{Action, Editor, Fragment, PasteMode, Selection, ShapeLook};
 use crate::content::*;
 use crate::props::*;
-use crate::{chars, Path, Position, TextRange};
+use crate::{chars, DocumentProperty, Path, Position, TextRange};
 use std::sync::Arc;
 
 /// The gallery that the content control around a cover page names.
@@ -13,6 +13,29 @@ fn is_cover(block: &Block) -> bool {
     Wrap::control(block.wrap()).is_some_and(|(_, control)| {
         matches!(&control.kind, ControlKind::Gallery { gallery: Some(name), .. } if &**name == COVERS)
     })
+}
+
+/// A property of the document that is put into a building block.
+#[derive(Clone, Copy, Debug)]
+pub struct PropertyPrompt<'a> {
+    pub property: DocumentProperty,
+    /// The words that ask for it while it has no value.
+    pub words: &'a str,
+    /// The value it gets where it has none yet. A date is such as `2024-05-06`.
+    pub usual: Option<&'a str>,
+    /// The form of a date.
+    pub picture: Option<&'a str>,
+}
+
+impl<'a> PropertyPrompt<'a> {
+    pub fn new(property: DocumentProperty, words: &'a str) -> Self {
+        Self {
+            property,
+            words,
+            usual: None,
+            picture: None,
+        }
+    }
 }
 
 impl Editor {
@@ -67,6 +90,47 @@ impl Editor {
             editor.selection = Selection::at(end.clone());
             editor.behind = Some(end);
             is_done
+        })
+    }
+
+    /// Puts a property of the document at the caret. It is the same wherever it is shown. What
+    /// follows goes behind it.
+    pub fn insert_property_prompt(&mut self, prompt: &PropertyPrompt) -> bool {
+        let property = prompt.property;
+        self.change(Action::Control, |editor| {
+            let start = editor.selection.range().start;
+            editor.document.need_cover(property);
+            let binding = property.binding();
+            if let (Some(place), Some(usual)) = (editor.document.data_place(&binding), prompt.usual)
+            {
+                if editor
+                    .document
+                    .data_at(&place)
+                    .is_none_or(|known| known.is_empty())
+                {
+                    editor.document.set_data_at(&place, usual);
+                }
+            }
+            if !editor.insert_prompt(property.title(), prompt.words) {
+                return false;
+            }
+            let placed = |editor: &Self| editor.document.control_at(&start);
+            if let Some(own) = placed(editor) {
+                let mut kind = property.kind();
+                if let (ControlKind::Date(date), Some(picture)) = (&mut kind, prompt.picture) {
+                    date.format = Some(picture.into());
+                }
+                editor.change_control(&own, |control| control.kind = kind);
+            }
+            if let Some(own) = placed(editor) {
+                editor.bind_control(&own, Some(&binding));
+            }
+            if let Some(own) = placed(editor) {
+                let end = own.range.end;
+                editor.selection = Selection::at(end.clone());
+                editor.behind = Some(end);
+            }
+            true
         })
     }
 
@@ -149,11 +213,11 @@ impl Editor {
         if known == 0 && cover.is_none() {
             return false;
         }
-        let empty = |text: u16| {
+        let empty = |char: Option<u16>| {
             let mut paragraph = Paragraph::default();
-            if text != 0 {
-                paragraph.push_text(&String::from_utf16_lossy(&[text]), &Arc::default());
-            }
+            paragraph.text.extend(char);
+            let length = paragraph.text.len();
+            paragraph.push_run(length, &Arc::default(), Content::Text, None);
             Arc::new(Block::Paragraph(paragraph))
         };
         self.change(Action::InsertObject, |editor| {
@@ -161,7 +225,7 @@ impl Editor {
             let rest = editor.document.body().blocks.len() - known;
             let Some(cover) = cover else {
                 let with = if rest == 0 {
-                    vec![empty(0)]
+                    vec![empty(None)]
                 } else {
                     Vec::new()
                 };
@@ -169,12 +233,12 @@ impl Editor {
                 editor.selection = Selection::at(editor.document.start_of(body));
                 return;
             };
-            editor.replace_blocks(body, &top, known, vec![empty(0), empty(0)]);
+            editor.replace_blocks(body, &top, known, vec![empty(None), empty(None)]);
             editor.selection = Selection::at(Position::new(body, top.clone(), 0));
             editor.paste(cover, PasteMode::KeepSource);
             // The page ends with the paragraph behind what was put in.
             let count = editor.document.body().blocks.len() - rest;
-            let page_end = vec![empty(chars::PAGE_BREAK)];
+            let page_end = vec![empty(Some(chars::PAGE_BREAK))];
             editor.replace_blocks(body, &Path::top(count - 1), 1, page_end);
             let kind = ControlKind::Gallery {
                 list: false,
@@ -199,7 +263,7 @@ impl Editor {
             editor.replace_blocks(body, &top, count, blocks);
             if rest == 0 {
                 let end = Path::top(count);
-                editor.replace_blocks(body, &end, 0, vec![empty(0)]);
+                editor.replace_blocks(body, &end, 0, vec![empty(None)]);
             }
             editor.selection = Selection::at(Position::new(body, Path::top(count), 0));
         });

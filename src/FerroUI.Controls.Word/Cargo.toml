@@ -45,6 +45,8 @@ ferroui-openxml-diagram.workspace = true
 # Files with a password.
 ferroui-openxml-encryption.workspace = true
 ferroui-printing.workspace = true
+# The names of months and days in the languages of texts.
+ferroui-protranslate-core.workspace = true
 # The lists of people of a mail merge can be workbooks.
 ferroui-spreadsheet-core.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true

@@ -457,6 +457,18 @@ impl Editor {
         (*resolver.run(&styled_only(props), &paragraph)).clone()
     }
 
+    /// The language of the text at a place.
+    pub(super) fn language_at(&mut self, position: &Position) -> Option<Str> {
+        let paragraph = self.paragraph_at(position)?;
+        let run = paragraph.run_of(position.offset as usize);
+        let props = run.map_or_else(|| paragraph.mark.clone(), |run| run.props.clone());
+        let base = self.base_of(position, &props);
+        match props.right_to_left.or(base.right_to_left) {
+            Some(true) => props.language_complex.clone().or(base.language_complex),
+            _ => props.language.clone().or(base.language),
+        }
+    }
+
     /// Changes the properties of text, run by run. `whole` also changes the marks of paragraphs
     /// that are in the range but for their mark.
     pub(crate) fn change_text(&mut self, range: &TextRange, change: RunChange, whole: bool) {

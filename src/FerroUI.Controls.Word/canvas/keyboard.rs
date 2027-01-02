@@ -9,8 +9,8 @@ use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::Application;
 use ferroui_word_layout::Caret;
 use ferroui_word_model::chars;
-use ferroui_word_model::edit::{Editor, Selection};
-use ferroui_word_model::{Position, StoryKind};
+use ferroui_word_model::edit::Editor;
+use ferroui_word_model::{Drawing, Position, StoryKind};
 use std::rc::Rc;
 
 /// The keys of the platform for what every editor has.
@@ -408,6 +408,12 @@ impl WordCanvas {
             return true;
         }
         let is_left = self.edit(|editor| {
+            let group = editor.selected_members().map(|(at, _)| at);
+            if let Some(at) = group {
+                // From one in a group to the group.
+                editor.select_members(&at, &[]);
+                return true;
+            }
             if editor.selected_object().is_some() {
                 let end = editor.selection().range().end;
                 editor.set_caret(end);
@@ -420,8 +426,11 @@ impl WordCanvas {
                 .is_some_and(|story| story.kind == StoryKind::TextBox);
             match editor.document().drawing_of(story).filter(|_| is_box) {
                 Some(at) => {
-                    let end = at.with_offset(at.offset as usize + 1);
-                    editor.select(Selection::new(at, end));
+                    let drawing = editor.document().drawing_at(&at);
+                    let members = drawing.map(Drawing::members).unwrap_or_default();
+                    let member = members.into_iter().find(|it| it.stories.contains(&story));
+                    let path: Vec<_> = member.map(|member| member.path).into_iter().collect();
+                    editor.select_members(&at, &path);
                     true
                 }
                 None => false,

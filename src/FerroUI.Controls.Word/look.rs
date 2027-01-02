@@ -17,9 +17,10 @@ use ferroui_openxml::SmallStr;
 use ferroui_openxml_charts::{ChartSpace, Part};
 use ferroui_openxml_diagram::Diagram;
 use ferroui_word_layout::document_theme;
-use ferroui_word_model::edit::{Action, Editor};
+use ferroui_word_model::edit::{Action, Editor, MemberPath};
 use ferroui_word_model::{Drawing, Object, Position, Settings, Theme};
 use std::cell::RefCell;
+use std::ops::Deref;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -30,6 +31,8 @@ type DrawingColors = Rc<(DrawingTheme, ColorMap)>;
 type KeptColors = (Arc<Theme>, Arc<Settings>, DrawingColors);
 /// The look of an object, and what it was made of.
 type KeptLook = (Arc<Object>, DrawingColors, Rc<Appearance>);
+/// A group, what in it is meant, and that as an object of its own.
+type KeptMember = (Arc<Object>, MemberPath, Arc<Object>);
 
 /// What is kept with an editor about the selected object. Each part of it knows what it was made
 /// of, so nothing has to be thrown away after a change.
@@ -43,6 +46,7 @@ pub(crate) struct Kept {
     pub diagram: RefCell<Option<(Arc<Object>, Rc<Diagram>)>>,
     /// The equation with the caret, and what of it is selected.
     pub equation: RefCell<Option<(Position, ferroui_word_layout::equations::Selection)>>,
+    member: RefCell<Option<KeptMember>>,
     colors: RefCell<Option<KeptColors>>,
     look: RefCell<Option<KeptLook>>,
 }
@@ -58,7 +62,8 @@ impl Kept {
     }
 }
 
-/// The selected picture, shape, chart or group.
+/// The selected picture, shape, chart or group. It is the whole group too when something in it is
+/// selected.
 pub(crate) fn object(editor: &Editor) -> Option<(Position, Arc<Object>)> {
     let at = editor.selected_object()?;
     let paragraph = editor.document().paragraph(&at)?;
@@ -73,9 +78,49 @@ pub(crate) fn drawing(object: &Object) -> Option<&Drawing> {
     }
 }
 
-/// The drawing that is selected.
-pub(crate) fn selected(editor: &Editor) -> Option<&Drawing> {
-    editor.document().drawing_at(&editor.selected_object()?)
+/// A drawing that is selected.
+pub(crate) struct Selected(Arc<Object>);
+
+impl Deref for Selected {
+    type Target = Drawing;
+
+    fn deref(&self) -> &Drawing {
+        match &*self.0 {
+            Object::Drawing(drawing) => drawing,
+            _ => unreachable!("only drawings are selected"),
+        }
+    }
+}
+
+/// What tools for a picture or a shape show: the one that is selected in a group, or the selected
+/// object.
+pub(crate) fn shown(editor: &Editor) -> Option<Arc<Object>> {
+    let (_, object) = object(editor)?;
+    let Some((_, members)) = editor.selected_members() else {
+        return Some(object);
+    };
+    let path = members.last()?;
+    let kept = Kept::of(editor).map(|kept| &kept.member);
+    if let Some((group, known, member)) = kept
+        .map(RefCell::borrow)
+        .as_deref()
+        .and_then(Option::as_ref)
+    {
+        if Arc::ptr_eq(group, &object) && known == path {
+            return Some(Arc::clone(member));
+        }
+    }
+    let member = Arc::new(Object::Drawing(drawing(&object)?.member(path)?));
+    if let Some(kept) = kept {
+        *kept.borrow_mut() = Some((object, path.clone(), Arc::clone(&member)));
+    }
+    Some(member)
+}
+
+/// The drawing that is selected, which can be one in a group.
+pub(crate) fn selected(editor: &Editor) -> Option<Selected> {
+    let object = shown(editor)?;
+    drawing(&object).is_some().then_some(Selected(object))
 }
 
 /// Does something with each of the selected drawings, as one step. `false` when nothing was done.
@@ -93,11 +138,10 @@ pub(crate) fn each(
     })
 }
 
-/// Changes the selected drawings. `false` when there are none.
-pub(crate) fn change(editor: &mut Editor, mut change: impl FnMut(&mut Drawing)) -> bool {
-    each(editor, &mut |editor, at| {
-        editor.change_drawing(at, &mut change)
-    })
+/// Changes the selected drawings, or those that are selected in a group. `false` when there are
+/// none.
+pub(crate) fn change(editor: &mut Editor, change: impl FnMut(&mut Drawing)) -> bool {
+    editor.change_selected(change)
 }
 
 pub(crate) fn colors(editor: &Editor) -> DrawingColors {
@@ -139,7 +183,7 @@ pub(crate) fn look(editor: &Editor) -> Option<Rc<Appearance>> {
             shape: part.shape,
         }));
     }
-    let (_, object) = object(editor)?;
+    let object = shown(editor)?;
     let colors = colors(editor);
     let kept = Kept::of(editor).map(|kept| &kept.look);
     if let Some((of, with, look)) = kept
@@ -188,7 +232,7 @@ pub(crate) fn has_line(editor: &Editor) -> bool {
 
 /// Whether a shape is selected that is a line with two ends.
 pub(crate) fn is_line(editor: &Editor) -> bool {
-    selected(editor).is_some_and(Drawing::is_line)
+    selected(editor).is_some_and(|drawing| drawing.is_line())
 }
 
 /// Whether a shape can have depth. A chart has one of its own.

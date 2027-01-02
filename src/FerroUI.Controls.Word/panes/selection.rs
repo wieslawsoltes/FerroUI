@@ -13,7 +13,7 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Dock, DockPanel, StackPanel, TextBlock, TextBox};
 use ferroui_controls_office::OfficeIcon;
-use ferroui_word_model::edit::{Action, Editor};
+use ferroui_word_model::edit::{Action, MemberPath};
 use ferroui_word_model::{Object, Position, Str};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -22,6 +22,8 @@ use std::rc::{Rc, Weak};
 #[derive(Clone, PartialEq)]
 struct Item {
     at: Position,
+    /// For what is in a group: the way to it. It is listed under the group.
+    member: Option<MemberPath>,
     name: Str,
     hidden: bool,
     /// Only what floats can be hidden and has an order.
@@ -128,23 +130,34 @@ fn items(session: &WordSession, page: usize) -> Vec<Item> {
             let Object::Drawing(drawing) = &*object else {
                 return None;
             };
+            let members = drawing.members().into_iter().rev().map(|member| Item {
+                at: at.clone(),
+                member: Some(member.path),
+                name: member.name,
+                hidden: false,
+                floats: false,
+            });
+            let members: Vec<Item> = members.collect();
             let anchor = drawing.anchor.as_deref();
             let order = anchor.map(|anchor| (!anchor.behind_text, anchor.order));
             let item = Item {
                 at,
+                member: None,
                 name: drawing.name.clone(),
                 hidden: drawing.hidden,
                 floats: anchor.is_some(),
             };
-            Some((order, item))
+            Some((order, item, members))
         });
         items.collect::<Vec<_>>()
     });
-    let is_here = |(_, item): &(_, Item)| session.page_of(&item.at, page) == Some(page);
+    let is_here = |(_, item, _): &(_, Item, _)| session.page_of(&item.at, page) == Some(page);
     let mut found: Vec<_> = found.into_iter().filter(is_here).collect();
     // Those in the text are behind all others.
-    found.sort_by_key(|(order, _)| std::cmp::Reverse(*order));
-    found.into_iter().map(|(_, item)| item).collect()
+    found.sort_by_key(|(order, ..)| std::cmp::Reverse(*order));
+    let all = found.into_iter();
+    all.flat_map(|(_, item, members)| std::iter::once(item).chain(members))
+        .collect()
 }
 
 impl Objects {
@@ -160,10 +173,15 @@ impl Objects {
             return;
         };
         let items: Rc<[Item]> = items(session, editor.canvas().focus_page()).into();
-        let selected = session.read(Editor::selected_object);
-        let chosen = items
-            .iter()
-            .position(|item| Some(&item.at) == selected.as_ref());
+        let selected = session.read(|editor| {
+            let members = editor.selected_members();
+            let member = members.and_then(|(_, members)| members.last().cloned());
+            Some((editor.selected_object()?, member))
+        });
+        let chosen = selected.and_then(|(at, member)| {
+            let is_it = |item: &Item| item.at == at && item.member == member;
+            items.iter().position(is_it)
+        });
         self.empty.set_is_visible(items.is_empty());
         let item = chosen.map(|index| &items[index]);
         self.name_line.set_is_visible(item.is_some());
@@ -185,6 +203,9 @@ impl Objects {
 
     fn row_of(self: &Rc<Self>, item: &Item) -> Option<View> {
         let line = DockPanel::new();
+        if let Some(member) = &item.member {
+            line.set_margin(Thickness::new(16.0 * member.len() as f64, 0.0, 0.0, 0.0));
+        }
         let tip = if item.hidden { "Show" } else { "Hide" };
         let eye = flat_button("", tip);
         let icon = OfficeIcon::of(if item.hidden {
@@ -202,6 +223,8 @@ impl Objects {
                 this.hide(Some(&at), hides);
             }
         });
+        // What is in a group is seen when the group is.
+        eye.set_opacity(if item.member.is_some() { 0.0 } else { 1.0 });
         DockPanel::set_dock(&eye, Dock::Right);
         line.children().add(eye);
         let name = TextBlock::new();
@@ -217,7 +240,10 @@ impl Objects {
         let (Some(session), Some(item)) = (self.session(), item) else {
             return;
         };
-        session.edit(|editor| editor.select_objects(std::slice::from_ref(&item.at)));
+        session.edit(|editor| match item.member {
+            Some(member) => editor.select_members(&item.at, &[member]),
+            None => editor.select_objects(std::slice::from_ref(&item.at)),
+        });
     }
 
     /// Hides an object or shows it again, or all that are in the list.
@@ -254,9 +280,9 @@ impl Objects {
             let Some(at) = editor.selected_object() else {
                 return;
             };
-            let drawing = editor.document().drawing_at(&at);
+            let drawing = editor.selected_drawing();
             if drawing.is_some_and(|drawing| *drawing.name != *new) {
-                editor.change_drawing(&at, |drawing| {
+                editor.change_chosen(&at, |drawing| {
                     drawing.rename(new);
                 });
             }

@@ -1,5 +1,6 @@
 //! Pictures, shapes and text boxes under the pointer: moving, sizing, turning and cropping.
 
+use super::members::InGroup;
 use super::pointer::{Drag, Keys};
 use super::target::Handle;
 use super::WordCanvas;
@@ -25,11 +26,13 @@ pub(super) struct ObjectDrag {
     /// Without a handle the object moves.
     handle: Option<Handle>,
     page: usize,
-    place: Patch,
-    position: Position,
+    pub place: Patch,
+    pub position: Position,
     anchor: Option<Arc<Anchor>>,
+    /// For one in a group: its rectangle and its rotation are as if the group were not turned.
+    pub in_group: Option<InGroup>,
     /// Degrees.
-    rotation: f64,
+    pub rotation: f64,
     /// What is cut off at the left, the top, the right and the bottom, as parts of the picture.
     crop: Option<[f64; 4]>,
     /// The object keeps its form when a corner is dragged.
@@ -46,21 +49,28 @@ pub(super) struct ObjectDrag {
 enum Click {
     /// The object is the only one that stays selected.
     Alone,
+    /// What is under the pointer is selected in the group.
+    Member,
     /// It is not selected any more.
     Leaves,
     Nothing,
 }
 
-/// The new size and rotation of an object.
+/// The new size and rotation of an object, and what is cut off.
 #[derive(Clone, Copy, Default)]
-struct Shaped {
-    size: Option<Size>,
+pub(super) struct Shaped {
+    pub size: Option<Size>,
     /// In 60,000ths of a degree.
-    rotation: Option<i32>,
+    pub rotation: Option<i32>,
+    /// What is cut off at the sides of a picture, in thousandths of a percent.
+    pub crop: Option<[i32; 4]>,
 }
 
 impl Shaped {
     fn apply(&self, drawing: &mut Drawing) {
+        if let Some(crop) = self.crop {
+            drawing.set_crop(crop);
+        }
         if let Some(size) = self.size {
             drawing.set_size(pixels_to_emu(size.width), pixels_to_emu(size.height));
         }
@@ -95,7 +105,7 @@ impl ObjectDrag {
     }
 }
 
-fn drawing_of(object: &ObjectPlace) -> Option<&Drawing> {
+pub(super) fn drawing_of(object: &ObjectPlace) -> Option<&Drawing> {
     match &*object.object {
         Object::Drawing(drawing) => Some(drawing),
         _ => None,
@@ -110,9 +120,20 @@ impl WordCanvas {
         start: Point,
     ) -> Option<ObjectDrag> {
         let mut drag = self.object_drag(object, handle, start)?;
-        let others = self.selected_objects().into_iter();
+        let others = match drag.in_group {
+            Some(_) => {
+                let group = self.selected_object();
+                group.map(|group| self.selected_member_places(&group))
+            }
+            None => Some(self.selected_objects()),
+        };
         drag.others = others
-            .filter(|other| other.position != object.position && other.page == object.page)
+            .into_iter()
+            .flatten()
+            .filter(|other| {
+                (&other.position, other.place) != (&object.position, object.place)
+                    && other.page == object.page
+            })
             .filter_map(|other| self.object_drag(&other, handle, start))
             .collect();
         self.edit(|editor| editor.begin_gesture());
@@ -135,6 +156,7 @@ impl WordCanvas {
             place: object.place,
             position: object.position.clone(),
             anchor: drawing.anchor.clone(),
+            in_group: self.group_around(object),
             rotation: f64::from(drawing.rotation()) / 60_000.0,
             crop: crop.then(|| drawing.crop().map(|part| f64::from(part) / 100_000.0)),
             keeps_form: is_picture || drawing.graphic_content().is_none(),
@@ -159,6 +181,9 @@ impl WordCanvas {
 
     /// A press on an object: with a key it is selected with the others, or not any more.
     pub(super) fn press_object(&self, object: &ObjectPlace, at: Point, keys: Keys) {
+        if self.press_member(object, at, keys) {
+            return;
+        }
         let all = self.selected_objects();
         let is_with_others = object.floating && all.iter().all(|other| other.floating);
         let (own, mut others): (Vec<_>, Vec<_>) = all
@@ -180,6 +205,8 @@ impl WordCanvas {
         } else {
             if own.is_empty() {
                 others.clear();
+            } else if others.is_empty() {
+                click = Click::Member;
             }
             others.push(object.position.clone());
             self.edit(|editor| editor.select_objects(&others));
@@ -200,12 +227,21 @@ impl WordCanvas {
 
     /// Ends a drag of an object. Without one, a click on one of several selects it alone.
     pub(super) fn release_object(&self, drag: &ObjectDrag) {
+        let member = (drag.click == Click::Member && !drag.is_moving && drag.handle.is_none())
+            .then(|| self.member_at(&self.selected_object()?, drag.start))
+            .flatten()
+            .map(|member| member.path);
         self.edit(|editor| {
             editor.end_gesture();
             match drag.click {
                 _ if drag.is_moving || drag.handle.is_some() => {}
                 Click::Leaves => {
                     editor.toggle_object(&drag.position);
+                }
+                Click::Member => {
+                    if let Some(member) = member {
+                        editor.select_members(&drag.position, &[member]);
+                    }
                 }
                 Click::Alone if !drag.others.is_empty() => {
                     editor.select_objects(std::slice::from_ref(&drag.position));
@@ -219,6 +255,9 @@ impl WordCanvas {
     /// a place of its page. They stay with their paragraphs. `copies` leaves others like them
     /// where they were.
     fn change_several(&self, changes: &[(&ObjectDrag, Point, Shaped)], copies: bool) {
+        if changes.iter().any(|(drag, ..)| drag.in_group.is_some()) {
+            return self.change_members(changes);
+        }
         let Some(session) = self.session() else {
             return;
         };
@@ -398,6 +437,8 @@ impl WordCanvas {
     pub(super) fn drag_object(&self, drag: &ObjectDrag, at: Point, keys: Keys) {
         let zoom = self.zoom.get();
         let moved = Point::new((at.x - drag.start.x) / zoom, (at.y - drag.start.y) / zoom);
+        // In a turned group the way is another one.
+        let turned = drag.in_group.as_ref().map_or(0.0, |group| group.turned);
         match drag.handle {
             None => {
                 let moved = if keys.shift {
@@ -410,12 +451,13 @@ impl WordCanvas {
                 } else {
                     moved
                 };
+                let moved = Matrix::create_rotation(-turned.to_radians()).transform(moved);
                 if !drag.others.is_empty() {
                     return self.move_several(drag, moved, keys.control);
                 }
                 let corner = drag.place.rect.position();
                 let to = Point::new(corner.x + moved.x, corner.y + moved.y);
-                self.change_object(drag, to, keys.control, &|_| {});
+                self.change_object(drag, to, keys.control, Shaped::default());
             }
             Some(Handle::Rotate) => {
                 let middle = drag.place.matrix.transform(drag.place.rect.center());
@@ -428,26 +470,29 @@ impl WordCanvas {
                 if (angle - upright).abs() < 3.0 && !keys.alt {
                     angle = upright;
                 }
+                angle -= turned;
                 if !drag.others.is_empty() {
                     let by = angle - drag.rotation;
                     let changes = Self::all_of(drag).map(|drag| {
                         let angle = (drag.rotation + by).rem_euclid(360.0);
                         let shaped = Shaped {
                             rotation: Some((angle * 60_000.0).round() as i32),
-                            size: None,
+                            ..Shaped::default()
                         };
                         (drag, drag.place.rect.position(), shaped)
                     });
                     return self.change_several(&changes.collect::<Vec<_>>(), false);
                 }
-                let rotation = (angle.rem_euclid(360.0) * 60_000.0).round() as i32;
-                self.change_object(drag, drag.place.rect.position(), false, &|drawing| {
-                    drawing.set_rotation(rotation);
-                });
+                let shaped = Shaped {
+                    rotation: Some((angle.rem_euclid(360.0) * 60_000.0).round() as i32),
+                    ..Shaped::default()
+                };
+                self.change_object(drag, drag.place.rect.position(), false, shaped);
             }
             Some(Handle::Resize(x, y)) => {
                 // The way of the pointer along the sides of the object.
-                let moved = Matrix::create_rotation(-drag.rotation.to_radians()).transform(moved);
+                let turned = (drag.rotation + turned).to_radians();
+                let moved = Matrix::create_rotation(-turned).transform(moved);
                 let (rect, crop) = resized(drag, (x, y), moved, keys);
                 if !drag.others.is_empty() {
                     let old = drag.place.rect;
@@ -462,39 +507,36 @@ impl WordCanvas {
                         let (rect, _) = resized(drag, (x, y), moved, keys);
                         let shaped = Shaped {
                             size: Some(rect.size()),
-                            rotation: None,
+                            ..Shaped::default()
                         };
                         (drag, corner_of(drag, rect), shaped)
                     });
                     return self.change_several(&changes.collect::<Vec<_>>(), false);
                 }
                 let to = corner_of(drag, rect);
-                self.change_object(drag, to, false, &|drawing| {
-                    if let Some(crop) = crop {
-                        drawing.set_crop(crop.map(|part| (part * 100_000.0).round() as i32));
-                    }
-                    drawing.set_size(pixels_to_emu(rect.width), pixels_to_emu(rect.height));
-                });
+                let shaped = Shaped {
+                    size: Some(rect.size()),
+                    crop: crop.map(|crop| crop.map(|part| (part * 100_000.0).round() as i32)),
+                    rotation: None,
+                };
+                self.change_object(drag, to, false, shaped);
             }
         }
     }
 
     /// Changes an object as a part of the drag, with the corner of its rectangle at a place of the
     /// page where the drag began. `copies` leaves another one like it where it was.
-    fn change_object(
-        &self,
-        drag: &ObjectDrag,
-        to: Point,
-        copies: bool,
-        change: &dyn Fn(&mut Drawing),
-    ) {
+    fn change_object(&self, drag: &ObjectDrag, to: Point, copies: bool, shaped: Shaped) {
+        if drag.in_group.is_some() {
+            return self.change_members(&[(drag, to, shaped)]);
+        }
         let Some(session) = self.session() else {
             return;
         };
         let Some(anchor) = &drag.anchor else {
             session.edit(|editor| {
                 editor.update_gesture(Action::Object, |editor| {
-                    editor.change_drawing(&drag.position, |drawing| change(drawing));
+                    editor.change_drawing(&drag.position, |drawing| shaped.apply(drawing));
                 })
             });
             return;
@@ -537,7 +579,7 @@ impl WordCanvas {
                     if copies {
                         duplicate(editor, &[&drag.position]);
                     }
-                    editor.change_drawing(&drag.position, |drawing| change(drawing));
+                    editor.change_drawing(&drag.position, |drawing| shaped.apply(drawing));
                     let to = near.as_ref().map(|(position, _)| position);
                     editor.move_object(&drag.position, to, horizontal, vertical)
                 })
@@ -574,7 +616,7 @@ impl WordCanvas {
 
     /// Moves the selected object with the keys.
     pub(super) fn nudge_object(&self, x: f64, y: f64) -> bool {
-        let Some(object) = self.selected_object().filter(|object| object.floating) else {
+        let Some(object) = self.selected_place().filter(|object| object.floating) else {
             return false;
         };
         let Some(mut drag) = self.start_object(&object, None, Point::default()) else {
@@ -582,14 +624,14 @@ impl WordCanvas {
         };
         drag.is_moving = true;
         let corner = object.place.rect.position();
+        let turned = drag.in_group.as_ref().map_or(0.0, |group| group.turned);
+        let by = Matrix::create_rotation(-turned.to_radians()).transform(Point::new(x, y));
         match drag.others.is_empty() {
-            true => self.change_object(
-                &drag,
-                Point::new(corner.x + x, corner.y + y),
-                false,
-                &|_| {},
-            ),
-            false => self.move_several(&drag, Point::new(x, y), false),
+            true => {
+                let to = Point::new(corner.x + by.x, corner.y + by.y);
+                self.change_object(&drag, to, false, Shaped::default());
+            }
+            false => self.move_several(&drag, by, false),
         }
         self.edit(|editor| editor.end_gesture());
         true
@@ -604,6 +646,9 @@ impl WordCanvas {
         };
         let goes_back = matches!(order, ObjectOrder::Back | ObjectOrder::Forward);
         self.edit(|editor| {
+            if editor.selected_members().is_some() {
+                return editor.order_members(order);
+            }
             // They keep their order among each other.
             let mut all = editor.selected_objects();
             let document = editor.document().clone();
@@ -677,7 +722,7 @@ impl WordCanvas {
     pub(crate) fn can_crop(&self) -> bool {
         !self.is_read_only()
             && self
-                .selected_object()
+                .selected_place()
                 .as_ref()
                 .and_then(drawing_of)
                 .is_some_and(|drawing| drawing.picture_resource().is_some())
@@ -705,8 +750,15 @@ impl WordCanvas {
     }
 
     /// Opens what was clicked twice: the text of a shape, or what the application has for it.
-    pub(super) fn open_object(&self, object: &ObjectPlace) {
-        let opened = drawing_of(object).is_some_and(|drawing| drawing.picture_resource().is_none())
+    pub(super) fn open_object(&self, object: &ObjectPlace, at: Point) {
+        let member = self.member_at(object, at);
+        if let Some(member) = &member {
+            let path = std::slice::from_ref(&member.path);
+            self.edit(|editor| editor.select_members(&object.position, path));
+        }
+        let is_picture = |drawing: &Drawing| drawing.picture_resource().is_some();
+        let opened = drawing_of(object)
+            .is_some_and(|drawing| member.is_some() || !is_picture(drawing))
             && self
                 .edit(|editor| editor.open_shape_text(&object.position))
                 .unwrap_or(false);

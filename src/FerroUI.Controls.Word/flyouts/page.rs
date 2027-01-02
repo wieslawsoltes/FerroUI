@@ -19,13 +19,14 @@ use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
 use ferroui_openxml::Element;
 use ferroui_word_model::edit::{
-    ContentsOptions, Editor, Fragment, NoSource, ParagraphSpacing, SectionScope, Selection,
-    ShapeLook, StyleSet, Watermark,
+    ContentsOptions, Editor, Fragment, NoSource, ParagraphSpacing, PropertyPrompt, SectionScope,
+    Selection, ShapeLook, StyleSet, Watermark,
 };
 use ferroui_word_model::{
-    Anchor, AnchorAlign, Border, CitedSource, Color, Columns, Contributors, Document, FontRef,
-    HorizontalBase, Justification, LineRule, PageMargins, ParagraphBorders, ParagraphProps, Place,
-    RunProps, Shading, SourceKind, Sources, StoryId, TextWrap, ThemeColor, VerticalBase, WrapSide,
+    Anchor, AnchorAlign, Border, CitedSource, Color, Columns, Contributors, Document,
+    DocumentProperty, FontRef, HorizontalBase, Justification, LineRule, PageMargins,
+    ParagraphBorders, ParagraphProps, Place, RunProps, Shading, SourceKind, Sources, StoryId,
+    TextWrap, ThemeColor, VerticalBase, WrapSide,
 };
 use std::rc::Rc;
 use std::sync::Arc;
@@ -435,18 +436,16 @@ fn gray() -> Color {
 }
 
 fn title_field(editor: &mut Editor) {
-    let title = editor.document().core.title.clone().unwrap_or_default();
-    if title.is_empty() {
-        editor.insert_prompt("Title", "[Document title]");
-    } else {
-        editor.insert_field("TITLE", &title);
-    }
+    editor.insert_property_prompt(&PropertyPrompt::new(DocumentProperty::Title, TITLE));
 }
 
-fn author_of(editor: &Editor) -> Option<String> {
-    let known = editor.document().core.creator.as_deref();
-    let known = known.filter(|name| !name.is_empty()).map(str::to_owned);
-    known.or_else(|| (!editor.author.is_empty()).then(|| editor.author.to_string()))
+/// The author of the document. One without an author gets the person who edits it.
+fn author_field(editor: &mut Editor) {
+    let author = editor.author.clone();
+    editor.insert_property_prompt(&PropertyPrompt {
+        usual: Some(&author),
+        ..PropertyPrompt::new(DocumentProperty::Author, AUTHOR)
+    });
 }
 
 fn paragraph(editor: &mut Editor, props: &ParagraphProps) {
@@ -538,10 +537,7 @@ const EDGES: [Edge; 8] = [
         title_field(editor);
     }),
     ("Author and Date", |editor, _| {
-        match author_of(editor) {
-            Some(author) => editor.insert_text(&author),
-            None => editor.insert_prompt("Author", "[Author name]"),
-        };
+        author_field(editor);
         editor.insert_text("\t\t");
         let now = crate::session::now();
         let shown = format!("{}/{}/{}", now.month, now.day, now.year);
@@ -943,16 +939,24 @@ fn words(
             props.font_high_ansi.clone_from(&props.font_ascii);
         }
         editor.format_text(&props);
-        let known = match *title {
-            "Title" => editor.document().core.title.as_deref().map(str::to_owned),
-            "Author" => author_of(editor),
-            "Year" => Some(crate::session::now().year.to_string()),
-            _ => None,
+        let property = match *title {
+            "Title" => DocumentProperty::Title,
+            "Subtitle" => DocumentProperty::Subject,
+            "Company" => DocumentProperty::Company,
+            "Year" => DocumentProperty::PublishDate,
+            _ => {
+                author_field(editor);
+                continue;
+            }
         };
-        match known.filter(|known| !known.is_empty()) {
-            Some(known) => editor.insert_text(&known),
-            None => editor.insert_prompt(title, text),
-        };
+        let now = crate::session::now();
+        let now = format!("{:04}-{:02}-{:02}", now.year, now.month, now.day);
+        let is_date = property == DocumentProperty::PublishDate;
+        editor.insert_property_prompt(&PropertyPrompt {
+            usual: is_date.then_some(&now),
+            picture: is_date.then_some("yyyy"),
+            ..PropertyPrompt::new(property, text)
+        });
     }
     editor.set_caret(caret);
 }
@@ -1049,7 +1053,7 @@ const COVERS: [Cover; 8] = [
             Justification::Start,
             &[
                 ("Author", AUTHOR, 26, Color::Auto),
-                ("Year", "", 26, gray()),
+                ("Year", "[Year]", 26, gray()),
             ],
         );
     }),
@@ -1109,7 +1113,7 @@ const COVERS: [Cover; 8] = [
             Justification::Center,
             &[
                 ("Author", AUTHOR, 24, Color::Auto),
-                ("Year", "", 24, gray()),
+                ("Year", "[Year]", 24, gray()),
             ],
         );
     }),
@@ -1156,7 +1160,7 @@ const COVERS: [Cover; 8] = [
             editor,
             (width * 13 / 20, INCH, width * 7 / 20),
             Justification::Center,
-            &[("Year", "", 96, accent(None))],
+            &[("Year", "[Year]", 96, accent(None))],
         );
         words(
             editor,

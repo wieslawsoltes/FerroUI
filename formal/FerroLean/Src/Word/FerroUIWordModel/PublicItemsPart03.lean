@@ -8,6 +8,18 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03
 
+set_option maxRecDepth 20000 in
+/-- `edit/refs.rs`: its 31 public items have different names. -/
+theorem edit_refs_public_items : ([
+    "Bookmark", "Bookmark::is_hidden", "TargetKind", "Target", "Shown", "Document::bookmarks_in",
+    "Document::bookmarks", "Document::bookmark", "Document::link_at", "Hyperlink::of_code", "Hyperlink::to",
+    "is_bookmark_name", "Caption", "Editor::add_bookmark", "Editor::delete_bookmark",
+    "Editor::go_to_bookmark", "Editor::set_link", "Editor::link_to", "Editor::link_here",
+    "Editor::remove_link", "Editor::insert_note", "Editor::note_references", "Editor::go_to_note",
+    "Editor::follow_note", "Editor::convert_notes", "Editor::insert_field", "Editor::insert_symbol",
+    "Editor::insert_object", "Editor::insert_caption", "Editor::targets", "Editor::insert_reference"] : List String).Nodup := by
+  decide
+
 /-- `edit/review.rs`: its 11 public items have different names. -/
 theorem edit_review_public_items : ([
     "ChangeKind", "Change", "ChangeFilter", "Document::changes", "Document::reviewers",
@@ -35,9 +47,9 @@ theorem edit_selection_public_items : ([
     "CellRange::ranges"] : List String).Nodup := by
   decide
 
-/-- `edit/shape_text.rs`: its 3 items for its own crate have different names. -/
+/-- `edit/shape_text.rs`: its 4 items for its own crate have different names. -/
 theorem edit_shape_text_public_items : ([
-    "Looks", "Editor::shape_stories", "Editor::in_shapes"] : List String).Nodup := by
+    "Looks", "Editor::shape_stories", "Editor::selected_shape", "Editor::in_shapes"] : List String).Nodup := by
   decide
 
 /-- `edit/sources.rs`: its 6 public items have different names. -/
@@ -262,16 +274,6 @@ theorem props_common_public_items : ([
     "Author", "PropertyChange", "Color", "Border", "Border::single", "Border::is_visible",
     "Border::line_width", "Border::width", "ShadingPattern::density", "Shading", "Shading::fill",
     "TextDirection::turns", "Measure", "Measure::twips"] : List String).Nodup := by
-  decide
-
-/-- `props/effect.rs`: its 2 public items have different names. -/
-theorem props_effect_public_items : ([
-    "RunProps::drawing_effect", "RunProps::set_effects"] : List String).Nodup := by
-  decide
-
-/-- `props/mod.rs`: its 6 items have different names. -/
-theorem props_mod_public_items : ([
-    "common", "effect", "paragraph", "run", "section", "table"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03

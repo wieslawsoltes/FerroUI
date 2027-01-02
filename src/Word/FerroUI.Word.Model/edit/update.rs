@@ -565,9 +565,16 @@ impl Editor {
         let plain = NumberFormat::Decimal;
         let text = |text: String| Some(Value::Text(code.cased(text)));
         let document = self.document.clone();
+        let is_date = matches!(
+            &*code.name,
+            "DATE" | "TIME" | "CREATEDATE" | "SAVEDATE" | "PRINTDATE"
+        );
+        let language = is_date.then(|| self.language_at(&field.begin));
+        let language = language.flatten();
         let date = |moment: DateTime, usual: &str| {
             let picture = code.switch("@").unwrap_or(usual);
-            Some(Value::Text(code.cased(moment.format(picture, source))))
+            let text = moment.format(picture, language.as_deref(), source);
+            Some(Value::Text(code.cased(text)))
         };
         let stored = |moment: &Option<String>| {
             let moment = source.local(DateTime::parse(moment.as_deref()?)?);

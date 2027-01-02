@@ -19,10 +19,11 @@ theorem edit_background_public_items : ([
     "Document::page_fill", "Editor::set_page_fill", "Editor::set_background"] : List String).Nodup := by
   decide
 
-/-- `edit/building.rs`: its 6 public items have different names. -/
+/-- `edit/building.rs`: its 9 public items have different names. -/
 theorem edit_building_public_items : ([
-    "Editor::insert_box", "Editor::insert_prompt", "Editor::fill_header", "Editor::has_cover",
-    "Editor::set_cover", "Editor::selected_line"] : List String).Nodup := by
+    "PropertyPrompt", "PropertyPrompt::new", "Editor::insert_box", "Editor::insert_prompt",
+    "Editor::insert_property_prompt", "Editor::fill_header", "Editor::has_cover", "Editor::set_cover",
+    "Editor::selected_line"] : List String).Nodup := by
   decide
 
 /-- `edit/case.rs`: its 3 public items have different names. -/
@@ -152,10 +153,12 @@ theorem edit_gesture_public_items : ([
     "Editor::cancel_gesture"] : List String).Nodup := by
   decide
 
-/-- `edit/group.rs`: its 8 public items have different names. -/
+/-- `edit/group.rs`: its 16 public items have different names. -/
 theorem edit_group_public_items : ([
-    "Drawing::is_group", "Drawing::can_be_grouped", "Editor::selected_objects", "Editor::select_objects",
-    "Editor::toggle_object", "Editor::can_group_objects", "Editor::group_objects", "Editor::ungroup_object"] : List String).Nodup := by
+    "Bounds::middle", "Bounds::around", "Bounds::placed", "Bounds::outer", "Bounds::read", "Bounds::out_of",
+    "Bounds::within_group", "Bounds::write", "Drawing::is_group", "Drawing::can_be_grouped",
+    "Editor::selected_objects", "Editor::select_objects", "Editor::toggle_object",
+    "Editor::can_group_objects", "Editor::group_objects", "Editor::ungroup_object"] : List String).Nodup := by
   decide
 
 /-- `edit/guard.rs`: its 4 public items have different names. -/
@@ -206,6 +209,13 @@ theorem edit_mailings_public_items : ([
     "Editor::add_envelope"] : List String).Nodup := by
   decide
 
+/-- `edit/member.rs`: its 13 public items have different names. -/
+theorem edit_member_public_items : ([
+    "MemberPath", "Member", "Drawing::members", "Drawing::member", "Drawing::change_member",
+    "Drawing::place_members", "Editor::selected_members", "Editor::select_members", "Editor::toggle_member",
+    "Editor::selected_drawing", "Editor::change_chosen", "Editor::change_selected", "Editor::order_members"] : List String).Nodup := by
+  decide
+
 /-- `edit/merge.rs`: its 11 public items have different names. -/
 theorem edit_merge_public_items : ([
     "merge_field_code", "Document::merge_columns", "Document::merge_ranges", "Document::has_merge_fields",
@@ -223,20 +233,21 @@ theorem edit_mod_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `edit/object.rs`: its 53 public items have different names. -/
+/-- `edit/object.rs`: its 54 public items have different names. -/
 theorem edit_object_public_items : ([
     "Picture", "ObjectOrder", "Corner", "Corner::alignment", "Drawing::graphic", "Drawing::picture",
-    "Drawing::shape", "Drawing::place", "Drawing::graphic_content", "Drawing::part", "Drawing::edit_part",
-    "Drawing::set_look", "Drawing::set_style", "Drawing::keeps_ratio", "Drawing::set_keeps_ratio",
-    "Drawing::is_line", "Drawing::brightness", "Drawing::set_brightness", "Drawing::set_hidden",
-    "Drawing::rename", "Drawing::is_decorative", "Drawing::set_decorative", "Drawing::picture_resource",
-    "Drawing::rotation", "Drawing::edit", "Drawing::set_size", "Drawing::set_rotation", "Drawing::flip",
-    "Drawing::set_anchor", "Drawing::set_crop", "Drawing::crop", "ShapeLook", "ShapeLook::accent",
-    "ShapeLook::line", "ShapeLook::text_box", "ShapeLook::plain_text", "lies_across",
-    "Document::drawing_at", "Document::drawing_of", "Document::drawings", "Editor::selected_object",
-    "Editor::insert_drawing", "Editor::insert_picture", "Editor::add_picture", "Editor::add_part",
-    "Editor::insert_shape", "Editor::open_shape_text", "Editor::change_drawing", "Editor::set_object_wrap",
-    "Editor::move_object", "Editor::order_object", "Editor::replace_picture", "Editor::describe_object"] : List String).Nodup := by
+    "Drawing::shape", "Drawing::place", "Drawing::can_have_text", "Drawing::graphic_content",
+    "Drawing::part", "Drawing::edit_part", "Drawing::set_look", "Drawing::set_style",
+    "Drawing::keeps_ratio", "Drawing::set_keeps_ratio", "Drawing::is_line", "Drawing::brightness",
+    "Drawing::set_brightness", "Drawing::set_hidden", "Drawing::rename", "Drawing::is_decorative",
+    "Drawing::set_decorative", "Drawing::picture_resource", "Drawing::rotation", "Drawing::edit",
+    "Drawing::set_size", "Drawing::set_rotation", "Drawing::flip", "Drawing::set_anchor",
+    "Drawing::set_crop", "Drawing::crop", "ShapeLook", "ShapeLook::accent", "ShapeLook::line",
+    "ShapeLook::text_box", "ShapeLook::plain_text", "lies_across", "Document::drawing_at",
+    "Document::drawing_of", "Document::drawings", "Editor::selected_object", "Editor::insert_drawing",
+    "Editor::insert_picture", "Editor::add_picture", "Editor::add_part", "Editor::insert_shape",
+    "Editor::open_shape_text", "Editor::change_drawing", "Editor::set_object_wrap", "Editor::move_object",
+    "Editor::order_object", "Editor::replace_picture", "Editor::describe_object"] : List String).Nodup := by
   decide
 
 /-- `edit/outline.rs`: its 15 public items have different names. -/
@@ -262,17 +273,6 @@ theorem edit_places_public_items : ([
 /-- `edit/proof.rs`: its 4 public items have different names. -/
 theorem edit_proof_public_items : ([
     "ProofText", "ProofText::place", "ProofText::repeated_words", "Paragraph::proof_texts"] : List String).Nodup := by
-  decide
-
-/-- `edit/refs.rs`: its 30 public items have different names. -/
-theorem edit_refs_public_items : ([
-    "Bookmark", "Bookmark::is_hidden", "TargetKind", "Target", "Shown", "Document::bookmarks_in",
-    "Document::bookmarks", "Document::bookmark", "Document::link_at", "Hyperlink::of_code", "Hyperlink::to",
-    "is_bookmark_name", "Caption", "Editor::add_bookmark", "Editor::delete_bookmark",
-    "Editor::go_to_bookmark", "Editor::set_link", "Editor::link_to", "Editor::remove_link",
-    "Editor::insert_note", "Editor::note_references", "Editor::go_to_note", "Editor::follow_note",
-    "Editor::convert_notes", "Editor::insert_field", "Editor::insert_symbol", "Editor::insert_object",
-    "Editor::insert_caption", "Editor::targets", "Editor::insert_reference"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02

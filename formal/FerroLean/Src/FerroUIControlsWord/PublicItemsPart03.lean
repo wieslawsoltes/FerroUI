@@ -8,6 +8,25 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `flyouts/objects.rs`: its 12 items for its own crate have different names. -/
+theorem flyouts_objects_public_items : ([
+    "position_gallery", "style_gallery", "effect_gallery", "set_fill", "set_outline", "fill_palette",
+    "outline_flyout", "shape_picker", "picture_style_gallery", "correction_gallery", "recolor_gallery",
+    "transparency_gallery"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/page.rs`: its 14 items for its own crate have different names. -/
+theorem flyouts_page_public_items : ([
+    "margin_gallery", "column_gallery", "color_palette", "watermark_gallery", "style_set_gallery",
+    "theme_gallery", "theme_color_gallery", "theme_font_gallery", "edge_gallery", "text_box_gallery",
+    "cover_gallery", "contents_gallery", "bibliography_gallery", "spacings"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/sample.rs`: its 6 public items have different names. -/
+theorem flyouts_sample_public_items : ([
+    "document_tile", "Frame::of", "Frame::paper", "Frame::margins", "Samples::new", "Samples::tile"] : List String).Nodup := by
+  decide
+
 /-- `flyouts/tables.rs`: its 4 items for its own crate have different names. -/
 theorem flyouts_tables_public_items : ([
     "style_gallery", "set_shading", "shading_palette", "picker"] : List String).Nodup := by

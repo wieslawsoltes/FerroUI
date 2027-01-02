@@ -293,8 +293,16 @@ impl WordCanvas {
             ]
             .map(|corner| self.to_canvas(object.page, matrix.transform(corner)))
         };
-        let corners = corners_of(&object);
+        let members = self.selected_member_places(&object);
+        let corners = corners_of(members.last().unwrap_or(&object));
         polygon(context, &pen(OUTLINE, 1.0), &corners, true);
+        if let Some((_, others)) = members.split_last() {
+            let around = make_pen(OUTLINE, 1.0, &[4.0, 3.0]);
+            polygon(context, &around, &corners_of(&object), true);
+            for other in others {
+                polygon(context, &pen(OUTLINE, 1.0), &corners_of(other), true);
+            }
+        }
         for other in self.selected_objects() {
             if other.position != object.position {
                 polygon(context, &pen(OUTLINE, 1.0), &corners_of(&other), true);
@@ -368,18 +376,20 @@ impl WordCanvas {
     /// The dashed border of the shape whose text is edited.
     fn draw_box(&self, context: &mut DrawingContext) {
         let near = self.focus_page.get();
-        let object = self.session().and_then(|session| {
+        let found = self.session().and_then(|session| {
             session.locate(|editor, locator| {
                 let story = editor.selection().focus.story;
                 let at = editor.document().drawing_of(story)?;
-                locator.object(&at, near)
+                Some((locator.object(&at, near)?, story))
             })
         });
-        let Some(object) = object.filter(|object| matches!(*object.object, Object::Drawing(_)))
+        let Some((object, story)) =
+            found.filter(|(object, _)| matches!(*object.object, Object::Drawing(_)))
         else {
             return;
         };
-        let (rect, matrix) = (object.place.rect, object.place.matrix);
+        let place = self.place_of_text(&object, story);
+        let (rect, matrix) = (place.rect, place.matrix);
         let corners = [
             rect.top_left(),
             rect.top_right(),

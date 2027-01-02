@@ -2,11 +2,12 @@
 //! fields.
 
 use crate::canvas::WordCanvas;
+use crate::look;
 use crate::session::WordView;
 use crate::word_editor::WordEditor;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_word_model::edit::{Action, Editor, Format, SectionScope};
-use ferroui_word_model::{Drawing, LineRule, ParagraphProps, Position, Table};
+use ferroui_word_model::{Drawing, LineRule, ParagraphProps, Table};
 
 /// Something that has tools of its own, which an application shows while it is selected.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -165,8 +166,7 @@ impl WordCanvas {
         }
         let found = self.read(|editor| {
             let is_in_table = editor.selected_cells().is_some();
-            let object = editor.selected_object();
-            let object = object.and_then(|at| editor.document().drawing_at(&at).map(context_of));
+            let object = look::selected(editor).map(|drawing| context_of(&drawing));
             (is_in_table, object)
         });
         let (is_in_table, object) = found.unwrap_or_default();
@@ -199,13 +199,6 @@ impl WordCanvas {
     }
 }
 
-/// The drawing that is selected.
-fn object(editor: &Editor) -> Option<(Position, Drawing)> {
-    let at = editor.selected_object()?;
-    let drawing = editor.document().drawing_at(&at)?.clone();
-    Some((at, drawing))
-}
-
 impl WordEditor {
     /// The number of what is selected in the [unit](WordNumber::unit) of it; `None` when it has
     /// none, or several. `format` is that of the selection ([`WordCanvas::format`]).
@@ -218,9 +211,11 @@ impl WordEditor {
                 let is_shown = session.is_letter_shown();
                 return is_shown.then(|| session.letter().0 as f64 + 1.0);
             }
-            WordNumber::ObjectWidth => session.read(|editor| Some(emu(object(editor)?.1.width)))?,
+            WordNumber::ObjectWidth => {
+                session.read(|editor| Some(emu(look::selected(editor)?.width)))?
+            }
             WordNumber::ObjectHeight => {
-                session.read(|editor| Some(emu(object(editor)?.1.height)))?
+                session.read(|editor| Some(emu(look::selected(editor)?.height)))?
             }
             WordNumber::IndentLeft => f64::from(paragraph.indent_start?),
             WordNumber::IndentRight => f64::from(paragraph.indent_end?),
@@ -264,7 +259,7 @@ impl WordEditor {
             |props: ParagraphProps| session.edit(|editor| editor.format_paragraphs(&props));
         match number {
             WordNumber::ObjectWidth | WordNumber::ObjectHeight => session.edit(|editor| {
-                let Some((at, drawing)) = object(editor) else {
+                let Some(drawing) = look::selected(editor) else {
                     return false;
                 };
                 let new = (twips * EMU_PER_INCH as f64 / TWIPS_PER_INCH)
@@ -278,7 +273,7 @@ impl WordEditor {
                     (false, true) => (width * new / height, new),
                     (false, false) => (width, new),
                 };
-                editor.change_drawing(&at, |drawing| {
+                editor.change_selected(|drawing| {
                     drawing.set_size(width.round() as i64, height.round() as i64);
                 })
             }),

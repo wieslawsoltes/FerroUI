@@ -70,7 +70,7 @@ impl WordCanvas {
         if self.is_read_only() {
             return Vec::new();
         }
-        let Some(object) = self.selected_object() else {
+        let Some(object) = self.selected_place() else {
             return Vec::new();
         };
         self.handles_of(&object)
@@ -247,7 +247,7 @@ impl WordCanvas {
             Target::Handle(Handle::Rotate) => Is::Hand,
             Target::Handle(Handle::Resize(x, y)) | Target::ChartHandle(x, y) => {
                 let matrix = self
-                    .selected_object()
+                    .selected_place()
                     .map(|object| object.place.matrix)
                     .unwrap_or_default();
                 let to = matrix.transform(Point::new(f64::from(*x), f64::from(*y)));
@@ -271,7 +271,11 @@ impl WordCanvas {
             Target::TableEdge(..) => Is::SizeWestEast,
             Target::Column(..) => Is::Arrow,
             Target::Row(..) | Target::Cell(..) | Target::Margin(..) => Is::Arrow,
-            Target::Object(object) if self.is_link(&object.position) => Is::Hand,
+            Target::Object(object)
+                if self.follows_links() && self.link_of(object, at).is_some() =>
+            {
+                Is::Hand
+            }
             Target::Object(object) if self.is_on_chart_part(object, at) => Is::Arrow,
             Target::Object(object) if self.is_on_node(object, at) => Is::Arrow,
             Target::Object(object) if object.floating => Is::SizeAll,
@@ -283,10 +287,14 @@ impl WordCanvas {
         }
     }
 
+    fn follows_links(&self) -> bool {
+        self.is_read_only() || self.follows_links.get()
+    }
+
     /// Whether a click at a place follows a link: one with the key for it held, or any link in a
     /// document that is only read.
     fn is_link(&self, at: &Position) -> bool {
-        (self.is_read_only() || self.follows_links.get())
+        self.follows_links()
             && self
                 .read(|editor| editor.document().link_at(at).is_some())
                 .unwrap_or(false)

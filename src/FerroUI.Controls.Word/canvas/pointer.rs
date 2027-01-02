@@ -18,7 +18,7 @@ use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Point, Rect, Vector};
 use ferroui_word_layout::TextHit;
 use ferroui_word_model::edit::{Editor, Selection};
-use ferroui_word_model::{Path, Position, StoryId, TextRange};
+use ferroui_word_model::{Hyperlink, Path, Position, StoryId, TextRange};
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
@@ -278,7 +278,7 @@ impl WordCanvas {
         }
         match self.target_at(at) {
             Target::Handle(handle) => {
-                let object = self.selected_object();
+                let object = self.selected_place();
                 let drag = object.and_then(|object| self.start_object(&object, Some(handle), at));
                 if let Some(drag) = drag {
                     self.start_drag(Drag::Object(Box::new(drag)));
@@ -327,7 +327,8 @@ impl WordCanvas {
             }
             Target::Object(object) => {
                 let follows = clicks <= 1 && (keys.control || self.is_read_only());
-                if follows && self.follow_link(&object.position) {
+                let link = follows.then(|| self.link_of(&object, at)).flatten();
+                if link.is_some_and(|link| self.follow(&link)) {
                     return;
                 }
                 let adds = (keys.shift || keys.control) && object.floating;
@@ -338,7 +339,7 @@ impl WordCanvas {
                     return;
                 }
                 if clicks == 2 {
-                    self.open_object(&object);
+                    self.open_object(&object, at);
                     return;
                 }
                 self.press_object(&object, at, keys);
@@ -803,7 +804,10 @@ impl WordCanvas {
     /// Goes to where the link at a place leads.
     pub(crate) fn follow_link(&self, at: &Position) -> bool {
         let link = self.read(|editor| editor.document().link_at(at)).flatten();
-        let Some((_, link)) = link else { return false };
+        link.is_some_and(|(_, link)| self.follow(&link))
+    }
+
+    fn follow(&self, link: &Hyperlink) -> bool {
         match (&link.target, &link.anchor) {
             (None, Some(anchor)) if &**anchor == "_top" => {
                 self.edit(|editor| {
@@ -835,8 +839,8 @@ impl WordCanvas {
 
     /// Follows the link at the caret.
     pub(crate) fn open_link_here(&self) -> bool {
-        let at = self.read(|editor| editor.selection().range().start);
-        at.is_some_and(|at| self.follow_link(&at))
+        let link = self.read(Editor::link_here).flatten();
+        link.is_some_and(|link| self.follow(&link))
     }
 
     /// Puts the caret at a point, for what is dropped there.
@@ -862,7 +866,7 @@ impl WordCanvas {
                 (self.cursor_of(&target, at), Some(target))
             }
         };
-        self.update_tip(target.as_ref());
+        self.update_tip(target.as_ref().map(|target| (target, at)));
         self.set_cursor_type(cursor);
     }
 }

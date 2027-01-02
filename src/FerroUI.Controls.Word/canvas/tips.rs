@@ -4,6 +4,7 @@
 use super::target::Target;
 use super::WordCanvas;
 use crate::panes::{author_name, date_text};
+use ferroui_base::Point;
 use ferroui_controls::ToolTip;
 use ferroui_word_model::edit::Editor;
 use ferroui_word_model::{Author, Hyperlink, Object, Position, RevisionKind, Run, TextRange, Wrap};
@@ -21,17 +22,22 @@ pub(super) struct Tip {
 
 impl WordCanvas {
     /// Lets the tip tell about what the pointer is over, or takes it away.
-    pub(super) fn update_tip(&self, target: Option<&Target>) {
-        let place = match target {
-            Some(Target::Text(_, hit)) if hit.inside => Some(&hit.position),
-            Some(Target::Object(object)) => Some(&object.position),
-            _ => None,
+    pub(super) fn update_tip(&self, target: Option<(&Target, Point)>) {
+        let (place, link) = match target {
+            Some((Target::Text(_, hit), _)) if hit.inside => (Some(&hit.position), None),
+            Some((Target::Object(object), at)) => {
+                (Some(&object.position), self.link_of(object, at))
+            }
+            _ => (None, None),
         };
         let follows = match self.is_read_only() {
             true => "Click to follow the link",
             false => "Ctrl+Click to follow the link",
         };
-        let tip = place.and_then(|at| self.read(|editor| tip_at(editor, at, follows)).flatten());
+        let tip = place.and_then(|at| {
+            self.read(|editor| tip_at(editor, at, link.as_ref(), follows))
+                .flatten()
+        });
         let old = self.tip.borrow().clone();
         if tip == old {
             return;
@@ -46,7 +52,13 @@ impl WordCanvas {
     }
 }
 
-fn tip_at(editor: &Editor, at: &Position, follows: &str) -> Option<Tip> {
+/// `object` is the link of a picture or a shape at the place.
+fn tip_at(
+    editor: &Editor,
+    at: &Position,
+    object: Option<&Hyperlink>,
+    follows: &str,
+) -> Option<Tip> {
     let document = editor.document();
     let paragraph = document.paragraph(at)?;
     let offset = at.offset as usize;
@@ -64,7 +76,11 @@ fn tip_at(editor: &Editor, at: &Position, follows: &str) -> Option<Tip> {
             text: cut(note.plain_text().trim()),
         });
     }
-    if let Some((range, link)) = document.link_at(at) {
+    let link = match object {
+        Some(link) => Some((part(at, offset, offset + 1), link.clone())),
+        None => document.link_at(at),
+    };
+    if let Some((range, link)) = link {
         let text = format!("{}\n{follows}", leads_to(editor, &link));
         return Some(Tip { range, text });
     }

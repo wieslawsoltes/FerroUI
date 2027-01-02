@@ -36,6 +36,7 @@ mod items;
 mod links;
 mod list;
 mod mailings;
+mod member;
 mod merge;
 pub(crate) mod object;
 mod outline;
@@ -63,6 +64,7 @@ pub use authorities::{AuthorityOptions, AUTHORITIES};
 pub use background::{
     GradientDirection, GradientOrder, PageFill, PageGradient, PagePattern, PagePicture,
 };
+pub use building::PropertyPrompt;
 pub use case::Case;
 pub use compare::CompareSettings;
 pub use control::PlacedControl;
@@ -77,6 +79,7 @@ pub use fragment::{Fragment, PasteMode};
 pub use history::Action;
 pub use list::Outline;
 pub use mailings::{Envelope, EnvelopeSize, LabelSheet, ENVELOPES, LABEL_SHEETS};
+pub use member::{Member, MemberPath};
 pub use merge::merge_field_code;
 pub use object::{lies_across, Corner, ObjectOrder, Picture, ShapeLook};
 pub use outline::Heading;
@@ -93,6 +96,7 @@ pub use toc::{ContentsOptions, IndexOptions};
 pub use update::{FieldSource, FieldUpdate, NoSource};
 
 use crate::content::*;
+use crate::dates::{DateNames, English};
 use crate::props::*;
 use crate::resolve::Resolver;
 use crate::{Document, Path, Position, Step, Str, TextRange};
@@ -132,6 +136,8 @@ pub struct Editor {
     pub author: Str,
     pub initials: Str,
     pub clock: Clock,
+    /// The names of months and days in date controls.
+    pub names: Rc<dyn DateNames>,
     /// Typed text takes the place of the text behind the caret.
     pub overtype: bool,
     /// The document cannot be changed, whatever its protection says.
@@ -161,6 +167,7 @@ impl Editor {
             author: Str::default(),
             initials: Str::default(),
             clock: Box::new(|| None),
+            names: Rc::new(English),
             overtype: false,
             read_only: false,
             attached: None,
@@ -245,11 +252,7 @@ impl Editor {
     /// Makes a change that is undone as one. Changes inside of it become a part of it.
     pub fn change<R>(&mut self, action: Action, change: impl FnOnce(&mut Self) -> R) -> R {
         if self.depth == 0 {
-            self.open = Some(Record::new(
-                action,
-                Head::of(&self.document),
-                self.selection.clone(),
-            ));
+            self.open = Some(Record::new(action, &self.document, self.selection.clone()));
         }
         self.depth += 1;
         let result = change(self);

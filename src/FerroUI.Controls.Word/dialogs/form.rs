@@ -21,8 +21,8 @@ use ferroui_controls::{
     ListBox, Panel, RadioButton, RowDefinitions, ScrollViewer, SpinDirection, StackPanel,
     TabControl, TabItem, TextBlock, TextBox,
 };
-use ferroui_controls_office::{ColorButton, FontBox, FontSizeBox, PaletteColor};
-use ferroui_word_model::Color;
+use ferroui_controls_office::{ColorButton, FontBox, FontSizeBox, PaletteColor, LANGUAGES};
+use ferroui_word_model::{Color, Str};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -269,6 +269,18 @@ impl Form {
         self.choice_of(view, options.iter().map(|(value, _)| value.clone()), value)
     }
 
+    /// One of the languages a text can be in. One that is not in the list has its tag as its name.
+    pub fn language(self: &Rc<Self>, value: Option<&str>) -> Choice<Str> {
+        let is_known = |tag: &str| LANGUAGES.iter().any(|(known, _)| *known == tag);
+        let other = value.filter(|tag| !is_known(tag)).map(|tag| (tag, tag));
+        let options: Vec<(Str, &str)> = other
+            .into_iter()
+            .chain(LANGUAGES)
+            .map(|(tag, name)| (tag.into(), name))
+            .collect();
+        self.choice(&options, value.map(Str::from).as_ref())
+    }
+
     /// One of several pictures, such as lines.
     pub fn picture_choice<T: Clone + PartialEq + 'static>(
         self: &Rc<Self>,
@@ -432,11 +444,13 @@ impl Form {
     }
 
     /// A text with some that are often used to choose from.
-    pub fn editable(self: &Rc<Self>, texts: &[&str], value: &str) -> Editable {
+    pub fn editable(self: &Rc<Self>, texts: &[impl AsRef<str>], value: &str) -> Editable {
         let view = ComboBox::new();
         view.set_is_editable(true);
         view.set_horizontal_alignment(HorizontalAlignment::Stretch);
-        view.set_items_source(Some(ItemsSource::from_strs(texts.iter().copied())));
+        let editable = Editable { view };
+        editable.fill(texts);
+        let view = &editable.view;
         view.set_text(Some(value.to_owned()));
         let form = Rc::downgrade(self);
         view.property_changed(move |change| {
@@ -447,7 +461,7 @@ impl Form {
             }
         })
         .detach();
-        Editable { view }
+        editable
     }
 
     pub fn line(self: &Rc<Self>, value: Option<&str>) -> Line {
@@ -904,6 +918,19 @@ pub(crate) struct Editable {
 impl Editable {
     pub fn view(&self) -> View {
         self.view.clone().upcast()
+    }
+
+    /// Changes the texts to choose from.
+    pub fn fill(&self, texts: &[impl AsRef<str>]) {
+        let text = self.view.text();
+        self.view.set_items_source(Some(ItemsSource::from_strs(
+            texts.iter().map(AsRef::as_ref),
+        )));
+        self.view.set_text(text);
+    }
+
+    pub fn set(&self, text: &str) {
+        self.view.set_text(Some(text.to_owned()));
     }
 
     pub fn get(&self) -> String {

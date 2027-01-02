@@ -161,7 +161,7 @@ pub(super) fn fill(pane: &Rc<Pane>) {
 }
 
 /// The selected picture.
-fn picture(editor: &Editor) -> Option<&Drawing> {
+fn picture(editor: &Editor) -> Option<look::Selected> {
     look::selected(editor).filter(|drawing| drawing.picture_resource().is_some())
 }
 
@@ -198,7 +198,7 @@ fn add_picture(form: &Form<WordSession>) {
     part.number(
         "Transparency",
         Number::PERCENT,
-        |editor| Some(100.0 - blip_of(picture(editor)?)?.opacity() * 100.0),
+        |editor| Some(100.0 - blip_of(&*picture(editor)?)?.opacity() * 100.0),
         |editor, percent| {
             look::change(editor, |drawing| {
                 look::change_blip(drawing, &|blip| blip.set_opacity(1.0 - percent / 100.0));

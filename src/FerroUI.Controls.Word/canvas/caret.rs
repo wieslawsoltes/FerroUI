@@ -114,6 +114,12 @@ impl WordCanvas {
         Some((end(rect.y), end(rect.bottom())))
     }
 
+    /// Where the caret is drawn.
+    #[cfg(test)]
+    pub(crate) fn drawn_caret(&self) -> Option<(Point, Point)> {
+        self.caret.line.get()
+    }
+
     /// Puts the caret where it is in the text now, and scrolls to it with `shows`.
     pub(super) fn update_caret(&self, shows: bool) {
         // With text selected, or an object, only the end of the selection would be seen.

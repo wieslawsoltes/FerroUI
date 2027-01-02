@@ -11,25 +11,25 @@ use std::sync::Arc;
 
 /// A rectangle with its rotation about its middle, in EMU and in 60,000ths of a degree.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Bounds {
+pub(super) struct Bounds {
     /// Left, top, width, height.
-    rect: [f64; 4],
-    rotation: i32,
-    flips: (bool, bool),
+    pub rect: [f64; 4],
+    pub rotation: i32,
+    pub flips: (bool, bool),
 }
 
 impl Bounds {
-    fn middle(&self) -> (f64, f64) {
+    pub fn middle(&self) -> (f64, f64) {
         let [x, y, width, height] = self.rect;
         (x + width / 2.0, y + height / 2.0)
     }
 
-    fn around((x, y): (f64, f64), width: f64, height: f64) -> [f64; 4] {
+    pub fn around((x, y): (f64, f64), width: f64, height: f64) -> [f64; 4] {
         [x - width / 2.0, y - height / 2.0, width, height]
     }
 
     /// The rectangle a drawing is placed by, whose sides are exchanged when it lies across.
-    fn placed(&self) -> [f64; 4] {
+    pub fn placed(&self) -> [f64; 4] {
         let [_, _, width, height] = self.rect;
         match lies_across(self.rotation) {
             true => Self::around(self.middle(), height, width),
@@ -38,7 +38,7 @@ impl Bounds {
     }
 
     /// The upright rectangle around the turned one.
-    fn outer(&self) -> [f64; 4] {
+    pub fn outer(&self) -> [f64; 4] {
         let [_, _, width, height] = self.rect;
         let (sin, cos) = self.turn();
         let (sin, cos) = (sin.abs(), cos.abs());
@@ -50,7 +50,7 @@ impl Bounds {
         (f64::from(self.rotation) / 60_000.0).to_radians().sin_cos()
     }
 
-    fn read(transform: &Element) -> Self {
+    pub fn read(transform: &Element) -> Self {
         let pair = |local: &str, names: [&str; 2]| {
             let element = transform.child(Ns::A, local);
             let value = |name: &str| element.and_then(|element| element.attr(name)?.parse().ok());
@@ -67,7 +67,7 @@ impl Bounds {
     }
 
     /// The box of a child of a group, whose coordinates are `inner`, where the group is.
-    fn out_of(&self, group: &Self, inner: [f64; 4]) -> Self {
+    pub fn out_of(&self, group: &Self, inner: [f64; 4]) -> Self {
         let scale = |size: f64, inner: f64| if inner > 0.0 { size / inner } else { 1.0 };
         let (x_scale, y_scale) = (
             scale(group.rect[2], inner[2]),
@@ -105,8 +105,42 @@ impl Bounds {
         }
     }
 
+    /// The box in the coordinates `inner` of a group, for one that is where the group is: what
+    /// [`Self::out_of`] makes of it again.
+    pub fn within_group(&self, group: &Self, inner: [f64; 4]) -> Self {
+        let scale = |size: f64, inner: f64| match size > 0.0 && inner > 0.0 {
+            true => inner / size,
+            false => 1.0,
+        };
+        let (x_scale, y_scale) = (
+            scale(group.rect[2], inner[2]),
+            scale(group.rect[3], inner[3]),
+        );
+        let ((x, y), (middle_x, middle_y)) = (self.middle(), group.middle());
+        let (x, y) = (x - middle_x, y - middle_y);
+        let (sin, cos) = group.turn();
+        let (x, y) = (x * cos + y * sin, y * cos - x * sin);
+        let mirrored = |value: f64, is_mirrored: bool| if is_mirrored { -value } else { value };
+        let middle = (
+            inner[0] + (mirrored(x, group.flips.0) + group.rect[2] / 2.0) * x_scale,
+            inner[1] + (mirrored(y, group.flips.1) + group.rect[3] / 2.0) * y_scale,
+        );
+        let own = self.rotation - group.rotation;
+        let is_other_way = group.flips.0 != group.flips.1;
+        let rotation = (if is_other_way { -own } else { own }).rem_euclid(21_600_000);
+        let (own_x, own_y) = match lies_across(rotation) {
+            true => (y_scale, x_scale),
+            false => (x_scale, y_scale),
+        };
+        Self {
+            rect: Self::around(middle, self.rect[2] * own_x, self.rect[3] * own_y),
+            rotation,
+            flips: (self.flips.0 ^ group.flips.0, self.flips.1 ^ group.flips.1),
+        }
+    }
+
     /// Writes the box into a transform, whose other children stay.
-    fn write(&self, transform: &mut Element) {
+    pub fn write(&self, transform: &mut Element) {
         for (name, is_on) in [("flipH", self.flips.0), ("flipV", self.flips.1)] {
             match is_on {
                 true => transform.set_attr(Ns::NONE, name, "1"),
@@ -128,7 +162,7 @@ impl Bounds {
     }
 }
 
-fn a(local: &str) -> Element {
+pub(super) fn a(local: &str) -> Element {
     Element::new(Ns::A, local)
 }
 
@@ -136,14 +170,14 @@ fn wpg(local: &str) -> Element {
     Element::new(Ns::WPG, local)
 }
 
-fn pair(local: &str, names: [&str; 2], values: [i64; 2]) -> Element {
+pub(super) fn pair(local: &str, names: [&str; 2], values: [i64; 2]) -> Element {
     a(local)
         .with_attr(names[0], values[0].to_string())
         .with_attr(names[1], values[1].to_string())
 }
 
 /// The place of a child in its group.
-fn child_transform(child: &mut Element) -> Option<&mut Element> {
+pub(super) fn child_transform(child: &mut Element) -> Option<&mut Element> {
     if &*child.local == "graphicFrame" {
         return child.elements_mut().find(|part| &*part.local == "xfrm");
     }
@@ -157,7 +191,7 @@ fn child_transform(child: &mut Element) -> Option<&mut Element> {
 }
 
 /// The `cNvPr` of a child of a group, which is in another element for a picture.
-fn names_of(child: &Element) -> Option<&Element> {
+pub(super) fn names_of(child: &Element) -> Option<&Element> {
     let own = child.elements().find(|part| &*part.local == "cNvPr");
     own.or_else(|| child.child(Ns::PIC, "nvPicPr")?.child(Ns::PIC, "cNvPr"))
 }
@@ -195,6 +229,8 @@ impl Drawing {
         if !self.description.is_empty() {
             names.set_attr(Ns::NONE, "descr", &*self.description);
         }
+        let own = self.place().and_then(|place| place.child(Ns::WP, "docPr"));
+        names.children = own.map(|own| own.children.clone()).unwrap_or_default();
         if child.is(Ns::C, "chart") {
             let mut place = wpg("xfrm");
             let bounds = Bounds {
@@ -216,7 +252,11 @@ impl Drawing {
         if child.is(Ns::PIC, "pic") {
             let own = child.child_mut(Ns::PIC, "nvPicPr");
             if let Some(own) = own.and_then(|props| props.child_mut(Ns::PIC, "cNvPr")) {
-                own.attributes = names.attributes;
+                *own = Element {
+                    local: own.local.clone(),
+                    ns: own.ns,
+                    ..names
+                };
             }
         } else {
             let is_old = |node: &Node| matches!(node, Node::Element(part) if part.is(ns, "cNvPr"));
@@ -236,13 +276,26 @@ impl Drawing {
     }
 
     /// A drawing in the line of a child of a group, with its text.
-    fn of_member(mut child: Element, bounds: &Bounds, stories: Vec<StoryId>) -> Self {
+    pub(super) fn of_member(mut child: Element, bounds: &Bounds, stories: Vec<StoryId>) -> Self {
         let names = names_of(&child);
         let name = |name: &str| {
             let value = names.and_then(|names| names.attr(name));
             value.unwrap_or_default().to_owned()
         };
         let (name, description) = (name("name"), name("descr"));
+        // A link of the member, which a picture keeps in itself.
+        let links = names.filter(|_| !child.is(Ns::PIC, "pic"));
+        let links = links.map(|names| names.children.clone());
+        let with_links = |mut drawing: Self| {
+            if let Some(links) = links.filter(|links| !links.is_empty()) {
+                drawing.edit(|place| {
+                    if let Some(props) = place.child_mut(Ns::WP, "docPr") {
+                        props.children = links;
+                    }
+                });
+            }
+            drawing
+        };
         let [_, _, width, height] = bounds.rect;
         let size = (width.round() as i64, height.round() as i64);
         let own = Bounds {
@@ -260,14 +313,9 @@ impl Drawing {
                 let uri = data.and_then(|data| data.attr("uri")).unwrap_or_default();
                 let content = data.and_then(|data| data.elements().next()).cloned();
                 let uri = uri.to_owned();
-                return Self::graphic(
-                    &name,
-                    &description,
-                    size,
-                    &uri,
-                    content.unwrap_or_default(),
-                    stories,
-                );
+                let content = content.unwrap_or_default();
+                let drawing = Self::graphic(&name, &description, size, &uri, content, stories);
+                return with_links(drawing);
             }
             "pic" => PICTURE,
             "wsp" => SHAPE,
@@ -285,12 +333,12 @@ impl Drawing {
         if bounds.rotation != 0 {
             drawing.set_rotation(bounds.rotation);
         }
-        drawing
+        with_links(drawing)
     }
 }
 
 /// The stories of the text boxes in an element.
-fn stories_in(element: &Element, known: &[StoryId]) -> Vec<StoryId> {
+pub(super) fn stories_in(element: &Element, known: &[StoryId]) -> Vec<StoryId> {
     let mut found = Vec::new();
     element.visit(&mut |part| {
         let story = element_story(part).filter(|story| known.contains(story));
@@ -496,77 +544,14 @@ impl Editor {
         if self.read_only || !self.can_edit(&range) {
             return false;
         }
-        let Some(content) = drawing.graphic_content() else {
-            return false;
-        };
-        let props = content.child(Ns::WPG, "grpSpPr");
-        let transform = props.and_then(|props| props.child(Ns::A, "xfrm"));
-        let size = [drawing.width as f64, drawing.height as f64];
-        let group = Bounds {
-            rect: [0.0, 0.0, size[0], size[1]],
-            ..transform.map(Bounds::read).unwrap_or_default()
-        };
-        let inner = |local: &str, names: [&str; 2], usual: [f64; 2]| {
-            let element = transform.and_then(|transform| transform.child(Ns::A, local));
-            let value = |name: &str| element.and_then(|element| element.attr(name)?.parse().ok());
-            [0, 1].map(|index| value(names[index]).unwrap_or(usual[index]))
-        };
-        let from = inner("chOff", ["x", "y"], [0.0; 2]);
-        let span = inner("chExt", ["cx", "cy"], size);
-        let inner = [from[0], from[1], span[0], span[1]];
-        // The fill of the group is that of each shape which says so.
-        let fill = props.and_then(|props| {
-            let mut parts = props.elements();
-            parts.find(|part| part.local.ends_with("Fill") && &*part.local != "grpFill")
-        });
-        let corner = group.placed();
-        let mut parts = Vec::new();
-        let is_member = |child: &&Element| {
-            matches!(
-                &*child.local,
-                "wsp" | "pic" | "grpSp" | "wgp" | "graphicFrame"
-            )
-        };
-        for child in content.elements().filter(is_member) {
-            let mut child = child.clone();
-            let own = child_transform(&mut child).map(|transform| Bounds::read(transform));
-            let bounds = own.unwrap_or_default().out_of(&group, inner);
-            if let (Some(fill), Some(props)) = (fill, child.child_mut(child.ns, "spPr")) {
-                for part in props.elements_mut() {
-                    if part.is(Ns::A, "grpFill") {
-                        *part = fill.clone();
-                    }
-                }
-            }
-            let stories = stories_in(&child, &drawing.stories);
-            let placed = bounds.placed();
-            let moved = (placed[0] - corner[0], placed[1] - corner[1]);
-            parts.push((Drawing::of_member(child, &bounds, stories), moved));
-        }
+        let mut parts = drawing.taken_apart();
         if parts.is_empty() {
             return false;
         }
-        let old = drawing.anchor.clone();
         let free = self.free_drawing();
-        for (index, (part, moved)) in parts.iter_mut().enumerate() {
+        for (index, part) in parts.iter_mut().enumerate() {
             part.set_id(free + index as u32);
-            let Some(old) = old.as_deref() else {
-                continue;
-            };
-            let place = |place: Place, by: f64| match place {
-                Place::Offset(offset) => Place::Offset(offset + by.round() as i64),
-                kept => kept,
-            };
-            part.set_anchor(Some(&Anchor {
-                horizontal: (old.horizontal.0, place(old.horizontal.1, moved.0)),
-                vertical: (old.vertical.0, place(old.vertical.1, moved.1)),
-                order: old.order.saturating_add(index as u32),
-                relative_width: None,
-                relative_height: None,
-                ..old.clone()
-            }));
         }
-        let parts = parts.into_iter().map(|(part, _)| part).collect();
         self.change(Action::Object, |editor| {
             editor.cut(&range);
             editor.put_drawings(at, parts);
@@ -575,7 +560,7 @@ impl Editor {
     }
 
     /// Puts drawings into the text after each other, and selects them.
-    fn put_drawings(&mut self, at: &Position, drawings: Vec<Drawing>) {
+    pub(super) fn put_drawings(&mut self, at: &Position, drawings: Vec<Drawing>) {
         let props = Arc::new(RunProps {
             no_proof: Some(true),
             ..RunProps::default()
@@ -610,5 +595,20 @@ mod tests {
         let placed = out.placed().map(f64::round);
         assert_eq!(placed, [200.0, -100.0, 100.0, 200.0]);
         assert_eq!(group.placed(), [100.0, -100.0, 200.0, 400.0]);
+        // And in again.
+        for flips in [(false, false), (true, false), (false, true), (true, true)] {
+            let group = Bounds { flips, ..group };
+            for rotation in [0, 30 * 60_000, 90 * 60_000, 200 * 60_000] {
+                let child = Bounds {
+                    rect: [20.0, 10.0, 100.0, 50.0],
+                    rotation,
+                    flips: (true, false),
+                };
+                let inner = [5.0, -7.0, 200.0, 50.0];
+                let back = child.out_of(&group, inner).within_group(&group, inner);
+                assert_eq!(back.rect.map(f64::round), child.rect);
+                assert_eq!((back.rotation, back.flips), (rotation, child.flips));
+            }
+        }
     }
 }

@@ -3,7 +3,7 @@
 use super::{run, settle, stage, Stage};
 use crate::WordCommand as C;
 use ferroui_word_model::edit::{Editor, GradientDirection, PageFill};
-use ferroui_word_model::{docx, Color, StyleKind, TablePart};
+use ferroui_word_model::{docx, Color, RunProps, StyleKind, TablePart};
 
 impl Stage {
     fn file(&self) -> Vec<u8> {
@@ -190,5 +190,35 @@ fn a_new_style_can_be_for_letters_or_for_both() {
         let document = stage.session.document();
         let twin = document.styles.by_name("Both Char").unwrap();
         assert_eq!(twin.props.run.color, Some(Color::Rgb([1, 2, 3])));
+    });
+}
+
+#[test]
+fn a_date_is_put_in_the_language_of_the_text() {
+    run(|| {
+        let stage = stage();
+        let language = RunProps {
+            language: Some("de-DE".into()),
+            ..RunProps::default()
+        };
+        stage.session.edit(|editor| editor.format_text(&language));
+        stage.write("Heute ist ");
+        assert!(stage.run(C::DateDialog));
+        settle();
+        stage.keys("Down");
+        stage.keys("Enter");
+        settle();
+        let days = [
+            "Montag, ",
+            "Dienstag, ",
+            "Mittwoch, ",
+            "Donnerstag, ",
+            "Freitag, ",
+            "Samstag, ",
+            "Sonntag, ",
+        ];
+        let text = stage.text(0);
+        let date = text.strip_prefix("Heute ist ").unwrap();
+        assert!(days.iter().any(|day| date.starts_with(day)), "{text}");
     });
 }

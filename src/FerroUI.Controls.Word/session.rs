@@ -1,5 +1,6 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
+use crate::dates::Names;
 use crate::look::Kept;
 use crate::mailing::Mailing;
 use crate::panes::{PaneSide, WordPane};
@@ -712,6 +713,7 @@ impl WordSession {
 fn edit(document: Document) -> Editor {
     let mut editor = Editor::new(document);
     Kept::attach(&mut editor);
+    editor.names = Rc::new(Names);
     editor.clock = Box::new(|| {
         // Word writes the local time to the minute, as if it was that of UTC. So what is typed in
         // one minute is one change.
@@ -730,7 +732,19 @@ pub(crate) struct Source<'a> {
     pub session: &'a WordSession,
 }
 
-impl DateNames for Source<'_> {}
+impl DateNames for Source<'_> {
+    fn month(&self, language: Option<&str>, month: u8, full: bool, beside_day: bool) -> String {
+        Names.month(language, month, full, beside_day)
+    }
+
+    fn day(&self, language: Option<&str>, day: u8, full: bool) -> String {
+        Names.day(language, day, full)
+    }
+
+    fn half_day(&self, language: Option<&str>, after_noon: bool) -> String {
+        Names.half_day(language, after_noon)
+    }
+}
 
 impl FieldSource for Source<'_> {
     fn page(&self, position: &Position) -> Option<(i32, NumberFormat)> {

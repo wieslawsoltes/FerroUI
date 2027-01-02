@@ -1,7 +1,7 @@
 //! The menus at the pointer and at the content controls.
 
 use crate::commands::WordCommand;
-use crate::session::{Source, WordSession};
+use crate::session::WordSession;
 use crate::spelling::Misspelling;
 use crate::word_editor::WordEditor;
 use ferroui_base::utilities::DateTime as Day;
@@ -534,8 +534,7 @@ impl WordEditor {
                     ..DateTime::default()
                 };
                 if let Some(session) = this.session() {
-                    let source = Source { session: &session };
-                    session.edit(|editor| editor.set_control_date(&placed, date, &source));
+                    session.edit(|editor| editor.set_control_date(&placed, date));
                 }
                 this.canvas().focus();
             })

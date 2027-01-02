@@ -23,6 +23,7 @@ mod charts;
 mod clipboard;
 mod colors;
 mod commands;
+mod dates;
 mod describe;
 mod diagrams;
 mod dialogs;

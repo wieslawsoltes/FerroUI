@@ -140,19 +140,16 @@ impl WordSession {
     #[allow(clippy::type_complexity)] // Used only by the two functions after it.
     fn object_source(&self) -> Option<(Arc<Object>, Option<(Arc<[u8]>, String)>)> {
         self.read(|editor| {
-            let at = editor.selected_object()?;
             let document = editor.document();
-            let object = document.paragraph(&at)?.object_at(at.offset as usize)?;
-            let Object::Drawing(drawing) = &**object else {
-                return None;
-            };
+            let object = look::shown(editor)?;
+            let drawing = look::drawing(&object)?;
             let fill = drawing.part("blipFill").map(PictureFill::read);
             let source = fill.as_ref().and_then(|fill| {
                 let id = fill.blip.svg().or(fill.blip.embed.as_deref())?;
                 document.resource_data(id.parse().ok()?)
             });
             let source = source.map(|(data, content_type)| (data, content_type.to_owned()));
-            Some((Arc::clone(object), source))
+            Some((object, source))
         })
     }
 

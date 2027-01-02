@@ -119,6 +119,7 @@ impl WordCanvas {
                     trailing,
                     cells: old.cells,
                     others: old.others.clone(),
+                    ..Selection::default()
                 }
             } else {
                 Selection {

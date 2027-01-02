@@ -37,21 +37,23 @@ const DAYS: [&str; 7] = [
     "Saturday",
 ];
 
-/// The names a picture uses.
+/// The names a picture uses, in a language such as `de-DE` where one is known. Without an
+/// implementation of its own they are the English ones.
 pub trait DateNames {
-    /// The name of a month from 1, in full or short.
-    fn month(&self, month: u8, full: bool) -> String {
+    /// The name of a month from 1, in full or short. Some languages have another form of it beside
+    /// the number of a day.
+    fn month(&self, _language: Option<&str>, month: u8, full: bool, _beside_day: bool) -> String {
         let name = MONTHS[usize::from(month.clamp(1, 12)) - 1];
         if full { name } else { &name[..3] }.into()
     }
 
     /// The name of a day of the week, from 0 for Sunday.
-    fn day(&self, day: u8, full: bool) -> String {
+    fn day(&self, _language: Option<&str>, day: u8, full: bool) -> String {
         let name = DAYS[usize::from(day % 7)];
         if full { name } else { &name[..3] }.into()
     }
 
-    fn half_day(&self, after_noon: bool) -> String {
+    fn half_day(&self, _language: Option<&str>, after_noon: bool) -> String {
         if after_noon { "PM" } else { "AM" }.into()
     }
 }
@@ -61,6 +63,21 @@ pub trait DateNames {
 pub struct English;
 
 impl DateNames for English {}
+
+/// Whether a picture has the number of the day.
+fn has_day(picture: &[char]) -> bool {
+    let mut is_quoted = false;
+    picture
+        .chunk_by(|one, two| one == two)
+        .any(|part| match part[0] {
+            '\'' => {
+                is_quoted ^= part.len() % 2 == 1;
+                false
+            }
+            'd' | 'D' => !is_quoted && part.len() < 3,
+            _ => false,
+        })
+}
 
 /// The days from the first of January 1970.
 fn day_number(year: i32, month: u8, day: u8) -> i64 {
@@ -159,10 +176,11 @@ impl DateTime {
         (day_number(self.year, self.month.clamp(1, 12), self.day.max(1)) + 4).rem_euclid(7) as u8
     }
 
-    /// The date in a picture.
-    pub fn format(&self, picture: &str, names: &dyn DateNames) -> String {
+    /// The date in a picture, with the names of a language.
+    pub fn format(&self, picture: &str, language: Option<&str>, names: &dyn DateNames) -> String {
         let mut text = String::new();
         let chars: Vec<char> = picture.chars().collect();
+        let has_day = has_day(&chars);
         let lower = picture.to_ascii_lowercase();
         let half = lower.contains("am/pm");
         let mut at = 0;
@@ -170,7 +188,7 @@ impl DateTime {
             let char = chars[at];
             let rest: String = chars[at..].iter().take(5).collect();
             if rest.eq_ignore_ascii_case("am/pm") {
-                text.push_str(&names.half_day(self.hour >= 12));
+                text.push_str(&names.half_day(language, self.hour >= 12));
                 at += 5;
                 continue;
             }
@@ -193,9 +211,13 @@ impl DateTime {
                 }
             };
             match char {
-                'M' if count > 2 => text.push_str(&names.month(self.month, count > 3)),
+                'M' if count > 2 => {
+                    text.push_str(&names.month(language, self.month, count > 3, has_day));
+                }
                 'M' => text.push_str(&number(self.month)),
-                'd' | 'D' if count > 2 => text.push_str(&names.day(self.weekday(), count > 3)),
+                'd' | 'D' if count > 2 => {
+                    text.push_str(&names.day(language, self.weekday(), count > 3));
+                }
                 'd' | 'D' => text.push_str(&number(self.day)),
                 'y' | 'Y' if count > 2 => text.push_str(&format!("{:04}", self.year)),
                 'y' | 'Y' => text.push_str(&format!("{:02}", self.year.rem_euclid(100))),
@@ -223,17 +245,35 @@ mod tests {
         let date = DateTime::parse("2024-02-29T15:04:05Z").unwrap();
         assert_eq!(date.weekday(), 4);
         assert_eq!(
-            date.format("dddd, MMMM d, yyyy", &English),
+            date.format("dddd, MMMM d, yyyy", None, &English),
             "Thursday, February 29, 2024"
         );
-        assert_eq!(date.format("dd.MM.yy HH:mm", &English), "29.02.24 15:04");
-        assert_eq!(date.format("h:mm:ss am/pm", &English), "3:04:05 PM");
-        assert_eq!(date.format("ddd 'd' MMM", &English), "Thu d Feb");
+        assert_eq!(
+            date.format("dd.MM.yy HH:mm", None, &English),
+            "29.02.24 15:04"
+        );
+        assert_eq!(date.format("h:mm:ss am/pm", None, &English), "3:04:05 PM");
+        assert_eq!(date.format("ddd 'd' MMM", None, &English), "Thu d Feb");
         assert_eq!(DateTime::from_seconds(date.seconds()), date);
         let early = DateTime::from_seconds(-1);
         assert_eq!((early.year, early.month, early.second), (1969, 12, 59));
         let east = DateTime::parse("2024-01-01T00:30:00+02:00").unwrap();
         assert_eq!((east.year, east.day, east.hour), (2023, 31, 22));
         assert_eq!(DateTime::parse("no date"), None);
+    }
+
+    #[test]
+    fn the_names_of_a_language() {
+        struct Names;
+        impl DateNames for Names {
+            fn month(&self, language: Option<&str>, month: u8, full: bool, by_day: bool) -> String {
+                format!("{}{month}{full}{by_day}", language.unwrap_or("-"))
+            }
+        }
+        let date = DateTime::parse("2024-02-29").unwrap();
+        let shown = |picture: &str| date.format(picture, Some("pl"), &Names);
+        assert_eq!(shown("d MMMM"), "29 pl2truetrue");
+        assert_eq!(shown("MMMM yyyy"), "pl2truefalse 2024");
+        assert_eq!(shown("dddd MMM 'd'"), "Thursday pl2falsefalse d");
     }
 }

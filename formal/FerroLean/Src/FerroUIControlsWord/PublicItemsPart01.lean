@@ -58,6 +58,11 @@ theorem commands_public_items : ([
     "WordCommand::is_option", "WordCanvas::run", "WordCanvas::state", "WordCanvas::format"] : List String).Nodup := by
   decide
 
+/-- `dates.rs`: its 2 items for its own crate have different names. -/
+theorem dates_public_items : ([
+    "Names", "pictures"] : List String).Nodup := by
+  decide
+
 /-- `describe.rs`: its 2 items for its own crate have different names. -/
 theorem describe_public_items : ([
     "describe_run", "describe_paragraph"] : List String).Nodup := by
@@ -90,12 +95,13 @@ theorem languages_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `lib.rs`: its 35 items have different names. -/
+/-- `lib.rs`: its 36 items have different names. -/
 theorem lib_public_items : ([
     "generated", "assets", "automation", "canvas", "characters", "charts", "clipboard", "colors",
-    "commands", "describe", "diagrams", "dialogs", "equations", "exchange", "files", "flyouts", "languages",
-    "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "print", "register_types",
-    "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes", "typing", "word_editor"] : List String).Nodup := by
+    "commands", "dates", "describe", "diagrams", "dialogs", "equations", "exchange", "files", "flyouts",
+    "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "print",
+    "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes",
+    "typing", "word_editor"] : List String).Nodup := by
   decide
 
 /-- `look.rs`: its 2 public items have different names. -/
@@ -248,6 +254,13 @@ theorem canvas_marks_public_items : ([
     "Known", "WordCanvas::update_marks"] : List String).Nodup := by
   decide
 
+/-- `canvas/members.rs`: its 9 items for its own crate have different names. -/
+theorem canvas_members_public_items : ([
+    "InGroup", "WordCanvas::selected_place", "WordCanvas::selected_member_places", "WordCanvas::member_at",
+    "WordCanvas::place_of_text", "WordCanvas::link_of", "WordCanvas::press_member",
+    "WordCanvas::group_around", "WordCanvas::change_members"] : List String).Nodup := by
+  decide
+
 /-- `canvas/mod.rs`: its 23 public items have different names. -/
 theorem canvas_mod_public_items : ([
     "WordCanvas", "WordCanvas::construct", "WordCanvas::new", "WordCanvas::session",
@@ -261,21 +274,6 @@ theorem canvas_mod_public_items : ([
 /-- `canvas/motion.rs`: its 4 public items have different names. -/
 theorem canvas_motion_public_items : ([
     "Motion", "WordCanvas::move_caret", "WordCanvas::select_all", "WordCanvas::leave_edge"] : List String).Nodup := by
-  decide
-
-/-- `canvas/objects.rs`: its 4 public items have different names. -/
-theorem canvas_objects_public_items : ([
-    "ObjectDrag::is_far", "ObjectDrag::moves", "WordCanvas::is_cropping", "WordCanvas::toggle_crop"] : List String).Nodup := by
-  decide
-
-/-- `canvas/outline.rs`: its 4 public items have different names. -/
-theorem canvas_outline_public_items : ([
-    "WordCanvas::fold", "WordCanvas::fold_all", "WordCanvas::show_level", "WordCanvas::set_outlining"] : List String).Nodup := by
-  decide
-
-/-- `canvas/overlay.rs`: its 4 public items have different names. -/
-theorem canvas_overlay_public_items : ([
-    "WordOverlay", "WordOverlay::construct", "WordOverlay::new", "WordOverlay::drawn"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart01

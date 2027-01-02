@@ -6,12 +6,14 @@ use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
 use super::DialogButtons;
 use crate::characters;
+use crate::dates::{pictures, Names};
+use crate::languages::Letters;
 use crate::panes::ink;
 use crate::session;
 use ferroui_base::Ref;
 use ferroui_controls_office::{Tile, TileGallery, TileGroup};
 use ferroui_word_model::edit::{
-    is_bookmark_name, Caption, DropCapLook, Editor, Shown, Target, TargetKind,
+    is_bookmark_name, Action, Caption, DropCapLook, Editor, Shown, Target, TargetKind,
 };
 use ferroui_word_model::*;
 use std::cell::{Cell, RefCell};
@@ -47,9 +49,8 @@ pub(super) fn open_link(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
     let (known, shown, in_one) = session.read(|editor| {
         let range = editor.selection().range();
-        if let Some(object) = editor.selected_object() {
-            let known = editor.document().link_at(&object);
-            return (known.map(|(_, link)| link), String::new(), false);
+        if editor.selected_object().is_some() {
+            return (editor.link_here(), String::new(), false);
         }
         let known = editor.document().link_at(&range.start);
         let around = known.as_ref().map_or(&range, |(around, _)| around).clone();
@@ -824,51 +825,69 @@ pub(super) fn open_field(form: &Rc<Form>) -> bool {
     })
 }
 
-/// The forms of a date and of the time, in the format of fields.
-const DATES: [&str; 16] = [
-    "M/d/yyyy",
-    "dddd, MMMM d, yyyy",
-    "MMMM d, yyyy",
-    "M/d/yy",
-    "yyyy-MM-dd",
-    "d-MMM-yy",
-    "M.d.yyyy",
-    "MMM. d, yy",
-    "d MMMM yyyy",
-    "MMMM yy",
-    "MMM-yy",
-    "M/d/yyyy h:mm am/pm",
-    "M/d/yyyy h:mm:ss am/pm",
-    "h:mm am/pm",
-    "h:mm:ss am/pm",
-    "HH:mm:ss",
-];
-
 pub(super) fn open_date(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
-    let source = session::Source { session: &session };
     let now = session::now();
-    let shown = DATES.map(|format| now.format(format, &source));
-    let list = form.list(&shown, Some(0), 260.0);
+    let known = session.ask(|editor| editor.format()).run.language;
+    let language = form.language(Some(known.as_deref().unwrap_or("en-US")));
+    let forms = Rc::new(RefCell::new(Vec::<(String, String)>::new()));
+    let list = form.list(&[], None, 260.0);
     let updates = form.check("Update automatically", Some(false));
     let view = super::form::wide(
-        column([above("Available formats", list.view()), updates.view()]),
+        column([
+            above("Available formats", list.view()),
+            above("Language", language.view()),
+            updates.view(),
+        ]),
         320.0,
     );
+    let (tongue, shown, own) = (language.clone(), list.clone(), forms.clone());
+    let last = RefCell::new(None);
+    form.on_change(move || {
+        let new = tongue.get();
+        if last.replace(new.clone()) == new {
+            return;
+        }
+        let new = new.as_deref();
+        let mut forms = own.borrow_mut();
+        let text = |picture: &String| now.format(picture, new, &Names);
+        *forms = (pictures(new, true).into_iter())
+            .map(|picture| (text(&picture), picture))
+            .collect();
+        let texts: Vec<String> = forms.iter().map(|(text, _)| text.clone()).collect();
+        shown.fill(&texts, Some(shown.get().unwrap_or(0).min(texts.len() - 1)));
+    });
     form.show("Date and Time", view, DialogButtons::default(), move || {
-        let Some(index) = list.get() else {
+        let forms = forms.borrow();
+        let Some((text, format)) = list.get().and_then(|index| forms.get(index)) else {
             return false;
         };
-        let (format, text) = (DATES[index], &shown[index]);
         session.edit(|editor| {
-            if updates.is_on() {
-                let name = if format.contains('y') { "DATE" } else { "TIME" };
-                editor.insert_field(&format!("{name} \\@ \"{format}\""), text)
-            } else {
-                editor.insert_text(text)
-            }
+            editor.change(Action::InsertField, |editor| {
+                // The field finds its language in the text.
+                if let Some(language) = language.changed() {
+                    characters::format_text(editor, &language_props(&language));
+                }
+                if updates.is_on() {
+                    let name = if format.contains('y') { "DATE" } else { "TIME" };
+                    editor.insert_field(&format!("{name} \\@ \"{format}\""), text)
+                } else {
+                    editor.insert_text(text)
+                }
+            })
         })
     })
+}
+
+/// The properties of a text in a language, whatever letters it has.
+fn language_props(language: &Str) -> RunProps {
+    let is = |letters| (Letters::of(language) == letters).then(|| language.clone());
+    RunProps {
+        language: Some(language.clone()),
+        language_east_asia: is(Letters::EastAsian),
+        language_complex: is(Letters::Complex),
+        ..RunProps::default()
+    }
 }
 
 pub(super) fn open_drop_cap(form: &Rc<Form>) -> bool {

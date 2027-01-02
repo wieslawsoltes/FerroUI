@@ -99,8 +99,10 @@ columns adds as many as are selected there.
 With Shift or Ctrl more pictures and shapes are selected with the first one. They are moved, sized,
 turned, formatted, lined up (`WordCommand::AlignObjectsLeft` and the others) and spaced together, and
 `GroupObjects` makes one group of them. Dragging with Ctrl leaves them where they are and moves
-copies. The Selection pane lists those of the page with the one in
-front first, and hides them.
+copies. A click on a selected group selects the shape under the pointer in it, and Shift adds more of
+them. Those are moved, sized, formatted, written in, copied and deleted without taking the group
+apart, and the group is as large as what is in it. Escape goes back to the group. The Selection pane
+lists the objects of the page and what is in groups, with the one in front first, and hides them.
 
 ## Editing without a window
 
@@ -209,6 +211,16 @@ A repeating section has one item for every element of its data: paragraphs, or r
 item that is added or deleted in the text is added or deleted in the data. In the editor, the Quick
 Parts menu has the properties, and the XML Mapping pane shows all data with what it has to put it
 into the text or to map a control to it.
+
+Cover pages, headers and footers of the galleries have such controls for the title, the author, the
+company and the year, so the title is typed once. `Editor::insert_property_prompt` puts them into
+building blocks of an application.
+
+Date controls and date fields show the names of months and days in the language of their text or of
+the control, and some languages have another form of a month beside a day. `Editor::names` and the
+`FieldSource` of an update give the names, which the editor takes from
+`ferroui-protranslate-core`; without them they are English. The dialogs for dates offer the forms
+that are usual in a language.
 
 ## Other kinds of files, and the clipboard
 

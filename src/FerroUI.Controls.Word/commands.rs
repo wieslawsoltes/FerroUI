@@ -1648,10 +1648,7 @@ impl WordCanvas {
             | Is::SaveAsPicture
             | Is::AltTextDialog => self.selected_object().is_some(),
             _ if command.wrap().is_some() => self.selected_object().is_some(),
-            Is::OpenLink | Is::RemoveLink => session.read(|editor| {
-                let at = editor.selection().range().start;
-                editor.document().link_at(&at).is_some()
-            }),
+            Is::OpenLink | Is::RemoveLink => session.read(|editor| editor.link_here().is_some()),
             Is::CitationDialog => session.read(|editor| {
                 let place = editor.selection().range().start;
                 editor.document().citation_at(&place).is_some()

@@ -164,9 +164,19 @@ impl Editor {
         let Some(mut drawing) = self.document.drawing_at(at).cloned() else {
             return false;
         };
+        let members = self.selected_members().filter(|(place, _)| place == at);
+        let members = members.map(|(_, members)| members.to_vec());
         self.change(Action::Hyperlink, |editor| {
-            editor.document.link_drawing(&mut drawing, link)
-                && editor.change_drawing(at, |own| *own = drawing)
+            let document = &mut editor.document;
+            let is_done = match members {
+                None => document.link_drawing(&mut drawing, link),
+                Some(members) => members.iter().all(|path| {
+                    drawing.change_member(path, |part| {
+                        document.link_drawing(part, link);
+                    })
+                }),
+            };
+            is_done && editor.change_drawing(at, |own| *own = drawing)
         })
     }
 }

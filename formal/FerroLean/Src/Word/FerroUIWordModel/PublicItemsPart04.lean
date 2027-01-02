@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart04
 
+/-- `props/effect.rs`: its 2 public items have different names. -/
+theorem props_effect_public_items : ([
+    "RunProps::drawing_effect", "RunProps::set_effects"] : List String).Nodup := by
+  decide
+
+/-- `props/mod.rs`: its 6 items have different names. -/
+theorem props_mod_public_items : ([
+    "common", "effect", "paragraph", "run", "section", "table"] : List String).Nodup := by
+  decide
+
 /-- `props/paragraph.rs`: its 5 public items have different names. -/
 theorem props_paragraph_public_items : ([
     "Tab", "ListRef", "ParagraphBorders", "Frame", "ParagraphProps::apply_over"] : List String).Nodup := by

@@ -235,15 +235,18 @@ pub(crate) struct Record {
     typed: Option<u32>,
     /// The step that follows belongs to a new word.
     pub starts_word: bool,
+    /// How many stories there were before the change. Those behind them came with it.
+    stories: u32,
     id: u64,
 }
 
 impl Record {
-    pub fn new(action: Action, head: Head, before: Selection) -> Self {
+    pub fn new(action: Action, document: &Document, before: Selection) -> Self {
         Self {
             action,
             splices: Vec::new(),
-            head,
+            head: Head::of(document),
+            stories: document.stories().count() as u32,
             after: before.clone(),
             before,
             typed: None,
@@ -252,10 +255,14 @@ impl Record {
         }
     }
 
-    /// The blocks that the change put in the place of others, by their places now.
-    pub fn changed_blocks(&self) -> Vec<(StoryId, Range<usize>)> {
-        let mut changed: Vec<(StoryId, Range<usize>)> = Vec::new();
-        for splice in &self.splices {
+    /// The blocks that the change put in the place of others, by their places now, and the
+    /// stories that are new in a document.
+    pub fn changed_blocks(&self, document: &Document) -> Vec<(StoryId, Range<usize>)> {
+        let is_new = |story: StoryId| story.0 >= self.stories;
+        let new = document.stories().filter(|(id, _)| is_new(*id));
+        let mut changed: Vec<(StoryId, Range<usize>)> =
+            new.map(|(id, story)| (id, 0..story.blocks.len())).collect();
+        for splice in self.splices.iter().filter(|splice| !is_new(splice.story)) {
             let old = splice.start..splice.start + splice.old.len();
             let mut new = splice.start..splice.start + splice.length;
             let moved = |at: usize| at + splice.length - splice.old.len();

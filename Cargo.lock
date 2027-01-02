@@ -2893,6 +2893,7 @@ dependencies = [
  "ferroui-openxml-encryption",
  "ferroui-platform-integration",
  "ferroui-printing",
+ "ferroui-protranslate-core",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-xlsx",
  "ferroui-themes-fluent",

@@ -4,7 +4,7 @@ use super::text::{wrap_between, wrap_without};
 use super::{Action, CellRange, Editor, Selection};
 use crate::content::*;
 use crate::props::*;
-use crate::{DataBinding, DateNames, DateTime, Document, Path, Position, Str, TextRange};
+use crate::{DataBinding, DateTime, Document, Path, Position, Str, TextRange};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -708,12 +708,7 @@ impl Editor {
     }
 
     /// Sets the date of a date control.
-    pub fn set_control_date(
-        &mut self,
-        placed: &PlacedControl,
-        date: DateTime,
-        names: &dyn DateNames,
-    ) -> bool {
+    pub fn set_control_date(&mut self, placed: &PlacedControl, date: DateTime) -> bool {
         let ControlKind::Date(own) = &placed.control.kind else {
             return false;
         };
@@ -721,7 +716,7 @@ impl Editor {
             return false;
         }
         let format = own.format.as_deref().unwrap_or("M/d/yyyy");
-        let text = date.format(format, names);
+        let text = date.format(format, own.language.as_deref(), &*self.names);
         let value = format!(
             "{:04}-{:02}-{:02}T00:00:00Z",
             date.year, date.month, date.day

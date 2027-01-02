@@ -257,3 +257,168 @@ fn dragging_with_ctrl_makes_copies() {
         assert_eq!(stage.shape_places(), start);
     });
 }
+
+/// Where the members of the group at the start of the text are on the page, from the left.
+fn member_places(stage: &Stage) -> Vec<Rect> {
+    let group = stage.shape_places().remove(0);
+    let members = stage.session.read(|editor| {
+        let drawing = editor.document().drawing_at(&group.0);
+        drawing.unwrap().members()
+    });
+    let pixels = |emu: f64| emu / pixels_to_emu(1.0) as f64;
+    let mut places: Vec<Rect> = members
+        .iter()
+        .map(|member| {
+            let [x, y, width, height] = member.rect.map(pixels);
+            Rect::new(group.1.x + x, group.1.y + y, width, height)
+        })
+        .collect();
+    places.sort_by(|one, two| one.x.total_cmp(&two.x));
+    places
+}
+
+fn chosen(stage: &Stage) -> usize {
+    stage.session.read(|editor| {
+        let members = editor.selected_members();
+        members.map_or(0, |(_, members)| members.len())
+    })
+}
+
+#[test]
+fn a_shape_in_a_group_is_selected_moved_and_sized() {
+    run(|| {
+        let stage = stage();
+        stage.add_shapes(&PLACES);
+        let start = stage.shape_places();
+        stage.click_shape(start[0].1, RawInputModifiers::NONE);
+        stage.click_shape(start[1].1, RawInputModifiers::SHIFT);
+        stage.click_shape(start[2].1, RawInputModifiers::SHIFT);
+        assert!(stage.run(C::GroupObjects));
+        stage.show();
+        let same = |places: &[Rect]| {
+            let all = start.iter().zip(places);
+            all.filter(|((_, old), new)| near(**new, *old)).count()
+        };
+        assert_eq!(same(&member_places(&stage)), 3);
+
+        // A drag moves the group, and a click selects the shape under the pointer in it.
+        stage.click_shape(start[1].1, RawInputModifiers::NONE);
+        assert_eq!(chosen(&stage), 1);
+        let canvas = stage.editor.canvas();
+        let place = canvas.selected_place().unwrap();
+        assert!(near(place.place.rect, start[1].1));
+        let drag = |from: Point, by: (f64, f64)| {
+            let to = Point::new(from.x + by.0, from.y + by.1);
+            stage.press(stage.in_window(from), stage.in_window(to));
+            stage.show();
+        };
+        // Beside the click, as it would be a double click otherwise.
+        let beside = start[1].1.center() - Vector::new(10.0, 10.0);
+        drag(beside, (40.0, 25.0));
+        let moved = member_places(&stage);
+        assert_eq!(same(&moved), 2);
+        let expected = start[1].1.translate(Vector::new(40.0, 25.0));
+        assert!(near(moved[1], expected), "{moved:?} {expected:?}");
+        assert_eq!(chosen(&stage), 1);
+
+        // Its handle sizes it alone, and the group is as large as what is in it.
+        let corner = moved[1].bottom_right();
+        drag(corner, (30.0, 50.0));
+        let sized = member_places(&stage);
+        assert_eq!(same(&sized), 2);
+        assert!(
+            (sized[1].width - moved[1].width - 30.0).abs() < 1.5,
+            "{sized:?}"
+        );
+        assert!((sized[1].height - moved[1].height - 50.0).abs() < 1.5);
+        let all = sized.iter().copied().reduce(|one, other| one.union(other));
+        assert!(near(stage.shape_places()[0].1, all.unwrap()));
+
+        // The keys move it, and a command for shapes is for it alone.
+        stage.keys("Left");
+        stage.show();
+        let nudged = member_places(&stage);
+        assert!(
+            (1.0..20.0).contains(&(sized[1].x - nudged[1].x)),
+            "{nudged:?}"
+        );
+        assert_eq!(same(&nudged), 2);
+        assert!(stage.run(C::RotateRight));
+        let turned = stage.session.read(|editor| {
+            let drawing = editor
+                .document()
+                .drawing_at(&stage.shape_places()[0].0)
+                .cloned();
+            let members = drawing.unwrap().members();
+            members.iter().filter(|member| member.rotation != 0).count()
+        });
+        assert_eq!(turned, 1);
+
+        // Another click with a key adds one, and the others stay as they are when both are
+        // deleted.
+        stage.click_shape(start[0].1, RawInputModifiers::SHIFT);
+        assert_eq!(chosen(&stage), 2);
+        stage.keys("Delete");
+        stage.show();
+        let left = stage.shape_places();
+        assert_eq!(left.len(), 1);
+        assert!(near(left[0].1, start[2].1), "{left:?}");
+        assert_eq!(chosen(&stage), 0);
+        stage.run(C::Undo);
+        stage.show();
+        assert_eq!(chosen(&stage), 2);
+        // Escape goes back to the group, and then to the text.
+        stage.keys("Escape");
+        let selected = || {
+            stage
+                .session
+                .read(|editor| editor.selected_object().is_some())
+        };
+        assert!(chosen(&stage) == 0 && selected());
+        stage.keys("Escape");
+        assert!(!selected());
+    });
+}
+
+#[test]
+fn a_shape_in_a_turned_group_follows_the_pointer() {
+    run(|| {
+        let stage = stage();
+        stage.add_shapes(&PLACES);
+        let start = stage.shape_places();
+        stage.click_shape(start[0].1, RawInputModifiers::NONE);
+        stage.click_shape(start[1].1, RawInputModifiers::SHIFT);
+        stage.click_shape(start[2].1, RawInputModifiers::SHIFT);
+        assert!(stage.run(C::GroupObjects));
+        assert!(stage.run(C::RotateRight));
+        stage.show();
+        let canvas = stage.editor.canvas();
+        // Somewhere in the upright group each of them is found again.
+        let group = stage.shape_places().remove(0).1;
+        let middle = group.center();
+        let seen = |place: Rect| {
+            let center = place.center();
+            let (x, y) = (center.x - middle.x, center.y - middle.y);
+            Point::new(middle.x - y, middle.y + x)
+        };
+        let places = member_places(&stage);
+        let at = stage.in_window(seen(places[2]));
+        let none = RawInputModifiers::NONE;
+        stage.window.mouse_move(at, none);
+        stage.window.mouse_down(at, MouseButton::Left, none);
+        stage.window.mouse_up(at, MouseButton::Left, none);
+        stage.show();
+        assert_eq!(chosen(&stage), 1);
+        let center = |place: Rect, matrix: ferroui_base::Matrix| matrix.transform(place.center());
+        let old = canvas.selected_place().unwrap().place;
+        let old = center(old.rect, old.matrix);
+        assert!(Point::distance(old, seen(places[2])) < 1.0);
+        let to = Point::new(old.x + 24.0, old.y - 30.0);
+        let beside = Vector::new(8.0, 8.0);
+        stage.press(stage.in_window(old + beside), stage.in_window(to + beside));
+        stage.show();
+        let new = canvas.selected_place().unwrap().place;
+        let new = center(new.rect, new.matrix);
+        assert!(Point::distance(new, to) < 1.5, "{new:?} {to:?}");
+    });
+}

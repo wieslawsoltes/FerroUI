@@ -289,6 +289,31 @@ impl Drawing {
             .flatten()
     }
 
+    /// Whether it is a shape that can have a text, which a line cannot.
+    pub fn can_have_text(&self) -> bool {
+        self.graphic_content().is_some_and(|content| {
+            content.is(Ns::WPS, "wsp") && content.child(Ns::WPS, "cNvCnPr").is_none()
+        })
+    }
+
+    /// Gives a shape without a text that of a story.
+    fn add_text(&mut self, story: StoryId) {
+        self.stories.push(story);
+        self.edit(|place| {
+            let shape = find_mut(place, &|element| element.is(Ns::WPS, "wsp"));
+            let Some(shape) = shape else { return };
+            let content = Element::new(Ns::W, "txbxContent").with_child(story_element(story));
+            let text = Element::new(Ns::WPS, "txbx").with_child(content);
+            let at = shape
+                .elements()
+                .position(|child| child.is(Ns::WPS, "bodyPr"))
+                .unwrap_or(shape.children.len());
+            shape
+                .children
+                .insert(at, ferroui_openxml::xml::Node::Element(text));
+        });
+    }
+
     /// The shape, the picture or the chart in the drawing.
     pub fn graphic_content(&self) -> Option<&Element> {
         self.place()?
@@ -1310,20 +1335,25 @@ impl Editor {
         true
     }
 
-    /// Gives the shape at a place a text, if it has none, and sets the caret into it.
+    /// Gives the shape at a place a text, if it has none, and sets the caret into it. In a group
+    /// it is the one that is selected in it.
     pub fn open_shape_text(&mut self, at: &Position) -> bool {
-        let Some(drawing) = self.document.drawing_at(at).cloned() else {
+        let Some(drawing) = self.document.drawing_at(at) else {
             return false;
         };
+        let member = self.selected_members().filter(|(place, _)| place == at);
+        let member = member.and_then(|(_, members)| members.last().cloned());
+        let own = match &member {
+            Some(path) => drawing.member(path),
+            None => Some(drawing.clone()),
+        };
+        let Some(drawing) = own else { return false };
         if let Some(story) = drawing.stories.first() {
             let start = self.document.start_of(*story);
             self.set_caret(start);
             return true;
         }
-        let is_area = drawing.graphic_content().is_some_and(|content| {
-            content.is(Ns::WPS, "wsp") && content.child(Ns::WPS, "cNvCnPr").is_none()
-        });
-        if !is_area || self.read_only {
+        if self.read_only || !drawing.can_have_text() {
             return false;
         }
         self.change(Action::Object, |editor| {
@@ -1338,22 +1368,11 @@ impl Editor {
                 }))],
             };
             let story = editor.document.add_story(story);
-            editor.change_drawing(at, |drawing| {
-                drawing.stories.push(story);
-                drawing.edit(|place| {
-                    let shape = find_mut(place, &|element| element.is(Ns::WPS, "wsp"));
-                    let Some(shape) = shape else { return };
-                    let content =
-                        Element::new(Ns::W, "txbxContent").with_child(story_element(story));
-                    let text = Element::new(Ns::WPS, "txbx").with_child(content);
-                    let at = shape
-                        .elements()
-                        .position(|child| child.is(Ns::WPS, "bodyPr"))
-                        .unwrap_or(shape.children.len());
-                    shape
-                        .children
-                        .insert(at, ferroui_openxml::xml::Node::Element(text));
-                });
+            editor.change_drawing(at, |drawing| match member {
+                Some(path) => {
+                    drawing.change_member(&path, |drawing| drawing.add_text(story));
+                }
+                None => drawing.add_text(story),
             });
             editor.selection = Selection::at(editor.document.start_of(story));
         });
@@ -1525,21 +1544,22 @@ impl Editor {
     /// Shows another picture in the drawing at a place. Its size follows, within the width it
     /// has.
     pub fn replace_picture(&mut self, at: &Position, picture: &Picture) -> bool {
-        let Some(drawing) = self.document.drawing_at(at) else {
-            return false;
-        };
-        let width = drawing.width;
-        let height = (width as f64 * picture.height as f64 / picture.width.max(1) as f64) as i64;
-        if drawing.picture_resource().is_none() {
-            return false;
-        }
-        self.change_drawing(at, |drawing| {
+        self.change_chosen(at, |drawing| {
+            if drawing.picture_resource().is_none() {
+                return;
+            }
+            let width = drawing.width;
+            let height = width as f64 * picture.height as f64 / picture.width.max(1) as f64;
+            let height = height as i64;
             drawing.edit(|place| {
                 let blip = find_mut(place, &|element| element.is(Ns::A, "blip"));
                 if let Some(blip) = blip {
                     blip.set_attr(Ns::R, "embed", picture.resource.to_string());
                     blip.remove_attr(Ns::R, "link");
                     blip.children.clear();
+                    if let Some(svg) = picture.svg {
+                        set_vector(blip, svg);
+                    }
                 }
                 let fill = find_mut(place, &|element| &*element.local == "blipFill");
                 if let Some(fill) = fill {
@@ -1553,9 +1573,10 @@ impl Editor {
         })
     }
 
-    /// Describes the drawing at a place for people who cannot see it.
+    /// Describes the drawing at a place for people who cannot see it. In a group it is what is
+    /// selected in it.
     pub fn describe_object(&mut self, at: &Position, text: &str) -> bool {
-        self.change_drawing(at, |drawing| {
+        self.change_chosen(at, |drawing| {
             let text: Str = text.into();
             drawing.edit(|place| {
                 if let Some(props) = place.child_mut(Ns::WP, "docPr") {
