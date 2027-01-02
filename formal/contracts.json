@@ -67437,6 +67437,20 @@
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.dense_visual_table_and_clip_elision",
+      "file": "src/FerroUI.Host.CApi/src/compositor.rs",
+      "pattern": "fn can_elide_leaf_axis_aligned_clip\\(",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_dense_table_and_clip_elision_sound",
+      "description": "Host C ABI compositor uses dense visual table and NaN-safe leaf axis-aligned clip elision."
+    },
+    {
+      "id": "src.ferro_ui_host_c_api.positioned_glyph_run_cache",
+      "file": "src/FerroUI.Host.CApi/src/ring.rs",
+      "pattern": "caches\\.get_positioned\\(",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_dense_table_and_clip_elision_sound",
+      "description": "Host C ABI ring decoder uses content-addressed normalized positioned glyph-run cache."
     }
   ]
 }
