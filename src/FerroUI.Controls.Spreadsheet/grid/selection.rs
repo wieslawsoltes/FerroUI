@@ -161,12 +161,9 @@ impl SpreadsheetGrid {
         let extends = extends || self.extends.get() == Extends::Last;
         let from = if extends { self.moving_end(&session) } else { session.active_cell() };
         let cell = view.page(from, across, down);
-        let length = |bands: &[ferroui_spreadsheet_rendering::Band]| bands.last().map_or(0, |band| band.length);
         if let Some((_, place)) = self.place() {
-            self.scroll_to_pixels((
-                place.scroll.0 + i64::from(across) * length(&view.columns),
-                place.scroll.1 + i64::from(down) * length(&view.rows),
-            ));
+            let (scroll, bands) = (place.scroll(), view.scrolled());
+            self.scroll_to_pixels((scroll.0 + i64::from(across) * bands.0.length, scroll.1 + i64::from(down) * bands.1.length));
         }
         self.go(cell, extends);
     }

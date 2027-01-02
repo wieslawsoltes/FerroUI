@@ -7,7 +7,7 @@ use ferroui_base::input::{
     PointerReleasedEventArgs, PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt, VerticalAlignment};
+use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::{
     DrawingContext, FlowDirection, FontWeight, FormattedText, IBrush, Pen, PenLineCap, TextWrapping, Typeface,
 };
@@ -40,6 +40,8 @@ struct Tab {
     name: String,
     color: Option<u32>,
     is_active: bool,
+    /// Selected together with the one that is shown.
+    is_grouped: bool,
     /// From the first tab, not from the edge of the control.
     left: f64,
     width: f64,
@@ -60,6 +62,8 @@ struct DraggedTab {
     now: Point,
     is_moved: bool,
     copies: bool,
+    /// What happens when the tab was not dragged.
+    toggles: bool,
 }
 
 /// The names of the worksheets, of which one is chosen. They can be renamed and dragged to another
@@ -143,8 +147,9 @@ impl LayoutableImpl for SheetTabs {
             let width = place.width.max(this.name_box.desired_size().width).max(60.0);
             Rect::new(place.x, 1.0, width, HEIGHT - 2.0)
         });
+        // The panel would give it all of the room.
         this.name_box.arrange(rect);
-        Self::parent_arrange_override(this, size)
+        size
     }
 }
 
@@ -177,16 +182,24 @@ impl InputElementImpl for SheetTabs {
             Part::Add if is_left => this.add_sheet(),
             Part::Add => {}
             Part::Tab(sheet) => {
-                if !this.choose(sheet) {
+                let keys = e.key_modifiers();
+                let toggles = is_left && keys.contains(KeyModifiers::CONTROL);
+                if is_left && keys.contains(KeyModifiers::SHIFT) {
+                    this.select_to(sheet);
+                    return;
+                }
+                let is_selected = point.properties.is_right_button_pressed && this.is_grouped(sheet);
+                if !toggles && !is_selected && !this.choose(sheet) {
                     return;
                 }
                 if point.properties.is_right_button_pressed {
                     this.show_menu(point.position);
-                } else if is_left && e.click_count() == 2 {
+                } else if is_left && e.click_count() == 2 && !toggles {
                     this.begin_rename(sheet);
                 } else if is_left {
                     let (start, copies) = (point.position, false);
-                    *this.drag.borrow_mut() = Some(DraggedTab { sheet, start, now: start, is_moved: false, copies });
+                    let drag = DraggedTab { sheet, start, now: start, is_moved: false, copies, toggles };
+                    *this.drag.borrow_mut() = Some(drag);
                     e.pointer().capture(Some(&this.to_ref().upcast()));
                 }
             }
@@ -224,6 +237,8 @@ impl InputElementImpl for SheetTabs {
             e.pointer().capture(None);
             if drag.is_moved {
                 this.drop_tab(&drag);
+            } else if drag.toggles {
+                this.toggle(drag.sheet);
             }
             this.invalidate_visual();
             e.set_handled(true);
@@ -340,10 +355,14 @@ impl SheetTabs {
         self.tabs.borrow().iter().map(|tab| tab.sheet).collect()
     }
 
-    /// The name of a tab, whether its worksheet is shown, and where it is.
+    /// The name of a tab, whether its worksheet is selected, and where it is.
     pub(crate) fn sheet_state(&self, sheet: SheetId) -> Option<(String, bool, Rect)> {
         let place = self.place_of(sheet)?;
-        self.tabs.borrow().iter().find(|tab| tab.sheet == sheet).map(|tab| (tab.name.clone(), tab.is_active, place))
+        self.tabs
+            .borrow()
+            .iter()
+            .find(|tab| tab.sheet == sheet)
+            .map(|tab| (tab.name.clone(), tab.is_active || tab.is_grouped, place))
     }
 
     fn update(&self) {
@@ -367,11 +386,13 @@ impl SheetTabs {
         };
         let mut tabs = session.read_workbook(|workbook| {
             let shown = workbook.sheets().filter(|sheet| sheet.visibility == Visibility::Visible);
+            let group = workbook.grouped_sheets();
             let tab = |sheet: &ferroui_spreadsheet_core::Worksheet| Tab {
                 sheet: sheet.id,
                 name: sheet.name.to_string(),
                 color: sheet.tab_color.and_then(|color| workbook.palette.resolve(color)),
                 is_active: sheet.id == workbook.active_sheet,
+                is_grouped: group.len() > 1 && group.contains(&sheet.id),
                 left: 0.0,
                 width: 0.0,
             };
@@ -436,23 +457,89 @@ impl SheetTabs {
         tab.map(Part::Tab).or_else(|| (x >= self.length() && x < self.length() + BUTTON + 4.0).then_some(Part::Add))
     }
 
+    fn is_grouped(&self, sheet: SheetId) -> bool {
+        self.tabs.borrow().iter().any(|tab| tab.sheet == sheet && tab.is_grouped)
+    }
+
+    /// Ends typing, where a change of the selected tabs would change what is typed into.
+    fn may_change(&self) -> Option<Rc<SpreadsheetSession>> {
+        let gate = self.gate.borrow().clone();
+        self.session().filter(|_| gate.is_none_or(|gate| gate()))
+    }
+
+    /// Selects every worksheet from the one that is shown to another one.
+    pub fn select_to(&self, sheet: SheetId) {
+        let Some(session) = self.may_change() else { return };
+        let (sheets, active) = (self.sheets(), session.active_sheet());
+        let place = |wanted: SheetId| sheets.iter().position(|sheet| *sheet == wanted);
+        if let (Some(from), Some(to)) = (place(active), place(sheet)) {
+            session.group_sheets(&sheets[from.min(to)..=from.max(to)]);
+        }
+    }
+
+    /// Selects a worksheet together with those that are, or not any more.
+    pub fn toggle(&self, sheet: SheetId) {
+        let Some(session) = self.may_change() else { return };
+        let mut group = session.grouped_sheets();
+        if !group.contains(&sheet) {
+            group.push(sheet);
+        } else if group.len() > 1 {
+            group.retain(|other| *other != sheet);
+            if sheet == session.active_sheet() {
+                session.activate(group[0]);
+            }
+        }
+        session.group_sheets(&group);
+    }
+
+    /// Selects every worksheet, or only the one that is shown.
+    pub fn select_all(&self, is_all: bool) {
+        if let Some(session) = self.may_change() {
+            session.group_sheets(&if is_all { self.sheets() } else { Vec::new() });
+        }
+    }
+
+    /// Selects the worksheet before or after those that are selected, too, and shows it.
+    pub fn select_next(&self, forward: bool) -> bool {
+        let Some(session) = self.may_change() else {
+            return false;
+        };
+        let (sheets, active) = (self.sheets(), session.active_sheet());
+        let Some(at) = sheets.iter().position(|sheet| *sheet == active) else {
+            return false;
+        };
+        let next = if forward { sheets.get(at + 1) } else { at.checked_sub(1).and_then(|at| sheets.get(at)) };
+        let Some(next) = next.copied() else { return false };
+        let mut group = session.grouped_sheets();
+        group.push(next);
+        session.activate(next);
+        session.group_sheets(&group);
+        true
+    }
+
     /// Shows another worksheet. Says whether it is shown now.
     pub fn choose(&self, sheet: SheetId) -> bool {
         let Some(session) = self.session() else {
             return false;
         };
-        if session.active_sheet() == sheet {
+        // With every tab selected, a press on any of them selects only that.
+        let is_all = session.active_sheet() == sheet && self.tabs.borrow().iter().all(|tab| tab.is_grouped);
+        if session.active_sheet() == sheet && !is_all {
             return true;
         }
         let gate = self.gate.borrow().clone();
         if gate.is_some_and(|gate| !gate()) {
             return false;
         }
-        session.activate(sheet);
+        if is_all {
+            session.group_sheets(&[]);
+        } else {
+            session.activate(sheet);
+        }
         true
     }
 
-    /// Adds a worksheet after the one that is shown.
+    /// Adds a worksheet after the one that is shown, or as many as are selected.
     pub fn add_sheet(&self) {
         let Some(session) = self.session() else {
             return;
@@ -463,11 +550,15 @@ impl SheetTabs {
         }
         let active = session.active_sheet();
         session.edit("Insert Sheet", None, |workbook| {
-            let position = workbook.sheet_position(active).map_or(0, |position| position + 1);
-            let name = workbook.free_sheet_name("Sheet");
             workbook.check_sheets_change()?;
-            let id = workbook.insert_sheet(position, name)?;
-            workbook.active_sheet = id;
+            let position = workbook.sheet_position(active).map_or(0, |position| position + 1);
+            for added in 0..workbook.grouped_sheets().len() {
+                let name = workbook.free_sheet_name("Sheet");
+                let id = workbook.insert_sheet(position + added, name)?;
+                if added == 0 {
+                    workbook.active_sheet = id;
+                }
+            }
             Ok(())
         });
     }
@@ -525,27 +616,21 @@ impl SheetTabs {
         }
         let position = self.drop_position(drag.now);
         let before = self.tabs.borrow().get(position).map(|tab| tab.sheet);
-        let sheet = drag.sheet;
+        let group = session.grouped_sheets();
+        let moved = if group.contains(&drag.sheet) { group } else { vec![drag.sheet] };
         if drag.copies {
             session.edit("Copy Sheet", None, |workbook| {
-                let count = workbook.sheets().len();
-                let position = before.and_then(|before| workbook.sheet_position(before)).unwrap_or(count);
                 workbook.check_sheets_change()?;
-                let copy = workbook.copy_sheet(sheet, position)?;
-                workbook.active_sheet = copy;
-                Ok(())
+                workbook.copy_sheets(&moved, before).map(drop)
             });
             return;
         }
-        if before == Some(sheet) {
+        if moved.len() == 1 && before == Some(moved[0]) {
             return;
         }
         session.edit("Move Sheet", None, |workbook| {
-            let count = workbook.sheets().len();
-            let target = before.and_then(|before| workbook.sheet_position(before)).unwrap_or(count);
-            let own = workbook.sheet_position(sheet).unwrap_or(0);
             workbook.check_sheets_change()?;
-            Ok(workbook.move_sheet(sheet, if own < target { target - 1 } else { target })?)
+            workbook.move_sheets(&moved, before)
         });
     }
 
@@ -600,7 +685,7 @@ impl SheetTabs {
                 continue;
             }
             let mut text_brush = if tab.is_active { accent.clone() } else { ink.clone() };
-            if tab.is_active {
+            if tab.is_active || tab.is_grouped {
                 if let Some(back) = self.get_value(Self::active_background_property()) {
                     fill(context, &back, place);
                 }
@@ -617,6 +702,9 @@ impl SheetTabs {
             if tab.is_active {
                 let under = tab.color.map_or_else(|| accent.clone(), |color| brush(0xFF00_0000 | color));
                 fill(context, &under, Rect::new(place.x, HEIGHT - 3.0, place.width, 3.0));
+            } else if tab.is_grouped {
+                let under = tab.color.map_or_else(|| accent.clone(), |color| brush(0xFF00_0000 | color));
+                fill(context, &under, Rect::new(place.x, HEIGHT - 1.0, place.width, 1.0));
             }
             let x = place.right() - 0.5;
             context.draw_line(&line, Point::new(x, 4.0), Point::new(x, HEIGHT - 4.0));

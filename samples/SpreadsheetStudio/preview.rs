@@ -195,6 +195,19 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         editor.execute(EditorCommand::InsertChartSheet);
         save_tab("chart-sheet");
         open("Sales Report");
+        select("E12");
+        editor.execute(EditorCommand::SplitWindow);
+        save(&window, &folder.join("view-split.png"));
+        editor.execute(EditorCommand::SplitWindow);
+        editor.execute(EditorCommand::InsertSheet);
+        editor.execute(EditorCommand::InsertSheet);
+        editor.execute(EditorCommand::SelectPreviousSheet);
+        save(&window, &folder.join("view-group.png"));
+        open("Sales Report");
+        select("C5");
+        editor.execute(EditorCommand::AdvancedFilter);
+        save(&window, &folder.join("filter-advanced.png"));
+        editor.close_dialog();
         run(60);
     }
     ribbon.set_is_backstage_open(true);

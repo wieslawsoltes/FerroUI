@@ -1017,7 +1017,7 @@ impl SpreadsheetGrid {
         let now = crate::session::now();
         let change = {
             let (text, ranges, runs) = (text.clone(), ranges.clone(), runs.filter(|_| !is_formula));
-            move |workbook: &mut Workbook| match (&how, &runs) {
+            let enter = move |workbook: &mut Workbook, sheet: SheetId| match (&how, &runs) {
                 (Commit::Array, _) => workbook.enter_array(sheet, ranges[0], &text),
                 (_, Some(runs)) => {
                     let rich = RichText { text: Arc::from(text.as_str()), runs: Some(Arc::clone(runs)) };
@@ -1026,6 +1026,14 @@ impl SpreadsheetGrid {
                     ranges.iter().flat_map(|range| range.cells()).try_for_each(|cell| workbook.enter_rich(sheet, cell, &rich))
                 }
                 _ => workbook.enter(sheet, &ranges, cell, Entry { text: &text, now }),
+            };
+            // Each worksheet that is selected gets the same.
+            move |workbook: &mut Workbook| {
+                if workbook.active_sheet == sheet {
+                    workbook.for_group(&enter)
+                } else {
+                    enter(workbook, sheet)
+                }
             }
         };
         if let Some(question) = self.broken_rule(&session, sheet, cell, &change) {

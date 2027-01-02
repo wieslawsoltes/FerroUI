@@ -239,6 +239,24 @@ impl SpreadsheetEditor {
         ))
     }
 
+    /// Asks what of the selected cells is copied to the other selected worksheets.
+    pub fn show_fill_across(&self) -> bool {
+        let Some((_, _, ranges)) = self.target() else {
+            return false;
+        };
+        let form = Form::new();
+        form.heading("Fill");
+        let what = form.radio(&["All", "Contents", "Formats"], 0);
+        self.ask(Question::new("Fill Across Worksheets", form).answer("OK", move |this| {
+            let Some(session) = this.session() else {
+                return true;
+            };
+            let what = [PasteWhat::All, PasteWhat::Formulas, PasteWhat::Formats][what.index().min(2)];
+            let rows = Some(crate::grid::rows_of(&ranges));
+            session.edit("Fill Across Worksheets", rows, |workbook| workbook.fill_across_sheets(&ranges, what)).is_some()
+        }))
+    }
+
     /// Asks for a series that fills the selected cells from their first ones.
     pub fn show_series(&self) -> bool {
         let Some((session, _, ranges)) = self.target() else {

@@ -201,16 +201,14 @@ impl SpreadsheetEditor {
         };
         let Some(ids) = ids.filter(|ids| !ids.is_empty() && !self.is_read_only()) else { return };
         let name = if is_hidden { "Hide Object" } else { "Show Object" };
-        self.edit(name, false, |workbook, sheet, _| {
-            workbook.change_drawings(sheet, &ids, |drawing| drawing.is_hidden = is_hidden)
-        });
+        self.edit_here(name, |workbook, sheet, _| workbook.change_drawings(sheet, &ids, |drawing| drawing.is_hidden = is_hidden));
     }
 
     pub(super) fn rename_drawing(&self, id: u32, name: &str) {
         if self.is_read_only() {
             return;
         }
-        self.edit("Rename Object", false, |workbook, sheet, _| {
+        self.edit_here("Rename Object", |workbook, sheet, _| {
             workbook.change_drawings(sheet, &[id], |drawing| drawing.name = name.into())
         });
     }

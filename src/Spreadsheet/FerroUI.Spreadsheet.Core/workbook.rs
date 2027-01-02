@@ -42,6 +42,10 @@ const BUILT_IN: &str = "_xlnm.";
 pub const PRINT_AREA: &str = "_xlnm.Print_Area";
 pub const PRINT_TITLES: &str = "_xlnm.Print_Titles";
 
+/// The names of the criteria of an advanced filter, and of the cells it copies to.
+pub const FILTER_CRITERIA: &str = "_xlnm.Criteria";
+pub const FILTER_TARGET: &str = "_xlnm.Extract";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CalculationMode {
     Automatic,
@@ -357,6 +361,7 @@ impl Workbook {
         copy.id = SheetId(self.next_sheet);
         copy.name = name.unwrap_or_default().into();
         copy.code_name = None;
+        copy.view.is_grouped = false;
         // Tables need names of their own.
         let mut number = self.sheets().flat_map(|sheet| sheet.tables.iter()).map(|table| table.id).max().unwrap_or(0);
         let mut numbers = Vec::new();

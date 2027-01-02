@@ -46,6 +46,8 @@ pub struct EditorStatus {
     /// The worksheets that are shown, and those that can be shown again.
     pub shown_sheets: usize,
     pub hidden_sheets: usize,
+    /// How many worksheets are selected, and edited at once.
+    pub grouped: usize,
     /// The table of the active cell.
     pub table: Option<Table>,
     /// The pivot table of the active cell.
@@ -206,9 +208,12 @@ impl EditorStatus {
                 has_password,
                 shown_sheets: count(true),
                 hidden_sheets: count(false),
+                grouped: workbook.grouped_sheets().len(),
                 has_filter: filter.is_some(),
-                is_filtered: filter
-                    .is_some_and(|filter| filter.sort.is_some() || filter.columns.iter().any(|column| column.criteria.is_some())),
+                is_filtered: sheet.filtered_list.is_some()
+                    || filter.is_some_and(|filter| {
+                        filter.sort.is_some() || filter.columns.iter().any(|column| column.criteria.is_some())
+                    }),
                 table,
                 pivot: ActivePivot::new(workbook, cell),
                 has_pivots: workbook.sheets().any(|sheet| !sheet.pivots.is_empty()),
@@ -306,6 +311,7 @@ impl EditorStatus {
                 | C::ShowZeros
                 | C::RightToLeftSheet
                 | C::FreezePanes
+                | C::SplitWindow
                 | C::TableHeaderRow
                 | C::TableTotalRow
                 | C::TableBandedRows
@@ -384,6 +390,7 @@ impl EditorStatus {
             C::ShowZeros => self.view.show_zeros,
             C::RightToLeftSheet => self.view.right_to_left,
             C::FreezePanes => self.view.frozen != (0, 0),
+            C::SplitWindow => self.view.split.is_some(),
             C::TableHeaderRow => table(|table| table.has_header),
             C::TableTotalRow => table(|table| table.has_totals),
             C::TableBandedRows => table(|table| table.style.row_stripes),
@@ -424,6 +431,10 @@ impl EditorStatus {
                 | C::ExportPdf
                 | C::Copy
                 | C::NextSheet
+                | C::SelectAllSheets
+                | C::UngroupSheets
+                | C::SelectNextSheet
+                | C::SelectPreviousSheet
                 | C::PreviousSheet
                 | C::Find
                 | C::FindNext
@@ -464,10 +475,71 @@ impl EditorStatus {
                 | C::FreezePanes
                 | C::FreezeTopRow
                 | C::FreezeFirstColumn
+                | C::SplitWindow
                 | C::ZoomIn
                 | C::ZoomOut
                 | C::ZoomTo100
                 | C::ZoomToSelection
+        )
+    }
+
+    /// Whether the command changes what one worksheet has, such as its tables and drawings. It is not
+    /// there while several are selected.
+    fn is_for_one_sheet(command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        matches!(
+            command,
+            C::InsertCopiedCells
+                | C::ProtectSheet
+                | C::ProtectWorkbook
+                | C::FlashFill
+                | C::SortAscending
+                | C::SortDescending
+                | C::CustomSort
+                | C::Filter
+                | C::ClearFilter
+                | C::ReapplyFilter
+                | C::AdvancedFilter
+                | C::InsertPivotTable
+                | C::InsertSlicer
+                | C::InsertTable
+                | C::InsertPicture
+                | C::InsertChart
+                | C::InsertChartSheet
+                | C::InsertTextBox
+                | C::InsertLink
+                | C::RemoveLink
+                | C::InsertSparklines
+                | C::RemoveSparklines
+                | C::CreateNames
+                | C::ErrorChecking
+                | C::Spelling
+                | C::TextToColumns
+                | C::RemoveDuplicates
+                | C::DataValidation
+                | C::Consolidate
+                | C::ScenarioManager
+                | C::GoalSeek
+                | C::DataTable
+                | C::Subtotal
+                | C::NewFormatRule
+                | C::ManageFormatRules
+                | C::ClearFormatRules
+                | C::ClearSheetFormatRules
+                | C::EditComment
+                | C::DeleteComment
+                | C::ShowComment
+                | C::ShowAllComments
+                | C::ResizeTable
+                | C::RenameTable
+                | C::ConvertToRange
+                | C::InsertTableRowAbove
+                | C::InsertTableColumnLeft
+                | C::DeleteTableRows
+                | C::DeleteTableColumns
+                | C::GroupDrawings
+                | C::UngroupDrawings
+                | C::MoveChart
         )
     }
 
@@ -495,6 +567,10 @@ impl EditorStatus {
                 | C::MoveOrCopySheet
                 | C::HideSheet
                 | C::UnhideSheet
+                | C::SelectAllSheets
+                | C::UngroupSheets
+                | C::SelectNextSheet
+                | C::SelectPreviousSheet
                 | C::NextSheet
                 | C::PreviousSheet
                 | C::ProtectSheet
@@ -543,6 +619,9 @@ impl EditorStatus {
         if !self.is_worksheet && !self.is_for_chart_sheet(command) {
             return false;
         }
+        if self.grouped > 1 && Self::is_for_one_sheet(command) {
+            return false;
+        }
         let is_protected = self.protection.is_enabled;
         if let Some(is_enabled) = self.is_enabled_for_pivot(command) {
             return is_enabled;
@@ -563,11 +642,14 @@ impl EditorStatus {
             C::RemoveArrows | C::RemovePrecedentArrows | C::RemoveDependentArrows => self.has_traces,
             C::TracePrecedents | C::EvaluateFormula => self.has_formula,
             C::TraceError => self.has_error,
+            C::SplitWindow => self.view.mode != ViewMode::PageLayout,
             C::UnmergeCells => self.is_merged,
-            C::DeleteSheet | C::HideSheet => self.shown_sheets > 1 && !self.is_workbook_protected,
+            C::DeleteSheet | C::HideSheet => self.shown_sheets > self.grouped && !self.is_workbook_protected,
             C::UnhideSheet => self.hidden_sheets > 0 && !self.is_workbook_protected,
             C::InsertSheet | C::RenameSheet | C::MoveOrCopySheet => !self.is_workbook_protected,
-            C::NextSheet | C::PreviousSheet => self.shown_sheets > 1,
+            C::NextSheet | C::PreviousSheet | C::SelectNextSheet | C::SelectPreviousSheet => self.shown_sheets > 1,
+            C::SelectAllSheets => self.shown_sheets > self.grouped,
+            C::UngroupSheets | C::FillAcrossSheets => self.grouped > 1,
             C::ClearFilter => self.is_filtered,
             C::ReapplyFilter => self.has_filter,
             C::OpenLink | C::RemoveLink => self.has_link,
@@ -747,6 +829,32 @@ impl EditorStatus {
                 | F::UseInFormula
         );
         if self.mode.is_some() && !is_for_typing {
+            return false;
+        }
+        let is_for_one_sheet = matches!(
+            flyout,
+            F::ConditionalFormats
+                | F::HighlightRules
+                | F::TopBottomRules
+                | F::IconSets
+                | F::TableStyles
+                | F::SortAndFilter
+                | F::Shapes
+                | F::Links
+                | F::InsertChart
+                | F::InsertColumnChart
+                | F::InsertLineChart
+                | F::InsertPieChart
+                | F::InsertScatterChart
+                | F::InsertHierarchyChart
+                | F::InsertStatisticalChart
+                | F::InsertOtherChart
+                | F::InsertDiagram
+                | F::DataValidation
+                | F::WhatIf
+                | F::SlicerStyles
+        );
+        if self.grouped > 1 && is_for_one_sheet {
             return false;
         }
         match flyout {

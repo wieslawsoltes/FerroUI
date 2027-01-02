@@ -25,7 +25,7 @@ use std::rc::Rc;
 /// What is printed of a workbook.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PrintedCells {
-    /// The worksheet that is shown.
+    /// The worksheet that is shown, and those that are selected with it.
     #[default]
     ActiveSheet,
     /// All worksheets that are not hidden.
@@ -176,7 +176,7 @@ impl SpreadsheetSession {
     pub fn pages(&self, options: &SpreadsheetPrintOptions) -> Pages {
         let active = self.active_sheet();
         let printed = match options.cells {
-            PrintedCells::ActiveSheet => vec![PrintedSheet::new(active)],
+            PrintedCells::ActiveSheet => self.grouped_sheets().into_iter().map(PrintedSheet::new).collect(),
             PrintedCells::Selection => vec![PrintedSheet { sheet: active, ranges: self.selection() }],
             PrintedCells::Workbook => self.read_workbook(|workbook| {
                 let shown = workbook.sheets().filter(|sheet| sheet.visibility == Visibility::Visible);

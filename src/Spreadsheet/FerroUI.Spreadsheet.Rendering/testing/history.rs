@@ -312,7 +312,7 @@ fn check_history(seed: u64, view: impl Fn(&mut SheetView), zoom: f64, density: f
         step(&mut document, sheet, &mut random, has_drawings);
     }
     let size = Size::new(900.0 / density, 600.0 / density);
-    let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0) };
+    let mut settings = SceneView { size, density, zoom, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     host.picture(&mut screen);
@@ -395,7 +395,7 @@ fn an_edit_draws_little_again() {
     let mut document = Document::new(Workbook::default(), environment.clone());
     let sheet = document.workbook().active_sheet;
     let size = Size::new(1600.0, 1200.0);
-    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), sheet, &environment);
     let all = screen.scene.update().tiles;
@@ -446,7 +446,7 @@ fn a_chart_sheet_shows_its_chart() {
     moved.expect("the chart moves");
     let chart = document.workbook().active_sheet;
     let size = Size::new(600.0, 400.0);
-    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0), in_first: (false, false) };
     let mut screen = host.screen(settings);
     screen.scene.set_workbook(document.workbook(), chart, &environment);
     let picture = host.picture(&mut screen);

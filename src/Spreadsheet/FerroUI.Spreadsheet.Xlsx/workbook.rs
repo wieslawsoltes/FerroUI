@@ -17,7 +17,7 @@ use ferroui_drawingml::color::{Rgba, SchemeSlot};
 use ferroui_drawingml::theme::Theme;
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, relative_target, Element, Error, Ns, Package, Result, SmallStr};
-use ferroui_spreadsheet_core::calc::can_be_array;
+use ferroui_spreadsheet_core::calc::{areas_of, can_be_array, CalculationEnvironment};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::pivot::{PivotCache, PivotTable};
 use ferroui_spreadsheet_core::slicer::SlicerSource;
@@ -450,6 +450,7 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
     }
     let records: Vec<(u32, String)> = caches.iter().map(|entry| (entry.cache.id, entry.uri.clone())).collect();
     let slicers = read_slicers(&reading, &uri, &mut workbook, &records, &mut entries)?;
+    read_filtered_lists(&root, &tabs, &entries, &mut workbook);
     let active = root
         .path(Ns::X, &["bookViews", "workbookView"])
         .and_then(|view| view.parsed::<usize>("activeTab"))
@@ -458,6 +459,10 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         .or_else(|| tabs.iter().find(|tab| tab.visibility == Visibility::Visible))
         .unwrap_or(&tabs[0]);
     workbook.active_sheet = active.id;
+    let selected: Vec<SheetId> = entries.iter().filter(|(_, entry)| entry.sheet.is_selected).map(|(id, _)| *id).collect();
+    if selected.iter().any(|id| *id != active.id) {
+        workbook.group_sheets(&selected);
+    }
     let source = Source {
         package,
         format,
@@ -480,6 +485,26 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
 
 /// The hidden name that files have for the range of a filter.
 const FILTER_DATABASE: &str = "_xlnm._FilterDatabase";
+
+/// The lists that an advanced filter hides rows of. Only a hidden name says where they are.
+fn read_filtered_lists(root: &Element, tabs: &[Tab], entries: &FxHashMap<SheetId, SheetEntry>, workbook: &mut Workbook) {
+    let names = root.child_local("definedNames").into_iter().flat_map(Element::elements);
+    for name in names.filter(|name| name.attr("name") == Some(FILTER_DATABASE)) {
+        let Some(id) = name.parsed::<usize>("localSheetId").and_then(|place| tabs.get(place)).map(|tab| tab.id) else {
+            continue;
+        };
+        let properties = entries.get(&id).and_then(|entry| entry.sheet.child("sheetPr"));
+        let is_filtered = properties.is_some_and(|properties| properties.flag("filterMode", false));
+        if !is_filtered || workbook.sheet(id).is_none_or(|sheet| sheet.auto_filter.is_some()) {
+            continue;
+        }
+        let formula = read_formula(&crate::text::decode_text(&name.text()));
+        let areas = areas_of(workbook, &CalculationEnvironment::default(), &formula, id).unwrap_or_default();
+        if let (Some(area), Some(sheet)) = (areas.iter().find(|area| area.sheet == id), workbook.sheet_mut(id)) {
+            sheet.filtered_list = Some(area.range);
+        }
+    }
+}
 
 /// The parts a package can reach from its relationships.
 fn reachable(package: &Package) -> HashSet<String> {
@@ -515,6 +540,8 @@ struct Plan<'a> {
     entry: Option<&'a SheetEntry>,
     uri: String,
     number: u32,
+    is_active: bool,
+    /// Alone, or together with the active one.
     is_selected: bool,
     /// The part of the file is what it would be.
     is_unchanged: bool,
@@ -551,13 +578,13 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
 
     // The worksheets, and what becomes of their parts.
     let mut next_number = source.sheets.values().map(|entry| entry.number).max().unwrap_or(0);
-    let active = workbook.active().map(|sheet| sheet.id);
+    let (active, group) = (workbook.active().map(|sheet| sheet.id), workbook.grouped_sheets());
     let plans: Vec<Plan> = workbook
         .sheets()
         .map(|sheet| {
             let entry = source.sheets.get(&sheet.id);
             let old = original.and_then(|original| original.sheet(sheet.id));
-            let is_selected = active == Some(sheet.id);
+            let is_active = active == Some(sheet.id);
             let is_same = original.is_some_and(|original| original.is_same_sheet(workbook, sheet.id));
             let drawings_changed = !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings));
             // Embedded objects are in the drawing of the notes, too.
@@ -574,7 +601,8 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 entry,
                 uri: entry.map(|entry| entry.uri.clone()).unwrap_or_default(),
                 number,
-                is_selected,
+                is_active,
+                is_selected: group.contains(&sheet.id),
                 is_unchanged: entry.is_some() && (sheet.kind == SheetKind::Other || is_same),
                 comments_changed: objects_changed
                     || !entry.is_some_and(|entry| {
@@ -1114,7 +1142,7 @@ fn write_workbook(
         views.push(view);
     }
     if let Some(view) = views.child_mut(Ns::X, "workbookView") {
-        let active = plans.iter().position(|plan| plan.is_selected).unwrap_or(0);
+        let active = plans.iter().position(|plan| plan.is_active).unwrap_or(0);
         if active == 0 {
             view.remove_attr(Ns::NONE, "activeTab");
         } else {
@@ -1221,9 +1249,9 @@ fn write_names(workbook: &Workbook, source: &Source, old: &Element) -> Vec<Eleme
         names.push((key.0, sheet.unwrap_or(usize::MAX), element));
     }
     for (place, sheet) in workbook.sheets().enumerate() {
-        let Some(filter) = &sheet.auto_filter else { continue };
+        let Some(range) = sheet.auto_filter.as_ref().map(|filter| filter.range).or(sheet.filtered_list) else { continue };
         let prefix = SheetPrefix { workbook: None, first: sheet.name.clone(), last: None };
-        let reference = Reference { sheet: Some(prefix), area: Area::absolute(filter.range) };
+        let reference = Reference { sheet: Some(prefix), area: Area::absolute(range) };
         let mut element = Element::x("definedName").with_text(Expression::Reference(reference).to_file_text());
         element.set("name", FILTER_DATABASE);
         element.set("localSheetId", place.to_string());

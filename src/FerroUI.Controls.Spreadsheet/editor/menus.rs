@@ -287,6 +287,8 @@ impl SpreadsheetEditor {
         }
         entries.push(Entry::Line);
         entries.extend(commands(&[C::HideSheet, C::UnhideSheet]));
+        entries.push(Entry::Line);
+        entries.extend(commands(&[C::SelectAllSheets, C::UngroupSheets]));
         self.show_menu(entries, &self.sheet_tabs().clone().into_ref());
     }
 
@@ -318,9 +320,11 @@ impl SpreadsheetEditor {
     /// Gives the tab of the worksheet a color.
     pub fn set_tab_color(&self, color: Option<ferroui_spreadsheet_core::Color>) -> bool {
         !self.is_read_only()
-            && self.edit("Tab Color", false, |workbook, sheet, _| {
-                let sheet = workbook.sheet_mut(sheet).ok_or(ferroui_spreadsheet_core::EditError::NoData)?;
-                sheet.tab_color = color;
+            && self.edit_here("Tab Color", |workbook, _, _| {
+                for id in workbook.grouped_sheets() {
+                    let sheet = workbook.sheet_mut(id).ok_or(ferroui_spreadsheet_core::EditError::NoData)?;
+                    sheet.tab_color = color;
+                }
                 Ok(())
             })
     }

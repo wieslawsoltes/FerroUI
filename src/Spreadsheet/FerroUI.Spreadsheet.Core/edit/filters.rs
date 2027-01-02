@@ -127,7 +127,7 @@ impl Workbook {
             };
             return Ok(());
         }
-        if sheet.auto_filter.is_some() {
+        if sheet.auto_filter.is_some() || sheet.filtered_list.is_some() {
             self.clear_filter(id, None, &CalculationEnvironment::default())?;
             if let Some(sheet) = self.sheet_mut(id) {
                 sheet.auto_filter = None;
@@ -169,6 +169,9 @@ impl Workbook {
     /// Shows all rows of a list.
     pub fn clear_filter(&mut self, id: SheetId, table: Option<u32>, environment: &CalculationEnvironment) -> Result {
         self.allowed(id, |protection| protection.auto_filter)?;
+        if table.is_none() {
+            self.clear_advanced_filter(id)?;
+        }
         let filter = self.filter_mut(id, table).ok_or(EditError::NoData);
         let Ok(filter) = filter else { return Ok(()) };
         filter.sort = None;
@@ -212,6 +215,11 @@ impl Workbook {
                 }
             }
         }
+        self.show_rows(id, first, &is_shown)
+    }
+
+    /// Shows or hides rows, from `first` on.
+    pub(super) fn show_rows(&mut self, id: SheetId, first: u32, is_shown: &[bool]) -> Result {
         let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
         let rows = Arc::make_mut(&mut sheet.rows);
         let mut begin = 0;

@@ -16,7 +16,7 @@ use ferroui_spreadsheet_core::page::{HeaderFooter, PageSetup, PrintComments, Pri
 use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ErrorStyle, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{
-    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, ViewMode,
+    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, Split, ViewMode,
     DEFAULT_COLUMN_WIDTH,
 };
 use ferroui_spreadsheet_core::{CellRef, Color, ErrorKind, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
@@ -284,7 +284,12 @@ fn read_view(element: &Element) -> SheetView {
             view.top_left = CellRef::new(first.row.max(view.frozen.0), first.column.max(view.frozen.1));
         } else if x > 0.0 || y > 0.0 {
             // In twentieths of a point.
-            view.split = Some((x / 20.0, y / 20.0));
+            view.split = Some(Split { at: (x / 20.0, y / 20.0), top_left: view.top_left });
+            let first = scrolled.unwrap_or(view.top_left);
+            view.top_left = CellRef::new(
+                if y > 0.0 { first.row } else { view.top_left.row },
+                if x > 0.0 { first.column } else { view.top_left.column },
+            );
         }
     }
     let active_pane = pane.and_then(|pane| pane.attr("activePane")).unwrap_or("topLeft");
@@ -357,7 +362,14 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
             _ => "bottomRight",
         });
         pane.set("state", "frozen");
-    } else if let Some((x, y)) = view.split {
+    } else if let Some(Split { at: (x, y), top_left }) = view.split {
+        let top_left = CellRef::new(
+            if y > 0.0 { top_left.row } else { view.top_left.row },
+            if x > 0.0 { top_left.column } else { view.top_left.column },
+        );
+        if top_left != CellRef::new(0, 0) {
+            element.set("topLeftCell", top_left.to_string());
+        }
         for (name, place) in [("xSplit", x), ("ySplit", y)] {
             if place > 0.0 {
                 pane.set_number(name, (place * 20.0).round());
@@ -928,7 +940,8 @@ fn write_properties(sheet: &Worksheet, old: Option<&Element>) -> Option<Element>
         }
     }
     let is_filtered = |filter: &AutoFilter| filter.columns.iter().any(|column| column.criteria.is_some());
-    element.set_flag("filterMode", sheet.auto_filter.as_deref().is_some_and(is_filtered), false);
+    let is_filtered = sheet.filtered_list.is_some() || sheet.auto_filter.as_deref().is_some_and(is_filtered);
+    element.set_flag("filterMode", is_filtered, false);
     let take = |element: &mut Element, local: &str| {
         let position = element.children.iter().position(|child| matches!(child, Node::Element(child) if child.local == local));
         match position.map(|position| element.children.remove(position)) {

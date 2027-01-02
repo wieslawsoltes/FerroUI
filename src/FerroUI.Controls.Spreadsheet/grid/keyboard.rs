@@ -193,6 +193,7 @@ impl SpreadsheetGrid {
                 let wanted = if shift { Extends::Another } else { Extends::Last };
                 self.set_extends(if self.extends.get() == wanted { Extends::No } else { wanted });
             }
+            Key::F6 if !command && !alt => return self.step_part(!shift),
             Key::Escape => return self.escape(),
             Key::F2 if !shift && !command && !alt => return self.begin_edit(CellEditMode::Edit, None),
             Key::Back if !self.is_read_only.get() && !alt => return self.begin_edit(CellEditMode::Edit, Some("")),
@@ -262,9 +263,10 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let (sheet, ranges) = (session.active_sheet(), session.selection());
-        let rows = rows_of(&ranges);
-        session.edit("Clear", Some(rows), |workbook| workbook.clear(sheet, &ranges, Clear::CONTENTS));
+        let ranges = session.selection();
+        session.edit("Clear", Some(rows_of(&ranges)), |workbook| {
+            workbook.for_group(|workbook, sheet| workbook.clear(sheet, &ranges, Clear::CONTENTS))
+        });
     }
 }
 

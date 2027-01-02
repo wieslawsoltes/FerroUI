@@ -415,6 +415,114 @@ fn worksheets_are_changed_only_without_protection() {
 }
 
 #[test]
+fn a_list_is_filtered_by_a_range_of_criteria() {
+    run(|| {
+        let stage = stage(&[("A1", "Name"), ("A2", "b"), ("A3", "a"), ("A4", "b"), ("C1", "Name"), ("C2", "b")]);
+        stage.select("A2");
+        stage.execute(C::AdvancedFilter);
+        assert_eq!(stage.field::<TextBox>("List range").text().unwrap(), "$A$1:$A$4");
+        assert!(!stage.field::<TextBox>("Copy to").is_enabled());
+        stage.type_in("Criteria range", "$C$1:$C$2");
+        stage.accept();
+        let hidden = || {
+            let rows = |_: &_, sheet: &ferroui_spreadsheet_core::Worksheet| {
+                (0..6).filter(|row| sheet.rows.get(*row).is_hidden).collect()
+            };
+            stage.session.read_sheet::<Vec<u32>>(rows).unwrap()
+        };
+        assert_eq!(hidden(), [2]);
+        stage.execute(C::ClearFilter);
+        assert!(hidden().is_empty() && !stage.control.status().unwrap().is_enabled(C::ClearFilter));
+        // The dialog still knows the criteria. A copy has each value once.
+        stage.execute(C::AdvancedFilter);
+        assert_eq!(stage.field::<TextBox>("Criteria range").text().unwrap(), "$C$1:$C$2");
+        stage.press_named("Copy to another location");
+        stage.press_named("Unique records only");
+        stage.type_in("Copy to", "E1");
+        stage.accept();
+        assert_eq!(stage.grid_of("E1:E3"), ["Name", "b", ""]);
+        stage.close();
+    });
+}
+
+#[test]
+fn selected_worksheets_are_edited_at_once() {
+    run(|| {
+        let stage = stage(&LIST);
+        stage.execute(C::InsertSheet);
+        stage.execute(C::InsertSheet);
+        let sheets = stage.session.read_workbook(|workbook| workbook.sheets().map(|sheet| sheet.id).collect::<Vec<_>>());
+        let tabs = stage.control.sheet_tabs();
+        // A name is typed in the place of its tab only.
+        tabs.begin_rename(sheets[1]);
+        settle();
+        let press = |at: usize, keys: ferroui_base::input::RawInputModifiers| {
+            let place = tabs.sheet_state(sheets[at]).unwrap().2.center();
+            stage.click_at(ferroui_base::Visual::translate_point(tabs, place, &stage.window).unwrap(), keys);
+        };
+        let group = || stage.session.grouped_sheets();
+        press(0, NONE);
+        press(2, CONTROL);
+        assert_eq!((group(), stage.session.active_sheet()), (vec![sheets[0], sheets[2]], sheets[0]));
+        press(2, CONTROL);
+        assert_eq!(group(), [sheets[0]]);
+        press(1, SHIFT);
+        assert_eq!(group(), sheets[..2]);
+        // What is typed and formatted is in both, and undone in both.
+        stage.select("E5");
+        stage.control.grid().focus_cells();
+        stage.text("12");
+        stage.key(Key::Enter, NONE);
+        stage.select("E5");
+        stage.execute(C::Bold);
+        stage.execute(C::InsertRows);
+        let shown = |sheet: usize, at: &str| {
+            stage.session.read_workbook(|workbook| {
+                let style = &workbook.sheet(sheets[sheet]).unwrap().cells;
+                let is_bold = workbook.styles.get(style.style(cell(at))).font.bold;
+                (style.value(cell(at)), is_bold)
+            })
+        };
+        let twelve = (ferroui_spreadsheet_core::CellValue::Number(12.0), true);
+        let nothing = (ferroui_spreadsheet_core::CellValue::Empty, false);
+        assert_eq!([shown(0, "E6"), shown(1, "E6"), shown(2, "E6")], [twelve.clone(), twelve.clone(), nothing.clone()]);
+        stage.execute(C::Undo);
+        assert_eq!([shown(0, "E5"), shown(1, "E5")], [twelve.clone(), twelve]);
+        // Toggles are the same in all of them.
+        stage.session.change_view(|view| view.show_grid_lines = false);
+        stage.execute(C::ShowGridlines);
+        let lines = |at: usize| stage.session.read_workbook(|workbook| workbook.sheet(sheets[at]).unwrap().view.show_grid_lines);
+        assert_eq!((lines(0), lines(1)), (true, true));
+        // What belongs to one worksheet has to wait.
+        let status = stage.control.status().unwrap();
+        assert!(!status.is_enabled(C::InsertTable) && !status.is_enabled(C::SortAscending) && status.is_enabled(C::Italic));
+        // Cells of one are copied into the others.
+        press(1, NONE);
+        assert_eq!((group().len(), stage.session.active_sheet()), (2, sheets[1]));
+        press(0, NONE);
+        assert_eq!((group().len(), stage.session.active_sheet()), (2, sheets[0]));
+        stage.select("A1:B2");
+        assert_eq!(stage.session.active_sheet(), sheets[0]);
+        stage.execute(C::FillAcrossSheets);
+        stage.accept();
+        assert_eq!(shown(1, "A2"), shown(0, "A2"));
+        assert_ne!(shown(1, "A2"), nothing);
+        // Keys select more, and every one is given up with a press on a tab.
+        stage.key(Key::PageDown, CONTROL | SHIFT);
+        stage.key(Key::PageDown, CONTROL | SHIFT);
+        assert_eq!((group(), stage.session.active_sheet()), (sheets.clone(), sheets[2]));
+        assert!(!stage.control.status().unwrap().is_enabled(C::DeleteSheet));
+        press(1, NONE);
+        assert_eq!(group(), [sheets[1]]);
+        press(2, CONTROL);
+        stage.execute(C::DeleteSheet);
+        stage.accept();
+        assert_eq!(stage.session.read_workbook(|workbook| workbook.sheets().len()), 1);
+        stage.close();
+    });
+}
+
+#[test]
 fn rules_come_from_the_dialog() {
     run(|| {
         let stage = stage(&LIST);

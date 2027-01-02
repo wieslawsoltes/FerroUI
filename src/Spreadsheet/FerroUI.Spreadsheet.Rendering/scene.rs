@@ -28,7 +28,7 @@ use ferroui_openxml_charts::figure::FigureText;
 use ferroui_spreadsheet_core::address::RangeRef;
 use ferroui_spreadsheet_core::conditional::{Looks, Prepared};
 use ferroui_spreadsheet_core::problems::{ProblemFinder, ProblemSet};
-use ferroui_spreadsheet_core::worksheet::{ViewMode, Worksheet};
+use ferroui_spreadsheet_core::worksheet::{Split, ViewMode, Worksheet};
 use ferroui_spreadsheet_core::{CalculationEnvironment, CellRef, CellStyle, SheetId, SheetKind, Workbook};
 use rustc_hash::FxHashMap;
 use std::ops::Range;
@@ -314,6 +314,8 @@ pub struct SceneView {
     pub scroll: (i64, i64),
     /// The same for the part at the left and above, where the window is split.
     pub second_scroll: (i64, i64),
+    /// Which of the parts of a split window cells are looked for in; see [`ViewOptions`].
+    pub in_first: (bool, bool),
 }
 
 /// Shows a worksheet with the visuals of a compositor.
@@ -389,7 +391,14 @@ impl SheetScene {
             drawings: DrawingLayer::default(),
             shown: None,
             view: None,
-            settings: SceneView { size: Size::default(), density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) },
+            settings: SceneView {
+                size: Size::default(),
+                density: 1.0,
+                zoom: 1.0,
+                scroll: (0, 0),
+                second_scroll: (0, 0),
+                in_first: (false, false),
+            },
             overlay: Overlay::default(),
             chrome: None,
             drawn_overlay: None,
@@ -681,6 +690,7 @@ impl SheetScene {
             size: self.settings.size,
             scroll: self.settings.scroll,
             second_scroll: self.settings.second_scroll,
+            in_first: self.settings.in_first,
             show_headings: sheet.view.show_headings && is_worksheet,
             outline_levels: (deepest(&sheet.rows), deepest(&sheet.columns)),
             heading_height,
@@ -688,7 +698,7 @@ impl SheetScene {
         // Page Layout has one pane.
         let is_paged = shown.pages.grid().is_some();
         let split = match sheet.view.split {
-            Some((x, y)) if !is_paged && is_worksheet => {
+            Some(Split { at: (x, y), .. }) if !is_paged && is_worksheet => {
                 let pixels = |points: f64| {
                     (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64)
                 };
@@ -844,7 +854,7 @@ impl SheetScene {
         let Some(view) = self.view.clone() else {
             return false;
         };
-        let (across, down) = (view.columns[view.columns.len() - 1], view.rows[view.rows.len() - 1]);
+        let (across, down) = view.scrolled();
         let (a, b) = (across.visible(), down.visible());
         let first = |start: i64, band: &[crate::view::Band]| start.max(if band.len() > 1 { band[0].length } else { 0 });
         let margin = (across.length / 2, down.length);

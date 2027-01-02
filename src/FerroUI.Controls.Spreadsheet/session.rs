@@ -285,7 +285,11 @@ impl SpreadsheetSession {
                 let before = workbook.clone();
                 let result = change(workbook)?;
                 if let Some(rows) = fitted {
-                    self.fitter.fit_rows(workbook, &before, sheet, rows);
+                    for id in std::iter::once(sheet).chain(workbook.grouped_sheets().into_iter().filter(|id| *id != sheet)) {
+                        if !workbook.is_same_sheet(&before, id) {
+                            self.fitter.fit_rows(workbook, &before, id, rows.clone());
+                        }
+                    }
                 }
                 for (sheet, name) in changed_pivots(workbook, &before) {
                     self.fitter.fit_pivot(workbook, &environment, sheet, &name);
@@ -348,9 +352,45 @@ impl SpreadsheetSession {
         }
     }
 
+    /// The same for every worksheet that is selected together with it.
+    pub fn change_views(&self, change: impl Fn(&mut SheetView)) {
+        {
+            let mut document = self.document.borrow_mut();
+            let active = document.workbook().active_sheet;
+            for sheet in document.workbook().grouped_sheets().into_iter().filter(|sheet| *sheet != active) {
+                document.change_view(sheet, &change);
+            }
+        }
+        self.change_view(change);
+    }
+
+    /// The worksheets that are selected, in the order of their tabs: what is done is done to all of
+    /// them.
+    pub fn grouped_sheets(&self) -> Vec<SheetId> {
+        self.document.borrow().workbook().grouped_sheets()
+    }
+
+    /// Selects worksheets together with the one that is shown, or only that.
+    pub fn group_sheets(&self, sheets: &[SheetId]) {
+        let is_changed = {
+            let mut document = self.document.borrow_mut();
+            let before = document.workbook().grouped_sheets();
+            document.group_sheets(sheets);
+            before != document.workbook().grouped_sheets()
+        };
+        if is_changed {
+            self.raise(SessionChange { workbook: true, view: true, ..SessionChange::default() });
+        }
+    }
+
     /// Keeps the first cell that is seen, for the file. Nothing is told about it.
-    pub(crate) fn keep_top_left(&self, sheet: SheetId, cell: CellRef) {
-        self.document.borrow_mut().change_view(sheet, |view| view.top_left = cell);
+    pub(crate) fn keep_top_left(&self, sheet: SheetId, cell: CellRef, first: CellRef) {
+        self.document.borrow_mut().change_view(sheet, |view| {
+            view.top_left = cell;
+            if let Some(split) = &mut view.split {
+                split.top_left = first;
+            }
+        });
     }
 
     /// Selects cells of the worksheet that is shown. The active cell is in the last range.

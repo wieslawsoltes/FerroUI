@@ -297,6 +297,16 @@ pub enum ViewMode {
 }
 
 /// How the worksheet is shown, and what is selected.
+/// Where a window is split in parts that scroll by themselves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Split {
+    /// In points from the edge of the window, with the headings: the line between the columns, and the
+    /// one between the rows. Zero for one that is not there.
+    pub at: (f64, f64),
+    /// The first cell of the part above and in front of the lines.
+    pub top_left: CellRef,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SheetView {
     pub show_grid_lines: bool,
@@ -313,15 +323,18 @@ pub struct SheetView {
     pub zooms: [u32; 3],
     /// The rows at the top and the columns at the left that do not scroll.
     pub frozen: (u32, u32),
-    /// The position in points of the lines that split the window, where nothing is frozen.
-    pub split: Option<(f64, f64)>,
-    /// The first cell of the part that scrolls.
+    /// The lines that split the window, where nothing is frozen.
+    pub split: Option<Split>,
+    /// The first cell of the part that scrolls: below and behind such lines.
     pub top_left: CellRef,
     pub active_cell: CellRef,
     /// The selected ranges; the active cell is in the last one that was made.
     pub selection: Vec<RangeRef>,
     /// The chart of a chart sheet is as large as the window, and not as its page.
     pub fits_window: bool,
+    /// The tab is selected together with that of the active worksheet; see
+    /// [`Workbook::grouped_sheets`](crate::Workbook::grouped_sheets).
+    pub is_grouped: bool,
 }
 
 impl Default for SheetView {
@@ -343,6 +356,7 @@ impl Default for SheetView {
             active_cell: CellRef::new(0, 0),
             selection: vec![RangeRef::cell(CellRef::new(0, 0))],
             fits_window: false,
+            is_grouped: false,
         }
     }
 }
@@ -455,6 +469,8 @@ pub struct Worksheet {
     /// The first has the highest priority.
     pub conditional_formats: Arc<Vec<ConditionalFormat>>,
     pub auto_filter: Option<Arc<AutoFilter>>,
+    /// The list, with its headers, whose rows an advanced filter hides in place.
+    pub filtered_list: Option<RangeRef>,
     pub tables: Arc<Vec<Table>>,
     pub pivots: Arc<Vec<crate::pivot::PivotTable>>,
     pub sparklines: Arc<Vec<Sparkline>>,
@@ -496,6 +512,7 @@ impl Worksheet {
             validations: Arc::default(),
             conditional_formats: Arc::default(),
             auto_filter: None,
+            filtered_list: None,
             tables: Arc::default(),
             pivots: Arc::default(),
             sparklines: Arc::default(),
@@ -663,6 +680,7 @@ impl Worksheet {
                 None => self.auto_filter = None,
             }
         }
+        self.filtered_list = self.filtered_list.and_then(moved);
         if !self.comments.is_empty() {
             let comments = std::mem::take(&mut self.comments);
             self.comments = Arc::new(

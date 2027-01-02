@@ -206,7 +206,18 @@ impl SpreadsheetGrid {
             })
             .collect();
         let pasted = session.edit("Paste", Some(rows_of(&rows)), |workbook| {
-            selection.iter().map(|range| workbook.paste(sheet, *range, &copied.clip, options)).collect::<Result<Vec<_>, _>>()
+            let mut paste = |sheet| {
+                selection.iter().map(|range| workbook.paste(sheet, *range, &copied.clip, options)).collect::<Result<Vec<_>, _>>()
+            };
+            if copied.is_cut {
+                return paste(sheet);
+            }
+            let pasted = paste(sheet)?;
+            // And into the others that are selected with it.
+            workbook.grouped_sheets().into_iter().filter(|other| *other != sheet).try_for_each(|other| {
+                selection.iter().try_for_each(|range| workbook.paste(other, *range, &copied.clip, options).map(drop))
+            })?;
+            Ok(pasted)
         });
         if let Some(pasted) = pasted {
             if let Some(first) = pasted.first().copied() {
@@ -247,15 +258,21 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return false;
         };
-        let (sheet, selection) = (session.active_sheet(), session.selection());
+        let selection = session.selection();
         let Some(target) = selection.last().copied() else {
             return false;
         };
         let lines = u32::try_from(text.lines().count()).unwrap_or(1);
         let rows = target.start.row
             ..=target.end.row.max(target.start.row.saturating_add(lines)).min(ferroui_spreadsheet_core::MAX_ROWS - 1);
-        let pasted =
-            session.edit("Paste", Some(rows), |workbook| workbook.paste_text(sheet, target, text, crate::session::now()));
+        let pasted = session.edit("Paste", Some(rows), |workbook| {
+            let mut range = target;
+            workbook.for_group(|workbook, sheet| {
+                range = workbook.paste_text(sheet, target, text, crate::session::now())?;
+                Ok(())
+            })?;
+            Ok(range)
+        });
         self.last_paste.set(false);
         if let Some(range) = pasted {
             self.set_selection(vec![range], range.start, None);

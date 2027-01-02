@@ -167,18 +167,15 @@ impl SpreadsheetGrid {
     pub(super) fn place_in_grid(&self, place: Point) -> Option<Point> {
         let view = self.layout()?;
         let unit = view.unit();
-        let (columns, rows) = (view.columns.last()?, view.rows.last()?);
-        let band = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64, last: &ferroui_spreadsheet_rendering::Band| {
-            let own =
-                bands.iter().find(|band| at >= band.origin as f64 && at < (band.origin + band.length) as f64).unwrap_or(last);
-            own.at as f64 + at - own.origin as f64
+        let (columns, rows) = view.single();
+        let band = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64| {
+            let is_in =
+                |band: &&ferroui_spreadsheet_rendering::Band| at >= band.origin as f64 && at < (band.origin + band.length) as f64;
+            let own = bands.iter().find(is_in).or(bands.last())?;
+            Some(own.at as f64 + at - own.origin as f64)
         };
-        let x = if view.sheet.is_mirrored {
-            view.size.0 as f64 - band(&view.columns, -place.x, columns)
-        } else {
-            band(&view.columns, place.x, columns)
-        };
-        Some(Point::new(x * unit, band(&view.rows, place.y, rows) * unit))
+        let x = if view.sheet.is_mirrored { view.size.0 as f64 - band(&columns, -place.x)? } else { band(&columns, place.x)? };
+        Some(Point::new(x * unit, band(&rows, place.y)? * unit))
     }
 
     /// The size of a drawing in pixels at 100%.
@@ -386,16 +383,16 @@ impl SpreadsheetGrid {
             let scene = scene.as_ref()?;
             let view = scene.view()?;
             let density = 1.0 / view.unit();
-            let (Some(column), Some(row)) = (view.columns.last(), view.rows.last()) else {
-                return None;
-            };
+            let (columns, rows) = view.single();
             let (x, y) = (frame.center.x * density, frame.center.y * density);
             let x = if view.sheet.is_mirrored { view.size.0 as f64 - x } else { x };
-            let along = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64, last: &ferroui_spreadsheet_rendering::Band| {
-                let own = bands.iter().find(|band| at >= band.at as f64 && at < (band.at + band.length) as f64).unwrap_or(last);
-                at - own.at as f64 + own.origin as f64
+            let along = |bands: &[ferroui_spreadsheet_rendering::Band], at: f64| {
+                let is_in =
+                    |band: &&ferroui_spreadsheet_rendering::Band| at >= band.at as f64 && at < (band.at + band.length) as f64;
+                let own = bands.iter().find(is_in).or(bands.last())?;
+                Some(at - own.at as f64 + own.origin as f64)
             };
-            (along(&view.columns, x, column), along(&view.rows, y, row))
+            (along(&columns, x)?, along(&rows, y)?)
         };
         let density = layout.scale.density;
         let (mut width, mut height) = (frame.width * density, frame.height * density);

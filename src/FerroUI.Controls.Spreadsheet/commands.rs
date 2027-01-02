@@ -162,6 +162,10 @@ commands! {
     MoveOrCopySheet, "Move or Copy…", "";
     HideSheet, "Hide Sheet", "";
     UnhideSheet, "Unhide Sheet…", "";
+    SelectAllSheets, "Select All Sheets", "";
+    UngroupSheets, "Ungroup Sheets", "";
+    SelectNextSheet, "Select Next Sheet, Too", "Ctrl+Shift+PageDown";
+    SelectPreviousSheet, "Select Previous Sheet, Too", "Ctrl+Shift+PageUp";
     NextSheet, "Next Sheet", "Ctrl+PageDown";
     PreviousSheet, "Previous Sheet", "Ctrl+PageUp";
     ProtectSheet, "Protect Sheet…", "";
@@ -179,6 +183,7 @@ commands! {
     FillUp, "Up", "";
     FillLeft, "Left", "";
     FillSeries, "Series…", "";
+    FillAcrossSheets, "Across Worksheets…", "";
     FlashFill, "Flash Fill", "Ctrl+E";
     ClearAll, "Clear All", "";
     ClearFormats, "Clear Formats", "";
@@ -191,6 +196,7 @@ commands! {
     Filter, "Filter", "Ctrl+Shift+L";
     ClearFilter, "Clear Filter", "";
     ReapplyFilter, "Reapply", "Ctrl+Alt+L";
+    AdvancedFilter, "Advanced Filter…", "";
     Find, "Find…", "Ctrl+F";
     Replace, "Replace…", "Ctrl+H";
     FindNext, "Find Next", "Shift+F4";
@@ -300,6 +306,7 @@ commands! {
     FreezePanes, "Freeze Panes", "";
     FreezeTopRow, "Freeze Top Row", "";
     FreezeFirstColumn, "Freeze First Column", "";
+    SplitWindow, "Split", "";
     ZoomIn, "Zoom In", "Ctrl+Alt+OemPlus";
     ZoomOut, "Zoom Out", "Ctrl+Alt+OemMinus";
     ZoomTo100, "100%", "";
@@ -487,6 +494,7 @@ impl EditorCommand {
             C::ClearComments => "DeleteComment",
             C::ClearFilter => "FilterClear",
             C::ReapplyFilter => "FilterReapply",
+            C::AdvancedFilter => "FilterAdvanced",
             C::GoToSpecial => "GoTo",
             C::SelectPrecedents => "TracePrecedents",
             C::SelectDependents => "TraceDependents",

@@ -316,6 +316,7 @@ const DATA: Groups = &[
             Command(C::Filter, Large),
             Command(C::ClearFilter, Medium),
             Command(C::ReapplyFilter, Medium),
+            Command(C::AdvancedFilter, Medium),
         ],
     ),
     group(
@@ -421,7 +422,10 @@ const VIEW: Groups = &[
         "Window",
         "FreezePanes",
         60,
-        &[Flyout(F::FreezePanes, Large)],
+        &[
+            Flyout(F::FreezePanes, Large),
+            Command(C::SplitWindow, Large),
+        ],
     ),
     group(
         "Worksheets",

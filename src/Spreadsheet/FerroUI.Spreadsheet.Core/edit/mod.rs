@@ -5,6 +5,7 @@
 //! the change affects, and keeps the state before it. The changes themselves are functions on
 //! [`Workbook`] in this module, which a program can also call without a document.
 
+mod advanced;
 mod cells;
 mod clipboard;
 mod drawings;
@@ -13,6 +14,7 @@ mod filters;
 mod find;
 mod flash;
 mod formats;
+mod groups;
 mod moves;
 mod named;
 mod outline;
@@ -28,6 +30,7 @@ mod tables;
 mod tools;
 mod traces;
 
+pub use advanced::AdvancedFilter;
 pub use cells::{Clear, Entry, Merge};
 pub use clipboard::{Clip, PasteOperation, PasteOptions, PasteWhat};
 pub use drawings::Arrange;
@@ -285,15 +288,19 @@ impl Document {
         }
     }
 
+    /// Selects worksheets together with the active one; see [`Workbook::group_sheets`].
+    pub fn group_sheets(&mut self, sheets: &[SheetId]) {
+        self.workbook.group_sheets(sheets);
+    }
+
     /// Shows another worksheet.
     pub fn activate(&mut self, sheet: SheetId) {
-        if self.workbook.sheet(sheet).is_some() {
-            self.workbook.active_sheet = sheet;
-        }
+        self.workbook.activate_sheet(sheet);
     }
 
     fn recalculate(&mut self) {
         self.workbook.tidy_slicers();
+        self.workbook.tidy_group();
         self.environment.seed = self.environment.seed.wrapping_add(1);
         let result = self.calculator.recalculate(&mut self.workbook, &self.environment);
         self.note(result);

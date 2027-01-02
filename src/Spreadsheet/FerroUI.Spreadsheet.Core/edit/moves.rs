@@ -166,6 +166,9 @@ impl Workbook {
                 None => sheet.auto_filter = None,
             }
         }
+        if let Some(list) = sheet.filtered_list.filter(inside) {
+            sheet.filtered_list = change.apply_to_range(list);
+        }
         let comments = std::mem::take(Arc::make_mut(&mut sheet.comments));
         let place = |cell: CellRef| {
             let at = RangeRef::cell(cell);

@@ -20,8 +20,7 @@ use ferroui_spreadsheet_core::edit::{Clip, FillMode, PasteOptions, PasteWhat, Sh
 use ferroui_spreadsheet_core::navigate::Direction;
 use ferroui_spreadsheet_core::pivot::{PivotButton, PivotPart};
 use ferroui_spreadsheet_core::validation::ValidationKind;
-use ferroui_spreadsheet_core::worksheet::Worksheet;
-use ferroui_spreadsheet_core::EditError;
+use ferroui_spreadsheet_core::worksheet::{AxisEntry, Worksheet};
 use ferroui_spreadsheet_rendering::{expand_button, fill_handle, filter_button, Frame, Hit, PageEdge, ViewLayout};
 use std::time::Duration;
 
@@ -57,6 +56,11 @@ pub(super) enum Drag {
         /// In device pixels.
         size: i32,
         now: i32,
+    },
+    /// The lines that split the window: that between columns, and that between rows.
+    Split {
+        columns: bool,
+        rows: bool,
     },
     /// A line between pages, in front of a row or column.
     Page {
@@ -165,7 +169,11 @@ pub(super) fn register() {
         .add_class_handler::<SpreadsheetGrid>(|grid, e| {
             // A finger that scrolls selects nothing.
             *grid.drag.borrow_mut() = Drag::None;
-            let is_scrolled = grid.scroll_by(e.delta());
+            let at = grid.pointer.get();
+            let is_scrolled = match at {
+                Some(at) => grid.scroll_by_at(e.delta(), at),
+                None => grid.scroll_by(e.delta()),
+            };
             e.set_handled(true);
             e.set_should_end_scroll_gesture(!is_scrolled && e.is_inertial());
         })
@@ -216,7 +224,7 @@ impl SpreadsheetGrid {
                 return;
             }
             let delta = if keys.shift && delta.x == 0.0 { Vector::new(delta.y, 0.0) } else { delta };
-            self.scroll_by(Vector::new(-delta.x * WHEEL_STEP, -delta.y * WHEEL_STEP));
+            self.scroll_by_at(Vector::new(-delta.x * WHEEL_STEP, -delta.y * WHEEL_STEP), e.get_position(Some(self)));
         }
         self.close_note();
         e.set_handled(true);
@@ -338,6 +346,10 @@ impl SpreadsheetGrid {
     // A press
 
     fn press(&self, at: Point, clicks: i32, keys: Keys) {
+        if self.press_split(at, clicks) {
+            return;
+        }
+        self.enter_part(at);
         let Some(hit) = self.hit(at) else { return };
         if self.press_new(at) || self.press_drawing(at, clicks, keys) {
             return;
@@ -470,6 +482,7 @@ impl SpreadsheetGrid {
     }
 
     fn press_right(&self, at: Point) {
+        self.enter_part(at);
         if self.edit_mode().is_some() && !self.finish_edit() {
             return;
         }
@@ -650,7 +663,9 @@ impl SpreadsheetGrid {
         };
         let sheet = session.active_sheet();
         let active = session.active_cell();
-        let is_done = session.edit("Auto Fill", Some(rows_of(&[target])), |workbook| workbook.fill(sheet, source, target, mode));
+        let is_done = session.edit("Auto Fill", Some(rows_of(&[target])), |workbook| {
+            workbook.for_group(|workbook, sheet| workbook.fill(sheet, source, target, mode).map(drop))
+        });
         if is_done.is_some() {
             self.set_selection(vec![target], if target.contains(active) { active } else { target.start }, None);
             self.last_fill.set(Some((sheet, source, target)));
@@ -935,20 +950,22 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let (sheet, environment) = (session.active_sheet(), session.environment());
+        let environment = session.environment();
         let name = if is_rows { "AutoFit Row Height" } else { "AutoFit Column Width" };
         let fitted = if is_rows { None } else { self.used_rows() };
         session.edit(name, fitted, |workbook| {
-            if is_rows {
-                // The protection of the worksheet can forbid it.
-                workbook.change_rows(sheet, first, last, |_| {})?;
-                session.fitter().auto_fit_rows(workbook, sheet, first..=last);
-            } else {
-                workbook.change_columns(sheet, first, last, |_| {})?;
-                let (from, to) = rows.unwrap_or((0, MAX_ROWS - 1));
-                session.fitter().auto_fit_columns(workbook, &environment, sheet, first..=last, from..=to);
-            }
-            Ok::<_, EditError>(())
+            workbook.for_group(|workbook, sheet| {
+                if is_rows {
+                    // The protection of the worksheet can forbid it.
+                    workbook.change_rows(sheet, first, last, |_| {})?;
+                    session.fitter().auto_fit_rows(workbook, sheet, first..=last);
+                } else {
+                    workbook.change_columns(sheet, first, last, |_| {})?;
+                    let (from, to) = rows.unwrap_or((0, MAX_ROWS - 1));
+                    session.fitter().auto_fit_columns(workbook, &environment, sheet, first..=last, from..=to);
+                }
+                Ok(())
+            })
         });
     }
 
@@ -961,29 +978,30 @@ impl SpreadsheetGrid {
         let (Some(session), Some(layout)) = (self.session(), self.sheet_layout()) else {
             return;
         };
-        let sheet = session.active_sheet();
         let (first, last) = self.lines_with(is_rows, index);
         let pixels = f64::from(size) / layout.scale.pixels();
         let scale = layout.scale;
         if is_rows {
             let height = pixels.round() / ferroui_spreadsheet_rendering::PIXELS_PER_POINT;
+            let change = |row: &mut AxisEntry| {
+                (row.is_hidden, row.is_custom_size) = (size <= 0, true);
+                if size > 0 {
+                    row.size = Some(height.min(409.5));
+                }
+            };
             session.edit("Row Height", None, |workbook| {
-                workbook.change_rows(sheet, first, last, |row| {
-                    (row.is_hidden, row.is_custom_size) = (size <= 0, true);
-                    if size > 0 {
-                        row.size = Some(height.min(409.5));
-                    }
-                })
+                workbook.for_group(|workbook, sheet| workbook.change_rows(sheet, first, last, change))
             });
         } else {
             let width = scale.column_width(pixels.round());
+            let change = |column: &mut AxisEntry| {
+                (column.is_hidden, column.is_custom_size) = (size <= 0, true);
+                if size > 0 {
+                    column.size = Some(width.clamp(0.0, 255.0));
+                }
+            };
             session.edit("Column Width", self.used_rows(), |workbook| {
-                workbook.change_columns(sheet, first, last, |column| {
-                    (column.is_hidden, column.is_custom_size) = (size <= 0, true);
-                    if size > 0 {
-                        column.size = Some(width.clamp(0.0, 255.0));
-                    }
-                })
+                workbook.for_group(|workbook, sheet| workbook.change_columns(sheet, first, last, change))
             });
         }
     }
@@ -1025,6 +1043,7 @@ impl SpreadsheetGrid {
             Nothing,
             SelectText,
             Slice,
+            Split((bool, bool)),
             Draw,
             Extend(Line),
             Point(Line, CellRef),
@@ -1055,6 +1074,7 @@ impl SpreadsheetGrid {
                 *now = (*size + (moved * density).round() as i32).max(0);
                 Then::Draw
             }
+            Drag::Split { columns, rows } => Then::Split((*columns, *rows)),
             Drag::Page { edge, to, .. } => {
                 if let Some(line) = self.line_near(edge.is_rows(), at) {
                     *to = line;
@@ -1138,6 +1158,7 @@ impl SpreadsheetGrid {
             Then::Draw => self.update_overlay(),
             Then::SelectText => self.put_caret(at, true),
             Then::Slice => self.drag_slicer(at),
+            Then::Split(lines) => self.move_split(at, lines, false),
             Then::Extend(line) => {
                 let end = self.anchor.get();
                 if line != Line::Cells || end != Some(cell) {
@@ -1233,6 +1254,7 @@ impl SpreadsheetGrid {
                 }
             }
             Drag::Resize { is_rows, index, size, now, .. } if size != now => self.apply_size(is_rows, index, now),
+            Drag::Split { .. } => self.drop_split(),
             Drag::Page { edge, from, to } if from != to => {
                 let environment = session.environment();
                 let name = if matches!(edge, PageEdge::Side { .. }) { "Set Print Area" } else { "Move Page Break" };
@@ -1330,7 +1352,6 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let sheet = session.active_sheet();
         session.edit("Format Painter", Some(rows_of(selection)), |workbook| {
             let clip = Clip::new(workbook, format.sheet, &[format.range], false)?;
             let options = PasteOptions {
@@ -1338,10 +1359,9 @@ impl SpreadsheetGrid {
                 column_widths: format.range.is_whole_columns(),
                 ..PasteOptions::default()
             };
-            for range in selection {
-                workbook.paste(sheet, *range, &clip, options)?;
-            }
-            Ok(())
+            workbook.for_group(|workbook, sheet| {
+                selection.iter().try_for_each(|range| workbook.paste(sheet, *range, &clip, options).map(drop))
+            })
         });
         if !format.stays {
             session.set_copied_format(None);
@@ -1367,6 +1387,9 @@ impl SpreadsheetGrid {
     }
 
     fn cursor_at(&self, at: Point, keys: Keys) -> StandardCursorType {
+        if let Some(cursor) = self.split_cursor(at) {
+            return cursor;
+        }
         if let Some(cursor) = self.drawing_cursor(at) {
             return cursor;
         }

@@ -146,13 +146,16 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::AutoSum => {
             grouped(&[&[C::AutoSum, C::AutoAverage, C::AutoCount, C::AutoMaximum, C::AutoMinimum], &[C::InsertFunction]])
         }
-        F::Fill => grouped(&[&[C::FillDown, C::FillRight, C::FillUp, C::FillLeft], &[C::FillSeries, C::FlashFill]]),
+        F::Fill => {
+            grouped(&[&[C::FillDown, C::FillRight, C::FillUp, C::FillLeft], &[C::FillAcrossSheets, C::FillSeries, C::FlashFill]])
+        }
         F::Clear => {
             grouped(&[&[C::ClearAll, C::ClearFormats, C::ClearContents, C::ClearComments], &[C::ClearLinks, C::RemoveLink]])
         }
-        F::SortAndFilter => {
-            grouped(&[&[C::SortAscending, C::SortDescending, C::CustomSort], &[C::Filter, C::ClearFilter, C::ReapplyFilter]])
-        }
+        F::SortAndFilter => grouped(&[
+            &[C::SortAscending, C::SortDescending, C::CustomSort],
+            &[C::Filter, C::ClearFilter, C::ReapplyFilter, C::AdvancedFilter],
+        ]),
         F::FindAndSelect => find_menu(),
         F::Links => grouped(&[&[C::InsertLink], &[C::OpenLink, C::RemoveLink]]),
         F::PageOrientation => page::orientation_menu(),

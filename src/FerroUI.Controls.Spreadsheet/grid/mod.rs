@@ -19,6 +19,7 @@ mod selection;
 mod shape_text;
 mod shape_view;
 mod slicers;
+mod split;
 mod surface;
 #[cfg(test)]
 mod tests;
@@ -79,15 +80,61 @@ const WHEEL_ZOOM_STEP: f64 = 10.0;
 /// How far one notch of the wheel scrolls: three rows.
 const WHEEL_STEP: f64 = 60.0;
 
-/// Which part of a worksheet the grid shows. It stays with its cell when sizes change.
+/// Which part of a worksheet is shown. It stays with its cell when sizes change.
 #[derive(Clone, Copy, Debug, Default)]
-struct Place {
+struct Corner {
     /// In device pixels.
     scroll: (i64, i64),
-    second: (i64, i64),
     /// The cell at the corner, and how much of it is beyond the edge.
     cell: (u32, u32),
     part: (f64, f64),
+}
+
+impl Corner {
+    fn at(cell: CellRef) -> Self {
+        Self { cell: (cell.column, cell.row), ..Self::default() }
+    }
+
+    fn cell_ref(&self) -> CellRef {
+        CellRef::new(self.cell.1, self.cell.0)
+    }
+
+    /// Where the corner is scrolled to, with sizes that can have changed.
+    fn found_in(&self, sheet: &SheetLayout) -> Self {
+        let along = |track: &Track, index: u32, part: f64| {
+            // The first page is seen with its margin.
+            if index == 0 && part == 0.0 {
+                0
+            } else {
+                track.start(index) + (f64::from(track.size(index)) * part).round() as i64
+            }
+        };
+        let scroll = (along(&sheet.columns, self.cell.0, self.part.0), along(&sheet.rows, self.cell.1, self.part.1));
+        Self { scroll, ..*self }
+    }
+}
+
+/// What the grid shows of a worksheet.
+#[derive(Clone, Copy, Debug, Default)]
+struct Place {
+    /// The part that scrolls: of a split window that behind and below the lines.
+    main: Corner,
+    /// The part of a split window in front of the line between columns, and above that between rows.
+    first: Corner,
+    /// Whether the part that is scrolled and clicked in is in front of, and above, these lines.
+    in_first: (bool, bool),
+}
+
+impl Place {
+    /// Where a part of the window is scrolled to.
+    fn scroll_of(&self, part: (bool, bool)) -> (i64, i64) {
+        let corner = |is_first: bool| if is_first { &self.first } else { &self.main };
+        (corner(part.0).scroll.0, corner(part.1).scroll.1)
+    }
+
+    fn scroll(&self) -> (i64, i64) {
+        self.scroll_of(self.in_first)
+    }
 }
 
 /// A kind of thing that is asked for with the right button.
@@ -604,9 +651,11 @@ impl SpreadsheetGrid {
             return;
         };
         let place = self.places.borrow().get(&sheet).copied();
-        let place = place.unwrap_or_else(|| {
-            let first = worksheet.view.top_left;
-            Place { cell: (first.column, first.row), ..Place::default() }
+        let split = worksheet.view.split;
+        let mut place = place.unwrap_or_else(|| Place {
+            main: Corner::at(worksheet.view.top_left),
+            first: split.map_or_else(Corner::default, |split| Corner::at(split.top_left)),
+            in_first: (false, false),
         });
         {
             let mut scene = self.scene.borrow_mut();
@@ -615,28 +664,23 @@ impl SpreadsheetGrid {
                 size,
                 density: self.density(),
                 zoom: f64::from(worksheet.view.zoom) / 100.0,
-                scroll: place.scroll,
-                second_scroll: place.second,
+                scroll: place.main.scroll,
+                second_scroll: place.first.scroll,
+                in_first: place.in_first,
             };
             scene.set_problem_rules(session.problem_rules());
             scene.set_workbook(&workbook, sheet, &environment);
             scene.set_view(settings);
             // The cell at the corner stays there when sizes change.
-            let scroll = scene.view().map(|view| {
-                let (columns, rows) = (&view.sheet.columns, &view.sheet.rows);
-                let along = |track: &Track, index: u32, part: f64| {
-                    // The first page is seen with its margin.
-                    if index == 0 && part == 0.0 {
-                        0
-                    } else {
-                        track.start(index) + (f64::from(track.size(index)) * part).round() as i64
-                    }
-                };
-                (along(columns, place.cell.0, place.part.0), along(rows, place.cell.1, place.part.1))
-            });
-            if let Some(scroll) = scroll {
-                scene.set_view(SceneView { scroll, ..settings });
-                self.places.borrow_mut().insert(sheet, Place { scroll, ..place });
+            if let Some(view) = scene.view() {
+                let has_first = |bands: usize, is_frozen: bool| bands > 1 && !is_frozen;
+                let has_first = (has_first(view.columns.len(), view.is_frozen.1), has_first(view.rows.len(), view.is_frozen.0));
+                place.in_first = (place.in_first.0 && has_first.0, place.in_first.1 && has_first.1);
+                place.main = place.main.found_in(&view.sheet);
+                place.first = place.first.found_in(&view.sheet);
+                self.places.borrow_mut().insert(sheet, place);
+                let (scroll, second_scroll) = (place.main.scroll, place.first.scroll);
+                scene.set_view(SceneView { scroll, second_scroll, in_first: place.in_first, ..settings });
             }
         }
         self.update_scene();
@@ -692,9 +736,10 @@ impl SpreadsheetGrid {
         let Some(place) = self.places.borrow().get(&sheet).copied() else {
             return;
         };
-        let cell = CellRef::new(place.cell.1, place.cell.0);
-        if session.read_sheet(|_, sheet| sheet.view.top_left) != Some(cell) {
-            session.keep_top_left(sheet, cell);
+        let (main, first) = (place.main.cell_ref(), place.first.cell_ref());
+        let known = session.read_sheet(|_, sheet| (sheet.view.top_left, sheet.view.split.map(|split| split.top_left)));
+        if known.is_some_and(|(top_left, split)| top_left != main || split.is_some_and(|split| split != first)) {
+            session.keep_top_left(sheet, main, first);
         }
     }
 
@@ -799,9 +844,16 @@ impl SpreadsheetGrid {
         Some((sheet, self.places.borrow().get(&sheet).copied().unwrap_or_default()))
     }
 
-    /// Scrolls to a position in device pixels.
+    /// Scrolls to a position in device pixels: in a split window the part that is clicked in.
     fn scroll_to_pixels(&self, scroll: (i64, i64)) {
-        let Some((sheet, place)) = self.place() else {
+        if let Some((_, place)) = self.place() {
+            self.scroll_part(place.in_first, scroll);
+        }
+    }
+
+    /// Scrolls a part of a split window: `in_first` is for those in front of and above the lines.
+    fn scroll_part(&self, in_first: (bool, bool), scroll: (i64, i64)) {
+        let Some((sheet, mut place)) = self.place() else {
             return;
         };
         let Some(layout) = self.sheet_layout() else {
@@ -823,12 +875,17 @@ impl SpreadsheetGrid {
         };
         let part =
             (part(columns.start(cell.0), columns.size(cell.0), scroll.0), part(rows.start(cell.1), rows.size(cell.1), scroll.1));
-        if place.scroll == scroll {
+        if place.scroll_of(in_first) == scroll {
             return;
         }
-        self.places.borrow_mut().insert(sheet, Place { scroll, cell, part, ..place });
+        let corner = if in_first.0 { &mut place.first } else { &mut place.main };
+        (corner.scroll.0, corner.cell.0, corner.part.0) = (scroll.0, cell.0, part.0);
+        let corner = if in_first.1 { &mut place.first } else { &mut place.main };
+        (corner.scroll.1, corner.cell.1, corner.part.1) = (scroll.1, cell.1, part.1);
+        self.places.borrow_mut().insert(sheet, place);
         if let Some(scene) = self.scene.borrow_mut().as_mut() {
-            scene.set_view(SceneView { scroll, ..scene.settings() });
+            let (scroll, second_scroll) = (place.main.scroll, place.first.scroll);
+            scene.set_view(SceneView { scroll, second_scroll, ..scene.settings() });
         }
         self.update_scene();
         self.update_scroll_bars();
@@ -838,14 +895,24 @@ impl SpreadsheetGrid {
 
     /// Scrolls by a distance on the screen. Says whether there was something to scroll.
     pub fn scroll_by(&self, delta: Vector) -> bool {
+        self.place().is_some_and(|(_, place)| self.scroll_part_by(place.in_first, delta))
+    }
+
+    /// Scrolls the part of a split window that is at a point.
+    fn scroll_by_at(&self, delta: Vector, at: Point) -> bool {
+        self.layout().is_some_and(|view| self.scroll_part_by(view.pane_at(at), delta))
+    }
+
+    fn scroll_part_by(&self, in_first: (bool, bool), delta: Vector) -> bool {
         let Some((_, place)) = self.place() else {
             return false;
         };
+        let scroll = place.scroll_of(in_first);
         let density = self.density();
         let is_mirrored = self.read(|_, sheet| sheet.view.right_to_left) == Some(true);
         let across = (delta.x * density).round() as i64 * if is_mirrored { -1 } else { 1 };
-        self.scroll_to_pixels((place.scroll.0 + across, place.scroll.1 + (delta.y * density).round() as i64));
-        self.place().is_some_and(|(_, now)| now.scroll != place.scroll)
+        self.scroll_part(in_first, (scroll.0 + across, scroll.1 + (delta.y * density).round() as i64));
+        self.place().is_some_and(|(_, now)| now.scroll_of(in_first) != scroll)
     }
 
     /// Scrolls so that a range is seen.
@@ -890,7 +957,8 @@ impl SpreadsheetGrid {
         let Some(layout) = self.sheet_layout() else {
             return;
         };
-        let (track, now) = if is_vertical { (&layout.rows, place.scroll.1) } else { (&layout.columns, place.scroll.0) };
+        let scroll = place.scroll();
+        let (track, now) = if is_vertical { (&layout.rows, scroll.1) } else { (&layout.columns, scroll.0) };
         // The arrows go on beyond the cells with content.
         let to = match kind {
             ScrollEventType::SmallIncrement => track.end_of(track.at(now)),
@@ -900,7 +968,7 @@ impl SpreadsheetGrid {
             ScrollEventType::LargeDecrement => now - self.page_length(is_vertical),
             _ => value.round() as i64,
         };
-        self.scroll_to_pixels(if is_vertical { (place.scroll.0, to) } else { (to, place.scroll.1) });
+        self.scroll_to_pixels(if is_vertical { (scroll.0, to) } else { (to, scroll.1) });
     }
 
     /// How far a chart sheet can be scrolled: until its end is at that of the window.
@@ -913,8 +981,8 @@ impl SpreadsheetGrid {
         let Some(view) = scene.as_ref().and_then(SheetScene::view) else {
             return 1;
         };
-        let bands = if is_vertical { &view.rows } else { &view.columns };
-        bands.last().map_or(1, |band| band.length).max(1)
+        let (across, down) = view.scrolled();
+        if is_vertical { down } else { across }.length.max(1)
     }
 
     fn update_scroll_bars(&self) {
@@ -929,14 +997,13 @@ impl SpreadsheetGrid {
         let is_chart = self.shows_chart_sheet();
         let used = self.read(|_, sheet| sheet.cells.formatted_range()).flatten();
         let used = used.map_or((0, 0), |used| (used.end.column, used.end.row));
-        for (bar, track, bands, used, now) in [
-            (&bars[0], &view.sheet.columns, &view.columns, used.0, place.scroll.0),
-            (&bars[1], &view.sheet.rows, &view.rows, used.1, place.scroll.1),
+        let (scroll, (across, down)) = (place.scroll(), view.scrolled());
+        for (bar, track, (bands, is_frozen, band), used, now) in [
+            (&bars[0], &view.sheet.columns, (&view.columns, view.is_frozen.1, across), used.0, scroll.0),
+            (&bars[1], &view.sheet.rows, (&view.rows, view.is_frozen.0, down), used.1, scroll.1),
         ] {
-            let (Some(bar), Some(band)) = (bar, bands.last()) else {
-                continue;
-            };
-            let first = if bands.len() > 1 { band.origin.min(bands[0].length) } else { 0 };
+            let Some(bar) = bar else { continue };
+            let first = if bands.len() > 1 && is_frozen { band.origin.min(bands[0].length) } else { 0 };
             let length = band.length.max(1);
             // Some room behind the content, and never less than what is seen now.
             let more = if is_chart { 0 } else { length / 4 };
@@ -978,13 +1045,17 @@ impl SpreadsheetGrid {
             |track: &Track, index: u32, part: f64| track.start(index) + (f64::from(track.size(index)) * part).round() as i64;
         let (left, top) = (along(&view.sheet.columns, column, x), along(&view.sheet.rows, row, y));
         let pixels = view.to_pixels(point);
-        let in_band =
-            |bands: &[Band], at: i64| bands.last().is_some_and(|band| at >= band.at).then(|| at - bands[bands.len() - 1].at);
+        let in_first = view.pane_at(point);
+        let in_band = |bands: &[Band], is_first: bool, at: i64| {
+            let band = if is_first { bands.first() } else { bands.last() };
+            band.filter(|band| at >= band.at).map(|band| at - band.at)
+        };
+        let scroll = place.scroll_of(in_first);
         let scroll = (
-            in_band(&view.columns, pixels.0).map_or(place.scroll.0, |at| left - at),
-            in_band(&view.rows, pixels.1).map_or(place.scroll.1, |at| top - at),
+            in_band(&view.columns, in_first.0, pixels.0).map_or(scroll.0, |at| left - at),
+            in_band(&view.rows, in_first.1, pixels.1).map_or(scroll.1, |at| top - at),
         );
-        self.scroll_to_pixels(scroll);
+        self.scroll_part(in_first, scroll);
         self.raise_state();
     }
 

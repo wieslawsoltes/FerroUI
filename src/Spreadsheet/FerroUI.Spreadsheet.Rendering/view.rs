@@ -20,6 +20,9 @@ pub struct ViewOptions {
     pub scroll: (i64, i64),
     /// The pixels at the corner of the part above and at the left, where the window is split.
     pub second_scroll: (i64, i64),
+    /// Which of the parts of a split window a cell is looked for in: that in front of the line
+    /// between the columns, and that above the line between the rows.
+    pub in_first: (bool, bool),
     pub show_headings: bool,
     /// The room for the brackets of groups at the left and above the headings, in levels.
     pub outline_levels: (u32, u32),
@@ -108,8 +111,8 @@ fn bands(
     let mut bands = SmallVec::new();
     let (first, origin) = match split {
         _ if frozen > 0 => (track.start(frozen), 0),
-        Some(at) => (at, second),
-        None => (0, 0),
+        Some(at) if at > start && at < end => (at - start, second.max(0)),
+        _ => (0, 0),
     };
     let first = first.clamp(0, length);
     if first > 0 {
@@ -123,8 +126,8 @@ fn bands(
 }
 
 impl ViewLayout {
-    /// `frozen` rows and columns stay; `split` are the places in device pixels of the lines that
-    /// split the window, used where nothing is frozen.
+    /// `frozen` rows and columns stay; `split` are the places in the window, in device pixels, of the
+    /// line between rows and of that between columns. They are used where nothing is frozen.
     pub fn new(sheet: Rc<SheetLayout>, options: ViewOptions, frozen: (u32, u32), split: (Option<i64>, Option<i64>)) -> Self {
         let scale = sheet.scale;
         let size = (
@@ -183,19 +186,58 @@ impl ViewLayout {
         RangeRef::new(self.sheet.cell_at(across.start, down.start), self.sheet.cell_at(across.end - 1, down.end - 1))
     }
 
-    /// The band that shows a position of the worksheet.
-    fn band_of(bands: &[Band], is_frozen: bool, position: i64) -> usize {
-        usize::from(bands.len() > 1 && !(is_frozen && position < bands[0].origin + bands[0].length))
+    /// The band that shows a position of the worksheet. Where both parts of a split window can show
+    /// it, it is the one that the view is for.
+    fn band_of(bands: &[Band], is_frozen: bool, in_first: bool, position: i64) -> usize {
+        let is_first = if is_frozen { position < bands[0].origin + bands[0].length } else { in_first };
+        usize::from(bands.len() > 1 && !is_first)
+    }
+
+    /// Whether a point is in the first band of the columns, and of the rows, of a split window.
+    pub fn pane_at(&self, point: Point) -> (bool, bool) {
+        let (x, y) = self.to_pixels(point);
+        let is_first = |bands: &[Band], is_frozen: bool, at: i64| bands.len() > 1 && !is_frozen && at < bands[1].at;
+        (is_first(&self.columns, self.is_frozen.1, x), is_first(&self.rows, self.is_frozen.0, y))
+    }
+
+    /// Whether a point is on a line that splits the window: between columns, and between rows.
+    pub fn split_line_at(&self, point: Point) -> (bool, bool) {
+        let (x, y) = self.to_pixels(point);
+        let near = (EDGE * self.sheet.scale.density).round() as i64;
+        let is_on = |bands: &[Band], is_frozen: bool, at: i64| {
+            bands.len() > 1 && !is_frozen && (bands[1].at - 2 * near..=bands[1].at + near).contains(&at)
+        };
+        (is_on(&self.columns, self.is_frozen.1, x), is_on(&self.rows, self.is_frozen.0, y))
+    }
+
+    /// The bands that scroll: those of the part that the view is for.
+    pub fn scrolled(&self) -> (Band, Band) {
+        let band = |bands: &[Band], is_frozen: bool, in_first: bool| bands[Self::band_of(bands, is_frozen, in_first, i64::MAX)];
+        let (across, down) = self.options.in_first;
+        (band(&self.columns, self.is_frozen.1, across), band(&self.rows, self.is_frozen.0, down))
+    }
+
+    /// The bands in which one place is at one point only, those of the columns and of the rows: the
+    /// frozen ones with that which scrolls, and one of a split window.
+    pub fn single(&self) -> (SmallVec<[Band; 2]>, SmallVec<[Band; 2]>) {
+        let (across, down) = self.scrolled();
+        let bands = |bands: &SmallVec<[Band; 2]>, is_frozen: bool, band: Band| {
+            if is_frozen {
+                bands.clone()
+            } else {
+                smallvec::smallvec![band]
+            }
+        };
+        (bands(&self.columns, self.is_frozen.1, across), bands(&self.rows, self.is_frozen.0, down))
     }
 
     /// Where a range would be if its pane had no edges: for an editor over a cell.
     pub fn place(&self, range: RangeRef) -> Rect {
         let [left, top, right, bottom] = self.sheet.pixels(range);
-        let across = self.columns[Self::band_of(&self.columns, self.is_frozen.1, left)];
-        let down = self.rows[Self::band_of(&self.rows, self.is_frozen.0, top)];
+        let column = |at: i64| self.columns[Self::band_of(&self.columns, self.is_frozen.1, self.options.in_first.0, at)];
+        let row = |at: i64| self.rows[Self::band_of(&self.rows, self.is_frozen.0, self.options.in_first.1, at)];
         // A range over both panes ends in the second one.
-        let across_end = self.columns[Self::band_of(&self.columns, self.is_frozen.1, right - 1)];
-        let down_end = self.rows[Self::band_of(&self.rows, self.is_frozen.0, bottom - 1)];
+        let (across, down, across_end, down_end) = (column(left), row(top), column(right - 1), row(bottom - 1));
         self.to_view([across.place(left), down.place(top), across_end.place(right), down_end.place(bottom)])
     }
 
@@ -269,8 +311,8 @@ impl ViewLayout {
     /// The scroll position that shows a range, as near as possible to the present one.
     pub fn scroll_to(&self, range: RangeRef) -> (i64, i64) {
         let [left, top, right, bottom] = self.sheet.pixels(range);
-        let along = |bands: &[Band], is_frozen: bool, track: &Track, start: i64, end: i64| {
-            let band = bands[bands.len() - 1];
+        let (across, down) = self.scrolled();
+        let along = |bands: &[Band], is_frozen: bool, band: Band, track: &Track, start: i64, end: i64| {
             if is_frozen && bands.len() > 1 && start < bands[0].length {
                 return band.origin;
             }
@@ -293,23 +335,24 @@ impl ViewLayout {
             }
         };
         (
-            along(&self.columns, self.is_frozen.1, &self.sheet.columns, left, right),
-            along(&self.rows, self.is_frozen.0, &self.sheet.rows, top, bottom),
+            along(&self.columns, self.is_frozen.1, across, &self.sheet.columns, left, right),
+            along(&self.rows, self.is_frozen.0, down, &self.sheet.rows, top, bottom),
         )
     }
 
     /// The cell a page further up, down, left or right.
     pub fn page(&self, from: CellRef, across: i32, down: i32) -> CellRef {
-        let step = |bands: &[Band], track: &Track, index: u32, pages: i32| {
-            let length = bands[bands.len() - 1].length.max(1);
+        let step = |band: Band, track: &Track, index: u32, pages: i32| {
+            let length = band.length.max(1);
             if pages == 0 {
                 index
             } else {
                 track.at(track.start(index) + i64::from(pages) * length)
             }
         };
-        let row = step(&self.rows, &self.sheet.rows, from.row, down);
-        let column = step(&self.columns, &self.sheet.columns, from.column, across);
+        let (band_across, band_down) = self.scrolled();
+        let row = step(band_down, &self.sheet.rows, from.row, down);
+        let column = step(band_across, &self.sheet.columns, from.column, across);
         CellRef::new(row.min(MAX_ROWS - 1), column.min(MAX_COLUMNS - 1))
     }
 }
@@ -328,6 +371,7 @@ mod tests {
             size: Size::new(800.0, 600.0),
             scroll,
             second_scroll: (0, 0),
+            in_first: (false, false),
             show_headings: true,
             outline_levels: (0, 0),
             heading_height: 20,
@@ -360,6 +404,40 @@ mod tests {
         assert_eq!(view.scroll_to(RangeRef::cell(CellRef::new(50, 5))), (320, 1000));
         let (x, y) = view.scroll_to(RangeRef::cell(CellRef::new(200, 50)));
         assert!(x % 64 == 0 && y % 20 == 0 && x + 641 >= 51 * 64 && y + 560 >= 201 * 20);
+    }
+
+    #[test]
+    fn split_windows_have_parts_that_scroll_by_themselves() {
+        let sheet =
+            Rc::new(SheetLayout::new(&Worksheet::new(SheetId(1), "a"), Scale { zoom: 1.0, density: 1.0, digit_width: 7.0 }));
+        let options = ViewOptions {
+            size: Size::new(800.0, 600.0),
+            scroll: (640, 2000),
+            second_scroll: (64, 0),
+            in_first: (false, false),
+            show_headings: true,
+            outline_levels: (0, 0),
+            heading_height: 20,
+        };
+        let with = |in_first| ViewLayout::new(sheet.clone(), ViewOptions { in_first, ..options }, (0, 0), (Some(220), Some(351)));
+        let view = with((false, false));
+        assert_eq!(view.panes().count(), 4);
+        // The same cells can be seen in two parts: they are looked for in the one that is used.
+        assert_eq!(view.hit(Point::new(40.0, 25.0)), Hit::Cell { cell: CellRef::new(0, 1), is_inside: true });
+        assert_eq!(view.hit(Point::new(360.0, 25.0)), Hit::Cell { cell: CellRef::new(0, 10), is_inside: true });
+        assert_eq!(view.hit(Point::new(360.0, 225.0)), Hit::Cell { cell: CellRef::new(100, 10), is_inside: true });
+        let first = RangeRef::cell(CellRef::new(0, 1));
+        assert_eq!(with((true, true)).place(first).top_left(), Point::new(31.0, 20.0));
+        assert_eq!(view.place(first).top_left(), Point::new(351.0 - 9.0 * 64.0, 220.0 - 2000.0));
+        assert_eq!(view.pane_at(Point::new(40.0, 300.0)), (true, false));
+        assert_eq!(view.split_line_at(Point::new(349.0, 300.0)), (true, false));
+        // Each part scrolls as little as it has to.
+        assert_eq!(with((true, true)).scroll_to(first), (64, 0));
+        assert_eq!(view.scroll_to(first), (64, 0));
+        assert_eq!(with((true, true)).scroll_to(RangeRef::cell(CellRef::new(10, 1))), (64, 20));
+        // A line beyond the window splits nothing.
+        let view = ViewLayout::new(sheet.clone(), options, (0, 0), (Some(20), Some(900)));
+        assert_eq!(view.panes().count(), 1);
     }
 
     #[test]

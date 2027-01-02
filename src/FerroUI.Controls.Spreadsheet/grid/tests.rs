@@ -358,3 +358,70 @@ fn page_layout_has_margins_around_the_cells() {
         stage.close();
     });
 }
+
+#[test]
+fn a_window_is_split_in_parts() {
+    run(|| {
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+        let stage = stage(&[]);
+        let grid = &stage.control;
+        let wheel = |at: Point, lines: f64| {
+            stage.window.mouse_wheel(at, Vector::new(0.0, lines), NONE);
+            settle();
+        };
+        let cell_at = |at: Point| match grid.hit(at) {
+            Some(ferroui_spreadsheet_rendering::Hit::Cell { cell, .. }) => cell.to_string(),
+            other => panic!("{other:?}"),
+        };
+        stage.click("C5");
+        let corner = grid.place_of(range("C5")).unwrap().top_left();
+        grid.toggle_split();
+        settle();
+        // Nothing moves when the lines appear.
+        assert_eq!(grid.place_of(range("C5")).unwrap().top_left(), corner);
+        let (above, below) = (Point::new(corner.x - 20.0, corner.y - 30.0), Point::new(corner.x + 200.0, corner.y + 100.0));
+        let (first, second) = (cell_at(above), cell_at(below));
+        wheel(below, -4.0);
+        assert_eq!(cell_at(above), first);
+        let moved: ferroui_spreadsheet_core::CellRef = cell_at(below).parse().unwrap();
+        assert_eq!(moved.row, second.parse::<ferroui_spreadsheet_core::CellRef>().unwrap().row + 12);
+        wheel(above, -2.0);
+        assert_eq!(cell_at(below), moved.to_string());
+        assert_ne!(cell_at(above), first);
+        wheel(above, 2.0);
+        // Keys scroll the part with the cell that was clicked.
+        stage.click_at(above, NONE);
+        assert_eq!(stage.selection(), format!("{first} in {first}"));
+        for _ in 0..4 {
+            stage.key(Key::Down, NONE);
+        }
+        assert_eq!(cell_at(below), moved.to_string());
+        let active = stage.session.active_cell();
+        assert!(grid.place_of(ferroui_spreadsheet_core::RangeRef::cell(active)).unwrap().bottom() <= corner.y + 1.0);
+        // The next part shows the same cell where it is there.
+        stage.key(Key::F6, NONE);
+        stage.key(Key::F6, NONE);
+        stage.key(Key::Down, NONE);
+        assert!(grid.place_of(ferroui_spreadsheet_core::RangeRef::cell(stage.session.active_cell())).unwrap().y >= corner.y);
+        // The lines can be dragged, and away.
+        let line = Point::new(corner.x - 2.0, corner.y + 200.0);
+        stage.drag(line, Point::new(line.x + 100.0, line.y), NONE);
+        let at =
+            |stage: &Stage<SpreadsheetGrid>| stage.session.read_sheet(|_, sheet| sheet.view.split.map(|split| split.at)).unwrap();
+        assert_eq!(at(&stage).unwrap().0, (line.x + 100.0) * 0.75);
+        stage.drag(Point::new(line.x + 99.0, line.y), Point::new(2.0, line.y), NONE);
+        assert_eq!(at(&stage).unwrap().0, 0.0);
+        stage.drag(Point::new(300.0, corner.y - 2.0), Point::new(300.0, 2.0), NONE);
+        assert_eq!(at(&stage), None);
+        assert_eq!(grid.layout().unwrap().panes().count(), 1);
+        // At the first cell the lines are in the middle, and they go away together.
+        stage.key(Key::Home, CONTROL);
+        grid.toggle_split();
+        settle();
+        assert_eq!(grid.layout().unwrap().panes().count(), 4);
+        grid.toggle_split();
+        settle();
+        assert_eq!((at(&stage), grid.layout().unwrap().panes().count()), (None, 1));
+        stage.close();
+    });
+}

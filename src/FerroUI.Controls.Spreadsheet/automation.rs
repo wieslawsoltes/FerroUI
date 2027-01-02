@@ -255,7 +255,17 @@ impl AutomationParts for TabParts {
     }
 
     fn choose(&self, part: u64, choice: PartChoice) -> bool {
-        choice == PartChoice::Only && self.0.upgrade().is_some_and(|tabs| tabs.choose(SheetId(part as u32)))
+        let (Some(tabs), sheet) = (self.0.upgrade(), SheetId(part as u32)) else {
+            return false;
+        };
+        let is_selected = tabs.sheet_state(sheet).is_some_and(|(_, is_selected, _)| is_selected);
+        match choice {
+            PartChoice::Only => return tabs.choose(sheet),
+            PartChoice::Add if !is_selected => tabs.toggle(sheet),
+            PartChoice::Remove if is_selected => tabs.toggle(sheet),
+            _ => return false,
+        }
+        true
     }
 }
 

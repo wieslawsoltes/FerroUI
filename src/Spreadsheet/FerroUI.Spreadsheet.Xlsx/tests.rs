@@ -1,12 +1,13 @@
 use crate::{read, write, write_as, DrawingObject, EmbeddedPart, FileFormat, PartContent, RelatedPart, RelatedTarget, Source};
 use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
+use ferroui_spreadsheet_core::calc::AreaRef;
 use ferroui_spreadsheet_core::conditional::{
     ConditionKind, ConditionalFormat, Icon, IconSet, IconSetKind, TextCondition, Threshold,
 };
 use ferroui_spreadsheet_core::drawing::{
     Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind,
 };
-use ferroui_spreadsheet_core::edit::SlicerTarget;
+use ferroui_spreadsheet_core::edit::{AdvancedFilter, SlicerTarget};
 use ferroui_spreadsheet_core::filter::{
     AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
     TotalsFunction,
@@ -20,7 +21,8 @@ use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
 use ferroui_spreadsheet_core::slicer::CrossFilter;
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
-use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
+use ferroui_spreadsheet_core::workbook::FILTER_CRITERIA;
+use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, Split, TextRun, ThreadEntry};
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, Calculator, CellRef, CellValue, Color, DefinedName, Expression, Formula, RangeRef, SheetId,
     SheetKind, StructureChange, StyleId, Workbook, Worksheet,
@@ -387,6 +389,8 @@ fn sample() -> Workbook {
     for (at, text) in [("A1", "4"), ("A2", "x"), ("A3", "=Sheet1!B2"), ("B1", "=Limit*2")] {
         set(other, at, text);
     }
+    other.view.split = Some(Split { at: (120.0, 90.5), top_left: cell("A3") });
+    other.view.top_left = cell("D40");
     other.drawings = Arc::new(vec![drawing(2, chart("Sheet1!$C$2:$C$4")), drawing(3, chart("'Other data'!$A$1:$A$3"))]);
     let name = |name: &str, sheet, text: &str| DefinedName {
         name: name.into(),
@@ -450,6 +454,41 @@ fn only_the_changed_worksheet_is_written_again() {
     let strings = after.part("/xl/sharedStrings.xml").unwrap().data().unwrap();
     let strings = String::from_utf8_lossy(&strings);
     assert!(strings.contains("<t>changed</t>") && !strings.contains("<t>x</t>"), "{strings}");
+}
+
+#[test]
+fn an_advanced_filter_stays() {
+    let mut workbook = Workbook::default();
+    let sheet = workbook.active_sheet;
+    for (at, text) in [("A1", "Name"), ("A2", "b"), ("A3", "a"), ("C1", "Name"), ("C2", "a")] {
+        set(workbook.sheet_mut(sheet).unwrap(), at, text);
+    }
+    let area = |text: &str| AreaRef { sheet, range: range(text) };
+    let filter = AdvancedFilter { list: area("A1:A3"), criteria: Some(area("C1:C2")), target: None, only_unique: false };
+    workbook.advanced_filter(sheet, &filter, &CalculationEnvironment::default()).unwrap();
+    let (read, _) = read(write(&workbook, &Source::default()).unwrap()).unwrap();
+    let sheet = read.active().unwrap();
+    assert_eq!(sheet.filtered_list, Some(range("A1:A3")));
+    assert!(sheet.rows.get(1).is_hidden && !sheet.rows.get(2).is_hidden);
+    assert_eq!(read.ranges_of_name(&CalculationEnvironment::default(), sheet.id, FILTER_CRITERIA), [range("C1:C2")]);
+}
+
+#[test]
+fn worksheets_are_selected_together() {
+    let mut workbook = sample();
+    let all: Vec<SheetId> = workbook.sheets().map(|sheet| sheet.id).collect();
+    workbook.group_sheets(&all[1..2]);
+    let file = write(&workbook, &Source::default()).unwrap();
+    let (read, source) = read(file.clone()).unwrap();
+    assert_eq!(read.grouped_sheets(), all[..2]);
+    assert_eq!(write(&read, &source).unwrap(), file);
+    // Going to one that is not in the group leaves only that selected.
+    let mut read = read;
+    read.activate_sheet(all[1]);
+    assert!(read.is_grouped() || all.len() == 2);
+    read.group_sheets(&[]);
+    let (again, _) = crate::read(write(&read, &source).unwrap()).unwrap();
+    assert_eq!((again.active_sheet, again.is_grouped()), (all[1], false));
 }
 
 #[test]

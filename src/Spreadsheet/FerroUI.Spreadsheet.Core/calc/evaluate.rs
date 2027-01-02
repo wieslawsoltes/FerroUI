@@ -134,6 +134,20 @@ pub fn evaluate(
     evaluator.one(value)
 }
 
+/// The rows of a list with a header that fit a range of criteria, as the functions of databases and
+/// an advanced filter choose them: from 1 for the first after the header.
+pub(crate) fn fitting_rows(
+    workbook: &Workbook,
+    environment: &CalculationEnvironment,
+    list: AreaRef,
+    criteria: AreaRef,
+) -> Result<Vec<u32>, ErrorKind> {
+    let mut shared = Shared::new(environment.seed);
+    let cell = CellRef::new(0, 0);
+    let mut evaluator = Evaluator::new(workbook, environment, &mut shared, &Complete, criteria.sheet, cell, cell);
+    super::functions::rows_that_fit(&mut evaluator, list, criteria)
+}
+
 /// The cells a formula refers to, or else the values it results in.
 pub(crate) fn evaluate_area(
     workbook: &Workbook,
