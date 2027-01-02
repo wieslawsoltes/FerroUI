@@ -116,7 +116,8 @@ pub fn brush_light_ids() -> Arc<[String]> {
 /// Says that what is being drawn shows what is behind it, or takes it away: another picture wherever something else is behind,
 /// and none in a surface of its own, where nothing is. Everything that draws so says it here, before it looks at what there is
 /// to draw, so that whoever wants to keep a drawing has one thing to ask ([`shown_from_behind`]) and no list of brushes.
-pub(crate) fn note_shows_what_is_behind() {
+#[doc(hidden)]
+pub fn note_shows_what_is_behind() {
     SHOWN_FROM_BEHIND.with(|shown| shown.set(shown.get().wrapping_add(1)));
 }
 

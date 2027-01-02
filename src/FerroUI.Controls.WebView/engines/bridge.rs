@@ -27,6 +27,19 @@ window.chrome.webview=webview;\
     )
 }
 
+/// The [`document_script`] with the script of the application after it
+/// (`CoreWebView2EnvironmentOptions::document_script`). One that throws does not end the other.
+#[cfg_attr(windows, allow(dead_code))]
+pub(crate) fn document_script_with(post: &str, script: Option<&str>) -> String {
+    let mut text = document_script(post);
+    if let Some(script) = script {
+        text.push_str("\n;");
+        text.push_str(script);
+        text.push_str("\n;");
+    }
+    text
+}
+
 /// The script that reports the status text where the engine has no report of its own: the
 /// address of the link under the pointer, and an empty text when the pointer leaves it. `post`
 /// is a JavaScript expression of a function taking the text.
@@ -98,6 +111,9 @@ mod tests {
             deliver_script("{\"a\":\"b\"}"),
             "window.chrome.webview.__ferrouiDeliver(\"{\\\"a\\\":\\\"b\\\"}\");"
         );
+        assert_eq!(document_script("send"), document_script_with("send", None));
+        // A comment at its end takes nothing with it.
+        assert!(document_script_with("send", Some("go() // now")).ends_with("})();\n;go() // now\n;"));
         assert!(result_script("say(\"x\")").contains("(0,eval)(\"say(\\\"x\\\")\")"));
     }
 

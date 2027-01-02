@@ -524,6 +524,8 @@ struct ContextOptions {
     proxy: Option<(CString, Vec<CString>)>,
     /// The folder of the profile.
     folder: Option<CString>,
+    /// The script of the application for every document.
+    script: Option<String>,
 }
 
 impl ContextOptions {
@@ -553,9 +555,10 @@ impl ContextOptions {
             .user_data_folder
             .as_ref()
             .map(|folder| c_text(&folder.to_string_lossy()));
-        Self { proxy, folder }
+        Self { proxy, folder, script: options.document_script.clone() }
     }
 
+    /// Whether the default context of WebKit serves the view: the script is not part of it.
     fn is_default(&self) -> bool {
         self.proxy.is_none() && self.folder.is_none()
     }
@@ -671,7 +674,7 @@ fn create_widgets(
     engine: u64,
     options: &ContextOptions,
 ) -> Option<(Widgets, c_ulong)> {
-    let script = c_text(&bridge::document_script(POST_MESSAGE));
+    let script = c_text(&bridge::document_script_with(POST_MESSAGE, options.script.as_deref()));
     let data = engine as usize as *mut c_void;
     // SAFETY: on the thread of GTK, which is initialized; each object is used as its type, the
     // callbacks have the parameters of their signals, and the texts live for the calls.

@@ -33,6 +33,18 @@ extern "C" {
     #[wasm_bindgen(js_namespace = NativeControlHost, js_name = hideWithSize)]
     pub fn hide_with_size(element: &JsObject, width: f64, height: f64);
 
+    /// Places the native control of the attachment below the canvas of the
+    /// view, or above it.
+    #[wasm_bindgen(js_namespace = NativeControlHost, js_name = setBelowSurface)]
+    pub fn set_below_surface(element: &JsObject, value: bool);
+
+    /// Gives the pointer to the native controls below the canvas within
+    /// `rectangles` (left, top, width and height of each, in CSS pixels of
+    /// the view), and to the view everywhere else. `host` is the element
+    /// the native controls are placed in.
+    #[wasm_bindgen(js_namespace = NativeControlHost, js_name = setInputRegion)]
+    pub fn set_input_region(host: &JsObject, rectangles: &[f64]);
+
     /// Forgets the native control of the attachment.
     #[wasm_bindgen(js_namespace = NativeControlHost, js_name = releaseChild)]
     pub fn release_child(element: &JsObject);

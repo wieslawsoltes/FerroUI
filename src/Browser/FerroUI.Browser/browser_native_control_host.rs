@@ -7,7 +7,7 @@ use ferroui_windowing_contracts::platform::{
     IPlatformHandle,
 };
 use std::any::Any;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// Hosts elements of the page as native controls of a top-level: they are
@@ -29,6 +29,11 @@ impl BrowserNativeControlHost {
             panic!("Value cannot be null. (Parameter 'nativeControlHost')");
         };
         Rc::new_cyclic(|this| Self { this: this.clone(), host_element })
+    }
+
+    /// The element the native controls are placed in.
+    pub(crate) fn element(&self) -> &JsObject {
+        &self.host_element
     }
 
     fn rc(&self) -> Rc<BrowserNativeControlHost> {
@@ -81,6 +86,8 @@ impl INativeControlHostImpl for BrowserNativeControlHost {
 struct Attachment {
     native: RefCell<Option<JsObject>>,
     attached_to: RefCell<Option<Rc<BrowserNativeControlHost>>>,
+    /// Whether the page was told to place the element below the canvas.
+    below_surface: Cell<bool>,
 }
 
 impl Attachment {
@@ -95,7 +102,7 @@ impl Attachment {
             panic!("Cannot access a disposed object. Object name: 'JsObjectControlHandle'.");
         };
         native_control_host_helper::initialize_with_child_handle(&native, &child);
-        Self { native: RefCell::new(Some(native)), attached_to: RefCell::new(None) }
+        Self { native: RefCell::new(Some(native)), attached_to: RefCell::new(None), below_surface: Cell::new(false) }
     }
 
     /// The object of the attachment.
@@ -177,6 +184,12 @@ impl INativeControlHostControlTopLevelAttachment for Attachment {
         let bounds = Rect::new(bounds.x, bounds.y, math_max(1.0, bounds.width), math_max(1.0, bounds.height));
 
         native_control_host_helper::show_in_bounds(&native, bounds.x, bounds.y, bounds.width, bounds.height);
+    }
+
+    fn set_below_surface(&self, value: bool) {
+        if self.below_surface.replace(value) != value {
+            native_control_host_helper::set_below_surface(&self.check_disposed(), value);
+        }
     }
 }
 

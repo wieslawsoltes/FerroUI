@@ -58,6 +58,7 @@ import FerroLean.Src.FerroUIControls.MetadataFiles
 import FerroLean.Src.FerroUIControls.Mixins
 import FerroLean.Src.FerroUIControls.MixinsFiles
 import FerroLean.Src.FerroUIControls.ModuleFiles
+import FerroLean.Src.FerroUIControls.NativeViewCover
 import FerroLean.Src.FerroUIControls.Navigation
 import FerroLean.Src.FerroUIControls.NavigationFiles
 import FerroLean.Src.FerroUIControls.Notifications

@@ -807,8 +807,9 @@ check("browser history goes on from the current entry after a reload", async (pa
     await waitForRoute("Restarted:2");
 });
 
-// The native control of the native control host: the elements in the element of the view that lies over
-// its canvas, with the inline style the host gives them.
+// The native control of the native control host: the elements in the element of the view for them, with
+// the inline style the host gives them. They lie below the canvas of the view and show through the place
+// the host clears in the scene (#2672).
 const NATIVE_CONTROLS = `JSON.stringify(Array.from(document.querySelector("#out .ferroui-native-host").children).map((e) => ({
     tag: e.tagName, mark: e.dataset.mark ?? null, position: e.style.position, display: e.style.display,
     left: e.style.left, top: e.style.top, width: e.style.width, height: e.style.height })))`;
@@ -838,15 +839,15 @@ check("a native control is attached with its host, follows its bounds and visibi
     assert(control.tag === "DIV" && control.position === "absolute", `native control ${JSON.stringify(control)}`);
     assert(control.left === `${x}px` && control.top === `${y}px` && control.width === "120px" && control.height === "40px",
         `the native control is at ${JSON.stringify(control)}, the host at ${x},${y}`);
-    // It lies over the canvas: the page hit-tests it at its centre.
-    assert(await page.evaluate(`document.elementFromPoint(${x + 60}, ${y + 20}) === document.querySelector("#out .ferroui-native-host").firstElementChild`),
-        "the native control is not the element at its centre");
-    // Elsewhere the view is its canvas: the host of the native controls has no area of its own, so
+    // It lies below the canvas, and the pointer goes to it: the page hit-tests it at its centre once the
+    // view told the page where it shows.
+    await page.waitFor(`document.elementFromPoint(${x + 60}, ${y + 20}) === document.querySelector("#out .ferroui-native-host").firstElementChild`, 10000);
+    // Elsewhere the view takes the pointer: the host of the native controls has no area of its own, so
     // that the element picker of the developer tools does not find it over the whole view.
     assert(await page.evaluate(`(h => h.offsetWidth === 0 && h.offsetHeight === 0)(document.querySelector("#out .ferroui-native-host"))`),
         "the host of the native controls has an area of its own");
-    assert(await page.evaluate(`(c => { const r = c.getBoundingClientRect(); return document.elementFromPoint(r.right - 4, r.bottom - 4) === c; })(document.querySelector("#out canvas"))`),
-        "the element at a corner of the view away from the native control is not the canvas");
+    assert(await page.evaluate(`(c => { const r = c.getBoundingClientRect(); return document.elementFromPoint(r.right - 4, r.bottom - 4)?.className === "ferroui-input-shield"; })(document.querySelector("#out canvas"))`),
+        "the element at a corner of the view away from the native control does not take the pointer for the view");
 
     // Resized and moved with the host.
     await page.evaluate(`(themedView.themedViewNativeHost("size", 200, 60), true)`);
@@ -876,6 +877,52 @@ check("a native control is attached with its host, follows its bounds and visibi
     await page.evaluate(`(themedView.themedViewNativeHost("add", 0, 0), true)`);
     await waitForControls("a new native control is shown", (c) => c.length === 1 && c[0].display === "block" && c[0].width === "200px");
     await page.waitForService("native_handle", "true");
+    assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
+});
+
+check("the view draws over a native control and takes the pointer there", async (page) => {
+    const native = `document.querySelector("#out .ferroui-native-host").firstElementChild`;
+    await page.evaluate(`(themedView.themedViewNativeHost("size", 200, 80), themedView.themedViewNativeHost("add", 0, 0), true)`);
+    await page.waitFor(`${native}?.style.display === "block"`, 10000);
+    await page.evaluate(`((e) => { e.replaceChildren(); e.style.background = "rgb(0, 0, 255)"; e.presses = 0; e.addEventListener("pointerdown", () => e.presses++); })(${native})`);
+    const [x, y] = (await page.services()).native_host.split(",").map(Number);
+    const middle = Math.round(x + 100);
+    const [free, covered] = [Math.round(y + 20), Math.round(y + 60)];
+    const shows = async (description, at, colour) => {
+        const end = Date.now() + 10000;
+        let pixel;
+        while (Date.now() < end) {
+            pixel = (await page.screenshot()).pixel(middle, at);
+            if (near(pixel.slice(0, 3), colour)) { return; }
+            await sleep(100);
+        }
+        throw new Error(`${description}: the pixel at ${middle},${at} is ${pixel}`);
+    };
+    const takes = (at) => `document.elementFromPoint(${middle}, ${at}) === ${native}`;
+
+    // The place of the native control shows it, and the pointer goes to it.
+    await shows("the native control does not show", free, [0, 0, 255]);
+    await shows("the native control does not show", covered, [0, 0, 255]);
+    await page.waitFor(`${takes(free)} && ${takes(covered)}`, 10000);
+
+    // What is painted after the host shows over the native control, and takes the pointer there only.
+    await page.evaluate(`(themedView.themedViewNativeHost("cover", 200, 40), true)`);
+    await shows("the element of the view does not show over the native control", covered, [255, 0, 0]);
+    await shows("the native control does not show beside what is over it", free, [0, 0, 255]);
+    await page.waitFor(`${takes(free)} && !(${takes(covered)})`, 10000);
+    await page.click(middle, covered);
+    await page.waitForService("native_cover_presses", "1");
+    await page.click(middle, free);
+    await page.waitFor(`${native}.presses === 1`, 10000);
+    assert((await page.services()).native_cover_presses === "1", "a press on the native control went to the view too");
+
+    // The native control shows and takes the pointer again when nothing is over it.
+    await page.evaluate(`(themedView.themedViewNativeHost("uncover", 0, 0), true)`);
+    await shows("the native control does not show again", covered, [0, 0, 255]);
+    await page.waitFor(`${takes(covered)}`, 10000);
+    // Without a native control the canvas takes the pointer itself.
+    await page.evaluate(`(themedView.themedViewNativeHost("remove", 0, 0), true)`);
+    await page.waitFor(`document.elementFromPoint(${middle}, ${covered})?.tagName === "CANVAS" && !document.querySelector(".ferroui-input-shield")`, 10000);
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
 });
 

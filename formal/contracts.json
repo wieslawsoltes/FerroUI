@@ -67065,6 +67065,88 @@
       "pattern": "else if class_name == \"ToggleSwitch\" \\{"
     },
     {
+      "id": "src.ferro_ui_compositor.places_below_strength",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/places_below.rs",
+      "law": "FerroLean.Src.FerroUICompositor.PlacesBelow.the_groups_divide_the_place",
+      "pattern": "let through = 1\\.0 - outer \\* \\(1\\.0 - inner\\);\\s*if through <= 0\\.0 \\{\\s*return 0\\.0;\\s*\\}\\s*\\(outer \\* inner / through\\)\\.clamp\\(0\\.0, 1\\.0\\)"
+    },
+    {
+      "id": "src.ferro_ui_compositor.places_below_product",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/places_below.rs",
+      "law": "FerroLean.Src.FerroUICompositor.PlacesBelow.the_view_shows_by_the_product",
+      "pattern": "let inner = place\\.way\\[1\\.\\.\\]\\.iter\\(\\)\\.map\\(\\|visual\\| f64::from\\(visual\\.opacity\\(\\)\\)\\)\\.product\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_compositor.places_below_before_opacity",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/render.rs",
+      "law": "FerroLean.Src.FerroUICompositor.PlacesBelow.the_view_shows_by_the_product",
+      "pattern": "open_below_opacity\\(visual, self\\.canvas, effective_new_transform\\);\\s*self\\.canvas\\.push_opacity\\("
+    },
+    {
+      "id": "src.ferro_ui_controls.native_view_interactive",
+      "file": "src/FerroUI.Controls/native_view_cover.rs",
+      "law": "FerroLean.Src.FerroUIControls.NativeViewCover.the_pointer_goes_to_the_view",
+      "pattern": "let mut region = PixelRegion::from_rect\\(self\\.shown\\);\\s*for cover in &self\\.covers \\{\\s*region\\.difference_with\\(cover\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.native_view_painted_after",
+      "file": "src/FerroUI.Controls/native_view_cover.rs",
+      "law": "FerroLean.Src.FerroUIControls.NativeViewCover.only_what_is_painted_later_can_cover",
+      "pattern": "Some\\(at\\) => children\\[at \\+ 1\\.\\.\\]\\.to_vec\\(\\),"
+    },
+    {
+      "id": "src.ferro_ui_controls_web_view.frame_without_sandbox",
+      "file": "src/FerroUI.Controls.WebView/engines/browser.js",
+      "law": "FerroLean.Src.FerroUIControlsWebView.FrameAccess.only_a_document_of_the_application_has_no_sandbox",
+      "pattern": "if \\(this\\.access === ACCESS_DOCUMENT && target\\?\\.protocol === \\\"blob:\\\"\\) \\{\\s*this\\.frame\\.removeAttribute\\(\\\"sandbox\\\"\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls_web_view.frame_own_origin",
+      "file": "src/FerroUI.Controls.WebView/engines/browser.js",
+      "law": "FerroLean.Src.FerroUIControlsWebView.FrameAccess.no_page_of_the_application_keeps_its_origin",
+      "pattern": "\\(target\\.protocol === \\\"https:\\\" \\|\\| target\\.protocol === \\\"http:\\\"\\) && target\\.origin !== window\\.location\\.origin;"
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.native_hosts_above_by_default",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/composition/overlay_slicing.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.NativeHostPlacement.a_place_is_cleared_for_a_view_below_only",
+      "pattern": "fn draws_over_native_hosts\\(&self\\) -> bool \\{\\s*false\\s*\\}"
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.no_place_below_by_default",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/scene_graph/custom_draw_operation.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.NativeHostPlacement.a_place_is_cleared_for_a_view_below_only",
+      "pattern": "fn place_below_surface\\(&self\\) -> Option<Rect> \\{\\s*None\\s*\\}"
+    },
+    {
+      "id": "src.ferro_ui_windowing_contracts.native_control_stays_above",
+      "file": "src/FerroUI.Windowing.Contracts/platform/i_native_control_host_impl.rs",
+      "law": "FerroLean.Src.FerroUIWindowingContracts.NativeControlPlacement.the_last_word_places_the_control",
+      "pattern": "fn set_below_surface\\(&self, value: bool\\) \\{\\s*let _ = value;\\s*\\}"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_input_shield_clip",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_input_shield_is_everything_but",
+      "pattern": "return `path\\(evenodd, \\\"\\$\\{path\\}\\\"\\)`;"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_drag_stays_in_the_view",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_drag_stays_in_the_view",
+      "pattern": "shield\\.style\\.clipPath = region\\.isHeld \\? \\\"none\\\" : clip;"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_native_control_below",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking",
+      "pattern": "const BELOW_CANVAS = \\\"-2\\\";"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_native_control_above",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/nativeControlHost.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.NativeControls.ts_native_control_stacking",
+      "pattern": "const ABOVE_CANVAS = \\\"2\\\";",
       "id": "tools.ferroui_setup_core.forbid_unsafe_code",
       "file": "src/tools/FerroUI.Setup.Core/src/lib.rs",
       "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",

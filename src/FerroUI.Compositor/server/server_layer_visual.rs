@@ -1,3 +1,4 @@
+use super::server_composition_visual::open_below_group;
 use super::{
     CompositionProperty, IServerObject, IServerRenderResourceObserver, IServerVisualContent, ServerCompositionEffectBrush,
     ServerCompositionVisual, ServerDropShadow, ServerSizeDependantVisual, ServerVisualRenderContext,
@@ -235,6 +236,7 @@ impl IServerVisualContent for ServerLayerVisual {
         let Some((mode, bounds)) = self.layer_mode(visual, canvas) else { return };
         match mode {
             LayerMode::Shadow(effect) => {
+                open_below_group(visual, canvas);
                 if let Some(effects) = canvas.as_drawing_context_impl_with_effects() {
                     effects.push_effect(Some(bounds), &effect);
                 }
@@ -243,6 +245,7 @@ impl IServerVisualContent for ServerLayerVisual {
                 if let Some(shadow) = self.visible_shadow() {
                     shadow.render_under_rect_in(canvas, Some(visual), Self::rect(visual));
                 }
+                open_below_group(visual, canvas);
                 canvas.push_layer(bounds);
             }
         }
