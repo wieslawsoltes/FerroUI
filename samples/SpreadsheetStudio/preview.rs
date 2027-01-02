@@ -183,6 +183,8 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         fill_pivot(&studio);
         save_tab("pivot-analyze");
         save_tab("pivot-design");
+        editor.execute(EditorCommand::InsertPivotChart);
+        save_tab("pivot-chart");
         open("Sales Report");
         select("C5");
         editor.execute(EditorCommand::InsertSlicer);

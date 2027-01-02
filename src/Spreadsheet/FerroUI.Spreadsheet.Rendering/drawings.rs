@@ -22,6 +22,7 @@ use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_openxml::{rel, Element, SmallStr};
 use ferroui_openxml_charts::data::{formulas, refresh, DataSource, WorkbookData};
 use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter, FigureText};
+use ferroui_openxml_charts::pivot::{field_buttons, follow_table, table_of};
 use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
 use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
@@ -651,6 +652,10 @@ impl Job<'_> {
         let mut element = Element::clone(&*element_of(part)?);
         formulas(&element).iter().for_each(|formula| self.depend_on(formula));
         refresh(&mut element, &self.data());
+        if let Some((sheet, table)) = table_of(&element, self.input.workbook) {
+            self.sources.borrow_mut().areas.push(AreaRef { sheet, range: table.range });
+            follow_table(&mut element, self.data());
+        }
         let related = |rel_type: &str| {
             let related = part.related.iter().find(|related| related.rel_type == rel_type)?;
             match &related.target {
@@ -659,7 +664,11 @@ impl Job<'_> {
             }
         };
         let style = related(rel::CHART_STYLE).map(|(_, style)| style);
-        let space = ChartSpace::read_styled(&element, style.as_deref(), self.layer.defaults).ok()?;
+        let mut space = ChartSpace::read_styled(&element, style.as_deref(), self.layer.defaults).ok()?;
+        if let Some((_, table)) = table_of(&element, self.input.workbook) {
+            let cache = self.input.workbook.pivot_cache(table.cache);
+            space.field_buttons = cache.map(|cache| field_buttons(&element, table, cache)).unwrap_or_default();
+        }
         let theme = related(rel::THEME_OVERRIDE).map(|(_, over)| painter.context.theme.with_override(&over));
         let images = Images(&part.related);
         let context = ThemeContext { theme: theme.as_ref().unwrap_or(painter.context.theme), ..painter.context };

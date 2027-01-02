@@ -372,6 +372,7 @@ impl Host for Excel {
         match context {
             EditorContext::Table => ("table", "Table Tools"),
             EditorContext::PivotTable => ("pivot", "PivotTable Tools"),
+            EditorContext::PivotChart => ("pivot-chart", "PivotChart Tools"),
             EditorContext::Chart => ("chart", "Chart Tools"),
             EditorContext::Diagram => ("diagram", "SmartArt Tools"),
             EditorContext::Shape => ("shape", "Drawing Tools"),

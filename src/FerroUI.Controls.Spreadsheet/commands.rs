@@ -215,6 +215,8 @@ commands! {
     SelectAll, "Select All", "";
 
     // Insert
+    InsertPivotChart, "PivotChart", "";
+    PivotFieldButtons, "Field Buttons", "";
     InsertPivotTable, "PivotTable…", "";
     InsertSlicer, "Slicer…", "";
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
@@ -503,6 +505,8 @@ impl EditorCommand {
             C::RemovePrecedentArrows | C::RemoveDependentArrows => "RemoveArrows",
             C::EvaluateFormula => "Evaluate",
             C::InsertPivotTable => "PivotTable",
+            C::InsertPivotChart => "PivotChart",
+            C::PivotFieldButtons => "Field",
             C::InsertSlicer | C::PivotConnections => "Filter",
             C::SlicerSettings => "Settings",
             C::SlicerConnections => "PivotTable",

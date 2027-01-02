@@ -1,5 +1,6 @@
 //! Questions about charts.
 
+use super::super::pivots::CANNOT_SHOW;
 use super::super::SpreadsheetEditor;
 use super::Question;
 use crate::charts::{chart_of, kind_of};
@@ -8,6 +9,7 @@ use ferroui_base::IntoRef;
 use ferroui_openxml_charts::data::WorkbookData;
 use ferroui_openxml_charts::edit::{DataReference, SeriesData, SeriesIn};
 use ferroui_openxml_charts::model::{AxisKind, AxisPosition, ChartText, Title};
+use ferroui_openxml_charts::pivot::can_show_table;
 use ferroui_openxml_charts::{ChartFamily, ChartKind, ChartSpace, Part};
 use ferroui_spreadsheet_core::{CellRef, RangeRef, SheetId, SheetKind, Visibility, Worksheet};
 use std::cell::RefCell;
@@ -145,6 +147,10 @@ impl SpreadsheetEditor {
                 return false;
             };
             let Some(kind) = kind() else { return false };
+            if this.active_pivot().is_some_and(|pivot| !pivot.is_of_chart && pivot.table().range.intersects(&range)) {
+                this.close_dialog();
+                return this.insert_pivot_chart(kind);
+            }
             let series_in = [SeriesIn::of_range(range), SeriesIn::Columns, SeriesIn::Rows][index_of(&way).min(2)];
             this.close_dialog();
             this.insert_chart_of(kind, range, series_in)
@@ -156,12 +162,16 @@ impl SpreadsheetEditor {
         let Some(chart) = self.selected_chart() else {
             return false;
         };
-        let count = chart.series().count();
+        let (count, is_of_pivot) = (chart.series().count(), chart.pivot_source.is_some());
         let now = self.chart_kind();
         let form = Form::new();
         let kind = kind_lists(&form, now);
         self.ask(Question::new("Change Chart Type", form).answer("OK", move |this| {
             let Some(kind) = kind() else { return false };
+            if is_of_pivot && !can_show_table(kind) {
+                this.tell("Change Chart Type", CANNOT_SHOW);
+                return false;
+            }
             if kind.series_count().is_some_and(|needed| needed != count) {
                 let needed = kind.series_count().unwrap_or(0);
                 this.tell("Change Chart Type", &format!("To create this chart, arrange the data in {needed} series."));

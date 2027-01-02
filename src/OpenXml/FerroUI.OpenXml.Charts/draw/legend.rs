@@ -33,6 +33,12 @@ pub(crate) struct LaidLegend {
     key: Size,
 }
 
+impl LaidLegend {
+    pub fn area(&self) -> Rect {
+        self.area
+    }
+}
+
 /// The size of the symbols that say none, in points: of a series without a marker of its own, and
 /// of a marker without a size.
 const AUTOMATIC_MARKER: f64 = 7.0;

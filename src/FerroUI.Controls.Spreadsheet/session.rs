@@ -14,7 +14,7 @@ use ferroui_spreadsheet_core::worksheet::SheetView;
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, DateSystem, EditError, SheetId, StyleId, Visibility, Workbook, Worksheet,
 };
-use ferroui_spreadsheet_rendering::{Fitter, Scale};
+use ferroui_spreadsheet_rendering::{follow_pivot_tables, refresh_charts, Fitter, Scale};
 use ferroui_spreadsheet_xlsx::{csv, FileFormat, Source};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -294,6 +294,7 @@ impl SpreadsheetSession {
                 for (sheet, name) in changed_pivots(workbook, &before) {
                     self.fitter.fit_pivot(workbook, &environment, sheet, &name);
                 }
+                follow_pivot_tables(workbook, &before, &environment);
                 self.fitter.keep_drawings(workbook, &before);
                 self.fitter.release_diagrams(workbook, &before);
                 Ok(result)
@@ -507,6 +508,7 @@ impl SpreadsheetSession {
         for (sheet, name) in changed_pivots(workbook, &before) {
             self.fitter.fit_pivot(workbook, &environment, sheet, &name);
         }
+        follow_pivot_tables(workbook, &before, &environment);
     }
 
     /// Opens the contents of a file: an Excel workbook or, with the extension of one, a text with
@@ -567,6 +569,9 @@ impl SpreadsheetSession {
         let mut workbook = self.workbook();
         let mut source = Source::clone(&self.source());
         self.fitter.complete_diagrams(&mut workbook, source.theme());
+        if self.read(Document::is_modified) {
+            refresh_charts(&mut workbook, &self.environment());
+        }
         let mut properties = self.properties();
         let now = ferroui_base::utilities::DateTime::utc_now();
         let (date, time) = ((now.year(), now.month(), now.day()), (now.hour(), now.minute(), now.second()));

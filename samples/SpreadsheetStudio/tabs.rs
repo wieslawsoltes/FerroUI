@@ -166,6 +166,7 @@ const INSERT: Groups = &[
             Flyout(F::InsertOtherChart, Medium),
             Flyout(F::InsertChart, Medium),
             Command(C::InsertChartSheet, Medium),
+            Command(C::InsertPivotChart, Large),
         ],
     ),
     group(
@@ -511,6 +512,12 @@ const PIVOT_ANALYZE: Groups = &[
         ],
     ),
     group(
+        "Tools",
+        "PivotChart",
+        48,
+        &[Command(C::InsertPivotChart, Large)],
+    ),
+    group(
         "Show",
         "NavigationPane",
         70,
@@ -518,6 +525,58 @@ const PIVOT_ANALYZE: Groups = &[
             Command(C::PivotFields, Medium),
             Command(C::PivotButtons, Medium),
             Command(C::PivotHeaders, Medium),
+        ],
+    ),
+];
+
+const PIVOT_CHART: Groups = &[
+    group(
+        "PivotChart",
+        "PivotChart",
+        30,
+        &[Command(C::PivotOptions, Large)],
+    ),
+    group(
+        "Filter",
+        "Filter",
+        45,
+        &[
+            Command(C::InsertSlicer, Medium),
+            Command(C::PivotConnections, Medium),
+        ],
+    ),
+    group(
+        "Data",
+        "Update",
+        90,
+        &[
+            Command(C::RefreshPivot, Large),
+            Command(C::ChangePivotSource, Large),
+        ],
+    ),
+    group(
+        "Actions",
+        "ClearFormatting",
+        50,
+        &[
+            Command(C::ClearPivot, Medium),
+            Command(C::ClearPivotFilters, Medium),
+            Command(C::MoveChart, Medium),
+        ],
+    ),
+    group(
+        "Calculations",
+        "InsertFunction",
+        55,
+        &[Command(C::CalculatedField, Large)],
+    ),
+    group(
+        "Show/Hide",
+        "NavigationPane",
+        70,
+        &[
+            Command(C::PivotFields, Large),
+            Command(C::PivotFieldButtons, Large),
         ],
     ),
 ];
@@ -882,6 +941,7 @@ const TABS: &[Tab<Excel>] = &[
     tab("table", "Table Design", "JT", TABLE).of(Context::Table),
     tab("pivot-analyze", "PivotTable Analyze", "JY", PIVOT_ANALYZE).of(Context::PivotTable),
     tab("pivot-design", "Design", "JT", PIVOT_DESIGN).of(Context::PivotTable),
+    tab("pivot-chart", "PivotChart Analyze", "JY", PIVOT_CHART).of(Context::PivotChart),
     tab("chart-design", "Chart Design", "JC", CHART_DESIGN).of(Context::Chart),
     tab("chart-format", "Format", "JA", CHART_FORMAT).of(Context::Chart),
     tab("diagram-design", "SmartArt Design", "JS", DIAGRAM_DESIGN).of(Context::Diagram),
@@ -897,6 +957,7 @@ pub const RIBBON: Table<Excel> = Table {
     contexts: &[
         Context::Table,
         Context::PivotTable,
+        Context::PivotChart,
         Context::Chart,
         Context::Diagram,
         Context::Shape,

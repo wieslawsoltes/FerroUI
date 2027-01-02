@@ -150,6 +150,7 @@ impl ChartSpace {
             user_shapes: relationship("userShapes"),
             external_data: relationship("externalData"),
             pivot_source: element.child_local("pivotSource").and_then(|source| text_of(source, "name")),
+            field_buttons: Vec::new(),
         })
     }
 }

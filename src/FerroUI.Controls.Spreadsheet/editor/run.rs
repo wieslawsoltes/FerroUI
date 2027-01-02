@@ -1088,6 +1088,9 @@ impl SpreadsheetEditor {
 
     /// Inserts a chart of the selected cells.
     pub fn insert_chart(&self, kind: ChartKind) -> bool {
+        if self.active_pivot().is_some_and(|pivot| !pivot.is_of_chart) {
+            return self.insert_pivot_chart(kind);
+        }
         let Some(range) = self.list_range() else {
             return false;
         };
@@ -1103,14 +1106,18 @@ impl SpreadsheetEditor {
         self.insert_object("Insert Chart", "Chart", DrawingObject::of_chart(space), (4_572_000, 2_743_200))
     }
 
-    /// Makes a chart sheet of the selected cells.
+    /// Makes a chart sheet of the selected cells, or of the pivot table that they are in.
     pub fn insert_chart_sheet(&self) -> bool {
-        let (Some(session), Some(range)) = (self.session(), self.list_range()) else {
-            return false;
-        };
+        let Some(session) = self.session() else { return false };
         let (sheet, kind) = (session.active_sheet(), ChartKind::ALL[0]);
-        let series = self.chart_series(kind, range, SeriesIn::of_range(range));
-        let space = create(kind, &series, Place::Worksheet, session.read_workbook(|workbook| workbook.dates));
+        let space = match self.pivot_chart(kind) {
+            Some(space) => space,
+            None => {
+                let Some(range) = self.list_range() else { return false };
+                let series = self.chart_series(kind, range, SeriesIn::of_range(range));
+                create(kind, &series, Place::Worksheet, session.read_workbook(|workbook| workbook.dates))
+            }
+        };
         let content = DrawingContent::Other(Arc::new(DrawingObject::of_chart(space)));
         let chart = Drawing::new("Chart", Anchor::between_cells(AnchorBehavior::MoveAndSize), content);
         let is_done = session.edit("Insert Chart Sheet", None, |workbook| {
@@ -1719,6 +1726,8 @@ impl SpreadsheetEditor {
             C::ClearSlicer => self.clear_slicer(),
             // The active cell is in no pivot table.
             C::InsertPivotTable
+            | C::InsertPivotChart
+            | C::PivotFieldButtons
             | C::PivotFields
             | C::PivotButtons
             | C::PivotQueries

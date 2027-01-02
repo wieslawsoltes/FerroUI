@@ -15,6 +15,7 @@ mod outline;
 mod overlay;
 mod pages;
 mod paint;
+mod pivot_charts;
 mod scene;
 mod shapes;
 mod slicers;
@@ -37,6 +38,7 @@ pub use pages::{
     PageArea, PageBand, PageBreaks, PageContent, PageEdge, PageGrid, PageOptions, PagePlanner, Pages, PrintedSheet, SheetPage,
 };
 pub use paint::{expand_button, filter_button, PaintOptions, SheetPainter};
+pub use pivot_charts::{follow_pivot_tables, refresh_charts};
 pub use scene::{SceneView, SheetScene, Work};
 pub use slicers::{slicer_styles, PaintedSlicer, SlicerButtonColors, SlicerColors, SlicerPart, SlicerView};
 pub use theme::Colors;

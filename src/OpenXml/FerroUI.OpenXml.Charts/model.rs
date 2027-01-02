@@ -25,6 +25,27 @@ pub struct ChartSpace {
     pub external_data: Option<Arc<str>>,
     /// The PivotTable that the chart shows.
     pub pivot_source: Option<Arc<str>>,
+    /// The buttons of its fields; see [`crate::pivot::field_buttons`].
+    pub field_buttons: Vec<FieldButton>,
+}
+
+/// Where on the chart of a pivot table the buttons of a field are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ButtonPlace {
+    Filter,
+    Value,
+    Category,
+    Series,
+}
+
+/// A button on the chart of a pivot table, by which a field is filtered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FieldButton {
+    pub place: ButtonPlace,
+    pub text: Arc<str>,
+    /// The field of the records; `None` for the values, which have no items.
+    pub field: Option<u32>,
+    pub is_filtered: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

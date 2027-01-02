@@ -113,6 +113,7 @@ impl SpreadsheetGrid {
         self.end_shape_text();
         self.leave_slicer();
         ids.clone_into(&mut self.selected_drawings.borrow_mut());
+        *self.cells_behind.borrow_mut() = self.session().map(|session| session.selection()).unwrap_or_default();
         self.chart_part.set(None);
         self.diagram_node.take();
         self.show_cell_in_bar();
@@ -256,6 +257,9 @@ impl SpreadsheetGrid {
             then = (selected.len() > 1).then_some(id);
         } else {
             self.select_drawings(&[id]);
+            if self.press_field_button(at) {
+                return true;
+            }
         }
         if clicks == 2 && self.slicer_at(at).is_none() {
             if !self.type_in_shape(id, false, Some(at)) {

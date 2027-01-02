@@ -338,6 +338,11 @@ impl<'e> ChartEditor<'e> {
         Ok(Self { space, place, colors: ChartColors::default() })
     }
 
+    /// Shows or hides the buttons of the fields on the chart of a pivot table.
+    pub fn show_field_buttons(&mut self, is_shown: bool) {
+        crate::pivot::set_shows_buttons(&mut self.space, is_shown);
+    }
+
     /// The colors for the series that come next.
     pub fn with_colors(mut self, colors: ChartColors) -> Self {
         self.colors = colors;

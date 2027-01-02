@@ -1650,3 +1650,123 @@ fn a_chart_gets_a_sheet_of_its_own() {
         stage.close();
     });
 }
+
+/// The selected chart as the worksheet shows it: the name and the values of each series.
+fn shown_series(stage: &Stage<SpreadsheetEditor>) -> Vec<(String, Vec<f64>)> {
+    settle();
+    let chart = stage.control.grid().shown_chart().expect("no chart is selected");
+    let values = |series: &ferroui_openxml_charts::model::Series| {
+        series.values.values.iter().map(|value| value.unwrap_or(f64::NAN)).collect()
+    };
+    chart.painted.space.series().map(|(_, series)| (series.name().unwrap_or_default().to_string(), values(series))).collect()
+}
+
+/// The names of the buttons on the selected chart, and whether their fields are filtered.
+fn field_buttons(stage: &Stage<SpreadsheetEditor>) -> Vec<(String, bool)> {
+    settle();
+    let chart = stage.control.grid().shown_chart().expect("no chart is selected");
+    let drawn = &chart.painted.drawing.field_buttons;
+    let buttons = drawn.iter().map(|(index, _)| &chart.painted.space.field_buttons[*index]);
+    buttons.map(|button| (button.text.to_string(), button.is_filtered)).collect()
+}
+
+#[test]
+fn charts_of_pivot_tables_follow_them() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        stage.select("A5");
+        stage.execute(C::InsertPivotChart);
+        assert_eq!(stage.drawings(), 1);
+        let status = stage.control.status().unwrap();
+        assert_eq!(status.contexts(), [EditorContext::PivotChart, EditorContext::Chart]);
+        assert!(
+            !status.is_enabled(C::SelectChartData) && status.is_enabled(C::RefreshPivot) && !status.is_enabled(C::DeletePivot)
+        );
+        assert_eq!(shown_series(&stage), [("Total".to_owned(), vec![2.0, 7.0, 6.0])]);
+        assert_eq!(field_buttons(&stage), [("Sum of Units".to_owned(), false), ("Region".to_owned(), false)]);
+        // The list of fields is for the chart while that is selected, and the chart shows each change.
+        let list = stage.control.pivot_field_list().clone();
+        assert!(list.is_visible());
+        stage.check_field("Product");
+        assert_eq!(shown_series(&stage)[0].1, [2.0, 3.0, 4.0, 1.0, 5.0]);
+        stage.execute(C::Undo);
+        assert_eq!(shown_series(&stage)[0].1, [2.0, 7.0, 6.0]);
+        // Rows become series.
+        stage.execute(C::SwitchRowsAndColumns);
+        let names: Vec<String> = shown_series(&stage).into_iter().map(|(name, _)| name).collect();
+        assert_eq!(names, ["East", "North", "South"]);
+        stage.execute(C::SwitchRowsAndColumns);
+        // The names of the worksheet and of the table are in the chart.
+        let sheet = stage.session.active_sheet();
+        stage.session.edit("Rename", None, |workbook| Ok(workbook.rename_sheet(sheet, "All Sales")?)).unwrap();
+        assert_eq!(shown_series(&stage)[0].1, [2.0, 7.0, 6.0]);
+        let source =
+            |stage: &Stage<SpreadsheetEditor>| stage.control.grid().shown_chart().unwrap().painted.space.pivot_source.clone();
+        assert!(source(&stage).unwrap().contains("All Sales"), "{:?}", source(&stage));
+        // The buttons can be hidden.
+        stage.execute(C::PivotFieldButtons);
+        assert!(field_buttons(&stage).is_empty());
+        assert!(stage.control.status().unwrap().chart_buttons == Some(false));
+        stage.execute(C::PivotFieldButtons);
+        // Saved and opened it is the same.
+        let bytes = stage.session.to_bytes(FileFormat::default()).unwrap();
+        stage.session.open_bytes(bytes, None).unwrap();
+        settle();
+        stage.control.grid().select_drawings(&[stage.session.read_sheet(|_, sheet| sheet.drawings[0].id).unwrap()]);
+        assert_eq!(shown_series(&stage), [("Total".to_owned(), vec![2.0, 7.0, 6.0])]);
+        assert_eq!(stage.control.status().unwrap().contexts()[0], EditorContext::PivotChart);
+        // Without its table it keeps what it had. Going to another cell leaves the chart.
+        stage.select("A4");
+        stage.execute(C::DeletePivot);
+        stage.control.grid().select_drawings(&[stage.session.read_sheet(|_, sheet| sheet.drawings[0].id).unwrap()]);
+        assert_eq!(shown_series(&stage), [("Total".to_owned(), vec![2.0, 7.0, 6.0])]);
+        assert_eq!(stage.control.status().unwrap().contexts(), [EditorContext::Chart]);
+        stage.execute(C::Undo);
+        stage.control.grid().select_drawings(&[stage.session.read_sheet(|_, sheet| sheet.drawings[0].id).unwrap()]);
+        assert_eq!(stage.control.status().unwrap().contexts()[0], EditorContext::PivotChart);
+        stage.close();
+    });
+}
+
+#[test]
+fn buttons_on_a_chart_filter_its_pivot_table() {
+    run(|| {
+        let stage = stage(&SALES);
+        // The dialog makes the table and its chart.
+        stage.select("B2");
+        stage.execute(C::InsertPivotChart);
+        assert_eq!(stage.title(), "Create PivotChart");
+        stage.accept();
+        assert_eq!(stage.drawings(), 1);
+        for name in ["Region", "Units"] {
+            stage.check_field(name);
+        }
+        settle();
+        let chart = stage.control.grid().shown_chart().unwrap();
+        let (_, area) = *chart.painted.drawing.field_buttons.last().unwrap();
+        stage.click_at(stage.at_grid(chart.frame.to_grid(area.center())), NONE);
+        settle();
+        assert!(stage.control.is_filter_open(), "no menu is open");
+        stage.control.check_filter_row(0, false);
+        stage.control.accept_filter();
+        assert_eq!(shown_series(&stage), [("Total".to_owned(), vec![7.0, 6.0])]);
+        assert_eq!(field_buttons(&stage).last(), Some(&("Region".to_owned(), true)));
+        stage.close();
+    });
+}
+
+#[test]
+fn only_some_kinds_of_charts_can_show_a_pivot_table() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        let scatter = ChartKind::ALL.iter().copied().find(|kind| kind.family() == ferroui_openxml_charts::ChartFamily::Scatter);
+        assert!(!stage.control.insert_chart(scatter.unwrap()));
+        assert!(stage.title().contains("Insert Chart") && stage.drawings() == 0);
+        stage.control.close_dialog();
+        assert!(stage.control.insert_chart(ChartKind::ALL[0]));
+        assert!(stage.control.status().unwrap().chart_buttons.is_some());
+        stage.close();
+    });
+}

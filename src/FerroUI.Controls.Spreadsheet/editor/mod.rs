@@ -536,6 +536,7 @@ impl SpreadsheetEditor {
                     self.show_filter_menu(*cell, *place);
                 }
             }
+            GridRequest::ChartField(field, place) => self.show_chart_filter(*field, *place),
             GridRequest::Expand(cell) => {
                 self.toggle_pivot_item(*cell);
             }

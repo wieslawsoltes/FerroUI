@@ -30,6 +30,7 @@ use ferroui_drawingml::xml::{set_child, Named as _};
 use ferroui_openxml::units::EMU_PER_POINT;
 use ferroui_openxml::{Element, Ns};
 use ferroui_openxml_charts::edit::ChartEditor;
+use ferroui_openxml_charts::pivot::{can_show_table, names_of};
 use ferroui_openxml_charts::{ChartColors, ChartFamily, ChartKind, ChartSpace, Defaults, Part};
 use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent};
 use ferroui_spreadsheet_core::{EditError, RangeRef, SheetId, Workbook};
@@ -547,6 +548,7 @@ fn kinds(
     editor: &SpreadsheetEditor,
     families: &[ChartFamily],
     step: &'static str,
+    is_of_pivot: bool,
     choice: impl Fn(ferroui_controls_office::Tile, ChartKind) -> Choice,
 ) -> Option<(Gallery, Vec<ChartKind>)> {
     let samples = DrawingSamples::new(&*editor.session()?);
@@ -558,8 +560,12 @@ fn kinds(
     }
     for family in known {
         let tile = |kind: ChartKind| choice(samples.chart(kind.name(), 3.0, move || sample_chart(kind, false)), kind);
-        gallery = gallery.part(family.name, family.kinds.iter().copied().map(tile).collect());
-        all.extend(family.kinds);
+        let kinds = family.kinds.iter().copied().filter(|kind| !is_of_pivot || can_show_table(*kind));
+        let before = all.len();
+        all.extend(kinds);
+        if all.len() > before {
+            gallery = gallery.part(family.name, all[before..].iter().copied().map(tile).collect());
+        }
     }
     Some((gallery, all))
 }
@@ -568,7 +574,7 @@ fn kinds(
 pub(super) fn insert_gallery(editor: &SpreadsheetEditor, families: &[ChartFamily]) -> Option<Gallery> {
     let insert =
         |tile: ferroui_controls_office::Tile, kind| Choice::act(tile.name, tile.draw, move |editor| editor.insert_chart(kind));
-    let (gallery, _) = kinds(editor, families, "Insert Chart", insert)?;
+    let (gallery, _) = kinds(editor, families, "Insert Chart", false, insert)?;
     Some(gallery.row("More Charts…", "Chart", |editor| editor.show_insert_chart()))
 }
 
@@ -597,6 +603,7 @@ fn on_chart(
 pub(super) fn kind_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
     let chart = selected_chart(editor)?;
     let id = chart.id;
+    let is_of_pivot = object_of(&chart)?.chart()?.markup().is_some_and(|space| names_of(space).is_some());
     let set = |tile: ferroui_controls_office::Tile, kind| {
         Choice::new(
             tile.name,
@@ -606,7 +613,7 @@ pub(super) fn kind_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
             }),
         )
     };
-    let (gallery, all) = kinds(editor, &[], "Chart Type", set)?;
+    let (gallery, all) = kinds(editor, &[], "Chart Type", is_of_pivot, set)?;
     let now = kind_of(&chart);
     Some(gallery.selected(all.iter().position(|kind| Some(*kind) == now)))
 }

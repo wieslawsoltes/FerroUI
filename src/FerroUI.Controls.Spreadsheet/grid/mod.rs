@@ -154,6 +154,8 @@ pub enum GridRequest {
     Menu(GridMenu, Point),
     /// The button of a filter: the cell of its column, and the button in the grid.
     Filter(CellRef, Rect),
+    /// The button of a field on the chart of a pivot table, and where it is in the grid.
+    ChartField(u32, Rect),
     /// The button that shows or hides what is inside of an item of a pivot table.
     Expand(CellRef),
     /// A double click on a value of a pivot table.
@@ -214,6 +216,8 @@ pub struct SpreadsheetGrid {
     /// Whether the End key was pressed, and the next arrow goes to the edge.
     is_end_mode: Cell<bool>,
     selected_drawings: RefCell<Vec<u32>>,
+    /// The cells that were selected when the drawings were. Going to others leaves the drawings.
+    cells_behind: RefCell<Vec<RangeRef>>,
     /// The selected part of the selected chart.
     chart_part: Cell<Option<Part>>,
     /// The diagram that was read last, and what it was read from.
@@ -420,6 +424,7 @@ impl SpreadsheetGrid {
             extends: Cell::default(),
             is_end_mode: Cell::new(false),
             selected_drawings: RefCell::default(),
+            cells_behind: RefCell::default(),
             chart_part: Cell::default(),
             known_diagram: RefCell::default(),
             diagram_node: RefCell::default(),
@@ -517,6 +522,11 @@ impl SpreadsheetGrid {
         if change.workbook {
             self.forget_lost_drawings();
             self.update_traces();
+        } else if change.view && !change.sheet && !self.selected_drawings.borrow().is_empty() {
+            let is_elsewhere = self.session().is_some_and(|session| session.selection() != *self.cells_behind.borrow());
+            if is_elsewhere {
+                self.select_drawings(&[]);
+            }
         }
         self.refresh();
         self.keep_shape_caret();

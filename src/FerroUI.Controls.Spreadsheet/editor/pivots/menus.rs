@@ -124,6 +124,13 @@ impl SpreadsheetEditor {
         self.open_pivot_filter(&fields, 0, matches!(button, PivotButton::Page(_)), place);
     }
 
+    /// Opens the menu of a field on the chart of a pivot table.
+    pub(in crate::editor) fn show_chart_filter(&self, field: u32, place: Rect) {
+        let Some(pivot) = self.active_pivot() else { return };
+        let is_page = pivot.table().pages.iter().any(|page| page.field == field);
+        self.open_pivot_filter(&[field], 0, is_page, place);
+    }
+
     /// Opens the menu for one of the fields of a button.
     pub(super) fn open_pivot_filter(&self, fields: &[u32], chosen: usize, is_page: bool, place: Rect) {
         self.close_filter_menu();

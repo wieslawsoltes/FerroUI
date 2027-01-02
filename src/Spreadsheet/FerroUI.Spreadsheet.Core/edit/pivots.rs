@@ -1194,6 +1194,13 @@ impl PivotTable {
             || self.fields.iter().any(crate::pivot::PivotField::has_hidden_items)
     }
 
+    /// Whether a field does not show all of its items.
+    pub fn is_field_filtered(&self, field: u32) -> bool {
+        self.filters.iter().any(|filter| filter.field == field)
+            || self.pages.iter().any(|page| page.field == field && page.item.is_some())
+            || self.fields.get(field as usize).is_some_and(crate::pivot::PivotField::has_hidden_items)
+    }
+
     /// Takes all filters away: hidden items, conditions and the choices above the table.
     pub fn clear_filters(&mut self) {
         self.filters.clear();

@@ -3,6 +3,7 @@
 mod axis;
 mod cartesian;
 mod data;
+mod fields;
 mod format;
 mod hierarchy;
 mod labels;
@@ -182,6 +183,10 @@ pub struct ChartDrawing {
     pub plot: Rect,
     /// The rectangle with the labels.
     pub outer_plot: Rect,
+    /// The buttons that are shown: the place in [`ChartSpace::field_buttons`], and the rectangle.
+    pub field_buttons: Vec<(usize, Rect)>,
+    /// What is in front of the parts.
+    overlay: Scene,
 }
 
 impl ChartDrawing {
@@ -198,7 +203,13 @@ impl ChartDrawing {
                 scene.append(&part.scene);
             }
         }
+        scene.append(&self.overlay);
         scene
+    }
+
+    /// The button at a point, as its place in [`ChartSpace::field_buttons`].
+    pub fn button_at(&self, point: Point) -> Option<(usize, Rect)> {
+        self.field_buttons.iter().find(|(_, area)| area.contains(point)).copied()
     }
 
     /// The part at a point, the one in front first.
@@ -274,8 +285,17 @@ impl<'a> Canvas<'a> {
         if self.is_extended {
             room = Rect::new(8.0, 5.0, (bounds.width - 17.0).max(1.0), (bounds.height - 14.0).max(1.0));
         }
+        room = self.filter_buttons(room);
+        let top = room.y;
         room = self.title(room);
+        let title = self.drawing.parts.iter().find(|part| part.part == Part::Title).and_then(|title| title.region.bounds());
+        room = self.buttons_above(room, title, top);
+        room = self.buttons_under(room);
+        let (beside, buttons) = (room, self.legend_buttons_width());
         let legend = self.legend(&mut room);
+        if buttons > 0.0 {
+            room.width = room.width.min((beside.width - buttons - margin).max(1.0));
+        }
         let groups = &self.space.chart.plot.groups;
         match groups.first().map(|group| (&group.kind, group.has_depth)) {
             None => {}
@@ -287,9 +307,11 @@ impl<'a> Canvas<'a> {
             Some((_, true)) => self.space(room),
             _ => self.cartesian(room),
         }
+        let area = legend.as_ref().map(legend::LaidLegend::area);
         if let Some(legend) = legend {
             self.draw_legend(legend);
         }
+        self.buttons_over_legend(area, beside);
         self.drawing
     }
 

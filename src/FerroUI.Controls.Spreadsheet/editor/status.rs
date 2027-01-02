@@ -50,8 +50,10 @@ pub struct EditorStatus {
     pub grouped: usize,
     /// The table of the active cell.
     pub table: Option<Table>,
-    /// The pivot table of the active cell.
+    /// The pivot table of the active cell, or the one that the selected chart shows.
     pub pivot: Option<ActivePivot>,
+    /// Whether the selected chart shows the buttons of its fields; `None` for one of no pivot table.
+    pub chart_buttons: Option<bool>,
     pub has_pivots: bool,
     pub shows_pivot_fields: bool,
     /// Whether a click on a result of a pivot table writes `GETPIVOTDATA` into a formula.
@@ -135,6 +137,7 @@ impl DiagramStatus {
 pub enum EditorContext {
     Table,
     PivotTable,
+    PivotChart,
     Chart,
     Diagram,
     Shape,
@@ -215,7 +218,8 @@ impl EditorStatus {
                         filter.sort.is_some() || filter.columns.iter().any(|column| column.criteria.is_some())
                     }),
                 table,
-                pivot: ActivePivot::new(workbook, cell),
+                pivot: ActivePivot::current(workbook, &drawings),
+                chart_buttons: owner.shows_chart_buttons(),
                 has_pivots: workbook.sheets().any(|sheet| !sheet.pivots.is_empty()),
                 shows_pivot_fields: owner.shows_pivot_fields(),
                 writes_pivot_queries: owner.grid().writes_pivot_queries(),
@@ -321,6 +325,7 @@ impl EditorStatus {
                 | C::TableFilterButton
                 | C::PivotFields
                 | C::PivotButtons
+                | C::PivotFieldButtons
                 | C::PivotQueries
                 | C::PivotHeaders
                 | C::PivotRowHeaders
@@ -406,6 +411,7 @@ impl EditorStatus {
             C::SlicerMultiSelect => self.slicer.as_ref().is_some_and(|slicer| slicer.adds),
             C::PivotQueries => self.writes_pivot_queries,
             C::PivotButtons => pivot(|table| table.options.has_expand_buttons),
+            C::PivotFieldButtons => self.chart_buttons == Some(true),
             C::PivotHeaders => pivot(|table| table.options.has_headers),
             C::PivotRowHeaders => pivot(|table| table.style.row_headers),
             C::PivotColumnHeaders => pivot(|table| table.style.column_headers),
@@ -501,6 +507,7 @@ impl EditorStatus {
                 | C::ReapplyFilter
                 | C::AdvancedFilter
                 | C::InsertPivotTable
+                | C::InsertPivotChart
                 | C::InsertSlicer
                 | C::InsertTable
                 | C::InsertPicture
@@ -605,6 +612,15 @@ impl EditorStatus {
                 | C::ChartAxisTitles
                 | C::SetAsTotal
                 | C::MoveChart
+                | C::PivotFieldButtons
+                | C::PivotFields
+                | C::PivotOptions
+                | C::PivotConnections
+                | C::RefreshPivot
+                | C::ChangePivotSource
+                | C::ClearPivot
+                | C::ClearPivotFilters
+                | C::CalculatedField
         ) || is_for_text && self.has_drawing_text
     }
 
@@ -715,9 +731,10 @@ impl EditorStatus {
             | C::GroupDrawings => self.drawings.len() > 1,
             C::DistributeHorizontally | C::DistributeVertically => self.drawings.len() > 2,
             C::SetAsTotal => self.chart_total.is_some(),
+            // The pivot table says what the chart shows.
+            C::SelectChartData => self.has_chart && self.chart_buttons.is_none(),
             C::ChangeChartType
             | C::MoveChart
-            | C::SelectChartData
             | C::SwitchRowsAndColumns
             | C::ChartTitle
             | C::ChartLegend
@@ -733,12 +750,21 @@ impl EditorStatus {
     fn is_enabled_for_pivot(&self, command: EditorCommand) -> Option<bool> {
         use EditorCommand as C;
         let is_allowed = !self.protection.is_enabled || self.protection.pivot_tables;
+        let is_of_chart = self.pivot.as_ref().is_some_and(|pivot| pivot.is_of_chart);
         let (target, has_inner) = match &self.pivot {
             Some(pivot) => (pivot.target, pivot.has_inner_field()),
             None => (None, false),
         };
         Some(match command {
-            C::InsertPivotTable => self.is_worksheet && is_allowed,
+            C::InsertPivotTable | C::InsertPivotChart => self.is_worksheet && is_allowed,
+            C::PivotFieldButtons => self.chart_buttons.is_some(),
+            C::SwitchRowsAndColumns if is_of_chart => is_allowed,
+            // They are for the cells of the table.
+            C::SelectPivot | C::MovePivot | C::DeletePivot | C::PivotQueries | C::PivotButtons | C::PivotHeaders
+                if is_of_chart =>
+            {
+                false
+            }
             C::RefreshAll => self.has_pivots,
             C::ExpandItem | C::CollapseItem | C::ExpandField | C::CollapseField => has_inner && is_allowed,
             C::ShowDetail | C::HideDetail if self.pivot.is_some() => has_inner && is_allowed,
@@ -791,6 +817,7 @@ impl EditorStatus {
     pub fn contexts(&self) -> Vec<EditorContext> {
         use EditorContext as X;
         let drawings = [
+            (X::PivotChart, self.pivot.as_ref().is_some_and(|pivot| pivot.is_of_chart)),
             (X::Chart, self.has_chart),
             (X::Diagram, self.diagram.is_some()),
             (X::Shape, self.has_shape),

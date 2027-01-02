@@ -192,6 +192,9 @@ impl SpreadsheetGrid {
             self.start_drag(drag(part, Some(side), None));
             return true;
         }
+        if self.press_field_button(at) {
+            return true;
+        }
         let Some(hit) = chart.painted.drawing.hit(chart.frame.to_drawing(at)).filter(|hit| *hit != Part::ChartArea) else {
             self.select_chart_part(None);
             return false;
@@ -214,6 +217,18 @@ impl SpreadsheetGrid {
             self.start_drag(drag(moved, None, is_entry.then_some(part)));
         } else if is_entry {
             self.select_chart_part(Some(part));
+        }
+        true
+    }
+
+    /// Opens the menu of a field whose button on the selected chart is pressed.
+    pub(super) fn press_field_button(&self, at: Point) -> bool {
+        let Some(chart) = self.shown_chart() else { return false };
+        let Some((button, area)) = chart.painted.drawing.button_at(chart.frame.to_drawing(at)) else { return false };
+        let field = chart.painted.space.field_buttons.get(button).and_then(|button| button.field);
+        if let Some(field) = field.filter(|_| !self.is_read_only.get()) {
+            let (start, end) = (chart.frame.to_grid(area.top_left()), chart.frame.to_grid(area.bottom_right()));
+            self.request(&GridRequest::ChartField(field, Rect::from_points(start, end)));
         }
         true
     }
