@@ -133,6 +133,7 @@ import FerroLean.Src.FerroUIRender
 import FerroLean.Src.FerroUIRendering3D
 import FerroLean.Src.FerroUIRenderingContracts
 import FerroLean.Src.FerroUIResourcesWeb
+import FerroLean.Src.FerroUISpatialCanvas
 import FerroLean.Src.FerroUISplat
 import FerroLean.Src.FerroUISvg
 import FerroLean.Src.FerroUISystem

@@ -1044,6 +1044,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"
     },
     {
+      "path": "src/FerroUI.SpatialCanvas",
+      "domain": "controlsAndThemes",
+      "fileCount": 21,
+      "primaryLaw": "FerroLean.Src.FerroUISpatialCanvas.Core.spatial_canvas_camera_zoom_and_bounds_invariant"
+    },
+    {
       "path": "src/FerroUI.Splat",
       "domain": "dataReactiveDi",
       "fileCount": 62,
@@ -1434,9 +1440,9 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 223,
-  "unitCount": 219,
-  "totalSourceFiles": 13111,
-  "totalFiles": 13111,
-  "totalCodeFiles": 13164
+  "totalUnits": 224,
+  "unitCount": 220,
+  "totalSourceFiles": 13132,
+  "totalFiles": 13132,
+  "totalCodeFiles": 13191
 }

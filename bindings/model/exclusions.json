@@ -91,6 +91,10 @@
       "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_spatial_canvas",
+      "reason": "Unified ProGPU-backed infinite spatial canvas crate added after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_printing",
       "reason": "Opt-in cross-platform printing, preview, PDF/XPS/IPP spooling, and print dialog crate added in #1938-#2009 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },

@@ -67097,6 +67097,70 @@
       "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     },
     {
+      "id": "src.ferro_ui_spatial_canvas.camera_zoom_defaults",
+      "file": "src/FerroUI.SpatialCanvas/src/camera.rs",
+      "pattern": "pub const DEFAULT_MIN_ZOOM: f64 = 0\\.005;[\\s\\S]*?pub const DEFAULT_MAX_ZOOM: f64 = 256\\.0;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Core.spatial_canvas_camera_zoom_and_bounds_invariant",
+      "description": "SpatialCamera default zoom bounds [0.005, 256.0] match Lean zoom interval invariants."
+    },
+    {
+      "id": "src.ferro_ui_spatial_canvas.rtree_capacity_constants",
+      "file": "src/FerroUI.SpatialCanvas/src/spatial_index.rs",
+      "pattern": "const RTREE_MAX_ENTRIES: usize = 16;\\s*const RTREE_MIN_ENTRIES: usize = 6;",
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Core.spatial_canvas_rtree_node_capacity_and_lock_gate",
+      "description": "Dynamic R-Tree split thresholds satisfy 2 * RTREE_MIN_ENTRIES <= RTREE_MAX_ENTRIES (12 <= 16)."
+    },
+    {
+      "id": "src.ferro_ui_spatial_canvas.batch_platform_transform_contract",
+      "file": "src/FerroUI.SpatialCanvas/src/batch_render.rs",
+      "pattern": "let base_transform = platform\\.transform\\(\\);",
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Controls.spatial_canvas_batch_runs_preserve_painter_order",
+      "description": "SpatialBatchOp composes quads/shadows against platform.transform() preserving ancestor container transforms and painter order."
+    },
+    {
+      "id": "src.ferro_ui_spatial_canvas.visual_pool_default_cap",
+      "file": "src/FerroUI.SpatialCanvas/src/visual_pool.rs",
+      "pattern": "Self::new\\(64\\)",
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Controls.spatial_canvas_visual_pool_bucket_cap_and_recycle",
+      "description": "SpatialVisualPool defaults to max_per_bucket = 64."
+    },
+    {
+      "id": "src.ferro_ui_spatial_canvas.canvas_wheel_mode_contract",
+      "file": "src/FerroUI.SpatialCanvas/src/canvas_control.rs",
+      "pattern": "pub enum WheelNavigationMode \\{",
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Controls.spatial_canvas_control_properties_and_wheel_modes_distinct",
+      "description": "SpatialCanvas exposes WheelNavigationMode and 19 distinct StyledProperty registrations."
+    },
+    {
+      "id": "src.ferro_ui_spatial_canvas.automation_small_step_contract",
+      "file": "src/FerroUI.SpatialCanvas/src/automation.rs",
+      "pattern": "const SMALL_STEP_PX: f64 = 64\\.0;",
+      "law": "FerroLean.Src.FerroUISpatialCanvas.Controls.spatial_canvas_automation_scroll_percent_clamped",
+      "description": "SpatialCanvasAutomationPeer small scroll step is 64 DIPs with [0, 100] clamped percentages."
+    },
+    {
+      "id": "src.ferro_ui_node_graph.canvas_spatial_camera_contract",
+      "file": "src/FerroUI.NodeGraph/src/canvas.rs",
+      "pattern": "SpatialCamera",
+      "law": "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.canvas_camera_zoom_clamped_positive_and_world_screen_inverse",
+      "description": "NodeGraph canvas delegates camera/selection/marquee transforms to ferroui-spatial-canvas."
+    },
+    {
+      "id": "src.ferro_ui_node_graph.graph_spatial_snap_contract",
+      "file": "src/FerroUI.NodeGraph/src/graph.rs",
+      "pattern": "ferroui_spatial_canvas::SnapEngine",
+      "law": "FerroLean.Src.FerroUINodeGraph.CoreModel.node_graph_wire_no_self_loop_and_undo_depth",
+      "description": "NodeGraph grid snapping delegates directly to ferroui_spatial_canvas::SnapEngine."
+    },
+    {
+      "id": "src.ferro_ui.spatial_canvas_feature_reexport",
+      "file": "src/FerroUI/lib.rs",
+      "pattern": "pub use ferroui_spatial_canvas as spatial_canvas;",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad",
+      "description": "FerroUI umbrella crate exposes ferroui-spatial-canvas opt-in behind the spatial-canvas feature."
+    },
+    {
       "id": "src.ferro_ui_android.standalone_service_accessors",
       "file": "src/Android/FerroUI.Android/android_platform.rs",
       "pattern": "pub fn windowing_platform\\(\\) -> Option<Rc<dyn IWindowingPlatform>>",

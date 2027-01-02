@@ -1,0 +1,64 @@
+[package]
+name = "ferroui-spatial-canvas"
+description = "Unified ProGPU-backed infinite spatial canvas for FerroUI with camera physics, LOD switching, virtualized culling, crisp grids, smart snapping, and multi-selection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords = ["spatial-canvas", "infinite-canvas", "cad", "gui", "progpu"]
+categories = ["gui", "visualization", "graphics"]
+build = "build.rs"
+links = "ferroui_spatial_canvas_xaml"
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = ["ferroui"]
+# Interactive ProGPU-backed FerroUI SpatialCanvas and SpatialMinimap controls, GPU grid shader,
+# UiPrimitiveBatch proxy renderer, and virtualized visual pool.
+ferroui = ["dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-build-scan"]
+# Optional `ferroui-view` `ViewClass` integration so `El::<SpatialCanvas>` and `El::<SpatialMinimap>`
+# work directly in declarative views.
+view = ["ferroui", "dep:ferroui-view"]
+
+[dependencies]
+bitflags.workspace = true
+indexmap.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+ferroui-base = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+
+[build-dependencies]
+ferroui-build-scan = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-rendering-contracts = { workspace = true, features = ["shader-effects"] }
+
+[package.metadata.release]
+group = "controls"
+
+[package.metadata.docs.rs]
+features = ["ferroui", "view"]
+
+[[bench]]
+name = "spatial_culling"
+path = "benches/spatial_culling.rs"
+harness = false
+
+[[example]]
+name = "pcb_and_design_canvas"
+path = "examples/pcb_and_design_canvas.rs"
+required-features = ["ferroui"]

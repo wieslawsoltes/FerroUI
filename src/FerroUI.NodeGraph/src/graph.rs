@@ -327,7 +327,10 @@ impl NodeGraph {
         let out_len = comp.outputs().len();
         let size = Self::compute_default_size(registry, type_id);
         let pos = if self.snap_to_grid {
-            [(x / 20.0).round() * 20.0, (y / 20.0).round() * 20.0]
+            [
+                ferroui_spatial_canvas::SnapEngine::snap_scalar(x, 20.0),
+                ferroui_spatial_canvas::SnapEngine::snap_scalar(y, 20.0),
+            ]
         } else {
             [x, y]
         };

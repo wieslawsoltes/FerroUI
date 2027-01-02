@@ -39,6 +39,7 @@
 //! | `controls_repeater` | `ferroui-controls-repeater` | `repeater` | no |
 //! | `pretext`, `pretext_layout`, `pretext_media` | prepared text, custom flow and native text services | `pretext` | no |
 //! | `controls_treedatagrid`, `treedatagrid_core` | `ferroui-controls-treedatagrid`, `ferroui-treedatagrid-core` | `treedatagrid` | no |
+//! | `spatial_canvas` | `ferroui-spatial-canvas` (ProGPU-backed infinite spatial canvas, camera physics, LOD culling, grid/snapping, multi-selection) | `spatial-canvas` | no |
 //! | `dialogs` | `ferroui-dialogs` | `dialogs` | no |
 //! | `ribbon`, `ribbon_core` | `ferroribbon`, `ferroribbon-core` (the Ribbon; MIT, with Apache-2.0 portions in `ferroribbon`) | `ribbon` | no |
 //! | `board`, `board_core`, `board_core_ferro` | `ferroboard-controls`, `ferroboard-core`, `ferroboard-core-ferro` (the FerroBoard on-screen keyboard; **Apache-2.0**) | `board` | no |
@@ -208,6 +209,8 @@ pub use ferroui_controls_livecharts as controls_livecharts;
 pub use ferroui_controls_treedatagrid as controls_treedatagrid;
 #[cfg(feature = "treedatagrid")]
 pub use ferroui_treedatagrid_core as treedatagrid_core;
+#[cfg(feature = "spatial-canvas")]
+pub use ferroui_spatial_canvas as spatial_canvas;
 #[cfg(feature = "dialogs")]
 pub use ferroui_dialogs as dialogs;
 #[cfg(feature = "ribbon")]
