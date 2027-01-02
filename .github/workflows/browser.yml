@@ -114,6 +114,7 @@ jobs:
           node scripts/browser/build-webapp.mjs build
           (cd src/Browser/FerroUI.Browser/webapp && npm run test:pixels && npm run test:input && npm run test:media)
           node scripts/browser/tests/canvas_size.test.mjs
+          node scripts/browser/tests/camera_size.test.mjs
       - name: Skia features of the target
         run: |
           # An unsupported feature combination makes the Skia bindings build Skia from source.

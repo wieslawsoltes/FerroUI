@@ -1331,6 +1331,12 @@
       "law": "FerroLean.Src.FerroUIMediaCameraApple.Root.media_camera_apple_rejects_unknown_color_or_no_surface"
     },
     {
+      "id": "src.ferro_ui_media_camera_browser.sample_size",
+      "file": "src/FerroUI.Media.Camera.Browser/camera.js",
+      "pattern": "const width=this\\.video\\.videoWidth,height=this\\.video\\.videoHeight;\\s+if\\(!this\\.sequence\\|\\|!width\\|\\|!height\\)\\{return null;\\}",
+      "law": "FerroLean.Src.FerroUIMediaCameraBrowser.Root.media_camera_browser_sample_names_its_picture"
+    },
+    {
       "id": "src.ferro_ui_media_camera_browser.media_cam_browser_pos_fps",
       "file": "src/FerroUI.Media.Camera.Browser/lib.rs",
       "pattern": "if width == 0 \\|\\| height == 0 \\|\\| !fps\\.is_finite\\(\\) \\|\\| fps <= 0\\. \\{",
