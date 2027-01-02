@@ -119,6 +119,24 @@ export class SharedGlFrames {
     }
 
     /**
+     * Whether the pictures of a video let through what is behind them, as those of a VP9 file with
+     * an alpha channel do. Only WebCodecs tells it; without it, or for a picture that the page may
+     * not read, the video counts as opaque.
+     */
+    public static hasAlpha(source: unknown): boolean {
+        if (typeof VideoFrame !== "function" || !isVideoElementLike(source)) { return false; }
+        let frame: VideoFrame | undefined;
+        try {
+            frame = new VideoFrame(source);
+            return (frame.format ?? "").includes("A");
+        } catch {
+            return false;
+        } finally {
+            frame?.close();
+        }
+    }
+
+    /**
      * Page (#601): wraps the current image of the media element as a WebCodecs `VideoFrame` and
      * transfers it to the render worker, whose context samples it; returns the number of the
      * transfer. The frame stays GPU-backed; no pixel array is made.
@@ -451,7 +469,8 @@ export class SharedGlFrames {
             gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
             gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
             gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+            // The scene is drawn with premultiplied colors; an opaque picture is the same either way.
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
             gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
             if (unpackColorSpace != null) { (gl as any).unpackColorSpace = "srgb"; }
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
