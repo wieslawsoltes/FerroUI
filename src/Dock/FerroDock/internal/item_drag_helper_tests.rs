@@ -683,6 +683,9 @@ fn auto_scroll_uses_source_edges_speed_fixed_delta_clamping_and_timer_replacemen
         h.start_auto_scroll(scroll.clone(), Vector::new(200.0, 200.0));
         let first = h.auto_scroll.borrow().as_ref().unwrap().timer.clone();
         assert_eq!(first.interval(), Duration::from_millis(16));
+        // From here on only the test fires it: on a loaded machine the 16 ms may have passed, and
+        // the jobs that run with the forced tick would bring the one that is due too.
+        first.set_interval(Duration::from_secs(3600));
         h.start_auto_scroll(scroll.clone(), Vector::new(200.0, 200.0));
         assert!(Rc::ptr_eq(
             &first,

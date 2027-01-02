@@ -8971,10 +8971,10 @@ namespace FerroUI.Bindings
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
-    /// <summary>The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, the high contrast setting of the platform and whether the window is active.</summary>
+    /// <summary>The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, or of the element that has the backdrop, the high contrast setting of the platform and whether the window is active.</summary>
     public interface ISystemBackdrop : IFerroObject { }
 
-    /// <summary>The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, the high contrast setting of the platform and whether the window is active.</summary>
+    /// <summary>The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, or of the element that has the backdrop, the high contrast setting of the platform and whether the window is active.</summary>
     public readonly struct SystemBackdrop : ISystemBackdrop
     {
         public const long TypeId = 425;
