@@ -16,6 +16,7 @@ pub mod input;
 pub mod navigate;
 pub mod number_format;
 pub mod page;
+pub mod pivot;
 pub mod store;
 pub mod style;
 pub mod validation;

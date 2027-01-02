@@ -19,4 +19,4 @@ pub use functions::{
     FunctionHelp,
 };
 pub use value::{compare, AreaRef, Array, Value};
-pub(crate) use value::{compare_texts, number_text, round_to_15_digits, Key, Sum};
+pub(crate) use value::{compare_numbers, compare_texts, number_text, round_to_15_digits, Key, Sum};

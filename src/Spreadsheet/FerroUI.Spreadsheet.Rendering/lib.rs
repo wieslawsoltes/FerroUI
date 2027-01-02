@@ -33,7 +33,7 @@ pub use overlay::{fill_handle, Frame, Overlay, FILL_HANDLE};
 pub use pages::{
     PageArea, PageBand, PageBreaks, PageContent, PageEdge, PageGrid, PageOptions, PagePlanner, Pages, PrintedSheet, SheetPage,
 };
-pub use paint::{filter_button, PaintOptions, SheetPainter};
+pub use paint::{expand_button, filter_button, PaintOptions, SheetPainter};
 pub use scene::{SceneView, SheetScene, Work};
 pub use theme::Colors;
 pub use view::{Band, Hit, ViewLayout, ViewOptions};

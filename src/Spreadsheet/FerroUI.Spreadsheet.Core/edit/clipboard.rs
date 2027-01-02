@@ -342,6 +342,7 @@ impl Workbook {
         let what = options.what;
         if what.has_contents() {
             self.editable(sheet, goal)?;
+            self.drop_pivots(sheet, goal);
         } else if what.has_formats() {
             self.allowed(sheet, |protection| protection.format_cells)?;
         }
@@ -699,6 +700,7 @@ impl Workbook {
             end: CellRef::new(target.start.row + height * down - 1, target.start.column + width * across - 1),
         };
         self.editable(id, goal)?;
+        self.drop_pivots(id, goal);
         for cell in goal.cells() {
             let (row, column) = ((cell.row - goal.start.row) % height, (cell.column - goal.start.column) % width);
             let text = rows[row as usize].get(column as usize).map_or("", |text| text);

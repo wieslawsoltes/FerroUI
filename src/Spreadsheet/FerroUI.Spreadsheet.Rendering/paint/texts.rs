@@ -1,5 +1,6 @@
 //! What cells show, and where in the cell it is.
 
+use super::marks::{filter_button, EXPAND_ROOM};
 use super::{PaintOptions, SheetPainter, Slot, Tile, NONE};
 use crate::cache::Appearance;
 use crate::canvas::Canvas;
@@ -8,6 +9,7 @@ use ferroui_geometry::{Matrix, Rect};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS};
 use ferroui_spreadsheet_core::number_format::{format_general, FormatColor};
 use ferroui_spreadsheet_core::page::PrintErrors;
+use ferroui_spreadsheet_core::pivot::PivotButton;
 use ferroui_spreadsheet_core::style::{HorizontalAlignment as Horizontal, ReadingOrder, VerticalAlignment as Vertical};
 use ferroui_spreadsheet_core::{CellView, Color, TextRun, ValueView};
 
@@ -268,11 +270,25 @@ impl SheetPainter<'_> {
         }
     }
 
-    /// The room that the icon of a conditional format takes at the left of a cell, in device pixels.
+    /// The room that the icon of a conditional format and the button of an item of a pivot table take
+    /// at the left of a cell, in device pixels.
     pub(super) fn icon_room(&self, slot: &Slot) -> i64 {
         let has_icon = slot.conditional.as_ref().is_some_and(|look| look.icon.is_some());
-        if has_icon {
-            i64::from(slot.look.font.line)
+        let icon = if has_icon { i64::from(slot.look.font.line) } else { 0 };
+        let button = if slot.expand.is_some() { (EXPAND_ROOM * self.layout.scale.pixels()).round() as i64 } else { 0 };
+        icon + button
+    }
+
+    /// The room that the button of a filter takes at the right of a cell.
+    fn button_room(&self, cell: CellRef) -> i64 {
+        let is_header = |range: RangeRef| range.start.row == cell.row && range.contains(cell);
+        let is_pivot_button =
+            |button: Option<PivotButton>| matches!(button, Some(PivotButton::Filter { .. } | PivotButton::Page(_)));
+        let has_button = self.sheet.filters().any(|filter| is_header(filter.range))
+            || self.sheet.pivots.iter().any(|table| table.contains(cell) && is_pivot_button(table.button_at(cell)));
+        if has_button {
+            let [left, _, right, _] = filter_button(self.layout, cell);
+            (right - left).max((17.0 * self.layout.scale.pixels()).round() as i64)
         } else {
             0
         }
@@ -301,7 +317,8 @@ impl SheetPainter<'_> {
         if angle > 0.0 && !look.alignment.is_stacked {
             (across, down) = (across * angle.cos() + down * angle.sin(), across * angle.sin() + down * angle.cos());
         }
-        let across = across + indent + (2 * margins.pad + margins.grid + self.icon_room(&slot)) as f64;
+        let rooms = self.icon_room(&slot) + self.button_room(cell);
+        let across = across + indent + (2 * margins.pad + margins.grid + rooms) as f64;
         Some((across.ceil() as i64, down.ceil() as i64))
     }
 

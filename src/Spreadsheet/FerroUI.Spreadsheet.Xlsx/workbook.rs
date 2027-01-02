@@ -4,9 +4,10 @@ use crate::cells::{CellContext, CellWriter};
 use crate::comments::{read_comments, read_people, write_comments, write_people, CommentSource, People};
 use crate::drawings::{free_uri, read_drawings, DrawingWriter};
 use crate::names::Named;
+use crate::pivots::{read_cache, read_pivot, write_cache, write_pivot, CacheEntry, PivotEntry};
 use crate::sheet::{insert_cells, read_password, read_sheet, unselected, write_password, write_sheet, SheetParts, SheetSource};
 use crate::strings::{write_strings, SharedStrings};
-use crate::styles::{read_styles, write_styles, Dxfs, StyleSource};
+use crate::styles::{read_styles, write_styles, Dxfs, NumberFormats, StyleSource};
 use crate::tables::{read_table, write_table, TableSource};
 use crate::text::{number_text, read_formula, text_element, Attributes, Build};
 use crate::{FileFormat, Source};
@@ -16,6 +17,7 @@ use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, relative_target, Element, Error, Ns, Package, Result, SmallStr};
 use ferroui_spreadsheet_core::calc::can_be_array;
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
+use ferroui_spreadsheet_core::pivot::{PivotCache, PivotTable};
 use ferroui_spreadsheet_core::style::Palette;
 use ferroui_spreadsheet_core::workbook::{CalculationMode, CalculationSettings, ExternalWorkbook, WorkbookProtection};
 use ferroui_spreadsheet_core::{
@@ -37,6 +39,7 @@ pub(crate) struct SheetEntry {
     pub sheet: SheetSource,
     pub comments: CommentSource,
     pub tables: Vec<TableSource>,
+    pub pivots: Vec<PivotEntry>,
 }
 
 /// The colors of a theme in the order of their numbers in files.
@@ -240,6 +243,8 @@ struct Shared<'a> {
     context: CellContext<'a>,
     dxfs: &'a Dxfs,
     people: &'a People,
+    caches: &'a [CacheEntry],
+    formats: &'a NumberFormats,
 }
 
 fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Worksheet, SheetEntry)> {
@@ -266,6 +271,14 @@ fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Workshe
         }
     }
     sheet.tables = Arc::new(entry.tables.iter().map(|source| source.table.clone()).collect());
+    for relationship in relationships.iter().filter(|item| item.rel_type == rel::PIVOT_TABLE && !item.external) {
+        let Some(part) = package.resolve(&tab.uri, &relationship.id).and_then(|uri| package.part(&uri)) else { continue };
+        if let Some(mut table) = read_pivot(&part.element()?, shared.caches, shared.formats) {
+            table.follow_captions(&sheet.cells);
+            entry.pivots.push(PivotEntry { uri: part.uri().to_owned(), table });
+        }
+    }
+    sheet.pivots = Arc::new(entry.pivots.iter().map(|known| known.table.clone()).collect());
     let notes = optional(package, &tab.uri, rel::WORKSHEET_COMMENTS)?;
     let thread = optional(package, &tab.uri, rel::WORKSHEET_THREADED_COMMENTS)?;
     let drawing = entry.sheet.child("legacyDrawing").and_then(|element| element.attr_ns(Ns::R, "id"));
@@ -277,6 +290,29 @@ fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Workshe
         sheet.drawings = Arc::new(read_drawings(package, part.uri(), &part.element()?));
     }
     Ok((sheet, entry))
+}
+
+/// Reads the records of the pivot tables of a workbook part.
+fn read_caches(
+    package: &Package,
+    uri: &str,
+    root: &Element,
+    formats: &NumberFormats,
+    dates: DateSystem,
+) -> Result<Vec<CacheEntry>> {
+    let list = root.child_local("pivotCaches").into_iter().flat_map(Element::elements);
+    let parts: Vec<(u32, String)> = list
+        .filter_map(|cache| Some((cache.parsed("cacheId")?, package.resolve(uri, cache.attr_ns(Ns::R, "id")?)?)))
+        .filter(|(_, uri)| package.part(uri).is_some())
+        .collect();
+    let results = in_parallel(parts.len(), |index| {
+        let (id, uri) = &parts[index];
+        let root = package.required(uri).and_then(|data| Element::parse_bytes(&data))?;
+        let records = package.related(uri, rel::PIVOT_TABLE_CACHE_RECORDS).and_then(|uri| package.part(&uri));
+        let records = records.map(|part| part.data()).transpose()?;
+        read_cache(*id, uri, &root, records.as_deref(), formats, dates)
+    });
+    results.into_iter().collect()
 }
 
 pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
@@ -377,7 +413,10 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
     let plain = StyleId(workbook.styles.len() as u32);
     let context =
         CellContext { strings: &strings, dynamic: &dynamic, plain, is_array_name: &is_array_name, dates: workbook.dates };
-    let shared = Shared { package: &reading, context, dxfs: &styles.dxfs, people: &people };
+    let caches = read_caches(&reading, &uri, &root, &styles.formats, workbook.dates)?;
+    workbook.pivot_caches = Arc::new(caches.iter().map(|entry| entry.cache.clone()).collect());
+    let shared =
+        Shared { package: &reading, context, dxfs: &styles.dxfs, people: &people, caches: &caches, formats: &styles.formats };
     let results = in_parallel(tabs.len(), |index| {
         let tab = &tabs[index];
         read_tab(tab, Worksheet::new(tab.id, tab.name.clone()), &shared)
@@ -418,6 +457,7 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         persons,
         people,
         sheets: entries,
+        caches,
     };
     Ok((workbook, source))
 }
@@ -464,6 +504,21 @@ struct Plan<'a> {
     is_unchanged: bool,
     comments_changed: bool,
     drawings_changed: bool,
+}
+
+impl Plan<'_> {
+    /// The pivot tables of the worksheet, and what they were in the file.
+    fn pivots(&self) -> Vec<(&PivotTable, Option<&PivotEntry>)> {
+        let known = self.entry.map_or(&[][..], |entry| &entry.pivots);
+        let tables = &self.sheet.pivots;
+        let named = |name: &str| known.iter().find(|entry| *entry.table.name == *name);
+        let new = |entry: &&PivotEntry| tables.iter().all(|table| table.name != entry.table.name);
+        // One table with a new name is the one whose name is gone.
+        let renamed = known.iter().find(new).filter(|_| {
+            tables.iter().filter(|table| named(&table.name).is_none()).count() == 1 && known.iter().filter(new).count() == 1
+        });
+        tables.iter().map(|table| (table, named(&table.name).or(renamed))).collect()
+    }
 }
 
 pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFormat) -> Result<Package> {
@@ -514,13 +569,25 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
     package
         .rels_mut(&uri)
         .retain(|item| item.external || !removed.contains(&ferroui_openxml::resolve_target(&uri, &item.target)));
+    let caches = CachePlan::all(workbook, source);
+    let kept_caches: HashSet<&str> = caches.iter().filter_map(|plan| Some(&*plan.entry?.uri)).collect();
+    let lost_caches: Vec<&str> = source.caches.iter().map(|entry| &*entry.uri).filter(|uri| !kept_caches.contains(uri)).collect();
+    package
+        .rels_mut(&uri)
+        .retain(|item| item.external || !lost_caches.contains(&&*ferroui_openxml::resolve_target(&uri, &item.target)));
     for plan in plans.iter().filter(|plan| !plan.is_unchanged && plan.entry.is_some()) {
+        let pivots: Vec<String> = plan.pivots().into_iter().filter_map(|(_, entry)| Some(entry?.uri.clone())).collect();
+        let is_lost = |target: &str| {
+            let target = ferroui_openxml::resolve_target(&plan.uri, target);
+            plan.entry.is_some_and(|entry| entry.pivots.iter().any(|known| known.uri == target)) && !pivots.contains(&target)
+        };
         let drawing = plan.entry.and_then(|entry| entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id"));
         package.rels_mut(&plan.uri).retain(|item| match &*item.rel_type {
             rel::WORKSHEET_COMMENTS | rel::WORKSHEET_THREADED_COMMENTS => !plan.comments_changed,
             rel::VML_DRAWING => !(plan.comments_changed && drawing == Some(&item.id)),
             rel::DRAWINGS => !plan.drawings_changed,
             rel::TABLE_DEFINITION => false,
+            rel::PIVOT_TABLE => item.external || !is_lost(&item.target),
             _ => true,
         });
     }
@@ -536,7 +603,11 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
         dxfs: source.styles.dxfs.clone(),
         people: source.people.clone(),
         drawings: DrawingWriter::default(),
+        formats: source.styles.formats.clone(),
+        caches: FxHashMap::default(),
     };
+    let caches: Vec<(u32, SmallStr)> =
+        caches.iter().map(|plan| writer.write_cache(&mut package, &uri, plan)).collect::<Result<_>>()?;
     let mut ids = Vec::new();
     let mut skeletons = Vec::new();
     for plan in &plans {
@@ -606,8 +677,9 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
     });
     // The number of an explicit default format is beyond those of the file.
     let adds_plain = is_changed && source.sheets.values().any(|entry| entry.sheet.extras.uses_plain);
-    if !same_styles || adds_plain || writer.dxfs.len() != source.styles.dxfs.len() {
-        let styles = write_styles(workbook, &source.styles, &mut writer.dxfs).to_part();
+    let has_new_formats = writer.dxfs.len() != source.styles.dxfs.len() || writer.formats.len() != source.styles.formats.len();
+    if !same_styles || adds_plain || has_new_formats {
+        let styles = write_styles(workbook, &source.styles, &mut writer.dxfs, &mut writer.formats).to_part();
         replace_part(&mut package, &uri, rel::WORKBOOK_STYLES, "/xl/styles.xml", ct::WORKBOOK_STYLES, styles);
     }
     let same_theme = original
@@ -620,7 +692,6 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
         let people = write_people(source.persons.clone(), &writer.people);
         replace_part(&mut package, &uri, rel::WORKBOOK_PERSON, "/xl/persons/person.xml", ct::WORKBOOK_PERSON, people);
     }
-    rename_pivot_sources(&mut package, workbook, original)?;
     let is_same = !is_changed
         && original.is_some_and(|original| {
             let tabs = |workbook: &Workbook| {
@@ -631,9 +702,10 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 && original.protection == workbook.protection
                 && original.calculation == workbook.calculation
                 && Arc::ptr_eq(&original.names, &workbook.names)
+                && Arc::ptr_eq(&original.pivot_caches, &workbook.pivot_caches)
                 && tabs(original) == tabs(workbook)
         });
-    let root = (!is_same).then(|| write_workbook(workbook, source, &plans, &ids, is_changed).to_part());
+    let root = (!is_same).then(|| write_workbook(workbook, source, &plans, &ids, &caches, is_changed).to_part());
     if format.content_type() != source.format.content_type() && !format.has_macros() {
         remove_macros(&mut package, &uri);
     }
@@ -695,38 +767,6 @@ fn remove_macros(package: &mut Package, uri: &str) {
     remove_unreachable(package, &before);
 }
 
-/// Pivot tables name the worksheet they get their data from.
-fn rename_pivot_sources(package: &mut Package, workbook: &Workbook, original: Option<&Workbook>) -> Result<()> {
-    let Some(original) = original else { return Ok(()) };
-    let renamed: Vec<(Arc<str>, Arc<str>)> = original
-        .sheets()
-        .filter_map(|old| Some((old.name.clone(), workbook.sheet(old.id)?.name.clone())))
-        .filter(|(old, new)| old != new)
-        .collect();
-    if renamed.is_empty() {
-        return Ok(());
-    }
-    let caches: Vec<String> = package
-        .parts()
-        .iter()
-        .filter(|part| part.content_type() == ct::PIVOT_TABLE_CACHE_DEFINITION)
-        .map(|part| part.uri().to_owned())
-        .collect();
-    for uri in caches {
-        let Some(mut root) = package.part(&uri).map(|part| part.element()).transpose()? else { continue };
-        let Some(source) = root.child_mut(Ns::X, "cacheSource").and_then(|source| source.child_mut(Ns::X, "worksheetSource"))
-        else {
-            continue;
-        };
-        let Some((_, new)) = renamed.iter().find(|(old, _)| source.shared("sheet").as_ref() == Some(old)) else { continue };
-        source.set("sheet", crate::text::encode_text(new));
-        if let Some(part) = package.part_mut(&uri) {
-            part.set_data(root.to_part());
-        }
-    }
-    Ok(())
-}
-
 /// A theme with the colors and the fonts that a workbook has now.
 pub fn theme_of(theme: &Theme, workbook: &Workbook) -> Theme {
     let mut theme = theme.clone();
@@ -755,9 +795,116 @@ struct WorkbookWriter<'a> {
     dxfs: Dxfs,
     people: People,
     drawings: DrawingWriter,
+    formats: NumberFormats,
+    /// The parts of the records, by their numbers.
+    caches: FxHashMap<u32, String>,
+}
+
+/// The records of pivot tables as they have to be written.
+struct CachePlan<'a> {
+    cache: &'a Arc<PivotCache>,
+    entry: Option<&'a CacheEntry>,
+}
+
+impl<'a> CachePlan<'a> {
+    /// The records that a file has to have: those of its tables, and those that were never of one.
+    fn all(workbook: &'a Workbook, source: &'a Source) -> Vec<Self> {
+        let uses = |workbook: &Workbook, id: u32| {
+            workbook.sheets().any(|sheet| {
+                let is_written = |table: &PivotTable| !table.is_fixed || source.sheets.contains_key(&sheet.id);
+                sheet.pivots.iter().any(|table| table.cache == id && is_written(table))
+            })
+        };
+        let was_unused = |id: u32| source.original.as_ref().is_some_and(|original| !uses(original, id));
+        let entry = |cache: &PivotCache| source.caches.iter().find(|entry| entry.cache.id == cache.id);
+        let plans = workbook.pivot_caches.iter().map(|cache| Self { cache, entry: entry(cache) });
+        plans.filter(|plan| uses(workbook, plan.cache.id) || plan.entry.is_some() && was_unused(plan.cache.id)).collect()
+    }
 }
 
 impl WorkbookWriter<'_> {
+    /// Writes the records of pivot tables where they are not those of the file. The result is for the
+    /// list in the workbook.
+    fn write_cache(&mut self, package: &mut Package, workbook_uri: &str, plan: &CachePlan) -> Result<(u32, SmallStr)> {
+        let cache = plan.cache;
+        let uri = match plan.entry {
+            Some(entry) => entry.uri.clone(),
+            None => {
+                let uri = free_uri(package, "/xl/pivotCache/pivotCacheDefinition1.xml");
+                let kind = ct::PIVOT_TABLE_CACHE_DEFINITION;
+                package.add_related(workbook_uri, rel::PIVOT_TABLE_CACHE_DEFINITION, &uri, kind, Vec::new());
+                uri
+            }
+        };
+        self.caches.insert(cache.id, uri.clone());
+        if !plan.entry.is_some_and(|entry| Arc::ptr_eq(&entry.cache, cache) || entry.cache == *cache) {
+            let old = plan.entry.and_then(|entry| self.source.package.part(&entry.uri)).map(|part| part.element()).transpose()?;
+            let tables: Vec<_> =
+                self.workbook.sheets().flat_map(|sheet| &*sheet.pivots).filter(|table| table.cache == cache.id).collect();
+            let (mut root, records) = write_cache(cache, old, &tables, &mut self.formats, self.workbook.dates);
+            root.remove_attr(Ns::R, "id");
+            let known = package.related(&uri, rel::PIVOT_TABLE_CACHE_RECORDS);
+            match records {
+                Some(records) => {
+                    let (kind, name) = (rel::PIVOT_TABLE_CACHE_RECORDS, "/xl/pivotCache/pivotCacheRecords1.xml");
+                    replace_part(package, &uri, kind, name, ct::PIVOT_TABLE_CACHE_RECORDS, records);
+                    if let Some(item) = package.rels(&uri).iter().find(|item| item.rel_type == kind) {
+                        root.set_attr(Ns::R, "id", item.id.clone());
+                    }
+                }
+                None => {
+                    package.rels_mut(&uri).retain(|item| item.rel_type != rel::PIVOT_TABLE_CACHE_RECORDS);
+                    known.iter().for_each(|uri| _ = package.remove_part(uri));
+                }
+            }
+            if let Some(part) = package.part_mut(&uri) {
+                part.set_data(root.to_part());
+            }
+        }
+        let target = relative_target(workbook_uri, &uri);
+        Ok((cache.id, find_or_add(package, workbook_uri, rel::PIVOT_TABLE_CACHE_DEFINITION, &target, &uri)))
+    }
+
+    /// Writes the pivot tables of a worksheet, whose relationships lead to them.
+    fn write_pivots(&mut self, package: &mut Package, plan: &Plan, sheet_uri: &str) {
+        for (table, entry) in plan.pivots() {
+            if entry.is_some_and(|entry| entry.table == *table) {
+                continue;
+            }
+            if entry.is_none() && table.is_fixed {
+                // What makes it one is not in the model. Its cells stay.
+                continue;
+            }
+            let Some(cache) = self.workbook.pivot_cache(table.cache) else { continue };
+            let Some(cache_uri) = self.caches.get(&table.cache).cloned() else { continue };
+            let old = entry.and_then(|entry| self.source.package.part(&entry.uri)).and_then(|part| part.element().ok());
+            let old = old.zip(entry.map(|entry| &entry.table));
+            let data = write_pivot(table, cache, old, &mut self.formats).to_part();
+            let uri = match entry {
+                Some(entry) => {
+                    if let Some(part) = package.part_mut(&entry.uri) {
+                        part.set_data(data);
+                    }
+                    entry.uri.clone()
+                }
+                None => {
+                    let uri = free_uri(package, "/xl/pivotTables/pivotTable1.xml");
+                    package.add_related(sheet_uri, rel::PIVOT_TABLE, &uri, ct::PIVOT_TABLE, data);
+                    uri
+                }
+            };
+            let target = relative_target(&uri, &cache_uri);
+            let relationships = package.rels_mut(&uri);
+            let is_same = relationships
+                .iter()
+                .any(|item| !item.external && ferroui_openxml::resolve_target(&uri, &item.target) == cache_uri);
+            if !is_same {
+                relationships.retain(|item| item.rel_type != rel::PIVOT_TABLE_CACHE_DEFINITION);
+                relationships.add(rel::PIVOT_TABLE_CACHE_DEFINITION, &target, false);
+            }
+        }
+    }
+
     /// Writes the parts of a worksheet, and gives its own part without the cells.
     fn write_sheet(&mut self, package: &mut Package, plan: &Plan, uri: &str) -> Vec<u8> {
         let sheet = plan.sheet;
@@ -791,6 +938,7 @@ impl WorkbookWriter<'_> {
                 parts.elements.push(Element::x("legacyDrawing").with_attr_ns(Ns::R, "id", id));
             }
         }
+        self.write_pivots(package, plan, uri);
         parts.replaced.push("tableParts");
         if !sheet.tables.is_empty() {
             let mut list = Element::x("tableParts").with_attr("count", sheet.tables.len().to_string());
@@ -848,7 +996,14 @@ const ORDER: [&str; 20] = [
     "extLst",
 ];
 
-fn write_workbook(workbook: &Workbook, source: &Source, plans: &[Plan], ids: &[SmallStr], is_changed: bool) -> Element {
+fn write_workbook(
+    workbook: &Workbook,
+    source: &Source,
+    plans: &[Plan],
+    ids: &[SmallStr],
+    caches: &[(u32, SmallStr)],
+    is_changed: bool,
+) -> Element {
     let mut root = if source.root.local.is_empty() {
         let mut root = Element::x("workbook");
         root.declarations = vec![(SmallStr::EMPTY, Ns::X), ("r".into(), Ns::R)];
@@ -932,7 +1087,14 @@ fn write_workbook(workbook: &Workbook, source: &Source, plans: &[Plan], ids: &[S
         calculation.remove_attr(Ns::NONE, "calcId");
     }
 
+    take("pivotCaches");
+    let mut records = Element::x("pivotCaches");
+    for (number, id) in caches {
+        records.push(Element::x("pivotCache").with_attr("cacheId", number.to_string()).with_attr_ns(Ns::R, "id", id.clone()));
+    }
+
     let mut children = vec![properties, views, sheets];
+    children.extend((!records.children.is_empty()).then_some(records));
     children.extend((!protection.attributes.is_empty()).then_some(protection));
     children.extend((!names.is_empty()).then(|| Element::x("definedNames").with_children(names)));
     children.extend((!calculation.attributes.is_empty()).then_some(calculation));

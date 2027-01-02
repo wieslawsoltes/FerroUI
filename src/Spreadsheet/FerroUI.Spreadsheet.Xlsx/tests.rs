@@ -11,6 +11,10 @@ use ferroui_spreadsheet_core::filter::{
     TotalsFunction,
 };
 use ferroui_spreadsheet_core::formula::{parse_formula, FormulaKind};
+use ferroui_spreadsheet_core::pivot::{
+    AxisField, BaseItem, DateUnit, PivotCache, PivotCondition, PivotFunction, PivotSort, PivotSource, PivotTable, ShowAs,
+    Subtotals, TopUnit,
+};
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
@@ -519,4 +523,114 @@ fn damaged_files_are_errors() {
         let _ = read(package.save().unwrap());
     }
     assert!(read(b"no file".to_vec()).is_err());
+}
+
+/// A report of sales with something of everything that a pivot table can have.
+fn sample_with_pivots() -> Workbook {
+    let environment = CalculationEnvironment::default();
+    let mut workbook = Workbook::default();
+    let data = workbook.active_sheet;
+    let day = |month, day| workbook.dates.day(2026, month, day).unwrap() as f64;
+    let days = [day(1, 5), day(1, 20), day(2, 3), day(5, 9)];
+    let sheet = workbook.sheet_mut(data).unwrap();
+    for (at, name) in [("A1", "Region"), ("B1", "Product"), ("C1", "Day"), ("D1", "Units"), ("E1", "Price"), ("F1", "Paid")] {
+        set(sheet, at, name);
+    }
+    for row in 1..40u32 {
+        let index = row as usize;
+        let mut add = |column: u32, value: CellValue| sheet.cells.set_value(CellRef::new(row, column), &value);
+        add(0, CellValue::text(["West", "East", "North"][index * 7 % 3]));
+        add(1, CellValue::text(["Pears", "Apples", "Plums", "Kiwis"][(index * index + index / 3) % 4]));
+        add(2, days[index % 4].into());
+        add(3, f64::from(row * 31 % 17).into());
+        add(4, (f64::from(row * 13 % 29) * 1.5).into());
+        add(5, if row % 5 == 0 { CellValue::Empty } else { CellValue::Boolean(row % 2 == 0) });
+    }
+    let source = PivotSource::Range { sheet: workbook.sheet(data).unwrap().name.clone(), range: range("A1:F40") };
+    let first = workbook.push_sheet("Report").unwrap();
+    let second = workbook.push_sheet("Another").unwrap();
+    let mut make = |sheet, at: &str, change: &dyn Fn(&mut PivotTable, &PivotCache)| {
+        let name = workbook.create_pivot(source.clone(), sheet, cell(at)).unwrap();
+        let change = |table: &mut PivotTable, cache: &PivotCache| {
+            change(table, cache);
+            Ok(())
+        };
+        workbook.change_pivot(sheet, &name, false, &environment, change).unwrap();
+        name
+    };
+    make(first, "A3", &|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(0), true, 0);
+        table.add_to_axis(cache, AxisField::Field(1), true, 1);
+        table.add_to_axis(cache, AxisField::Field(5), false, 0);
+        table.add_to_pages(cache, 2, 0);
+        table.add_value(cache, 3, 0);
+        table.add_value(cache, 4, 1);
+        table.set_function(cache, 1, PivotFunction::Average);
+        table.values[1].format = Some("#,##0.0".into());
+        table.fields[0].items[1].is_collapsed = true;
+        table.fields[1].items[0].is_hidden = true;
+        table.fields[1].sort = PivotSort::Descending;
+        table.fields[1].sort_by = Some(0);
+        table.style.row_stripes = true;
+    });
+    let tabular = make(second, "B2", &|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(1), true, 0);
+        table.add_to_axis(cache, AxisField::Field(0), true, 1);
+        table.add_to_axis(cache, AxisField::Field(2), false, 0);
+        table.add_value(cache, 3, 0);
+        table.set_form(false, false);
+        table.set_show_as(0, ShowAs::Difference, (0, BaseItem::Previous));
+        table.fields[1].subtotals = Subtotals::Functions(vec![PivotFunction::Maximum, PivotFunction::Count]);
+        table.fields[1].repeats_labels = true;
+        table.fields[1].has_blank_rows = true;
+        table.fields[1].caption = Some("Fruit".into());
+        table.fields[1].items[2].caption = Some("Plum".into());
+        let condition = PivotCondition::Top { value: 0, count: 3.0, unit: TopUnit::Items, is_bottom: false };
+        table.set_filter(1, Some(condition));
+        table.options.empty_text = Some("-".into());
+        table.options.total_caption = Some("All of it".into());
+        table.style.name = Some("PivotStyleMedium9".into());
+    });
+    workbook
+        .group_pivot_dates(second, &tabular, 2, (&[DateUnit::Months, DateUnit::Quarters], 1.0), (None, None), &environment)
+        .unwrap();
+    workbook.group_pivot_items(second, &tabular, 1, &[0, 1], &environment).unwrap();
+    workbook.add_calculated_field(second, &tabular, ("Ratio", "=Price/Units"), false, &environment).unwrap();
+    workbook
+}
+
+#[test]
+fn pivot_tables_read_as_they_were_written() {
+    let workbook = sample_with_pivots();
+    assert_eq!(workbook.pivot_caches.len(), 1);
+    let file = write(&workbook, &Source::default()).unwrap();
+    if let Some(path) = std::env::var_os("XLSX_PIVOTS") {
+        std::fs::write(path, &file).unwrap();
+    }
+    assert_valid(&file);
+    let (again, source) = read(file.clone()).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(format!("{:?}", workbook.pivot_caches), format!("{:?}", again.pivot_caches));
+    // Nothing changes when the tables are written anew from what was read.
+    let mut refreshed = again.clone();
+    refreshed.refresh_pivots(false, &CalculationEnvironment::default()).unwrap();
+    assert_same(&again, &refreshed);
+
+    // A table and the records go with the last that needs them.
+    let mut workbook = again;
+    let report = workbook.sheet_named("Report").unwrap().id;
+    workbook.remove_pivot(report, "PivotTable1").unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let (again, source) = read(file).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(again.pivot_caches.len(), 1);
+    let mut workbook = again;
+    let other = workbook.sheet_named("Another").unwrap().id;
+    workbook.remove_sheet(other).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let package = Package::open(file.clone()).unwrap();
+    assert!(!package.parts().iter().any(|part| part.uri().contains("pivot")));
+    assert!(read(file).unwrap().0.pivot_caches.is_empty());
 }

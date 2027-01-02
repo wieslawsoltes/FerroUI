@@ -104,6 +104,16 @@ impl Fitter {
         }
     }
 
+    /// Gives the columns of a pivot table the width of its texts, if it is set to do that.
+    pub fn fit_pivot(&self, workbook: &mut Workbook, environment: &CalculationEnvironment, id: SheetId, name: &str) {
+        let Some((table, _)) = workbook.pivot(id, name) else { return };
+        if table.options.fits_columns && !table.is_empty() {
+            let range = table.whole_range();
+            let (columns, rows) = (range.start.column..=range.end.column, range.start.row..=range.end.row);
+            self.auto_fit_columns(workbook, environment, id, columns, rows);
+        }
+    }
+
     fn fit(&self, workbook: &mut Workbook, id: SheetId, rows: RangeInclusive<u32>, is_asked: impl Fn(&Worksheet, u32) -> bool) {
         let Some(sheet) = workbook.sheet(id) else { return };
         let (first, last) = (*rows.start(), (*rows.end()).min(MAX_ROWS - 1));

@@ -419,6 +419,7 @@ pub struct Worksheet {
     pub conditional_formats: Arc<Vec<ConditionalFormat>>,
     pub auto_filter: Option<Arc<AutoFilter>>,
     pub tables: Arc<Vec<Table>>,
+    pub pivots: Arc<Vec<crate::pivot::PivotTable>>,
     pub sparklines: Arc<Vec<Sparkline>>,
     /// From the back to the front.
     pub drawings: Arc<Vec<Drawing>>,
@@ -457,6 +458,7 @@ impl Worksheet {
             conditional_formats: Arc::default(),
             auto_filter: None,
             tables: Arc::default(),
+            pivots: Arc::default(),
             sparklines: Arc::default(),
             drawings: Arc::default(),
             scenarios: Arc::default(),
@@ -608,6 +610,7 @@ impl Worksheet {
         retain_with(&mut self.allowed_ranges, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.sparklines, |item| moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some());
         retain_with(&mut self.tables, |table| table.change_structure(change));
+        retain_with(&mut self.pivots, |table| table.change_structure(change));
         retain_with(&mut self.drawings, |drawing| drawing.change_structure(change));
         if let Some(filter) = &mut self.auto_filter {
             match moved(filter.range) {

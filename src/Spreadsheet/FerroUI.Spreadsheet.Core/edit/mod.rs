@@ -16,6 +16,7 @@ mod formats;
 mod moves;
 mod named;
 mod outline;
+mod pivots;
 mod ranged;
 mod rules;
 mod sort;
@@ -33,8 +34,9 @@ pub use find::{FindOptions, Found, LookIn};
 pub use moves::Shift;
 pub use named::{built_in_styles, StyleGroup};
 pub use outline::Group;
+pub use pivots::{rename_field, rename_value};
 pub use special::{CellKind, Goal, ValueKinds};
-pub use tables::built_in_table_style;
+pub use tables::{built_in_table_style, style_of_cell};
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
 
 use crate::address::{CellRef, RangeRef};
@@ -45,6 +47,7 @@ use crate::workbook::{Workbook, WorkbookError};
 use crate::worksheet::{SheetId, Worksheet};
 use std::borrow::Cow;
 use std::fmt;
+use std::sync::Arc;
 
 /// Why a change is not possible. The workbook is as it was.
 #[derive(Clone, Debug, PartialEq)]
@@ -61,6 +64,10 @@ pub enum EditError {
     Overlap,
     /// The cells would be beyond the edge of the worksheet.
     OutOfSpace,
+    /// A pivot table needs cells that have something else in them.
+    Occupied,
+    /// The cells are a part of a pivot table.
+    PivotTable,
     /// There is nothing to work with.
     NoData,
     /// The change does not work on more than one range.
@@ -91,6 +98,10 @@ impl fmt::Display for EditError {
             Self::Merged => f.write_str("To do this, all the merged cells need to be the same size."),
             Self::Overlap => f.write_str("A table can't overlap another table."),
             Self::OutOfSpace => f.write_str("There is not enough room on the sheet."),
+            Self::Occupied => f.write_str("There is already data in the cells. Do you want to replace it?"),
+            Self::PivotTable => f.write_str(
+                "This change is not possible because it would affect a pivot table. Use the field list to change the report.",
+            ),
             Self::NoData => f.write_str("There is no data in the selected cells."),
             Self::SeveralRanges => f.write_str("This action won't work on multiple selections."),
             Self::Invalid(message) => f.write_str(message),
@@ -328,7 +339,23 @@ impl Workbook {
             return Err(EditError::Protected);
         }
         check_arrays(sheet, range)?;
+        // A table can be covered as a whole, which makes cells of it.
+        if sheet.pivots.iter().any(|table| {
+            let whole = table.whole_range();
+            whole.intersection(&range).is_some_and(|common| common != whole)
+        }) {
+            return Err(EditError::PivotTable);
+        }
         Ok(self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?)
+    }
+
+    /// Forgets the pivot tables that other content covers.
+    pub(crate) fn drop_pivots(&mut self, id: SheetId, range: RangeRef) {
+        if let Some(sheet) = self.sheet_mut(id) {
+            if sheet.pivots.iter().any(|table| range.contains_range(&table.whole_range())) {
+                Arc::make_mut(&mut sheet.pivots).retain(|table| !range.contains_range(&table.whole_range()));
+            }
+        }
     }
 
     /// Whether the protection of a worksheet lets the content of a range be changed.
