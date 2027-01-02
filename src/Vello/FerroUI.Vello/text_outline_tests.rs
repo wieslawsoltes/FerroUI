@@ -94,8 +94,9 @@ fn unhinted_curved_glyph_pixels_match_public_outlines_at_fractional_affine_views
         )
         .unwrap(),
     ];
-    for face in faces {
-        let run = glyph_run_of(face, "o", 27.25, Point::new(23.125, 61.375));
+    // `a` has more curves than the geometry cache leaves to the sink, `o` fewer.
+    for (face, text) in faces.into_iter().flat_map(|face| [(face.clone(), "o"), (face, "a")]) {
+        let run = glyph_run_of(face, text, 27.25, Point::new(23.125, 61.375));
         let mut infos = run.glyph_infos().borrow().to_vec();
         infos[0].glyph_offset = Vector::new(1.23456789, -0.87654321);
         run.set_glyph_infos(GlyphInfoList::from(infos));
@@ -120,7 +121,7 @@ fn unhinted_curved_glyph_pixels_match_public_outlines_at_fractional_affine_views
             let delta = max_pixel_difference(&drawn, &outlined);
             assert!(
                 delta <= 1,
-                "unhinted curves and exported geometry differ by {delta}/255 at {view:?}"
+                "unhinted curves of {text:?} and exported geometry differ by {delta}/255 at {view:?}"
             );
         }
     }

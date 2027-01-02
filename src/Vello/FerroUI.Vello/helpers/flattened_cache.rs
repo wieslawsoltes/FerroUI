@@ -1,4 +1,5 @@
-//! Retained flattened `kurbo::BezPath` cache keyed by `(geometry_key, log2_scale_bucket)`
+//! Retained flattened `kurbo::BezPath` cache keyed by the geometry and the linear part of its
+//! transform to the device
 //! (Modernization Track 5E).
 //!
 //! Avoids re-flattening immutable curved Bézier geometries on every draw call in Vello
@@ -6,7 +7,7 @@
 //! cooperating with [`MemoryTrimLevel`] eviction.
 
 use ferroui_rendering_contracts::platform::MemoryTrimLevel;
-use kurbo::{BezPath, PathEl};
+use kurbo::{Affine, BezPath, PathEl};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -25,26 +26,18 @@ struct CachedFlattenedPath {
     last_used_tick: u64,
 }
 
+/// The geometry and the bits of the linear part of the transform it was flattened with.
+type Key = (u64, [u64; 4]);
+
 #[derive(Default)]
 struct FlattenedCache {
-    entries: HashMap<(u64, i8), CachedFlattenedPath>,
+    entries: HashMap<Key, CachedFlattenedPath>,
     total_bytes: usize,
     tick: u64,
 }
 
 ferroui_rendering_contracts::ferro_thread_local! {
     static FLATTENED_CACHE: RefCell<FlattenedCache> = RefCell::new(FlattenedCache::default());
-}
-
-/// Maps a positive device-space scale factor into a quantized `log2` bucket (`-8..=12`),
-/// guaranteeing tolerance stays within 2× of optimal while sharing flattened strips across
-/// minor zoom/DPI changes.
-#[inline]
-pub(crate) fn log2_scale_bucket(scale: f64) -> i8 {
-    if !scale.is_finite() || scale <= 0.0 {
-        return 0;
-    }
-    (scale.log2().ceil() as i32).clamp(-8, 12) as i8
 }
 
 /// Returns `true` if `path` contains at least [`MIN_CURVES_TO_CACHE`] Bézier curve elements.
@@ -62,11 +55,15 @@ pub(crate) fn should_cache_flattened(path: &BezPath) -> bool {
     false
 }
 
-/// Returns a cached flattened [`BezPath`] for `(geometry_key, scale)`, computing and caching
-/// it on first miss.
-pub(crate) fn get_or_flatten(geometry_key: u64, path: &BezPath, scale: f64) -> Rc<BezPath> {
-    let bucket = log2_scale_bucket(scale);
-    let key = (geometry_key, bucket);
+/// Returns the cached lines of `path` under `linear`, a transform without a translation,
+/// computing and caching them on first miss.
+///
+/// The lines are those the sinks and the cache of glyph outlines make of the path (the same
+/// space and the same tolerance): an outline covers the same pixels drawn as text and as a
+/// geometry, and a path the same ones below and above the limit of the cache.
+pub(crate) fn get_or_flatten(geometry_key: u64, path: &BezPath, linear: Affine) -> Rc<BezPath> {
+    let [a, b, c, d, _, _] = linear.as_coeffs();
+    let key = (geometry_key, [a.to_bits(), b.to_bits(), c.to_bits(), d.to_bits()]);
 
     FLATTENED_CACHE.with(|cell| {
         let mut cache = cell.borrow_mut();
@@ -78,12 +75,10 @@ pub(crate) fn get_or_flatten(geometry_key: u64, path: &BezPath, scale: f64) -> R
             return entry.path.clone();
         }
 
-        // Tight sub-pixel tolerance scaled to the quantized upper-bound scale of the bucket
-        // (<= 0.025 device px) so cached polylines match analytical Bézier coverage.
-        let bucket_scale = 2.0_f64.powi(i32::from(bucket));
-        let tolerance = (0.025 / bucket_scale).clamp(1e-4, 0.05);
         let mut flattened = BezPath::new();
-        kurbo::flatten(path.elements().iter().copied(), tolerance, |el| flattened.push(el));
+        kurbo::flatten(path.iter().map(|el| linear * el), crate::scene::glyph_curve_tolerance(), |el| {
+            flattened.push(el)
+        });
         let bytes = flattened.elements().len() * std::mem::size_of::<PathEl>();
         let rc = Rc::new(flattened);
 
@@ -107,7 +102,7 @@ fn evict_over_budget(cache: &mut FlattenedCache, incoming_bytes: usize) {
         return;
     }
     let target = (MAX_FLATTENED_CACHE_BYTES * 3) / 4;
-    let mut ages: Vec<(u64, (u64, i8))> = cache
+    let mut ages: Vec<(u64, Key)> = cache
         .entries
         .iter()
         .map(|(&k, entry)| (entry.last_used_tick, k))
@@ -157,15 +152,7 @@ mod tests {
     use kurbo::{Circle, Point, Shape};
 
     #[test]
-    fn scale_buckets_quantize_monotonically() {
-        assert_eq!(log2_scale_bucket(1.0), 0);
-        assert_eq!(log2_scale_bucket(2.0), 1);
-        assert_eq!(log2_scale_bucket(1.5), 1);
-        assert_eq!(log2_scale_bucket(0.5), -1);
-    }
-
-    #[test]
-    fn caches_and_reuses_curved_path_per_scale_bucket() {
+    fn caches_and_reuses_curved_path_per_linear_transform() {
         trim_memory(MemoryTrimLevel::Critical);
         let simple_circle = Circle::new(Point::new(50.0, 50.0), 40.0).to_path(0.1);
         assert!(!should_cache_flattened(&simple_circle), "simple 4-curve borders stay on native flattener");
@@ -176,11 +163,11 @@ mod tests {
             complex.extend(circle.elements().iter().copied());
         }
         assert!(should_cache_flattened(&complex));
-        let a = get_or_flatten(42, &complex, 1.0);
-        let b = get_or_flatten(42, &complex, 1.0);
-        assert!(Rc::ptr_eq(&a, &b), "same key & scale bucket must hit cache");
-        let c = get_or_flatten(42, &complex, 2.0);
-        assert!(!Rc::ptr_eq(&a, &c), "different log2 scale bucket must store separate flattened path");
+        let a = get_or_flatten(42, &complex, Affine::IDENTITY);
+        let b = get_or_flatten(42, &complex, Affine::IDENTITY);
+        assert!(Rc::ptr_eq(&a, &b), "same key & linear transform must hit cache");
+        let c = get_or_flatten(42, &complex, Affine::scale(2.0));
+        assert!(!Rc::ptr_eq(&a, &c), "a different scale must store a separate flattened path");
         assert!(c.elements().len() >= a.elements().len());
         trim_memory(MemoryTrimLevel::Critical);
     }

@@ -2042,10 +2042,22 @@ impl IDrawingContextImpl for DrawingContextImpl {
             let raw_path = fill_path.path();
             let allow_pre_flatten = self.rendering_mode() != VelloRenderingMode::Gpu;
             if allow_pre_flatten && crate::helpers::flattened_cache::should_cache_flattened(raw_path) {
-                let c = self.device_transform().as_coeffs();
-                let scale = c[0].hypot(c[1]).max(c[2].hypot(c[3]));
-                let flattened = crate::helpers::flattened_cache::get_or_flatten(fill_path.id(), raw_path, scale);
-                self.fill_path(brush, rect, &flattened, to_fill(fill_path.fill_rule()));
+                let fill = self.create_paint(brush, rect);
+                self.draw_with(fill, &|sink, paint, transform, anti_alias| {
+                    let [a, b, c, d, x, y] = transform.as_coeffs();
+                    let linear = Affine::new([a, b, c, d, 0.0, 0.0]);
+                    let flattened = crate::helpers::flattened_cache::get_or_flatten(fill_path.id(), raw_path, linear);
+                    // translation * linear * brush is the original transform * brush.
+                    let paint = VelloScenePaint { brush: paint.brush.clone(), transform: linear * paint.transform };
+                    sink.fill(
+                        &flattened,
+                        to_fill(fill_path.fill_rule()),
+                        Affine::translate((x, y)),
+                        &paint,
+                        BlendMode::default(),
+                        anti_alias,
+                    );
+                });
             } else {
                 self.fill_path(brush, rect, raw_path, to_fill(fill_path.fill_rule()));
             }
