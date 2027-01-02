@@ -9,6 +9,7 @@ use ferroui_base::threading::{
 };
 use ferroui_controls::{AppBuilder, Application, Window};
 use ferroui_controls_spreadsheet::EditorCommand;
+use ferroui_openxml_charts::Part;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessUnitTestSession, HeadlessWindowExtensions,
@@ -132,10 +133,19 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         });
         editor.grid().select_drawings(&charts.unwrap_or_default());
         save_tab("chart-design");
+        // A series of the chart, with the pane that formats it.
+        editor.grid().select_chart_part(Some(Part::Series {
+            group: 0,
+            series: 0,
+        }));
+        editor.execute(EditorCommand::FormatObject);
         save_tab("chart-format");
         editor.grid().select_drawings(&[]);
         editor.insert_shape("roundRect");
         save_tab("shape");
+        editor.execute(EditorCommand::SelectionPane);
+        save(&window, &folder.join("selection.png"));
+        editor.execute(EditorCommand::SelectionPane);
         open("Sales Report");
         select("C5");
         editor.execute(EditorCommand::InsertPivotTable);

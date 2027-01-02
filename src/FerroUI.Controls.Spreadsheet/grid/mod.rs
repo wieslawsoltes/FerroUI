@@ -5,6 +5,7 @@
 //! handles of drawings and the box that a cell is typed in.
 
 mod assist;
+mod charts;
 mod clipboard;
 mod drawings;
 mod editing;
@@ -19,6 +20,7 @@ mod tests;
 mod typing;
 
 pub(crate) use assist::{popup_with, presenter};
+pub(crate) use clipboard::picture_of;
 pub(crate) use drawings::DrawingFrame;
 pub(crate) use editing::make_plain;
 pub use editing::{CellEditMode, GridAnswer, GridQuestion};
@@ -47,6 +49,7 @@ use ferroui_base::{
 };
 use ferroui_controls::primitives::{RangeBase, ScrollBar, ScrollEventType};
 use ferroui_controls::{Border, ControlImpl, Panel, PanelImpl, RichEditBox, TopLevel};
+use ferroui_openxml_charts::Part;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
 use ferroui_spreadsheet_rendering::{
@@ -142,6 +145,8 @@ pub struct SpreadsheetGrid {
     /// Whether the End key was pressed, and the next arrow goes to the edge.
     is_end_mode: Cell<bool>,
     selected_drawings: RefCell<Vec<u32>>,
+    /// The selected part of the selected chart.
+    chart_part: Cell<Option<Part>>,
     editing: RefCell<Option<Editing>>,
     is_writing: Cell<bool>,
     assist: RefCell<assist::Assist>,
@@ -327,6 +332,7 @@ impl SpreadsheetGrid {
             extends: Cell::default(),
             is_end_mode: Cell::new(false),
             selected_drawings: RefCell::default(),
+            chart_part: Cell::default(),
             editing: RefCell::default(),
             is_writing: Cell::new(false),
             assist: RefCell::default(),
@@ -406,6 +412,7 @@ impl SpreadsheetGrid {
             self.anchor.set(None);
             self.tab_start.set(None);
             self.selected_drawings.borrow_mut().clear();
+            self.chart_part.set(None);
             self.extends.set(Extends::No);
         }
         if change.options {

@@ -899,10 +899,12 @@ impl SpreadsheetEditor {
                 .session()
                 .and_then(|session| session.read_sheet(|_, sheet| !sheet.protection.is_enabled || sheet.protection.pivot_tables))
                 == Some(true);
+        // Another pane can be in its place.
+        let has_other = self.side.get().is_some();
         let list = self.pivot_field_list();
-        list.set_is_visible(is_allowed);
+        list.set_is_visible(is_allowed && !has_other);
         if let Some(pane) = &self.parts.borrow().pane {
-            pane.set_is_visible(is_allowed);
+            pane.set_is_visible(is_allowed || has_other);
         }
         match pivot.filter(|_| is_allowed) {
             Some(pivot) => list.show(&pivot),

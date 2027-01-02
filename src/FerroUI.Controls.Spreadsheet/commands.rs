@@ -367,6 +367,8 @@ commands! {
     GroupDrawings, "Group", "";
     UngroupDrawings, "Ungroup", "";
     EditDrawingText, "Edit Text…", "";
+    FormatObject, "Format Object…", "";
+    SelectionPane, "Selection Pane", "Alt+F10";
     DeleteDrawings, "Delete", "";
     MoveAndSizeWithCells, "Move and size with cells", "";
     MoveWithCells, "Move but don't size with cells", "";
@@ -493,6 +495,7 @@ impl EditorCommand {
             C::AlignDrawingsTop => "AlignTop",
             C::AlignDrawingsMiddle => "AlignMiddle",
             C::AlignDrawingsBottom => "AlignBottom",
+            C::FormatObject => "FormatPane",
             C::GroupDrawings => "Group",
             C::UngroupDrawings => "Ungroup",
             C::DeleteDrawings => "Delete",

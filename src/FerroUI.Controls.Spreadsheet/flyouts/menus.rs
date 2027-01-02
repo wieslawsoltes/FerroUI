@@ -195,6 +195,7 @@ impl SpreadsheetEditor {
             F::PivotShowAs => self.show_as_menu(),
             F::UseInFormula => formulas::names(self),
             F::ChartElements => drawings::chart_element_menu(self),
+            F::ChartParts => drawings::chart_part_menu(self),
             F::SparklineMarkers => super::sparklines::marker_menu(self),
             F::SparklineAxis => super::sparklines::axis_menu(self),
             _ => return fixed(flyout).or_else(|| formulas::menu(self, flyout)),

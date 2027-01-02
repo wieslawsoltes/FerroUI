@@ -207,6 +207,31 @@ impl DrawingObject {
         Self { element: Arc::new(element), ..self.clone() }
     }
 
+    /// The same drawing with an image that a fill can show, and the relationship that leads to it. In
+    /// a chart it is an image of the chart.
+    pub fn with_image(&self, data: &Arc<[u8]>, content_type: &str) -> (Self, SmallStr) {
+        let add = |related: &mut Vec<RelatedPart>| -> SmallStr {
+            let is_free = |id: &str| related.iter().all(|known| known.id != *id);
+            let id = (1..).map(|number| format!("rId{number}")).find(|id| is_free(id)).unwrap_or_default();
+            let part = EmbeddedPart {
+                uri: format!("/xl/media/image1.{}", extension(content_type)).into(),
+                content_type: content_type.into(),
+                content: PartContent::Data(data.clone()),
+                related: Vec::new(),
+            };
+            let (id, target) = (SmallStr::from(id.as_str()), RelatedTarget::Part(Arc::new(part)));
+            related.push(RelatedPart { id: id.clone(), rel_type: rel::IMAGE.into(), target });
+            id
+        };
+        let mut related = Vec::clone(&self.related);
+        let chart = related.iter_mut().find(|related| related.rel_type == rel::CHART);
+        let id = match chart {
+            Some(RelatedPart { target: RelatedTarget::Part(part), .. }) => add(&mut Arc::make_mut(part).related),
+            _ => add(&mut related),
+        };
+        (Self { related: Arc::new(related), ..self.clone() }, id)
+    }
+
     /// The text of a shape.
     pub fn text(&self) -> Option<TextBody> {
         self.content().child_local("txBody").map(TextBody::read)
@@ -231,9 +256,8 @@ impl DrawingObject {
         let [mut child_offset, mut child_extent] = rectangle(around);
         (child_offset.local, child_extent.local) = ("chOff".into(), "chExt".into());
         let transform = a("xfrm").with_children([offset, extent, child_offset, child_extent]);
-        let mut element = xdr("grpSp")
-            .with_child(about("nvGrpSpPr", xdr("cNvGrpSpPr")))
-            .with_child(xdr("grpSpPr").with_child(transform));
+        let mut element =
+            xdr("grpSp").with_child(about("nvGrpSpPr", xdr("cNvGrpSpPr"))).with_child(xdr("grpSpPr").with_child(transform));
         let mut all = Vec::new();
         for (drawing, place) in members {
             let object = match &drawing.content {
@@ -254,7 +278,9 @@ impl DrawingObject {
                     }
                 }
             });
-            all.extend(object.related.iter().enumerate().map(|(index, related)| RelatedPart { id: id(index), ..related.clone() }));
+            all.extend(
+                object.related.iter().enumerate().map(|(index, related)| RelatedPart { id: id(index), ..related.clone() }),
+            );
             update_properties(&mut child, drawing);
             set_place(&mut child, *place);
             element.push(child);
@@ -277,7 +303,9 @@ impl DrawingObject {
         let members = group.elements().filter(is_shape).map(|element| {
             let mut used = Vec::new();
             element.visit(&mut |element| {
-                used.extend(element.attributes.iter().filter(|attribute| attribute.ns == Ns::R).map(|attribute| attribute.value.clone()));
+                used.extend(
+                    element.attributes.iter().filter(|attribute| attribute.ns == Ns::R).map(|attribute| attribute.value.clone()),
+                );
             });
             let related = self.related.iter().filter(|related| used.contains(&related.id)).cloned().collect();
             let object = Self::new(element.clone(), related);
@@ -347,7 +375,8 @@ mod tests {
         let mut book = Workbook::default();
         let sheet = book.active_sheet;
         let data = Picture { data: Arc::from(*b"image"), content_type: "image/png".into(), crop: [10_000, 0, 0, 0] };
-        let space = Element::new(Ns::C, "chartSpace").with_child(Element::new(Ns::C, "chart").with_child(Element::new(Ns::C, "plotArea")));
+        let space = Element::new(Ns::C, "chartSpace")
+            .with_child(Element::new(Ns::C, "chart").with_child(Element::new(Ns::C, "plotArea")));
         let objects = [
             ("Rectangle", DrawingObject::of_shape("roundRect", "one\n\ntwo")),
             ("TextBox", DrawingObject::text_box("text")),
@@ -379,7 +408,10 @@ mod tests {
         let place = Transform2D::new(EmuRect::new(0, 0, 10 * 952_500, 476_250));
         let members = group.ungroup(place);
         let names: Vec<&str> = members.iter().map(|(_, name, _)| &**name).collect();
-        assert_eq!(names, ["Rectangle 1", "TextBox 1", "Connector 1", "Chart 1", "Picture 1"].map(|name| name.trim_end_matches(" 1")));
+        assert_eq!(
+            names,
+            ["Rectangle 1", "TextBox 1", "Connector 1", "Chart 1", "Picture 1"].map(|name| name.trim_end_matches(" 1"))
+        );
         assert_eq!(members[1].2.bounds, EmuRect::new(2 * 952_500, 0, 2 * 952_500, 476_250));
         assert!(members[3].0.chart().is_some() && members[0].0.related.is_empty());
     }

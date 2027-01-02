@@ -7,6 +7,7 @@ use crate::charts::{is_chart, is_picture};
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
 use crate::grid::CellEditMode;
+use ferroui_openxml_charts::Part;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
 use ferroui_spreadsheet_core::filter::Table;
@@ -70,6 +71,13 @@ pub struct EditorStatus {
     pub drawings: Vec<u32>,
     /// The selected drawing is one chart.
     pub has_chart: bool,
+    /// The selected part of the chart.
+    pub chart_part: Option<Part>,
+    /// What is selected among the drawings has a text that can be formatted, which then has the style
+    /// that is here in place of that of the active cell.
+    pub has_drawing_text: bool,
+    pub shows_format_pane: bool,
+    pub shows_selection_pane: bool,
     /// Pictures are among the selected drawings.
     pub has_picture: bool,
     /// Shapes, text boxes, lines or groups are among the selected drawings.
@@ -117,13 +125,17 @@ impl EditorStatus {
         let session = owner.session()?;
         let grid = owner.grid();
         let drawings = grid.selected_drawings();
+        let objects = (!drawings.is_empty()).then(|| owner.objects()).flatten();
         let (has_copied, has_format) = (session.copied_cells().is_some(), session.copied_format().is_some());
         let has_password = session.has_password();
         session.read(|document| {
             let workbook = document.workbook();
             let sheet = workbook.active()?;
             let cell = sheet.view.active_cell;
-            let style = Arc::clone(workbook.styles.get(sheet.style(cell)));
+            let own = Arc::clone(workbook.styles.get(sheet.style(cell)));
+            let drawn = objects.as_ref().and_then(|objects| objects.cell_style(CellStyle::clone(&own)));
+            let has_drawing_text = drawn.is_some();
+            let style = drawn.map_or(own, Arc::new);
             let table = sheet.table_at(cell).cloned();
             let filter = table.as_ref().and_then(|table| table.filter.as_ref()).or(sheet.auto_filter.as_deref());
             let chosen: Vec<_> = sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id)).collect();
@@ -175,6 +187,10 @@ impl EditorStatus {
                 has_format,
                 calculation: workbook.calculation,
                 has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
+                chart_part: grid.chart_part(),
+                has_drawing_text,
+                shows_format_pane: owner.shows_format_pane(),
+                shows_selection_pane: owner.shows_selection_pane(),
                 has_picture: chosen.iter().any(|drawing| is_picture(drawing)),
                 has_shape: chosen.iter().any(|drawing| !is_picture(drawing) && !is_chart(drawing)),
                 anchor: chosen.first().map(|drawing| match drawing.anchor {
@@ -254,6 +270,8 @@ impl EditorStatus {
                 | C::MoveAndSizeWithCells
                 | C::MoveWithCells
                 | C::KeepPlace
+                | C::FormatObject
+                | C::SelectionPane
         )
     }
 
@@ -316,6 +334,8 @@ impl EditorStatus {
             C::TableBandedColumns => table(|table| table.style.column_stripes),
             C::TableFilterButton => table(|table| table.filter.is_some()),
             C::PivotFields => self.shows_pivot_fields,
+            C::FormatObject => self.shows_format_pane,
+            C::SelectionPane => self.shows_selection_pane,
             C::PivotQueries => self.writes_pivot_queries,
             C::PivotButtons => pivot(|table| table.options.has_expand_buttons),
             C::PivotHeaders => pivot(|table| table.options.has_headers),
@@ -358,6 +378,7 @@ impl EditorStatus {
                 | C::SelectPrecedents
                 | C::SelectDependents
                 | C::SelectObjects
+                | C::SelectionPane
                 | C::SelectAll
                 | C::SelectInvalidCells
                 | C::OpenLink
@@ -442,11 +463,15 @@ impl EditorStatus {
             | C::FlipHorizontal
             | C::FlipVertical
             | C::UngroupDrawings
-            | C::EditDrawingText
             | C::DeleteDrawings
             | C::MoveAndSizeWithCells
             | C::MoveWithCells
             | C::KeepPlace => !self.drawings.is_empty(),
+            C::EditDrawingText if self.has_chart => {
+                matches!(self.chart_part, Some(Part::Title | Part::AxisTitle(_) | Part::AxisUnit(_)))
+            }
+            C::EditDrawingText => self.has_drawing_text && self.drawings.len() == 1,
+            C::FormatObject => !self.drawings.is_empty() || self.shows_format_pane,
             C::AlignDrawingsLeft
             | C::AlignDrawingsCenter
             | C::AlignDrawingsRight
@@ -564,9 +589,12 @@ impl EditorStatus {
             return false;
         }
         match flyout {
-            F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles => self.has_chart,
-            F::ShapeStyles | F::ShapeFill | F::ChangeShape => self.has_shape,
-            F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture,
+            F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
+                self.has_chart
+            }
+            F::ShapeStyles | F::ChangeShape => self.has_shape,
+            F::ShapeFill => self.has_shape || self.has_chart,
+            F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture || self.has_chart,
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => self.has_picture,
             F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => !self.drawings.is_empty(),
             F::RotateDrawings => self.has_shape || self.has_picture,

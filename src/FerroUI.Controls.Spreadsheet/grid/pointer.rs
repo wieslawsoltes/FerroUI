@@ -1,6 +1,7 @@
 //! What a pointer does to the cells: selecting, filling, moving, sizing rows and columns, and naming
 //! cells in a formula.
 
+use super::charts::ChartDrag;
 use super::drawings::DrawingHandle;
 use super::editing::CellEditMode;
 use super::keyboard::{platform_keys, rows_of};
@@ -23,7 +24,7 @@ use ferroui_spreadsheet_rendering::{expand_button, fill_handle, filter_button, F
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
-const DRAG_DISTANCE: f64 = 4.0;
+pub(super) const DRAG_DISTANCE: f64 = 4.0;
 /// How near to the edge of the selection the pointer has to be to move the cells.
 const BORDER: f64 = 3.0;
 /// The time between two steps of scrolling while something is dragged beyond the edge.
@@ -101,6 +102,8 @@ pub(super) enum Drag {
         keeps_shape: bool,
         is_centered: bool,
     },
+    /// A part of the selected chart.
+    Chart(ChartDrag),
     /// A rectangle that selects drawings.
     Marquee {
         start: Point,
@@ -458,6 +461,7 @@ impl SpreadsheetGrid {
             if !self.selected_drawings().contains(&id) {
                 self.select_drawings(&[id]);
             }
+            self.press_chart_right(at);
             self.request(&GridRequest::Menu(GridMenu::Drawings, at));
             return;
         }
@@ -1073,6 +1077,10 @@ impl SpreadsheetGrid {
                 (*now, *keeps_shape, *is_centered) = (at, keys.shift, keys.command);
                 Then::Draw
             }
+            Drag::Chart(drag) => {
+                drag.follow(at, keys.shift);
+                Then::Draw
+            }
             Drag::Marquee { now, .. } => {
                 *now = at;
                 Then::Draw
@@ -1213,6 +1221,7 @@ impl SpreadsheetGrid {
             Drag::Drawing { handle, start, now, keeps_shape, is_centered } => {
                 self.size_drawing(handle, start, now, keeps_shape, is_centered);
             }
+            Drag::Chart(drag) => self.release_chart(&drag),
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
             Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}

@@ -18,8 +18,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// The colors of the handles, which are the same over every worksheet.
-const OUTLINE: u32 = 0xFF7A_7A7A;
-const HANDLE: u32 = 0xFFFF_FFFF;
+pub(super) const OUTLINE: u32 = 0xFF7A_7A7A;
+pub(super) const HANDLE: u32 = 0xFFFF_FFFF;
 /// The radius of a handle.
 const RADIUS: f64 = 4.5;
 
@@ -99,6 +99,7 @@ impl SpreadsheetGrid {
                 context.draw_ellipse_at(Some(&handles), Some(&edge), at, RADIUS, RADIUS);
             }
         }
+        self.draw_chart_part(context, accent);
         for frame in self.dragged_frames() {
             outline(context, &frame, &dashed_pen(accent, 1.5, &[3.0, 2.0]));
         }

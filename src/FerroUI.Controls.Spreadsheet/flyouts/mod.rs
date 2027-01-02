@@ -138,6 +138,7 @@ flyouts! {
     ChartKinds, "Change Chart Type", "ChartType";
     ChartElements, "Add Chart Element", "ChartElements";
     ChartLayouts, "Quick Layout", "ChartLayout";
+    ChartParts, "Current Selection", "SelectObjects";
     ChartColors, "Change Colors", "ChartColors";
     ChartStyles, "Chart Styles", "ChartStyles";
     // Pivot tables

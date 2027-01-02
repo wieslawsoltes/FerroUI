@@ -216,6 +216,10 @@ impl SpreadsheetGrid {
             self.set_new_drawing(None);
             return true;
         }
+        if self.chart_part().is_some() {
+            self.select_chart_part(None);
+            return true;
+        }
         if !self.selected_drawings().is_empty() {
             self.select_drawings(&[]);
             return true;

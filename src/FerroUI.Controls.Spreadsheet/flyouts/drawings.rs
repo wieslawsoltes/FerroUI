@@ -5,29 +5,31 @@ use super::sample::{drawing_of, DrawingSamples};
 use super::EditorFlyout;
 use crate::charts::{chart_of, kind_of, object_of, with_chart_changed};
 use crate::editor::menus::Entry;
+use crate::editor::objects::{ObjectScope, Objects};
 use crate::editor::SpreadsheetEditor;
+use crate::objects::{change_drawing, each_shape, look_of, markup_of, on_look, on_properties, Change};
 use crate::util::{brush, pen};
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect, Ref};
 use ferroui_controls::{Control, ScrollViewer, StackPanel};
 use ferroui_controls_office::{
-    chart_colors, chart_elements, chart_families, chart_layouts, chart_styles, colors_tile, sample_chart,
+    chart_colors, chart_elements, chart_families, chart_layouts, chart_part_name, chart_styles, colors_tile, sample_chart,
 };
 use ferroui_controls_office::{ChartChoice, DrawTile, PaletteColor, ShapeGallery};
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot};
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::ShapeCategory;
-use ferroui_drawingml::line::{ArrowKind, DashKind, Line, LineDash, LineEnd};
+use ferroui_drawingml::line::{ArrowKind, DashKind, LineDash, LineEnd};
 use ferroui_drawingml::looks::{bevel_presets, EffectGroup, EffectPreset, PictureLook, CAMERAS};
 use ferroui_drawingml::picture::{Blip, PictureEffect, PictureFill};
-use ferroui_drawingml::properties::{edit, Geometry, ShapeProperties, ShapeStyle, StyleEffect};
+use ferroui_drawingml::properties::{edit, Geometry, ShapeStyle, StyleEffect};
 use ferroui_drawingml::three_d::Bevel;
 use ferroui_drawingml::xml::{set_child, Named as _};
 use ferroui_openxml::units::EMU_PER_POINT;
 use ferroui_openxml::{Element, Ns};
 use ferroui_openxml_charts::edit::ChartEditor;
-use ferroui_openxml_charts::{ChartColors, ChartFamily, ChartKind, ChartSpace, Defaults};
+use ferroui_openxml_charts::{ChartColors, ChartFamily, ChartKind, ChartSpace, Defaults, Part};
 use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent};
 use ferroui_spreadsheet_core::{EditError, RangeRef, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::DrawingObject;
@@ -35,71 +37,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 type Result<T = ()> = std::result::Result<T, EditError>;
-/// A change of the markup of one shape, line or picture.
-type Change = Rc<dyn Fn(&mut Element)>;
-
-/// Changes the shapes, lines and pictures of an object: itself, or the members of a group.
-fn each_shape(element: &mut Element, change: &dyn Fn(&mut Element)) {
-    match &*element.local {
-        "sp" | "cxnSp" | "pic" => change(element),
-        "grpSp" => element.elements_mut().for_each(|member| each_shape(member, change)),
-        "AlternateContent" => {
-            element
-                .elements_mut()
-                .next()
-                .into_iter()
-                .flat_map(Element::elements_mut)
-                .for_each(|member| each_shape(member, change));
-        }
-        _ => {}
-    }
-}
-
-/// What a drawing shows as markup: for a picture, the one that is written for it.
-fn markup_of(drawing: &Drawing) -> Option<DrawingObject> {
-    match &drawing.content {
-        DrawingContent::Picture(picture) => Some(DrawingObject::of_picture(picture)),
-        DrawingContent::Other(_) => object_of(drawing).cloned(),
-    }
-}
-
-fn change_drawing(drawing: &mut Drawing, change: &dyn Fn(&mut Element)) {
-    let Some(object) = markup_of(drawing).filter(|object| object.chart().is_none()) else { return };
-    drawing.content = DrawingContent::Other(Arc::new(object.with_changes(|element| each_shape(element, change))));
-}
-
-fn on_properties(change: impl Fn(&mut Element) + 'static) -> Change {
-    Rc::new(move |element: &mut Element| {
-        if let Some(properties) = element.child_mut(Ns::XDR, "spPr") {
-            change(properties);
-        }
-    })
-}
-
-/// Changes what the shape properties say, and writes them back.
-fn on_look(change: impl Fn(&mut ShapeProperties) + 'static) -> Change {
-    on_properties(move |element| {
-        let old = ShapeProperties::read(element);
-        let mut new = old.clone();
-        change(&mut new);
-        if let Some(geometry) = new.geometry.as_ref().filter(|_| new.geometry != old.geometry) {
-            edit::set_geometry(element, geometry.write());
-        }
-        if new.fill != old.fill {
-            edit::set_fill(element, new.fill.as_ref());
-        }
-        if new.line != old.line {
-            edit::set_line(element, new.line.as_deref());
-        }
-        if new.effects != old.effects {
-            edit::set_effects(element, new.effects.as_deref());
-        }
-        if (&new.scene, &new.shape) != (&old.scene, &old.shape) {
-            edit::set_three_d(element, new.scene.as_deref(), new.shape.as_deref());
-        }
-    })
-}
-
 /// A change of the selected drawings, as a gallery makes it.
 fn run(ids: &Rc<[u32]>, change: Change) -> impl Fn(&mut Workbook, SheetId, &[RangeRef]) -> Result + 'static {
     let ids = Rc::clone(ids);
@@ -116,14 +53,6 @@ fn selected(editor: &SpreadsheetEditor) -> Option<(Rc<[u32]>, Option<Drawing>)> 
         own.clone().find(|drawing| !crate::charts::is_chart(drawing)).cloned()
     })?;
     (!ids.is_empty()).then_some((ids, first))
-}
-
-/// How the first selected shape looks: its own properties and the style of the theme.
-fn look_of(drawing: Option<&Drawing>) -> (ShapeProperties, Option<ShapeStyle>, bool) {
-    let Some(object) = drawing.and_then(markup_of) else { return Default::default() };
-    let content = object.content();
-    let properties = content.child_local("spPr").map(ShapeProperties::read).unwrap_or_default();
-    (properties, content.child_local("style").map(ShapeStyle::read), content.local == "cxnSp")
 }
 
 // Shapes
@@ -265,14 +194,13 @@ fn set_camera(camera: &'static str) -> Change {
 
 pub(super) fn effect_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
     let (ids, _) = selected(editor)?;
+    let objects = editor.objects()?;
+    let (scope, is_chart) = (objects.scope(), objects.has_chart());
     let samples = DrawingSamples::new(&*editor.session()?);
     let sample = sample_shape("");
     let mut gallery = Gallery::new("Shape Effects", (52.0, 44.0), 7);
-    let mut part = |title: &str, changes: Vec<(String, Change)>| {
-        let tiles = shape_tiles(&samples, &sample, 1.5, 13.0, changes.iter().map(|(_, change)| Rc::clone(change)));
-        let choices = changes.into_iter().zip(tiles).map(|((name, change), draw)| Choice::new(name, draw, run(&ids, change)));
-        let empty = Gallery::new("", (0.0, 0.0), 1);
-        gallery = std::mem::replace(&mut gallery, empty).part(title, choices.collect());
+    let tiles = |changes: &[(String, Change)]| {
+        shape_tiles(&samples, &sample, 1.5, 13.0, changes.iter().map(|(_, change)| Rc::clone(change)))
     };
     let groups = [
         ("Shadow", EffectGroup::Shadow),
@@ -281,8 +209,9 @@ pub(super) fn effect_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
         ("Soft Edges", EffectGroup::SoftEdges),
     ];
     for (title, group) in groups {
-        let change = |preset: EffectPreset| {
-            let name = preset.name.clone();
+        let presets = EffectPreset::all(group);
+        let change = |preset: &EffectPreset| {
+            let (name, preset) = (preset.name.clone(), preset.clone());
             let change = on_look(move |look| {
                 let mut effects = look.effects.as_deref().cloned().unwrap_or_else(Effects::default);
                 preset.apply(&mut effects);
@@ -290,11 +219,26 @@ pub(super) fn effect_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
             });
             (name, change)
         };
-        part(title, EffectPreset::all(group).into_iter().map(change).collect());
+        let tiles = tiles(&presets.iter().map(change).collect::<Vec<_>>());
+        let choices = presets.into_iter().zip(tiles).map(|(preset, draw)| {
+            let name = preset.name.clone();
+            Choice::new(name, draw, scope.change(move |objects| objects.change_effects(&|effects| preset.apply(effects))))
+        });
+        gallery = gallery.part(title, choices.collect());
     }
+    // The depth of a chart is that of its data.
+    if is_chart {
+        return Some(gallery);
+    }
+    let part = |gallery: Gallery, title: &str, changes: Vec<(String, Change)>| {
+        let tiles = tiles(&changes);
+        let choices = changes.into_iter().zip(tiles).map(|((name, change), draw)| Choice::new(name, draw, run(&ids, change)));
+        gallery.part(title, choices.collect())
+    };
     let bevels = bevel_presets().into_iter().map(|(name, bevel)| (name.to_owned(), set_bevel(Some(bevel))));
-    part("Bevel", std::iter::once(("No Bevel".to_owned(), set_bevel(None))).chain(bevels).collect());
-    part("3-D Rotation", CAMERAS.iter().map(|(camera, name)| ((*name).to_owned(), set_camera(camera))).collect());
+    let gallery = part(gallery, "Bevel", std::iter::once(("No Bevel".to_owned(), set_bevel(None))).chain(bevels).collect());
+    let gallery =
+        part(gallery, "3-D Rotation", CAMERAS.iter().map(|(camera, name)| ((*name).to_owned(), set_camera(camera))).collect());
     Some(gallery)
 }
 
@@ -307,53 +251,41 @@ fn color_of(fill: Option<&Fill>) -> Option<PaletteColor> {
     }
 }
 
-fn set_fill(color: PaletteColor) -> Change {
+/// A change of the look of what is selected.
+type Look = Box<dyn Fn(&mut Objects)>;
+
+fn set_fill(color: PaletteColor) -> Look {
     let fill = color.to_drawing().map_or(Fill::None, Fill::Solid);
-    // A line has no fill.
-    Rc::new(move |element: &mut Element| {
-        let is_line = element.local == "cxnSp";
-        if let Some(properties) = element.child_mut(Ns::XDR, "spPr").filter(|_| !is_line) {
-            edit::set_fill(properties, Some(&fill));
-        }
-    })
+    Box::new(move |objects| objects.fill(&fill))
 }
 
-fn change_line(change: impl Fn(&mut Line) + 'static) -> Change {
-    on_look(move |look| {
-        let mut line = look.line.as_deref().cloned().unwrap_or_default();
-        change(&mut line);
-        look.line = Some(Arc::new(line));
-    })
-}
-
-fn set_outline(color: PaletteColor) -> Change {
+fn set_outline(color: PaletteColor) -> Look {
     let fill = color.to_drawing().map_or(Fill::None, Fill::Solid);
-    change_line(move |line| line.fill = Some(fill.clone()))
+    Box::new(move |objects| objects.outline(&|line| line.fill = Some(fill.clone())))
 }
 
 /// Does what a color of the palettes for shapes does.
 pub(super) fn apply_color(editor: &SpreadsheetEditor, flyout: EditorFlyout, color: PaletteColor) -> bool {
-    let (name, change) = match flyout {
-        EditorFlyout::ShapeFill => ("Shape Fill", set_fill(color)),
-        _ => ("Shape Outline", set_outline(color)),
+    let change = match flyout {
+        EditorFlyout::ShapeFill => set_fill(color),
+        _ => set_outline(color),
     };
-    let ids: Rc<[u32]> = editor.grid().selected_drawings().into();
-    !ids.is_empty() && editor.edit(name, false, run(&ids, change))
+    editor.change_objects(change)
 }
 
 fn shape_palette(
     editor: &SpreadsheetEditor,
     flyout: EditorFlyout,
     now: Option<PaletteColor>,
-    ids: &Rc<[u32]>,
+    scope: ObjectScope,
     done: &Rc<dyn Fn()>,
 ) -> Ref<Control> {
-    let (none, set): (_, fn(PaletteColor) -> Change) = match flyout {
+    let (none, set): (_, fn(PaletteColor) -> Look) = match flyout {
         EditorFlyout::ShapeFill => ("No Fill", set_fill),
         _ => ("No Outline", set_outline),
     };
-    let ids = Rc::clone(ids);
-    let show = move |color, workbook: &mut Workbook, sheet, ranges: &[RangeRef]| run(&ids, set(color))(workbook, sheet, ranges);
+    let show =
+        move |color, workbook: &mut Workbook, sheet, ranges: &[RangeRef]| scope.change(set(color))(workbook, sheet, ranges);
     let pick = move |editor: &SpreadsheetEditor, color| {
         editor.remember_choice(flyout, color);
         apply_color(editor, flyout, color);
@@ -362,9 +294,9 @@ fn shape_palette(
 }
 
 pub(super) fn fill_palette(editor: &SpreadsheetEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
-    let (ids, first) = selected(editor)?;
-    let (look, ..) = look_of(first.as_ref());
-    Some(shape_palette(editor, EditorFlyout::ShapeFill, color_of(look.fill.as_ref()), &ids, done))
+    let objects = editor.objects()?;
+    let now = color_of(objects.look().and_then(|look| look.fill.as_ref()).map(|fill| &fill.value));
+    Some(shape_palette(editor, EditorFlyout::ShapeFill, now, objects.scope(), done))
 }
 
 const INK: u32 = 0xFF30_3030;
@@ -418,24 +350,26 @@ fn draw_end(context: &mut DrawingContext, kind: ArrowKind, x: f64, y: f64, towar
 }
 
 pub(super) fn outline_flyout(editor: &SpreadsheetEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
-    let (ids, first) = selected(editor)?;
-    let (look, _, is_line) = look_of(first.as_ref());
-    let now = color_of(look.line.as_ref().and_then(|line| line.fill.as_ref()));
+    let objects = editor.objects()?;
+    let (scope, is_line) = (objects.scope(), objects.is_line());
+    let now = color_of(objects.look().and_then(|look| look.line.as_ref()).and_then(|line| line.value.fill.as_ref()));
     let stack = StackPanel::new();
     stack.set_spacing(4.0);
-    stack.children().add(shape_palette(editor, EditorFlyout::ShapeOutline, now, &ids, done));
+    stack.children().add(shape_palette(editor, EditorFlyout::ShapeOutline, now, scope.clone(), done));
     let weights = WEIGHTS.map(|points| {
         let draw = line_tile(move |context, area, y| {
             let pen = pen(INK, points * 96.0 / 72.0);
             context.draw_line(&pen, Point::new(area.x + 5.0, y), Point::new(area.right() - 5.0, y));
         });
-        let change = change_line(move |line| {
-            line.width = Some((points * EMU_PER_POINT as f64) as i64);
-            if line.fill == Some(Fill::None) {
-                line.fill = Some(Fill::Solid(DrawingColor::scheme(SchemeColor::Slot(SchemeSlot::Accent1))));
-            }
+        let change = scope.change(move |objects| {
+            objects.outline(&|line| {
+                line.width = Some((points * EMU_PER_POINT as f64) as i64);
+                if line.fill.as_ref().is_none_or(|fill| *fill == Fill::None) {
+                    line.fill = Some(Fill::Solid(DrawingColor::scheme(SchemeColor::Slot(SchemeSlot::Accent1))));
+                }
+            });
         });
-        Choice::new(format!("{points} pt"), draw, run(&ids, change))
+        Choice::new(format!("{points} pt"), draw, change)
     });
     let dashes = DASHES.map(|(name, kind)| {
         let draw = line_tile(move |context, area, y| {
@@ -450,7 +384,8 @@ pub(super) fn outline_flyout(editor: &SpreadsheetEditor, done: &Rc<dyn Fn()>) ->
                 (x, index) = (x + length, index + 1);
             }
         });
-        Choice::new(name, draw, run(&ids, change_line(move |line| line.dash = Some(LineDash::Preset(kind)))))
+        let change = scope.change(move |objects| objects.outline(&|line| line.dash = Some(LineDash::Preset(kind))));
+        Choice::new(name, draw, change)
     });
     let mut gallery = Gallery::new("Shape Outline", (38.0, 24.0), 5).part("Weight", weights.into()).part("Dashes", dashes.into());
     if is_line {
@@ -461,10 +396,10 @@ pub(super) fn outline_flyout(editor: &SpreadsheetEditor, done: &Rc<dyn Fn()>) ->
                 draw_end(context, head, left, y, 1.0);
                 draw_end(context, tail, right, y, -1.0);
             });
-            let change = change_line(move |line| {
-                (line.head, line.tail) = (Some(LineEnd::new(head)), Some(LineEnd::new(tail)));
+            let change = scope.change(move |objects| {
+                objects.outline(&|line| (line.head, line.tail) = (Some(LineEnd::new(head)), Some(LineEnd::new(tail))));
             });
-            Choice::new(name, draw, run(&ids, change))
+            Choice::new(name, draw, change)
         });
         gallery = gallery.part("Arrows", arrows.into());
     }
@@ -752,5 +687,21 @@ pub(super) fn chart_element_menu(editor: &SpreadsheetEditor) -> Vec<Entry> {
         }
         Entry::Menu(element.name, entries)
     };
-    chart_elements(&space, None).into_iter().map(menu).collect()
+    chart_elements(&space, editor.grid().chart_part()).into_iter().map(menu).collect()
+}
+
+/// The parts of the selected chart, to select one that is hard to hit.
+pub(super) fn chart_part_menu(editor: &SpreadsheetEditor) -> Vec<Entry> {
+    let grid = editor.grid();
+    let chart = match grid.selected_drawings()[..] {
+        [id] => grid.painted_chart(id),
+        _ => None,
+    };
+    let Some(chart) = chart else { return Vec::new() };
+    let now = grid.chart_part().unwrap_or(Part::ChartArea);
+    let entry = |part: Part| {
+        let run = move |editor: &SpreadsheetEditor| editor.grid().select_chart_part(Some(part));
+        Entry::other(chart_part_name(&chart.space, part), part == now, run)
+    };
+    grid.chart_parts().into_iter().map(entry).collect()
 }

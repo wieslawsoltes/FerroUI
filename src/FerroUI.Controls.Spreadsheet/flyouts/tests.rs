@@ -95,7 +95,9 @@ impl Editors {
     fn select_for(&self, flyout: F) {
         use F as K;
         self.select(match flyout {
-            K::ChartKinds | K::ChartElements | K::ChartLayouts | K::ChartColors | K::ChartStyles => Some(self.chart),
+            K::ChartKinds | K::ChartElements | K::ChartLayouts | K::ChartColors | K::ChartStyles | K::ChartParts => {
+                Some(self.chart)
+            }
             K::PictureStyles | K::PictureCorrections | K::PictureColor | K::PictureTransparency => Some(self.picture),
             K::ShapeStyles | K::ShapeFill | K::ShapeOutline | K::ShapeEffects | K::ChangeShape => Some(self.shape),
             _ => None,

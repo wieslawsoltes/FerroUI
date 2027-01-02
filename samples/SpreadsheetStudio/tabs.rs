@@ -621,6 +621,7 @@ const CHART_DESIGN: Groups = &[
 const ARRANGE: Items = &[
     Split(C::BringForward, F::BringForward, Medium),
     Split(C::SendBackward, F::SendBackward, Medium),
+    Command(C::SelectionPane, Medium),
     Flyout(F::AlignDrawings, Medium),
     Flyout(F::GroupDrawings, Medium),
     Flyout(F::RotateDrawings, Medium),
@@ -631,9 +632,29 @@ const SIZE: Items = &[
     Number(N::DrawingWidth),
     Number(N::DrawingRotation),
     Flyout(F::DrawingPlacement, Medium),
+    Command(C::FormatObject, Medium),
 ];
 
 const CHART_FORMAT: Groups = &[
+    group(
+        "Current Selection",
+        "SelectObjects",
+        50,
+        &[
+            Flyout(F::ChartParts, Medium),
+            Command(C::EditDrawingText, Medium),
+        ],
+    ),
+    group(
+        "Shape Styles",
+        "QuickStyles",
+        30,
+        &[
+            Color(F::ShapeFill, Medium),
+            Color(F::ShapeOutline, Medium),
+            Flyout(F::ShapeEffects, Medium),
+        ],
+    ),
     group("Arrange", "Arrange", 10, ARRANGE),
     group("Size", "TableProperties", 40, SIZE),
 ];

@@ -1,7 +1,7 @@
 //! What the commands do.
 
 use super::SpreadsheetEditor;
-use crate::charts::{chart_of, free_drawing_name, object_of, with_chart_changed};
+use crate::charts::{chart_of, free_drawing_name, object_of};
 use crate::commands::EditorCommand;
 use crate::grid::{rows_of, CellEditMode, NewDrawing};
 use crate::session::{now, CopiedFormat, SpreadsheetSession};
@@ -168,6 +168,10 @@ impl SpreadsheetEditor {
         if self.grid().edit_mode().is_some() {
             return self.grid().format_typed(change);
         }
+        if !self.grid().selected_drawings().is_empty() {
+            let workbook = self.session().map(|session| session.workbook()).unwrap_or_default();
+            return self.change_objects(|objects| objects.format(name, &workbook, change));
+        }
         // Another font, a size and lines that wrap change how high the rows are.
         self.edit(name, true, |workbook, sheet, ranges| workbook.format(sheet, ranges, change))
     }
@@ -175,6 +179,11 @@ impl SpreadsheetEditor {
     /// Shows a format on the selected cells without changing them; `None` ends it.
     pub fn preview_format(&self, change: Option<&StyleChange>) {
         let change = change.cloned();
+        if !self.grid().selected_drawings().is_empty() {
+            return self.preview_objects(change.map(|change| {
+                move |objects: &mut super::objects::Objects, workbook: &Workbook| objects.format("Format", workbook, &change)
+            }));
+        }
         self.preview_with(change.map(|change| {
             Rc::new(move |workbook: &mut Workbook, sheet, ranges: &[RangeRef]| workbook.format(sheet, ranges, &change)) as Rc<_>
         }));
@@ -1061,21 +1070,7 @@ impl SpreadsheetEditor {
 
     /// Changes the selected chart.
     pub fn change_chart(&self, name: &'static str, change: impl FnOnce(&mut ChartEditor<'_>)) -> bool {
-        let Some((session, sheet, _)) = self.target().filter(|_| !self.is_read_only()) else {
-            return false;
-        };
-        let [id] = self.grid().selected_drawings()[..] else {
-            return false;
-        };
-        let object = session
-            .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())
-            .flatten();
-        let Some(object) = object.and_then(|object| with_chart_changed(&object, change)) else { return false };
-        let object: Arc<DrawingObject> = Arc::new(object);
-        let done = session.edit(name, None, |workbook| {
-            workbook.change_drawings(sheet, &[id], |drawing| drawing.content = DrawingContent::Other(object.clone()))
-        });
-        done.is_some()
+        self.grid().change_shown_chart(name, change)
     }
 
     fn toggle_chart(&self, command: EditorCommand) -> bool {
@@ -1286,6 +1281,11 @@ impl SpreadsheetEditor {
             C::UnhideRows => hide(true, false),
             C::HideColumns => hide(false, true),
             C::UnhideColumns => hide(false, false),
+            // The same keys are for what is selected.
+            C::FormatCells if !grid.selected_drawings().is_empty() => {
+                self.set_shows_format_pane(true);
+                true
+            }
             C::FormatCells => self.show_format_cells(0),
 
             C::InsertSheet => {
@@ -1538,6 +1538,14 @@ impl SpreadsheetEditor {
             C::GroupDrawings => self.group_drawings(),
             C::UngroupDrawings => self.ungroup_drawings(),
             C::EditDrawingText => self.show_drawing_text(),
+            C::FormatObject => {
+                self.set_shows_format_pane(!self.shows_format_pane());
+                true
+            }
+            C::SelectionPane => {
+                self.set_shows_selection_pane(!self.shows_selection_pane());
+                true
+            }
             C::DeleteDrawings => grid.remove_drawings(),
             // The active cell is in no pivot table.
             C::InsertPivotTable

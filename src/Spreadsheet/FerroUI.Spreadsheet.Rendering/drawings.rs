@@ -189,7 +189,7 @@ impl ImageSource for OneImage<'_> {
 
 /// A chart as it was drawn.
 pub struct PaintedChart {
-    pub space: ChartSpace,
+    pub space: Rc<ChartSpace>,
     pub drawing: ChartDrawing,
 }
 
@@ -554,7 +554,7 @@ impl Job<'_> {
             let painter = Painter { source: &images, ..painter };
             scene.append(&self.with_painter(painter, &part.related, |painter| painter.user_shapes(&shapes, size)));
         }
-        *self.chart.borrow_mut() = Some(Rc::new(PaintedChart { space, drawing }));
+        *self.chart.borrow_mut() = Some(Rc::new(PaintedChart { space: Rc::new(space), drawing }));
         Some(scene)
     }
 }

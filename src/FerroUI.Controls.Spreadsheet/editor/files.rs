@@ -110,6 +110,9 @@ fn contents(session: &SpreadsheetSession, format: Format) -> Result<Vec<u8>, Str
     }
 }
 
+/// The endings of the files of pictures that can be shown.
+const PICTURES: [&str; 5] = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"];
+
 impl SpreadsheetEditor {
     fn storage(&self) -> Option<Rc<dyn IStorageProvider>> {
         TopLevel::get_top_level(Some(self)).map(|top_level| top_level.storage_provider())
@@ -329,12 +332,26 @@ impl SpreadsheetEditor {
         true
     }
 
+    /// Asks for the file of a picture, for `take`.
+    pub(super) fn pick_picture(&self, take: impl FnOnce(&Self, Arc<[u8]>, &'static str) + 'static) -> bool {
+        self.run_files("Picture", |this, _, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![kind("Pictures", &PICTURES, &["image/*"])]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+            let Some((_, _, content_type)) = crate::grid::picture_of(&data) else {
+                return Err(format!("{} is not a picture that can be shown.", file.name()));
+            };
+            take(&this, data, content_type);
+            Ok(())
+        })
+    }
+
     pub(super) fn insert_picture_files(&self) -> bool {
         self.run_files("Insert Picture", |this, _, storage| async move {
-            let patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"];
             let options = FilePickerOpenOptions::new().with_allow_multiple(true).with_file_type_filter(vec![kind(
                 "Pictures",
-                &patterns,
+                &PICTURES,
                 &["image/*"],
             )]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;

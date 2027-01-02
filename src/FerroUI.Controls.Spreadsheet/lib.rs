@@ -25,6 +25,7 @@ mod editor;
 mod flyouts;
 mod forms;
 mod grid;
+mod objects;
 mod print;
 mod register_types;
 mod rust_paths;

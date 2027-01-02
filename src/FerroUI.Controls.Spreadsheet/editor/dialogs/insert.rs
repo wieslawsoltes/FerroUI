@@ -141,6 +141,9 @@ impl SpreadsheetEditor {
         let [id] = self.grid().selected_drawings()[..] else {
             return false;
         };
+        if let Some(part) = self.grid().chart_part() {
+            return self.show_part_text(part);
+        }
         let sheet = session.active_sheet();
         let object = session
             .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())
@@ -175,6 +178,26 @@ impl SpreadsheetEditor {
                     workbook.change_drawings(sheet, &[id], |drawing| drawing.content = DrawingContent::Other(object.clone()))
                 })
                 .is_some()
+        }))
+    }
+
+    /// Asks for the text of a title of the selected chart.
+    fn show_part_text(&self, part: ferroui_openxml_charts::Part) -> bool {
+        let [id] = self.grid().selected_drawings()[..] else {
+            return false;
+        };
+        let Some(text) = self.grid().painted_chart(id).and_then(|chart| chart.space.title_text(part)) else {
+            return false;
+        };
+        let form = Form::new();
+        let input = form.lines("", &text.replace('\u{B}', "\n"), 80.0);
+        let first = input.clone();
+        self.ask(Question::new("Edit Text", form).first(&first).answer("OK", move |this| {
+            let text = text_of(&input);
+            this.change_chart("Edit Text", |chart| {
+                chart.set_title_text(part, &text);
+            });
+            true
         }))
     }
 }

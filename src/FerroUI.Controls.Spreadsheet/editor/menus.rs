@@ -143,12 +143,17 @@ impl SpreadsheetEditor {
             } else {
                 entries.extend(commands(&[C::EditDrawingText, C::GroupDrawings, C::UngroupDrawings]));
             }
+            if status.chart_part.is_some() {
+                entries.push(C::EditDrawingText.into());
+            }
             entries.push(Entry::Line);
             entries.push(Entry::Menu("Bring to Front", commands(&[C::BringToFront, C::BringForward])));
             entries.push(Entry::Menu("Send to Back", commands(&[C::SendToBack, C::SendBackward])));
             entries.push(Entry::Menu("Properties", commands(&[C::MoveAndSizeWithCells, C::MoveWithCells, C::KeepPlace])));
             entries.push(Entry::Line);
             entries.push(C::DeleteDrawings.into());
+            entries.push(Entry::Line);
+            entries.extend(commands(&[C::SelectionPane, C::FormatObject]));
             return entries;
         }
         if let Some(pivot) = status.pivot.as_ref().filter(|_| menu == GridMenu::Cells && !status.is_read_only) {

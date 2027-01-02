@@ -90,6 +90,15 @@ impl SpreadsheetEditor {
         }
     }
 
+    /// The height, the width and the angle of the first selected drawing.
+    pub(super) fn drawing_numbers(&self) -> [Option<f64>; 3] {
+        let grid = self.grid();
+        let Some(id) = grid.selected_drawings().first().copied() else { return [None; 3] };
+        let size = grid.size_of(id);
+        let angle = grid.angle_of(id).filter(|_| grid.can_turn(id));
+        [size.map(|size| self.to_shown(size.height)), size.map(|size| self.to_shown(size.width)), angle]
+    }
+
     fn per_pixel(&self) -> f64 {
         (if self.is_metric() { CENTIMETERS_PER_INCH } else { 1.0 }) / PIXELS_PER_INCH
     }

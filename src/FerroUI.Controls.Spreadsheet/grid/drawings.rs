@@ -109,6 +109,7 @@ impl SpreadsheetGrid {
             return;
         }
         ids.clone_into(&mut self.selected_drawings.borrow_mut());
+        self.chart_part.set(None);
         self.show_cell_in_bar();
         self.update_overlay();
         self.raise_state();
@@ -195,7 +196,7 @@ impl SpreadsheetGrid {
     }
 
     /// Charts stay upright.
-    pub(super) fn can_turn(&self, id: u32) -> bool {
+    pub(crate) fn can_turn(&self, id: u32) -> bool {
         self.read(|_, sheet| {
             sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(|drawing| !crate::charts::is_chart(drawing))
         }) == Some(true)
@@ -222,6 +223,9 @@ impl SpreadsheetGrid {
         }
         self.focus_cells();
         let mut selected = self.selected_drawings();
+        if selected == [id] && !keys.shift && !keys.command && self.press_chart(at, clicks) {
+            return true;
+        }
         let mut then = None;
         if keys.shift || keys.command {
             match selected.iter().position(|known| *known == id) {
@@ -297,7 +301,9 @@ impl SpreadsheetGrid {
                 }
             });
         }
-        self.drawing_under(at).filter(|_| !self.is_pointing()).map(|_| StandardCursorType::SizeAll)
+        let id = self.drawing_under(at).filter(|_| !self.is_pointing())?;
+        let part = if self.selected_drawings() == [id] { self.chart_cursor(at) } else { None };
+        Some(part.unwrap_or(StandardCursorType::SizeAll))
     }
 
     /// The frames of the drawings that are dragged, as they will be.
@@ -480,6 +486,17 @@ impl SpreadsheetGrid {
     /// What a key does to the selected drawings; `None` where it is for the cells.
     pub(super) fn drawing_key(&self, key: Key, command: bool, shift: bool, alt: bool) -> Option<bool> {
         let step = if command { 1.0 } else { 8.0 };
+        // The arrows go through the parts of a chart; with the command key they move it.
+        let is_arrow = matches!(key, Key::Up | Key::Down | Key::Left | Key::Right);
+        if self.chart_part().is_some() || (is_arrow && !command && self.shown_chart().is_some()) {
+            match key {
+                Key::Up | Key::Down => return Some(self.step_chart_part(key == Key::Down, false)),
+                Key::Left | Key::Right => return Some(self.step_chart_part(key == Key::Left, true)),
+                Key::Tab if !command && !alt => return Some(self.step_chart_part(shift, false)),
+                Key::Delete | Key::Back => return Some(self.delete_chart_part()),
+                _ => {}
+            }
+        }
         let by = match key {
             Key::Left => Vector::new(-step, 0.0),
             Key::Right => Vector::new(step, 0.0),

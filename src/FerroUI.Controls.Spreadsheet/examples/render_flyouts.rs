@@ -69,7 +69,9 @@ fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<
 fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: &Sample, flyout: EditorFlyout) {
     use EditorFlyout as F;
     let drawing = match flyout {
-        F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles => Some(sample.chart),
+        F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
+            Some(sample.chart)
+        }
         F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => Some(sample.picture),
         F::ShapeStyles | F::ShapeFill | F::ShapeOutline | F::ShapeEffects | F::ChangeShape => Some(sample.shape),
         _ => None,
