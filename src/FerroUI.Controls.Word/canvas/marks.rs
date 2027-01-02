@@ -12,8 +12,12 @@ use std::sync::Arc;
 const SELECTED: u32 = 0x5A2B_7CD3;
 const FOUND: u32 = 0x66FF_D400;
 const COMMENTED: u32 = 0x30E0_6C9F;
+const MERGED: u32 = 0x4080_8080;
 /// The comment with the caret in its text.
 const COMMENTED_HERE: u32 = 0x60E0_6C9F;
+
+/// The ranges of every story that has some.
+type InStories = Vec<(StoryId, Vec<TextRange>)>;
 
 /// What is found in the whole document once after an edit.
 #[derive(Default)]
@@ -22,6 +26,8 @@ pub(super) struct Known {
     comments: Rc<Vec<(StoryId, u32, TextRange)>>,
     search: Option<Rc<Search>>,
     found: Rc<Vec<(StoryId, Arc<[TextRange]>)>>,
+    /// The fields of a merge, when they are highlighted.
+    merged: Option<Rc<InStories>>,
 }
 
 /// The ranges that can be on a page, of a list in the order of the text.
@@ -89,6 +95,13 @@ impl WordCanvas {
                         add(color, locator.selection(page, range));
                     }
                 }
+                for (story, ranges) in known.merged.iter().flat_map(|all| all.iter()) {
+                    let ranges = on_page(ranges, blocks_of(*story));
+                    let patches = ranges
+                        .iter()
+                        .flat_map(|range| locator.selection(page, range));
+                    add(MERGED, patches.collect());
+                }
                 for (story, ranges) in known.found.iter() {
                     let ranges = on_page(ranges, blocks_of(*story));
                     let patches = ranges
@@ -120,6 +133,17 @@ impl WordCanvas {
             _ => false,
         };
         let is_same = known.version == Some(version);
+        let highlights = session.highlights_merge_fields();
+        if !(is_same && highlights == known.merged.is_some()) {
+            known.merged = highlights.then(|| {
+                session.read(|editor| {
+                    let document = editor.document();
+                    let stories = document.shown_stories().into_iter();
+                    let ranges = stories.map(|story| (story, document.merge_ranges(story)));
+                    Rc::new(ranges.filter(|(_, ranges)| !ranges.is_empty()).collect())
+                })
+            });
+        }
         if is_same && is_same_search {
             return;
         }

@@ -1,6 +1,7 @@
 use super::*;
 use crate::{builtin_style, chars, table_style_names, AbstractList};
 
+mod merging;
 mod references;
 
 fn editor(text: &[&str]) -> Editor {

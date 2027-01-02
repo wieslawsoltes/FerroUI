@@ -289,7 +289,9 @@ impl<H: Host> Builder<'_, H> {
         spinner.set_label(Some(form.label.to_owned()));
         spinner.set_icon(icon_text(form.icon).and_then(boxed));
         spinner.set_unit(Some(form.unit.to_owned()));
-        spinner.set_format(Some("0.00".to_owned()));
+        // A number without a unit is a count.
+        let format = if form.unit.is_empty() { "0" } else { "0.00" };
+        spinner.set_format(Some(format.to_owned()));
         spinner.set_minimum(form.range.0);
         spinner.set_maximum(form.range.1);
         spinner.set_increment(form.step);

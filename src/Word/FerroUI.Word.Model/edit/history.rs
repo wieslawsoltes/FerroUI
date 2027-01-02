@@ -42,6 +42,8 @@ pub enum Action {
     InsertField,
     Citation,
     UpdateFields,
+    /// The fields show another letter of a merge.
+    ShowLetter,
     InsertSymbol,
     InsertNote,
     Notes,
@@ -86,6 +88,7 @@ impl Action {
             Self::InsertField => "Insert Field",
             Self::Citation => "Citation",
             Self::UpdateFields => "Update Fields",
+            Self::ShowLetter => "Preview Results",
             Self::InsertSymbol => "Insert Symbol",
             Self::InsertNote => "Insert Note",
             Self::Notes => "Notes",
@@ -368,6 +371,9 @@ impl History {
 
 impl Record {
     fn takes(&self, next: &Self) -> bool {
+        if self.action == Action::ShowLetter && next.action == Action::ShowLetter {
+            return true;
+        }
         let (Some(typed), Some(_)) = (self.typed, next.typed) else {
             return false;
         };

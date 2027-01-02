@@ -14,6 +14,7 @@ use ferroui_openxml_diagram::NodePlace;
 use ferroui_word_layout::equations::LetterStyle;
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
+use ferroui_word_model::merge::MergeKind;
 use ferroui_word_model::{
     AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Justification,
     LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, SectionStart, TableLayout,
@@ -316,6 +317,41 @@ commands! {
     CitationDialog = "Edit Citation";
     AuthorityDialog = "Mark Citation", A | S, I;
     AuthoritiesDialog = "Insert Table of Authorities";
+    EnvelopeDialog = "Envelopes";
+    LabelDialog = "Labels";
+    /// A list of people that is typed here.
+    NewRecipientsDialog = "Type a New List";
+    RecipientsFromFile = "Use an Existing List";
+    /// The list that the document names.
+    RecipientsOfDocument = "Use the List of the Document";
+    RecipientsDialog = "Edit Recipient List", A | S, E;
+    HighlightMergeFields = "Highlight Merge Fields";
+    AddressBlockDialog = "Address Block";
+    GreetingLineDialog = "Greeting Line";
+    MatchFieldsDialog = "Match Fields";
+    UpdateLabels = "Update Labels";
+    /// A rule: a text that depends on the record.
+    IfRuleDialog = "If\u{2026}Then\u{2026}Else";
+    /// What is behind it is filled from the next record.
+    NextRecordRule = "Next Record";
+    NextRecordIfDialog = "Next Record If";
+    SkipRecordIfDialog = "Skip Record If";
+    AskDialog = "Ask";
+    FillInDialog = "Fill-in";
+    SetBookmarkDialog = "Set Bookmark";
+    MergeRecordNumber = "Merge Record #";
+    MergeSequenceNumber = "Merge Sequence #";
+    /// Shows what is in the list in the place of the names of its columns.
+    PreviewMerge = "Preview Results";
+    FirstRecord = "First Record";
+    PreviousRecord = "Previous Record";
+    NextRecord = "Next Record";
+    LastRecord = "Last Record";
+    FindRecipientDialog = "Find Recipient";
+    CheckMerge = "Check for Errors", A | S, K;
+    MergeToDocumentDialog = "Edit Individual Documents", A | S, N;
+    MergeToPrinterDialog = "Print Documents", A | S, M;
+    MergeToPdfDialog = "Export Documents to PDF";
     NotesDialog = "Footnotes and Endnotes";
     BulletDialog = "Define New Bullet";
     NumberDialog = "Define New Number Format";
@@ -481,6 +517,30 @@ impl WordCommand {
             Is::SourcesDialog => "Sources",
             Is::AuthorityDialog => "Authority",
             Is::AuthoritiesDialog => "Authorities",
+            Is::EnvelopeDialog => "Envelope",
+            Is::LabelDialog => "Labels",
+            Is::NewRecipientsDialog | Is::RecipientsFromFile | Is::RecipientsOfDocument => {
+                "Recipients"
+            }
+            Is::RecipientsDialog => "EditRecipients",
+            Is::HighlightMergeFields => "HighlightFields",
+            Is::AddressBlockDialog => "AddressBlock",
+            Is::GreetingLineDialog => "GreetingLine",
+            Is::MatchFieldsDialog => "MatchFields",
+            Is::UpdateLabels => "UpdateLabels",
+            Is::IfRuleDialog | Is::NextRecordIfDialog | Is::SkipRecordIfDialog => "MergeRules",
+            Is::NextRecordRule | Is::AskDialog | Is::FillInDialog => "MergeRules",
+            Is::SetBookmarkDialog => "Bookmark",
+            Is::MergeRecordNumber | Is::MergeSequenceNumber => "MergeField",
+            Is::PreviewMerge => "PreviewMerge",
+            Is::FirstRecord => "FirstRecord",
+            Is::PreviousRecord => "PreviousRecord",
+            Is::NextRecord => "NextRecord",
+            Is::LastRecord => "LastRecord",
+            Is::FindRecipientDialog => "FindRecipient",
+            Is::CheckMerge => "CheckMerge",
+            Is::MergeToDocumentDialog | Is::MergeToPdfDialog => "FinishMerge",
+            Is::MergeToPrinterDialog => "Print",
             Is::BulletDialog => "Bullets",
             Is::NumberDialog | Is::NumberValueDialog => "Numbering",
             Is::MultilevelDialog => "MultilevelList",
@@ -613,6 +673,8 @@ impl WordCommand {
                 | CommentsPane
                 | ReviewPane
                 | EquationPane
+                | HighlightMergeFields
+                | CheckMerge
         )
     }
 
@@ -623,7 +685,13 @@ impl WordCommand {
         name.ends_with("Dialog")
             || matches!(
                 self,
-                TableToText | ChangePicture | InsertPicture | NodePicture | Print | ExportPdf
+                TableToText
+                    | ChangePicture
+                    | InsertPicture
+                    | NodePicture
+                    | Print
+                    | ExportPdf
+                    | RecipientsFromFile
             )
     }
 
@@ -663,6 +731,8 @@ impl WordCommand {
                     | ShowRulers
                     | ShowComments
                     | CheckSpelling
+                    | HighlightMergeFields
+                    | PreviewMerge
                     | Spelling
                     | StylesPane
                     | NavigationPane
@@ -737,6 +807,17 @@ impl WordCommand {
                     | PlaceholderDialog
                     | AuthorityDialog
                     | AuthoritiesDialog
+                    | AddressBlockDialog
+                    | GreetingLineDialog
+                    | IfRuleDialog
+                    | NextRecordRule
+                    | NextRecordIfDialog
+                    | SkipRecordIfDialog
+                    | AskDialog
+                    | FillInDialog
+                    | SetBookmarkDialog
+                    | MergeRecordNumber
+                    | MergeSequenceNumber
             )
     }
 
@@ -1220,6 +1301,16 @@ impl WordCanvas {
             Is::RotateRight | Is::RotateLeft | Is::FlipHorizontal | Is::FlipVertical => {
                 self.turn_object(command)
             }
+            Is::HighlightMergeFields
+            | Is::PreviewMerge
+            | Is::FirstRecord
+            | Is::PreviousRecord
+            | Is::NextRecord
+            | Is::LastRecord
+            | Is::NextRecordRule
+            | Is::MergeRecordNumber
+            | Is::MergeSequenceNumber
+            | Is::UpdateLabels => self.run_mailing(command),
             // The rest asks something first, or is shown beside the text.
             _ => self.request(command),
         }
@@ -1325,6 +1416,8 @@ impl WordCanvas {
             Is::ShowRulers => view.shows_rulers,
             Is::ShowComments => view.shows_comments,
             Is::CheckSpelling => view.checks_spelling,
+            Is::HighlightMergeFields => session.highlights_merge_fields(),
+            Is::PreviewMerge => session.is_letter_shown(),
             _ if WordPane::of(command).is_some() => {
                 WordPane::of(command).is_some_and(|pane| view.is_pane_open(pane))
             }
@@ -1441,6 +1534,22 @@ impl WordCanvas {
             Is::RemoveControl | Is::ControlDialog => {
                 session.read(|editor| editor.control().is_some())
             }
+            Is::RecipientsOfDocument => session.recipients_path().is_some(),
+            Is::RecipientsDialog | Is::MatchFieldsDialog => session.recipients().is_some(),
+            Is::PreviewMerge
+            | Is::FindRecipientDialog
+            | Is::CheckMerge
+            | Is::MergeToDocumentDialog
+            | Is::MergeToPrinterDialog
+            | Is::MergeToPdfDialog => session.letter().1 > 0,
+            Is::FirstRecord | Is::PreviousRecord => {
+                session.is_letter_shown() && session.letter().0 > 0
+            }
+            Is::NextRecord | Is::LastRecord => {
+                let (letter, count) = session.letter();
+                session.is_letter_shown() && letter + 1 < count
+            }
+            Is::UpdateLabels => session.merge_kind() == Some(MergeKind::Labels),
             Is::RepeatItem => session.read(Editor::is_in_item),
             Is::RestartList | Is::ContinueList | Is::NumberValueDialog | Is::RemoveList => {
                 matches!(format.list, Some(Some(_)))

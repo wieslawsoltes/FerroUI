@@ -29,6 +29,8 @@ mod guard;
 mod history;
 mod import;
 mod list;
+mod mailings;
+mod merge;
 mod object;
 mod outline;
 mod paragraph;
@@ -62,6 +64,8 @@ pub use format::{Format, Toggle};
 pub use fragment::{Fragment, PasteMode};
 pub use history::Action;
 pub use list::Outline;
+pub use mailings::{Envelope, EnvelopeSize, LabelSheet, ENVELOPES, LABEL_SHEETS};
+pub use merge::merge_field_code;
 pub use object::{lies_across, Corner, ObjectOrder, Picture, ShapeLook};
 pub use outline::Heading;
 pub use places::PlaceKind;
@@ -71,6 +75,7 @@ pub use review::{Change, ChangeFilter, ChangeKind};
 pub use section::{PageNumberPlace, SectionScope, Watermark};
 pub use selection::{CellRange, Selection};
 pub use stats::{Counter, Statistics};
+pub(crate) use table::cell_text;
 pub use table::{Shift, Side};
 pub use toc::ContentsOptions;
 pub use update::{FieldSource, FieldUpdate, NoSource};
@@ -152,6 +157,11 @@ impl Editor {
 
     pub fn document(&self) -> &Document {
         &self.document
+    }
+
+    /// The document without the editor.
+    pub fn into_document(self) -> Document {
+        self.document
     }
 
     /// A number that grows with every change of the document.

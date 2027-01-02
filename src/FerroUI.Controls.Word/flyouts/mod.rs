@@ -4,6 +4,7 @@
 pub(crate) mod charts;
 pub(crate) mod diagrams;
 mod gallery;
+mod mailings;
 mod menus;
 mod objects;
 mod page;
@@ -116,6 +117,12 @@ flyouts! {
     Citation, "Insert Citation", "Citation";
     CitationStyle, "Style", "CitationStyle";
     Bibliography, "Bibliography", "Bibliography";
+    // Mailings
+    StartMerge, "Start Mail Merge", "StartMerge";
+    Recipients, "Select Recipients", "Recipients";
+    MergeFields, "Insert Merge Field", "MergeField";
+    MergeRules, "Rules", "MergeRules";
+    FinishMerge, "Finish & Merge", "FinishMerge";
     // Objects
     Position, "Position", "ObjectPosition";
     WrapText, "Wrap Text", "WrapText";

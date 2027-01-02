@@ -31,6 +31,7 @@ mod files;
 mod flyouts;
 mod languages;
 mod look;
+mod mailing;
 mod menus;
 mod numbers;
 mod panes;

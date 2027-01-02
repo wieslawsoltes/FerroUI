@@ -1,6 +1,7 @@
 //! The document that is edited, shared by all controls that show a part of it.
 
 use crate::look::Kept;
+use crate::mailing::Mailing;
 use crate::panes::{PaneSide, WordPane};
 use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
@@ -200,6 +201,7 @@ pub struct WordSession {
     search: RefCell<Option<Rc<Search>>>,
     path: RefCell<Option<PathBuf>>,
     spelling: Spelling,
+    mailing: RefCell<Mailing>,
     /// The chart that was drawn to look into it while its page is not shown.
     drawn_chart: RefCell<Option<DrawnChart>>,
     /// The selected diagram with the places of its nodes.
@@ -241,6 +243,7 @@ impl WordSession {
             search: RefCell::default(),
             path: RefCell::default(),
             spelling: Spelling::default(),
+            mailing: RefCell::default(),
             drawn_chart: RefCell::default(),
             drawn_diagram: RefCell::default(),
             is_previewing: Cell::new(false),
@@ -248,6 +251,7 @@ impl WordSession {
             last_news: Cell::new(None),
             own: own.clone(),
         });
+        session.forget_merge();
         session.make_pages();
         session.spelling_changed(SessionChange::ALL);
         session
@@ -255,6 +259,10 @@ impl WordSession {
 
     pub(crate) fn downgrade(&self) -> Weak<Self> {
         self.own.clone()
+    }
+
+    pub(crate) fn mailing(&self) -> &RefCell<Mailing> {
+        &self.mailing
     }
 
     pub(crate) fn spelling(&self) -> &Spelling {
@@ -369,6 +377,7 @@ impl WordSession {
             *self.path.borrow_mut() = path.map(Path::to_owned);
             *self.search.borrow_mut() = None;
         }
+        self.forget_merge();
         self.make_pages();
         self.raise(SessionChange::ALL);
     }
@@ -392,10 +401,11 @@ impl WordSession {
     }
 
     /// The document for a file: [`document`](Self::document) with the shapes of the diagrams that
-    /// were changed, which other programs show.
+    /// were changed, which other programs show, and the letter of a merge that is shown.
     pub fn document_for_file(&self) -> Document {
         let mut document = self.document();
         self.layout(|layout, painter| painter.complete_diagrams(layout, &mut document));
+        self.complete_merge(&mut document);
         document
     }
 

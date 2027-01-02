@@ -42,7 +42,7 @@ fn view(name: &str, is_on: bool, change: impl Fn(&mut ViewOptions) + 'static) ->
 }
 
 /// Groups of entries with lines between them.
-fn groups(groups: impl IntoIterator<Item = Vec<Entry>>) -> Vec<Entry> {
+pub(super) fn groups(groups: impl IntoIterator<Item = Vec<Entry>>) -> Vec<Entry> {
     let mut all: Vec<Entry> = Vec::new();
     for group in groups {
         if !all.is_empty() && !group.is_empty() {
@@ -582,6 +582,11 @@ impl F {
                 | F::QuickParts
                 | F::Citation
                 | F::CitationStyle
+                | F::StartMerge
+                | F::Recipients
+                | F::MergeFields
+                | F::MergeRules
+                | F::FinishMerge
                 | F::ContentControls
                 | F::Links
                 | F::ParagraphSpacing
@@ -662,6 +667,11 @@ impl WordEditor {
             F::Notes => notes(),
             F::Citation => citations(&session),
             F::CitationStyle => citation_styles(&session),
+            F::StartMerge => super::mailings::kinds(&session),
+            F::Recipients => super::mailings::recipients(&session),
+            F::MergeFields => super::mailings::fields(&session),
+            F::MergeRules => super::mailings::rules(),
+            F::FinishMerge => super::mailings::endings(),
             F::WrapText => groups([
                 commands(&[
                     C::WrapInline,
@@ -772,6 +782,7 @@ impl WordEditor {
             F::TableStyles | F::CellShading | F::SelectCells | F::DeleteCells | F::FitTable => {
                 has(&[C::SelectTable])
             }
+            F::FinishMerge => has(&[C::MergeToDocumentDialog]),
             F::DeleteComments => has(&[C::DeleteComment, C::DeleteAllComments]),
             F::Accept => has(&[C::AcceptChange]),
             F::Reject => has(&[C::RejectChange]),

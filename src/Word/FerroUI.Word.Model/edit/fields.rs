@@ -265,8 +265,99 @@ impl Story {
         String::from_utf16_lossy(&code)
     }
 
+    /// The code of a field with what `inner` says in the place of each field in it, or what that
+    /// field shows. It is in quotation marks where it would fall apart without them.
+    pub(crate) fn code_with(
+        &self,
+        field: &Field,
+        inner: &mut dyn FnMut(&Field) -> Option<String>,
+    ) -> String {
+        let end = field.code_end();
+        let mut code = String::new();
+        let (mut is_quoted, mut is_escaped) = (false, false);
+        let mut from = field.begin.with_offset(field.begin.offset as usize + 1);
+        for (path, paragraph) in self.paragraphs(&field.begin.path, &end.path) {
+            for (start, run) in paragraph.spans() {
+                let place = Position::new(field.begin.story, path.clone(), start);
+                if place < from {
+                    continue;
+                }
+                if place >= *end {
+                    break;
+                }
+                if let Some(Object::FieldBegin(_)) = mark(run) {
+                    let Some(part) = self.field_from(&place) else {
+                        continue;
+                    };
+                    from = part.end.with_offset(part.end.offset as usize + 1);
+                    let text = inner(&part).unwrap_or_else(|| self.shown_by(&part));
+                    let plain = || text.replace('\\', "\\\\").replace('"', "\\\"");
+                    let is_formula = code.trim_start().starts_with('=');
+                    let falls_apart =
+                        text.is_empty() || text.contains([' ', '\t', '\n', '"', '\\']);
+                    if is_quoted {
+                        code.push_str(&plain());
+                    } else if falls_apart && !is_formula {
+                        code.push('"');
+                        code.push_str(&plain());
+                        code.push('"');
+                    } else {
+                        code.push_str(&text);
+                    }
+                } else if run.content.object().is_none() {
+                    let last = start + run.length as usize;
+                    let text = String::from_utf16_lossy(&paragraph.text[start..last]);
+                    for char in text.chars() {
+                        let is_mark = matches!(char, '"' | '\u{201C}' | '\u{201D}');
+                        if is_mark && !is_escaped {
+                            is_quoted = !is_quoted;
+                        }
+                        is_escaped = is_quoted && char == '\\' && !is_escaped;
+                    }
+                    code.push_str(&text);
+                }
+            }
+        }
+        code
+    }
+
+    /// The text that a field shows.
+    fn shown_by(&self, field: &Field) -> String {
+        let Some(result) = field.result() else {
+            return String::new();
+        };
+        let mut text = Vec::new();
+        // Of a field in it only what it shows counts.
+        let mut inner: Vec<bool> = Vec::new();
+        for (path, paragraph) in self.paragraphs(&result.start.path, &result.end.path) {
+            let Some((from, to, _)) = result.in_paragraph(&path, paragraph.len()) else {
+                continue;
+            };
+            for (start, run) in paragraph.spans() {
+                let (first, last) = (start.max(from), (start + run.length as usize).min(to));
+                if first >= last {
+                    continue;
+                }
+                match mark(run) {
+                    Some(Object::FieldBegin(_)) => inner.push(true),
+                    Some(Object::FieldSeparator) => {
+                        if let Some(in_code) = inner.last_mut() {
+                            *in_code = false;
+                        }
+                    }
+                    Some(_) => {
+                        inner.pop();
+                    }
+                    None if inner.contains(&true) || run.content.object().is_some() => {}
+                    None => text.extend_from_slice(&paragraph.text[first..last]),
+                }
+            }
+        }
+        String::from_utf16_lossy(&text)
+    }
+
     pub fn parsed_code(&self, field: &Field) -> FieldCode {
-        FieldCode::parse(&self.field_code(field))
+        FieldCode::parse(&self.code_with(field, &mut |_| None))
     }
 }
 

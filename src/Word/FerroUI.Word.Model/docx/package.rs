@@ -99,9 +99,11 @@ pub fn read(package: Package) -> Result<Document> {
         .related(&main, rel::DOCUMENT_SETTINGS)
         .and_then(|uri| package.part(&uri))
     {
-        Some(part) => Settings {
-            element: part.element()?,
-        },
+        Some(part) => {
+            let mut element = part.element()?;
+            crate::merge::read_targets(&mut element, package.rels(part.uri()));
+            Settings { element }
+        }
         None => Settings {
             element: Element::new(W, "settings"),
         },
@@ -368,13 +370,16 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
         );
     }
     if source.is_none_or(|source| !Arc::ptr_eq(&source.settings, &document.settings)) {
-        let data = document.settings.element.to_part();
+        let known = package.related(&saver.main, rel::DOCUMENT_SETTINGS);
+        let uri = known.unwrap_or_else(|| "/word/settings.xml".to_owned());
+        let mut element = document.settings.element.clone();
+        crate::merge::write_targets(&mut element, package.rels_mut(&uri));
         saver.raw_part(
             &mut package,
             rel::DOCUMENT_SETTINGS,
             ct::DOCUMENT_SETTINGS,
             "/word/settings.xml",
-            data,
+            element.to_part(),
         );
     }
     let theme_changed = source.is_none_or(|source| !Arc::ptr_eq(&source.theme, &document.theme));

@@ -711,6 +711,15 @@ impl Paragraph {
         content: Content,
         wrap: Option<Arc<Wrap>>,
     ) {
+        if matches!(content, Content::Code) {
+            // A line break in a code is one of the text, as it is in files.
+            if let Some((line, rest)) = text.split_once('\u{B}') {
+                self.push_units(line, props, Content::Code, wrap.clone());
+                self.push_units("\n", props, Content::Text, wrap.clone());
+                self.push_units(rest, props, Content::Code, wrap);
+                return;
+            }
+        }
         let start = self.text.len();
         let line = if matches!(content, Content::Code) {
             u16::from(b' ')

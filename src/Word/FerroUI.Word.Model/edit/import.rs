@@ -3,7 +3,7 @@
 use crate::content::*;
 use crate::props::*;
 use crate::resources::Resource;
-use crate::{AbstractList, Comment, Document, Note, Str, Style, StyleKind};
+use crate::{AbstractList, Comment, Document, Level, LevelOverride, Note, Str, Style, StyleKind};
 use ferroui_openxml::{rel, Element, Ns};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
@@ -14,6 +14,8 @@ pub(crate) struct Importer<'d> {
     pub target: &'d mut Document,
     /// Both are the same document: styles, lists and resources are there already.
     same: bool,
+    /// The numbers of lists begin anew.
+    restarts: bool,
     resources: FxHashMap<u32, Option<u32>>,
     parts: FxHashMap<String, String>,
     styles: FxHashMap<Str, Option<Str>>,
@@ -29,27 +31,26 @@ pub(crate) struct Importer<'d> {
 
 impl<'d> Importer<'d> {
     pub fn new(source: &'d Document, target: &'d mut Document, same: bool) -> Self {
-        let (mut next_point, mut names) = (1, Vec::new());
-        for (_, story) in target.stories() {
-            story.visit_paragraphs(&mut |paragraph| {
-                for point in &paragraph.points {
-                    match &point.kind {
-                        PointKind::BookmarkStart { id, name, .. } => {
-                            next_point = next_point.max(id.saturating_add(1));
-                            names.push(name.clone());
-                        }
-                        PointKind::MoveStart { id, .. } => {
-                            next_point = next_point.max(id.saturating_add(1));
-                        }
-                        _ => {}
-                    }
-                }
-            });
-        }
+        let (next_point, names) = (1, Vec::new());
+        let mut importer = Self::go_on(source, target, next_point, names);
+        importer.same = same;
+        importer.find_points();
+        importer
+    }
+
+    /// Goes on with one more document that is the same but for its text. The names of bookmarks
+    /// are those the last one ended with.
+    pub fn go_on(
+        source: &'d Document,
+        target: &'d mut Document,
+        next_point: u32,
+        names: Vec<Str>,
+    ) -> Self {
         Self {
             source,
             target,
-            same,
+            same: true,
+            restarts: false,
             resources: FxHashMap::default(),
             parts: FxHashMap::default(),
             styles: FxHashMap::default(),
@@ -61,6 +62,47 @@ impl<'d> Importer<'d> {
             names,
             wraps: FxHashMap::default(),
             runs: FxHashMap::default(),
+        }
+    }
+
+    /// The number of the next point, and the names that are taken.
+    pub fn end(self) -> (u32, Vec<Str>) {
+        (self.next_point, self.names)
+    }
+
+    /// Lets a story of the target stand for the one of the source with the same number.
+    pub fn keep_story(&mut self, id: StoryId) {
+        self.stories.insert(id, id);
+    }
+
+    /// Lets the next copy of something have stories of its own.
+    pub fn forget_stories(&mut self) {
+        self.stories.clear();
+    }
+
+    /// Lets the numbers of lists in the text begin anew.
+    pub fn restart_lists(&mut self) {
+        self.restarts = true;
+    }
+
+    fn find_points(&mut self) {
+        let (next_point, names) = (&mut self.next_point, &mut self.names);
+        let target = &*self.target;
+        for (_, story) in target.stories() {
+            story.visit_paragraphs(&mut |paragraph| {
+                for point in &paragraph.points {
+                    match &point.kind {
+                        PointKind::BookmarkStart { id, name, .. } => {
+                            *next_point = (*next_point).max(id.saturating_add(1));
+                            names.push(name.clone());
+                        }
+                        PointKind::MoveStart { id, .. } => {
+                            *next_point = (*next_point).max(id.saturating_add(1));
+                        }
+                        _ => {}
+                    }
+                }
+            });
         }
     }
 
@@ -349,7 +391,7 @@ impl<'d> Importer<'d> {
         Some(new)
     }
 
-    fn section(&mut self, section: &Arc<SectionProps>) -> Arc<SectionProps> {
+    pub fn section(&mut self, section: &Arc<SectionProps>) -> Arc<SectionProps> {
         let mut copy = (**section).clone();
         for header in copy.headers.iter_mut().flatten() {
             header.story = self.story(header.story);
@@ -402,7 +444,18 @@ impl<'d> Importer<'d> {
     }
 
     pub fn paragraph_props(&mut self, props: &Arc<ParagraphProps>) -> Arc<ParagraphProps> {
-        if self.same || (props.style.is_none() && props.list.is_none()) {
+        if self.same {
+            let number = props.list.and_then(|list| list.list);
+            let new = number.and_then(|number| self.restarted(number));
+            let (Some(list), Some(_)) = (props.list, new) else {
+                return props.clone();
+            };
+            return Arc::new(ParagraphProps {
+                list: Some(ListRef { list: new, ..list }),
+                ..(**props).clone()
+            });
+        }
+        if props.style.is_none() && props.list.is_none() {
             return props.clone();
         }
         let style = props.style.as_ref().and_then(|style| self.style(style));
@@ -487,6 +540,52 @@ impl<'d> Importer<'d> {
             }),
             ..(**props).clone()
         })
+    }
+
+    /// The list with the same looks whose numbers begin anew, when lists do and this one has
+    /// numbers.
+    fn restarted(&mut self, number: i32) -> Option<i32> {
+        if !self.restarts || number == 0 {
+            return None;
+        }
+        if let Some(known) = self.lists.get(&number) {
+            return (*known != number).then_some(*known);
+        }
+        let list = self.target.numbering.list(number)?.clone();
+        let styles = self.target.styles.clone();
+        let definition = self.target.numbering.definition_of(&list, &styles)?;
+        let has_numbers =
+            |level: &Level| !matches!(level.format, NumberFormat::Bullet | NumberFormat::None);
+        if !definition.levels.iter().any(has_numbers) {
+            self.lists.insert(number, number);
+            return None;
+        }
+        let starts: Vec<(u8, i32)> = definition
+            .levels
+            .iter()
+            .map(|level| (level.level, level.start))
+            .collect();
+        let numbering = Arc::make_mut(&mut self.target.numbering);
+        let mut copy = (*list).clone();
+        copy.id = numbering.add_list(list.definition);
+        for (level, start) in starts {
+            let known = copy.overrides.iter_mut().find(|own| own.level == level);
+            match known {
+                Some(known) => {
+                    known.start.get_or_insert(start);
+                }
+                None => copy.overrides.push(LevelOverride {
+                    level,
+                    start: Some(start),
+                    definition: None,
+                }),
+            }
+        }
+        copy.overrides.sort_by_key(|own| own.level);
+        let new = copy.id;
+        numbering.set_list(copy);
+        self.lists.insert(number, new);
+        Some(new)
     }
 
     /// The list here for one of the source: a copy, of a definition that is shared with others

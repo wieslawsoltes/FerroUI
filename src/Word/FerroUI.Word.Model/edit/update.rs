@@ -1,7 +1,7 @@
 //! Computing what fields show.
 
 use super::refs::{heading_level, number_of};
-use super::{Action, Editor, Field};
+use super::{Action, Editor, Field, Selection};
 use crate::cite::Citation;
 use crate::content::*;
 use crate::dates::{DateNames, DateTime};
@@ -70,7 +70,7 @@ impl FieldUpdate {
 }
 
 /// What a field shows.
-enum Value {
+pub(super) enum Value {
     Text(String),
     /// Text with its formatting, in one paragraph.
     Piece(Paragraph),
@@ -302,7 +302,7 @@ fn is_like(text: &str, mask: &str) -> bool {
 }
 
 /// A comparison at the start of the arguments of a field, and the arguments behind it.
-fn comparison(arguments: &[String]) -> Option<(bool, &[String])> {
+pub(super) fn comparison(arguments: &[String]) -> Option<(bool, &[String])> {
     const SIGNS: [&str; 6] = ["<=", ">=", "<>", "=", "<", ">"];
     if let [left, sign, right, rest @ ..] = arguments {
         if SIGNS.contains(&&**sign) {
@@ -552,7 +552,7 @@ impl Editor {
     }
 
     /// What a field shows, or nothing when it stays as it is.
-    fn value_of(
+    pub(super) fn value_of(
         &mut self,
         field: &Field,
         code: &FieldCode,
@@ -856,8 +856,45 @@ impl Editor {
         Some(Value::Text(text))
     }
 
+    /// Lets a field show something. What is selected behind it stays selected.
+    pub(super) fn set_value(&mut self, field: &Field, code: &FieldCode, value: Value) {
+        self.put_value(field, code, value);
+        let story = self.document.story(field.begin.story);
+        let Some(now) = story.and_then(|story| story.field_from(&field.begin)) else {
+            return;
+        };
+        let (old, new) = (&field.end, &now.end);
+        if old == new {
+            return;
+        }
+        let shown = field.separator.as_ref().unwrap_or(old);
+        let moved = |position: &Position| {
+            if position.story != old.story || position <= shown {
+                return position.clone();
+            }
+            let mut moved = position.clone();
+            if position < old {
+                moved = new.clone();
+            } else if position.path == old.path {
+                moved.path = new.path.clone();
+                moved.offset = position.offset - old.offset + new.offset;
+            } else if position.path.is_beside(&old.path) {
+                let index = position.path.index() + new.path.index() - old.path.index();
+                moved.path = position.path.with_index(index);
+            } else if old.path.steps.is_empty() {
+                moved.path.block = position.path.block + new.path.block - old.path.block;
+            }
+            moved
+        };
+        self.selection = Selection {
+            anchor: moved(&self.selection.anchor),
+            focus: moved(&self.selection.focus),
+            ..self.selection.clone()
+        };
+    }
+
     /// Puts what a field shows in the place of what it showed before.
-    fn set_value(&mut self, field: &Field, code: &FieldCode, value: Value) {
+    fn put_value(&mut self, field: &Field, code: &FieldCode, value: Value) {
         let old = field.result();
         let unchanged = |text: &str| {
             old.as_ref().is_some_and(|old| {

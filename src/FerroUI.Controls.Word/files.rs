@@ -1,6 +1,7 @@
 //! Opening and saving, and pictures from files.
 
 use crate::commands::WordCommand;
+use crate::mailing;
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
 use ferroui_base::platform::storage::{
@@ -16,6 +17,7 @@ use ferroui_printing::{
     TopLevelPrintExtensions,
 };
 use ferroui_word_model::files::{self, FileFormat};
+use ferroui_word_model::merge::MergeData;
 use ferroui_word_model::Document;
 use std::future::Future;
 use std::io::{Read, Write};
@@ -56,6 +58,27 @@ fn pictures() -> Rc<FilePickerFileType> {
         "*.emf", "*.wmf",
     ];
     kind("Pictures", &patterns, &["image/*"])
+}
+
+fn comma_lists() -> Rc<FilePickerFileType> {
+    kind("Text with Commas", &["*.csv"], &["text/csv"])
+}
+
+/// What can have a list of people.
+fn lists() -> Vec<Rc<FilePickerFileType>> {
+    let all = [
+        "*.csv", "*.tsv", "*.tab", "*.txt", "*.xlsx", "*.xlsm", "*.docx", "*.docm", "*.rtf",
+        "*.html", "*.htm",
+    ];
+    let any = kind("All Lists", &all, &["text/csv", "text/plain"]);
+    let books = kind("Workbooks", &["*.xlsx", "*.xlsm"], &[]);
+    let texts = kind(
+        "Texts",
+        &["*.csv", "*.tsv", "*.tab", "*.txt"],
+        &["text/csv"],
+    );
+    let documents = kind("Documents", &["*.docx", "*.docm", "*.rtf", "*.html"], &[]);
+    vec![any, books, texts, documents]
 }
 
 async fn read(file: &Rc<dyn IStorageFile>) -> Result<Vec<u8>, String> {
@@ -299,14 +322,23 @@ impl WordEditor {
     /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is
     /// the paper that is offered first, without one it is that of the document.
     pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
-        let top_level = TopLevel::get_top_level(Some(self));
-        let (Some(top_level), Some(session)) = (top_level, self.session()) else {
+        self.session()
+            .is_some_and(|session| self.print_session(&session, ticket))
+    }
+
+    /// Prints the document of a session, which can be another one than the one that is shown.
+    pub(crate) fn print_session(
+        &self,
+        session: &Rc<WordSession>,
+        ticket: Option<PrintTicket>,
+    ) -> bool {
+        let Some(top_level) = TopLevel::get_top_level(Some(self)) else {
             return false;
         };
         let (options, this) = (self.print_options(), self.to_ref());
         let provider = top_level.print_provider();
-        let name = Self::document_name(&session);
-        let ticket = ticket.unwrap_or_else(|| options.ticket(&session));
+        let name = Self::document_name(session);
+        let ticket = ticket.unwrap_or_else(|| options.ticket(session));
         let pages = session.print_pages(options);
         Dispatcher::ui_thread().spawn_local(async move {
             let mut dialog = PrintDialogOptions::new()
@@ -371,6 +403,95 @@ impl WordEditor {
             let name = file.name();
             Err(format!("{name} is not a picture that can be shown."))
         })
+    }
+}
+
+impl WordEditor {
+    /// Asks for a file with a list of people and takes it for the merge.
+    pub(crate) fn choose_recipients(&self) -> bool {
+        let this: Ref<Self> = self.to_ref();
+        self.run_files("Select Recipients", |_, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(lists());
+            let files = storage.open_file_picker_async(options).await;
+            let files = files.map_err(|error| error.to_string())?;
+            if let Some(file) = files.first() {
+                let found = mailing::lists_in(&read(file).await?, &file.name())?;
+                this.take_recipients(found, path_of(file));
+            }
+            Ok(())
+        })
+    }
+
+    /// Reads the list that the document names, which the user has asked for.
+    pub(crate) fn use_recipients_of_document(&self) -> bool {
+        let path = self.session().and_then(|session| session.recipients_path());
+        let Some(path) = path else { return false };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let data = std::fs::read(&path).map_err(|error| error.to_string());
+        match data.and_then(|data| mailing::lists_in(&data, &name)) {
+            Ok(found) => self.take_recipients(found, Some(path)),
+            Err(error) => {
+                let text = format!("{}: {error}", path.display());
+                self.tell("Select Recipients", &text);
+            }
+        }
+        true
+    }
+
+    /// Takes the list of a file, or asks which one when there are several.
+    fn take_recipients(&self, mut found: Vec<(String, MergeData)>, path: Option<PathBuf>) {
+        if found.len() > 1 {
+            self.choose_list(found, path);
+        } else if let (Some((_, list)), Some(session)) = (found.pop(), self.session()) {
+            session.set_recipients(list, path.as_deref());
+        }
+    }
+
+    /// Writes the list of the merge into a file, which the document remembers.
+    pub(crate) fn save_recipients(&self) -> bool {
+        self.run_files("Save List", |session, storage| async move {
+            let Some(merge) = session.recipients() else {
+                return Ok(());
+            };
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("csv")
+                .with_file_type_choices(vec![comma_lists()]);
+            options.set_suggested_file_name(Some("Recipients.csv".to_owned()));
+            let file = storage.save_file_picker_async(options).await;
+            let Some(file) = file.map_err(|error| error.to_string())? else {
+                return Ok(());
+            };
+            // Programs for tables take the mark at the start as a sign for the encoding.
+            let text = format!("\u{FEFF}{}", merge.data.to_csv());
+            write(&file, text.as_bytes()).await?;
+            let path = path_of(&file);
+            let path = path.as_ref().map(|path| path.to_string_lossy());
+            session.update_recipients((*merge).clone(), path.as_deref());
+            Ok(())
+        })
+    }
+
+    /// Writes letters that were merged into a PDF document.
+    pub(crate) fn export_merged(&self, result: Document) -> bool {
+        let print = self.print_options();
+        self.run_files("Export", move |_, storage| async move {
+            let kind = kind("PDF Document", &["*.pdf"], &["application/pdf"]);
+            let mut options = FilePickerSaveOptions::new()
+                .with_default_extension("pdf")
+                .with_file_type_choices(vec![kind]);
+            options.set_suggested_file_name(Some("Letters.pdf".to_owned()));
+            let file = storage.save_file_picker_async(options).await;
+            let Some(file) = file.map_err(|error| error.to_string())? else {
+                return Ok(());
+            };
+            let data = WordSession::new(result).pdf(&print);
+            write(&file, &data.map_err(|error| error.to_string())?).await
+        })
+    }
+
+    /// Prints letters that were merged.
+    pub(crate) fn print_merged(&self, result: Document) -> bool {
+        self.print_session(&WordSession::new(result), None)
     }
 }
 

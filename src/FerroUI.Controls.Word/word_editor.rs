@@ -409,6 +409,9 @@ impl WordEditor {
             WordCommand::InsertPicture | WordCommand::ChangePicture | WordCommand::NodePicture => {
                 self.choose_picture(command)
             }
+            WordCommand::RecipientsFromFile => self.choose_recipients(),
+            WordCommand::RecipientsOfDocument => self.use_recipients_of_document(),
+            WordCommand::CheckMerge => self.check_merge(),
             WordCommand::Find => self.show_pane(WordPane::Navigation, true),
             WordCommand::Replace => self.show_pane(WordPane::Replace, true),
             WordCommand::GoTo => self.show_pane(WordPane::GoTo, true),

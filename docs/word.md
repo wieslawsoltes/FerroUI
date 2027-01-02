@@ -123,6 +123,38 @@ editor.insert_citation("Doe06"); // (Doe, 2006)
 `insert_bibliography` lists the sources, and `mark_authority` with `insert_authorities` make a table
 of authorities of what the text cites.
 
+## Mail merge
+
+A merge makes a letter, an envelope, a label or a line of a directory for everyone in a list. The
+list is a `MergeData`: text with separators, the first table of a document, or the sheet of a
+workbook. The document has fields that name its columns, and blocks for an address and a greeting
+that leave out what someone has no data for:
+
+```rust
+use ferroui_word_model::edit::NoSource;
+use ferroui_word_model::merge::{GreetingFormat, Merge, MergeData, MergeKind};
+
+editor.insert_named_field(&GreetingFormat::default().to_code());
+editor.new_paragraph();
+editor.insert_text("You owe us ");
+editor.insert_merge_field("Amount");
+
+let list = MergeData::from_text("Title,Last Name,Amount\nMs.,Doe,20\nDr.,Roe,5\n");
+let merge = Merge::new(list);
+let all = 0..merge.len();
+let letters = editor.document().merged(MergeKind::Letters, &merge, all, &NoSource);
+```
+
+`Merge::chosen` has the rows that take part, in their order, and `Merge::parts` says which column is
+which part of an address. In the editor, `WordSession::set_recipients` takes the list,
+`show_letter` shows one letter in the document, and the commands of the Mailings tab do the rest:
+the dialogs for the list and the rules, a check for errors, and a new document, the printer or a PDF
+document for the letters. `LabelSheet` and `Envelope` make the pages to print on.
+
+A document remembers the path of its list, and the list is read only when the user asks for it.
+Queries in a document are never run, and letters are not sent as e-mails: a merge for e-mails makes
+the same documents as one for letters.
+
 ## Other kinds of files, and the clipboard
 
 `files::read` opens a file of any kind that the model knows, by what is in it. `FileFormat` has the
@@ -245,6 +277,6 @@ section. `WordSession::pdf` writes a PDF document with text that can be searched
 
 ## What is not there yet
 
-Macros are kept and not run. Mail merge, the add-ins of Word and documents in the binary format
-(`.doc`) are not supported. The open points are in
+Macros are kept and not run. The add-ins of Word, sending a merge as e-mails and documents in the
+binary format (`.doc`) are not supported. The open points are in
 [#2630](https://github.com/wieslawsoltes/FerroUI/issues/2630).

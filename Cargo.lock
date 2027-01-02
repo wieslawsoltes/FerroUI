@@ -2869,6 +2869,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-printing",
  "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
  "ferroui-themes-fluent",
  "ferroui-word-layout",
  "ferroui-word-model",

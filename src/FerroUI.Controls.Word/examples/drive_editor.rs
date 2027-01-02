@@ -191,6 +191,11 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             );
             editor.show_changes(result);
         }
+        "recipients" => {
+            let data = std::fs::read(rest).expect("the list can be read");
+            let list = ferroui_word_model::merge::MergeData::from_bytes(&data);
+            session.set_recipients(list, Some(Path::new(rest)));
+        }
         "flyout" => {
             let kind = WordFlyout::from_name(rest).expect("a flyout of this name");
             let content = window

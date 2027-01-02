@@ -37,6 +37,7 @@ mod figures;
 pub mod files;
 mod formula;
 pub mod html;
+pub mod merge;
 mod numbering;
 pub mod numbers;
 mod outline;

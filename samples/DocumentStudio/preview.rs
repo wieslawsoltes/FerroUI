@@ -68,6 +68,7 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         "design",
         "layout",
         "references",
+        "mailings",
         "review",
         "view",
     ];

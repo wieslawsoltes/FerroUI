@@ -1121,6 +1121,8 @@ pub(crate) fn tabs(pages: Vec<(&str, View)>) -> Ref<TabControl> {
 }
 
 pub(crate) fn scrolled(view: View, height: f64) -> View {
+    // The bar is over what scrolls.
+    view.set_margin(Thickness::new(0.0, 0.0, 14.0, 0.0));
     let scroll = ScrollViewer::new();
     scroll.set_content(Some(Rc::new(view)));
     scroll.set_max_height(height);

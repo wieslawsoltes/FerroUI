@@ -43,6 +43,9 @@ ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
 ferroui-openxml-diagram.workspace = true
 ferroui-printing.workspace = true
+# The lists of people of a mail merge can be workbooks.
+ferroui-spreadsheet-core.workspace = true
+ferroui-spreadsheet-xlsx.workspace = true
 ferroui-word-layout.workspace = true
 ferroui-word-model.workspace = true
 rustc-hash.workspace = true
@@ -57,7 +60,6 @@ ferroui-headless.workspace = true
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
 # The examples and the tests draw with the processor, so they need neither a GPU nor Skia.
 ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
-ferroui-spreadsheet-core.workspace = true
 ferroui-themes-fluent.workspace = true
 
 # The group of the crate in the table of the README (docs/release.md).

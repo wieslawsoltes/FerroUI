@@ -14,12 +14,15 @@ mod font;
 pub(crate) mod form;
 mod insert;
 pub(crate) mod list;
+mod mailings;
 pub(crate) mod measure;
+mod merge;
 mod notes;
 pub(crate) mod object;
 pub(crate) mod page;
 mod paragraph;
 mod preview;
+mod recipients;
 pub(crate) mod search;
 mod sources;
 mod style;
@@ -38,7 +41,7 @@ use ferroui_base::{
 use ferroui_controls::primitives::{TemplatedControlImpl, ToggleButton};
 use ferroui_controls::{
     ComboBox, ComboBoxItem, ContentControlImpl, ContentDialog, ContentDialogButton, Control,
-    ControlImpl, ListBoxItem,
+    ControlImpl, ListBoxItem, TextBox,
 };
 use form::{boxed, Form, View};
 pub(crate) use object::WrapStyle;
@@ -100,8 +103,14 @@ impl WordDialog {
             InputElement::key_down_event(),
             |dialog, e| {
                 let source = e.source();
+                // The box with the text of a list that is closed.
+                let is_in_list = |source: &TextBox| {
+                    let list = source.find_ancestor_of_type::<ComboBox>(false);
+                    list.is_some_and(|list| !list.is_drop_down_open())
+                };
                 let is_field = source.is_some_and(|source| {
                     source.downcast_ref::<ToggleButton>().is_some()
+                        || source.downcast_ref::<TextBox>().is_some_and(is_in_list)
                         || (source.downcast_ref::<ListBoxItem>().is_some()
                             && source.downcast_ref::<ComboBoxItem>().is_none())
                         || source
@@ -232,6 +241,23 @@ impl WordEditor {
             WordCommand::CitationDialog => sources::open_citation(&form),
             WordCommand::AuthorityDialog => sources::open_authority(&form),
             WordCommand::AuthoritiesDialog => sources::open_authorities(&form),
+            WordCommand::EnvelopeDialog => mailings::open_envelope(&form),
+            WordCommand::LabelDialog => mailings::open_labels(&form),
+            WordCommand::NewRecipientsDialog => recipients::open(&form, true),
+            WordCommand::RecipientsDialog => recipients::open(&form, false),
+            WordCommand::MatchFieldsDialog => recipients::open_match(&form),
+            WordCommand::FindRecipientDialog => recipients::open_find(&form),
+            WordCommand::AddressBlockDialog => merge::open_address(&form),
+            WordCommand::GreetingLineDialog => merge::open_greeting(&form),
+            WordCommand::IfRuleDialog
+            | WordCommand::NextRecordIfDialog
+            | WordCommand::SkipRecordIfDialog => merge::open_rule(&form, command),
+            WordCommand::AskDialog | WordCommand::FillInDialog | WordCommand::SetBookmarkDialog => {
+                merge::open_question(&form, command)
+            }
+            WordCommand::MergeToDocumentDialog
+            | WordCommand::MergeToPrinterDialog
+            | WordCommand::MergeToPdfDialog => merge::open_finish(&form, command),
             WordCommand::NotesDialog => notes::open(&form),
             WordCommand::WatermarkDialog => page::open_watermark(&form),
             WordCommand::BulletDialog => list::open_bullet(&form),

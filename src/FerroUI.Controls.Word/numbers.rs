@@ -35,6 +35,8 @@ pub enum WordNumber {
     /// From the top of the page to the header.
     HeaderDistance,
     FooterDistance,
+    /// The letter of a merge that is shown, from 1.
+    MergeRecord,
 }
 
 const TWIPS_PER_INCH: f64 = 1_440.0;
@@ -42,7 +44,7 @@ const TWIPS_PER_POINT: f64 = 20.0;
 const PIXELS_PER_INCH: f64 = 96.0;
 
 impl WordNumber {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::ObjectWidth,
         Self::ObjectHeight,
         Self::IndentLeft,
@@ -53,6 +55,7 @@ impl WordNumber {
         Self::ColumnWidth,
         Self::HeaderDistance,
         Self::FooterDistance,
+        Self::MergeRecord,
     ];
 
     pub fn label(self) -> &'static str {
@@ -65,6 +68,7 @@ impl WordNumber {
             Self::SpaceAfter => "Spacing After",
             Self::HeaderDistance => "Header from Top",
             Self::FooterDistance => "Footer from Bottom",
+            Self::MergeRecord => "Record",
         }
     }
 
@@ -78,6 +82,7 @@ impl WordNumber {
             Self::SpaceBefore | Self::SpaceAfter => "LineSpacing",
             Self::HeaderDistance => "Header",
             Self::FooterDistance => "Footer",
+            Self::MergeRecord => "Recipients",
         }
     }
 
@@ -89,6 +94,7 @@ impl WordNumber {
     /// centimeters.
     pub fn unit(self, is_metric: bool) -> &'static str {
         match (self.is_in_points(), is_metric) {
+            _ if self == Self::MergeRecord => "",
             (true, _) => "pt",
             (false, true) => "cm",
             (false, false) => "\u{2033}",
@@ -98,6 +104,7 @@ impl WordNumber {
     /// What one click on the arrows of the field changes.
     pub fn step(self, is_metric: bool) -> f64 {
         match self.is_in_points() {
+            _ if self == Self::MergeRecord => 1.0,
             true => 6.0,
             false if is_metric => 0.25,
             false => 0.1,
@@ -109,6 +116,7 @@ impl WordNumber {
         let scale = if is_metric { 2.54 } else { 1.0 };
         match self {
             Self::SpaceBefore | Self::SpaceAfter => (0.0, 1_584.0),
+            Self::MergeRecord => (1.0, 1_048_576.0),
             Self::IndentLeft | Self::IndentRight => (-11.0 * scale, 22.0 * scale),
             _ => (0.0, 22.0 * scale),
         }
@@ -200,6 +208,10 @@ impl WordEditor {
         let paragraph = &format.paragraph;
         let emu = |length: i64| length as f64 * TWIPS_PER_INCH / EMU_PER_INCH as f64;
         let twips = match number {
+            WordNumber::MergeRecord => {
+                let is_shown = session.is_letter_shown();
+                return is_shown.then(|| session.letter().0 as f64 + 1.0);
+            }
             WordNumber::ObjectWidth => session.read(|editor| Some(emu(object(editor)?.1.width)))?,
             WordNumber::ObjectHeight => {
                 session.read(|editor| Some(emu(object(editor)?.1.height)))?
@@ -235,6 +247,11 @@ impl WordEditor {
             return false;
         };
         let (least, most) = number.range(self.is_metric());
+        if number == WordNumber::MergeRecord {
+            let letter = value.clamp(least, most) as usize - 1;
+            let last = session.letter().1.saturating_sub(1);
+            return session.is_letter_shown() && session.show_letter(Some(letter.min(last)));
+        }
         let twips = value.clamp(least, most) * number.twips(self.is_metric());
         let whole = twips.round() as i32;
         let paragraph =
@@ -297,6 +314,7 @@ impl WordEditor {
                     })
                 })
             }),
+            WordNumber::MergeRecord => false,
         }
     }
 }

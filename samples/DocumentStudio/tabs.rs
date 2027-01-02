@@ -296,6 +296,66 @@ const REFERENCES: Groups = &[
     ),
 ];
 
+const MAILINGS: Groups = &[
+    group(
+        "Create",
+        "Envelope",
+        30,
+        &[
+            Command(C::EnvelopeDialog, Large),
+            Command(C::LabelDialog, Large),
+        ],
+    ),
+    group(
+        "Start Mail Merge",
+        "StartMerge",
+        40,
+        &[
+            Flyout(F::StartMerge, Large),
+            Flyout(F::Recipients, Large),
+            Command(C::RecipientsDialog, Large),
+        ],
+    ),
+    group(
+        "Write & Insert Fields",
+        "MergeField",
+        25,
+        &[
+            Command(C::HighlightMergeFields, Large),
+            Command(C::AddressBlockDialog, Large),
+            Command(C::GreetingLineDialog, Large),
+            Flyout(F::MergeFields, Large),
+            Flyout(F::MergeRules, Medium),
+            Command(C::MatchFieldsDialog, Medium),
+            Command(C::UpdateLabels, Medium),
+        ],
+    ),
+    group(
+        "Preview Results",
+        "PreviewMerge",
+        20,
+        &[
+            Command(C::PreviewMerge, Large),
+            Row(&[
+                Joined(&[
+                    Command(C::FirstRecord, Small),
+                    Command(C::PreviousRecord, Small),
+                ]),
+                Number(N::MergeRecord),
+                Joined(&[Command(C::NextRecord, Small), Command(C::LastRecord, Small)]),
+            ]),
+            Command(C::FindRecipientDialog, Medium),
+            Command(C::CheckMerge, Medium),
+        ],
+    ),
+    group(
+        "Finish",
+        "FinishMerge",
+        50,
+        &[Flyout(F::FinishMerge, Large)],
+    ),
+];
+
 const REVIEW: Groups = &[
     group(
         "Proofing",
@@ -760,6 +820,7 @@ const TABS: &[Tab<Word>] = &[
     tab("design", "Design", "G", DESIGN),
     tab("layout", "Layout", "P", LAYOUT),
     tab("references", "References", "S", REFERENCES),
+    tab("mailings", "Mailings", "M", MAILINGS),
     tab("review", "Review", "R", REVIEW),
     tab("view", "View", "W", VIEW),
     tab("header", "Header & Footer", "JH", HEADER).of(Context::Header),
