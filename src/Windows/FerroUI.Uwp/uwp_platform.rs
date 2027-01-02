@@ -8,8 +8,9 @@
 //! registry, none of which a UWP application has. The platform registers
 //! what a top-level over a host's surface needs: the dispatcher of the
 //! `CoreDispatcher`, a render loop on the UI thread, a cursor factory
-//! without cursors, a keyboard device, the default settings, the hotkeys
-//! and the platform graphics of ANGLE.
+//! without cursors, a keyboard device, the default settings, the hotkeys,
+//! the platform graphics of ANGLE (when using `AngleCoreWindow`), and the
+//! compositor.
 
 /// Default render loop rate when the HDMI display mode cannot be queried.
 pub const DEFAULT_RENDER_FPS: i32 = 60;
@@ -40,73 +41,24 @@ pub fn render_fps_from_refresh_hz(refresh_hz: Option<f64>) -> i32 {
     }
 }
 
-#[cfg(windows)]
-pub(crate) use imp::initialize_platform;
-#[cfg(windows)]
-pub use imp::{current_hdmi_mode_summary, UwpLifetime};
-
-#[cfg(windows)]
-mod imp {
-    use super::{render_fps_from_refresh_hz, HdmiModeSummary};
-    use crate::framework_view::UwpSurfaceKind;
-    use crate::interop::ICoreDispatcher;
-    use crate::uwp_dispatcher_impl::UwpDispatcherImpl;
-    use crate::uwp_gamepad::{self, GamepadSource};
-    use crate::uwp_input::KeyInput;
-    use crate::{uwp_log, GamepadMotors, GamepadState};
+#[cfg(any(windows, test))]
+mod services {
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-    use ferroui_base::input::{
-        IInputRoot, IKeyboardDevice, InputElement, KeyModifiers, KeyboardDevice,
-        StandardCursorType,
-    };
-    use ferroui_rendering_contracts::media::imaging::Bitmap;
+    use ferroui_base::input::{IKeyboardDevice, KeyModifiers, KeyboardDevice, StandardCursorType};
     use ferroui_base::platform::{
         DefaultPlatformSettings, ICursorFactory, ICursorImpl, IPlatformGraphics, IPlatformSettings,
         SharedBitmapImpl,
     };
-    use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+    use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, UiThreadRenderTimer};
-    use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
-    use ferroui_base::utilities::HandlerList;
-    use ferroui_base::{FerroLocator, PixelPoint, Ref, Size};
-    use ferroui_controls::application_lifetimes::{
-        ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs,
-        IApplicationLifetime, IControlledApplicationLifetime, ISingleTopLevelApplicationLifetime,
-        ISingleViewApplicationLifetime,
-    };
-    use ferroui_controls::embedding::EmbeddableControlRoot;
-    use ferroui_controls::platform::{IPlatformIconLoader, ITopLevelImpl, IWindowIconImpl};
-    use ferroui_controls::primitives::AdornerLayer;
-    use ferroui_controls::{Control, TopLevel};
-    use ferroui_microcom::{ComPtr, HResult};
-    use ferroui_win32::open_gl::angle::{AnglePlatformGraphics, AngleWin32PlatformGraphicsFactory};
-    use ferroui_win32::SwapChainTopLevelImpl;
+    use ferroui_base::{FerroLocator, PixelPoint};
+    use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
+    use ferroui_rendering_contracts::media::imaging::Bitmap;
     use std::any::Any;
-    use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::io;
-    use std::rc::{Rc, Weak};
+    use std::rc::Rc;
     use std::sync::Arc;
-
-    /// Queries the active HDMI display mode for the current `CoreWindow` view when available
-    /// (Xbox Series X/S HDMI output; returns `None` on desktop Windows or non-HDMI displays).
-    pub fn current_hdmi_mode_summary() -> Option<HdmiModeSummary> {
-        let info = crate::hdmi::Display::current_view()
-            .ok()?
-            .current_mode()
-            .ok()?
-            .info()
-            .ok()?;
-        let render_fps = render_fps_from_refresh_hz(Some(info.refresh_hz));
-        Some(HdmiModeSummary {
-            width: info.width,
-            height: info.height,
-            refresh_hz: info.refresh_hz,
-            bits_per_pixel: info.bits_per_pixel,
-            hdr10_supported: info.hdr10_supported,
-            render_fps,
-        })
-    }
 
     struct CursorStub;
 
@@ -160,6 +112,108 @@ mod imp {
         fn load_icon_from_bitmap(&self, _bitmap: Arc<SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
             Rc::new(IconStub)
         }
+    }
+
+    /// Registers the UWP host's platform services and compositor on the current UI thread's
+    /// `FerroLocator`.
+    pub(super) fn register_platform_services(
+        render_fps: i32,
+        graphics: Option<Arc<dyn IPlatformGraphics>>,
+    ) {
+        // The UI thread renders: the swap chain of the window is created,
+        // resized and presented on the thread that owns the window.
+        let timer: Arc<dyn IRenderTimer> = Arc::new(UiThreadRenderTimer::new(render_fps));
+        let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(timer);
+        let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
+        let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::new());
+        let locator = FerroLocator::current_mutable();
+        if let Some(graphics) = graphics.clone() {
+            locator
+                .bind::<Arc<dyn IPlatformGraphics>>()
+                .to_constant(Rc::new(graphics));
+        }
+        locator
+            .bind::<Arc<dyn IRenderLoop>>()
+            .to_constant(Rc::new(render_loop))
+            .bind::<dyn ICursorFactory>()
+            .to_transient::<CursorFactoryStub>(|stub| stub)
+            .bind::<dyn IKeyboardDevice>()
+            .to_constant(keyboard_device)
+            .bind::<dyn IPlatformIconLoader>()
+            .to_singleton::<IconLoaderStub>(|stub| stub)
+            .bind::<dyn IPlatformSettings>()
+            .to_constant(platform_settings)
+            .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(
+                KeyModifiers::CONTROL,
+            )))
+            .bind_to_self(Rc::new(KeyGestureFormatInfo::new(
+                Some(HashMap::new()),
+                "Win",
+                "Ctrl",
+                "Alt",
+                "Shift",
+            )));
+        ferroui_base::ensure_platform_core_hooks();
+        locator.bind_to_self(Compositor::new(graphics, false));
+    }
+}
+
+#[cfg(windows)]
+pub(crate) use imp::initialize_platform;
+#[cfg(windows)]
+pub use imp::{current_hdmi_mode_summary, UwpLifetime};
+
+#[cfg(windows)]
+mod imp {
+    use super::services::register_platform_services;
+    use super::{render_fps_from_refresh_hz, HdmiModeSummary};
+    use crate::framework_view::UwpSurfaceKind;
+    use crate::interop::ICoreDispatcher;
+    use crate::uwp_dispatcher_impl::UwpDispatcherImpl;
+    use crate::uwp_gamepad::{self, GamepadSource};
+    use crate::uwp_input::KeyInput;
+    use crate::{uwp_log, GamepadMotors, GamepadState};
+    use ferroui_base::input::{IInputRoot, InputElement};
+    use ferroui_base::platform::IPlatformGraphics;
+    use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+    use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
+    use ferroui_base::utilities::HandlerList;
+    use ferroui_base::{Ref, Size};
+    use ferroui_controls::application_lifetimes::{
+        ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs,
+        IApplicationLifetime, IControlledApplicationLifetime, ISingleTopLevelApplicationLifetime,
+        ISingleViewApplicationLifetime,
+    };
+    use ferroui_controls::embedding::EmbeddableControlRoot;
+    use ferroui_controls::platform::ITopLevelImpl;
+    use ferroui_controls::primitives::AdornerLayer;
+    use ferroui_controls::{Control, TopLevel};
+    use ferroui_microcom::{ComPtr, HResult};
+    use ferroui_win32::open_gl::angle::{AnglePlatformGraphics, AngleWin32PlatformGraphicsFactory};
+    use ferroui_win32::SwapChainTopLevelImpl;
+    use std::any::Any;
+    use std::cell::{Cell, RefCell};
+    use std::rc::{Rc, Weak};
+    use std::sync::Arc;
+
+    /// Queries the active HDMI display mode for the current `CoreWindow` view when available
+    /// (Xbox Series X/S HDMI output; returns `None` on desktop Windows or non-HDMI displays).
+    pub fn current_hdmi_mode_summary() -> Option<HdmiModeSummary> {
+        let info = crate::hdmi::Display::current_view()
+            .ok()?
+            .current_mode()
+            .ok()?
+            .info()
+            .ok()?;
+        let render_fps = render_fps_from_refresh_hz(Some(info.refresh_hz));
+        Some(HdmiModeSummary {
+            width: info.width,
+            height: info.height,
+            refresh_hz: info.refresh_hz,
+            bits_per_pixel: info.bits_per_pixel,
+            hdr10_supported: info.hdr10_supported,
+            render_fps,
+        })
     }
 
     /// Registers the platform's services with the service locator of the UI
@@ -229,39 +283,7 @@ mod imp {
             ));
         }
 
-        // The UI thread renders: the swap chain of the window is created,
-        // resized and presented on the thread that owns the window.
-        let timer: Arc<dyn IRenderTimer> = Arc::new(UiThreadRenderTimer::new(render_fps));
-        let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(timer);
-        let keyboard_device: Rc<dyn IKeyboardDevice> = KeyboardDevice::new();
-        let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::new());
-        let locator = FerroLocator::current_mutable();
-        if let Some(graphics) = graphics {
-            locator
-                .bind::<Arc<dyn IPlatformGraphics>>()
-                .to_constant(Rc::new(graphics));
-        }
-        locator
-            .bind::<Arc<dyn IRenderLoop>>()
-            .to_constant(Rc::new(render_loop))
-            .bind::<dyn ICursorFactory>()
-            .to_transient::<CursorFactoryStub>(|stub| stub)
-            .bind::<dyn IKeyboardDevice>()
-            .to_constant(keyboard_device)
-            .bind::<dyn IPlatformIconLoader>()
-            .to_singleton::<IconLoaderStub>(|stub| stub)
-            .bind::<dyn IPlatformSettings>()
-            .to_constant(platform_settings)
-            .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(
-                KeyModifiers::CONTROL,
-            )))
-            .bind_to_self(Rc::new(KeyGestureFormatInfo::new(
-                Some(HashMap::new()),
-                "Win",
-                "Ctrl",
-                "Alt",
-                "Shift",
-            )));
+        register_platform_services(render_fps, graphics);
     }
 
     /// Creates the top-level of the view over the surface of the window: the
@@ -751,7 +773,91 @@ mod imp {
 
 #[cfg(test)]
 mod tests {
+    use super::services::register_platform_services;
     use super::*;
+    use ferroui_base::platform::surfaces::IPlatformRenderSurface;
+    use ferroui_base::platform::{
+        IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext,
+    };
+    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_base::rendering::composition::Compositor;
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_controls::embedding::EmbeddableControlRoot;
+    use ferroui_controls::platform::ITopLevelImpl;
+    use ferroui_controls::presentation_source::IRendererFactory;
+    use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
+    use ferroui_win32::SwapChainTopLevelImpl;
+    use std::any::{Any, TypeId};
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    struct DummySurface;
+
+    impl IPlatformRenderSurface for DummySurface {
+        fn try_get_surface_kind(&self, _kind: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    struct DummyGraphicsContext;
+
+    impl IOptionalFeatureProvider for DummyGraphicsContext {
+        fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+
+    impl IPlatformGraphicsContext for DummyGraphicsContext {
+        fn is_lost(&self) -> bool {
+            false
+        }
+
+        fn ensure_current(&self) -> Rc<dyn IDisposable> {
+            Disposable::empty()
+        }
+
+        fn dispose(&self) {}
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    struct DummyPlatformGraphics;
+
+    impl IPlatformGraphics for DummyPlatformGraphics {
+        fn uses_shared_context(&self) -> bool {
+            true
+        }
+
+        fn create_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+            Rc::new(DummyGraphicsContext)
+        }
+
+        fn get_shared_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+            Rc::new(DummyGraphicsContext)
+        }
+    }
+
+    fn start_without_renderer_factory() -> UnitTestApplicationScope {
+        let app = UnitTestApplication::start(
+            TestServices::focusable_window().with_render_interface(
+                ferroui_base::rendering::testing::MockPlatformRenderInterface::new(
+                    Default::default(),
+                ),
+            ),
+        );
+        // Hide the unit-test NullRenderer factory so EmbeddableControlRoot resolves the
+        // Compositor bound by the UWP host, matching production startup on Xbox.
+        FerroLocator::current_mutable()
+            .bind::<dyn IRendererFactory>()
+            .to_func(|| None);
+        app
+    }
 
     #[test]
     fn render_fps_matches_hdmi_refresh_rate_with_safe_clamping() {
@@ -767,5 +873,61 @@ mod tests {
         assert_eq!(render_fps_from_refresh_hz(Some(120.0)), 120);
         assert_eq!(render_fps_from_refresh_hz(Some(144.0)), 144);
         assert_eq!(render_fps_from_refresh_hz(Some(360.0)), MAX_RENDER_FPS);
+    }
+
+    #[test]
+    fn register_platform_services_binds_compositor_with_cloned_angle_graphics() {
+        let _app = start_without_renderer_factory();
+        let graphics: Arc<dyn IPlatformGraphics> = Arc::new(DummyPlatformGraphics);
+
+        register_platform_services(DEFAULT_RENDER_FPS, Some(graphics.clone()));
+
+        let bound_graphics = FerroLocator::current()
+            .get_service::<Arc<dyn IPlatformGraphics>>()
+            .expect("ANGLE path must bind IPlatformGraphics");
+        assert!(Arc::ptr_eq(&*bound_graphics, &graphics));
+
+        let compositor = FerroLocator::current()
+            .get_service::<Compositor>()
+            .expect("UWP host must bind a Compositor");
+        let compositor_graphics = compositor
+            .platform_graphics()
+            .expect("ANGLE compositor must receive the cloned IPlatformGraphics");
+        assert!(Arc::ptr_eq(&compositor_graphics, &graphics));
+        assert!(!compositor.use_ui_thread_for_synchronous_commits());
+        assert!(!compositor.renders_on_render_thread());
+
+        let top_level_impl: Rc<dyn ITopLevelImpl> =
+            SwapChainTopLevelImpl::new(Arc::new(DummySurface));
+        let root = EmbeddableControlRoot::with_impl(top_level_impl);
+        root.prepare();
+        root.dispose();
+    }
+
+    #[test]
+    fn register_platform_services_binds_compositor_without_platform_graphics_for_native_surfaces() {
+        let _app = start_without_renderer_factory();
+
+        register_platform_services(120, None);
+
+        assert!(
+            FerroLocator::current()
+                .get_service::<Arc<dyn IPlatformGraphics>>()
+                .is_none(),
+            "native surface paths (Direct2D / ProGPU) must not bind ANGLE IPlatformGraphics"
+        );
+
+        let compositor = FerroLocator::current()
+            .get_service::<Compositor>()
+            .expect("UWP host must bind a Compositor for native surface renderers");
+        assert!(compositor.platform_graphics().is_none());
+        assert!(!compositor.use_ui_thread_for_synchronous_commits());
+        assert!(!compositor.renders_on_render_thread());
+
+        let top_level_impl: Rc<dyn ITopLevelImpl> =
+            SwapChainTopLevelImpl::new(Arc::new(DummySurface));
+        let root = EmbeddableControlRoot::with_impl(top_level_impl);
+        root.prepare();
+        root.dispose();
     }
 }

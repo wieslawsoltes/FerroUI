@@ -67193,6 +67193,13 @@
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
+    },
+    {
+      "id": "src.ferro_ui_uwp.uwp_platform_binds_compositor",
+      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
+      "pattern": "locator\\.bind_to_self\\(Compositor::new\\(graphics, false\\)\\);",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_fps_and_lifecycle_contract",
+      "description": "UWP platform initialization installs platform core hooks and binds a Compositor in FerroLocator while preserving cloned platform graphics for ANGLE and None for native surfaces."
     }
   ]
 }
