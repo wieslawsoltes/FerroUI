@@ -47,6 +47,8 @@ pub(crate) struct SurfaceShared {
     /// Monotonic generation incremented each time `presentsWithTransaction` is enabled on the main
     /// thread so deferred `dispatch_async(main_queue)` teardown never clears a newer transaction.
     transaction_generation: AtomicU64,
+    /// Whether native views lie below the view and show through its layer (#2672).
+    shows_what_is_below: AtomicBool,
     /// Who waits for the pixels of the next frame.
     capture: Mutex<Option<Box<dyn FnOnce(FrameCapture) + Send>>>,
 }
@@ -60,8 +62,19 @@ impl SurfaceShared {
             capture_pending: AtomicBool::new(false),
             has_off_thread_render: AtomicBool::new(false),
             transaction_generation: AtomicU64::new(0),
+            shows_what_is_below: AtomicBool::new(false),
             capture: Mutex::new(None),
         })
+    }
+
+    /// The layer of the view is not opaque from now on.
+    pub(crate) fn show_what_is_below(&self) {
+        self.shows_what_is_below.store(true, Ordering::Release);
+    }
+
+    #[cfg(feature = "dawn")]
+    pub(crate) fn shows_what_is_below(&self) -> bool {
+        self.shows_what_is_below.load(Ordering::Acquire)
     }
 
     pub(crate) fn pending_layout(&self) -> (PixelSize, f64) {

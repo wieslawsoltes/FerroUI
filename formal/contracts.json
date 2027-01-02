@@ -62027,6 +62027,36 @@
       "pattern": "pub struct DataTransferManager"
     },
     {
+      "id": "src.ferro_ui_ios.ios_touch_of_a_native_view",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_touch_goes_to_one_of_them",
+      "pattern": "hit\\.filter\\(\\|hit\\| !is_native\\(hit\\)\\)"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_holder_of_native_views",
+      "file": "src/iOS/FerroUI.iOS/ferro_view.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.the_holder_is_where_the_view_is",
+      "pattern": "holder\\.setCenter\\(self\\.center\\(\\)\\);"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_native_region_in_points",
+      "file": "src/iOS/FerroUI.iOS/overlay_surface_provider.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_pixel_comes_back_from_its_point",
+      "pattern": "let points = \\|pixels: i32\\| f64::from\\(pixels\\) / scale;"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_native_view_is_placed",
+      "file": "src/iOS/FerroUI.iOS/native_control_host_impl.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_native_view_lies_on_one_side",
+      "pattern": "ferro_view\\.native_views\\(\\)\\.addSubview\\(view\\);"
+    },
+    {
+      "id": "src.ferro_ui_ios.ios_layer_over_native_views",
+      "file": "src/iOS/FerroUI.iOS/dawn.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow.a_layer_over_native_views_is_not_opaque",
+      "pattern": "setOpaque\\(layer_config\\.opaque && !native\\.shared\\.shows_what_is_below\\(\\)\\);"
+    },
+    {
       "id": "src.ferro_ui_ios.ios_share_items",
       "file": "src/iOS/FerroUI.iOS/ios_share.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.Share.ios_share_items_nonempty_iff_any_source",
