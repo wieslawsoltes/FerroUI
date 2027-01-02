@@ -1,6 +1,7 @@
 //! Tests of the editor with the pointer and the keys of a window that draws into memory.
 
 mod automation;
+mod characters;
 mod charts;
 mod compare;
 mod diagrams;

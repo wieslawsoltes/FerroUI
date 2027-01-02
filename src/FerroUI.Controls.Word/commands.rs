@@ -2,6 +2,7 @@
 //! and the keys all run the same ones.
 
 use crate::canvas::{Arrangement, WordCanvas, WordTool};
+use crate::characters;
 use crate::charts;
 use crate::clipboard::PasteOption;
 use crate::diagrams;
@@ -13,12 +14,12 @@ use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
 use ferroui_openxml_diagram::NodePlace;
 use ferroui_word_layout::equations::LetterStyle;
 use ferroui_word_model::chars;
-use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
+use ferroui_word_model::edit::{next_size, Action, Editor, Format, Selection, Toggle};
 use ferroui_word_model::merge::MergeKind;
 use ferroui_word_model::{
     AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Drawing,
-    Justification, LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, SectionStart,
-    TableLayout, TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
+    Justification, LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, RunProps,
+    SectionStart, TableLayout, TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
 };
 use std::sync::Arc;
 
@@ -1092,7 +1093,7 @@ impl WordCanvas {
         let edit = |change: &mut dyn FnMut(&mut Editor) -> bool| self.edit(change).unwrap_or(false);
         let add_node = |place: NodePlace| edit(&mut |editor| diagrams::add_node(editor, place));
         if let Some(toggle) = command.toggle() {
-            return edit(&mut |editor| editor.toggle(toggle));
+            return edit(&mut |editor| characters::toggle(editor, toggle));
         }
         if let Some(justification) = command.justification() {
             return edit(&mut |editor| {
@@ -1139,12 +1140,12 @@ impl WordCanvas {
                 true
             }
             Is::SelectSimilar => edit(&mut |editor| editor.select_similar()),
-            Is::GrowFont => edit(&mut |editor| editor.grow_text(true, false)),
-            Is::ShrinkFont => edit(&mut |editor| editor.grow_text(false, false)),
-            Is::GrowFontPoint => edit(&mut |editor| editor.grow_text(true, true)),
-            Is::ShrinkFontPoint => edit(&mut |editor| editor.grow_text(false, true)),
+            Is::GrowFont => self.resize_text(true, false),
+            Is::ShrinkFont => self.resize_text(false, false),
+            Is::GrowFontPoint => self.resize_text(true, true),
+            Is::ShrinkFontPoint => self.resize_text(false, true),
             Is::ChangeCase => edit(&mut |editor| editor.change_case(editor.next_case())),
-            Is::ClearTextFormat => edit(&mut |editor| editor.clear_text_format()),
+            Is::ClearTextFormat => edit(&mut characters::clear),
             Is::ClearFormat => edit(&mut |editor| editor.clear_format()),
             Is::LeftToRight | Is::RightToLeft => edit(&mut |editor| {
                 paragraph(ParagraphProps {
@@ -1687,6 +1688,30 @@ impl WordCanvas {
 
     /// The formatting of the selection, for [`WordCanvas::state`] and for the boxes with fonts.
     pub fn format(&self) -> Option<Format> {
-        self.session().map(|session| session.ask(Editor::format))
+        let session = self.session()?;
+        let mut format = session.ask(characters::format);
+        if format.run.size.is_none() {
+            // The text of a graphic is as large as there is room for it.
+            if let Some(size) = session.diagram_text_size() {
+                format.run.set_size(size);
+            }
+        }
+        Some(format)
+    }
+
+    fn resize_text(&self, larger: bool, fine: bool) -> bool {
+        let fitted = self.session().and_then(|session| {
+            let has_size = session.ask(characters::format).run.size.is_some();
+            session.diagram_text_size().filter(|_| !has_size)
+        });
+        let resize = |editor: &mut Editor| match fitted {
+            Some(size) => {
+                let mut over = RunProps::default();
+                over.set_size(next_size(size, larger, fine));
+                characters::format_text(editor, &over)
+            }
+            None => characters::grow(editor, larger, fine),
+        };
+        self.edit(resize) == Some(true)
     }
 }

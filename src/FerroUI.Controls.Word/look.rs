@@ -41,6 +41,8 @@ pub(crate) struct Kept {
     /// The selected node of a diagram, and where that is.
     pub node: RefCell<Option<(Position, SmallStr)>>,
     pub diagram: RefCell<Option<(Arc<Object>, Rc<Diagram>)>>,
+    /// The equation with the caret, and what of it is selected.
+    pub equation: RefCell<Option<(Position, ferroui_word_layout::equations::Selection)>>,
     colors: RefCell<Option<KeptColors>>,
     look: RefCell<Option<KeptLook>>,
 }

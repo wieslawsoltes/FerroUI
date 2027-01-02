@@ -358,24 +358,20 @@ impl Host for Word {
             return;
         }
         let font = || Some(FontRef::Name(name.into()));
-        self.session.edit(|editor| {
-            editor.format_text(&RunProps {
-                font_ascii: font(),
-                font_high_ansi: font(),
-                font_complex: font(),
-                ..RunProps::default()
-            })
+        self.editor.canvas().format_text(&RunProps {
+            font_ascii: font(),
+            font_high_ansi: font(),
+            font_complex: font(),
+            ..RunProps::default()
         });
     }
 
     fn set_font_size(&self, size: f64) {
         // Word knows sizes in steps of half a point.
         let half = (size * 2.0).round().clamp(2.0, 3_276.0) as i32;
-        self.session.edit(|editor| {
-            let mut props = RunProps::default();
-            props.set_size(half);
-            editor.format_text(&props)
-        });
+        let mut props = RunProps::default();
+        props.set_size(half);
+        self.editor.canvas().format_text(&props);
     }
 
     fn theme_fonts(&self) -> Vec<String> {

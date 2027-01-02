@@ -380,7 +380,7 @@ impl WordEditor {
         true
     }
 
-    fn remember_choice(&self, flyout: WordFlyout, color: PaletteColor) {
+    pub(crate) fn remember_choice(&self, flyout: WordFlyout, color: PaletteColor) {
         {
             let mut colors = self.last_colors().borrow_mut();
             colors.retain(|(kind, _)| *kind != flyout);

@@ -1,5 +1,6 @@
 //! The formatting of text and paragraphs.
 
+use super::shape_text::Looks;
 use super::{Action, Editor};
 use crate::content::*;
 use crate::props::*;
@@ -44,6 +45,91 @@ pub struct Format {
     pub character_style: Option<Option<Str>>,
     /// The list and the level of the paragraphs; the inner one is absent outside of lists.
     pub list: Option<Option<(i32, u8)>>,
+}
+
+impl Toggle {
+    /// The properties of text that has it, or that has it no more.
+    pub fn props(self, on: bool) -> RunProps {
+        let mut over = RunProps::default();
+        match self {
+            Toggle::Bold => {
+                over.bold = Some(on);
+                over.bold_complex = Some(on);
+            }
+            Toggle::Italic => {
+                over.italic = Some(on);
+                over.italic_complex = Some(on);
+            }
+            Toggle::Underline(kind) => {
+                over.underline = Some(Underline {
+                    kind: if on { kind } else { UnderlineKind::None },
+                    color: None,
+                });
+            }
+            Toggle::Strike => {
+                over.strike = Some(on);
+                over.double_strike = on.then_some(false);
+            }
+            Toggle::DoubleStrike => {
+                over.double_strike = Some(on);
+                over.strike = on.then_some(false);
+            }
+            Toggle::Superscript | Toggle::Subscript => {
+                over.vertical = Some(match self {
+                    _ if !on => VerticalPosition::Baseline,
+                    Toggle::Superscript => VerticalPosition::Superscript,
+                    _ => VerticalPosition::Subscript,
+                });
+            }
+            Toggle::SmallCaps => {
+                over.small_caps = Some(on);
+                over.caps = on.then_some(false);
+            }
+            Toggle::Caps => {
+                over.caps = Some(on);
+                over.small_caps = on.then_some(false);
+            }
+            Toggle::Hidden => over.vanish = Some(on),
+            Toggle::Outline => over.outline = Some(on),
+            Toggle::Shadow => over.shadow = Some(on),
+            Toggle::Emboss => {
+                over.emboss = Some(on);
+                over.imprint = on.then_some(false);
+            }
+            Toggle::Imprint => {
+                over.imprint = Some(on);
+                over.emboss = on.then_some(false);
+            }
+        }
+        over
+    }
+}
+
+impl Format {
+    /// Whether all of the selected text has a property.
+    pub fn has(&self, toggle: Toggle) -> bool {
+        let run = &self.run;
+        let on = |value: Option<bool>| value == Some(true);
+        match toggle {
+            Toggle::Bold => on(run.bold),
+            Toggle::Italic => on(run.italic),
+            Toggle::Underline(kind) => run.underline.is_some_and(|line| {
+                line.kind == kind
+                    || (kind == UnderlineKind::Single && line.kind != UnderlineKind::None)
+            }),
+            Toggle::Strike => on(run.strike),
+            Toggle::DoubleStrike => on(run.double_strike),
+            Toggle::Superscript => run.vertical == Some(VerticalPosition::Superscript),
+            Toggle::Subscript => run.vertical == Some(VerticalPosition::Subscript),
+            Toggle::SmallCaps => on(run.small_caps),
+            Toggle::Caps => on(run.caps),
+            Toggle::Hidden => on(run.vanish),
+            Toggle::Outline => on(run.outline),
+            Toggle::Shadow => on(run.shadow),
+            Toggle::Emboss => on(run.emboss),
+            Toggle::Imprint => on(run.imprint),
+        }
+    }
 }
 
 impl RunProps {
@@ -258,83 +344,12 @@ impl Editor {
     /// Turns a property of the selected text on, or off where all of it has it.
     pub fn toggle(&mut self, toggle: Toggle) -> bool {
         let on = !self.has(toggle);
-        let mut over = RunProps::default();
-        match toggle {
-            Toggle::Bold => {
-                over.bold = Some(on);
-                over.bold_complex = Some(on);
-            }
-            Toggle::Italic => {
-                over.italic = Some(on);
-                over.italic_complex = Some(on);
-            }
-            Toggle::Underline(kind) => {
-                over.underline = Some(Underline {
-                    kind: if on { kind } else { UnderlineKind::None },
-                    color: None,
-                });
-            }
-            Toggle::Strike => {
-                over.strike = Some(on);
-                over.double_strike = on.then_some(false);
-            }
-            Toggle::DoubleStrike => {
-                over.double_strike = Some(on);
-                over.strike = on.then_some(false);
-            }
-            Toggle::Superscript | Toggle::Subscript => {
-                over.vertical = Some(match toggle {
-                    _ if !on => VerticalPosition::Baseline,
-                    Toggle::Superscript => VerticalPosition::Superscript,
-                    _ => VerticalPosition::Subscript,
-                });
-            }
-            Toggle::SmallCaps => {
-                over.small_caps = Some(on);
-                over.caps = on.then_some(false);
-            }
-            Toggle::Caps => {
-                over.caps = Some(on);
-                over.small_caps = on.then_some(false);
-            }
-            Toggle::Hidden => over.vanish = Some(on),
-            Toggle::Outline => over.outline = Some(on),
-            Toggle::Shadow => over.shadow = Some(on),
-            Toggle::Emboss => {
-                over.emboss = Some(on);
-                over.imprint = on.then_some(false);
-            }
-            Toggle::Imprint => {
-                over.imprint = Some(on);
-                over.emboss = on.then_some(false);
-            }
-        }
-        self.format_text(&over)
+        self.format_text(&toggle.props(on))
     }
 
     /// Whether all of the selected text has a property.
     pub fn has(&mut self, toggle: Toggle) -> bool {
-        let run = self.format().run;
-        let on = |value: Option<bool>| value == Some(true);
-        match toggle {
-            Toggle::Bold => on(run.bold),
-            Toggle::Italic => on(run.italic),
-            Toggle::Underline(kind) => run.underline.is_some_and(|line| {
-                line.kind == kind
-                    || (kind == UnderlineKind::Single && line.kind != UnderlineKind::None)
-            }),
-            Toggle::Strike => on(run.strike),
-            Toggle::DoubleStrike => on(run.double_strike),
-            Toggle::Superscript => run.vertical == Some(VerticalPosition::Superscript),
-            Toggle::Subscript => run.vertical == Some(VerticalPosition::Subscript),
-            Toggle::SmallCaps => on(run.small_caps),
-            Toggle::Caps => on(run.caps),
-            Toggle::Hidden => on(run.vanish),
-            Toggle::Outline => on(run.outline),
-            Toggle::Shadow => on(run.shadow),
-            Toggle::Emboss => on(run.emboss),
-            Toggle::Imprint => on(run.imprint),
-        }
+        self.format().has(toggle)
     }
 
     /// Makes the selected text larger or smaller: to the next of the usual sizes, or by half a
@@ -378,6 +393,12 @@ impl Editor {
     }
 
     fn change_runs(&mut self, change: RunChange) -> bool {
+        let in_shapes = self.in_shapes(Looks::Characters, Action::Format, &mut |editor| {
+            editor.change_runs(change)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         if self.selection.is_caret() {
             let position = self.selection.focus.clone();
             if !self.can_format(&TextRange::at(position.clone())) {
@@ -520,6 +541,12 @@ impl Editor {
         action: Action,
         change: &mut dyn FnMut(&mut ParagraphProps, &ParagraphProps),
     ) -> bool {
+        let in_shapes = self.in_shapes(Looks::Paragraphs, action, &mut |editor| {
+            editor.change_paragraphs(action, change)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         let paths = self.selected_paragraphs();
         let ranges = self.selection.ranges(&self.document);
         if paths.is_empty() || !ranges.iter().all(|range| self.can_format(range)) {
@@ -588,6 +615,12 @@ impl Editor {
     /// Moves the selected paragraphs to the next or the previous stop of the default tabs, and
     /// paragraphs of lists to another level.
     pub fn change_indent(&mut self, deeper: bool) -> bool {
+        let in_shapes = self.in_shapes(Looks::Paragraphs, Action::Indent, &mut |editor| {
+            editor.change_indent(deeper)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         if self.in_list() {
             return self.change_level(deeper);
         }
@@ -671,6 +704,12 @@ impl Editor {
     }
 
     fn set_paragraph_style(&mut self, style: &Style) -> bool {
+        let in_shapes = self.in_shapes(Looks::Paragraphs, Action::Style, &mut |editor| {
+            editor.set_paragraph_style(style)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         let id = (!style.default).then(|| style.id.clone());
         let paths = self.selected_paragraphs();
         let ranges = self.selection.ranges(&self.document);
@@ -749,8 +788,13 @@ impl Editor {
 
     // ----- The format of the selection -----
 
-    /// The formatting of the selected text, or of the text that would be typed.
+    /// The formatting of the selected text, or of the text that would be typed. For selected
+    /// shapes that of the text in them.
     pub fn format(&mut self) -> Format {
+        let shapes = self.shape_stories(Looks::Characters);
+        if !shapes.is_empty() {
+            return self.format_in_shapes(&shapes);
+        }
         let story_id = self.selection.focus.story;
         let Some(story) = self.document.story(story_id).cloned() else {
             return Format::default();
@@ -769,22 +813,45 @@ impl Editor {
             return reader.finish();
         }
         for range in &ranges {
-            for (path, paragraph) in story.paragraphs(&range.start.path, &range.end.path) {
-                let Some((from, to, mark)) = range.in_paragraph(&path, paragraph.len()) else {
-                    continue;
-                };
-                let format = resolver.paragraph_in(&story, &path);
-                for (start, run) in paragraph.spans() {
-                    if start < to && start + run.length as usize > from {
-                        reader.add_run(&run.props, &format);
-                    }
-                }
-                if paragraph.is_empty() && (mark || ranges.len() > 1) {
-                    reader.add_run(&paragraph.mark, &format);
-                }
-            }
+            reader.add_range(&story, range, ranges.len() > 1);
         }
         reader.finish()
+    }
+
+    fn format_in_shapes(&mut self, shapes: &[StoryId]) -> Format {
+        self.resolver();
+        let Some(resolver) = self.resolver.take() else {
+            return Format::default();
+        };
+        let mut reader = FormatReader::new(&resolver);
+        let all = |id: StoryId| TextRange {
+            start: self.document.start_of(id),
+            end: self.document.end_of(id),
+        };
+        let around = self.shape_stories(Looks::Paragraphs).is_empty();
+        if around {
+            let story = self.document.story(self.selection.focus.story);
+            for (story, path) in story.iter().flat_map(|story| {
+                let paths = self.selected_paragraphs().into_iter();
+                paths.map(move |path| (story, path))
+            }) {
+                reader.add_paragraph(story, &path);
+            }
+        }
+        for id in shapes {
+            let (Some(story), range) = (self.document.story(*id), all(*id)) else {
+                continue;
+            };
+            if !around {
+                for (path, _) in story.paragraphs(&range.start.path, &range.end.path) {
+                    reader.add_paragraph(story, &path);
+                }
+            }
+            reader.add_range(story, &range, true);
+        }
+        let format = reader.finish();
+        self.resolver = Some(resolver);
+        format
     }
 }
 
@@ -866,6 +933,24 @@ impl<'r> FormatReader<'r> {
         }
     }
 
+    /// Adds the text in a range; `empty` also adds paragraphs without any.
+    fn add_range(&mut self, story: &Story, range: &TextRange, empty: bool) {
+        for (path, paragraph) in story.paragraphs(&range.start.path, &range.end.path) {
+            let Some((from, to, mark)) = range.in_paragraph(&path, paragraph.len()) else {
+                continue;
+            };
+            let format = self.resolver.paragraph_in(story, &path);
+            for (start, run) in paragraph.spans() {
+                if start < to && start + run.length as usize > from {
+                    self.add_run(&run.props, &format);
+                }
+            }
+            if paragraph.is_empty() && (mark || empty) {
+                self.add_run(&paragraph.mark, &format);
+            }
+        }
+    }
+
     fn add_run(&mut self, props: &Arc<RunProps>, paragraph: &Arc<ParagraphFormat>) {
         let key = (Arc::as_ptr(props) as usize, Arc::as_ptr(paragraph) as usize);
         if !self.seen.insert(key) {
@@ -909,7 +994,8 @@ pub const SIZES: [i32; 16] = [
     16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 52, 56, 72, 96, 144,
 ];
 
-fn next_size(size: i32, larger: bool, fine: bool) -> i32 {
+/// The next of the usual sizes of text in half-points, or the size by one point for `fine`.
+pub fn next_size(size: i32, larger: bool, fine: bool) -> i32 {
     let next = if fine {
         size + if larger { 2 } else { -2 }
     } else if larger {

@@ -3,7 +3,7 @@
 use crate::context::{Arrangement, Context, Options};
 use crate::exclusion::{Exclusion, Exclusions};
 use crate::flow::{Again, Content, Ends, Flow, Flowed, Fragment, FragmentKind, Inner, Stop, Token};
-use crate::node::{Kept, Node, Outline, Section};
+use crate::node::{renumber, Kept, Node, Outline, Section};
 use crate::objects::{Area, FloatContent, Place};
 use crate::paint::PagePainter;
 use crate::shape::{styleref, Live, NoteAt, Uses};
@@ -546,7 +546,8 @@ impl Layout {
         // Another width of the pages changes nothing else. In the draft the cells are others too.
         let arrangement = self.context.options.arrangement;
         let is_rearranged = arrangement != options.arrangement
-            && ![arrangement, options.arrangement].contains(&Arrangement::Draft);
+            && ![arrangement, options.arrangement].contains(&Arrangement::Draft)
+            && !self.outline.sections.iter().any(Section::numbers_by_page);
         if is_rearranged {
             self.context.options.arrangement = options.arrangement;
         }
@@ -1424,6 +1425,10 @@ impl Layout {
                         known.retain(is_here);
                         continue;
                     }
+                    if attempt < TRIES && self.number_notes(&fill, start, next.as_ref()) {
+                        // Other numbers can be wider.
+                        continue;
+                    }
                     return (fill, next);
                 }
                 Err(Again(exclusion)) => {
@@ -1433,6 +1438,38 @@ impl Layout {
             }
         }
         unreachable!("the last attempt settles")
+    }
+
+    /// Gives the footnotes of a page their numbers where these begin again on every page. Returns
+    /// whether any has another one than it was placed with.
+    fn number_notes(&self, fill: &Fill<'_>, start: &PageStart, next: Option<&PageStart>) -> bool {
+        let sections = &self.outline.sections;
+        if self.arrangement().is_endless() || !sections.iter().any(Section::numbers_by_page) {
+            return false;
+        }
+        let new = fill.notes.items.iter().filter(|item| !item.goes_on);
+        let stories: Vec<StoryId> = new
+            .filter(|item| !item.note.number.is_empty())
+            .map(|item| item.note.story)
+            .collect();
+        if stories.is_empty() {
+            return false;
+        }
+        let count = self.outline.nodes.len();
+        let end = next.map_or(count, |next| (next.token.block + 1).min(count));
+        let mut is_changed = false;
+        for section in sections.iter().filter(|section| section.numbers_by_page()) {
+            let (from, to) = (section.nodes.start, section.nodes.end);
+            let range = from.max(start.token.block)..to.min(end);
+            if range.is_empty() {
+                continue;
+            }
+            is_changed |= renumber(&self.outline.nodes[range], &|story| {
+                let index = stories.iter().position(|known| *known == story)?;
+                Some(section.note_number(false, index as i32))
+            });
+        }
+        is_changed
     }
 
     fn fill(&self, fill: &mut Fill<'_>, start: &PageStart) -> Result<Option<PageStart>, Again> {
@@ -2085,7 +2122,7 @@ fn extent(parts: &[Part], below: f64) -> (f64, f64) {
 fn collect_notes(nodes: &[Node], endnotes: bool, notes: &mut Vec<NoteAt>) {
     for node in nodes {
         match node {
-            Node::Paragraph(node) if !node.notes.is_empty() => {
+            Node::Paragraph(node) if !node.notes.borrow().is_empty() => {
                 let objects = node
                     .paragraph()
                     .runs
@@ -2094,7 +2131,7 @@ fn collect_notes(nodes: &[Node], endnotes: bool, notes: &mut Vec<NoteAt>) {
                 let marks = objects.filter(|object| {
                     matches!(***object, Object::Note { .. } | Object::NoteNumber { .. })
                 });
-                for (object, number) in marks.zip(&node.notes) {
+                for (object, number) in marks.zip(node.notes.borrow().iter()) {
                     if let Object::Note { endnote, story, .. } = &**object {
                         if *endnote == endnotes {
                             notes.push(NoteAt {

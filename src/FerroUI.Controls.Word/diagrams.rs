@@ -265,6 +265,17 @@ impl WordSession {
         self.read(node)
     }
 
+    /// The size of the text of the selected node, or of the first one, in half-points. `None`
+    /// when no graphic is selected.
+    pub(crate) fn diagram_text_size(&self) -> Option<i32> {
+        let drawn = self.selected_diagram()?;
+        let first = || drawn.diagram.outline().into_iter().next();
+        let node = self
+            .diagram_node()
+            .or_else(|| first().map(|entry| entry.id))?;
+        drawn.text_size(&node).map(|size| size / 50)
+    }
+
     /// Selects a node of the selected graphic, or the graphic as a whole.
     pub fn select_diagram_node(&self, node: Option<&str>) {
         if self.ask(|editor| set_node(editor, node)) {

@@ -1093,3 +1093,87 @@ fn an_outline_shows_the_levels_that_are_wanted() {
     assert!(caret.place.bounds().y >= line.y && caret.place.bounds().y < line.bottom());
     assert_eq!(walk(&layout, &painter, 2000).0, Vec::<String>::new());
 }
+
+/// The numbers of the footnotes on a page: those in the text, and those of the notes at its foot.
+fn note_numbers(layout: &Layout, page: usize) -> (Vec<String>, Vec<String>) {
+    let (mut marks, mut notes) = (Vec::new(), Vec::new());
+    for part in layout.parts(page) {
+        for fragment in &part.content.blocks {
+            let FragmentKind::Paragraph(paragraph) = &fragment.kind else {
+                continue;
+            };
+            let live = crate::shape::Live::default();
+            let shape = paragraph.node.shape(layout.context(), &live);
+            let boxes = paragraph.boxes();
+            let range = boxes[0].line.start..boxes[boxes.len() - 1].line.end;
+            if part.kind == ferroui_word_model::StoryKind::Footnote {
+                notes.extend(
+                    paragraph
+                        .node
+                        .notes
+                        .borrow()
+                        .iter()
+                        .map(|it| it.to_string()),
+                );
+            } else {
+                let here = shape.notes.iter().filter(|note| range.contains(&note.at));
+                marks.extend(here.map(|note| note.number.to_string()));
+            }
+        }
+    }
+    (marks, notes)
+}
+
+#[test]
+fn footnotes_begin_again_on_every_page() {
+    use ferroui_word_model::edit::{Editor, SectionScope};
+    use ferroui_word_model::{NoteProps, NoteRestart, SectionProps};
+    let mut editor = Editor::new(Document::blank());
+    let words = "Some words fill the lines of the page until there is no more room. ".repeat(6);
+    for index in 0..24 {
+        if index > 0 {
+            editor.new_paragraph();
+        }
+        editor.insert_text(&words);
+        let here = editor.selection().focus.clone();
+        editor.insert_note(false, None).unwrap();
+        editor.insert_text("A note");
+        editor.set_caret(here.with_offset(here.offset as usize + 1));
+    }
+    let section = SectionProps {
+        footnotes: Some(NoteProps {
+            restart: Some(NoteRestart::EachPage),
+            ..NoteProps::default()
+        }),
+        ..SectionProps::default()
+    };
+    editor.format_sections(&section, SectionScope::Document);
+    let mut layout = laid_out(editor.document());
+    let all = |layout: &Layout| -> Vec<usize> {
+        let counts = (0..layout.page_count()).map(|page| {
+            let (marks, notes) = note_numbers(layout, page);
+            let wanted: Vec<String> = (1..=marks.len()).map(|it| it.to_string()).collect();
+            assert_eq!(marks, wanted, "page {page}");
+            assert_eq!(notes, wanted, "page {page}");
+            marks.len()
+        });
+        counts.collect()
+    };
+    let counts = all(&layout);
+    assert!(
+        counts.len() > 2 && counts.iter().sum::<usize>() == 24,
+        "{counts:?}"
+    );
+
+    // With more text at the start the notes go to other pages.
+    editor.set_caret(editor.document().start_of(StoryId::BODY));
+    editor.insert_text(&words.repeat(4));
+    layout.update(editor.document(), Options::default());
+    layout.finish();
+    let moved = all(&layout);
+    assert_ne!(moved, counts);
+    assert!(editor.undo());
+    layout.update(editor.document(), Options::default());
+    layout.finish();
+    assert_eq!(all(&layout), counts);
+}

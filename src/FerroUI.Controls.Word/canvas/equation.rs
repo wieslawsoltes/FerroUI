@@ -4,7 +4,9 @@
 
 use super::pointer::Keys;
 use super::{Motion, WordCanvas};
+use crate::characters;
 use crate::commands::WordCommand;
+use crate::look::Kept;
 use crate::session::{SessionChange, WordSession};
 use crate::typing;
 use ferroui_base::input::{Key, KeyEventArgs, KeyModifiers};
@@ -183,8 +185,22 @@ impl WordCanvas {
     /// Lets go of the equation without another caret.
     pub(super) fn forget_equation(&self) {
         if self.equation.take().is_some() {
+            self.share_equation();
             self.overlay.invalidate_visual();
         }
+    }
+
+    /// Lets the commands that only know the document find the caret.
+    fn share_equation(&self) {
+        let here = self.equation.borrow();
+        let here = here
+            .as_ref()
+            .map(|edit| (edit.at.clone(), edit.part.clone()));
+        self.read(|editor| {
+            if let Some(kept) = Kept::of(editor) {
+                *kept.equation.borrow_mut() = here;
+            }
+        });
     }
 
     /// Follows a change that was not made here, as by undo.
@@ -192,30 +208,38 @@ impl WordCanvas {
         let Some(mut edit) = self.equation.take() else {
             return;
         };
-        let element = session.read(|editor| {
+        let (element, part) = session.read(|editor| {
             let selection = editor.selection();
             let is_here = selection.is_caret() && selection.focus == edit.at;
             let equation = editor.document().equation_at(&edit.at);
-            equation
+            let element = equation
                 .filter(|_| is_here)
-                .map(|equation| equation.element.clone())
+                .map(|equation| equation.element.clone());
+            // The change can have moved the caret.
+            let known = Kept::of(editor).map(|kept| kept.equation.borrow().clone());
+            let part = known.flatten().filter(|(at, _)| *at == edit.at);
+            (element, part.map(|(_, part)| part))
         });
         let Some(element) = element else {
+            self.share_equation();
             return;
         };
         if !Arc::ptr_eq(&element, &edit.element) {
             edit.math = Math::read(&element);
             edit.element = element;
+            let part = part.unwrap_or(edit.part);
             edit.part = Part {
-                anchor: edit.math.nearest(&edit.part.anchor),
-                focus: edit.math.nearest(&edit.part.focus),
+                anchor: edit.math.nearest(&part.anchor),
+                focus: edit.math.nearest(&part.focus),
             };
         }
         *self.equation.borrow_mut() = Some(edit);
+        self.share_equation();
     }
 
     /// Tells everybody that the caret is at another place, which the document does not know.
     fn equation_changed(&self) {
+        self.share_equation();
         if let Some(session) = self.session() {
             session.raise(SessionChange {
                 selection: true,
@@ -229,6 +253,7 @@ impl WordCanvas {
             edit.part = part;
             edit.goal = None;
         }
+        self.share_equation();
         self.edit(Editor::interrupt_typing);
         self.equation_changed();
     }
@@ -258,9 +283,11 @@ impl WordCanvas {
         edit.goal = None;
         edit.element = element.clone();
         let before = self.equation.replace(Some(edit));
+        self.share_equation();
         let is_done = session.edit(|editor| editor.set_equation(&at, element, typed));
         if !is_done {
             *self.equation.borrow_mut() = before;
+            self.share_equation();
         }
         is_done
     }
@@ -768,28 +795,10 @@ impl WordCanvas {
         })
     }
 
-    /// Gives the selected text properties; in an equation the selected part of it, or all.
+    /// Gives the selected text properties, also that in an equation, in a part of a chart or in a
+    /// graphic.
     pub fn format_text(&self, over: &RunProps) -> bool {
-        let Some(session) = self.session() else {
-            return false;
-        };
-        let part = self.equation().map(|(_, part)| part);
-        match part {
-            None => session.edit(|editor| editor.format_text(over)),
-            Some(part) if part.is_empty() => self
-                .on_whole_equation(|| self.edit(|editor| editor.format_text(over)) == Some(true)),
-            Some(_) => {
-                let document = session.read(|editor| editor.document().clone());
-                self.change_equation(None, |math, part| {
-                    math.change_formats(part, &mut |known| {
-                        let mut props = known.map(RunProps::read).unwrap_or_default();
-                        props.apply(over);
-                        props.to_element(&document)
-                    });
-                    part.clone()
-                })
-            }
-        }
+        self.edit(|editor| characters::format_text(editor, over)) == Some(true)
     }
 
     /// Puts copied content into the equation with the caret, when there is one.

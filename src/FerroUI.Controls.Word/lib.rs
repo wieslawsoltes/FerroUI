@@ -18,6 +18,7 @@ pub use generated::*;
 mod assets;
 mod automation;
 mod canvas;
+mod characters;
 mod charts;
 mod clipboard;
 mod colors;

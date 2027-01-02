@@ -72,8 +72,9 @@ pub(crate) struct ParagraphNode {
     pub label: Option<Label>,
     /// The fields the paragraph begins in.
     pub fields: Rc<[OpenField]>,
-    /// The numbers of the notes the paragraph refers to, and of the note it is in.
-    pub notes: SmallVec<[Str; 1]>,
+    /// The numbers of the notes the paragraph refers to, and of the note it is in. Those that begin
+    /// again on every page are known when the page is filled.
+    pub notes: RefCell<SmallVec<[Str; 1]>>,
     /// Nothing of the paragraph is shown.
     pub hidden: bool,
     /// How deep the paragraph is indented in an outline.
@@ -85,9 +86,9 @@ pub(crate) struct ParagraphNode {
     pub lines: RefCell<SmallVec<[Rc<Lines>; 1]>>,
     /// The widths of the widest word and of the whole text on one line.
     pub widths: StdCell<Option<(f32, f32)>>,
-    pub extras: OnceCell<Extras>,
+    pub extras: RefCell<Option<Rc<Extras>>>,
     /// The text as it is read aloud.
-    pub reading: OnceCell<Rc<crate::reading::Reading>>,
+    pub reading: RefCell<Option<Rc<crate::reading::Reading>>>,
     /// When the glyphs were used last.
     pub touched: StdCell<u64>,
     /// A shape in a line can have the height of its text.
@@ -128,6 +129,45 @@ impl ParagraphNode {
     /// Drops the glyphs. The lines stay.
     pub fn forget(&self) {
         *self.shape.borrow_mut() = None;
+    }
+
+    /// Gives footnotes other numbers, which are those of `number` by their stories. Returns whether
+    /// any is another one now.
+    fn renumber(&self, number: &dyn Fn(StoryId) -> Option<Str>) -> bool {
+        let mut notes = self.notes.borrow_mut();
+        if notes.is_empty() {
+            return false;
+        }
+        let mut is_changed = false;
+        let marks = self.paragraph().runs.iter().filter_map(|run| {
+            let object = run.content.object()?;
+            matches!(**object, Object::Note { .. } | Object::NoteNumber { .. }).then_some(object)
+        });
+        for (mark, known) in marks.zip(notes.iter_mut()) {
+            let Object::Note {
+                endnote: false,
+                custom_mark: false,
+                story,
+                ..
+            } = **mark
+            else {
+                continue;
+            };
+            // A note that was removed has no number.
+            let new = number(story).filter(|new| !known.is_empty() && new != known);
+            if let Some(new) = new {
+                *known = new;
+                is_changed = true;
+            }
+        }
+        if is_changed {
+            self.forget();
+            self.lines.borrow_mut().clear();
+            self.widths.set(None);
+            *self.extras.borrow_mut() = None;
+            *self.reading.borrow_mut() = None;
+        }
+        is_changed
     }
 }
 
@@ -188,6 +228,32 @@ pub(crate) struct CellNode {
     /// The content in a width.
     pub content: RefCell<Option<(f64, Rc<crate::flow::Content>)>>,
     pub widths: StdCell<Option<(f32, f32)>>,
+}
+
+/// Gives the footnotes in some nodes other numbers, by their stories.
+pub(crate) fn renumber(nodes: &[Node], number: &dyn Fn(StoryId) -> Option<Str>) -> bool {
+    let mut is_changed = false;
+    for node in nodes {
+        match node {
+            Node::Paragraph(node) => is_changed |= node.renumber(number),
+            Node::Table(table) => {
+                let mut is_other = false;
+                for cell in table.rows.iter().flat_map(|row| &row.cells) {
+                    if renumber(&cell.nodes, number) {
+                        *cell.content.borrow_mut() = None;
+                        cell.widths.set(None);
+                        is_other = true;
+                    }
+                }
+                if is_other {
+                    *table.grid.borrow_mut() = None;
+                }
+                is_changed |= is_other;
+            }
+            Node::Hidden(_) => {}
+        }
+    }
+    is_changed
 }
 
 /// A section with what it takes from those before it.
@@ -383,6 +449,25 @@ impl Outline {
             after,
             moved: new.len() as isize - old.len() as isize,
         }
+    }
+}
+
+impl Section {
+    /// Whether the footnotes have numbers that begin again on every page.
+    pub fn numbers_by_page(&self) -> bool {
+        self.notes[0].restart == Some(NoteRestart::EachPage)
+    }
+
+    /// The number of a footnote, counted from 0.
+    pub fn note_number(&self, endnote: bool, index: i32) -> Str {
+        let props = self.notes[usize::from(endnote)];
+        let usual = if endnote {
+            NumberFormat::LowerRoman
+        } else {
+            NumberFormat::Decimal
+        };
+        let number = props.start.unwrap_or(1) + index;
+        numbers::format(number, props.format.unwrap_or(usual), None, None).into()
     }
 }
 
@@ -661,11 +746,20 @@ impl Builder<'_> {
             section.is_some_and(|section| is_upright(section.props.text_direction, true))
         });
         if let Some(old) = old {
+            let known = old.notes.borrow();
+            if self.numbers_by_page() && known.len() == notes.len() {
+                // Most often they stay on their pages.
+                let pairs = notes.iter_mut().zip(known.iter());
+                for (new, known) in pairs.filter(|(new, _)| !new.is_empty()) {
+                    *new = known.clone();
+                }
+            }
+            drop(known);
             let same = Arc::ptr_eq(&old.block, block)
                 && Arc::ptr_eq(&old.format, &format)
                 && old.label == label
                 && old.fields == fields
-                && old.notes == notes
+                && *old.notes.borrow() == notes
                 && old.hidden == hidden
                 && old.upright == upright;
             if same {
@@ -677,7 +771,7 @@ impl Builder<'_> {
             format,
             label,
             fields,
-            notes,
+            notes: RefCell::new(notes),
             hidden,
             depth,
             upright,
@@ -685,8 +779,8 @@ impl Builder<'_> {
             shape: RefCell::default(),
             lines: RefCell::default(),
             widths: StdCell::new(None),
-            extras: OnceCell::new(),
-            reading: OnceCell::new(),
+            extras: RefCell::default(),
+            reading: RefCell::default(),
             touched: StdCell::new(0),
             fitted: has_fitted(paragraph),
             wide: has_wide_equation(paragraph),
@@ -701,18 +795,19 @@ impl Builder<'_> {
         let kind = usize::from(endnote);
         let state = Rc::make_mut(&mut self.state);
         state.notes[kind] += 1;
-        let props = self
-            .sections
-            .get(self.section)
-            .map(|section| section.notes[kind])
-            .unwrap_or_default();
-        let number = props.start.unwrap_or(1) + state.notes[kind] - 1;
-        let usual = if endnote {
-            NumberFormat::LowerRoman
-        } else {
-            NumberFormat::Decimal
+        let index = state.notes[kind] - 1;
+        let Some(section) = self.sections.get(self.section) else {
+            return Str::default();
         };
-        numbers::format(number, props.format.unwrap_or(usual), None, None).into()
+        let begins_again = !endnote && self.numbers_by_page();
+        section.note_number(endnote, if begins_again { 0 } else { index })
+    }
+
+    /// Whether the numbers of footnotes here are those of their pages.
+    fn numbers_by_page(&self) -> bool {
+        let section = self.sections.get(self.section);
+        section.is_some_and(Section::numbers_by_page)
+            && !self.context.options.arrangement.is_endless()
     }
 
     fn table(
@@ -891,7 +986,7 @@ pub(crate) fn is_upright(direction: Option<TextDirection>, section: bool) -> boo
 fn has_notes(nodes: &[Node]) -> bool {
     nodes.iter().any(|node| match node {
         Node::Paragraph(node) => {
-            !node.notes.is_empty() || node.label.is_some() || !node.fields.is_empty()
+            !node.notes.borrow().is_empty() || node.label.is_some() || !node.fields.is_empty()
         }
         Node::Table(table) => table.rows.iter().any(|row| row.numbered),
         Node::Hidden(_) => false,
@@ -936,11 +1031,11 @@ impl ParagraphNode {
     }
 
     /// The notes and the floating objects of the paragraph.
-    pub fn extras(self: &Rc<Self>, context: &Context, live: &Live) -> &Extras {
-        if self.extras.get().is_none() {
+    pub fn extras(self: &Rc<Self>, context: &Context, live: &Live) -> Rc<Extras> {
+        if self.extras.borrow().is_none() {
             self.shape(context, live);
         }
-        self.extras.get_or_init(Extras::default)
+        self.extras.borrow_mut().get_or_insert_default().clone()
     }
 
     /// The width of the equations on lines of their own.
@@ -969,9 +1064,11 @@ impl ParagraphNode {
             }
         }
         let shape = Rc::new(Shape::new(context, self, live));
-        self.extras.get_or_init(|| Extras {
-            notes: shape.notes.clone(),
-            floats: shape.floats.clone(),
+        self.extras.borrow_mut().get_or_insert_with(|| {
+            Rc::new(Extras {
+                notes: shape.notes.clone(),
+                floats: shape.floats.clone(),
+            })
         });
         *self.shape.borrow_mut() = Some(shape.clone());
         context.keep(self, shape.text.len() + 16);

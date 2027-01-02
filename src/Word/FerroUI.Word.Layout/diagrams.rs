@@ -30,6 +30,8 @@ pub struct EmptyPlace {
 }
 
 struct PlacedShape {
+    /// The size of its first characters, in hundredths of a point.
+    size: Option<i32>,
     place: Transform2D,
     /// The place of the text where it is not the one of the shape.
     text: Option<Transform2D>,
@@ -109,7 +111,12 @@ impl DocumentDiagram {
                 .style
                 .as_ref()
                 .and_then(|style| style.font_color.as_ref());
+            let first = shape.text.as_ref().and_then(|text| {
+                let run = text.paragraphs.first()?.runs.first()?;
+                run.properties.size
+            });
             placed.push(PlacedShape {
+                size: first,
                 place: transform,
                 text: shape.text_transform.map(|text| text.out_of_group(outer)),
                 has_text: shape.text.is_some(),
@@ -132,6 +139,13 @@ impl DocumentDiagram {
             diagram,
             shapes: placed,
         }
+    }
+
+    /// The size that the text of a node has in its shape, in hundredths of a point.
+    pub fn text_size(&self, node: &str) -> Option<i32> {
+        let mut shapes = self.shapes.iter().filter(|shape| shape.has_text);
+        let is_first = |shape: &&PlacedShape| shape.nodes.first().is_some_and(|id| id == node);
+        shapes.find(is_first)?.size
     }
 
     /// The node whose shape is at a point of the frame, in pixels.

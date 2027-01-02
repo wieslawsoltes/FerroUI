@@ -1,5 +1,6 @@
 //! Bullets and numbers.
 
+use super::shape_text::Looks;
 use super::{Action, Editor};
 use crate::content::*;
 use crate::props::*;
@@ -234,6 +235,12 @@ impl Editor {
     /// Makes the selected paragraphs a list that looks like `list`, or takes them out of it when
     /// all of them are in such a list. Goes on with the list of the paragraph before or behind.
     pub fn toggle_list(&mut self, list: &AbstractList) -> bool {
+        let in_shapes = self.in_shapes(Looks::Paragraphs, Action::List, &mut |editor| {
+            editor.toggle_list(list)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         let story = self.selection.focus.story;
         let paths = self.selected_paragraphs();
         let looks = |editor: &mut Self, path: &Path| {

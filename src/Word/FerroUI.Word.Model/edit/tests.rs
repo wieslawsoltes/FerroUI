@@ -2270,3 +2270,73 @@ fn a_turned_and_stretched_group_is_taken_apart() {
     let second = placed(&editor, &at(0, 0));
     assert_eq!(second, ([x, y + 6_000], [2_000, 1_000], 90 * 60_000));
 }
+
+#[test]
+fn text_commands_are_for_the_text_in_selected_shapes() {
+    let mut editor = Editor::new(Document::blank());
+    editor.insert_text("Around");
+    let mut shapes = Vec::new();
+    for text in ["One", "Two"] {
+        editor.set_caret(editor.document().end_of(StoryId::BODY));
+        let style = ShapeLook::plain_text(StoryId::BODY);
+        let size = (914_400, 457_200);
+        let anchor = Anchor::default();
+        let story = editor.insert_box(("rect", "Box"), size, &anchor, &style);
+        editor.insert_text(text);
+        shapes.push(story.unwrap());
+    }
+    let second = editor.document().drawing_of(shapes[1]).unwrap();
+    editor.set_object_wrap(&second, None);
+    let places: Vec<Position> = shapes
+        .iter()
+        .map(|story| editor.document().drawing_of(*story).unwrap())
+        .collect();
+    let bold = |editor: &Editor, story: StoryId| {
+        let story = editor.document().story(story).unwrap().clone();
+        let run = &story.paragraph(&Path::top(0)).unwrap().runs[0];
+        run.props.bold == Some(true)
+    };
+
+    editor.select_objects(&places[..1]);
+    assert!(editor.toggle(Toggle::Bold) && editor.has(Toggle::Bold));
+    assert!(bold(&editor, shapes[0]) && !bold(&editor, shapes[1]));
+    assert_eq!(editor.selected_objects(), places[..1]);
+
+    // Only one of them is bold, so both become bold.
+    editor.select_objects(&places);
+    assert!(!editor.has(Toggle::Bold));
+    assert!(editor.toggle(Toggle::Bold));
+    assert!(shapes.iter().all(|story| bold(&editor, *story)));
+    assert!(editor.undo());
+    assert_eq!(editor.selected_objects(), places);
+    assert!(bold(&editor, shapes[0]) && !bold(&editor, shapes[1]));
+
+    assert!(editor.change_case(Case::Upper));
+    assert_eq!(
+        editor.document().story(shapes[0]).unwrap().plain_text(),
+        "ONE\n"
+    );
+
+    // The paragraph around a shape in a line of text is what is lined up.
+    let centered = ParagraphProps {
+        justification: Some(Justification::Center),
+        ..ParagraphProps::default()
+    };
+    let of = |editor: &Editor, story: StoryId| {
+        let story = editor.document().story(story).unwrap().clone();
+        let paragraph = story.paragraph(&Path::top(0)).unwrap();
+        paragraph.props.justification
+    };
+    editor.select_objects(&places[..1]);
+    assert!(editor.format_paragraphs(&centered));
+    assert_eq!(
+        editor.format().paragraph.justification,
+        centered.justification
+    );
+    assert_eq!(of(&editor, shapes[0]), centered.justification);
+    assert_eq!(of(&editor, StoryId::BODY), None);
+    editor.select_objects(&places[1..]);
+    assert!(editor.format_paragraphs(&centered));
+    assert_eq!(of(&editor, shapes[1]), None);
+    assert_eq!(of(&editor, StoryId::BODY), centered.justification);
+}

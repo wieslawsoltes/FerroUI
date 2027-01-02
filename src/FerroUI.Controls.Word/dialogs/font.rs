@@ -8,6 +8,7 @@ use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
 use super::DialogButtons;
 use crate::canvas::pen;
+use crate::characters;
 use crate::languages::Letters;
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect};
@@ -406,7 +407,7 @@ impl FontFields {
 
 pub(super) fn open(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
-    let format = session.ask(|editor| editor.format());
+    let format = session.ask(characters::format);
     let sample = session.read(|editor| {
         let range = editor.selection().range();
         let text = editor.document().text_of(&range);
@@ -451,7 +452,8 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         };
         let run = fields.props(&form);
         if !run.is_empty() {
-            form.session.edit(|editor| editor.format_text(&run));
+            form.session
+                .edit(|editor| characters::format_text(editor, &run));
         }
         true
     })
@@ -460,7 +462,7 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
 /// Which language the selected text is in, and whether its spelling is checked.
 pub(super) fn open_language(form: &Rc<Form>) -> bool {
     let session = form.session.clone();
-    let now = session.ask(|editor| editor.format().run);
+    let now = session.ask(characters::format).run;
     let names: Vec<String> = LANGUAGES
         .iter()
         .map(|(_, name)| (*name).to_owned())
@@ -501,7 +503,7 @@ pub(super) fn open_language(form: &Rc<Form>) -> bool {
         let mut run = wanted(&list).unwrap_or_default();
         run.no_proof = skips.changed();
         if !run.is_empty() {
-            session.edit(|editor| editor.format_text(&run));
+            session.edit(|editor| characters::format_text(editor, &run));
         }
         true
     })

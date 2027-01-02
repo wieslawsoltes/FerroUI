@@ -1,5 +1,6 @@
 //! Capitals and small letters.
 
+use super::shape_text::Looks;
 use super::{Action, Editor};
 use crate::content::*;
 use crate::TextRange;
@@ -19,6 +20,12 @@ pub enum Case {
 impl Editor {
     /// Changes the capitals of the selected text.
     pub fn change_case(&mut self, case: Case) -> bool {
+        let in_shapes = self.in_shapes(Looks::Characters, Action::Format, &mut |editor| {
+            editor.change_case(case)
+        });
+        if let Some(is_done) = in_shapes {
+            return is_done;
+        }
         let ranges = self.selection.ranges(&self.document);
         if self.selection.is_caret() || !ranges.iter().all(|range| self.can_edit(range)) {
             return false;
@@ -34,12 +41,15 @@ impl Editor {
     /// The case that follows the one of the selected text: small letters, words with capitals,
     /// capitals.
     pub fn next_case(&self) -> Case {
-        let text: String = self
-            .selection
-            .ranges(&self.document)
-            .iter()
-            .map(|range| self.document.text_of(range))
-            .collect();
+        let shapes = self.shape_stories(Looks::Characters);
+        let text: String = if shapes.is_empty() {
+            let ranges = self.selection.ranges(&self.document);
+            let texts = ranges.iter().map(|range| self.document.text_of(range));
+            texts.collect()
+        } else {
+            let stories = shapes.iter().filter_map(|id| self.document.story(*id));
+            stories.map(|story| story.plain_text()).collect()
+        };
         let has = |test: fn(char) -> bool| text.chars().any(test);
         match (has(char::is_uppercase), has(char::is_lowercase)) {
             (false, _) => {

@@ -9,7 +9,7 @@ use ferroui_word_model::docx;
 use ferroui_word_model::edit::Selection;
 
 /// A document with the first kind of the gallery, a list of five nodes.
-fn diagram() -> Stage {
+pub(super) fn diagram() -> Stage {
     let stage = stage();
     stage.write("Plan");
     stage.keys("Enter");

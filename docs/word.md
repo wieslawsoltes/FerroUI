@@ -317,6 +317,10 @@ A chart is inserted with cells that hold its data. They are shown under the page
 selected, and each change is seen in the chart at once. A click selects a part of it, which the
 Format pane, the keys and the menu then work on.
 
+The commands for fonts, sizes, colors and the other looks of characters are for what is selected:
+the text, a part of a chart or all of it, a shape of a SmartArt graphic, a part of an equation, or
+the text in the selected shapes. Commands for paragraphs are for the text in floating shapes too.
+
 A SmartArt graphic is laid out from its data. A click selects one of its shapes, and what is typed
 is its text. Enter adds a shape after it, Tab goes to the next one, and Delete takes it away. The
 text pane has the same texts as an outline, and the SmartArt Design tab changes the layout, the

@@ -389,7 +389,8 @@ impl Shape {
                 shown: false,
             })
             .collect();
-        let mut numbers = node.notes.iter();
+        let own_numbers = node.notes.borrow();
+        let mut numbers = own_numbers.iter();
         let mut notes = SmallVec::new();
         let mut floats = SmallVec::new();
         let mut has_objects = false;

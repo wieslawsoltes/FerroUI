@@ -5,6 +5,7 @@ use super::form::{above, column, grid, heading, row, Form};
 use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
 use super::DialogButtons;
+use crate::characters;
 use crate::session;
 use ferroui_controls_office::{Tile, TileGallery, TileGroup};
 use ferroui_word_model::edit::{is_bookmark_name, DropCapLook, Editor, Shown, Target, TargetKind};
@@ -635,7 +636,7 @@ pub(super) fn open_symbol(form: &Rc<Form>) -> bool {
         let font = font.get().unwrap_or_default();
         session.edit(|editor| {
             if font.is_empty() {
-                editor.insert_text(&char.to_string())
+                characters::insert_sign(editor, &char.to_string())
             } else {
                 let unit = u16::try_from(u32::from(char)).unwrap_or(0xF020);
                 editor.insert_symbol(font, if unit < 0x100 { 0xF000 + unit } else { unit })

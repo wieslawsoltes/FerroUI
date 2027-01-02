@@ -18,7 +18,7 @@ use ferroui_word_model::edit::Selection;
 use ferroui_word_model::{docx, Anchor, Document, Path, Position, StoryId};
 use std::time::Duration;
 
-fn chart() -> Stage {
+pub(super) fn chart() -> Stage {
     let stage = stage();
     stage.write("Sales");
     stage.keys("Enter");

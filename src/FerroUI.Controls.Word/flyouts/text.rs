@@ -4,6 +4,7 @@ use super::gallery::{palette, Choice, Gallery, Run};
 use super::sample::{close_up, select_all, select_paragraph, Frame, Samples};
 use super::WordFlyout;
 use crate::canvas::{brush, draw_symbol};
+use crate::characters;
 use crate::colors::Colors;
 use crate::commands::WordCommand as C;
 use crate::dialogs::list::BULLETS;
@@ -116,12 +117,15 @@ pub(super) fn style_gallery(session: &Rc<WordSession>) -> Gallery {
 // ----- Colors -----
 
 pub(super) fn set_color(editor: &mut Editor, colors: &Colors, color: PaletteColor) {
-    editor.format_text(&RunProps {
+    let over = RunProps {
         color: Some(colors.to_model(color)),
         ..RunProps::default()
-    });
-    // A fill that is an effect would hide the color.
-    editor.set_text_effects(&["textFill"], &[]);
+    };
+    characters::format_text(editor, &over);
+    if characters::is_text(editor) {
+        // A fill that is an effect would hide the color.
+        editor.set_text_effects(&["textFill"], &[]);
+    }
 }
 
 pub(super) fn color_palette(
@@ -130,7 +134,7 @@ pub(super) fn color_palette(
     done: &Rc<dyn Fn()>,
 ) -> Ref<Control> {
     let colors = Rc::new(Colors::of(session));
-    let now = session.ask(Editor::format).run.color;
+    let now = session.ask(characters::format).run.color;
     let selected = now.map(|color| colors.to_palette(&color));
     palette(
         editor,
@@ -175,10 +179,11 @@ pub(super) fn highlight_of(color: PaletteColor) -> Highlight {
 }
 
 pub(super) fn set_highlight(editor: &mut Editor, highlight: Highlight) {
-    editor.format_text(&RunProps {
+    let over = RunProps {
         highlight: Some(highlight),
         ..RunProps::default()
-    });
+    };
+    characters::format_text(editor, &over);
 }
 
 /// Fills a tile with a color.
@@ -196,7 +201,7 @@ fn color_tile(rgb: u32) -> DrawTile {
 }
 
 pub(super) fn highlight_gallery(_: &WordEditor, session: &Rc<WordSession>) -> Gallery {
-    let now = session.ask(Editor::format).run.highlight;
+    let now = session.ask(characters::format).run.highlight;
     let choices = HIGHLIGHTS.iter().map(|(highlight, name)| {
         Choice::new(*name, color_tile(rgb_of(*highlight)), move |editor| {
             set_highlight(editor, *highlight);
@@ -347,14 +352,16 @@ const UNDERLINES: [(UnderlineKind, &str); 17] = [
 
 pub(super) fn underline_gallery(session: &Rc<WordSession>) -> Gallery {
     let samples = Samples::new(session);
-    let now = session.ask(Editor::format).run.underline;
+    let now = session.ask(characters::format).run.underline;
     let choices = UNDERLINES.iter().map(|(kind, name)| {
         let run = move |editor: &mut Editor| {
-            let color = editor.format().run.underline.and_then(|line| line.color);
-            editor.format_text(&RunProps {
+            let line = characters::format(editor).run.underline;
+            let color = line.and_then(|line| line.color);
+            let over = RunProps {
                 underline: Some(Underline { kind: *kind, color }),
                 ..RunProps::default()
-            });
+            };
+            characters::format_text(editor, &over);
         };
         let draw = samples.tile(Frame::of(150.0, 24.0).margins(6.0, 2.0), move |editor| {
             editor.insert_text("Underlined text");
@@ -571,7 +578,7 @@ pub(super) fn symbol_gallery(_: &Rc<WordSession>) -> Gallery {
                 draw_symbol(context, &shown, None, area.inflate(4.0));
             });
             Choice::new(text.clone(), draw, move |editor| {
-                editor.insert_text(&text);
+                characters::insert_sign(editor, &text);
             })
         });
         gallery = gallery.part(title, choices.collect());

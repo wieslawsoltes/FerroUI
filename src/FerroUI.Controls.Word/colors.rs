@@ -7,7 +7,7 @@ use ferroui_drawingml::color::{
     ColorContext, ColorMap, ColorScheme, DrawingColor, Rgba, SchemeColor, SchemeSlot,
 };
 use ferroui_word_layout::document_theme;
-use ferroui_word_model::{Color, FontRef, ThemeColor, ThemeFont};
+use ferroui_word_model::{Color, Document, FontRef, ThemeColor, ThemeFont};
 
 /// The colors and the fonts of the theme of a document.
 pub(crate) struct Colors {
@@ -43,16 +43,17 @@ const NAMES: [(ThemeColor, SchemeColor); 16] = [
 
 impl Colors {
     pub fn of(session: &WordSession) -> Self {
-        session.read(|editor| {
-            let document = editor.document();
-            let (theme, map) = document_theme(document);
-            let fonts = [&document.theme.major, &document.theme.minor];
-            Self {
-                scheme: theme.colors,
-                map,
-                fonts: fonts.map(|fonts| fonts.latin.to_string()),
-            }
-        })
+        session.read(|editor| Self::of_document(editor.document()))
+    }
+
+    pub fn of_document(document: &Document) -> Self {
+        let (theme, map) = document_theme(document);
+        let fonts = [&document.theme.major, &document.theme.minor];
+        Self {
+            scheme: theme.colors,
+            map,
+            fonts: fonts.map(|fonts| fonts.latin.to_string()),
+        }
     }
 
     /// The color on the screen.

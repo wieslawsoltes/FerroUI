@@ -39,7 +39,8 @@ impl Reading {
             }
         }
         let mut codes: Vec<bool> = node.fields.iter().map(|field| !field.result).collect();
-        let mut numbers = node.notes.iter();
+        let own_numbers = node.notes.borrow();
+        let mut numbers = own_numbers.iter();
         let paragraph = node.paragraph();
         for (start, run) in paragraph.spans() {
             let own = start as u32..start as u32 + run.length;
@@ -167,9 +168,10 @@ impl Reading {
 }
 
 impl ParagraphNode {
-    fn reading(&self, options: &Options) -> &Rc<Reading> {
-        self.reading
-            .get_or_init(|| Rc::new(Reading::of(self, options)))
+    fn reading(&self, options: &Options) -> Rc<Reading> {
+        let mut reading = self.reading.borrow_mut();
+        let reading = reading.get_or_insert_with(|| Rc::new(Reading::of(self, options)));
+        reading.clone()
     }
 }
 
@@ -201,7 +203,7 @@ impl StoryReading {
                 for (index, node) in nodes.iter().enumerate() {
                     match node {
                         Node::Paragraph(node) if !node.hidden => {
-                            let reading = node.reading(self.options).clone();
+                            let reading = node.reading(self.options);
                             let start = self.text.len();
                             self.text.extend(&reading.text);
                             self.text.push(0x0A);
