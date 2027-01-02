@@ -2,6 +2,7 @@
 
 use crate::canvas::WordCanvas;
 use crate::charts;
+use crate::diagrams;
 use crate::exchange;
 use crate::look;
 use crate::session::WordSession;
@@ -139,6 +140,15 @@ impl WordSession {
             };
             let picture = self.add_picture(editor, data, "");
             picture.is_some_and(|picture| editor.replace_picture(&at, &picture))
+        })
+    }
+
+    /// Puts a picture into the selected node of a SmartArt graphic. Returns whether the data is a
+    /// picture.
+    pub fn set_node_picture(&self, data: Arc<[u8]>) -> bool {
+        self.edit(|editor| {
+            let picture = self.add_picture(editor, data, "");
+            picture.is_some_and(|picture| diagrams::set_picture(editor, picture.resource))
         })
     }
 

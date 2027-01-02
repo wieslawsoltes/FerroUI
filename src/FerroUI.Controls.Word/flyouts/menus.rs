@@ -569,6 +569,8 @@ impl F {
                 | F::RotateObjects
                 | F::ChartElements
                 | F::ChartParts
+                | F::AddNode
+                | F::DiagramBranch
                 | F::SelectCells
                 | F::DeleteCells
                 | F::FitTable
@@ -654,6 +656,8 @@ impl WordEditor {
             ]),
             F::ChartElements => super::charts::elements(&session),
             F::ChartParts => super::charts::parts(&session),
+            F::AddNode => super::diagrams::nodes(),
+            F::DiagramBranch => super::diagrams::branches(&session),
             F::SelectCells => {
                 commands(&[C::SelectCell, C::SelectColumn, C::SelectRow, C::SelectTable])
             }
@@ -698,6 +702,7 @@ impl WordEditor {
         let is_open = !self.is_read_only();
         let reads =
             |read: fn(&Editor) -> bool| self.session().is_some_and(|session| session.read(read));
+        let diagram_look = || self.session().and_then(|session| session.diagram_look());
         let has_chart = || self.session().is_some_and(|session| session.has_chart());
         match flyout {
             F::Find | F::PageFlow | F::Select => true,
@@ -727,6 +732,11 @@ impl WordEditor {
             | F::ChartStyles
             | F::ChartColors
             | F::ChartKinds => is_open && has_chart(),
+            F::AddNode => has(&[C::AddNodeAfter]),
+            F::DiagramLayouts | F::DiagramStyles | F::DiagramColors => {
+                is_open && diagram_look().is_some()
+            }
+            F::DiagramBranch => is_open && diagram_look().is_some_and(|look| look.branch.is_some()),
             F::TableStyles | F::CellShading | F::SelectCells | F::DeleteCells | F::FitTable => {
                 has(&[C::SelectTable])
             }

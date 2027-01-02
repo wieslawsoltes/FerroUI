@@ -2,6 +2,7 @@
 //! choice would do, palettes and menus.
 
 pub(crate) mod charts;
+pub(crate) mod diagrams;
 mod gallery;
 mod menus;
 mod objects;
@@ -80,6 +81,7 @@ flyouts! {
     Table, "Table", "Table";
     Shapes, "Shapes", "Shapes";
     Chart, "Chart", "Chart";
+    Diagram, "SmartArt", "SmartArt";
     TextBox, "Text Box", "TextBox";
     WordArt, "WordArt", "WordArt";
     DropCap, "Drop Cap", "DropCap";
@@ -136,6 +138,12 @@ flyouts! {
     ChartColors, "Change Colors", "ChartColors";
     ChartKinds, "Change Chart Type", "ChartType";
     ChartParts, "Chart Elements", "SelectObjects";
+    // SmartArt
+    AddNode, "Add Shape", "Shapes";
+    DiagramBranch, "Layout", "ChartLayout";
+    DiagramLayouts, "Layouts", "SmartArt";
+    DiagramColors, "Change Colors", "ThemeColors";
+    DiagramStyles, "SmartArt Styles", "QuickStyles";
     // Tables
     TableStyles, "Table Styles", "TableStyles";
     CellShading, "Shading", "ShapeFill";
@@ -227,6 +235,10 @@ impl WordEditor {
             F::ChartLayouts => charts::layout_gallery(&session),
             F::ChartStyles => charts::style_gallery(&session),
             F::ChartColors => charts::color_gallery(&session),
+            F::Diagram => Some(diagrams::insert_gallery(&session)),
+            F::DiagramLayouts => diagrams::layout_gallery(&session),
+            F::DiagramStyles => diagrams::style_gallery(&session),
+            F::DiagramColors => diagrams::color_gallery(&session),
             _ => None,
         }
     }

@@ -31,13 +31,13 @@ fn chart() -> Stage {
 
 impl Stage {
     /// Lets the panes follow the last change, which they do when nobody types.
-    fn wait(&self) {
+    pub(super) fn wait(&self) {
         std::thread::sleep(Duration::from_millis(250));
         settle();
     }
 
     /// Where a point of the selected chart is in the window.
-    fn chart_point(&self, at: Point) -> Point {
+    pub(super) fn chart_point(&self, at: Point) -> Point {
         let canvas = self.editor.canvas();
         let object = canvas.selected_object().expect("a chart is selected");
         let at = canvas.point_of_chart(&object, at);
@@ -56,7 +56,7 @@ impl Stage {
         region.bounds().expect("the part has a place")
     }
 
-    fn press(&self, at: Point, to: Point) {
+    pub(super) fn press(&self, at: Point, to: Point) {
         let keys = RawInputModifiers::NONE;
         self.window.mouse_move(at, keys);
         self.window.mouse_down(at, MouseButton::Left, keys);

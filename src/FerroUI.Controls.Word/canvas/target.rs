@@ -242,6 +242,7 @@ impl WordCanvas {
             Target::Column(..) => Is::Arrow,
             Target::Row(..) | Target::Cell(..) | Target::Margin(..) => Is::Arrow,
             Target::Object(object) if self.is_on_chart_part(object, at) => Is::Arrow,
+            Target::Object(object) if self.is_on_node(object, at) => Is::Arrow,
             Target::Object(object) if object.floating => Is::SizeAll,
             Target::Object(_) | Target::Control => Is::Arrow,
             Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,

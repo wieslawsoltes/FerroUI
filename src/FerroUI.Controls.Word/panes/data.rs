@@ -3,11 +3,10 @@
 
 use super::{Pane, WordPane};
 use crate::charts;
-use crate::dialogs::form::text;
 use crate::word_editor::WordEditor;
 use crate::WordCommand;
-use ferroui_base::{Ref, Thickness, WeakRef};
-use ferroui_controls::{Border, Control};
+use ferroui_base::WeakRef;
+use ferroui_controls::Border;
 use ferroui_controls_spreadsheet::{ChartData, ChartDataOwner, ChartFiles};
 use ferroui_openxml_charts::ChartWorkbook;
 use std::cell::RefCell;
@@ -42,8 +41,6 @@ impl ChartDataOwner for Owner {
 pub(super) fn fill(pane: &Rc<Pane>) {
     let place = Border::new();
     pane.fill(place.clone().upcast());
-    let hint: Ref<Control> = text("Select a chart to see its data.");
-    hint.set_margin(Thickness::new(12.0, 8.0, 12.0, 8.0));
     let open: RefCell<Option<Rc<ChartData>>> = RefCell::default();
     let weak = Rc::downgrade(pane);
     let show = move || {
@@ -64,8 +61,8 @@ pub(super) fn fill(pane: &Rc<Pane>) {
         });
         let cells = data.as_ref().map(|data| data.cells().clone().upcast());
         pane.set_focus(cells);
-        let view = data.as_ref().map(|data| data.control().clone());
-        place.set_child(Some(view.unwrap_or_else(|| hint.clone())));
+        place.set_child(data.as_ref().map(|data| data.control().clone()));
+        pane.set_is_needed(data.is_some());
         open.replace(data);
     };
     show();

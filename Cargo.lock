@@ -2865,6 +2865,7 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-openxml",
  "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
  "ferroui-platform-integration",
  "ferroui-printing",
  "ferroui-spreadsheet-core",

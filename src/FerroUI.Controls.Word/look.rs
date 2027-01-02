@@ -13,7 +13,9 @@ use ferroui_drawingml::properties::{
 use ferroui_drawingml::theme::Theme as DrawingTheme;
 use ferroui_drawingml::three_d::{Scene3D, Shape3D};
 use ferroui_openxml::Ns;
+use ferroui_openxml::SmallStr;
 use ferroui_openxml_charts::{ChartSpace, Part};
+use ferroui_openxml_diagram::Diagram;
 use ferroui_word_layout::document_theme;
 use ferroui_word_model::edit::Editor;
 use ferroui_word_model::{Drawing, Object, Position, Settings, Theme};
@@ -36,6 +38,9 @@ pub(crate) struct Kept {
     /// The selected part of a chart, and where that is.
     pub part: RefCell<Option<(Position, Part)>>,
     pub chart: RefCell<Option<(Arc<Object>, Rc<ChartSpace>)>>,
+    /// The selected node of a diagram, and where that is.
+    pub node: RefCell<Option<(Position, SmallStr)>>,
+    pub diagram: RefCell<Option<(Arc<Object>, Rc<Diagram>)>>,
     colors: RefCell<Option<KeptColors>>,
     look: RefCell<Option<KeptLook>>,
 }

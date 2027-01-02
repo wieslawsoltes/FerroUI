@@ -2,7 +2,7 @@
 //! them.
 
 use super::chart::PartImages;
-use super::{PagePainter, Sheet};
+use super::{PagePainter, PaintOptions, Sheet};
 use crate::Layout;
 use ferroui_drawingml::diagram::DiagramShape;
 use ferroui_drawingml::drawing::{Painter as ShapePainter, Scene, ShapeInput};
@@ -15,7 +15,7 @@ use ferroui_drawingml::text::{
     TextInput, TextLayout,
 };
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
-use ferroui_geometry::{Matrix, Rect};
+use ferroui_geometry::{Matrix, Rect, Size};
 use ferroui_openxml::{Element, Relationships};
 use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_word_model::edit::DiagramParts;
@@ -33,22 +33,23 @@ pub fn read_diagram(parts: &DiagramParts) -> Option<Diagram> {
     })
 }
 
-/// The parts of a diagram for a document, with the shapes that other programs show. `pictures` are
+/// The parts of a diagram for a document. `shapes` are those that other programs show. They can be
+/// left away while the diagram is edited, see [`PagePainter::complete_diagrams`]. `pictures` are
 /// those of the nodes.
 pub fn write_diagram(
     diagram: &Diagram,
-    layout: &DiagramLayout,
+    shapes: Option<&[DiagramShape]>,
     pictures: Relationships,
 ) -> DiagramParts {
     let mut data = diagram.data.clone();
     // The name that the relationship of the shapes gets is known when the document is written.
-    data.set_drawing_relationship(Some("rId0"));
+    data.set_drawing_relationship(shapes.map(|_| "rId0"));
     DiagramParts {
         data: data.write(),
         layout: Element::clone(diagram.layout.element()),
         style: Element::clone(diagram.style.element()),
         colors: Element::clone(diagram.colors.element()),
-        shapes: Some(ferroui_openxml_diagram::drawing::write(&layout.shapes)),
+        shapes: shapes.map(ferroui_openxml_diagram::drawing::write),
         pictures,
     }
 }
@@ -67,6 +68,33 @@ impl PagePainter {
             map: &theme.1,
         };
         diagram.layout(size.0, size.1, theme, &layout.context.text)
+    }
+
+    /// Draws a diagram that is not on a page, with the colors and the fonts of the document. The
+    /// size is in pixels.
+    pub fn draw_diagram(&self, layout: &Layout, diagram: &Diagram, size: Size) -> Scene {
+        let bounds = EmuRect::from_pixels(Rect::from_size(size));
+        let made = self.lay_out_diagram(layout, diagram, (bounds.width, bounds.height));
+        let sheet = layout.sheet(0, self, PaintOptions::default());
+        let images = PartImages {
+            package: layout.context.document.package(),
+            part: "",
+        };
+        let group = Transform2D {
+            children: Some(bounds),
+            ..Transform2D::new(bounds)
+        };
+        let mut scene = Scene::new();
+        for shape in &made.shapes {
+            sheet.diagram_shape(
+                &mut scene,
+                &sheet.shape_painter(&images),
+                shape,
+                &group,
+                None,
+            );
+        }
+        scene
     }
 }
 

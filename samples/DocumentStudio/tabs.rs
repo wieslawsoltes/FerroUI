@@ -113,6 +113,7 @@ const INSERT: Groups = &[
             Command(C::InsertPicture, Large),
             Flyout(F::Shapes, Large),
             Flyout(F::Chart, Large),
+            Flyout(F::Diagram, Large),
         ],
     ),
     group(
@@ -641,8 +642,40 @@ const CHART_FORMAT: Groups = &[
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
 ];
 
-/// A diagram, which is arranged as other objects are.
-const OBJECT: Groups = &[
+const DIAGRAM_DESIGN: Groups = &[
+    group(
+        "Create Graphic",
+        "Shapes",
+        40,
+        &[
+            Split(C::AddNodeAfter, F::AddNode, Large),
+            Command(C::DiagramTextPane, Medium),
+            Command(C::NodePicture, Medium),
+            Flyout(F::DiagramBranch, Medium),
+            Command(C::PromoteNode, Medium),
+            Command(C::DemoteNode, Medium),
+            Command(C::ReverseDiagram, Medium),
+            Command(C::MoveNodeUp, Medium),
+            Command(C::MoveNodeDown, Medium),
+        ],
+    ),
+    group("Layouts", "SmartArt", 30, &[Gallery(F::DiagramLayouts)]),
+    group(
+        "SmartArt Styles",
+        "QuickStyles",
+        20,
+        &[Flyout(F::DiagramColors, Large), Gallery(F::DiagramStyles)],
+    ),
+    group(
+        "Reset",
+        "ResetSlide",
+        10,
+        &[Command(C::ResetDiagram, Large)],
+    ),
+];
+
+/// A graphic is arranged as other objects are.
+const DIAGRAM_FORMAT: Groups = &[
     group("Arrange", "Arrange", 10, ARRANGE),
     group("Size", "TableProperties", 40, SIZE).more(C::ObjectDialog),
 ];
@@ -705,7 +738,8 @@ const TABS: &[Tab<Word>] = &[
     tab("shape", "Shape Format", "JD", SHAPE).of(Context::Shape),
     tab("chart-design", "Chart Design", "JC", CHART_DESIGN).of(Context::Chart),
     tab("chart", "Chart Format", "JA", CHART_FORMAT).of(Context::Chart),
-    tab("diagram", "SmartArt Format", "JS", OBJECT).of(Context::Diagram),
+    tab("diagram-design", "SmartArt Design", "JS", DIAGRAM_DESIGN).of(Context::Diagram),
+    tab("diagram", "SmartArt Format", "JO", DIAGRAM_FORMAT).of(Context::Diagram),
     tab("equation", "Equation", "JE", EQUATION).of(Context::Equation),
 ];
 

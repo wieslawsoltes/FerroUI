@@ -125,7 +125,7 @@ impl PagePainter {
         &self.ink.render
     }
 
-    fn theme(&self, context: &Context) -> Rc<(DrawingTheme, ColorMap)> {
+    pub(crate) fn theme(&self, context: &Context) -> Rc<(DrawingTheme, ColorMap)> {
         let theme = context.resolver.theme();
         let mut known = self.theme.borrow_mut();
         match &*known {

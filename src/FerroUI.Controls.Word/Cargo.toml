@@ -41,6 +41,7 @@ ferroui-drawingml.workspace = true
 ferroui-markup-xaml.workspace = true
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
 ferroui-printing.workspace = true
 ferroui-word-layout.workspace = true
 ferroui-word-model.workspace = true

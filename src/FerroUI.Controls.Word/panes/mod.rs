@@ -4,6 +4,7 @@
 mod changes;
 mod comments;
 mod data;
+mod diagram;
 mod equation;
 mod format;
 mod navigation;
@@ -63,6 +64,8 @@ pub enum WordPane {
     Format,
     /// The cells with the data of the selected chart.
     ChartData,
+    /// The texts of the selected SmartArt graphic.
+    DiagramText,
 }
 
 impl WordPane {
@@ -86,6 +89,7 @@ impl WordPane {
             Self::Spelling => "Spelling",
             Self::Format => "Format",
             Self::ChartData => "Chart Data",
+            Self::DiagramText => "SmartArt Text",
         }
     }
 
@@ -100,6 +104,7 @@ impl WordPane {
             WordCommand::Spelling => Self::Spelling,
             WordCommand::FormatPane => Self::Format,
             WordCommand::EditChartData => Self::ChartData,
+            WordCommand::DiagramTextPane => Self::DiagramText,
             _ => return None,
         })
     }
@@ -161,6 +166,7 @@ impl Pane {
             WordPane::Spelling => spelling::fill(&this),
             WordPane::Format => format::fill(&this),
             WordPane::ChartData => data::fill(&this),
+            WordPane::DiagramText => diagram::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {
@@ -265,6 +271,12 @@ impl Pane {
 
     pub fn fill(&self, view: View) {
         self.frame.children().add(view);
+    }
+
+    /// Hides the pane while what it belongs to is not selected. It stays open, and is there again
+    /// with the next one.
+    pub fn set_is_needed(&self, is_needed: bool) {
+        self.frame.set_is_visible(is_needed);
     }
 
     pub fn editor(&self) -> Option<Ref<WordEditor>> {

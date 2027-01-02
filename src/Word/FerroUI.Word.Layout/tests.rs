@@ -733,7 +733,7 @@ fn diagrams_are_laid_out_and_keep_their_shapes() {
     let size = (3_000_000, 2_000_000);
     let write = |diagram: &Diagram| {
         let layout = painter.lay_out_diagram(&empty, diagram, size);
-        write_diagram(diagram, &layout, Relationships::default())
+        write_diagram(diagram, Some(&layout.shapes), Relationships::default())
     };
     let mut diagram = Diagram::create(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]);
     let mut editor = Editor::new(Document::blank());

@@ -9,7 +9,7 @@ mod props_write;
 mod read;
 mod write;
 
-pub(crate) use drawing::DIAGRAM_DRAWING;
+pub(crate) use drawing::{drawing_attribute, DIAGRAM_DRAWING};
 pub use drawing::{drawing_content, VmlStyle};
 pub use package::{read, read_bytes, write, write_bytes, DocumentKind, SaveOptions, Source};
 

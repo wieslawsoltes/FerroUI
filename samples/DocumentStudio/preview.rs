@@ -101,6 +101,19 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         ribbon.select_tab_id(tab);
         save(&window, &folder.join(format!("{tab}.png")));
     }
+    studio.editor().canvas().focus();
+    // Behind the chart, which would be replaced else.
+    studio.session().edit(|editor| {
+        let end = editor.document().end_of(ferroui_word_model::StoryId::BODY);
+        editor.set_caret(end);
+    });
+    let insert = studio.editor().flyout_choices(WordFlyout::Diagram);
+    assert!(insert.expect("kinds of graphics").pick(0), "a graphic");
+    run(300);
+    for tab in ["diagram-design", "diagram"] {
+        ribbon.select_tab_id(tab);
+        save(&window, &folder.join(format!("{tab}.png")));
+    }
     ribbon.set_is_backstage_open(true);
     run(200);
     for page in shell.backstage().pages() {

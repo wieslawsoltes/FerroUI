@@ -557,6 +557,9 @@ impl Drawing {
                 size.set_attr(Ns::NONE, "cx", width.to_string());
                 size.set_attr(Ns::NONE, "cy", height.to_string());
             }
+            if (width, height) != (old_width, old_height) {
+                super::diagram::forget_shapes(place);
+            }
             // A size that follows the page is a fixed one now.
             for (local, same) in [
                 ("sizeRelH", width == old_width),

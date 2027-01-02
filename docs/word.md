@@ -140,6 +140,33 @@ layout has what only some documents use:
   and the keys with arrows follow the lines.
 - Borders of pages with pictures, line numbers, watermarks, and headers for first and even pages.
 
+## Charts, SmartArt and equations
+
+A chart is inserted with cells that hold its data. They are shown under the pages while it is
+selected, and each change is seen in the chart at once. A click selects a part of it, which the
+Format pane, the keys and the menu then work on.
+
+A SmartArt graphic is laid out from its data. A click selects one of its shapes, and what is typed
+is its text. Enter adds a shape after it, Tab goes to the next one, and Delete takes it away. The
+text pane has the same texts as an outline, and the SmartArt Design tab changes the layout, the
+style and the colors of the graphic. Files get the finished shapes too, for programs that do not lay
+out graphics themselves. An application that writes files itself uses
+`WordSession::document_for_file`, which adds them.
+
+An equation is edited at its place in the text, with the structures and signs of the Equation tab or
+by typing it as a line: `x=(-b±√(b^2-4ac))/2a`.
+
+Programs change a graphic through the session:
+
+```rust
+use ferroui_openxml_diagram::LayoutKind;
+
+session.change_diagram(|diagram| {
+    diagram.set_layout(LayoutKind::Hierarchy);
+    true
+});
+```
+
 ## Spelling
 
 The editor checks the text with the checker of the platform, or with any other `ISpellChecker` that

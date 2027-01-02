@@ -23,6 +23,7 @@ mod clipboard;
 mod colors;
 mod commands;
 mod describe;
+mod diagrams;
 mod dialogs;
 mod equations;
 mod exchange;

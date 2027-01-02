@@ -249,6 +249,8 @@ impl Host for Word {
             WordFlyout::StyleSets => form((84.0, 52.0), (3, 12), (640.0, 1.0)),
             WordFlyout::PictureStyles => form((66.0, 54.0), (3, 12), (820.0, 1.0)),
             WordFlyout::ChartStyles => form((84.0, 56.0), (3, 8), (560.0, 1.0)),
+            WordFlyout::DiagramLayouts => form((62.0, 46.0), (3, 8), (620.0, 1.0)),
+            WordFlyout::DiagramStyles => form((72.0, 52.0), (3, 8), (620.0, 1.0)),
             WordFlyout::TableStyles => form((64.0, 48.0), (3, 12), (700.0, 1.0)),
             _ => form((56.0, 46.0), (3, 12), (820.0, 1.0)),
         }
@@ -256,13 +258,27 @@ impl Host for Word {
 
     /// The pictures of the galleries show the styles and the theme of the document.
     fn gallery_key(&self, flyout: WordFlyout) -> String {
+        // The tiles of styles show the selected graphic. What is typed does not count, as it is
+        // too small there.
+        let diagram = (flyout == WordFlyout::DiagramStyles)
+            .then(|| self.session.selected_diagram())
+            .flatten()
+            .map(|shown| {
+                let (diagram, look) = (&shown.diagram, self.session.diagram_look());
+                let look =
+                    look.map(|look| (look.layout, look.style, look.colors, look.is_reversed));
+                format!("{look:?} {}", diagram.outline().len())
+            });
         self.session.read(|editor| {
             let document = editor.document();
             let styles = Rc::as_ptr(&self.session) as usize
                 ^ std::sync::Arc::as_ptr(&document.styles) as usize;
             let theme = std::sync::Arc::as_ptr(&document.theme) as usize;
             let object = match flyout {
-                WordFlyout::PictureStyles | WordFlyout::ChartStyles => editor.selected_object(),
+                WordFlyout::PictureStyles
+                | WordFlyout::ChartStyles
+                | WordFlyout::DiagramStyles
+                | WordFlyout::DiagramLayouts => editor.selected_object(),
                 _ => None,
             };
             // A chart is another one after each change, as its tiles show what it has.
@@ -271,7 +287,7 @@ impl Host for Word {
                 .filter(|_| flyout == WordFlyout::ChartStyles)
                 .and_then(|at| document.drawing_at(at))
                 .and_then(|drawing| drawing.chart_resource());
-            format!("{styles:x} {theme:x} {object:?} {chart:?}")
+            format!("{styles:x} {theme:x} {object:?} {chart:?} {diagram:?}")
         })
     }
 

@@ -364,6 +364,12 @@ impl WordEditor {
         menu.push(Entry::Menu("Select", charts::parts(session)));
     }
 
+    fn add_diagram_entries(&self, session: &WordSession, menu: &mut Vec<Entry>) {
+        if !self.is_read_only() {
+            menu.extend(crate::flyouts::diagrams::menu(session));
+        }
+    }
+
     fn add_object_entries(&self, menu: &mut Vec<Entry>) {
         use WordCommand as C;
         let is_picture = self
@@ -373,6 +379,8 @@ impl WordEditor {
         let chart = self.session().filter(|session| session.has_chart());
         if let Some(session) = chart {
             self.add_chart_entries(&session, menu);
+        } else if let Some(session) = self.session().filter(|session| session.has_diagram()) {
+            self.add_diagram_entries(&session, menu);
         } else if is_picture {
             menu.extend(commands(&[C::Crop, C::ChangePicture]));
         } else {

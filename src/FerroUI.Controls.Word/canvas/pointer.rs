@@ -245,7 +245,8 @@ impl WordCanvas {
                 self.start_drag(Drag::Cells(story, table, (row, cell)));
             }
             Target::Object(object) => {
-                if self.press_chart(&object, at, clicks) {
+                if self.press_chart(&object, at, clicks) || self.press_diagram(&object, at, clicks)
+                {
                     return;
                 }
                 if clicks == 2 {
@@ -417,6 +418,7 @@ impl WordCanvas {
         match &target {
             Target::Object(object) => {
                 self.press_chart(object, at, 2);
+                self.press_diagram(object, at, 2);
                 let end = object
                     .position
                     .with_offset(object.position.offset as usize + 1);

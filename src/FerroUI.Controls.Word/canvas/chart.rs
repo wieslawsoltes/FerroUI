@@ -60,7 +60,7 @@ impl ChartDrag {
 
 impl WordCanvas {
     /// A point of the control in the chart of an object.
-    fn to_chart(&self, object: &ObjectPlace, at: Point) -> Option<Point> {
+    pub(super) fn to_chart(&self, object: &ObjectPlace, at: Point) -> Option<Point> {
         let inverse = object.place.matrix.try_invert()?;
         let point = inverse.transform(self.to_page(object.page, at));
         let corner = object.place.rect.position();

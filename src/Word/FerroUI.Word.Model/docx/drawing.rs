@@ -12,7 +12,7 @@ use std::sync::Arc;
 /// which is not where the others are, so the model keeps it with them.
 pub(crate) const DIAGRAM_DRAWING: &str = "drawing";
 
-pub(super) fn drawing_attribute(attribute: &ferroui_openxml::xml::Attribute) -> bool {
+pub(crate) fn drawing_attribute(attribute: &ferroui_openxml::xml::Attribute) -> bool {
     attribute.ns == Ns::R && &*attribute.local == DIAGRAM_DRAWING
 }
 

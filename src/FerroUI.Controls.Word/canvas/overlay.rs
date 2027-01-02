@@ -157,7 +157,7 @@ fn frame(context: &mut DrawingContext, fill: Option<u32>, pen: &Rc<dyn IPen>, ar
     );
 }
 
-fn text(value: &str, size: f64, color: u32) -> FormattedText {
+pub(super) fn words(value: &str, size: f64, color: u32) -> FormattedText {
     FormattedText::new(
         value,
         Locale::UNKNOWN,
@@ -211,7 +211,7 @@ fn tab(
     (fill, edge, color): (u32, u32, u32),
     from_right: bool,
 ) -> Rect {
-    let label = text(label, 11.0, color);
+    let label = words(label, 11.0, color);
     let (width, height) = (label.width() + 12.0, label.height() + 4.0);
     let area = Rect::new(if from_right { x - width } else { x }, y, width, height);
     frame(context, Some(fill), &pen(edge, 1.0), area);
@@ -277,6 +277,7 @@ impl WordCanvas {
         .map(|corner| self.to_canvas(object.page, matrix.transform(corner)));
         polygon(context, &pen(OUTLINE, 1.0), &corners, true);
         self.draw_chart_part(context, &object);
+        self.draw_node(context, &object);
         if matches!(&*self.drag.borrow(), Drag::Object(drag) if drag.is_moving) {
             return;
         }
@@ -383,7 +384,7 @@ impl WordCanvas {
             return;
         };
         if !control.title.is_empty() {
-            let height = text(&control.title, 11.0, TEXT).height() + 4.0;
+            let height = words(&control.title, 11.0, TEXT).height() + 4.0;
             let at = (first.x, first.y - height);
             tab(
                 context,
@@ -423,7 +424,7 @@ impl WordCanvas {
                 let y = if footer { area.y } else { area.bottom() };
                 let y = y.round() + 0.5;
                 context.draw_line(&line, Point::new(place.x, y), Point::new(place.right(), y));
-                let height = text(&label, 11.0, TEXT).height() + 4.0;
+                let height = words(&label, 11.0, TEXT).height() + 4.0;
                 let top = if footer { y - height } else { y };
                 let colors = (EDGE_TAB, EDGE, TEXT);
                 tab(context, &label, (place.x + 8.0, top), colors, false);

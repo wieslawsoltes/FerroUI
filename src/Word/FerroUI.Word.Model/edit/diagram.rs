@@ -2,8 +2,8 @@
 //! that lays them out.
 
 use super::{Action, Editor};
-use crate::content::Drawing;
-use crate::docx::DIAGRAM_DRAWING;
+use crate::content::{Content, Drawing, Object};
+use crate::docx::{drawing_attribute, DIAGRAM_DRAWING};
 use crate::resources::Resource;
 use crate::{Document, Position, TextRange};
 use ferroui_openxml::{ct, rel, Element, Ns, Relationships};
@@ -150,6 +150,70 @@ impl Document {
         }
         ids
     }
+
+    /// The diagrams whose shapes are not in the document, because they were changed.
+    pub fn diagrams_without_shapes(&self) -> Vec<Position> {
+        let is_one = |object: &Object| match object {
+            Object::Drawing(drawing) => drawing.diagram_ids().is_some_and(|ids| {
+                ids.attr_ns(Ns::R, DIAGRAM_DRAWING).is_none()
+                    && self.diagram_data_part(ids).is_some()
+            }),
+            _ => false,
+        };
+        let stories = self.shown_stories().into_iter();
+        let drawings = stories.flat_map(|story| self.drawings(story));
+        drawings
+            .filter(|(_, object)| is_one(object))
+            .map(|(at, _)| at)
+            .collect()
+    }
+
+    /// Puts the parts of a diagram with its shapes in the place of those that it has, which is no
+    /// change of what is seen.
+    pub fn complete_diagram(&mut self, at: &Position, parts: &DiagramParts) -> bool {
+        let Some(mut drawing) = self.drawing_at(at).cloned() else {
+            return false;
+        };
+        let Some(known) = drawing.diagram_ids().cloned() else {
+            return false;
+        };
+        let ids = self.add_diagram(parts, Some(&known));
+        drawing.set_diagram_ids(&ids);
+        let object = Content::Object(Arc::new(Object::Drawing(drawing)));
+        let offset = at.offset as usize;
+        let mut editor = Editor::new(std::mem::take(self));
+        editor.change(Action::Object, |editor| {
+            editor.update_paragraph(at.story, &at.path, |paragraph| {
+                paragraph.change_runs(offset..offset + 1, &mut |run| {
+                    run.content = object.clone();
+                });
+            });
+        });
+        *self = editor.document;
+        true
+    }
+}
+
+impl Drawing {
+    fn set_diagram_ids(&mut self, ids: &Element) {
+        self.edit(|place| {
+            place.visit_mut(&mut |element| {
+                if element.is(Ns::DGM, "relIds") {
+                    element.attributes.clone_from(&ids.attributes);
+                }
+            });
+        });
+    }
+}
+
+/// Takes the saved shapes from a diagram that has another size now. They are made again from its
+/// data.
+pub(super) fn forget_shapes(place: &mut Element) {
+    place.visit_mut(&mut |element| {
+        if element.is(Ns::DGM, "relIds") {
+            element.attributes.retain(|own| !drawing_attribute(own));
+        }
+    });
 }
 
 impl DiagramParts {
@@ -161,7 +225,13 @@ impl DiagramParts {
         data: impl Into<Arc<[u8]>>,
     ) -> Option<Box<str>> {
         let index = editor.document.add_picture(content_type, data);
-        let uri = editor.document.resources.get(index)?.target.clone();
+        self.add_resource(&editor.document, index)
+    }
+
+    /// Lets a node refer to a picture that is in the document, see
+    /// [`add_picture`](Self::add_picture).
+    pub fn add_resource(&mut self, document: &Document, index: u32) -> Option<Box<str>> {
+        let uri = document.resources.get(index)?.target.clone();
         Some(self.pictures.add(rel::IMAGE, &uri, false).as_ref().into())
     }
 }
@@ -189,14 +259,30 @@ impl Editor {
             return false;
         }
         let ids = self.document.add_diagram(parts, Some(&known));
-        self.change_drawing(at, |drawing| {
-            drawing.edit(|place| {
-                place.visit_mut(&mut |element| {
-                    if element.is(Ns::DGM, "relIds") {
-                        element.attributes.clone_from(&ids.attributes);
-                    }
-                });
-            });
-        })
+        self.change_drawing(at, |drawing| drawing.set_diagram_ids(&ids))
+    }
+
+    /// [`set_diagram`](Self::set_diagram) for text that is typed into a node. What is typed one
+    /// after the other is undone as one step, until [`end_typing`](Self::end_typing).
+    pub fn type_in_diagram(&mut self, at: &Position, parts: &DiagramParts) -> bool {
+        let data = |editor: &Self| {
+            let ids = editor.document.drawing_at(at)?.diagram_ids()?;
+            editor.document.diagram_data_part(ids).map(str::to_owned)
+        };
+        let (step, before) = (self.history.last_step(), data(self));
+        let is_changed = self.change(Action::Object, |editor| {
+            let is_changed = editor.set_diagram(at, parts);
+            if let Some(record) = editor.open.as_mut().filter(|_| is_changed) {
+                record.join(1, false);
+            }
+            is_changed
+        });
+        // Nothing leads back to what was there between two letters.
+        if let Some(part) = before.filter(|_| is_changed && self.history.last_step() == step) {
+            if data(self).as_ref() != Some(&part) {
+                self.document.package_mut().remove_part(&part);
+            }
+        }
+        is_changed
     }
 }

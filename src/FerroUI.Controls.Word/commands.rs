@@ -4,10 +4,12 @@
 use crate::canvas::{WordCanvas, WordTool};
 use crate::charts;
 use crate::clipboard::PasteOption;
+use crate::diagrams;
 use crate::dialogs::WrapStyle;
 use crate::panes::WordPane;
 use crate::word_editor::ZoomMode;
 use ferroui_base::input::{Key, KeyEventArgs, KeyGesture, KeyModifiers};
+use ferroui_openxml_diagram::NodePlace;
 use ferroui_word_layout::equations::LetterStyle;
 use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
@@ -241,6 +243,20 @@ commands! {
     SwitchRowColumn = "Switch Row/Column";
     AltTextDialog = "Edit Alt Text";
 
+    AddNodeAfter = "Add Shape After";
+    AddNodeBefore = "Add Shape Before";
+    AddNodeAbove = "Add Shape Above";
+    AddNodeBelow = "Add Shape Below";
+    AddAssistant = "Add Assistant";
+    PromoteNode = "Promote";
+    DemoteNode = "Demote";
+    MoveNodeUp = "Move Up";
+    MoveNodeDown = "Move Down";
+    NodePicture = "Picture of the Shape";
+    ReverseDiagram = "Right to Left";
+    ResetDiagram = "Reset Graphic";
+    DiagramTextPane = "Text Pane";
+
     RichTextControl = "Rich Text Content Control";
     TextControl = "Plain Text Content Control";
     PictureControl = "Picture Content Control";
@@ -399,6 +415,19 @@ impl WordCommand {
             Is::EditChartData => "ChartData",
             Is::SwitchRowColumn => "ChartSwitch",
             Is::AltTextDialog => "Info",
+            Is::AddNodeAfter
+            | Is::AddNodeBefore
+            | Is::AddNodeAbove
+            | Is::AddNodeBelow
+            | Is::AddAssistant => "Shapes",
+            Is::PromoteNode => "DecreaseIndent",
+            Is::DemoteNode => "IncreaseIndent",
+            Is::MoveNodeUp => "MoveUp",
+            Is::MoveNodeDown => "MoveDown",
+            Is::NodePicture => "InsertPicture",
+            Is::ReverseDiagram => "RightToLeft",
+            Is::ResetDiagram => "ResetSlide",
+            Is::DiagramTextPane => "OutlineView",
             Is::PictureControl => "InsertPicture",
             Is::DateControl | Is::DateDialog => "InsertDate",
             Is::RemoveControl => "Delete",
@@ -571,7 +600,7 @@ impl WordCommand {
         name.ends_with("Dialog")
             || matches!(
                 self,
-                TableToText | ChangePicture | InsertPicture | Print | ExportPdf
+                TableToText | ChangePicture | InsertPicture | NodePicture | Print | ExportPdf
             )
     }
 
@@ -619,6 +648,8 @@ impl WordCommand {
                     | EquationPane
                     | FormatPane
                     | EditChartData
+                    | DiagramTextPane
+                    | ReverseDiagram
                     | EquationDisplay
                     | EquationText
                     | Crop
@@ -874,6 +905,7 @@ impl WordCanvas {
             return is_done;
         }
         let edit = |change: &mut dyn FnMut(&mut Editor) -> bool| self.edit(change).unwrap_or(false);
+        let add_node = |place: NodePlace| edit(&mut |editor| diagrams::add_node(editor, place));
         if let Some(toggle) = command.toggle() {
             return edit(&mut |editor| editor.toggle(toggle));
         }
@@ -1126,6 +1158,17 @@ impl WordCanvas {
             }
             Is::Crop => self.toggle_crop(),
             Is::SwitchRowColumn => edit(&mut charts::switch_chart_rows),
+            Is::AddNodeAfter => add_node(NodePlace::After),
+            Is::AddNodeBefore => add_node(NodePlace::Before),
+            Is::AddNodeAbove => add_node(NodePlace::Above),
+            Is::AddNodeBelow => add_node(NodePlace::Below),
+            Is::AddAssistant => add_node(NodePlace::Assistant),
+            Is::PromoteNode => edit(&mut diagrams::promote_node),
+            Is::DemoteNode => edit(&mut diagrams::demote_node),
+            Is::MoveNodeUp => edit(&mut |editor| diagrams::move_node(editor, false)),
+            Is::MoveNodeDown => edit(&mut |editor| diagrams::move_node(editor, true)),
+            Is::ReverseDiagram => edit(&mut diagrams::reverse),
+            Is::ResetDiagram => edit(&mut diagrams::reset),
             Is::RemoveLink => edit(&mut |editor| editor.remove_link()),
             Is::OpenLink => self.open_link_here(),
             Is::RemoveControl => edit(&mut |editor| match editor.control() {
@@ -1251,6 +1294,7 @@ impl WordCanvas {
                 let align = align.map(|align| align.unwrap_or(VerticalAlign::Top));
                 align.is_some() && align == command.cell_align()
             }),
+            Is::ReverseDiagram => session.diagram_look().is_some_and(|look| look.is_reversed),
             Is::Crop => self.is_cropping(),
             Is::FormatPainter => matches!(self.tool(), WordTool::FormatPainter { .. }),
             Is::DrawTable => self.tool() == WordTool::Table,
@@ -1321,7 +1365,23 @@ impl WordCanvas {
             Is::Crop => self.can_crop(),
             Is::ChangePicture => self.can_crop(),
             Is::SwitchRowColumn => session.has_chart(),
-            Is::EditChartData => session.has_chart() || view.is_pane_open(WordPane::ChartData),
+            Is::EditChartData => session.has_chart(),
+            Is::AddNodeAfter
+            | Is::AddNodeBefore
+            | Is::AddNodeAbove
+            | Is::AddNodeBelow
+            | Is::ResetDiagram => session.has_diagram(),
+            Is::AddAssistant => session
+                .diagram_look()
+                .is_some_and(|look| look.is_organization_chart),
+            Is::PromoteNode | Is::DemoteNode | Is::MoveNodeUp | Is::MoveNodeDown => {
+                session.diagram_node().is_some()
+            }
+            Is::NodePicture => session.read(diagrams::can_have_picture),
+            Is::ReverseDiagram => session
+                .diagram_look()
+                .is_some_and(|look| look.can_be_reversed),
+            Is::DiagramTextPane => session.has_diagram(),
             Is::RotateRight
             | Is::RotateLeft
             | Is::FlipHorizontal

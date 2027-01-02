@@ -229,7 +229,7 @@ impl WordEditor {
     ) -> bool {
         let this: Ref<Self> = self.to_ref();
         self.run_files("Save", move |session, storage| async move {
-            let document = session.document();
+            let document = session.document_for_file();
             let write_as = |format: FileFormat| {
                 let data = format.write(&document);
                 data.map_err(|error| error.to_string())
@@ -330,17 +330,19 @@ impl WordEditor {
     /// Asks for a picture and puts it at the caret, or into the selected one.
     pub(crate) fn choose_picture(&self, command: WordCommand) -> bool {
         let is_change = command == WordCommand::ChangePicture;
+        let is_node = command == WordCommand::NodePicture;
         let title = command.name();
         self.run_files(title, move |session, storage| async move {
             let options = FilePickerOpenOptions::new()
-                .with_allow_multiple(!is_change)
+                .with_allow_multiple(!is_change && !is_node)
                 .with_file_type_filter(vec![pictures()]);
             let files = storage.open_file_picker_async(options).await;
             for file in &files.map_err(|error| error.to_string())? {
                 let data: Arc<[u8]> = read(file).await?.into();
-                let is_known = match is_change {
-                    true => session.replace_picture(data),
-                    false => session.insert_picture(data, &stem_of(file)),
+                let is_known = match command {
+                    WordCommand::ChangePicture => session.replace_picture(data),
+                    WordCommand::NodePicture => session.set_node_picture(data),
+                    _ => session.insert_picture(data, &stem_of(file)),
                 };
                 if !is_known {
                     let name = file.name();

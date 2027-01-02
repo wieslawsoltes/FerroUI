@@ -108,6 +108,9 @@ impl WordCanvas {
                 true
             }
             Key::Enter if !command && !alt => {
+                if self.split_node() {
+                    return true;
+                }
                 let Some(session) = self.session() else {
                     return false;
                 };
@@ -291,6 +294,13 @@ impl WordCanvas {
             let is_back = matches!(key, Key::Left | Key::Down);
             return session.step_chart_part(is_back, matches!(key, Key::Left | Key::Right));
         }
+        let is_back = matches!(key, Key::Left | Key::Up);
+        if self
+            .session()
+            .is_some_and(|session| session.step_diagram_node(is_back))
+        {
+            return true;
+        }
         let step = if fine { 1.0 } else { 8.0 };
         let (x, y) = match key {
             Key::Left => (-step, 0.0),
@@ -308,7 +318,7 @@ impl WordCanvas {
         let Some(session) = self.session() else {
             return false;
         };
-        if session.delete_chart_part() {
+        if session.delete_chart_part() || self.delete_in_node(forward) {
             return true;
         }
         let to = session.locate(|editor, locator| {
@@ -333,6 +343,12 @@ impl WordCanvas {
     /// The Tab key goes through the cells of a table, changes levels and indents, and else types
     /// a tab.
     fn tab(&self, back: bool, command: bool) -> bool {
+        if self
+            .session()
+            .is_some_and(|session| session.step_diagram_node(back))
+        {
+            return true;
+        }
         self.edit(|editor| {
             let range = editor.selection().range();
             let in_table = range.end.path.table().is_some();
@@ -384,6 +400,13 @@ impl WordCanvas {
             session.select_chart_part(None);
             return true;
         }
+        if let Some(session) = self
+            .session()
+            .filter(|session| session.diagram_node().is_some())
+        {
+            session.select_diagram_node(None);
+            return true;
+        }
         let is_left = self.edit(|editor| {
             if editor.selected_object().is_some() {
                 let end = editor.selection().range().end;
@@ -415,7 +438,7 @@ impl WordCanvas {
         }
         self.end_composition();
         self.extends.set(false);
-        if self.type_in_equation(&text) {
+        if self.type_in_equation(&text) || self.type_in_node(&text) {
             return true;
         }
         let Some(session) = self.session() else {

@@ -3,6 +3,7 @@
 mod automation;
 mod charts;
 mod compare;
+mod diagrams;
 mod exchange;
 
 use crate::{NextMisspelling, WordCommand, WordEditor, WordFluentTheme, WordPane, WordSession};

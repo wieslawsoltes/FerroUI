@@ -297,6 +297,11 @@ impl History {
         true
     }
 
+    /// The number of the last step. It stays the same when something joins that step.
+    pub fn last_step(&self) -> u64 {
+        self.last_id
+    }
+
     pub fn interrupt(&mut self) {
         self.closed = true;
     }

@@ -6,6 +6,7 @@
 mod caret;
 mod chart;
 mod controls;
+mod diagram;
 mod equation;
 mod keyboard;
 mod marks;

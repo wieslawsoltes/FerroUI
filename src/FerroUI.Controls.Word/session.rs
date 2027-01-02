@@ -7,7 +7,9 @@ use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::{CorrectOptions, TextContext};
-use ferroui_word_layout::{DocumentChart, Layout, Locator, Markup, Options, PagePainter};
+use ferroui_word_layout::{
+    DocumentChart, DocumentDiagram, Layout, Locator, Markup, Options, PagePainter,
+};
 use ferroui_word_model::edit::{Action, Editor, FieldSource, Fragment, Search};
 use ferroui_word_model::{
     DateNames, DateTime, Document, NumberFormat, Object, ParagraphProps, Position, RunProps, Str,
@@ -163,6 +165,7 @@ pub struct CopiedFormat {
 
 /// A chart with the object it is in.
 type DrawnChart = (Arc<Object>, Rc<DocumentChart>);
+type DrawnDiagram = (Arc<Object>, Rc<DocumentDiagram>);
 
 /// An editor of a document with its pages, and what the controls of one window share: the
 /// clipboard, the copied format and the options.
@@ -181,6 +184,8 @@ pub struct WordSession {
     spelling: Spelling,
     /// The chart that was drawn to look into it while its page is not shown.
     drawn_chart: RefCell<Option<DrawnChart>>,
+    /// The selected diagram with the places of its nodes.
+    drawn_diagram: RefCell<Option<DrawnDiagram>>,
     /// What a choice would do is in the document, as a gesture that is not finished.
     is_previewing: Cell<bool>,
     /// Pages are made in the background.
@@ -218,6 +223,7 @@ impl WordSession {
             path: RefCell::default(),
             spelling: Spelling::default(),
             drawn_chart: RefCell::default(),
+            drawn_diagram: RefCell::default(),
             is_previewing: Cell::new(false),
             is_making: Cell::new(false),
             last_news: Cell::new(None),
@@ -366,6 +372,14 @@ impl WordSession {
         self.read(|editor| editor.document().clone())
     }
 
+    /// The document for a file: [`document`](Self::document) with the shapes of the diagrams that
+    /// were changed, which other programs show.
+    pub fn document_for_file(&self) -> Document {
+        let mut document = self.document();
+        self.layout(|layout, painter| painter.complete_diagrams(layout, &mut document));
+        document
+    }
+
     // ----- Pages -----
 
     /// Reads or makes pages. What is made here is not news for the controls.
@@ -385,6 +399,10 @@ impl WordSession {
 
     pub(crate) fn drawn_chart(&self) -> &RefCell<Option<DrawnChart>> {
         &self.drawn_chart
+    }
+
+    pub(crate) fn drawn_diagram(&self) -> &RefCell<Option<DrawnDiagram>> {
+        &self.drawn_diagram
     }
 
     /// The height of the line of the caret, in points.

@@ -248,7 +248,12 @@ impl WordEditor {
         let weak = this.downgrade();
         this.canvas.set_open_handler(Some(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
-                this.show_pane(WordPane::Format, true);
+                let is_diagram = this.session().is_some_and(|session| session.has_diagram());
+                let pane = match is_diagram {
+                    true => WordPane::DiagramText,
+                    false => WordPane::Format,
+                };
+                this.show_pane(pane, true);
             }
         })));
         this.connect_menus();
@@ -343,7 +348,9 @@ impl WordEditor {
             }
             WordCommand::ZoomPageWidth => self.toggle_zoom_mode(ZoomMode::PageWidth),
             WordCommand::ZoomWholePage => self.toggle_zoom_mode(ZoomMode::WholePage),
-            WordCommand::InsertPicture | WordCommand::ChangePicture => self.choose_picture(command),
+            WordCommand::InsertPicture | WordCommand::ChangePicture | WordCommand::NodePicture => {
+                self.choose_picture(command)
+            }
             WordCommand::Find => self.show_pane(WordPane::Navigation, true),
             WordCommand::Replace => self.show_pane(WordPane::Replace, true),
             WordCommand::GoTo => self.show_pane(WordPane::GoTo, true),
@@ -379,7 +386,7 @@ impl WordEditor {
         true
     }
 
-    fn pane(&self, kind: WordPane) -> Option<Rc<Pane>> {
+    pub(crate) fn pane(&self, kind: WordPane) -> Option<Rc<Pane>> {
         let panes = self.panes.borrow();
         let mut open = panes.iter().flatten();
         open.find(|pane| pane.kind == kind).cloned()
