@@ -107,6 +107,7 @@ impl SurfaceChange {
 /// (design document, stages 7 and 8).
 pub struct SurfaceRenderTarget {
     use_scaled_drawing: bool,
+    use_opacity_save_layer: Option<bool>,
     pixels: Rc<RefCell<SurfacePixels>>,
     rendering_modes: Vec<VelloRenderingMode>,
     dpi: Vector,
@@ -127,6 +128,7 @@ impl SurfaceRenderTarget {
 
         Self {
             use_scaled_drawing: create_info.use_scaled_drawing,
+            use_opacity_save_layer: None,
             pixels: Rc::new(RefCell::new(SurfacePixels {
                 data: Some(std::sync::Arc::new(vec![0u8; width as usize * height as usize * 4])),
                 has_content: false,
@@ -139,6 +141,12 @@ impl SurfaceRenderTarget {
             pixel_size,
             version: Rc::new(Cell::new(1)),
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this surface.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// The properties of this render target.
@@ -318,7 +326,8 @@ impl SurfaceRenderTarget {
         let version = self.version.clone();
         let mut all: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || version.set(version.get() + 1))];
         all.extend(disposables);
-        DrawingContextImpl::new(create_info, all).with_sink_recycler(Box::new(move |sink| {
+        DrawingContextImpl::new_with_opacity_save_layer(create_info, all, self.use_opacity_save_layer)
+            .with_sink_recycler(Box::new(move |sink| {
             // Only keep non-CPU sinks (e.g. Hybrid GPU sinks that retain an
             // offscreen `pixel_target` across frames). `VelloCpuSceneSink`
             // already pools its `RenderContext` (with worker pool) and warm

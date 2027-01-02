@@ -822,7 +822,7 @@ pub unsafe extern "C" fn ferro_host_clipboard_get_text_utf8(
 ) -> FerroHostStatus {
     ffi_guard(|| {
         with_store_mut(|store| {
-            let el = match store.event_loop(event_loop) {
+            let el = match store.event_loop_mut(event_loop) {
                 Ok(v) => v,
                 Err(code) => return code,
             };

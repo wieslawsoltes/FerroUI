@@ -31,7 +31,7 @@ use crate::view_controller::{IFerroViewController, StatusBarStyle};
 use ferroui_accessibility_contracts::IAccessibilityNode;
 use ferroui_geometry::{PixelPoint, PixelSize, Point, Rect, Size};
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
-use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions};
+use ferroui_platform_core::{IDisposable, IOptionalFeatureProvider, IPlatformHandle};
 use ferroui_windowing_contracts::input::platform::{Clipboard, IClipboard};
 use ferroui_windowing_contracts::input::text_input::{
     ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData,
@@ -968,7 +968,7 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
-            let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
+            let service = Platform::screens();
             return Some(Rc::new(service));
         }
 

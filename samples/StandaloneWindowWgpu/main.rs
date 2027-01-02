@@ -10,8 +10,9 @@
 //!   `cargo run -p standalone-window-wgpu -- --headless`
 
 use ferroui_window::{
-    ActiveEventLoop, BackendKind, ControlFlow, EventLoop, EventLoopOptions, HasDisplayHandle, HasWindowHandle, Size,
-    Window, WindowAppHandler, WindowBuilder, WindowEvent, WindowId,
+    ActiveEventLoop, BackendKind, ControlFlow, DisplayHandle, EventLoop, EventLoopOptions, HandleError,
+    HasDisplayHandle, HasWindowHandle, RawDisplayHandle, Size, Window, WindowAppHandler, WindowBuilder, WindowEvent,
+    WindowId,
 };
 use std::future::Future;
 use std::pin::pin;
@@ -48,8 +49,24 @@ fn poll_sync<F: Future>(future: F) -> F::Output {
     }
 }
 
+/// Send+Sync wrapper around a `RawDisplayHandle` kept strictly shorter-lived than `Window`
+/// (dropped inside `GpuState` before `App::window` is cleared in `App::exiting`).
+#[derive(Debug)]
+struct OwnedRawDisplayHandle(RawDisplayHandle);
+// SAFETY: `OwnedRawDisplayHandle` is only dropped inside `GpuState` before `App::window` closes.
+unsafe impl Send for OwnedRawDisplayHandle {}
+unsafe impl Sync for OwnedRawDisplayHandle {}
+
+impl HasDisplayHandle for OwnedRawDisplayHandle {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        // SAFETY: the underlying OS display handle stays alive for at least the lifetime of `GpuState`.
+        Ok(unsafe { DisplayHandle::borrow_raw(self.0) })
+    }
+}
+
 struct GpuState {
     surface: wgpu::Surface<'static>,
+    _instance: wgpu::Instance,
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
@@ -57,15 +74,24 @@ struct GpuState {
 }
 
 impl GpuState {
-    fn try_create(instance: &wgpu::Instance, window: &Window) -> Option<Self> {
+    fn try_create(window: &Window) -> Result<Self, String> {
         // Verify raw-window-handle 0.6 interop directly on `ferroui_window::Window`.
-        let _wh = window.window_handle().ok()?;
-        let _dh = window.display_handle().ok()?;
+        let wh = window.window_handle().map_err(|e| format!("window_handle: {e}"))?;
+        let dh = window.display_handle().map_err(|e| format!("display_handle: {e}"))?;
 
-        // SAFETY: `surface` is destroyed before `window` in `App::exiting` / `Drop`.
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle(Box::new(
+            OwnedRawDisplayHandle(dh.as_raw()),
+        )));
+
+        // SAFETY: `surface` and `_instance` are destroyed before `window` in `App::exiting` / `Drop`.
         let surface = unsafe {
-            let target = wgpu::SurfaceTargetUnsafe::from_window(window).ok()?;
-            instance.create_surface_unsafe(target).ok()?
+            let target = wgpu::SurfaceTargetUnsafe::RawHandle {
+                raw_display_handle: Some(dh.as_raw()),
+                raw_window_handle: wh.as_raw(),
+            };
+            instance
+                .create_surface_unsafe(target)
+                .map_err(|e| format!("create_surface_unsafe: {e}"))?
         };
 
         let adapter = poll_sync(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -74,7 +100,7 @@ impl GpuState {
             force_fallback_adapter: false,
             ..Default::default()
         }))
-        .ok()?;
+        .map_err(|e| format!("request_adapter: {e}"))?;
 
         let (device, queue) = poll_sync(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("standalone-window-wgpu-device"),
@@ -82,10 +108,12 @@ impl GpuState {
             required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
             ..Default::default()
         }))
-        .ok()?;
+        .map_err(|e| format!("request_device: {e}"))?;
 
         let phys = window.physical_size();
-        let config = surface.get_default_config(&adapter, phys.width.max(1) as u32, phys.height.max(1) as u32)?;
+        let config = surface
+            .get_default_config(&adapter, phys.width.max(1) as u32, phys.height.max(1) as u32)
+            .ok_or_else(|| "get_default_config returned None".to_string())?;
         let format = config.format;
         surface.configure(&device, &config);
 
@@ -124,7 +152,7 @@ impl GpuState {
             cache: None,
         });
 
-        Some(Self { surface, device, queue, config, pipeline })
+        Ok(Self { surface, _instance: instance, device, queue, config, pipeline })
     }
 
     fn resize(&mut self, width: u32, height: u32) {
@@ -170,7 +198,6 @@ impl GpuState {
 }
 
 struct App {
-    instance: wgpu::Instance,
     gpu: Option<GpuState>,
     window: Option<Window>,
     exit_after_first_frame: bool,
@@ -187,7 +214,15 @@ impl WindowAppHandler for App {
             )
             .expect("create window");
 
-        self.gpu = GpuState::try_create(&self.instance, &window);
+        match GpuState::try_create(&window) {
+            Ok(gpu) => self.gpu = Some(gpu),
+            Err(err) => {
+                if event_loop.backend_kind() != BackendKind::Headless {
+                    eprintln!("StandaloneWindowWgpu: wgpu surface init failed: {err}");
+                }
+                self.gpu = None;
+            }
+        }
         println!(
             "StandaloneWindowWgpu initialized on {:?} backend (size={}x{}, wgpu_surface={})",
             event_loop.backend_kind(),
@@ -240,10 +275,8 @@ fn main() {
     };
     let event_loop = EventLoop::with_options(options).expect("initialize ferroui-window event loop");
     let is_headless = event_loop.backend_kind() == BackendKind::Headless;
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
 
     let mut app = App {
-        instance,
         gpu: None,
         window: None,
         exit_after_first_frame: force_headless || is_headless,

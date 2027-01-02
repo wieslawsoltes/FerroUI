@@ -17,6 +17,7 @@ use std::rc::Rc;
 /// context of the Skia backend holds its GPU.
 pub struct VelloContext {
     rendering_modes: Vec<VelloRenderingMode>,
+    use_opacity_save_layer: Option<bool>,
     #[cfg(any(feature = "hybrid", feature = "gpu"))]
     gpu: Option<Rc<dyn crate::gpu::IVelloGpu>>,
     /// The WebGL2 context of a canvas of a web page, whose surface the
@@ -35,6 +36,7 @@ impl VelloContext {
     pub fn new(rendering_modes: Vec<VelloRenderingMode>) -> Self {
         Self {
             rendering_modes,
+            use_opacity_save_layer: None,
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             gpu: None,
             #[cfg(feature = "hybrid-webgl")]
@@ -42,6 +44,12 @@ impl VelloContext {
             #[cfg(all(feature = "opengl", not(target_family = "wasm")))]
             gl_windows: None,
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for render targets created by this context.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// The context, with the context of OpenGL of the platform to present
@@ -125,28 +133,44 @@ impl IPlatformRenderInterfaceContext for VelloContext {
     fn create_render_target(&self, surfaces: &[std::sync::Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         if let Some(gpu) = &self.gpu {
-            if let Some(target) = gpu.clone().try_create_render_target(surfaces, &self.rendering_modes) {
+            if let Some(target) = gpu.clone().try_create_render_target_with_opacity_save_layer(
+                surfaces,
+                &self.rendering_modes,
+                self.use_opacity_save_layer,
+            ) {
                 return target;
             }
         }
 
         #[cfg(feature = "hybrid-webgl")]
         if let Some(web_gl) = &self.web_gl {
-            if let Some(target) = web_gl.try_create_render_target(surfaces, &self.rendering_modes) {
+            if let Some(target) = web_gl.try_create_render_target_with_opacity_save_layer(
+                surfaces,
+                &self.rendering_modes,
+                self.use_opacity_save_layer,
+            ) {
                 return target;
             }
         }
 
         #[cfg(all(feature = "opengl", not(target_family = "wasm")))]
         if let Some(gl_windows) = &self.gl_windows {
-            if let Some(target) = gl_windows.try_create_render_target(surfaces, &self.rendering_modes) {
+            if let Some(target) = gl_windows.try_create_render_target_with_opacity_save_layer(
+                surfaces,
+                &self.rendering_modes,
+                self.use_opacity_save_layer,
+            ) {
                 return target;
             }
         }
 
         for surface in surfaces {
             if let Some(framebuffer_surface) = surface.as_framebuffer_surface() {
-                return Rc::new(FramebufferRenderTarget::new(framebuffer_surface, false, self.rendering_modes.clone()));
+                let mut rt = FramebufferRenderTarget::new(framebuffer_surface, false, self.rendering_modes.clone());
+                if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                    rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+                }
+                return Rc::new(rt);
             }
         }
 
@@ -173,24 +197,32 @@ impl IPlatformRenderInterfaceContext for VelloContext {
             if let Some(mode) = window_mode
                 .filter(|mode| crate::gpu::DeviceSurfaceRenderTarget::is_available(*mode, gpu.device()))
             {
-                return Rc::new(crate::gpu::DeviceSurfaceRenderTarget::new(
+                let mut rt = crate::gpu::DeviceSurfaceRenderTarget::new(
                     gpu.device().clone(),
                     mode,
                     pixel_size,
                     scaling * 96.0,
                     self.rendering_modes.clone(),
                     false,
-                ));
+                );
+                if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                    rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+                }
+                return Rc::new(rt);
             }
         }
 
-        Rc::new(SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+        let mut rt = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
             width: pixel_size.width,
             height: pixel_size.height,
             dpi: scaling * 96.0,
             rendering_modes: self.rendering_modes.clone(),
             use_scaled_drawing: false,
-        }))
+        });
+        if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+            rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+        }
+        Rc::new(rt)
     }
 
     fn is_lost(&self) -> bool {

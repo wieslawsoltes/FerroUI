@@ -458,6 +458,10 @@ FerroStatus ferro_vello_framebuffer_render_target_new(FerroHandle platform_surfa
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_framebuffer_render_target_from_render_target(FerroHandle render_target, bool use_scaled_drawing, const int32_t* rendering_modes, int64_t rendering_modes_count, FerroHandle* out);
 
+// Calls `ferroui_vello::FramebufferRenderTarget::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_framebuffer_render_target_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
+
 // Calls `ferroui_vello::VelloPath::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_path_id(FerroHandle this, uint64_t* out);
@@ -534,6 +538,10 @@ FerroStatus ferro_vello_rectangle_geometry_impl_new(FerroBaseRect rect, FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_render_target_bitmap_impl_new(FerroBasePixelSize size, FerroBaseVector dpi, const int32_t* rendering_modes, int64_t rendering_modes_count, FerroHandle* out);
 
+// Calls `ferroui_vello::RenderTargetBitmapImpl::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_render_target_bitmap_impl_with_use_opacity_save_layer(FerroBasePixelSize size, FerroBaseVector dpi, const int32_t* rendering_modes, int64_t rendering_modes_count, bool use_opacity_save_layer, FerroHandle* out);
+
 // Calls `ferroui_vello::RenderTargetBitmapImpl::is_corrupted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_render_target_bitmap_impl_is_corrupted(FerroHandle this, bool* out);
@@ -549,6 +557,10 @@ FerroStatus ferro_vello_stream_geometry_builder_new(FerroHandle source, FerroHan
 // Calls `ferroui_vello::SurfaceRenderTarget::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_surface_render_target_new(FerroHandle create_info, FerroHandle* out);
+
+// Calls `ferroui_vello::SurfaceRenderTarget::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_surface_render_target_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
 
 // Calls `ferroui_vello::SurfaceRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -569,6 +581,10 @@ FerroStatus ferro_vello_transformed_geometry_impl_new(FerroHandle source, FerroB
 // Calls `ferroui_vello::VelloContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vello_context_new(const int32_t* rendering_modes, int64_t rendering_modes_count, FerroHandle* out);
+
+// Calls `ferroui_vello::VelloContext::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_context_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
 
 // Calls `ferroui_vello::VelloOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

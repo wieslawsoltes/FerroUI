@@ -79,6 +79,29 @@ impl WXdgShellSurfaceProxy {
     pub fn new(id: WSurfaceId, marshaller: WorkerMarshaller) -> Self {
         Self { surface: WSurfaceProxy::new(id, marshaller) }
     }
+
+    /// Synchronously acknowledges the initial `xdg_surface` / `zwlr_layer_surface_v1` configure
+    /// on the Wayland wire and flushes the display socket so external `raw-window-handle`
+    /// swapchains (such as `wgpu`) can attach and commit immediately after `show()` returns.
+    pub(crate) fn ack_initial_configure_sync(&self, serial: u32) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.surface.post_with_priority(
+            move |worker, id| {
+                let acked = worker
+                    .state
+                    .shell_mut(id)
+                    .is_some_and(|shell| shell.set_pending_ack_serial(serial));
+                if acked {
+                    if let Some(conn) = worker.connection.as_ref() {
+                        let _ = conn.flush();
+                    }
+                }
+                let _ = tx.send(());
+            },
+            WaylandDispatchPriority::Oob,
+        );
+        let _ = rx.recv_timeout(std::time::Duration::from_secs(2));
+    }
 }
 
 impl Deref for WXdgShellSurfaceProxy {
@@ -100,8 +123,14 @@ impl IWXdgShellSurface for WXdgShellSurfaceProxy {
 
     fn set_pending_ack_serial(&self, serial: u32) {
         self.post(move |worker, id| {
-            if let Some(shell) = worker.state.shell_mut(id) {
-                shell.set_pending_ack_serial(serial);
+            let acked = worker
+                .state
+                .shell_mut(id)
+                .is_some_and(|shell| shell.set_pending_ack_serial(serial));
+            if acked {
+                if let Some(conn) = worker.connection.as_ref() {
+                    let _ = conn.flush();
+                }
             }
         });
     }
@@ -121,6 +150,10 @@ impl WXdgTopLevelProxy {
     /// The proxy as the proxy of its shell surface (the base interface).
     pub fn as_shell_surface(&self) -> &WXdgShellSurfaceProxy {
         &self.shell
+    }
+
+    pub(crate) fn ack_initial_configure_sync(&self, serial: u32) {
+        self.shell.ack_initial_configure_sync(serial);
     }
 }
 
