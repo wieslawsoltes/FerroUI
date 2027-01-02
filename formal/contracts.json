@@ -67225,6 +67225,13 @@
       "pattern": "caches\\.get_positioned\\(",
       "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_dense_table_and_clip_elision_sound",
       "description": "Host C ABI ring decoder uses content-addressed normalized positioned glyph-run cache."
+    },
+    {
+      "id": "src.ferro_ui_uwp.uwp_platform_binds_compositor",
+      "file": "src/Windows/FerroUI.Uwp/uwp_platform.rs",
+      "pattern": "locator\\.bind_to_self\\(Compositor::new\\(graphics, false\\)\\);",
+      "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_fps_and_lifecycle_contract",
+      "description": "UWP platform initialization installs platform core hooks and binds a Compositor in FerroLocator while preserving cloned platform graphics for ANGLE and None for native surfaces."
     }
   ]
 }
