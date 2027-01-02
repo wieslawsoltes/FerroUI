@@ -66,6 +66,7 @@ impl FormatPane {
         add_bevel(&form);
         add_rotation(&form);
         add_picture(&form);
+        add_zoom(&form);
         add_playback(&form);
         add_size(&form);
         add_characters(&form);
@@ -187,6 +188,40 @@ fn corrections(shape: &Shape) -> Option<(i32, i32)> {
         _ => None,
     });
     Some(found.unwrap_or_default())
+}
+
+/// Where the selected zooms lead in a show, and how.
+fn add_zoom(form: &Form) {
+    let part = form.section("Zoom", true, |editor| editor.zoom().is_some());
+    part.check(
+        "Return to zoom",
+        |editor| Some(editor.zoom()?.returns),
+        |editor, value| {
+            editor.change_zooms("Return to Zoom", |zoom| zoom.returns = value);
+        },
+    );
+    part.check(
+        "Zoom transition",
+        |editor| Some(editor.zoom()?.duration.is_some()),
+        |editor, value| {
+            editor.change_zooms("Zoom Transition", |zoom| zoom.duration = value.then_some(1_000.0));
+        },
+    );
+    part.number(
+        "Duration",
+        Number::SECONDS,
+        |editor| Some(editor.zoom()?.duration? / 1_000.0),
+        |editor, value| {
+            editor.change_zooms("Duration", |zoom| zoom.duration = Some(value * 1_000.0));
+        },
+    );
+    part.check(
+        "Background of the slide",
+        |editor| Some(editor.zoom()?.shows_background),
+        |editor, value| {
+            editor.change_zooms("Zoom Background", |zoom| zoom.shows_background = value);
+        },
+    );
 }
 
 /// How the selected sounds and videos play in a show.

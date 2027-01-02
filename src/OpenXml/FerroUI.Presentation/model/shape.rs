@@ -4,6 +4,7 @@
 use super::diagram::{point_attribute, DiagramFrame};
 use super::equation::Equations;
 use super::placeholder::Placeholder;
+use super::zoom::{Summary, Zoom};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_drawingml::properties::{Geometry, ShapeProperties, ShapeStyle};
@@ -59,7 +60,7 @@ pub enum ShapeContent {
 /// A shape that was saved in more than one form (`mc:AlternateContent`).
 #[derive(Debug, PartialEq)]
 pub(super) struct Alternate {
-    element: Element,
+    pub(super) element: Element,
     /// The transform in the file, to see whether the other forms have to be moved.
     transform: Option<Transform2D>,
 }
@@ -152,6 +153,8 @@ pub struct Shape {
     /// Where the text is, when it is not where the outline has it: in the drawings of SmartArt.
     pub text_transform: Option<Transform2D>,
     pub content: ShapeContent,
+    /// Where the picture leads in a show, when it is a zoom.
+    pub zoom: Option<Arc<Zoom>>,
     /// Whether the shape shows the background of the slide instead of a fill.
     pub uses_background: bool,
     /// The extensions of `cNvPr`.
@@ -166,6 +169,8 @@ pub struct Shape {
     pub(super) alternate: Option<Arc<Alternate>>,
     /// What the file has for readers that do not know equations.
     pub(super) equations: Option<Arc<Equations>>,
+    /// The pictures of a group that is a summary of the presentation.
+    pub(super) summary: Option<Arc<Summary>>,
 }
 
 fn p(local: &str) -> Element {
@@ -192,6 +197,7 @@ impl Shape {
             text: None,
             text_transform: None,
             content,
+            zoom: None,
             uses_background: false,
             identity_extensions: None,
             drawing: Arc::new(p(drawing)),
@@ -200,6 +206,7 @@ impl Shape {
             extensions: None,
             alternate: None,
             equations: None,
+            summary: None,
         }
     }
 
@@ -278,6 +285,15 @@ impl Shape {
         shape
     }
 
+    /// A frame for an object of another program, which `set_object` fills.
+    pub(crate) fn object_frame() -> Self {
+        let content = ShapeContent::Object { element: Arc::default(), picture: None };
+        let mut shape = Self::empty(content, "cNvGraphicFramePr");
+        shape.set_lock(ShapeLock::Group, true);
+        shape.set_lock(ShapeLock::ChangeAspect, true);
+        shape
+    }
+
     /// Makes an empty placeholder the one of something else, such as a table or a chart.
     pub(crate) fn become_content(&mut self, mut content: Shape) {
         (content.id, content.name) = (self.id, self.name.clone());
@@ -309,6 +325,7 @@ impl Shape {
             let mut shape = fallback.or_else(|| element.elements().flat_map(Element::elements).find_map(Self::read))?;
             let transform = shape.properties.transform;
             shape.alternate = Some(Arc::new(Alternate { element: element.clone(), transform }));
+            shape.read_zooms(element);
             return Some(shape);
         }
         let (content, non_visual) = match &*element.local {
@@ -422,11 +439,22 @@ impl Shape {
     }
 
     pub fn write(&self) -> Element {
+        if let Some(zooms) = self.write_zooms() {
+            return zooms;
+        }
         let element = self.write_plain();
         if self.has_equation() {
             return self.write_equations(element);
         }
-        let Some(alternate) = &self.alternate else { return element };
+        match &self.alternate {
+            Some(alternate) if self.summary.is_none() => self.write_alternate(alternate, element),
+            // The pictures of what was a summary lead to their sections by themselves.
+            _ => element,
+        }
+    }
+
+    /// All forms of the shape, with its element as it is now as the one that is shown here.
+    pub(super) fn write_alternate(&self, alternate: &Alternate, element: Element) -> Element {
         let mut written = alternate.element.clone();
         let has_fallback = compatibility::fallback(&written).is_some_and(|content| content.elements().next().is_some());
         let transform = self.properties.transform;
@@ -462,7 +490,7 @@ impl Shape {
         }
     }
 
-    fn write_plain(&self) -> Element {
+    pub(super) fn write_plain(&self) -> Element {
         let (local, non_visual) = match &self.content {
             ShapeContent::Shape => ("sp", "nvSpPr"),
             ShapeContent::Connector => ("cxnSp", "nvCxnSpPr"),
@@ -587,6 +615,10 @@ impl Shape {
         matches!(self.content, ShapeContent::Group(_))
     }
 
+    pub(super) fn identity_extensions(&self) -> Option<&Element> {
+        self.identity_extensions.as_deref()
+    }
+
     /// Whether the shape was made as a box for text, which grows with it.
     pub fn is_text_box(&self) -> bool {
         self.drawing.flag("txBox").unwrap_or(false)
@@ -623,6 +655,10 @@ impl Shape {
     }
 
     pub fn is_locked(&self, lock: ShapeLock) -> bool {
+        if self.zoom.is_some() || self.summary.is_some() {
+            // For readers that do not know zooms, the picture is locked as a whole.
+            return matches!(lock, ShapeLock::ChangeAspect | ShapeLock::Rotate);
+        }
         self.lock_element().and_then(|locks| locks.flag(lock.attribute())).unwrap_or(false)
     }
 

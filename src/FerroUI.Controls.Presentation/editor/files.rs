@@ -2,6 +2,7 @@
 
 use super::PresentationEditor;
 use crate::export::{exported_slides, ExportOptions, PictureFormat};
+use crate::film::{FilmExport, FilmFormat, FilmWriter};
 use crate::print::PresentationPrintOptions;
 use crate::session::PresentationSession;
 use crate::util::open_address;
@@ -12,7 +13,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
 use ferroui_presentation::edit::{Editor, MediaFile};
-use ferroui_presentation::model::{FileKind, Presentation, ThemeFile};
+use ferroui_presentation::model::{FileKind, ObjectFile, Outline, Presentation, ThemeFile};
 use ferroui_presentation::show::LinkAction;
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket, TopLevelPrintExtensions as _,
@@ -54,6 +55,13 @@ fn presentations() -> Rc<FilePickerFileType> {
 fn themes() -> Rc<FilePickerFileType> {
     let patterns = ["*.thmx", "*.potx", "*.potm", "*.pptx", "*.pptm", "*.ppsx", "*.ppsm"];
     kind("Themes and Presentations", &patterns, &["application/vnd.ms-officetheme", PRESENTATION])
+}
+
+/// Texts that slides can be made of.
+fn outlines() -> Rc<FilePickerFileType> {
+    let word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    let patterns = ["*.docx", "*.docm", "*.dotx", "*.rtf", "*.txt"];
+    kind("Outlines", &patterns, &[word, "application/rtf", "text/plain"])
 }
 
 fn pictures() -> Rc<FilePickerFileType> {
@@ -196,16 +204,64 @@ impl PresentationEditor {
         })
     }
 
+    /// Writes the theme of the slide with its master and its layouts into a file.
+    pub(super) fn save_theme(&self) -> bool {
+        let kind = kind("Office Theme", &["*.thmx"], &["application/vnd.ms-officetheme"]);
+        self.export("Theme", kind, "thmx", |session| {
+            let (document, master) = session.read(|editor| (editor.document().clone(), editor.master()));
+            document.save_theme(master).map_err(|error| error.to_string())
+        })
+    }
+
     /// Asks for a presentation and shows its slides, to take some of them.
     pub(crate) fn browse_for_slides(&self) -> bool {
-        self.run_files("Reuse Slides", |this, _, storage| async move {
+        self.with_presentation("Reuse Slides", |this, name, document| this.reuse_slides(name, document))
+    }
+
+    /// Asks for another version of the presentation, to show what it has changed.
+    pub(crate) fn browse_for_version(&self) -> bool {
+        self.with_presentation("Compare", |this, name, document| this.compare_with(name, document))
+    }
+
+    /// Asks for a file with an outline, and makes a slide of each title in it.
+    pub(super) fn browse_for_outline(&self) -> bool {
+        self.run_files("Slides from Outline", |this, _, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![outlines()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            this.insert_outline(&file.name(), &data)
+        })
+    }
+
+    pub(super) fn insert_outline(&self, name: &str, data: &[u8]) -> Result<(), String> {
+        let outline = Outline::read(data).map_err(|error| error.to_string())?;
+        if outline.slides.is_empty() {
+            return Err(format!("There is no text in {name}."));
+        }
+        if let Some(session) = self.session().filter(|_| !self.is_locked()) {
+            session.edit(|editor| editor.insert_outline(&outline));
+        }
+        Ok(())
+    }
+
+    /// Saves the titles and the points of the slides as a text with headings.
+    pub(super) fn export_outline(&self) -> bool {
+        self.export("Outline", kind("Outline", &["*.rtf"], &["application/rtf", "text/rtf"]), "rtf", |session| {
+            Ok(session.read(|editor| Outline::of(editor.document())).to_rtf().into_bytes())
+        })
+    }
+
+    /// Asks for a presentation and does something with it.
+    fn with_presentation(&self, title: &'static str, take: fn(&Self, &str, Presentation)) -> bool {
+        self.run_files(title, move |this, _, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
             let name = file.name();
-            this.unlock("Reuse Slides", &file.name(), data, move |this, data, _| {
-                this.reuse_slides(&name, Presentation::open(data).map_err(|error| error.to_string())?);
+            this.unlock(title, &file.name(), data, move |this, data, _| {
+                take(this, &name, Presentation::open(data).map_err(|error| error.to_string())?);
                 Ok(())
             })
         })
@@ -257,6 +313,51 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for a file, and makes an animated picture or a video of the show while the editor shows how
+    /// far it is.
+    pub(super) fn export_film(&self, title: &'static str, options: FilmExport) -> bool {
+        let kind = match options.format {
+            FilmFormat::Gif => kind("Animated GIF Picture", &["*.gif"], &["image/gif"]),
+            FilmFormat::Avi => kind("AVI Video", &["*.avi"], &["video/x-msvideo"]),
+        };
+        self.run_files(title, move |this, session, storage| async move {
+            let options_of_file = save_options(&session, "Presentation", kind, options.format.extension());
+            let file = storage.save_file_picker_async(options_of_file).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            let Some(data) = this.make_film(title, &session, options).await? else { return Ok(()) };
+            write(&file, data).await
+        })
+    }
+
+    /// Makes a film frame by frame. `None` when the user does not want it any more.
+    pub(super) async fn make_film(
+        &self,
+        title: &str,
+        session: &Rc<PresentationSession>,
+        options: FilmExport,
+    ) -> Result<Option<Vec<u8>>, String> {
+        let mut writer = FilmWriter::new(session, options).map_err(|error| error.to_string())?;
+        let progress = self.show_progress(title);
+        loop {
+            progress.set(writer.progress());
+            // What the user does comes first, so that the work can be stopped.
+            Dispatcher::yield_now().await;
+            if !self.is_wanted(&progress) {
+                return Ok(None);
+            }
+            match writer.step() {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(error) => {
+                    self.end_progress(&progress);
+                    return Err(error.to_string());
+                }
+            }
+        }
+        self.end_progress(&progress);
+        writer.finish().map(Some).map_err(|error| error.to_string())
+    }
+
     /// Asks for a file and writes what `make` gives into it.
     fn export(
         &self,
@@ -266,11 +367,7 @@ impl PresentationEditor {
         make: impl FnOnce(&Rc<PresentationSession>) -> Result<Vec<u8>, String> + 'static,
     ) -> bool {
         self.run_files("Export", move |_, session, storage| async move {
-            let path = session.path();
-            let stem = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
-            let mut options =
-                FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
-            options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
+            let options = save_options(&session, name, kind, extension);
             let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = file else { return Ok(()) };
             let data = make(&session)?;
@@ -379,6 +476,27 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for the pictures of an album, and then how its slides look.
+    pub(super) fn choose_album_pictures(&self) -> bool {
+        self.run_files("Photo Album", |this, session, storage| async move {
+            let options =
+                FilePickerOpenOptions::new().with_allow_multiple(true).with_file_type_filter(vec![pictures()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let mut album = Vec::new();
+            for file in &files {
+                let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+                if session.read(|editor| editor.image_size(&data).is_none()) {
+                    return Err(format!("{} is not a picture that can be shown.", file.name()));
+                }
+                album.push((data, stem_of(file)));
+            }
+            if !album.is_empty() {
+                this.ask_for_album(album);
+            }
+            Ok(())
+        })
+    }
+
     /// Asks for the picture of the selected node of a SmartArt graphic, when it has a place for one.
     pub(super) fn ask_for_diagram_picture(&self) -> bool {
         let session = self.session().filter(|_| !self.is_locked());
@@ -428,6 +546,41 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for a file of any kind, and embeds it in the slide or puts it into the selected object.
+    pub(super) fn choose_object(&self, is_new_version: bool) -> bool {
+        let title = if is_new_version { "Replace Object" } else { "Insert Object" };
+        self.run_files(title, move |_, session, storage| async move {
+            let files = storage.open_file_picker_async(FilePickerOpenOptions::new()).await;
+            let files = files.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            let object = ObjectFile::new(&file.name(), data);
+            let is_done = session.edit(|editor| match is_new_version {
+                true => editor.replace_object(&object),
+                false => editor.insert_object(&object, None).is_some(),
+            });
+            is_done.then_some(()).ok_or_else(|| format!("{} cannot be embedded.", object.name))
+        })
+    }
+
+    /// Saves the file that is in the selected object.
+    pub(super) fn save_object(&self) -> bool {
+        self.run_files("Save Object", |_, session, storage| async move {
+            let Some(object) = session.read(|editor| editor.object_file()) else {
+                return Err("The file of this object is not in the presentation.".to_owned());
+            };
+            let extension = object.extension();
+            let mut options = FilePickerSaveOptions::new();
+            if !extension.is_empty() {
+                options = options.with_default_extension(extension.as_str());
+            }
+            options.set_suggested_file_name(Some(object.name.clone()));
+            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            write(&file, object.data.to_vec()).await
+        })
+    }
+
     /// Follows the link of the selected text or shape.
     pub(super) fn open_link(&self) -> bool {
         let Some(session) = self.session() else { return false };
@@ -457,6 +610,20 @@ async fn write(file: &Rc<dyn IStorageFile>, data: Vec<u8>) -> Result<(), String>
         target.flush()
     });
     file.write_with_async(write).await.map_err(|error| error.to_string())
+}
+
+/// How a file of a kind is asked for that is made from the presentation, whose name is offered.
+fn save_options(
+    session: &PresentationSession,
+    name: &str,
+    kind: Rc<FilePickerFileType>,
+    extension: &str,
+) -> FilePickerSaveOptions {
+    let path = session.path();
+    let stem = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+    let mut options = FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
+    options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
+    options
 }
 
 /// A title as the name of a file.

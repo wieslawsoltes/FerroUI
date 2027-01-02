@@ -10,6 +10,8 @@
 //! not understood here stays in the file. [`data::refresh`] takes new values from the cells, and a
 //! [`ChartWorkbook`] is the workbook that a presentation or a text document has for a chart.
 //!
+//! [`pivot`] has the charts of pivot tables, which follow their table.
+//!
 //! [`ChartDrawing::next_part`], [`ChartDrawing::places`] and [`ChartSpace::properties_of`] are for
 //! editors in which the parts are selected and formatted.
 //!
@@ -20,11 +22,13 @@
 pub mod data;
 mod draw;
 pub mod edit;
+mod extended;
 pub mod figure;
 mod kind;
 mod looks;
 pub mod model;
 mod parts;
+pub mod pivot;
 mod read;
 mod sample;
 mod workbook;

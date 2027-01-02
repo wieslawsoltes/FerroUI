@@ -8,6 +8,7 @@
 //! calls [`Form::update`] after each change of the document.
 
 mod chart;
+mod chart_form;
 mod fill;
 mod form;
 mod gradient_bar;

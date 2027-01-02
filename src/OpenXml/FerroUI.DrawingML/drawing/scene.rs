@@ -2,8 +2,8 @@
 
 use ferroui_geometry::{Matrix, Point, Rect};
 use ferroui_rendering_contracts::media::effects::{EffectExtensions, IEffect};
-use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapBlendingMode};
-use ferroui_rendering_contracts::media::{GlyphRun, IBrush, IPen};
+use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{GlyphRun, IBrush, IPen, RenderOptions};
 use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface,
 };
@@ -199,7 +199,7 @@ impl Scene {
 
     /// Draws the scene into a context of a render backend.
     pub fn draw_to(&self, context: &mut dyn IDrawingContextImpl) {
-        self.draw(&mut ImmediateTarget::new(context));
+        with_smooth_pictures(context, |context| self.draw(&mut ImmediateTarget::new(context)));
     }
 }
 
@@ -288,6 +288,15 @@ enum Pushed {
     Mask,
     Effect,
     Layer,
+}
+
+/// Draws pictures without rough edges where they are smaller than they are in their file, as most
+/// pictures of documents are. Contexts do not do that on their own.
+pub fn with_smooth_pictures(context: &mut dyn IDrawingContextImpl, draw: impl FnOnce(&mut dyn IDrawingContextImpl)) {
+    let smooth = BitmapInterpolationMode::MediumQuality;
+    context.push_render_options(RenderOptions { bitmap_interpolation_mode: smooth, ..RenderOptions::default() });
+    draw(context);
+    context.pop_render_options();
 }
 
 /// Draws into a context of a render backend.

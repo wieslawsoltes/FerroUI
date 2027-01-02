@@ -8,6 +8,7 @@ use crate::show::{ShowHost, ShowPreview, ShowSession, ShowSurface};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_presentation::model::SheetRef;
+use ferroui_presentation::show::{ShowKind, ShowSettings};
 use ferroui_presentation::transition::Transition;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -17,6 +18,18 @@ pub(super) struct Preview {
     session: Rc<ShowSession>,
     kind: ShowPreview,
     _changes: [Subscription; 2],
+}
+
+/// How the editor starts a show.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ShowWay {
+    /// As the settings of the presentation say, mostly on the whole screen.
+    Screen,
+    Presenter,
+    /// It keeps how long each slide is seen.
+    Rehearsal,
+    /// In a window, for someone who reads it.
+    Window,
 }
 
 impl PresentationEditor {
@@ -134,16 +147,7 @@ impl PresentationEditor {
         *self.show_media.borrow_mut() = media;
     }
 
-    pub(super) fn start_show(&self, from_start: bool, has_presenter: bool) -> bool {
-        self.run_show(from_start, has_presenter, false)
-    }
-
-    /// Starts a show that keeps how long each slide is seen.
-    pub(super) fn rehearse(&self) -> bool {
-        self.run_show(true, false, true)
-    }
-
-    fn run_show(&self, from_start: bool, has_presenter: bool, rehearses: bool) -> bool {
+    pub(super) fn start_show(&self, from_start: bool, way: ShowWay) -> bool {
         let Some(session) = self.session().filter(|_| self.show.borrow().is_none()) else { return false };
         self.stop_preview();
         session.preview(None);
@@ -152,11 +156,15 @@ impl PresentationEditor {
         if document.slide_count() == 0 {
             return false;
         }
-        let show = ShowSession::new(session.renderer(), document);
+        let mut settings = document.show_properties().as_ref().map(ShowSettings::read).unwrap_or_default();
+        if way == ShowWay::Window {
+            settings.kind = ShowKind::Browsed;
+        }
+        let show = ShowSession::with_settings(session.renderer(), document, settings);
         show.set_media(self.show_media.borrow().clone());
         let first = show.read(|show| show.order().first().copied()).unwrap_or(0);
         let current = session.read(|editor| editor.slide()).unwrap_or(0);
-        if rehearses {
+        if way == ShowWay::Rehearsal {
             show.begin_rehearsal();
         }
         let weak = self.to_ref().downgrade();
@@ -165,6 +173,7 @@ impl PresentationEditor {
                 this.end_show();
             }
         };
+        let has_presenter = way == ShowWay::Presenter;
         let host = ShowHost::start(self, &show, if from_start { first } else { current }, has_presenter, done);
         let has_started = host.is_some();
         *self.show.borrow_mut() = host;

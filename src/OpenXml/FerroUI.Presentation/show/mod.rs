@@ -4,20 +4,22 @@
 //! the user does, draws the [`Scene`] it gives for each frame, and carries out its [`ShowEvent`]s.
 
 mod action;
+mod film;
 mod settings;
 #[cfg(test)]
 mod tests;
 
 pub use action::LinkAction;
+pub use film::{Film, FilmFrame, FilmOptions};
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 
-use crate::model::{Presentation, Sheet};
-use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SlideRenderer, States};
+use crate::model::{Presentation, Sheet, Zoom};
+use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SheetColors, SlideRenderer, States};
 use crate::timing::{Behavior, BehaviorKind, MediaNode, Moment, State, Target, Timeline, Timing};
-use crate::transition::{Frame, Transition, TransitionKind, TransitionSound};
+use crate::transition::{Frame, Transition, TransitionKind, TransitionSound, ZoomWay};
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::text::{CharacterProperties, Hyperlink};
-use ferroui_geometry::{Point, Size};
+use ferroui_geometry::{Point, Rect, Size};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -177,6 +179,9 @@ fn hide_media(timing: &Timing, playing: &[u32], states: &mut States) {
 struct Passing {
     before: Option<Before>,
     kind: TransitionKind,
+    /// The way into a picture of the slide, or back out of it, which takes the place of the
+    /// transition.
+    zoom: Option<Passage>,
     start: f64,
     duration: f64,
     frame: Option<Frame>,
@@ -187,6 +192,33 @@ struct Passing {
 struct Before {
     sheet: Rc<LaidSheet>,
     frame: Frame,
+}
+
+/// The way through a zoom.
+#[derive(Clone, Copy)]
+enum Passage {
+    In(ZoomWay),
+    Out(ZoomWay),
+}
+
+/// Where a show goes on after the slides that a link or a zoom led to.
+struct Back {
+    order: Vec<usize>,
+    position: usize,
+    /// How many steps of its animations the slide had done.
+    steps: usize,
+    way: Option<ZoomWay>,
+}
+
+/// How a slide comes.
+#[derive(Clone, Copy, PartialEq)]
+enum Entry {
+    /// With its transition.
+    Forward,
+    /// With everything that happened on it.
+    Backward,
+    /// As it was left, after some steps of its animations.
+    Return(usize),
 }
 
 /// How the letters at a point of the sheet are formatted.
@@ -210,8 +242,8 @@ pub struct SlideShow {
     paused: bool,
     curtain: Curtain,
     viewed: Vec<usize>,
-    /// Where custom shows that were opened by a link lead back to.
-    back: Vec<(Vec<usize>, usize)>,
+    /// Where custom shows and zooms lead back to.
+    back: Vec<Back>,
     events: Vec<ShowEvent>,
     /// Actions of effects that wait for their time: when, which shape, and what.
     commands: Vec<(f64, u32, MediaRequest)>,
@@ -284,7 +316,8 @@ impl SlideShow {
 
     /// The slide that comes after this one.
     pub fn next_slide(&self) -> Option<usize> {
-        self.order.get(self.position + 1).copied()
+        let next = self.order.get(self.position + 1).copied();
+        next.or_else(|| self.back.last().and_then(|back| back.order.get(back.position).copied()))
     }
 
     pub fn is_over(&self) -> bool {
@@ -354,7 +387,7 @@ impl SlideShow {
             }
             None => 0,
         };
-        self.show(renderer, position, true, false);
+        self.show(renderer, position, Entry::Forward);
     }
 
     /// Starts the show at a slide that is there at once, whatever its transition is.
@@ -378,8 +411,20 @@ impl SlideShow {
         timing
     }
 
-    /// Goes to a place in the order. Backwards, a slide is seen with everything that happened on it.
-    fn show(&mut self, renderer: &SlideRenderer, position: usize, has_transition: bool, is_backward: bool) {
+    /// Goes to a place in the order.
+    fn show(&mut self, renderer: &SlideRenderer, position: usize, entry: Entry) {
+        self.show_through(renderer, position, entry, None);
+    }
+
+    /// Goes to a place in the order, perhaps through a zoom.
+    fn show_through(&mut self, renderer: &SlideRenderer, position: usize, entry: Entry, zoom: Option<Passage>) {
+        if position >= self.order.len() {
+            if let Some(back) = self.back.pop() {
+                self.order = back.order;
+                let way = back.way.map(Passage::Out);
+                return self.show_through(renderer, back.position, Entry::Return(back.steps), way);
+            }
+        }
         self.curtain = Curtain::None;
         self.commands.clear();
         self.hovered = None;
@@ -390,10 +435,6 @@ impl SlideShow {
         self.passing = None;
         self.position = position;
         let Some(index) = self.order.get(position).copied() else {
-            if let Some((order, position)) = self.back.pop() {
-                self.order = order;
-                return self.show(renderer, position, false, true);
-            }
             self.events.push(ShowEvent::StopSound);
             return;
         };
@@ -407,17 +448,21 @@ impl SlideShow {
             .iter()
             .map(|interaction| (interaction.shape, Track::new(timeline(&interaction.effects))))
             .collect();
-        if is_backward {
-            main.started = vec![f64::NEG_INFINITY; main.timeline.steps.len()];
-        }
+        let steps = main.timeline.steps.len();
+        main.started = match entry {
+            Entry::Forward => Vec::new(),
+            Entry::Backward => vec![f64::NEG_INFINITY; steps],
+            Entry::Return(done) => vec![f64::NEG_INFINITY; done.min(steps)],
+        };
         let transition = Transition::of_sheet(&slide);
         self.count += 1;
         let kind = transition.kind.chosen(self.count);
-        let duration = match has_transition && !is_backward && kind != TransitionKind::None {
-            true => transition.duration,
-            false => 0.0,
+        let duration = match zoom {
+            Some(Passage::In(way) | Passage::Out(way)) => way.duration,
+            None if entry == Entry::Forward && kind != TransitionKind::None => transition.duration,
+            None => 0.0,
         };
-        if !is_backward {
+        if entry == Entry::Forward {
             match &transition.sound {
                 Some(TransitionSound::Stop) => self.events.push(ShowEvent::StopSound),
                 Some(TransitionSound::Play { relationship, is_looped, .. }) => {
@@ -433,7 +478,7 @@ impl SlideShow {
         let since = self.now + duration;
         self.stage = Some(Stage { index, sheet, timing, main, clicked, transition, since, playing: Vec::new() });
         if duration > 0.0 {
-            self.passing = Some(Passing { before, kind, start: self.now, duration, frame: None, drawn: None });
+            self.passing = Some(Passing { before, kind, zoom, start: self.now, duration, frame: None, drawn: None });
         } else {
             self.begin();
         }
@@ -442,7 +487,11 @@ impl SlideShow {
     fn lay_out(&self, renderer: &SlideRenderer, index: usize) -> Rc<LaidSheet> {
         let slide = self.presentation.slide(index);
         let number = Some(self.presentation.first_number() + index as i32);
-        let options = RenderOptions { fields: FieldValues { number, ..self.fields }, shows_prompts: false };
+        let options = RenderOptions {
+            fields: FieldValues { number, ..self.fields },
+            shows_prompts: false,
+            colors: SheetColors::Own,
+        };
         let context = self.presentation.context(&slide);
         Rc::new(renderer.lay_out(context, self.presentation.slide_size(), options, None))
     }
@@ -560,7 +609,7 @@ impl SlideShow {
     pub fn go_on(&mut self, renderer: &SlideRenderer) {
         let next = self.position + 1;
         let next = if next >= self.order.len() && self.settings.is_looped && self.back.is_empty() { 0 } else { next };
-        self.show(renderer, next, true, false);
+        self.show(renderer, next, Entry::Forward);
     }
 
     /// Takes the last effects back, or goes to the slide before.
@@ -579,8 +628,20 @@ impl SlideShow {
             }
         }
         if let Some(before) = self.position.checked_sub(1) {
-            self.show(renderer, before, false, true);
+            self.show(renderer, before, Entry::Backward);
+        } else if !self.back.is_empty() {
+            // Before the first slide of a zoom there is the one with its picture.
+            self.show(renderer, self.order.len(), Entry::Backward);
         }
+    }
+
+    /// Where a slide is in the order, which a hidden one gets into.
+    fn place_of(&mut self, slide: usize) -> usize {
+        self.order.iter().position(|index| *index == slide).unwrap_or_else(|| {
+            let position = self.order.partition_point(|index| *index < slide);
+            self.order.insert(position, slide);
+            position
+        })
     }
 
     /// Goes to a slide, also to a hidden one.
@@ -588,12 +649,30 @@ impl SlideShow {
         if slide >= self.presentation.slide_count() {
             return;
         }
-        let position = self.order.iter().position(|index| *index == slide).unwrap_or_else(|| {
-            let position = self.order.partition_point(|index| *index < slide);
-            self.order.insert(position, slide);
-            position
-        });
-        self.show(renderer, position, true, false);
+        let position = self.place_of(slide);
+        self.show(renderer, position, Entry::Forward);
+    }
+
+    /// Goes into a zoom of the slide.
+    fn enter(&mut self, renderer: &SlideRenderer, zoom: &Zoom, picture: Rect) {
+        let slides = self.presentation.slides_of_zoom(&zoom.target);
+        let Some(first) = slides.first().copied() else { return };
+        let way = zoom.duration.filter(|duration| *duration > 0.0 && picture.width > 0.0 && picture.height > 0.0);
+        let way = way.map(|duration| ZoomWay { picture, duration, shows_background: zoom.shows_background });
+        let position = if zoom.returns {
+            self.leave_for(slides, way);
+            0
+        } else {
+            self.place_of(first)
+        };
+        self.show_through(renderer, position, Entry::Forward, way.map(Passage::In));
+    }
+
+    /// Takes other slides for a while, and remembers where the show is.
+    fn leave_for(&mut self, slides: Vec<usize>, way: Option<ZoomWay>) {
+        let steps = self.stage.as_ref().map_or(0, |stage| stage.main.started.len());
+        let order = std::mem::replace(&mut self.order, slides);
+        self.back.push(Back { order, position: self.position, steps, way });
     }
 
     /// Ends the show.
@@ -612,6 +691,10 @@ impl SlideShow {
                 let stage = self.stage.as_ref()?;
                 Some(LinkAction::of(&link, &stage.sheet.context.sheet, &self.presentation))
             }
+            Clicked::Zoom(zoom, _) => Some(match self.presentation.slides_of_zoom(&zoom.target).first() {
+                Some(slide) => LinkAction::Slide(*slide),
+                None => LinkAction::None,
+            }),
             Clicked::Effects(_) | Clicked::Media(_) => Some(LinkAction::None),
         }
     }
@@ -661,7 +744,8 @@ impl SlideShow {
                 continue;
             }
             let has_effects = stage.clicked.iter().any(|(id, _)| *id == laid.shape.id);
-            if has_effects || laid.shape.click.is_some() || laid.shape.media().is_some() {
+            let shape = &laid.shape;
+            if has_effects || shape.click.is_some() || shape.zoom.is_some() || shape.media().is_some() {
                 found.push(Rc::clone(laid));
             }
             rest.extend(laid.children.iter().rev());
@@ -676,6 +760,9 @@ impl SlideShow {
             return self.start_effects(shape);
         }
         let Some(laid) = stage.sheet.shape(shape).cloned() else { return };
+        if let Some(zoom) = &laid.shape.zoom {
+            return self.enter(renderer, zoom, picture_of(&laid));
+        }
         match &laid.shape.click {
             Some(link) if link.action() != Some("ppaction://media") => self.follow(renderer, link),
             _ if laid.shape.media().is_some() => {
@@ -708,11 +795,12 @@ impl SlideShow {
     pub fn go_to_custom_show(&mut self, renderer: &SlideRenderer, id: u32, returns: bool) {
         let order = Self::order_of(&self.presentation, ShowSlides::Custom(id));
         if !order.is_empty() {
-            let old = std::mem::replace(&mut self.order, order);
             if returns {
-                self.back.push((old, self.position));
+                self.leave_for(order, None);
+            } else {
+                self.order = order;
             }
-            self.show(renderer, 0, true, false);
+            self.show(renderer, 0, Entry::Forward);
         }
     }
 
@@ -733,6 +821,9 @@ impl SlideShow {
             if stage.clicked.iter().any(|(id, _)| *id == shape.id) {
                 return Some(Clicked::Effects(shape.id));
             }
+            if let Some(zoom) = &shape.zoom {
+                return Some(Clicked::Zoom(Arc::clone(zoom), picture_of(laid)));
+            }
             let is_media = shape.media().is_some();
             match &shape.click {
                 Some(link) if !is_media || link.action() != Some("ppaction://media") => {
@@ -750,6 +841,7 @@ impl SlideShow {
         }
         match self.target_at(renderer, point) {
             Some(Clicked::Link(link)) => self.follow(renderer, &link),
+            Some(Clicked::Zoom(zoom, picture)) => self.enter(renderer, &zoom, picture),
             Some(Clicked::Media(shape)) => {
                 self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
             }
@@ -791,11 +883,11 @@ impl SlideShow {
             LinkAction::Next => self.go_on(renderer),
             LinkAction::Previous => {
                 if let Some(before) = self.position.checked_sub(1) {
-                    self.show(renderer, before, false, true);
+                    self.show(renderer, before, Entry::Backward);
                 }
             }
-            LinkAction::First => self.show(renderer, 0, true, false),
-            LinkAction::Last => self.show(renderer, self.order.len().saturating_sub(1), true, false),
+            LinkAction::First => self.show(renderer, 0, Entry::Forward),
+            LinkAction::Last => self.show(renderer, self.order.len().saturating_sub(1), Entry::Forward),
             LinkAction::LastViewed => self.go_to_last_viewed(renderer),
             LinkAction::End => self.end(),
             LinkAction::Slide(slide) => self.go_to(renderer, slide),
@@ -887,11 +979,24 @@ impl SlideShow {
             passing.drawn = Some((progress, Rc::clone(&scene)));
             ShowLook::Passing(scene)
         };
-        if let (TransitionKind::Morph(_), Some(before)) = (passing.kind, &passing.before) {
+        if let (None, TransitionKind::Morph(_), Some(before)) = (passing.zoom, passing.kind, &passing.before) {
             return show(renderer.morph(&before.sheet, &stage.sheet, progress));
         }
         let scale = self.scale;
         let prepare = |frame: Frame| match passing.kind {
+            // The background of the slide can come after what is on it.
+            _ if let Some(Passage::In(way) | Passage::Out(way)) = passing.zoom => {
+                let flat = |scene: &Rc<Scene>, is_used: bool| match is_used {
+                    true => renderer.flatten(scene, size, scale),
+                    false => Rc::clone(scene),
+                };
+                let is_split = !way.shows_background;
+                Frame {
+                    background: flat(&frame.background, is_split),
+                    content: flat(&frame.content, is_split),
+                    whole: flat(&frame.whole, true),
+                }
+            }
             kind if kind.is_of_pictures() => renderer.flatten_frame(&frame, kind, size, scale),
             _ => frame,
         };
@@ -906,7 +1011,12 @@ impl SlideShow {
         if is_first && !before.frame.whole.is_empty() {
             before.frame = prepare(std::mem::take(&mut before.frame));
         }
-        let scene = passing.kind.draw(&**renderer.render_interface(), size, &before.frame, after, progress);
+        let render = &**renderer.render_interface();
+        let scene = match passing.zoom {
+            Some(Passage::In(way)) => way.draw(render, size, (&before.frame, after), progress),
+            Some(Passage::Out(way)) => way.draw(render, size, (after, &before.frame), 1.0 - progress),
+            None => passing.kind.draw(render, size, &before.frame, after, progress),
+        };
         show(scene)
     }
 }
@@ -914,8 +1024,15 @@ impl SlideShow {
 /// What is under a click.
 enum Clicked {
     Link(Hyperlink),
+    /// A zoom, and where its picture is.
+    Zoom(Arc<Zoom>, Rect),
     Effects(u32),
     Media(u32),
+}
+
+/// Where a shape is on its slide.
+fn picture_of(laid: &LaidShape) -> Rect {
+    Rect::from_size(laid.size()).transform_to_aabb(laid.to_sheet())
 }
 
 /// The commands for sounds and videos in a step, and when they come.

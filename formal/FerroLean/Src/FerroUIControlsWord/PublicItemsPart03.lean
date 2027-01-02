@@ -8,6 +8,18 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart03
 
+/-- `flyouts/menus.rs`: its 3 public items have different names. -/
+theorem flyouts_menus_public_items : ([
+    "F::is_menu", "WordEditor::is_flyout_enabled", "WordEditor::is_flyout_enabled_for"] : List String).Nodup := by
+  decide
+
+/-- `flyouts/mod.rs`: its 8 public items have different names. -/
+theorem flyouts_mod_public_items : ([
+    "WordFlyout::from_name", "WordFlyout::is_palette", "WordEditor::flyout_choices",
+    "WordEditor::flyout_content", "WordEditor::flyout", "WordEditor::last_color",
+    "WordEditor::last_color_shown", "WordEditor::apply_last_color"] : List String).Nodup := by
+  decide
+
 /-- `flyouts/objects.rs`: its 12 items for its own crate have different names. -/
 theorem flyouts_objects_public_items : ([
     "position_gallery", "style_gallery", "effect_gallery", "set_fill", "set_outline", "fill_palette",

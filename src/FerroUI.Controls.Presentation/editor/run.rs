@@ -1,11 +1,14 @@
 //! What the commands do.
 
+use super::dialogs::ZoomKind;
+use super::preview::ShowWay;
 use super::status::FOOTERS;
 use super::{EditorPane, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
 use crate::export::PictureFormat;
+use crate::film::FilmFormat;
 use crate::session::{PresentationSession, ViewOptions};
 use ferroui_base::media::Color;
 use ferroui_base::Visual;
@@ -21,6 +24,7 @@ use ferroui_presentation::edit::{
     Alignment, ConnectorKind, Editor, EquationForm, LetterCase, MediaPlayback, Order, Selection, SnapOptions,
 };
 use ferroui_presentation::model::{Guide, PlaceholderKind, ShapeLock, SheetRef};
+use ferroui_presentation::render::SheetColors;
 use std::rc::Rc;
 
 /// How far the zoom goes with a step.
@@ -236,6 +240,11 @@ impl PresentationEditor {
             C::EditAnyway => self.edit_anyway(),
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(PictureFormat::Png),
+            C::SaveTheme => self.save_theme(),
+            C::ExportOutline => self.export_outline(),
+            C::SlidesFromOutline => self.browse_for_outline(),
+            C::ExportGif => self.ask_for_film(FilmFormat::Gif),
+            C::ExportVideo => self.ask_for_film(FilmFormat::Avi),
             C::ExportSvg => self.export_pictures(PictureFormat::Svg),
             C::ExportSelection => self.export_selection(),
             C::Print => self.print(None),
@@ -289,6 +298,15 @@ impl PresentationEditor {
                     C::CopyFormat => true,
                     _ => self.take_tool(EditorTool::FormatPainter { keeps: command == C::FormatPainterLocked }),
                 }
+            }
+            C::AnimationPainter | C::AnimationPainterLocked => {
+                if matches!(canvas.tool(), EditorTool::AnimationPainter { .. }) {
+                    canvas.set_tool(EditorTool::Select);
+                    return true;
+                }
+                let Some(effects) = session.read(|editor| editor.copy_effects()) else { return false };
+                session.set_copied_effects(Some(Rc::new(effects)));
+                self.take_tool(EditorTool::AnimationPainter { keeps: command == C::AnimationPainterLocked })
             }
             C::PasteFormat => {
                 let Some(format) = session.copied_format() else { return false };
@@ -381,8 +399,15 @@ impl PresentationEditor {
             }),
             // Insert
             C::InsertPicture => self.insert_picture_files(),
+            C::PhotoAlbum => self.choose_album_pictures(),
+            C::InsertObject => self.choose_object(false),
+            C::ReplaceObject => self.choose_object(true),
+            C::SaveObject => self.save_object(),
             C::InsertVideo => self.insert_media_file(true),
             C::InsertAudio => self.insert_media_file(false),
+            C::InsertSummaryZoom => self.ask_for_zooms(ZoomKind::Summary),
+            C::InsertSectionZoom => self.ask_for_zooms(ZoomKind::Sections),
+            C::InsertSlideZoom => self.ask_for_zooms(ZoomKind::Slides),
             C::TextBox => self.take_tool(EditorTool::TextBox { is_vertical: false }),
             C::VerticalTextBox => self.take_tool(EditorTool::TextBox { is_vertical: true }),
             C::InsertLink => self.ask_for_link(false),
@@ -433,6 +458,7 @@ impl PresentationEditor {
             C::DiagramTextPane => self.toggle_pane(EditorPane::DiagramText),
             C::Spelling => self.toggle_pane(EditorPane::Spelling),
             C::CheckAccessibility => self.toggle_pane(EditorPane::Accessibility),
+            C::Compare => self.toggle_pane(EditorPane::Compare),
             C::InspectDocument => self.ask_to_inspect(),
             C::CheckSpelling => self.change_view(session, |view| view.checks_spelling = !view.checks_spelling),
             C::SkipSpelling => edit(&|editor| editor.toggle_proof()),
@@ -454,6 +480,8 @@ impl PresentationEditor {
             C::SendBackward => edit(&|editor| editor.order_shapes(Order::Backward)),
             C::Group => edit(&|editor| editor.group()),
             C::Ungroup => edit(&|editor| editor.ungroup()),
+            C::Regroup => edit(&|editor| editor.regroup()),
+            C::RerouteConnectors => edit(&|editor| editor.reroute_connectors()),
             C::EditPoints => {
                 canvas.toggle_points();
                 canvas.focus()
@@ -492,6 +520,20 @@ impl PresentationEditor {
             C::ResetPicture => edit(&|editor| reset_pictures(editor, false)),
             C::ResetPictureSize => edit(&|editor| reset_pictures(editor, true)),
             C::CompressPictures => self.ask_to_compress(),
+            // Zooms
+            C::ReturnToZoom => edit(&|editor| {
+                let returns = editor.zoom().is_some_and(|zoom| zoom.returns);
+                editor.change_zooms("Return to Zoom", |zoom| zoom.returns = !returns)
+            }),
+            C::ZoomTransition => edit(&|editor| {
+                let duration = editor.zoom().is_some_and(|zoom| zoom.duration.is_none()).then_some(1_000.0);
+                editor.change_zooms("Zoom Transition", |zoom| zoom.duration = duration)
+            }),
+            C::ZoomBackground => edit(&|editor| {
+                let shows = editor.zoom().is_some_and(|zoom| zoom.shows_background);
+                editor.change_zooms("Zoom Background", |zoom| zoom.shows_background = !shows)
+            }),
+            C::ResetZoomPicture => edit(&|editor| editor.reset_zoom_pictures()),
             // Sounds and videos
             C::PlayMedia => self.play_media(),
             C::TrimMedia => self.show_format(FormatSection::Playback),
@@ -603,6 +645,9 @@ impl PresentationEditor {
                     true
                 })
             }
+            C::ColorView => self.change_view(session, |view| view.colors = SheetColors::Own),
+            C::GrayscaleView => self.change_view(session, |view| view.colors = SheetColors::Grayscale),
+            C::BlackAndWhiteView => self.change_view(session, |view| view.colors = SheetColors::BlackAndWhite),
             C::ShowRulers => self.change_view(session, |view| view.shows_rulers = !view.shows_rulers),
             C::ShowGridlines => self.change_view(session, |view| view.shows_grid = !view.shows_grid),
             C::ShowGuides => {
@@ -680,10 +725,11 @@ impl PresentationEditor {
             C::MoveAnimationEarlier => edit(&|editor| move_effects(editor, false)),
             C::MoveAnimationLater => edit(&|editor| move_effects(editor, true)),
             // Slide show
-            C::ShowFromStart => self.start_show(true, false),
-            C::ShowFromCurrent => self.start_show(false, false),
-            C::PresenterView => self.start_show(false, true),
-            C::RehearseTimings => self.rehearse(),
+            C::ShowFromStart => self.start_show(true, ShowWay::Screen),
+            C::ShowFromCurrent => self.start_show(false, ShowWay::Screen),
+            C::PresenterView => self.start_show(false, ShowWay::Presenter),
+            C::ReadingView => self.start_show(false, ShowWay::Window),
+            C::RehearseTimings => self.start_show(true, ShowWay::Rehearsal),
             C::CustomShows => self.ask_for_custom_shows(),
             C::ShowSettings => self.ask_for_show_settings(),
         }

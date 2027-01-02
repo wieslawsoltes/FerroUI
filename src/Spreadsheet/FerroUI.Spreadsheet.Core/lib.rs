@@ -7,6 +7,7 @@
 pub mod address;
 pub mod calc;
 pub mod conditional;
+pub mod control;
 pub mod date;
 pub mod drawing;
 pub mod edit;
@@ -17,6 +18,8 @@ pub mod navigate;
 pub mod number_format;
 pub mod page;
 pub mod pivot;
+pub mod problems;
+pub mod slicer;
 pub mod store;
 pub mod style;
 pub mod validation;
@@ -25,7 +28,7 @@ pub mod workbook;
 pub mod worksheet;
 
 pub use address::{column_name, parse_column_name, AddressError, CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
-pub use calc::{CalculationEnvironment, Calculator};
+pub use calc::{CalculationEnvironment, Calculator, EvaluationSteps};
 pub use date::{Date, DateSystem};
 pub use edit::{Document, EditError};
 pub use formula::{parse_formula, Expression, Formula, FormulaError, FormulaKind, StructureChange};

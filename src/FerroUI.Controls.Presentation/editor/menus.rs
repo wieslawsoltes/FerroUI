@@ -183,7 +183,7 @@ impl PresentationEditor {
             menu.push(Entry::Menu("Text Direction", direction));
             menu.push(Entry::Line);
         } else {
-            menu.push(Entry::Menu("Group", commands(&[C::Group, C::Ungroup])));
+            menu.push(Entry::Menu("Group", commands(&[C::Group, C::Ungroup, C::Regroup])));
             menu.push(Entry::Menu("Bring to Front", commands(&[C::BringToFront, C::BringForward])));
             menu.push(Entry::Menu("Send to Back", commands(&[C::SendToBack, C::SendBackward])));
             if status.shapes.len() > 1 {
@@ -201,10 +201,20 @@ impl PresentationEditor {
             if status.can_edit_points && !status.has_pictures() {
                 menu.extend([C::EditPoints.into(), Entry::Line]);
             }
+            if status.can_reroute {
+                menu.extend([C::RerouteConnectors.into(), Entry::Line]);
+            }
             if status.has_pictures() {
                 menu.extend(commands(&[C::Crop, C::ChangePicture, C::ResetPicture, C::ResetPictureSize]));
                 menu.extend(commands(&[C::SetTransparentColor, C::CompressPictures]));
                 menu.push(Entry::Line);
+            }
+            if status.slide_zoom.is_some() {
+                menu.extend(commands(&[C::ReturnToZoom, C::ZoomTransition, C::ZoomBackground, C::ResetZoomPicture]));
+                menu.push(Entry::Line);
+            }
+            if status.object.is_some() {
+                menu.extend([C::SaveObject.into(), C::ReplaceObject.into(), Entry::Line]);
             }
             if status.media.is_some() {
                 menu.extend([C::PlayMedia.into(), Entry::Menu("Start", crate::flyouts::media_starts(self))]);

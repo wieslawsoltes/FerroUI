@@ -10,7 +10,9 @@ use ferroui_controls::MenuFlyout;
 use ferroui_controls_office::{icon_names, ColorPalette, PaletteColor};
 use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use ferroui_openxml_charts::ChartKind;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_spreadsheet_core::drawing::{Sparkline, SparklineGroup};
+use ferroui_spreadsheet_core::edit::SlicerTarget;
 use ferroui_spreadsheet_core::pivot::{AxisField, PivotSource};
 use ferroui_spreadsheet_core::style::{CellStyle, Color, Fill};
 use ferroui_spreadsheet_core::Worksheet;
@@ -33,6 +35,8 @@ struct Editors {
     shape: u32,
     picture: u32,
     chart: u32,
+    diagram: u32,
+    slicer: u32,
 }
 
 fn editors() -> Editors {
@@ -59,6 +63,10 @@ fn editors() -> Editors {
     assert!(control.grid().insert_picture(&PICTURE.into(), "Picture", None));
     let picture = last();
     control.grid().select_drawings(&[]);
+    assert!(control.insert_diagram(LayoutKind::OrganizationChart));
+    let diagram = last();
+    control.set_shows_diagram_pane(false);
+    control.grid().select_drawings(&[]);
     session.select(&[range("A1:C4")], cell("A1"));
     assert!(control.insert_chart(ChartKind::ALL[0]));
     let chart = last();
@@ -79,7 +87,10 @@ fn editors() -> Editors {
         })
     });
     assert!(done.is_some());
-    let editors = Editors { stage: Stage { window, control, session }, shape, picture, chart };
+    let name = session.read_sheet(|_, sheet| sheet.pivots[0].name.clone()).unwrap();
+    assert!(control.insert_slicers(&[SlicerTarget::Pivot { sheet: id, name, field: 0 }]));
+    let slicer = last();
+    let editors = Editors { stage: Stage { window, control, session }, shape, picture, chart, diagram, slicer };
     editors.select(None);
     editors
 }
@@ -95,13 +106,22 @@ impl Editors {
     fn select_for(&self, flyout: F) {
         use F as K;
         self.select(match flyout {
-            K::ChartKinds | K::ChartElements | K::ChartLayouts | K::ChartColors | K::ChartStyles => Some(self.chart),
+            K::ChartKinds | K::ChartElements | K::ChartLayouts | K::ChartColors | K::ChartStyles | K::ChartParts => {
+                Some(self.chart)
+            }
             K::PictureStyles | K::PictureCorrections | K::PictureColor | K::PictureTransparency => Some(self.picture),
+            K::DiagramLayouts | K::DiagramStyles | K::DiagramColors | K::AddNode | K::DiagramBranch => Some(self.diagram),
+            K::SlicerStyles => Some(self.slicer),
             K::ShapeStyles | K::ShapeFill | K::ShapeOutline | K::ShapeEffects | K::ChangeShape => Some(self.shape),
             _ => None,
         });
         if matches!(flyout, K::SparklineStyles | K::SparklineColor | K::SparklineMarkers | K::SparklineAxis) {
             self.stage.session.select(&[range("E2")], cell("E2"));
+        }
+        if matches!(flyout, K::DiagramBranch) {
+            let grid = self.stage.control.grid();
+            let node = grid.selected_diagram().unwrap().outline()[0].id.clone();
+            grid.select_diagram_node(Some(&node));
         }
         if flyout.name().starts_with("Pivot") {
             self.stage.session.select(&[range("O4")], cell("O4"));

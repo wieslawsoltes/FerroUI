@@ -4,8 +4,10 @@ mod draw;
 mod stage;
 #[cfg(test)]
 mod tests;
+mod zoom;
 
 pub use draw::Frame;
+pub(crate) use zoom::ZoomWay;
 
 use crate::reveal::{Axis, Reveal, Side};
 use ferroui_drawingml::xml::ElementExt;

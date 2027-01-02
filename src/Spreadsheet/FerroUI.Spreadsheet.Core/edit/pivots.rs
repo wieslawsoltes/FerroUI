@@ -1171,11 +1171,34 @@ impl PivotTable {
         }
     }
 
+    /// Shows only some items of a field, by the places of their values, without other filters of it.
+    pub fn show_items(&mut self, field: u32, is_shown: impl Fn(u32) -> bool) {
+        let Some(known) = self.fields.get_mut(field as usize) else { return };
+        known.items.iter_mut().for_each(|item| item.is_hidden = !is_shown(item.value));
+        let mut shown = known.items.iter().enumerate().filter(|(_, item)| !item.is_hidden).map(|(place, _)| place as u32);
+        let only = shown.next().filter(|_| shown.next().is_none() && known.items.len() > 1);
+        self.filters.retain(|filter| filter.field != field);
+        if let Some(page) = self.pages.iter_mut().find(|page| page.field == field) {
+            page.item = only;
+            known.has_several_items = only.is_none() && known.has_hidden_items();
+            if only.is_some() {
+                known.items.iter_mut().for_each(|item| item.is_hidden = false);
+            }
+        }
+    }
+
     /// Whether a filter hides something.
     pub fn is_filtered(&self) -> bool {
         !self.filters.is_empty()
             || self.pages.iter().any(|page| page.item.is_some())
             || self.fields.iter().any(crate::pivot::PivotField::has_hidden_items)
+    }
+
+    /// Whether a field does not show all of its items.
+    pub fn is_field_filtered(&self, field: u32) -> bool {
+        self.filters.iter().any(|filter| filter.field == field)
+            || self.pages.iter().any(|page| page.field == field && page.item.is_some())
+            || self.fields.get(field as usize).is_some_and(crate::pivot::PivotField::has_hidden_items)
     }
 
     /// Takes all filters away: hidden items, conditions and the choices above the table.

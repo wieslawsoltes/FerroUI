@@ -124,7 +124,8 @@ pub struct PrintTitles {
 }
 
 impl Workbook {
-    fn ranges_of_name(&self, environment: &CalculationEnvironment, sheet: SheetId, name: &str) -> Vec<RangeRef> {
+    /// The cells of a worksheet that one of its own names stands for, such as [`PRINT_AREA`].
+    pub fn ranges_of_name(&self, environment: &CalculationEnvironment, sheet: SheetId, name: &str) -> Vec<RangeRef> {
         let Some(name) = self.name_at(name, Some(sheet)).filter(|name| name.sheet == Some(sheet)) else {
             return Vec::new();
         };

@@ -367,3 +367,82 @@ fn a_chart_is_drawn_and_built_up_by_its_parts() {
     assert!(without_series < everything && without_category < everything, "{without_series} {everything}");
     assert!(without_points < without_series && without_points < without_category);
 }
+
+/// The colors that a scene is painted with, from the back to the front: of fills, of lines and of
+/// letters.
+fn paints(scene: &ferroui_drawingml::drawing::Scene, out: &mut Vec<(&'static str, u32)>) {
+    use ferroui_drawingml::drawing::DrawCommand;
+    let of = |kind, brush: &Rc<dyn ferroui_rendering_contracts::media::IBrush>| {
+        let color = brush.as_solid_color_brush()?.color();
+        Some((kind, u32::from(color.r) << 16 | u32::from(color.g) << 8 | u32::from(color.b)))
+    };
+    for command in scene.commands() {
+        match command {
+            DrawCommand::Geometry { brush, pen, .. } => {
+                out.extend(brush.as_ref().and_then(|brush| of("fill", brush)));
+                out.extend(pen.as_ref().and_then(|pen| of("line", &pen.brush()?)));
+            }
+            DrawCommand::Glyphs { brush, .. } => out.extend(of("text", brush)),
+            DrawCommand::Group(group) => paints(&group.content, out),
+            DrawCommand::Image { .. } => {}
+        }
+    }
+}
+
+#[test]
+fn a_sheet_without_colors_has_grays() {
+    use ferroui_drawingml::color::DrawingColor;
+    use ferroui_drawingml::properties::BlackWhiteMode;
+    let (_, renderer) = renderer();
+    let filled = |mode: Option<BlackWhiteMode>, line: Option<u32>| {
+        let mut shape = Shape::new(Geometry::rectangle(), tenths(10, 10, 20, 10));
+        shape.text = Some(Arc::new(TextBody::new("Text")));
+        let properties = shape.properties_mut();
+        properties.fill = Some(Fill::Solid(DrawingColor::rgb(0xFF0000)));
+        properties.line = line.map(|color| {
+            let fill = Some(Fill::Solid(DrawingColor::rgb(color)));
+            Arc::new(ferroui_drawingml::line::Line { fill, ..Default::default() })
+        });
+        properties.black_white = mode;
+        shape
+    };
+    let group = {
+        let mut inner = filled(None, Some(0xFF));
+        inner.id = 40;
+        let mut group = Shape::group(vec![Arc::new(inner)], tenths(50, 10, 20, 10));
+        group.properties_mut().black_white = Some(BlackWhiteMode::White);
+        group
+    };
+    let shapes = vec![
+        filled(None, Some(0x0000FF)),
+        filled(None, None),
+        filled(Some(BlackWhiteMode::Gray), Some(0xFFFFFF)),
+        filled(Some(BlackWhiteMode::Hidden), None),
+        filled(Some(BlackWhiteMode::Color), None),
+        group,
+    ];
+    let presentation = with_shapes(shapes);
+    let of = |colors: SheetColors| {
+        let sheet = lay_out(&renderer, &presentation, RenderOptions { colors, ..RenderOptions::default() }, None);
+        let one = |laid: &Rc<LaidShape>| {
+            let mut found = Vec::new();
+            paints(&renderer.scene(laid), &mut found);
+            found
+        };
+        sheet.shapes.iter().map(one).collect::<Vec<_>>()
+    };
+    let own = of(SheetColors::Own);
+    assert_eq!(own[0][..2], [("fill", 0xFF0000), ("line", 0x0000FF)]);
+    let gray = of(SheetColors::Grayscale);
+    // The red is light enough for the black text on it.
+    assert_eq!(gray[0], [("fill", 0x9D9D9D), ("line", 0), ("text", 0)]);
+    assert_eq!(gray[2][..2], [("fill", 0x4C4C4C), ("line", 0xFFFFFF)]);
+    assert!(gray[3].is_empty());
+    assert_eq!(gray[4], own[4]);
+    assert!(gray[5].iter().all(|(_, color)| *color == 0xFFFFFF) && gray[5].len() == 3);
+    let plain = of(SheetColors::BlackAndWhite);
+    assert_eq!(plain[0], [("fill", 0xFFFFFF), ("line", 0), ("text", 0)]);
+    // What only a color can show gets a line.
+    assert_eq!(plain[1], plain[0]);
+    assert_eq!(plain[2], gray[2]);
+}

@@ -57,6 +57,10 @@ pub enum EditorTool {
         /// Whether it stays for more than one click.
         keeps: bool,
     },
+    /// Gives the copied effects to what is clicked.
+    AnimationPainter {
+        keeps: bool,
+    },
 }
 
 impl EditorTool {
@@ -64,13 +68,17 @@ impl EditorTool {
         match self {
             EditorTool::Select => None,
             EditorTool::TextBox { .. } => Some(StandardCursorType::Cross),
-            EditorTool::FormatPainter { .. } => Some(StandardCursorType::Hand),
+            EditorTool::FormatPainter { .. } | EditorTool::AnimationPainter { .. } => Some(StandardCursorType::Hand),
             _ => Some(StandardCursorType::Cross),
         }
     }
 
     fn stays(&self) -> bool {
-        matches!(self, EditorTool::Pen { .. } | EditorTool::Eraser | EditorTool::FormatPainter { keeps: true })
+        match self {
+            EditorTool::Pen { .. } | EditorTool::Eraser => true,
+            EditorTool::FormatPainter { keeps } | EditorTool::AnimationPainter { keeps } => *keeps,
+            _ => false,
+        }
     }
 }
 
@@ -265,6 +273,24 @@ impl SlideCanvas {
                     self.edit(|editor| {
                         editor.select(ferroui_presentation::edit::Selection::shape(id));
                         editor.paste_format(&format);
+                    });
+                }
+                self.end_tool();
+            }
+            EditorTool::AnimationPainter { .. } => {
+                let Some(effects) = self.session().and_then(|session| session.copied_effects()) else {
+                    self.set_tool(EditorTool::Select);
+                    return false;
+                };
+                let id = match self.target_at(self.to_canvas(point)) {
+                    super::target::Target::Text(_, place) => Some(place.shape),
+                    super::target::Target::Shape(path) => path.last().map(|laid| laid.shape.id),
+                    _ => None,
+                };
+                if let Some(id) = id {
+                    self.edit(|editor| {
+                        editor.select(ferroui_presentation::edit::Selection::shape(id));
+                        editor.paste_effects(&effects);
                     });
                 }
                 self.end_tool();

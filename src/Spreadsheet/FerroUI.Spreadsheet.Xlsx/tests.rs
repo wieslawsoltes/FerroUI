@@ -1,11 +1,13 @@
 use crate::{read, write, write_as, DrawingObject, EmbeddedPart, FileFormat, PartContent, RelatedPart, RelatedTarget, Source};
 use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
+use ferroui_spreadsheet_core::calc::AreaRef;
 use ferroui_spreadsheet_core::conditional::{
     ConditionKind, ConditionalFormat, Icon, IconSet, IconSetKind, TextCondition, Threshold,
 };
 use ferroui_spreadsheet_core::drawing::{
     Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind,
 };
+use ferroui_spreadsheet_core::edit::{AdvancedFilter, SlicerTarget};
 use ferroui_spreadsheet_core::filter::{
     AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
     TotalsFunction,
@@ -15,12 +17,15 @@ use ferroui_spreadsheet_core::pivot::{
     AxisField, BaseItem, DateUnit, PivotCache, PivotCondition, PivotFunction, PivotSort, PivotSource, PivotTable, ShowAs,
     Subtotals, TopUnit,
 };
+use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
+use ferroui_spreadsheet_core::slicer::CrossFilter;
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
-use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
+use ferroui_spreadsheet_core::workbook::FILTER_CRITERIA;
+use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, Split, TextRun, ThreadEntry};
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, Calculator, CellRef, CellValue, Color, DefinedName, Expression, Formula, RangeRef, SheetId,
-    StructureChange, StyleId, Workbook, Worksheet,
+    SheetKind, StructureChange, StyleId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -54,8 +59,8 @@ fn describe(workbook: &Workbook) -> String {
         .collect();
     names.sort();
     let mut text = format!(
-        "{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n",
-        names, workbook.calculation, workbook.protection, workbook.palette, workbook.styles.named
+        "{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n",
+        names, workbook.calculation, workbook.protection, workbook.palette, workbook.styles.named, workbook.slicer_caches
     );
     for sheet in workbook.sheets() {
         sheet.cells.for_each_by_row(RangeRef::ALL, |at, cell| {
@@ -69,6 +74,8 @@ fn describe(workbook: &Workbook) -> String {
             .map(|drawing| {
                 let kind = match &drawing.content {
                     DrawingContent::Picture(picture) => format!("{picture:?}"),
+                    DrawingContent::Slicer(slicer) => format!("{slicer:?}"),
+                    DrawingContent::Control(control) => format!("{control:?}"),
                     DrawingContent::Other(_) => "other".to_owned(),
                 };
                 format!("{} {} {:?} {} {kind}", drawing.id, drawing.name, drawing.anchor, drawing.rotation)
@@ -340,6 +347,8 @@ fn sample() -> Workbook {
         ..Default::default()
     };
     sheet.validations = Arc::new(vec![validation("A2:A4", "\"Apples,Pears\""), validation("B2:B4", "'Other data'!$A$1:$A$3")]);
+    let problems = ProblemSet::from(Problem::NumberAsText) | Problem::OmittedCells.into();
+    sheet.ignored_problems = Arc::new(vec![IgnoredProblems { ranges: vec![range("A1:A4"), range("C2")], problems }]);
     let group = Arc::new(SparklineGroup { kind: SparklineKind::Column, show_high: true, ..Default::default() });
     let source = |text: &str| match &*expression(text) {
         Expression::Reference(reference) => Some(reference.clone()),
@@ -381,6 +390,8 @@ fn sample() -> Workbook {
     for (at, text) in [("A1", "4"), ("A2", "x"), ("A3", "=Sheet1!B2"), ("B1", "=Limit*2")] {
         set(other, at, text);
     }
+    other.view.split = Some(Split { at: (120.0, 90.5), top_left: cell("A3") });
+    other.view.top_left = cell("D40");
     other.drawings = Arc::new(vec![drawing(2, chart("Sheet1!$C$2:$C$4")), drawing(3, chart("'Other data'!$A$1:$A$3"))]);
     let name = |name: &str, sheet, text: &str| DefinedName {
         name: name.into(),
@@ -447,6 +458,41 @@ fn only_the_changed_worksheet_is_written_again() {
 }
 
 #[test]
+fn an_advanced_filter_stays() {
+    let mut workbook = Workbook::default();
+    let sheet = workbook.active_sheet;
+    for (at, text) in [("A1", "Name"), ("A2", "b"), ("A3", "a"), ("C1", "Name"), ("C2", "a")] {
+        set(workbook.sheet_mut(sheet).unwrap(), at, text);
+    }
+    let area = |text: &str| AreaRef { sheet, range: range(text) };
+    let filter = AdvancedFilter { list: area("A1:A3"), criteria: Some(area("C1:C2")), target: None, only_unique: false };
+    workbook.advanced_filter(sheet, &filter, &CalculationEnvironment::default()).unwrap();
+    let (read, _) = read(write(&workbook, &Source::default()).unwrap()).unwrap();
+    let sheet = read.active().unwrap();
+    assert_eq!(sheet.filtered_list, Some(range("A1:A3")));
+    assert!(sheet.rows.get(1).is_hidden && !sheet.rows.get(2).is_hidden);
+    assert_eq!(read.ranges_of_name(&CalculationEnvironment::default(), sheet.id, FILTER_CRITERIA), [range("C1:C2")]);
+}
+
+#[test]
+fn worksheets_are_selected_together() {
+    let mut workbook = sample();
+    let all: Vec<SheetId> = workbook.sheets().map(|sheet| sheet.id).collect();
+    workbook.group_sheets(&all[1..2]);
+    let file = write(&workbook, &Source::default()).unwrap();
+    let (read, source) = read(file.clone()).unwrap();
+    assert_eq!(read.grouped_sheets(), all[..2]);
+    assert_eq!(write(&read, &source).unwrap(), file);
+    // Going to one that is not in the group leaves only that selected.
+    let mut read = read;
+    read.activate_sheet(all[1]);
+    assert!(read.is_grouped() || all.len() == 2);
+    read.group_sheets(&[]);
+    let (again, _) = crate::read(write(&read, &source).unwrap()).unwrap();
+    assert_eq!((again.active_sheet, again.is_grouped()), (all[1], false));
+}
+
+#[test]
 fn worksheets_come_go_and_get_other_names() {
     let (mut workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();
     let (first, second) = (workbook.active_sheet, workbook.sheet_named("Other data").unwrap().id);
@@ -475,6 +521,109 @@ fn worksheets_come_go_and_get_other_names() {
     );
     assert_eq!(left.iter().filter(|uri| uri.contains("/charts/")).count(), 4);
     assert_same(&workbook, &read(file).unwrap().0);
+}
+
+#[test]
+fn a_chart_gets_a_sheet_of_its_own() {
+    let mut book = sample();
+    let sheet = book.sheet_at(0).unwrap().id;
+    let id = book.add_drawing(sheet, drawing(0, chart("Data!$B$2:$B$4"))).unwrap();
+    let chart = book.move_to_chart_sheet(sheet, id, "My Chart").unwrap();
+    let file = write(&book, &Source::default()).unwrap();
+    assert_valid(&file);
+    let (read, source) = read(file).unwrap();
+    let sheet = read.sheet_at(0).unwrap();
+    assert_eq!((sheet.kind, &*sheet.name, read.active_sheet), (SheetKind::Chart, "My Chart", sheet.id));
+    assert!(sheet.page.is_landscape && sheet.view.fits_window);
+    assert_eq!((sheet.drawings.len(), chart_formulas(sheet)), (1, vec!["Data!$B$2:$B$4".to_owned()]));
+    assert_eq!(sheet.drawings[0].anchor, book.sheet(chart).unwrap().drawings[0].anchor);
+    assert_same(&book, &read);
+    // Another zoom, and the page upright.
+    let mut read = read;
+    let id = read.active_sheet;
+    let sheet = read.sheet_mut(id).unwrap();
+    (sheet.view.fits_window, sheet.view.zoom) = (false, 75);
+    Arc::make_mut(&mut sheet.page).is_landscape = false;
+    let file = write(&read, &source).unwrap();
+    assert_valid(&file);
+    let (again, _) = super::read(file).unwrap();
+    let sheet = again.sheet(again.active_sheet).unwrap();
+    assert_eq!((sheet.view.fits_window, sheet.view.zoom, sheet.page.is_landscape), (false, 75, false));
+}
+
+/// A chart of a kind that came with Office 2016.
+fn newer_chart(layout: &str, formula: &str) -> Element {
+    let text = format!(
+        "<cx:chartSpace xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\"><cx:chartData>\
+         <cx:data id=\"0\"><cx:numDim type=\"val\"><cx:f>{formula}</cx:f></cx:numDim></cx:data></cx:chartData>\
+         <cx:chart><cx:plotArea><cx:plotAreaRegion><cx:series layoutId=\"{layout}\"><cx:dataId val=\"0\"/></cx:series>\
+         </cx:plotAreaRegion><cx:axis id=\"0\"><cx:valScaling/></cx:axis></cx:plotArea></cx:chart></cx:chartSpace>"
+    );
+    Element::parse(&text).unwrap()
+}
+
+#[test]
+fn newer_charts_have_parts_of_their_own() {
+    let mut book = sample();
+    let sheet = book.sheet_at(0).unwrap().id;
+    let before = book.sheet_at(0).unwrap().drawings.len();
+    let object = DrawingObject::of_chart(newer_chart("waterfall", "Data!$B$2:$B$4"));
+    let id = book.add_drawing(sheet, drawing(0, DrawingContent::Other(Arc::new(object)))).unwrap();
+    book.change_drawings(sheet, &[id], |drawing| drawing.name = "Steps".into()).unwrap();
+    let file = write(&book, &Source::default()).unwrap();
+    assert_valid(&file);
+    let parts = |file: &[u8]| {
+        let package = Package::open(file.to_vec()).unwrap();
+        let uris = package.parts().iter().filter(|part| part.uri().contains("/charts/"));
+        let mut uris: Vec<(String, String)> = uris.map(|part| (part.uri().to_owned(), part.content_type().to_string())).collect();
+        uris.sort();
+        uris
+    };
+    let newer = ("/xl/charts/chartEx1.xml".to_owned(), ct::EXTENDED_CHART.to_owned());
+    assert!(parts(&file).contains(&newer));
+    let (read_book, _) = read(file).unwrap();
+    let object_of = |book: &Workbook| {
+        let drawing = book.sheet_at(0).unwrap().drawings.iter().find(|drawing| drawing.id == id).cloned().unwrap();
+        let DrawingContent::Other(payload) = &drawing.content else { panic!("another content") };
+        (payload.as_any().downcast_ref::<DrawingObject>().unwrap().clone(), drawing)
+    };
+    let (object, drawing) = object_of(&read_book);
+    assert_eq!(&*drawing.name, "Steps");
+    assert_eq!(**object.chart().unwrap().markup().unwrap(), newer_chart("waterfall", "Data!$B$2:$B$4"));
+    // Older programs get a shape with the same name that says what is missing.
+    let element = &object.element;
+    let (choice, fallback) = (element.child(Ns::MC, "Choice").unwrap(), element.child(Ns::MC, "Fallback").unwrap());
+    assert_eq!(choice.attr("Requires"), Some("cx1"));
+    for part in [choice, fallback] {
+        assert_eq!(part.descendant(Ns::XDR, "cNvPr").unwrap().attr("name"), Some("Steps"));
+    }
+    assert!(fallback.child(Ns::XDR, "sp").is_some());
+
+    // As another kind it is an ordinary chart, with the same name and place.
+    let DrawingContent::Other(columns) = chart("Data!$B$2:$B$4") else { unreachable!() };
+    let columns = columns.as_any().downcast_ref::<DrawingObject>().unwrap().chart().unwrap().markup().unwrap().clone();
+    let mut changed = read_book.clone();
+    let put = |book: &mut Workbook, space: Element| {
+        let object = object_of(book).0.with_chart(space);
+        let change = |drawing: &mut Drawing| drawing.content = DrawingContent::Other(Arc::new(object.clone()));
+        book.change_drawings(sheet, &[id], change).unwrap();
+    };
+    put(&mut changed, Element::clone(&columns));
+    let file = write(&changed, &Source::default()).unwrap();
+    assert_valid(&file);
+    assert!(!parts(&file).contains(&newer));
+    let (mut changed, _) = read(file).unwrap();
+    let (object, drawing) = object_of(&changed);
+    assert!(object.element.is(Ns::XDR, "graphicFrame"));
+    assert_eq!((&*drawing.name, drawing.anchor), ("Steps", object_of(&read_book).1.anchor));
+    // And back.
+    put(&mut changed, newer_chart("funnel", "Data!$C$2:$C$4"));
+    let file = write(&changed, &Source::default()).unwrap();
+    assert_valid(&file);
+    assert!(parts(&file).contains(&newer));
+    let (again, _) = read(file).unwrap();
+    assert_eq!(object_of(&again).0.element.child(Ns::MC, "Choice").unwrap().attr("Requires"), Some("cx2"));
+    assert_eq!(again.sheet_at(0).unwrap().drawings.len(), before + 1);
 }
 
 #[test]
@@ -633,4 +782,89 @@ fn pivot_tables_read_as_they_were_written() {
     let package = Package::open(file.clone()).unwrap();
     assert!(!package.parts().iter().any(|part| part.uri().contains("pivot")));
     assert!(read(file).unwrap().0.pivot_caches.is_empty());
+}
+
+#[test]
+fn slicers_read_as_they_were_written() {
+    let environment = CalculationEnvironment::default();
+    let mut workbook = sample_with_pivots();
+    let data = workbook.active_sheet;
+    let (report, other) = (workbook.sheet_named("Report").unwrap().id, workbook.sheet_named("Another").unwrap().id);
+    let place = Anchor::OneCell { from: Marker { cell: cell("J4"), ..Default::default() }, width: 1_828_800, height: 2_524_125 };
+    let pivot = |field| SlicerTarget::Pivot { sheet: report, name: "PivotTable1".into(), field };
+    let region = workbook.insert_slicer(report, &pivot(0), place).unwrap();
+    // A field that is on no axis.
+    workbook.insert_slicer(report, &pivot(4), place).unwrap();
+    workbook.slice("Slicer_Region", &[2], false, &environment).unwrap();
+    workbook.slice("Slicer_Price", &[0, 1, 2, 3, 4, 5, 6, 7], false, &environment).unwrap();
+    let both = [(report, "PivotTable1".into()), (other, "PivotTable2".into())];
+    workbook.connect_slicer("Slicer_Region", &both, true, &environment).unwrap();
+    workbook
+        .change_drawings(report, &[region], |drawing| {
+            if let DrawingContent::Slicer(slicer) = &mut drawing.content {
+                let slicer = Arc::make_mut(slicer);
+                (slicer.columns, slicer.style, slicer.caption) = (2, Some("SlicerStyleDark3".into()), "Where & \"how\"".into());
+            }
+        })
+        .unwrap();
+    let small = workbook.push_sheet("Small").unwrap();
+    for (at, text) in
+        [("A1", "Name"), ("B1", "Count"), ("A2", "a"), ("B2", "1"), ("A3", "b"), ("B3", "2"), ("A4", "a"), ("B4", "3")]
+    {
+        set(workbook.sheet_mut(small).unwrap(), at, text);
+    }
+    let table = workbook.create_table(small, range("A1:B4"), true, None).unwrap();
+    for column in [0, 1] {
+        workbook.insert_slicer(data, &SlicerTarget::Table { sheet: small, table, column }, place).unwrap();
+    }
+    workbook.slice("Slicer_Name", &[0], false, &environment).unwrap();
+    workbook
+        .change_slicer_cache("Slicer_Count", |cache| {
+            (cache.is_descending, cache.cross_filter, cache.hides_items_without_data) = (true, CrossFilter::InPlace, true);
+        })
+        .unwrap();
+    let file = write(&workbook, &Source::default()).unwrap();
+    if let Some(path) = std::env::var_os("XLSX_SLICERS") {
+        std::fs::write(path, &file).unwrap();
+    }
+    assert_valid(&file);
+    let items = |workbook: &Workbook| -> Vec<_> {
+        workbook.slicer_caches.iter().map(|cache| workbook.slicer_items(cache, &environment)).collect()
+    };
+    let (again, source) = read(file.clone()).unwrap();
+    assert_eq!(again.slicer_caches.len(), 4);
+    assert_same(&workbook, &again);
+    assert_eq!(items(&workbook), items(&again));
+    assert_eq!(write(&again, &source).unwrap(), file);
+
+    // A choice changes the parts of the filter and of its tables, and those alone.
+    let mut workbook = again;
+    workbook.slice("Slicer_Region", &[0, 1], true, &environment).unwrap();
+    let changed = write(&workbook, &source).unwrap();
+    assert_valid(&changed);
+    let (before, after) = (Package::open(file).unwrap(), Package::open(changed.clone()).unwrap());
+    let is_same = |uri: &str| before.part(uri).unwrap().data().unwrap() == after.part(uri).unwrap().data().unwrap();
+    assert!(!is_same("/xl/slicerCaches/slicerCache1.xml") && is_same("/xl/slicerCaches/slicerCache3.xml"));
+    assert!(is_same("/xl/slicers/slicer1.xml") && is_same("/xl/drawings/drawing1.xml"));
+    let (again, source) = read(changed).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(items(&workbook), items(&again));
+
+    // What is gone leaves nothing behind.
+    let mut workbook = again;
+    workbook.remove_drawings(report, &[region]).unwrap();
+    workbook.remove_sheet(small).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let (again, source) = read(file).unwrap();
+    assert_eq!(again.slicer_caches.iter().map(|cache| &*cache.name).collect::<Vec<_>>(), ["Slicer_Price"]);
+    let ids: Vec<u32> = again.sheet(report).unwrap().drawings.iter().map(|drawing| drawing.id).collect();
+    let mut workbook = again;
+    workbook.remove_drawings(report, &ids).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let package = Package::open(file).unwrap();
+    assert!(!package.parts().iter().any(|part| part.uri().contains("slicer")));
+    let text = String::from_utf8(package.part("/xl/workbook.xml").unwrap().data().unwrap().to_vec()).unwrap();
+    assert!(!text.to_lowercase().contains("slicer"), "{text}");
 }

@@ -2,24 +2,29 @@
 //! the same in a window, on a phone and in a browser.
 
 use super::PresentationEditor;
+use crate::film::{FilmExport, FilmFormat};
+use crate::flyouts::slide_tile;
 use crate::panes::form::{button, label, Number};
+use crate::session::PresentationSession;
 use ferroui_base::input::{InputElement, Key, KeyEventArgs};
-use ferroui_base::layout::{HorizontalAlignment, Orientation};
-use ferroui_base::media::{FontWeight, TextWrapping};
+use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
+use ferroui_base::media::{FontWeight, TextTrimming, TextWrapping};
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{IntoRef, Ref, WeakRef};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
-    CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ScrollViewer, SelectionMode, StackPanel,
-    TextBox,
+    CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ProgressBar, ScrollViewer, SelectionMode,
+    StackPanel, TextBox,
 };
-use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
-use ferroui_presentation::edit::{FooterDate, Footers, PaperFooters};
-use ferroui_presentation::model::{CustomShow, SheetRef, SizeMode};
+use ferroui_presentation::edit::{Album, AlbumFrame, AlbumLayout, FooterDate, Footers, PaperFooters};
+use ferroui_presentation::model::{CustomShow, Presentation, Section, SheetRef, SizeMode, ZoomTarget};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The question that is open.
 pub(super) struct Dialog {
@@ -27,6 +32,21 @@ pub(super) struct Dialog {
     number: u32,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
+}
+
+/// The card of something that takes its time.
+pub(super) struct ProgressCard {
+    text: Ref<ferroui_controls::TextBlock>,
+    bar: Ref<ProgressBar>,
+    number: u32,
+}
+
+impl ProgressCard {
+    /// Says how far it is: the slide that is made, and how many there are.
+    pub fn set(&self, (done, count): (usize, usize)) {
+        self.text.set_text(Some(&format!("Slide {done} of {count}")));
+        self.bar.set_range_value(done.saturating_sub(1) as f64 / count.max(1) as f64);
+    }
 }
 
 /// The rows of a question.
@@ -136,6 +156,7 @@ impl DateQuestion {
     }
 }
 
+const FILM_TIME: Number = Number { minimum: 0.1, maximum: 600.0, step: 0.5, format: "0.0#" };
 const COUNT: Number = Number { minimum: 1.0, maximum: 9_999.0, step: 1.0, format: "0" };
 
 fn value_of(number: &NumericUpDown, usual: f64) -> f64 {
@@ -196,6 +217,54 @@ const SIZES: [(&str, f64, f64); 9] = [
     ("Banner", 8.0, 1.0),
     ("Custom", 0.0, 0.0),
 ];
+
+/// What zooms are made for.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum ZoomKind {
+    Summary,
+    Sections,
+    Slides,
+}
+
+/// What a list calls a slide.
+fn slide_name(document: &Presentation, slide: usize) -> String {
+    match document.slide(slide).title().unwrap_or_default().trim() {
+        "" => format!("{}. Slide", slide + 1),
+        title => format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " ")),
+    }
+}
+
+/// A list in which any number of slides is chosen by clicks: their numbers, and what they are called.
+fn slide_chooser(session: &PresentationSession, slides: impl IntoIterator<Item = (usize, String)>) -> Ref<ListBox> {
+    let (renderer, document) = (session.renderer(), session.read(|editor| editor.document().clone()));
+    let size = document.slide_size();
+    let list = ListBox::new();
+    list.set_selection_mode(SelectionMode::MULTIPLE | SelectionMode::TOGGLE);
+    list.set_max_height(300.0);
+    for (slide, name) in slides {
+        let own = document.clone();
+        let picture = slide_tile(&renderer, "", move || Some((own.clone(), SheetRef::Slide(slide))));
+        let row = StackPanel::new();
+        row.set_orientation(Orientation::Horizontal);
+        row.set_spacing(12.0);
+        row.children().add(TileView::of(picture.draw, 48.0 * size.0 as f64 / size.1.max(1) as f64, 48.0));
+        let text = label(&name);
+        text.set_vertical_alignment(VerticalAlignment::Center);
+        text.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
+        text.set_max_width(220.0);
+        row.children().add(text);
+        AutomationProperties::set_name(&row, Some(&name));
+        list.items().add(Some(Rc::new(row.upcast::<Control>())));
+    }
+    list
+}
+
+fn chosen_in(list: &Ref<ListBox>) -> Vec<usize> {
+    let chosen = list.selection().selected_indexes();
+    let mut chosen: Vec<usize> = chosen.iter().filter_map(|index| usize::try_from(index).ok()).collect();
+    chosen.sort_unstable();
+    chosen
+}
 
 impl PresentationEditor {
     /// Opens a question. `accept` does what was asked for and says whether the card goes away.
@@ -690,28 +759,201 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks which slides or sections zooms are made for.
+    pub(super) fn ask_for_zooms(&self, kind: ZoomKind) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (slides, begins) = session.read(|editor| {
+            let document = editor.document();
+            let sections = document.sections();
+            let begins = |slide: usize| {
+                let id = document.slide_id(slide);
+                id.is_some() && sections.iter().any(|section| section.slides.first().copied() == id)
+            };
+            match kind {
+                ZoomKind::Sections => {
+                    let count = |count: usize| if count == 1 { "1 slide".into() } else { format!("{count} slides") };
+                    let row = |section: &Section| {
+                        let first = document.index_of(*section.slides.first()?)?;
+                        Some((first, format!("{} ({})", section.name, count(section.slides.len()))))
+                    };
+                    (sections.iter().filter_map(row).collect::<Vec<_>>(), Vec::new())
+                }
+                _ => {
+                    let all = 0..document.slide_count();
+                    let rows = all.clone().map(|slide| (slide, slide_name(document, slide)));
+                    (rows.collect(), all.map(begins).collect())
+                }
+            }
+        });
+        let questions = Questions::new();
+        let (title, text) = match kind {
+            ZoomKind::Summary => ("Insert Summary Zoom", "The first slides of the sections to show"),
+            ZoomKind::Sections => ("Insert Section Zoom", "The sections to zoom to"),
+            ZoomKind::Slides => ("Insert Slide Zoom", "The slides to zoom to"),
+        };
+        let list = slide_chooser(&session, slides);
+        if kind == ZoomKind::Summary {
+            // A presentation that has sections already is likely to be summed up by them.
+            for (slide, _) in begins.iter().enumerate().filter(|(_, begins)| **begins) {
+                list.selection().select(slide as i32);
+            }
+        }
+        questions.add(label(text));
+        questions.add(list.clone());
+        self.ask(title, &questions, &[("Insert", false)], None, move |_, _| {
+            let chosen = chosen_in(&list);
+            session.edit(|editor| {
+                let document = editor.document();
+                let targets: Vec<ZoomTarget> = match kind {
+                    ZoomKind::Summary => return editor.insert_summary(&chosen),
+                    ZoomKind::Sections => {
+                        let mut sections = document.sections();
+                        sections.retain(|section| !section.slides.is_empty());
+                        chosen
+                            .iter()
+                            .filter_map(|index| Some(ZoomTarget::Section(sections.get(*index)?.id.clone())))
+                            .collect()
+                    }
+                    ZoomKind::Slides => {
+                        chosen.iter().filter_map(|slide| Some(ZoomTarget::Slide(document.slide_id(*slide)?))).collect()
+                    }
+                };
+                editor.insert_zooms(&targets)
+            })
+        })
+    }
+
+    /// Asks for the order of the pictures of an album, each a file with its name, and how its slides
+    /// look.
+    pub fn ask_for_album(&self, pictures: Vec<(Arc<[u8]>, String)>) -> bool {
+        let Some(session) = self.session() else { return false };
+        let questions = Questions::new();
+        let list = ListBox::new();
+        list.set_max_height(220.0);
+        list.set_min_width(300.0);
+        AutomationProperties::set_name(&list, Some("Pictures in the album"));
+        let pictures = Rc::new(RefCell::new(pictures));
+        for (_, name) in pictures.borrow().iter() {
+            list.items().add(Some(Rc::new(name.clone())));
+        }
+        list.set_selected_index(0);
+        let order = StackPanel::new();
+        order.set_orientation(Orientation::Horizontal);
+        order.set_spacing(6.0);
+        for (name, step) in [("Move Up", -1), ("Move Down", 1), ("Remove", 0)] {
+            let (list, pictures) = (list.downgrade(), Rc::clone(&pictures));
+            order.children().add(button(name, move || {
+                let Some(list) = list.upgrade() else { return };
+                let mut pictures = pictures.borrow_mut();
+                let count = pictures.len();
+                let Some(from) = usize::try_from(list.selected_index()).ok().filter(|from| *from < count) else {
+                    return;
+                };
+                let Some(to) = from.checked_add_signed(step).filter(|to| *to < count) else { return };
+                let picture = pictures.remove(from);
+                list.items().remove_at(from);
+                if step != 0 {
+                    list.items().insert(to, Some(Rc::new(picture.1.clone())));
+                    pictures.insert(to, picture);
+                }
+                list.set_selected_index(to.min(pictures.len().saturating_sub(1)) as i32);
+            }));
+        }
+        questions.add(label("Pictures in the album"));
+        questions.add(list);
+        questions.add(order);
+        let layout = questions.choice("Picture layout", &AlbumLayout::ALL.map(AlbumLayout::name), 1);
+        let frame = questions.choice("Frame shape", &AlbumFrame::ALL.map(AlbumFrame::name), 0);
+        let title = questions.text("Title", "Photo Album");
+        let captions = questions.check("Captions below all pictures", false);
+        self.ask("Photo Album", &questions, &[("Create", false)], None, move |_, _| {
+            let album = Album {
+                pictures: pictures.borrow().clone(),
+                title: text_of(&title),
+                layout: AlbumLayout::ALL[index_of(&layout).min(3)],
+                frame: AlbumFrame::ALL[index_of(&frame).min(3)],
+                has_captions: is_on(&captions),
+            };
+            album.pictures.is_empty() || session.edit(|editor| editor.insert_album(&album))
+        })
+    }
+
+    /// Asks how a show becomes an animated picture or a video, and makes it.
+    pub(super) fn ask_for_film(&self, format: FilmFormat) -> bool {
+        let Some(session) = self.session() else { return false };
+        let count = session.read(|editor| editor.document().slide_count());
+        let usual = FilmExport::new(format);
+        let questions = Questions::new();
+        const HEIGHTS: [u32; 5] = [240, 360, 480, 720, 1_080];
+        let sizes = HEIGHTS.map(|height| format!("{height} pixels high"));
+        let size = questions.choice("Size", &sizes, HEIGHTS.iter().position(|it| *it == usual.height).unwrap_or(2));
+        let first = questions.number("From slide", COUNT, 1.0);
+        let last = questions.number("To slide", COUNT, count as f64);
+        let time = questions.number("Seconds for a slide", FILM_TIME, usual.film.slide_time / 1_000.0);
+        let timings = questions.check("Use the times that are saved in the slides", usual.film.uses_timings);
+        let title = match format {
+            FilmFormat::Gif => "Create an Animated GIF",
+            FilmFormat::Avi => "Create a Video",
+        };
+        if format == FilmFormat::Avi {
+            let note = label("The video has no sound.");
+            note.set_opacity(0.75);
+            questions.add(note);
+        }
+        self.ask(title, &questions, &[("Create", false)], None, move |this, _| {
+            let mut options = usual;
+            options.height = HEIGHTS[index_of(&size).min(HEIGHTS.len() - 1)];
+            let slide = |number: &NumericUpDown, usual: usize| value_of(number, usual as f64) as u32;
+            options.film.slides = match (slide(&first, 1), slide(&last, count)) {
+                (first, last) if first <= 1 && last as usize >= count => ShowSlides::All,
+                (first, last) => ShowSlides::Range(first.min(last), last.max(first)),
+            };
+            options.film.slide_time = value_of(&time, 1.0) * 1_000.0;
+            options.film.uses_timings = is_on(&timings);
+            this.close_dialog();
+            this.export_film(title, options);
+            true
+        })
+    }
+
+    /// Shows how far something is that takes its time. Returns the text and the bar of it, and whether
+    /// it is still wanted.
+    pub(super) fn show_progress(&self, title: &str) -> ProgressCard {
+        let questions = Questions::new();
+        let text = label("");
+        let bar = ProgressBar::new();
+        bar.set_min_width(300.0);
+        bar.set_maximum(1.0);
+        AutomationProperties::set_name(&bar, Some(title));
+        questions.add(text.clone());
+        questions.add(bar.clone());
+        self.ask(title, &questions, &[], None, |_, _| false);
+        ProgressCard { text, bar, number: self.dialogs.get() - 1 }
+    }
+
+    pub(super) fn is_wanted(&self, progress: &ProgressCard) -> bool {
+        self.dialog.borrow().as_ref().is_some_and(|dialog| dialog.number == progress.number)
+    }
+
+    pub(super) fn end_progress(&self, progress: &ProgressCard) {
+        self.close_dialog_of(progress.number);
+    }
+
     /// Asks for a custom show: a new one, or the changes of one that is there.
     pub(super) fn ask_for_custom_shows(&self) -> bool {
         let Some(session) = self.session() else { return false };
         let (shows, slides) = session.read(|editor| {
             let document = editor.document();
-            let slides = (0..document.slide_count()).map(|slide| {
-                let sheet = document.slide(slide);
-                let title = sheet.title().unwrap_or_default();
-                (sheet.uri.clone(), format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " ")))
-            });
+            let slides = 0..document.slide_count();
+            let slides = slides.map(|slide| (document.slide(slide).uri.clone(), slide_name(document, slide)));
             (document.custom_shows(), slides.collect::<Vec<_>>())
         });
         let questions = Questions::new();
         let names: Vec<&str> = shows.iter().map(|show| &*show.name).chain(["New…"]).collect();
         let which = questions.choice("Show", &names, 0);
         let name = questions.text("Slide show name", shows.first().map_or("Custom Show 1", |show| &*show.name));
-        let list = ListBox::new();
-        list.set_selection_mode(SelectionMode::MULTIPLE | SelectionMode::TOGGLE);
-        list.set_max_height(220.0);
-        for (_, title) in &slides {
-            list.items().add(Some(Rc::new(title.clone())));
-        }
+        let names = slides.iter().enumerate();
+        let list = slide_chooser(&session, names.map(|(slide, (_, title))| (slide, title.clone())));
         let choose = {
             let (list, name, shows, slides) = (list.clone(), name.clone(), shows.clone(), slides.clone());
             move |show: usize| {
@@ -743,9 +985,8 @@ impl PresentationEditor {
                     all.remove(index);
                 }
             } else {
-                let mut chosen: Vec<i32> = list.selection().selected_indexes().iter().collect();
-                chosen.sort_unstable();
-                let chosen = chosen.iter().filter_map(|index| slides.get(usize::try_from(*index).ok()?));
+                let chosen = chosen_in(&list);
+                let chosen = chosen.iter().filter_map(|index| slides.get(*index));
                 let show = CustomShow {
                     name: text_of(&name),
                     id: all

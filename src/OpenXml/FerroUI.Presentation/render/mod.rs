@@ -16,6 +16,7 @@ mod morph;
 mod paint;
 #[cfg(test)]
 pub(crate) mod tests;
+mod tones;
 
 pub use animated::{ShapeLook, States};
 pub use charts::SlideChart;
@@ -25,6 +26,7 @@ pub use fields::{FieldValues, SlideTime};
 pub use hit::{Hit, HitPart};
 pub use lay_out::{LaidShape, LaidSheet, LaidText};
 pub use paint::{GraphicInput, GraphicRenderer};
+pub use tones::SheetColors;
 
 use crate::model::{SheetContext, SheetKind};
 use ferroui_document_text::TextContext;
@@ -41,6 +43,7 @@ pub struct RenderOptions {
     /// Whether empty placeholders show what they are for, as in an editor. In a show and in a
     /// picture of a slide they are not seen.
     pub shows_prompts: bool,
+    pub colors: SheetColors,
 }
 
 /// The shapes of a layout or a master, which many slides show behind their own.
@@ -48,6 +51,7 @@ struct Behind {
     context: SheetContext,
     kind: SheetKind,
     fields: FieldValues,
+    colors: SheetColors,
     shapes: Rc<[Rc<LaidShape>]>,
 }
 

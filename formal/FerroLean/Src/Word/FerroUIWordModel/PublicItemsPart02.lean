@@ -31,10 +31,15 @@ theorem edit_case_public_items : ([
     "Case", "Editor::change_case", "Editor::next_case"] : List String).Nodup := by
   decide
 
-/-- `edit/chart.rs`: its 7 public items have different names. -/
+/-- `edit/chart.rs`: its 8 public items have different names. -/
 theorem edit_chart_public_items : ([
     "Drawing::chart", "Drawing::chart_resource", "Document::chart_at", "Document::chart_workbook",
-    "Editor::chart_picture", "Editor::insert_chart", "Editor::set_chart"] : List String).Nodup := by
+    "Document::chart_style", "Editor::chart_picture", "Editor::insert_chart", "Editor::set_chart"] : List String).Nodup := by
+  decide
+
+/-- `edit/chunks.rs`: it has one item for its own crate. -/
+theorem edit_chunks_public_items : ([
+    "Document::take_in_files"] : List String).Nodup := by
   decide
 
 /-- `edit/comment.rs`: its 12 public items have different names. -/
@@ -109,6 +114,12 @@ theorem edit_diagram_public_items : ([
 /-- `edit/draw_table.rs`: its 4 public items have different names. -/
 theorem edit_draw_table_public_items : ([
     "DrawnLine", "Editor::draw_table", "Editor::divide_cells", "Editor::join_cells"] : List String).Nodup := by
+  decide
+
+/-- `edit/embedded.rs`: its 7 public items have different names. -/
+theorem edit_embedded_public_items : ([
+    "ObjectInfo", "Drawing::embedded", "Document::embedded_file", "Editor::selected_embedding",
+    "Editor::selected_file", "Editor::embed_file", "Editor::replace_file"] : List String).Nodup := by
   decide
 
 /-- `edit/equation.rs`: its 7 public items have different names. -/
@@ -263,16 +274,6 @@ theorem edit_paragraph_public_items : ([
     "Paragraph::is_folded", "Paragraph::divide_run", "Paragraph::split_off", "Paragraph::append",
     "Paragraph::slice", "Paragraph::remove", "Paragraph::insert", "Paragraph::add_point",
     "Paragraph::change_runs", "Paragraph::run_of", "Paragraph::after", "Paragraph::before"] : List String).Nodup := by
-  decide
-
-/-- `edit/places.rs`: its 4 public items have different names. -/
-theorem edit_places_public_items : ([
-    "PlaceKind", "Editor::places", "Editor::go_to_place", "Editor::go_to_numbered"] : List String).Nodup := by
-  decide
-
-/-- `edit/proof.rs`: its 4 public items have different names. -/
-theorem edit_proof_public_items : ([
-    "ProofText", "ProofText::place", "ProofText::repeated_words", "Paragraph::proof_texts"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart02

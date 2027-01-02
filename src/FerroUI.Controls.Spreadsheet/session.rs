@@ -9,14 +9,15 @@ use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError, WORKBOOK_DEF
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{Clip, Document, Result};
 use ferroui_spreadsheet_core::pivot::PivotTable;
+use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::worksheet::SheetView;
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, DateSystem, EditError, SheetId, StyleId, Visibility, Workbook, Worksheet,
 };
-use ferroui_spreadsheet_rendering::{Fitter, Scale};
+use ferroui_spreadsheet_rendering::{follow_pivot_tables, refresh_charts, Fitter, Scale};
 use ferroui_spreadsheet_xlsx::{csv, FileFormat, Source};
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -141,6 +142,8 @@ pub struct SpreadsheetSession {
     author: RefCell<Rc<str>>,
     /// What the file is encrypted with.
     password: RefCell<Option<Rc<str>>>,
+    /// The mistakes that cells are marked for.
+    problem_rules: Cell<ProblemSet>,
 }
 
 impl SpreadsheetSession {
@@ -167,6 +170,7 @@ impl SpreadsheetSession {
             path: RefCell::default(),
             author: RefCell::new("Author".into()),
             password: RefCell::default(),
+            problem_rules: Cell::new(ProblemSet::usual()),
         })
     }
 
@@ -223,6 +227,17 @@ impl SpreadsheetSession {
         selection.unwrap_or_else(|| vec![RangeRef::cell(CellRef::new(0, 0))])
     }
 
+    /// The mistakes that cells are marked for with a corner.
+    pub fn problem_rules(&self) -> ProblemSet {
+        self.problem_rules.get()
+    }
+
+    pub fn set_problem_rules(&self, rules: ProblemSet) {
+        if self.problem_rules.replace(rules) != rules {
+            self.raise_options();
+        }
+    }
+
     /// The sizes of rows and columns at 100 %.
     pub fn scale(&self) -> Scale {
         self.read_workbook(|workbook| self.fitter.scale(workbook))
@@ -240,23 +255,54 @@ impl SpreadsheetSession {
         fitted: Option<RangeInclusive<u32>>,
         change: impl FnOnce(&mut Workbook) -> Result<T>,
     ) -> Result<T> {
+        self.run_step(name.into(), fitted, None, change)
+    }
+
+    /// The same for a step that undo takes back together with those before it with the same `key`,
+    /// such as a text that is typed into a drawing.
+    pub(crate) fn edit_joined<T>(
+        &self,
+        name: &'static str,
+        key: &str,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Option<T> {
+        self.run_step(name.into(), None, Some(key), change).map_err(|error| self.report(&error)).ok()
+    }
+
+    fn run_step<T>(
+        &self,
+        name: Cow<'static, str>,
+        fitted: Option<RangeInclusive<u32>>,
+        key: Option<&str>,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Result<T> {
         let mut kinds = SessionChange { workbook: true, view: true, options: true, ..SessionChange::default() };
         let result = {
             let mut document = self.document.borrow_mut();
             document.environment.now = now();
             let (sheet, environment) = (document.workbook().active_sheet, document.environment.clone());
-            let result = document.edit(name, |workbook| {
+            let step = |workbook: &mut Workbook| {
                 let before = workbook.clone();
                 let result = change(workbook)?;
                 if let Some(rows) = fitted {
-                    self.fitter.fit_rows(workbook, &before, sheet, rows);
+                    for id in std::iter::once(sheet).chain(workbook.grouped_sheets().into_iter().filter(|id| *id != sheet)) {
+                        if !workbook.is_same_sheet(&before, id) {
+                            self.fitter.fit_rows(workbook, &before, id, rows.clone());
+                        }
+                    }
                 }
                 for (sheet, name) in changed_pivots(workbook, &before) {
                     self.fitter.fit_pivot(workbook, &environment, sheet, &name);
                 }
+                follow_pivot_tables(workbook, &before, &environment);
                 self.fitter.keep_drawings(workbook, &before);
+                self.fitter.release_diagrams(workbook, &before);
                 Ok(result)
-            });
+            };
+            let result = match key {
+                Some(key) => document.edit_joined(name, key, step),
+                None => document.edit(name, step),
+            };
             kinds.sheet = document.workbook().active_sheet != sheet;
             result
         };
@@ -307,9 +353,45 @@ impl SpreadsheetSession {
         }
     }
 
+    /// The same for every worksheet that is selected together with it.
+    pub fn change_views(&self, change: impl Fn(&mut SheetView)) {
+        {
+            let mut document = self.document.borrow_mut();
+            let active = document.workbook().active_sheet;
+            for sheet in document.workbook().grouped_sheets().into_iter().filter(|sheet| *sheet != active) {
+                document.change_view(sheet, &change);
+            }
+        }
+        self.change_view(change);
+    }
+
+    /// The worksheets that are selected, in the order of their tabs: what is done is done to all of
+    /// them.
+    pub fn grouped_sheets(&self) -> Vec<SheetId> {
+        self.document.borrow().workbook().grouped_sheets()
+    }
+
+    /// Selects worksheets together with the one that is shown, or only that.
+    pub fn group_sheets(&self, sheets: &[SheetId]) {
+        let is_changed = {
+            let mut document = self.document.borrow_mut();
+            let before = document.workbook().grouped_sheets();
+            document.group_sheets(sheets);
+            before != document.workbook().grouped_sheets()
+        };
+        if is_changed {
+            self.raise(SessionChange { workbook: true, view: true, ..SessionChange::default() });
+        }
+    }
+
     /// Keeps the first cell that is seen, for the file. Nothing is told about it.
-    pub(crate) fn keep_top_left(&self, sheet: SheetId, cell: CellRef) {
-        self.document.borrow_mut().change_view(sheet, |view| view.top_left = cell);
+    pub(crate) fn keep_top_left(&self, sheet: SheetId, cell: CellRef, first: CellRef) {
+        self.document.borrow_mut().change_view(sheet, |view| {
+            view.top_left = cell;
+            if let Some(split) = &mut view.split {
+                split.top_left = first;
+            }
+        });
     }
 
     /// Selects cells of the worksheet that is shown. The active cell is in the last range.
@@ -426,6 +508,7 @@ impl SpreadsheetSession {
         for (sheet, name) in changed_pivots(workbook, &before) {
             self.fitter.fit_pivot(workbook, &environment, sheet, &name);
         }
+        follow_pivot_tables(workbook, &before, &environment);
     }
 
     /// Opens the contents of a file: an Excel workbook or, with the extension of one, a text with
@@ -483,8 +566,12 @@ impl SpreadsheetSession {
 
     /// The contents of a file with the workbook as it is now.
     pub fn to_bytes(&self, format: FileFormat) -> std::result::Result<Vec<u8>, WorkbookFileError> {
-        let workbook = self.workbook();
+        let mut workbook = self.workbook();
         let mut source = Source::clone(&self.source());
+        self.fitter.complete_diagrams(&mut workbook, source.theme());
+        if self.read(Document::is_modified) {
+            refresh_charts(&mut workbook, &self.environment());
+        }
         let mut properties = self.properties();
         let now = ferroui_base::utilities::DateTime::utc_now();
         let (date, time) = ((now.year(), now.month(), now.day()), (now.hour(), now.minute(), now.second()));

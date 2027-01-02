@@ -537,6 +537,25 @@ fn objects_and_controls_get_the_pictures_of_their_old_drawing() {
 
 /// Opens every presentation of a folder, writes all of its sheets again, and compares them with what
 /// was read: `FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored folder`.
+/// Compares a version whose slides have no shapes with the whole one, and takes all shapes over.
+fn take_everything_of_an_empty_version(whole: &Presentation, path: &std::path::Path) {
+    let mut own = whole.clone();
+    for index in 0..own.slide_count() {
+        own.change_slide(index, |slide| {
+            slide.shapes.clear();
+            slide.timing = None;
+            slide.transition = None;
+            slide.background = None;
+        });
+    }
+    for difference in own.differences(whole) {
+        assert!(own.take_difference(whole, &difference), "{difference:?} of {}", path.display());
+    }
+    let own = Presentation::open(own.to_package().save().unwrap()).unwrap();
+    let left = own.differences(whole);
+    assert!(left.is_empty(), "{}: {left:?}", path.display());
+}
+
 #[test]
 #[ignore = "needs a folder with presentations"]
 fn the_presentations_of_a_folder_stay_as_they_are() {
@@ -574,6 +593,17 @@ fn the_presentations_of_a_folder_stay_as_they_are() {
                 assert!(same, "layout {layout} of master {master} of {}", path.display());
             }
         }
+        let none: Vec<crate::model::Difference> = Vec::new();
+        assert_eq!(before.differences(&after), none, "{}", path.display());
+        // Each theme goes into a file of its own, with its layouts.
+        for master in 0..before.master_count() {
+            let theme = before.save_theme(master).expect("a theme");
+            let Ok(ThemeFile::Design(theme)) = ThemeFile::open(theme) else { panic!("{}", path.display()) };
+            assert_eq!(theme.master_count(), 1, "{}", path.display());
+            assert_eq!(theme.layout_names(0), before.layout_names(master), "{}", path.display());
+            assert_eq!(theme.theme(0), before.theme(master), "{}", path.display());
+        }
+        take_everything_of_an_empty_version(&after, &path);
         opened += 1;
     }
     println!("{opened} presentations are as they were");

@@ -1,7 +1,9 @@
 //! A workbook: its worksheets, and what they share.
 
 use crate::address::{CellRef, RangeRef};
+use crate::control::FormControl;
 use crate::date::DateSystem;
+use crate::drawing::{Drawing, DrawingContent};
 use crate::filter::{Table, TableStyle};
 use crate::formula::{Area, Expression, Fate, Formula, FormulaKind, Reference, Relocation, SheetPrefix, StructureChange};
 use crate::pivot::PivotSource;
@@ -41,6 +43,10 @@ const BUILT_IN: &str = "_xlnm.";
 /// The name of the print area of a worksheet, and of the rows and columns on every page.
 pub const PRINT_AREA: &str = "_xlnm.Print_Area";
 pub const PRINT_TITLES: &str = "_xlnm.Print_Titles";
+
+/// The names of the criteria of an advanced filter, and of the cells it copies to.
+pub const FILTER_CRITERIA: &str = "_xlnm.Criteria";
+pub const FILTER_TARGET: &str = "_xlnm.Extract";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CalculationMode {
@@ -153,6 +159,8 @@ pub struct Workbook {
     pub external: Arc<Vec<ExternalWorkbook>>,
     /// The records of pivot tables.
     pub pivot_caches: Arc<Vec<Arc<crate::pivot::PivotCache>>>,
+    /// The filters of slicers.
+    pub slicer_caches: Arc<Vec<Arc<crate::slicer::SlicerCache>>>,
 }
 
 /// Another workbook that formulas refer to, with the values its cells had.
@@ -175,7 +183,7 @@ impl Default for Workbook {
     }
 }
 
-fn is_same_name(a: &str, b: &str) -> bool {
+pub(crate) fn is_same_name(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b) || ((!a.is_ascii() || !b.is_ascii()) && a.to_lowercase() == b.to_lowercase())
 }
 
@@ -198,6 +206,7 @@ impl Workbook {
             active_sheet: SheetId(1),
             external: Arc::default(),
             pivot_caches: Arc::default(),
+            slicer_caches: Arc::default(),
         }
     }
 
@@ -354,10 +363,13 @@ impl Workbook {
         copy.id = SheetId(self.next_sheet);
         copy.name = name.unwrap_or_default().into();
         copy.code_name = None;
+        copy.view.is_grouped = false;
         // Tables need names of their own.
         let mut number = self.sheets().flat_map(|sheet| sheet.tables.iter()).map(|table| table.id).max().unwrap_or(0);
+        let mut numbers = Vec::new();
         for table in Arc::make_mut(&mut copy.tables) {
             number += 1;
+            numbers.push((table.id, number));
             table.id = number;
             table.name = self.free_table_name(&format!("{}_", table.name)).into();
         }
@@ -371,6 +383,7 @@ impl Workbook {
             name
         }));
         self.sheets.insert(position.min(self.sheets.len()), Arc::new(copy));
+        self.copy_slicers(new_id, &numbers);
         Ok(new_id)
     }
 
@@ -406,7 +419,6 @@ impl Workbook {
         &mut self,
         map: impl Fn(&dyn crate::drawing::DrawingPayload) -> Option<Arc<dyn crate::drawing::DrawingPayload>>,
     ) {
-        use crate::drawing::DrawingContent;
         for position in 0..self.sheets.len() {
             for index in 0..self.sheets[position].drawings.len() {
                 let DrawingContent::Other(payload) = &self.sheets[position].drawings[index].content else {
@@ -493,6 +505,18 @@ impl Workbook {
                     };
                     if let Some(new) = map(&Expression::Reference(source), id) {
                         line.source = if let Expression::Reference(source) = new { Some(source) } else { None };
+                        is_changed = true;
+                    }
+                }
+            }
+            let is_control = |drawing: &Drawing| matches!(drawing.content, DrawingContent::Control(_));
+            if changed.drawings.iter().any(is_control) {
+                for drawing in Arc::make_mut(&mut changed.drawings) {
+                    let DrawingContent::Control(control) = &mut drawing.content else { continue };
+                    let mut new = FormControl::clone(control);
+                    let count = new.formulas_mut().map(replace).filter(|is_new| *is_new).count();
+                    if count > 0 {
+                        *control = Arc::new(new);
                         is_changed = true;
                     }
                 }

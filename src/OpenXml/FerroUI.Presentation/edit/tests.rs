@@ -351,6 +351,15 @@ fn groups_keep_their_shapes_in_place() {
     assert_eq!(editor.selection().shapes, [one, two]);
     assert_eq!([on_sheet(&editor, one), on_sheet(&editor, two)], places);
     check(&editor);
+    // One of them is enough to find the others again.
+    let other = add(&mut editor, place(10, 10, 20, 20));
+    assert!(!editor.can_regroup() && !editor.regroup());
+    editor.select(Selection::shape(two));
+    assert!(editor.can_regroup() && editor.regroup());
+    let sheet = editor.sheet();
+    let members: Vec<u32> =
+        sheet.shape(editor.selection().shapes[0]).unwrap().children().iter().map(|shape| shape.id).collect();
+    assert_eq!((members, sheet.path(other).len()), (vec![one, two], 1));
 }
 
 #[test]
@@ -418,6 +427,21 @@ fn connectors_follow_the_shapes_they_hold_on_to() {
     let near = editor.connection_near(Point::new(97.0, 145.0), 10.0, None).unwrap();
     assert_eq!(near.connection, Some(Connection { shape: one, site: 1 }));
     check(&editor);
+}
+
+#[test]
+fn connectors_take_the_shortest_way() {
+    let mut editor = editor();
+    let one = add(&mut editor, place(100, 100, 100, 100));
+    let two = add(&mut editor, place(400, 100, 100, 100));
+    assert!(!editor.can_reroute_connectors());
+    let end = |shape, site| ConnectorEnd { point: Point::default(), connection: Some(Connection { shape, site }) };
+    let line = editor.insert_connector(ConnectorKind::Straight, end(one, 0), end(two, 3), |_| {}).unwrap();
+    editor.select(Selection::shape(one));
+    assert!(editor.can_reroute_connectors() && editor.reroute_connectors());
+    let sites = editor.sheet().shape(line).unwrap().connections().map(|end| end.unwrap().site);
+    assert_eq!((sites, on_sheet(&editor, line)), ([3, 1], [200, 150, 200, 0]));
+    assert!(!editor.reroute_connectors(), "it is the shortest already");
 }
 
 #[test]
@@ -1156,6 +1180,49 @@ fn guides_and_links_are_saved() {
 }
 
 #[test]
+fn links_to_a_deleted_slide_do_nothing() {
+    use crate::show::LinkAction;
+    let mut editor = deck(&["a", "b", "c"]);
+    editor.show_masters(true);
+    let master = editor.view();
+    let on_master = add(&mut editor, place(10, 10, 50, 50));
+    assert!(editor.set_link(Some(&LinkAction::Slide(2)), None, false));
+    editor.show_masters(false);
+    editor.select_slides(&[0], 0);
+    let text = add(&mut editor, place(100, 100, 300, 100));
+    editor.insert_text("more");
+    editor.select_all();
+    assert!(editor.set_link(Some(&LinkAction::Slide(2)), None, false));
+    let [gone, stays] = [2, 1].map(|slide| {
+        let id = add(&mut editor, place(100, 300, 50, 50));
+        assert!(editor.set_link(Some(&LinkAction::Slide(slide)), None, false));
+        id
+    });
+    editor.select_slides(&[2], 2);
+    assert!(editor.delete_slides());
+    let back = check(&editor);
+    let slide = back.slide(0);
+    let action = |sheet: &crate::model::Sheet, id: u32| {
+        sheet.shape(id).unwrap().click.as_ref().unwrap().action().map(str::to_owned)
+    };
+    let nothing = Some("ppaction://noaction".to_owned());
+    assert!(action(&slide, gone) == nothing && action(&slide, stays) != nothing);
+    let text = slide.shape(text).unwrap().text.clone().unwrap();
+    assert!(text.paragraphs[0]
+        .runs
+        .iter()
+        .all(|run| run.properties.click.as_ref().unwrap().action() == nothing.as_deref()));
+    let links = |sheet: &crate::model::Sheet| {
+        sheet.relationships.iter().filter(|known| &*known.rel_type == ferroui_openxml::rel::SLIDE).count()
+    };
+    assert_eq!(links(&slide), 1);
+    let master = back.sheet(master).unwrap();
+    assert!(action(&master, on_master) == nothing && links(&master) == 0);
+    editor.undo();
+    assert!(action(&editor.document().slide(0), gone) != nothing);
+}
+
+#[test]
 fn typing_is_corrected() {
     let mut editor = editor();
     let id = add(&mut editor, place(100, 100, 600, 300));
@@ -1352,6 +1419,52 @@ fn effects_of_the_gallery_replace_and_add() {
 }
 
 #[test]
+fn effects_are_given_to_other_shapes() {
+    use crate::timing::{EffectClass, Preset, Target, Trigger};
+    let preset = |class, name| Preset::all().iter().find(|it| it.class == class && it.name == name).unwrap();
+    let (fly, spin) = (preset(EffectClass::Entrance, "Fly In"), preset(EffectClass::Emphasis, "Spin"));
+    let mut editor = editor();
+    let with_text = |editor: &mut Editor, x, text: &str| {
+        let id = add(editor, place(x, 100, 200, 100));
+        let text = TextBody::new(text);
+        editor.change_shapes("Text", |shape, _| shape.text = Some(Arc::new(text.clone())));
+        id
+    };
+    let one = with_text(&mut editor, 0, "One\nTwo");
+    assert!(editor.copy_effects().is_none());
+    editor.animate(Some(fly), Some(fly.options[1]), false);
+    editor.set_effect_build(EffectBuild::Paragraphs);
+    editor.animate(Some(spin), None, true);
+    editor.change_effects_of_selected("Delay", |effect| effect.delay = 250.0);
+    let copied = editor.copy_effects().unwrap();
+    let two = with_text(&mut editor, 300, "One\nTwo\nThree");
+    editor.animate(Some(spin), None, false);
+    assert!(editor.paste_effects(&copied));
+    let targets = |editor: &Editor| {
+        editor.selected_effects().into_iter().map(|it| (it.target, it.preset, it.trigger)).collect::<Vec<_>>()
+    };
+    let part = |index| Target::Paragraphs(two, index, index);
+    let expected = [
+        (Target::Body(two), fly.id, Trigger::Click),
+        (part(0), fly.id, Trigger::With),
+        (part(1), fly.id, Trigger::Click),
+        (part(2), fly.id, Trigger::Click),
+        (Target::Shape(two), spin.id, Trigger::Click),
+    ];
+    assert_eq!(targets(&editor), expected);
+    let effects = editor.selected_effects();
+    assert!(effects.iter().all(|effect| effect.delay == 250.0) && effects[0].subtype == fly.options[1].subtype());
+    // A shape without a text comes as one, also on another slide.
+    editor.new_slide(None);
+    let three = add(&mut editor, place(100, 100, 100, 100));
+    assert!(editor.paste_effects(&copied));
+    let whole = Target::Shape(three);
+    assert_eq!(targets(&editor), [(whole.clone(), fly.id, Trigger::Click), (whole, spin.id, Trigger::Click)]);
+    assert_eq!(editor.document().slide(0).shapes.iter().filter(|shape| shape.id == one).count(), 1);
+    check(&editor);
+}
+
+#[test]
 fn background_styles_change_the_color_of_the_text() {
     let mut editor = editor();
     let id = add(&mut editor, place(100, 100, 200, 100));
@@ -1412,7 +1525,7 @@ fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
     let master = back.handout_master().unwrap();
     assert_eq!(texts(&master), ["Course", "May", "", "‹#›"]);
     assert_eq!(master.shows_in_corner(PlaceholderKind::Footer), Some(false));
-    let page = editor.handout_page(7).unwrap();
+    let page = editor.handout_page(7, crate::render::SheetColors::Own).unwrap();
     assert_eq!(page.shapes.len(), 3);
     assert!(page.shapes.iter().all(|shape| !shape.is_left_out));
     assert!(editor.set_paper_footers(&PaperFooters { footer: Some("End".into()), ..PaperFooters::default() }));
@@ -1420,4 +1533,98 @@ fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
     editor.set_view(SheetRef::HandoutMaster);
     assert_eq!(editor.view(), SheetRef::HandoutMaster);
     check(&editor);
+}
+
+#[test]
+fn what_shapes_look_like_without_colors_is_saved() {
+    use ferroui_drawingml::properties::BlackWhiteMode as M;
+    let mut editor = editor();
+    let rectangle = Shape::new(Geometry::rectangle(), EmuRect::new(0, 0, 914_400, 914_400));
+    let line = Shape::new(Geometry::of_name("line"), EmuRect::new(0, 914_400, 914_400, 0));
+    let shape = editor.insert_shape("Insert Shape", rectangle, "Rectangle").unwrap();
+    let other = editor.insert_shape("Insert Shape", line, "Line").unwrap();
+    let table = editor.insert_table(2, 2, None, "").unwrap();
+    editor.select(Selection::shapes(vec![shape, other, table]));
+    assert_eq!(editor.selected_tones(), Some(M::Automatic));
+    assert!(editor.set_tones(M::InverseGray));
+    assert_eq!(editor.selected_tones(), Some(M::InverseGray));
+    // The frame of a table has no place for it.
+    check(&editor);
+    let back = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let modes: Vec<_> = back.slide(0).shapes.iter().map(|shape| shape.properties.black_white).collect();
+    assert_eq!(modes, [Some(M::InverseGray), Some(M::InverseGray), None]);
+    editor.select(Selection::shape(other));
+    assert!(editor.set_tones(M::Automatic));
+    assert_eq!(editor.sheet().shape(other).unwrap().properties.black_white, None);
+    editor.select(Selection::shapes(vec![shape, other]));
+    assert_eq!(editor.selected_tones(), None);
+    assert!(editor.undo() && editor.undo());
+    editor.select(Selection::shapes(vec![shape, other]));
+    assert_eq!(editor.selected_tones(), Some(M::Automatic));
+    editor.select(Selection::shape(table));
+    assert!(!editor.set_tones(M::Black));
+}
+
+#[test]
+fn an_outline_makes_slides() {
+    use crate::model::Outline;
+    let mut editor = editor();
+    assert!(editor.new_slide(None));
+    editor.select_slides(&[0], 0);
+    assert!(editor.add_section(0, "All"));
+    let outline = Outline::read(b"One\n\tPoint\n\t\tdeeper\nTwo\n").unwrap();
+    assert!(editor.insert_outline(&outline));
+    check(&editor);
+    assert_eq!((editor.document().slide_count(), editor.selected_slides()), (4, &[1, 2][..]));
+    let texts: Vec<_> = editor.outline(1).into_iter().map(|text| (text.is_title, text.text)).collect();
+    assert_eq!(texts, [(true, "One".to_owned()), (false, "Point\n\tdeeper".to_owned())]);
+    assert_eq!(editor.document().sections()[0].slides.len(), 4);
+    let own = Outline::of(editor.document());
+    assert_eq!(own.slides[1..3], outline.slides[..]);
+    assert!(editor.undo());
+    assert_eq!(editor.document().slide_count(), 2);
+    assert!(!editor.insert_outline(&Outline::default()));
+}
+
+#[test]
+fn files_are_embedded_and_taken_out_again() {
+    use crate::model::ObjectFile;
+    let mut editor = editor();
+    let text = ObjectFile::new("Notes about a long and very long name of a file.txt", b"Some text".to_vec());
+    let id = editor.insert_object(&text, None).unwrap();
+    check(&editor);
+    let about = editor.object().unwrap();
+    assert_eq!((about.program.as_str(), about.is_icon, about.link), ("Package", true, None));
+    assert_eq!(editor.object_file().unwrap(), text);
+
+    // A presentation is seen with its first slide.
+    let show = ObjectFile::new("Show.pptx", Presentation::new().save().unwrap());
+    let other = editor.insert_object(&show, Some(Point::new(100.0, 100.0))).unwrap();
+    check(&editor);
+    let about = editor.object().unwrap();
+    assert_eq!((about.program.as_str(), about.is_icon), ("PowerPoint.Show.12", false));
+    let bounds = editor.sheet().shape(other).unwrap().transform().unwrap().bounds;
+    let middle = ferroui_openxml::units::pixels_to_emu(100.0);
+    assert!((bounds.x + bounds.width / 2 - middle).abs() < 3 && bounds.width == editor.document().slide_size().0 / 2);
+
+    let back = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let sheet = back.slide(0);
+    let files: Vec<_> = sheet.shapes.iter().map(|shape| back.object_file(&sheet, shape).unwrap()).collect();
+    assert_eq!(files, [text, show]);
+
+    // Another version stays in the same place, and the old one is not in the file any more.
+    editor.select(Selection::shape(id));
+    let before = editor.sheet().shape(id).unwrap().transform().unwrap().bounds;
+    let newer = ObjectFile::new("Notes.txt", b"Other text".to_vec());
+    assert!(editor.replace_object(&newer));
+    check(&editor);
+    assert_eq!(editor.object_file().unwrap(), newer);
+    assert_eq!(editor.sheet().shape(id).unwrap().transform().unwrap().bounds, before);
+    let saved = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let parts = saved.package().parts().iter().filter(|part| part.uri().contains("/embeddings/"));
+    assert_eq!(parts.count(), 2);
+    assert!(editor.undo());
+    assert_ne!(editor.object_file().unwrap(), newer);
+    editor.select(Selection::default());
+    assert!(editor.object().is_none() && !editor.replace_object(&newer));
 }

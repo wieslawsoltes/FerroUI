@@ -7,7 +7,7 @@ use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{GeometryDefinition, PathCommand, PathFill, ShapePath};
 use ferroui_drawingml::line::Line;
-use ferroui_drawingml::properties::{Geometry, ShapeStyle};
+use ferroui_drawingml::properties::{BlackWhiteMode, Geometry, ShapeStyle};
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, ParagraphProperties, TextAlignment, TextAnchor, TextBody, TextWrap,
 };
@@ -66,16 +66,18 @@ pub(super) fn into_group(transform: &Transform2D, group: &Transform2D) -> Transf
     result
 }
 
+/// The smallest rectangle around two.
+pub(super) fn union(one: EmuRect, two: EmuRect) -> EmuRect {
+    let (left, top) = (one.x.min(two.x), one.y.min(two.y));
+    let right = (one.x + one.width).max(two.x + two.width);
+    let bottom = (one.y + one.height).max(two.y + two.height);
+    EmuRect::new(left, top, right - left, bottom - top)
+}
+
 /// Makes a group as large as its shapes, which stay where they are.
 pub(super) fn fit_group(group: &mut Shape) {
     let Some(mut transform) = group.transform() else { return };
     let children = group.children().iter().filter_map(|child| child.transform());
-    let union = |one: EmuRect, two: EmuRect| {
-        let (left, top) = (one.x.min(two.x), one.y.min(two.y));
-        let right = (one.x + one.width).max(two.x + two.width);
-        let bottom = (one.y + one.height).max(two.y + two.height);
-        EmuRect::new(left, top, right - left, bottom - top)
-    };
     let Some(inner) = children.map(|child| child.outer_bounds()).reduce(union) else { return };
     let old = transform.children.unwrap_or(transform.bounds);
     if inner == old && transform.children.is_some() {
@@ -241,6 +243,35 @@ impl Editor {
     pub fn change_shapes(&mut self, name: &'static str, change: impl Fn(&mut Shape, &LaidShape)) -> bool {
         let leaves = self.leaves();
         self.change_these(name, &leaves, change)
+    }
+
+    /// The selected shapes that can look different where a sheet has no colors. Tables, charts and
+    /// other graphics in a frame have no place for it in a file.
+    fn with_tones(&self) -> Vec<u32> {
+        let sheet = self.sheet();
+        let has_tones = |id: &u32| {
+            sheet.shape(*id).is_some_and(|shape| {
+                matches!(shape.content, ShapeContent::Shape | ShapeContent::Connector | ShapeContent::Picture(_))
+            })
+        };
+        self.leaves().into_iter().filter(has_tones).collect()
+    }
+
+    /// How the selected shapes look where a sheet has no colors; `None` when they differ.
+    pub fn selected_tones(&self) -> Option<BlackWhiteMode> {
+        let sheet = self.sheet();
+        let mode = |shape: &Arc<Shape>| shape.properties.black_white.unwrap_or(BlackWhiteMode::Automatic);
+        let mut modes = self.with_tones().into_iter().filter_map(|id| sheet.shape(id).map(mode));
+        let first = modes.next()?;
+        modes.all(|mode| mode == first).then_some(first)
+    }
+
+    /// Changes how the selected shapes look where a sheet has no colors.
+    pub fn set_tones(&mut self, mode: BlackWhiteMode) -> bool {
+        let shapes = self.with_tones();
+        self.change_these("Grayscale", &shapes, |shape, _| {
+            shape.properties_mut().black_white = Some(mode).filter(|mode| *mode != BlackWhiteMode::Automatic);
+        })
     }
 
     pub(super) fn change_these(

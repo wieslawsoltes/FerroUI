@@ -1,23 +1,19 @@
 //! The pane with what makes the presentation hard to use for those who do not see it, or not well.
 
 use super::form::{button, label};
+use super::quiet::WhenQuiet;
 use super::rows::Rows;
 use super::{frame, Pane};
 use crate::editor::PresentationEditor;
 use crate::session::{PresentationSession, SessionChange};
 use ferroui_base::media::{FontWeight, TextWrapping};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Ref, Thickness, WeakRef};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Button, Control, StackPanel, TextBlock, TextBox};
 use ferroui_presentation::edit::{AccessibilityIssue, IssueKind, IssueLevel};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
-
-/// How long nothing has to change until the presentation is looked at again.
-const DELAY: Duration = Duration::from_millis(600);
 
 /// An issue, with the heading of its level when it is the first one.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,9 +86,7 @@ pub(super) struct AccessibilityPane {
     description: Ref<TextBox>,
     fixes: Vec<(Fix, Ref<Button>)>,
     chosen: RefCell<Option<AccessibilityIssue>>,
-    timer: RefCell<Option<Subscription>>,
-    /// Something changed since the timer began.
-    is_changed: Cell<bool>,
+    quiet: Rc<WhenQuiet>,
 }
 
 fn stack(parts: impl IntoIterator<Item = Ref<Control>>) -> Ref<StackPanel> {
@@ -163,6 +157,12 @@ impl AccessibilityPane {
             });
             let details = stack([about.clone().upcast(), description.clone().upcast()]);
             fixes.iter().for_each(|(_, button)| details.children().add(button.clone()));
+            let pane = weak.clone();
+            let quiet = WhenQuiet::new(move || {
+                if let Some(pane) = pane.upgrade() {
+                    pane.look();
+                }
+            });
             let content = stack([note.clone().upcast(), rows.list.clone().upcast(), details.clone().upcast()]);
             content.set_spacing(10.0);
             Self {
@@ -178,8 +178,7 @@ impl AccessibilityPane {
                 description,
                 fixes: fixes.into(),
                 chosen: RefCell::default(),
-                timer: RefCell::default(),
-                is_changed: Cell::new(false),
+                quiet,
             }
         })
     }
@@ -287,24 +286,9 @@ impl AccessibilityPane {
         if change.reset {
             self.look();
         }
-        if !change.document {
-            return;
+        if change.document {
+            self.quiet.changed();
         }
-        self.is_changed.set(true);
-        if self.timer.borrow().is_some() {
-            return;
-        }
-        let weak = self.weak.clone();
-        let look = move || {
-            let Some(pane) = weak.upgrade() else { return false };
-            if pane.is_changed.take() {
-                return true;
-            }
-            *pane.timer.borrow_mut() = None;
-            pane.look();
-            false
-        };
-        *self.timer.borrow_mut() = Some(DispatcherTimer::run(look, DELAY, DispatcherPriority::BACKGROUND));
     }
 }
 
@@ -325,7 +309,7 @@ impl Pane for AccessibilityPane {
             })
         });
         *self.session.borrow_mut() = session;
-        drop(self.timer.take());
+        self.quiet.stop();
         self.look();
     }
 }

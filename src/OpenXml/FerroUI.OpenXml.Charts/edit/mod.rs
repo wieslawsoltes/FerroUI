@@ -15,6 +15,7 @@ mod tests;
 pub use options::{AxisMarks, AxisUnit};
 
 use crate::data::{formula_of, DataCell, DataRange, DataSource, DataValue, WorkbookData};
+use crate::extended::Opened;
 use crate::kind::ChartKind;
 use crate::looks::{self, ChartColors, Place};
 use crate::model::{Trendline, TrendlineKind};
@@ -122,7 +123,7 @@ pub fn series_of_table(data: WorkbookData<'_>, range: RangeRef, kind: ChartKind,
     }
     let categories = (labels > 0).then(|| refer(place((first_row, 0), (rows - 1, labels - 1))));
     let step = if kind.has_sizes() && columns - labels > 1 { 2 } else { 1 };
-    let count = kind.series_count().unwrap_or(usize::MAX);
+    let count = kind.series_count().or(kind.most_series()).unwrap_or(usize::MAX);
     (labels..columns)
         .step_by(step)
         .take(count)
@@ -184,7 +185,7 @@ pub struct AxisScale {
 /// Creates a chart part.
 pub fn create(kind: ChartKind, series: &[SeriesData], place: Place, dates: DateSystem) -> Element {
     let mut space = looks::chart_space(place, dates == DateSystem::Date1904);
-    let mut editor = ChartEditor { space: &mut space, place, colors: ChartColors::default() };
+    let mut editor = ChartEditor { space: Opened::new(&mut space), place, colors: ChartColors::default() };
     let count = series.len();
     let made = series.iter().enumerate();
     let made = made.map(|(index, data)| editor.new_series(kind.of_series(index), index, count, data)).collect();
@@ -196,7 +197,7 @@ pub fn create(kind: ChartKind, series: &[SeriesData], place: Place, dates: DateS
 
 /// Changes a chart part.
 pub struct ChartEditor<'e> {
-    space: &'e mut Element,
+    space: Opened<'e>,
     place: Place,
     colors: ChartColors,
 }
@@ -325,13 +326,21 @@ pub enum GroupSetting {
 }
 
 impl<'e> ChartEditor<'e> {
-    /// Edits `c:chartSpace`.
+    /// Edits `c:chartSpace` or `cx:chartSpace`. Where the chart becomes one of
+    /// [`ChartKind::EXTENDED`], or was one, the root changes from one to the other, and the part needs
+    /// the type of the other one.
     pub fn new(space: &'e mut Element, place: Place) -> Result<Self> {
+        let space = Opened::new(space);
         let has_plot = space.path(Ns::C, &["chart", "plotArea"]).is_some();
         if !space.is(Ns::C, "chartSpace") || !has_plot {
             return Err(Error::Xml { offset: 0, message: "a chart part without a chart".to_owned() });
         }
         Ok(Self { space, place, colors: ChartColors::default() })
+    }
+
+    /// Shows or hides the buttons of the fields on the chart of a pivot table.
+    pub fn show_field_buttons(&mut self, is_shown: bool) {
+        crate::pivot::set_shows_buttons(&mut self.space, is_shown);
     }
 
     /// The colors for the series that come next.
@@ -342,6 +351,7 @@ impl<'e> ChartEditor<'e> {
 
     /// Puts everything where Office expects it.
     fn finish(&mut self) {
-        schema::sort_children(self.space);
+        schema::sort_children(&mut self.space);
+        self.space.finish();
     }
 }

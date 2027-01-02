@@ -15,13 +15,15 @@ mod svg;
 #[cfg(test)]
 mod tests;
 mod tiff;
+mod tones;
 
 pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages, VectorReader};
 pub use paint::{fill_brush, solid_brush, PaintArea};
 pub use print::SceneRecorder;
-pub use scene::{DrawCommand, DrawTarget, Group, ImmediateTarget, Layer, Scene};
+pub use scene::{with_smooth_pictures, DrawCommand, DrawTarget, Group, ImmediateTarget, Layer, Scene};
 pub use shape::{Painter, ShapeInput};
 pub use stroke::{line_pen, stroke_path};
+pub use tones::{Tone, Tones};
 
 pub(crate) use effects::EffectInput;
 pub(crate) use scene::rectangle_path;

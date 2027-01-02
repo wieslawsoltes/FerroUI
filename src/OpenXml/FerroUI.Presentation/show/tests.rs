@@ -376,3 +376,41 @@ fn a_video_hides_until_it_plays() {
     show.next(&renderer);
     assert!(is_seen(&mut show) && show.media(square).is_none());
 }
+
+#[test]
+fn a_film_goes_through_the_show_by_itself() {
+    let (_backend, renderer) = renderer();
+    let (mut presentation, id) = slides(3);
+    let mut timing = Timing::default();
+    for class in [EffectClass::Entrance, EffectClass::Exit] {
+        timing.effects.push(effect(class, "Fade", id, Trigger::Click));
+    }
+    set_timing(&mut presentation, 0, &timing);
+    presentation.change_slide(1, |sheet| sheet.set_hidden(true));
+    let options = FilmOptions { slide_time: 3_000.0, frame_rate: 10.0, ..FilmOptions::default() };
+    let frames = |presentation: &Presentation, options: FilmOptions| {
+        let mut film = Film::new(&renderer, Arc::new(presentation.clone()), options);
+        let mut frames = Vec::new();
+        while let Some(frame) = film.next_frame(&renderer) {
+            frames.push((frame.start, frame.duration, film.progress()));
+            assert!(frames.len() < 1_000);
+        }
+        frames
+    };
+    let all = frames(&presentation, options);
+    // A second before, between and after the two effects of half a second; then a slide that stays.
+    let still: Vec<_> = all.iter().filter(|(_, duration, _)| *duration > 100.0).map(|it| (it.1, it.2)).collect();
+    assert_eq!(still, [(1_000.0, (1, 2)), (1_000.0, (1, 2)), (1_000.0, (1, 2)), (3_000.0, (2, 2))]);
+    assert_eq!(all.iter().map(|(_, duration, _)| duration).sum::<f64>(), 7_000.0);
+    assert!(all.windows(2).all(|pair| pair[0].0 + pair[0].1 == pair[1].0));
+
+    // The time that a slide says is the one of everything on it.
+    let transition = Transition { after: Some(2_000.0), ..Transition::default() };
+    presentation.change_slide(0, |sheet| transition.set_on(sheet));
+    let all = frames(&presentation, options);
+    assert_eq!(all[0].1, 2_000.0);
+    let only = FilmOptions { slides: ShowSlides::Range(3, 3), ..options };
+    assert_eq!(frames(&presentation, only).len(), 1);
+    let without = FilmOptions { uses_timings: false, ..options };
+    assert_eq!(frames(&presentation, without)[0].1, 1_000.0);
+}

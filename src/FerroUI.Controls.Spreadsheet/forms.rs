@@ -507,6 +507,11 @@ pub(crate) fn set_choices<S: AsRef<str>>(choice: &ComboBox, names: &[S], value: 
     choice.set_selected_index(i32::try_from(value).unwrap_or(0));
 }
 
+/// The name of the entry of a list that is selected.
+pub(crate) fn chosen_text(list: &ListBox) -> Option<String> {
+    list.selected_item()?.as_any().downcast_ref::<String>().cloned()
+}
+
 pub(crate) fn chosen(list: &ListBox) -> Option<usize> {
     usize::try_from(list.selected_index()).ok()
 }

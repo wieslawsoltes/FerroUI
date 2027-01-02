@@ -2,15 +2,16 @@
 
 use crate::kind::{ChartKind, ScatterLines, Stacking};
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot, TransformKind};
-use ferroui_drawingml::properties::edit::set_fill;
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::properties::edit::set_fill;
 use ferroui_openxml::xml::{Element, Node};
 use ferroui_openxml::Ns;
 
 const NAMESPACES: &str = concat!(
     r#"xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" "#,
     r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" "#,
-    r#"xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships""#,
+    r#"xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" "#,
+    r#"xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex""#,
 );
 
 /// Where a chart is, which says how large its texts are and whether it has a ground.
@@ -91,12 +92,13 @@ impl ChartColors {
                     7 => (70, 0),
                     _ => (50, 50),
                 };
-                let color = if modulation == 100 {
+                let color =
+                    if modulation == 100 { color } else { color.with(TransformKind::LuminanceModulation, modulation * 1000) };
+                if offset == 0 {
                     color
                 } else {
-                    color.with(TransformKind::LuminanceModulation, modulation * 1000)
-                };
-                if offset == 0 { color } else { color.with(TransformKind::LuminanceOffset, offset * 1000) }
+                    color.with(TransformKind::LuminanceOffset, offset * 1000)
+                }
             }
             Self::Shades(accent) => {
                 let color = accent_color(accent);
@@ -144,7 +146,9 @@ const NOTHING: &str = "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>";
 
 /// `c:txPr` of a text.
 pub(crate) fn text_properties(size: u32, rotation: Option<i32>) -> String {
-    let rotation = rotation.map(|angle| format!(r#" rot="{angle}" spcFirstLastPara="1" vertOverflow="ellipsis" wrap="square" anchor="ctr" anchorCtr="1""#));
+    let rotation = rotation.map(|angle| {
+        format!(r#" rot="{angle}" spcFirstLastPara="1" vertOverflow="ellipsis" wrap="square" anchor="ctr" anchorCtr="1""#)
+    });
     format!(
         r#"<c:txPr><a:bodyPr{}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="{size}" b="0" i="0" u="none" strike="noStrike" kern="1200" baseline="0"><a:solidFill>{}</a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>"#,
         rotation.unwrap_or_default(),
@@ -153,10 +157,7 @@ pub(crate) fn text_properties(size: u32, rotation: Option<i32>) -> String {
 }
 
 pub(crate) fn title(place: Place) -> Element {
-    fragment(&format!(
-        r#"<c:title><c:overlay val="0"/>{NOTHING}{}</c:title>"#,
-        text_properties(place.title_size(), Some(0))
-    ))
+    fragment(&format!(r#"<c:title><c:overlay val="0"/>{NOTHING}{}</c:title>"#, text_properties(place.title_size(), Some(0))))
 }
 
 pub(crate) fn axis_title(place: Place, is_vertical: bool) -> Element {
@@ -187,21 +188,74 @@ pub(crate) fn data_table(place: Place, has_keys: bool) -> Element {
     ))
 }
 
+/// `c:dLbls` with the values, or with the categories in the color of the ground, for labels that are
+/// on their points.
+fn labels_with(place: Place, are_names: bool) -> Element {
+    let mut text = text_properties(place.text_size(), Some(0));
+    if are_names {
+        text = text.replace(&soft(65), r#"<a:schemeClr val="bg1"/>"#);
+    }
+    fragment(&format!(
+        r#"<c:dLbls>{NOTHING}{text}<c:showLegendKey val="0"/><c:showVal val="{}"/><c:showCatName val="{}"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>"#,
+        u8::from(!are_names),
+        u8::from(are_names),
+    ))
+}
+
 /// `c:dLbls` or `c:dLbl` with only what is shown.
 pub(crate) fn labels(place: Place) -> Element {
-    fragment(&format!(
-        r#"<c:dLbls>{NOTHING}{}<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>"#,
-        text_properties(place.text_size(), Some(0))
-    ))
+    labels_with(place, false)
 }
 
 /// The labels of a group whose series have none.
 fn no_labels(kind: ChartKind) -> &'static str {
     match kind {
         ChartKind::Surface { .. } | ChartKind::Contour { .. } => "",
+        kind if kind.is_extended() => "",
         _ => {
             r#"<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>"#
         }
+    }
+}
+
+/// The room between the categories of one of the kinds of Office 2016, in percent, by the name of its
+/// group.
+pub(crate) fn gap_width(group: &str) -> f64 {
+    match group {
+        "histogramChart" => 0.0,
+        "funnelChart" => 6.0,
+        "waterfallChart" => 50.0,
+        _ => 100.0,
+    }
+}
+
+/// The lines from a column of a waterfall to the next.
+pub(crate) fn connectors() -> Element {
+    fragment(&format!("<c:serLines>{}</c:serLines>", thin_line(15)))
+}
+
+/// What a series of one of the kinds of Office 2016 says of its form.
+pub(crate) fn series_layout(kind: ChartKind, has_categories: bool) -> Option<Element> {
+    let content = match kind {
+        ChartKind::Treemap => r#"<cx:parentLabelLayout val="overlapping"/>"#,
+        ChartKind::Histogram => r#"<cx:binning intervalClosed="r"/>"#,
+        ChartKind::Pareto if has_categories => "<cx:aggregation/>",
+        ChartKind::Pareto => r#"<cx:binning intervalClosed="r"/>"#,
+        ChartKind::BoxWhisker => {
+            r#"<cx:visibility meanLine="0" meanMarker="1" nonoutliers="0" outliers="1"/><cx:statistics quartileMethod="exclusive"/>"#
+        }
+        ChartKind::Waterfall => "<cx:subtotals/>",
+        _ => return None,
+    };
+    Some(fragment(&format!("<cx:layoutPr>{content}</cx:layoutPr>")))
+}
+
+/// The labels that a new chart of one of these kinds has.
+pub(crate) fn series_labels(kind: ChartKind, place: Place) -> Option<Element> {
+    match kind {
+        ChartKind::Treemap | ChartKind::Sunburst => Some(labels_with(place, true)),
+        ChartKind::Waterfall | ChartKind::Funnel => Some(labels(place)),
+        _ => None,
     }
 }
 
@@ -214,6 +268,7 @@ pub(crate) fn group(kind: ChartKind) -> Element {
     };
     let val = |name: &str, value: &str| format!(r#"<c:{name} val="{value}"/>"#);
     let bars = |direction: &str, grouping: String| val("barDir", direction) + &val("grouping", &grouping);
+    let gap = gap_width(kind.element()).to_string();
     // What is before the series and what is behind them.
     let (before, after) = match kind {
         ChartKind::Column(value) | ChartKind::Bar(value) => {
@@ -225,12 +280,8 @@ pub(crate) fn group(kind: ChartKind) -> Element {
             };
             (bars(if is_bar { "bar" } else { "col" }, stacking(value, "clustered")), room)
         }
-        ChartKind::Column3D(value) => {
-            (bars("col", stacking(value, "clustered")), val("gapWidth", "150") + &val("shape", "box"))
-        }
-        ChartKind::Bar3D(value) => {
-            (bars("bar", stacking(value, "clustered")), val("gapWidth", "150") + &val("shape", "box"))
-        }
+        ChartKind::Column3D(value) => (bars("col", stacking(value, "clustered")), val("gapWidth", "150") + &val("shape", "box")),
+        ChartKind::Bar3D(value) => (bars("bar", stacking(value, "clustered")), val("gapWidth", "150") + &val("shape", "box")),
         ChartKind::ColumnRows3D => (bars("col", "standard".to_owned()), val("gapWidth", "150") + &val("shape", "box")),
         ChartKind::Line { stacking: value, .. } => (val("grouping", &stacking(value, "standard")), val("marker", "1")),
         ChartKind::Line3D => (val("grouping", "standard"), String::new()),
@@ -245,9 +296,7 @@ pub(crate) fn group(kind: ChartKind) -> Element {
         ChartKind::Scatter { lines, .. } => {
             (val("scatterStyle", if lines == ScatterLines::Smooth { "smoothMarker" } else { "lineMarker" }), String::new())
         }
-        ChartKind::Bubble | ChartKind::Bubble3D => {
-            (String::new(), val("bubbleScale", "100") + &val("showNegBubbles", "0"))
-        }
+        ChartKind::Bubble | ChartKind::Bubble3D => (String::new(), val("bubbleScale", "100") + &val("showNegBubbles", "0")),
         ChartKind::Radar { .. } => (val("radarStyle", "marker"), String::new()),
         ChartKind::FilledRadar => (val("radarStyle", "filled"), String::new()),
         ChartKind::Stock { has_open, .. } => {
@@ -262,6 +311,10 @@ pub(crate) fn group(kind: ChartKind) -> Element {
         ChartKind::Surface { is_wireframe } | ChartKind::Contour { is_wireframe } => {
             (val("wireframe", if is_wireframe { "1" } else { "0" }), "<c:bandFmts/>".to_owned())
         }
+        ChartKind::Treemap | ChartKind::Sunburst => (String::new(), String::new()),
+        ChartKind::Histogram | ChartKind::BoxWhisker | ChartKind::Funnel => (String::new(), val("gapWidth", &gap)),
+        ChartKind::Waterfall => (String::new(), val("gapWidth", &gap) + "<c:serLines>" + &thin_line(15) + "</c:serLines>"),
+        ChartKind::Pareto => (String::new(), val("gapWidth", &gap) + "<c:serLines/>"),
     };
     let colors = match kind {
         ChartKind::Surface { .. } | ChartKind::Contour { .. } | ChartKind::Stock { .. } => String::new(),
@@ -272,10 +325,7 @@ pub(crate) fn group(kind: ChartKind) -> Element {
 }
 
 fn bar_format(fill: &str) -> String {
-    format!(
-        r#"<c:spPr><a:solidFill>{fill}</a:solidFill><a:ln w="9525"><a:solidFill>{}</a:solidFill></a:ln></c:spPr>"#,
-        soft(65)
-    )
+    format!(r#"<c:spPr><a:solidFill>{fill}</a:solidFill><a:ln w="9525"><a:solidFill>{}</a:solidFill></a:ln></c:spPr>"#, soft(65))
 }
 
 /// The view of a chart with depth.
@@ -326,9 +376,7 @@ pub(crate) fn axis(place: Place, axis: NewAxis) -> Element {
     let grid = if axis.has_grid { format!("<c:majorGridlines>{}</c:majorGridlines>", thin_line(15)) } else { String::new() };
     let line = if axis.has_line { thin_line(15).replace("<c:spPr>", "<c:spPr><a:noFill/>") } else { NOTHING.to_owned() };
     let rest = match element {
-        "catAx" => {
-            r#"<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/>"#.to_owned()
-        }
+        "catAx" => r#"<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/>"#.to_owned(),
         "dateAx" => r#"<c:auto val="1"/><c:lblOffset val="100"/><c:baseTimeUnit val="days"/>"#.to_owned(),
         "valAx" => format!(r#"<c:crossBetween val="{}"/>"#, if axis.in_category { "midCat" } else { "between" }),
         _ => String::new(),
@@ -341,13 +389,47 @@ pub(crate) fn axis(place: Place, axis: NewAxis) -> Element {
     ))
 }
 
+/// The axis at the right of a Pareto chart, with the sums in percent.
+pub(crate) fn sums_axis(place: Place, id: u32, crosses: u32) -> Element {
+    let mut made = axis(
+        place,
+        NewAxis {
+            element: "valAx",
+            id,
+            crosses,
+            position: "r",
+            has_grid: false,
+            in_category: false,
+            is_deleted: false,
+            crosses_at_maximum: true,
+            has_line: false,
+        },
+    );
+    for child in made.elements_mut() {
+        match &*child.local {
+            "scaling" => {
+                for (name, value) in [("max", "1"), ("min", "0")] {
+                    child.push(Element::new(Ns::C, name).with_attr("val", value));
+                }
+            }
+            "numFmt" => *child = child.clone().with_attr("formatCode", "0%").with_attr("sourceLinked", "0"),
+            _ => {}
+        }
+    }
+    let unit = Element::new(Ns::C, "builtInUnit").with_attr("val", "percentage");
+    made.with_child(Element::new(Ns::C, "dispUnits").with_child(unit))
+}
+
 /// A chart without series.
 pub(crate) fn chart_space(place: Place, is_1904: bool) -> Element {
     let (ground, line) = match place {
         Place::Slide => ("<a:noFill/>".to_owned(), "<a:ln><a:noFill/></a:ln>".to_owned()),
         _ => (
             r#"<a:solidFill><a:schemeClr val="bg1"/></a:solidFill>"#.to_owned(),
-            format!(r#"<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill>{}</a:solidFill><a:round/></a:ln>"#, soft(15)),
+            format!(
+                r#"<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill>{}</a:solidFill><a:round/></a:ln>"#,
+                soft(15)
+            ),
         ),
     };
     fragment(&format!(
@@ -378,9 +460,9 @@ pub(crate) fn color_in(properties: &Element) -> Option<Element> {
 
 /// The marker of a point in a color.
 pub(crate) fn marker(color: &Element) -> Element {
-    let properties = Element::new(Ns::C, "spPr").with_child(solid(color)).with_child(
-        Element::new(Ns::A, "ln").with_attr("w", "9525").with_child(solid(color)),
-    );
+    let properties = Element::new(Ns::C, "spPr")
+        .with_child(solid(color))
+        .with_child(Element::new(Ns::A, "ln").with_attr("w", "9525").with_child(solid(color)));
     Element::new(Ns::C, "marker")
         .with_child(Element::new(Ns::C, "symbol").with_attr("val", "circle"))
         .with_child(Element::new(Ns::C, "size").with_attr("val", "5"))
@@ -396,14 +478,12 @@ pub(crate) fn series_format(kind: ChartKind, color: &Element) -> Vec<Element> {
     let properties = Element::new(Ns::C, "spPr");
     let no_fill = || Element::new(Ns::A, "noFill");
     match kind {
-        ChartKind::Line { has_markers, .. } => vec![
-            properties.with_child(round_line(28_575, solid(color))),
-            if has_markers { marker(color) } else { no_marker() },
-        ],
-        ChartKind::Radar { has_markers } => vec![
-            properties.with_child(round_line(28_575, solid(color))),
-            if has_markers { marker(color) } else { no_marker() },
-        ],
+        ChartKind::Line { has_markers, .. } => {
+            vec![properties.with_child(round_line(28_575, solid(color))), if has_markers { marker(color) } else { no_marker() }]
+        }
+        ChartKind::Radar { has_markers } => {
+            vec![properties.with_child(round_line(28_575, solid(color))), if has_markers { marker(color) } else { no_marker() }]
+        }
         ChartKind::Scatter { lines, has_markers } => vec![
             properties.with_child(round_line(
                 if lines == ScatterLines::None { 25_400 } else { 19_050 },
@@ -415,15 +495,16 @@ pub(crate) fn series_format(kind: ChartKind, color: &Element) -> Vec<Element> {
         ChartKind::Bubble | ChartKind::Bubble3D => {
             let mut color = color.clone();
             color.push(Element::new(Ns::A, "alpha").with_attr("val", "75000"));
-            vec![properties
-                .with_child(solid(&color))
-                .with_child(Element::new(Ns::A, "ln").with_child(no_fill()))]
+            vec![properties.with_child(solid(&color)).with_child(Element::new(Ns::A, "ln").with_child(no_fill()))]
         }
         ChartKind::Area(_) | ChartKind::Area3D(_) | ChartKind::FilledRadar => {
             vec![properties.with_child(solid(color)).with_child(Element::new(Ns::A, "ln").with_child(no_fill()))]
         }
         // The points have the colors.
         kind if kind.varies_colors() => Vec::new(),
+        ChartKind::Waterfall | ChartKind::Treemap | ChartKind::Sunburst => Vec::new(),
+        // The lines around a box are made from its color.
+        kind if kind.is_extended() => vec![properties.with_child(solid(color))],
         kind => {
             let line = Element::new(Ns::A, "ln").with_child(no_fill());
             let mut properties = properties.with_child(solid(color)).with_child(line);
@@ -450,7 +531,8 @@ pub(crate) fn recolor(properties: &mut Element, kind: ChartKind, color: &Drawing
     let has_line = properties.child(Ns::A, "ln").is_some_and(|line| line.child(Ns::A, "noFill").is_none());
     if kind.is_line() {
         if has_line || properties.child(Ns::A, "ln").is_none() {
-            let mut line = properties.child(Ns::A, "ln").cloned().unwrap_or_else(|| round_line(28_575, Element::new(Ns::A, "noFill")));
+            let mut line =
+                properties.child(Ns::A, "ln").cloned().unwrap_or_else(|| round_line(28_575, Element::new(Ns::A, "noFill")));
             line.children.retain(|node| {
                 !matches!(node, Node::Element(child) if matches!(&*child.local, "noFill" | "solidFill" | "gradFill" | "pattFill"))
             });

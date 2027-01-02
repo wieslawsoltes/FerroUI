@@ -1,5 +1,6 @@
 //! Questions about charts.
 
+use super::super::pivots::CANNOT_SHOW;
 use super::super::SpreadsheetEditor;
 use super::Question;
 use crate::charts::{chart_of, kind_of};
@@ -8,12 +9,13 @@ use ferroui_base::IntoRef;
 use ferroui_openxml_charts::data::WorkbookData;
 use ferroui_openxml_charts::edit::{DataReference, SeriesData, SeriesIn};
 use ferroui_openxml_charts::model::{AxisKind, AxisPosition, ChartText, Title};
+use ferroui_openxml_charts::pivot::can_show_table;
 use ferroui_openxml_charts::{ChartFamily, ChartKind, ChartSpace, Part};
-use ferroui_spreadsheet_core::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::{CellRef, RangeRef, SheetId, SheetKind, Visibility, Worksheet};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const FAMILIES: [(&str, ChartFamily); 9] = [
+const FAMILIES: [(&str, ChartFamily); 13] = [
     ("Column", ChartFamily::Column),
     ("Line", ChartFamily::Line),
     ("Pie", ChartFamily::Pie),
@@ -23,11 +25,15 @@ const FAMILIES: [(&str, ChartFamily); 9] = [
     ("Stock", ChartFamily::Stock),
     ("Surface", ChartFamily::Surface),
     ("Radar", ChartFamily::Radar),
+    ("Hierarchy", ChartFamily::Hierarchy),
+    ("Statistical", ChartFamily::Statistical),
+    ("Waterfall", ChartFamily::Waterfall),
+    ("Funnel", ChartFamily::Funnel),
 ];
 
 fn kinds_of(family: usize) -> Vec<ChartKind> {
     let family = FAMILIES.get(family).map_or(ChartFamily::Column, |(_, family)| *family);
-    ChartKind::ALL.iter().copied().filter(|kind| kind.family() == family).collect()
+    ChartKind::ALL.iter().chain(ChartKind::EXTENDED).copied().filter(|kind| kind.family() == family).collect()
 }
 
 /// Two lists beside each other: the families of charts, and the kinds of the chosen one.
@@ -105,7 +111,7 @@ fn title_text(title: Option<&Title>) -> String {
 
 impl SpreadsheetEditor {
     /// The chart that is selected.
-    fn selected_chart(&self) -> Option<ChartSpace> {
+    pub(in crate::editor) fn selected_chart(&self) -> Option<ChartSpace> {
         let session = self.session()?;
         let [id] = self.grid().selected_drawings()[..] else {
             return None;
@@ -141,6 +147,10 @@ impl SpreadsheetEditor {
                 return false;
             };
             let Some(kind) = kind() else { return false };
+            if this.active_pivot().is_some_and(|pivot| !pivot.is_of_chart && pivot.table().range.intersects(&range)) {
+                this.close_dialog();
+                return this.insert_pivot_chart(kind);
+            }
             let series_in = [SeriesIn::of_range(range), SeriesIn::Columns, SeriesIn::Rows][index_of(&way).min(2)];
             this.close_dialog();
             this.insert_chart_of(kind, range, series_in)
@@ -152,12 +162,16 @@ impl SpreadsheetEditor {
         let Some(chart) = self.selected_chart() else {
             return false;
         };
-        let count = chart.series().count();
+        let (count, is_of_pivot) = (chart.series().count(), chart.pivot_source.is_some());
         let now = self.chart_kind();
         let form = Form::new();
         let kind = kind_lists(&form, now);
         self.ask(Question::new("Change Chart Type", form).answer("OK", move |this| {
             let Some(kind) = kind() else { return false };
+            if is_of_pivot && !can_show_table(kind) {
+                this.tell("Change Chart Type", CANNOT_SHOW);
+                return false;
+            }
             if kind.series_count().is_some_and(|needed| needed != count) {
                 let needed = kind.series_count().unwrap_or(0);
                 this.tell("Change Chart Type", &format!("To create this chart, arrange the data in {needed} series."));
@@ -166,6 +180,51 @@ impl SpreadsheetEditor {
             this.change_chart("Change Chart Type", |editor| {
                 editor.set_kind(kind);
             })
+        }))
+    }
+
+    /// Asks for the sheet that the selected chart goes to.
+    pub fn show_move_chart(&self) -> bool {
+        let Some(session) = self.session().filter(|_| self.selected_chart().is_some()) else {
+            return false;
+        };
+        let now = session.active_sheet();
+        let (is_sheet, free, sheets) = session.read_workbook(|workbook| {
+            let is_sheet = workbook.sheet(now).is_some_and(|sheet| sheet.kind == SheetKind::Chart);
+            let shown = |sheet: &&Worksheet| sheet.kind == SheetKind::Worksheet && sheet.visibility == Visibility::Visible;
+            let sheets: Vec<(SheetId, String)> =
+                workbook.sheets().filter(shown).map(|sheet| (sheet.id, sheet.name.to_string())).collect();
+            (is_sheet, workbook.free_sheet_name("Chart"), sheets)
+        });
+        let form = Form::new();
+        form.note("Choose where you want the chart to be placed:");
+        let way = form.radio(&["New sheet", "Object in a worksheet"], usize::from(!is_sheet));
+        let name = form.text("Name of the new sheet", &free);
+        let names: Vec<&str> = sheets.iter().map(|(_, name)| &**name).collect();
+        let place = sheets.iter().position(|(id, _)| *id == now).unwrap_or(0);
+        let target = form.choice("Worksheet", &names, place);
+        let show = {
+            let (name, target) = (name.clone(), target.clone());
+            move |way: usize| {
+                name.set_is_enabled(way == 0);
+                target.set_is_enabled(way == 1);
+            }
+        };
+        show(way.index());
+        way.changed(show);
+        self.ask(Question::new("Move Chart", form).answer("OK", move |this| {
+            if way.index() == 1 {
+                let Some((target, _)) = sheets.get(index_of(&target)) else { return false };
+                return *target == now || this.move_chart_to(*target);
+            }
+            if is_sheet {
+                // It has a sheet already, which can get another name.
+                let name = text_of(&name);
+                return this.session().is_some_and(|session| {
+                    session.edit("Rename Sheet", None, |book| Ok(book.rename_sheet(now, name)?)).is_some()
+                });
+            }
+            this.move_chart_to_new_sheet(&text_of(&name))
         }))
     }
 

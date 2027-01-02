@@ -6,6 +6,7 @@ use crate::drawing::{Drawing, Sparkline};
 use crate::filter::{AutoFilter, Table};
 use crate::formula::StructureChange;
 use crate::page::PageSetup;
+use crate::problems::IgnoredProblems;
 use crate::store::{CellStore, StyleId};
 use crate::style::{Color, Font};
 use crate::validation::DataValidation;
@@ -30,6 +31,39 @@ pub struct TextRun {
 pub struct RichText {
     pub text: Arc<str>,
     pub runs: Option<Arc<[TextRun]>>,
+}
+
+impl RichText {
+    /// Puts a text in the place of a part, which is in bytes. It takes the font of the first
+    /// character that was there.
+    pub fn replace(&mut self, range: std::ops::Range<usize>, new: &str) {
+        let (Some(before), Some(after)) = (self.text.get(..range.start), self.text.get(range.end.max(range.start)..)) else {
+            return;
+        };
+        let text = format!("{before}{new}{after}");
+        if let Some(runs) = &self.runs {
+            let (mut at, mut is_written) = (0, false);
+            let mut changed = Vec::new();
+            for run in runs.iter() {
+                let end = at + run.length as usize;
+                let inside = end.min(range.end).saturating_sub(at.max(range.start));
+                let mut length = end - at - inside;
+                if !is_written && (at..end).contains(&range.start) {
+                    length += new.len();
+                    is_written = true;
+                }
+                if length > 0 {
+                    changed.push(TextRun { length: length as u32, font: run.font.clone() });
+                }
+                at = end;
+            }
+            if let Some(last) = changed.last_mut().filter(|_| !is_written) {
+                last.length += new.len() as u32;
+            }
+            self.runs = Some(changed.into());
+        }
+        self.text = text.into();
+    }
 }
 
 impl From<&str> for RichText {
@@ -263,6 +297,16 @@ pub enum ViewMode {
 }
 
 /// How the worksheet is shown, and what is selected.
+/// Where a window is split in parts that scroll by themselves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Split {
+    /// In points from the edge of the window, with the headings: the line between the columns, and the
+    /// one between the rows. Zero for one that is not there.
+    pub at: (f64, f64),
+    /// The first cell of the part above and in front of the lines.
+    pub top_left: CellRef,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct SheetView {
     pub show_grid_lines: bool,
@@ -279,13 +323,18 @@ pub struct SheetView {
     pub zooms: [u32; 3],
     /// The rows at the top and the columns at the left that do not scroll.
     pub frozen: (u32, u32),
-    /// The position in points of the lines that split the window, where nothing is frozen.
-    pub split: Option<(f64, f64)>,
-    /// The first cell of the part that scrolls.
+    /// The lines that split the window, where nothing is frozen.
+    pub split: Option<Split>,
+    /// The first cell of the part that scrolls: below and behind such lines.
     pub top_left: CellRef,
     pub active_cell: CellRef,
     /// The selected ranges; the active cell is in the last one that was made.
     pub selection: Vec<RangeRef>,
+    /// The chart of a chart sheet is as large as the window, and not as its page.
+    pub fits_window: bool,
+    /// The tab is selected together with that of the active worksheet; see
+    /// [`Workbook::grouped_sheets`](crate::Workbook::grouped_sheets).
+    pub is_grouped: bool,
 }
 
 impl Default for SheetView {
@@ -306,6 +355,8 @@ impl Default for SheetView {
             top_left: CellRef::new(0, 0),
             active_cell: CellRef::new(0, 0),
             selection: vec![RangeRef::cell(CellRef::new(0, 0))],
+            fits_window: false,
+            is_grouped: false,
         }
     }
 }
@@ -418,6 +469,8 @@ pub struct Worksheet {
     /// The first has the highest priority.
     pub conditional_formats: Arc<Vec<ConditionalFormat>>,
     pub auto_filter: Option<Arc<AutoFilter>>,
+    /// The list, with its headers, whose rows an advanced filter hides in place.
+    pub filtered_list: Option<RangeRef>,
     pub tables: Arc<Vec<Table>>,
     pub pivots: Arc<Vec<crate::pivot::PivotTable>>,
     pub sparklines: Arc<Vec<Sparkline>>,
@@ -428,6 +481,8 @@ pub struct Worksheet {
     pub view: SheetView,
     pub protection: Arc<SheetProtection>,
     pub allowed_ranges: Arc<Vec<AllowedRange>>,
+    /// The mistakes that are none.
+    pub ignored_problems: Arc<Vec<IgnoredProblems>>,
     /// The cells that the dynamic array of a cell fills.
     pub spills: Arc<BTreeMap<CellRef, RangeRef>>,
 }
@@ -457,6 +512,7 @@ impl Worksheet {
             validations: Arc::default(),
             conditional_formats: Arc::default(),
             auto_filter: None,
+            filtered_list: None,
             tables: Arc::default(),
             pivots: Arc::default(),
             sparklines: Arc::default(),
@@ -466,6 +522,7 @@ impl Worksheet {
             view: SheetView::default(),
             protection: Arc::default(),
             allowed_ranges: Arc::default(),
+            ignored_problems: Arc::default(),
             spills: Arc::default(),
         }
     }
@@ -608,6 +665,11 @@ impl Worksheet {
         retain_with(&mut self.validations, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.conditional_formats, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.allowed_ranges, |item| change.apply_to_ranges(&mut item.ranges));
+        retain_with(&mut self.ignored_problems, |item| change.apply_to_ranges(&mut item.ranges));
+        retain_with(&mut self.scenarios, |scenario| {
+            scenario.cells.retain_mut(|(cell, _)| moved(RangeRef::cell(*cell)).map(|range| *cell = range.start).is_some());
+            !scenario.cells.is_empty()
+        });
         retain_with(&mut self.sparklines, |item| moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some());
         retain_with(&mut self.tables, |table| table.change_structure(change));
         retain_with(&mut self.pivots, |table| table.change_structure(change));
@@ -618,6 +680,7 @@ impl Worksheet {
                 None => self.auto_filter = None,
             }
         }
+        self.filtered_list = self.filtered_list.and_then(moved);
         if !self.comments.is_empty() {
             let comments = std::mem::take(&mut self.comments);
             self.comments = Arc::new(
@@ -680,6 +743,24 @@ mod tests {
 
     fn range(text: &str) -> RangeRef {
         text.parse().unwrap()
+    }
+
+    #[test]
+    fn a_part_of_a_rich_text_is_replaced() {
+        let font = Some(Arc::new(Font::default()));
+        let run = |length, font: &Option<Arc<Font>>| TextRun { length, font: font.clone() };
+        let text = || RichText { text: "one two".into(), runs: Some([run(4, &None), run(3, &font)].into()) };
+        let replaced = |range: std::ops::Range<usize>, new: &str| {
+            let mut text = text();
+            text.replace(range, new);
+            let lengths: Vec<(u32, bool)> =
+                text.runs.iter().flat_map(|runs| runs.iter()).map(|run| (run.length, run.font.is_some())).collect();
+            (text.text.to_string(), lengths)
+        };
+        assert_eq!(replaced(4..7, "three"), ("one three".into(), vec![(4, false), (5, true)]));
+        assert_eq!(replaced(2..5, "X"), ("onXwo".into(), vec![(3, false), (2, true)]));
+        assert_eq!(replaced(7..7, "!"), ("one two!".into(), vec![(4, false), (4, true)]));
+        assert_eq!(replaced(3..7, ""), ("one".into(), vec![(3, false)]));
     }
 
     fn sized(size: f64) -> AxisEntry {

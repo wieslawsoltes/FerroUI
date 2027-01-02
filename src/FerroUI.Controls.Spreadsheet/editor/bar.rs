@@ -10,6 +10,7 @@ use ferroui_base::Ref;
 use ferroui_controls::primitives::RangeBase;
 use ferroui_controls::{MenuFlyout, MenuItem, TextBox};
 use ferroui_spreadsheet_core::address::RangeRef;
+use ferroui_spreadsheet_core::filter::AutoFilter;
 use ferroui_spreadsheet_core::workbook::{CalculationMode, DefinedName};
 use ferroui_spreadsheet_core::CellValue;
 use std::rc::Rc;
@@ -200,6 +201,9 @@ impl SpreadsheetEditor {
         if self.grid.is_end_mode() {
             text += "   End Mode";
         }
+        if session.grouped_sheets().len() > 1 {
+            text += "   Group";
+        }
         let has_cycle = session.read(|document| !document.cycles.is_empty() && !document.workbook().calculation.is_iterative);
         if has_cycle {
             text += "   Circular References";
@@ -208,9 +212,10 @@ impl SpreadsheetEditor {
             text += "   Manual Calculation";
         }
         let filtered = session.read_sheet(|_, sheet| {
-            let filter =
-                sheet.auto_filter.as_ref().filter(|filter| filter.columns.iter().any(|column| column.criteria.is_some()))?;
-            let (first, last) = (filter.range.start.row + 1, filter.range.end.row);
+            let has_criteria = |filter: &AutoFilter| filter.columns.iter().any(|column| column.criteria.is_some());
+            let filter = sheet.auto_filter.as_deref().filter(|filter| has_criteria(filter)).map(|filter| filter.range);
+            let range = filter.or(sheet.filtered_list)?;
+            let (first, last) = (range.start.row + 1, range.end.row);
             let hidden: u32 = sheet
                 .rows
                 .spans_in(first, last)

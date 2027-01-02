@@ -28,7 +28,11 @@ macro_rules! partial {
 
 /// The reciprocal of a function, which has no value where that is 0.
 fn reciprocal(number: f64) -> Result<f64, ErrorKind> {
-    if number == 0.0 { Err(ErrorKind::DivisionByZero) } else { Ok(1.0 / number) }
+    if number == 0.0 {
+        Err(ErrorKind::DivisionByZero)
+    } else {
+        Ok(1.0 / number)
+    }
 }
 
 pub(super) const FUNCTIONS: &[Function] = &[
@@ -44,12 +48,17 @@ pub(super) const FUNCTIONS: &[Function] = &[
     simple!("ATAN", f64::atan),
     scalar("ATAN2", "ss", 2, |e, a| {
         let (x, y) = (e.number(&a[0])?, e.number(&a[1])?);
-        if x == 0.0 && y == 0.0 { Err(ErrorKind::DivisionByZero) } else { Ok(y.atan2(x).into()) }
+        if x == 0.0 && y == 0.0 {
+            Err(ErrorKind::DivisionByZero)
+        } else {
+            Ok(y.atan2(x).into())
+        }
     }),
     simple!("ATANH", f64::atanh),
     scalar("BASE", "sss", 2, |e, a| {
         let (number, radix, length) = (e.number(&a[0])?.trunc(), e.number(&a[1])?.trunc(), e.number_or(a, 2, 0.0)?.trunc());
-        if !(0.0..9_007_199_254_740_992.0).contains(&number) || !(2.0..=36.0).contains(&radix) || !(0.0..=255.0).contains(&length) {
+        if !(0.0..9_007_199_254_740_992.0).contains(&number) || !(2.0..=36.0).contains(&radix) || !(0.0..=255.0).contains(&length)
+        {
             return Err(ErrorKind::Number);
         }
         Ok(CellValue::text(format!("{:0>1$}", to_base(number as u64, radix as u32), length as usize)))
@@ -73,7 +82,11 @@ pub(super) const FUNCTIONS: &[Function] = &[
         if n < 0.0 || k < 0.0 || (n == 0.0 && k > 0.0) {
             return Err(ErrorKind::Number);
         }
-        if n == 0.0 { Ok(1.0.into()) } else { combinations(n + k - 1.0, k).map(CellValue::from) }
+        if n == 0.0 {
+            Ok(1.0.into())
+        } else {
+            combinations(n + k - 1.0, k).map(CellValue::from)
+        }
     }),
     simple!("COS", f64::cos),
     simple!("COSH", f64::cosh),
@@ -101,7 +114,11 @@ pub(super) const FUNCTIONS: &[Function] = &[
     simple!("EXP", f64::exp),
     partial!("FACT", |x| if x < 0.0 || x >= 171.0 { Err(ErrorKind::Number) } else { Ok(factorial(x.trunc(), 1.0)) }),
     partial!("FACTDOUBLE", |x| {
-        if x.trunc() < -1.0 || x >= 301.0 { Err(ErrorKind::Number) } else { finite(factorial(x.trunc(), 2.0)) }
+        if x.trunc() < -1.0 || x >= 301.0 {
+            Err(ErrorKind::Number)
+        } else {
+            finite(factorial(x.trunc(), 2.0))
+        }
     }),
     scalar("FLOOR", "ss", 2, |e, a| {
         let (number, step) = (e.number(&a[0])?, e.number(&a[1])?);
@@ -119,9 +136,7 @@ pub(super) const FUNCTIONS: &[Function] = &[
         Ok(multiple(number, step, if is_towards_zero { f64::ceil } else { f64::floor }).into())
     }),
     scalar("FLOOR.PRECISE", "ss", 1, |e, a| Ok(multiple(e.number(&a[0])?, e.number_or(a, 1, 1.0)?.abs(), f64::floor).into())),
-    values("GCD", "|a", 1, |e, a| {
-        whole_numbers(e, a)?.into_iter().reduce(gcd).map(Value::from).ok_or(ErrorKind::Value)
-    }),
+    values("GCD", "|a", 1, |e, a| whole_numbers(e, a)?.into_iter().reduce(gcd).map(Value::from).ok_or(ErrorKind::Value)),
     partial!("INT", |x| Ok(round_near(x).unwrap_or_else(|| x.floor()))),
     scalar("ISO.CEILING", "ss", 1, |e, a| Ok(multiple(e.number(&a[0])?, e.number_or(a, 1, 1.0)?.abs(), f64::ceil).into())),
     values("LCM", "|a", 1, |e, a| {
@@ -140,7 +155,8 @@ pub(super) const FUNCTIONS: &[Function] = &[
         if base == 1.0 {
             return Err(ErrorKind::DivisionByZero);
         }
-        Ok(if base == 10.0 { number.log10() } else { round_near(number.ln() / base.ln()).unwrap_or(number.ln() / base.ln()) }.into())
+        Ok(if base == 10.0 { number.log10() } else { round_near(number.ln() / base.ln()).unwrap_or(number.ln() / base.ln()) }
+            .into())
     }),
     partial!("LOG10", |x| if x <= 0.0 { Err(ErrorKind::Number) } else { Ok(x.log10()) }),
     scalar("MOD", "ss", 2, |e, a| {
@@ -161,7 +177,8 @@ pub(super) const FUNCTIONS: &[Function] = &[
         if number * step < 0.0 {
             return Err(ErrorKind::Number);
         }
-        Ok(if step == 0.0 { 0.0 } else { round_to_15_digits((round_to_15_digits(number / step).abs() + 0.5).floor() * step) }.into())
+        Ok(if step == 0.0 { 0.0 } else { round_to_15_digits((round_to_15_digits(number / step).abs() + 0.5).floor() * step) }
+            .into())
     }),
     values("MULTINOMIAL", "|a", 1, |e, a| {
         let numbers = whole_numbers(e, a)?;
@@ -174,11 +191,19 @@ pub(super) const FUNCTIONS: &[Function] = &[
     }),
     simple!("ODD", |x| {
         let odd = (away_from_zero((x.abs() - 1.0).max(0.0) / 2.0) * 2.0 + 1.0).copysign(x);
-        if x == 0.0 { 1.0 } else { odd }
+        if x == 0.0 {
+            1.0
+        } else {
+            odd
+        }
     }),
     values("PERCENTOF", "aa", 2, |e, a| {
         let (part, all) = (total(e, &a[..1])?, total(e, &a[1..])?);
-        if all == 0.0 { Err(ErrorKind::DivisionByZero) } else { Ok((part / all).into()) }
+        if all == 0.0 {
+            Err(ErrorKind::DivisionByZero)
+        } else {
+            Ok((part / all).into())
+        }
     }),
     scalar("PI", "", 0, |_, _| Ok(PI.into())),
     scalar("POWER", "ss", 2, |e, a| power(e.number(&a[0])?, e.number(&a[1])?).map(CellValue::from)),
@@ -192,7 +217,11 @@ pub(super) const FUNCTIONS: &[Function] = &[
     }),
     scalar("QUOTIENT", "ss", 2, |e, a| {
         let (number, divisor) = (e.number(&a[0])?, e.number(&a[1])?);
-        if divisor == 0.0 { Err(ErrorKind::DivisionByZero) } else { Ok((number / divisor).trunc().into()) }
+        if divisor == 0.0 {
+            Err(ErrorKind::DivisionByZero)
+        } else {
+            Ok((number / divisor).trunc().into())
+        }
     }),
     simple!("RADIANS", f64::to_radians),
     scalar("RAND", "", 0, |e, _| Ok(e.random().into())),
@@ -211,11 +240,21 @@ pub(super) const FUNCTIONS: &[Function] = &[
     }),
     scalar("RANDBETWEEN", "ss", 2, |e, a| {
         let (low, high) = (e.number(&a[0])?.ceil(), e.number(&a[1])?.floor());
-        if low > high { Err(ErrorKind::Number) } else { Ok((low + (e.random() * (high - low + 1.0)).floor()).into()) }
+        if low > high {
+            Err(ErrorKind::Number)
+        } else {
+            Ok((low + (e.random() * (high - low + 1.0)).floor()).into())
+        }
     }),
     scalar("ROMAN", "ss", 1, |e, a| {
         let form = match a.get(1) {
-            Some(CellValue::Boolean(value)) => if *value { 0.0 } else { 4.0 },
+            Some(CellValue::Boolean(value)) => {
+                if *value {
+                    0.0
+                } else {
+                    4.0
+                }
+            }
             _ => e.number_or(a, 1, 0.0)?.trunc(),
         };
         roman(e.number(&a[0])?.trunc(), form)
@@ -316,7 +355,11 @@ pub(super) fn round(number: f64, digits: f64, rounding: Rounding) -> f64 {
         return number;
     }
     let scale = |number: f64, digits: i32| {
-        if digits >= 0 { number * 10f64.powi(digits) } else { number / 10f64.powi(-digits) }
+        if digits >= 0 {
+            number * 10f64.powi(digits)
+        } else {
+            number / 10f64.powi(-digits)
+        }
     };
     let scaled = scale(number.abs(), digits);
     if !scaled.is_finite() || scaled >= 1e17 {
@@ -412,7 +455,11 @@ pub(super) fn check_size(value: &Value, matches: &super::Matches) -> Result<(), 
         Value::Array(array) => (array.rows(), array.columns()) == (matches.rows, matches.columns),
         _ => false,
     };
-    if is_same { Ok(()) } else { Err(ErrorKind::Value) }
+    if is_same {
+        Ok(())
+    } else {
+        Err(ErrorKind::Value)
+    }
 }
 
 /// The sum and the count of the numbers at the places of conditions.
@@ -493,6 +540,7 @@ fn visible_values(
                 .iter()
                 .filter_map(|table| table.filter.as_ref().filter(|filter| !filter.columns.is_empty()).map(|filter| filter.range))
                 .chain(filter)
+                .chain(sheet.filtered_list)
                 .collect();
             sheet.cells.for_each(area.range, |cell, value| {
                 let is_filtered = || filters.iter().any(|range| (range.start.row..=range.end.row).contains(&cell.row));

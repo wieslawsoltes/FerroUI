@@ -5,9 +5,9 @@ use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
-use ferroui_presentation::edit::{Clip, CopiedFormat, CorrectOptions, Editor, SnapOptions};
+use ferroui_presentation::edit::{Clip, CopiedEffects, CopiedFormat, CorrectOptions, Editor, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
-use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
+use ferroui_presentation::render::{LaidSheet, SheetColors, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -48,6 +48,8 @@ pub struct ViewOptions {
     /// Whether wrong words are looked for and marked, if the application has a
     /// [spell checker](ferroui_base::platform::register_spell_checker).
     pub checks_spelling: bool,
+    /// Whether the sheet is shown as it is printed without colors.
+    pub colors: SheetColors,
 }
 
 impl Default for ViewOptions {
@@ -58,6 +60,7 @@ impl Default for ViewOptions {
             shows_rulers: false,
             shows_comments: true,
             checks_spelling: true,
+            colors: SheetColors::Own,
         }
     }
 }
@@ -69,6 +72,7 @@ pub struct PresentationSession {
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     clip: RefCell<Option<Rc<Clip>>>,
     format: RefCell<Option<Rc<CopiedFormat>>>,
+    effects: RefCell<Option<Rc<CopiedEffects>>>,
     correct: Cell<CorrectOptions>,
     snap: Cell<SnapOptions>,
     view: Cell<ViewOptions>,
@@ -99,6 +103,7 @@ impl PresentationSession {
             handlers: Rc::new(HandlerList::new()),
             clip: RefCell::default(),
             format: RefCell::default(),
+            effects: RefCell::default(),
             correct: Cell::new(CorrectOptions::default()),
             snap: Cell::new(SnapOptions::default()),
             view: Cell::default(),
@@ -151,10 +156,11 @@ impl PresentationSession {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
             let (version, view, modified) = (editor.version(), editor.view(), editor.is_modified());
+            let zooms = editor.zooms_version();
             let (selection, slides) = (editor.selection().clone(), editor.selected_slides().to_vec());
             let result = edit(&mut editor);
             let change = SessionChange {
-                document: editor.version() != version,
+                document: editor.version() != version || editor.zooms_version() != zooms,
                 view: editor.view() != view,
                 selection: *editor.selection() != selection,
                 slides: editor.selected_slides() != slides,
@@ -237,7 +243,10 @@ impl PresentationSession {
         self.raise_options();
     }
 
+    /// The presentation as it is now, to save it, to show it and so on. The pictures of its zooms are
+    /// those of their slides as they are now.
     pub fn document(&self) -> Presentation {
+        self.change(Editor::update_zooms);
         self.read(|editor| editor.document().clone())
     }
 
@@ -248,6 +257,11 @@ impl PresentationSession {
     /// A sheet as it is laid out now.
     pub fn laid_at(&self, view: SheetRef) -> Option<Rc<LaidSheet>> {
         self.read(|editor| editor.laid_at(view))
+    }
+
+    /// A sheet laid out to be drawn without its colors, or with them.
+    pub fn laid_in(&self, view: SheetRef, colors: SheetColors) -> Option<Rc<LaidSheet>> {
+        self.read(|editor| editor.laid_in(view, colors))
     }
 
     /// What was copied last in this application.
@@ -267,6 +281,16 @@ impl PresentationSession {
 
     pub fn set_copied_format(&self, format: Option<Rc<CopiedFormat>>) {
         *self.format.borrow_mut() = format;
+        self.raise_options();
+    }
+
+    /// The effects that were copied last with the animation painter.
+    pub fn copied_effects(&self) -> Option<Rc<CopiedEffects>> {
+        self.effects.borrow().clone()
+    }
+
+    pub fn set_copied_effects(&self, effects: Option<Rc<CopiedEffects>>) {
+        *self.effects.borrow_mut() = effects;
         self.raise_options();
     }
 

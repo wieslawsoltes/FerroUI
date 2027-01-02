@@ -1,6 +1,7 @@
 //! Bringing shapes, slides and designs from one presentation into another one, or into the same one
 //! again.
 
+use super::compare::comparable;
 use super::presentation::{Master, SheetEntry};
 use super::sheet::{Sheet, SheetKind};
 use super::{Presentation, Shape, ShapeContent, SheetContext, SheetRef};
@@ -10,9 +11,10 @@ use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::Styled;
 use ferroui_drawingml::text::{ListStyle, TextBody};
 use ferroui_drawingml::xml::ElementExt;
+use ferroui_openxml::xml::Node;
 use ferroui_openxml::{rel, resolve_target, Element, Ns, Relationships, SmallStr};
 use ferroui_openxml_diagram::model::DataModel;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -26,16 +28,39 @@ pub enum PasteLook {
     Source,
 }
 
+/// A master or a layout as it can be compared with one of another presentation.
+fn design_of(document: &Presentation, entry: &SheetEntry) -> Element {
+    let sheet = entry.get(&document.package);
+    let mut element = sheet.write();
+    element.children.retain(|child| !matches!(child, Node::Element(list) if list.local == "sldLayoutIdLst"));
+    comparable(document, &sheet, element)
+}
+
 /// Copies parts from one package into another one, each of them once.
-struct PartCopier<'a> {
+pub(super) struct PartCopier<'a> {
     source: &'a Presentation,
     is_same: bool,
+    /// Whether the one is another version of the other.
+    is_version: bool,
     copied: FxHashMap<String, String>,
+    /// The slides of the source that are in the target too, for the links of versions.
+    slides: FxHashMap<String, Arc<str>>,
 }
 
 impl<'a> PartCopier<'a> {
-    fn new(source: &'a Presentation, target: &Presentation) -> Self {
-        Self { source, is_same: source.is_same_document(target), copied: FxHashMap::default() }
+    pub(super) fn new(source: &'a Presentation, target: &Presentation) -> Self {
+        let is_same = source.is_same_document(target);
+        Self { source, is_same, is_version: false, copied: FxHashMap::default(), slides: FxHashMap::default() }
+    }
+
+    /// The same for two versions of a presentation.
+    pub(super) fn of_version(source: &'a Presentation, target: &Presentation) -> Self {
+        let slides = target.slides.iter().filter_map(|entry| {
+            let theirs = source.slides.get(source.index_of(entry.id)?)?;
+            Some((theirs.uri.to_ascii_lowercase(), Arc::clone(&entry.uri)))
+        });
+        let slides = slides.collect();
+        Self { slides, is_version: true, ..Self::new(source, target) }
     }
 
     /// A part of the source in the target, with everything it leads to.
@@ -81,13 +106,22 @@ impl<'a> PartCopier<'a> {
     }
 
     /// The relationship `id` of a sheet of the source as one of a sheet of the target.
-    fn relate(&mut self, target: &mut Presentation, from: &Sheet, to: &mut Sheet, id: &str) -> Option<SmallStr> {
+    pub(super) fn relate(
+        &mut self,
+        target: &mut Presentation,
+        from: &Sheet,
+        to: &mut Sheet,
+        id: &str,
+    ) -> Option<SmallStr> {
         let relationship = from.relationships.get(id)?.clone();
         if relationship.external {
             return Some(to.relate_external(&relationship.rel_type, &relationship.target));
         }
         let uri = resolve_target(&from.uri, &relationship.target);
         if &*relationship.rel_type == rel::SLIDE {
+            if let Some(own) = self.slides.get(&uri.to_ascii_lowercase()) {
+                return Some(to.relate(rel::SLIDE, own));
+            }
             // A link to a slide needs the slide.
             let is_there = self.is_same && target.index_of_part(&uri).is_some();
             return is_there.then(|| to.relate(rel::SLIDE, &uri));
@@ -118,6 +152,31 @@ fn bake(element: &mut Element, context: &SheetContext, placeholder: Option<ferro
             }
         }
     });
+}
+
+/// Makes what shapes of a sheet lead to by some relationships nothing.
+pub(super) fn forget_links(sheet: &mut Sheet, is_gone: &dyn Fn(&str) -> bool) {
+    for shape in &mut sheet.shapes {
+        let mut has_gone = false;
+        let mut element = shape.write();
+        element.visit_mut(&mut |element| {
+            for attribute in &mut element.attributes {
+                if attribute.ns == Ns::R && is_gone(&attribute.value) {
+                    attribute.value = SmallStr::default();
+                    has_gone = true;
+                }
+            }
+            let is_dead = matches!(&*element.local, "hlinkClick" | "hlinkHover" | "hlinkMouseOver")
+                && element.attr("action").is_some_and(|action| action.contains("hlinksldjump"))
+                && element.attr_ns(Ns::R, "id") == Some("");
+            if is_dead {
+                element.put("action", Some("ppaction://noaction"));
+            }
+        });
+        if let Some(changed) = has_gone.then(|| Shape::read(&element)).flatten() {
+            *shape = Arc::new(changed);
+        }
+    }
 }
 
 fn baked_fill(fill: &Styled<Fill>, context: &SheetContext) -> Option<Fill> {
@@ -218,11 +277,23 @@ impl Presentation {
         to: SheetRef,
         look: PasteLook,
     ) -> Vec<u32> {
+        self.copy_shapes(PartCopier::new(source, self), from, shapes, to, look)
+    }
+
+    /// The same with a copier that knows more about the two.
+    pub(super) fn copy_shapes(
+        &mut self,
+        mut copier: PartCopier<'_>,
+        from: SheetRef,
+        shapes: &[Arc<Shape>],
+        to: SheetRef,
+        look: PasteLook,
+    ) -> Vec<u32> {
+        let source = copier.source;
         let (Some(from), Some(mut sheet)) = (source.sheet(from), self.sheet(to).map(|sheet| Sheet::clone(&sheet)))
         else {
             return Vec::new();
         };
-        let mut copier = PartCopier::new(source, self);
         let context = source.context(&from);
         let layout = self.context(&Arc::new(sheet.clone())).layout;
         let mut map: FxHashMap<u32, u32> = FxHashMap::default();
@@ -237,7 +308,7 @@ impl Presentation {
                     shape.placeholder.as_ref().is_some_and(|own| own.index == place.index && own.kind == place.kind)
                 };
                 let has_place = layout.as_ref().is_some_and(|layout| place.in_layout(&layout.shapes).is_some());
-                if sheet.shapes.iter().any(is_taken) || !has_place {
+                if sheet.shapes.iter().any(is_taken) || !(has_place || copier.is_version) {
                     shape = match look {
                         PasteLook::Source if !copier.is_same => {
                             shape.placeholder = None;
@@ -249,13 +320,44 @@ impl Presentation {
             }
             let frames = shape.diagrams();
             let drawings = frames.into_iter().map(|frame| frame.saved_drawing(&source.package, &from)).collect();
+            match copier.is_same || copier.is_version {
+                true => shape.renew_zooms(),
+                // What they lead to is not here.
+                false => shape.forget_zooms(),
+            }
             if shape.has_relationships() {
                 shape.map_relationships(&mut |id| copier.relate(self, &from, &mut sheet, id));
             }
             self.relate_drawings(&mut copier, &shape, drawings, &mut sheet);
             self.take_table_styles(&shape, source);
             let mut next = sheet.free_id();
-            renumber(&mut shape, &mut next, &mut map);
+            match copier.is_version {
+                true => {
+                    // Each keeps its own, so that one can tell later which belong together.
+                    let mut taken = FxHashSet::default();
+                    sheet.visit(&mut |shape| {
+                        taken.insert(shape.id);
+                    });
+                    next = next.max(from.free_id());
+                    let own = shape.id;
+                    let number = &mut |id: u32| {
+                        let is_of_another = id != own && from.shapes.iter().any(|shape| shape.id == id);
+                        if !is_of_another && taken.insert(id) {
+                            return id;
+                        }
+                        next += 1;
+                        next - 1
+                    };
+                    renumber(&mut shape, number, &mut map);
+                }
+                false => {
+                    let number = &mut |_| {
+                        next += 1;
+                        next - 1
+                    };
+                    renumber(&mut shape, number, &mut map);
+                }
+            }
             added.push(shape.id);
             sheet.shapes.push(Arc::new(shape));
         }
@@ -373,6 +475,12 @@ impl Presentation {
                 let (master, layout) = self.alike_layout(source, &from, master)?;
                 Some(self.layout(master, layout)?.uri.to_string())
             });
+            for shape in sheet.shapes.iter_mut().filter(|shape| shape.has_zooms()) {
+                match copier.is_same {
+                    true => Arc::make_mut(shape).renew_zooms(),
+                    false => Arc::make_mut(shape).forget_zooms(),
+                }
+            }
             self.copy_relationships(&mut copier, &from, &mut sheet);
             super::diagram::reload(&mut sheet, &self.package);
             if let Some(layout) = layout {
@@ -430,32 +538,12 @@ impl Presentation {
         // Links to slides that are not here do nothing.
         let is_gone =
             |id: &str| !id.is_empty() && relationships.get(id).is_none() && from.relationships.get(id).is_some();
-        for shape in &mut sheet.shapes {
-            let mut has_gone = false;
-            let mut element = shape.write();
-            element.visit_mut(&mut |element| {
-                for attribute in &mut element.attributes {
-                    if attribute.ns == Ns::R && is_gone(&attribute.value) {
-                        attribute.value = SmallStr::default();
-                        has_gone = true;
-                    }
-                }
-                let is_dead = element.local == "hlinkClick"
-                    && element.attr("action").is_some_and(|action| action.contains("hlinksldjump"))
-                    && element.attr_ns(Ns::R, "id") == Some("");
-                if is_dead {
-                    element.put("action", Some("ppaction://noaction"));
-                }
-            });
-            if let Some(changed) = has_gone.then(|| Shape::read(&element)).flatten() {
-                *shape = Arc::new(changed);
-            }
-        }
+        forget_links(sheet, &is_gone);
         sheet.relationships = Arc::new(relationships);
     }
 
     /// The layout of this presentation that is most like the one of a slide of another one.
-    fn alike_layout(&self, source: &Presentation, slide: &Sheet, master: usize) -> Option<(usize, usize)> {
+    pub(super) fn alike_layout(&self, source: &Presentation, slide: &Sheet, master: usize) -> Option<(usize, usize)> {
         let layouts = &self.masters.get(master)?.layouts;
         let own = source.layout_of(slide).and_then(|(master, layout)| source.layout(master, layout));
         let find =
@@ -478,19 +566,23 @@ impl Presentation {
 
     /// A master of the source with its theme and its layouts. One that is there already is taken.
     fn import_design(&mut self, copier: &mut PartCopier<'_>, index: usize) -> Option<usize> {
-        let source = copier.source;
+        self.master_like(copier.source, index).or_else(|| self.copy_design(copier, index))
+    }
+
+    /// The master that is the same as one of another presentation.
+    pub(super) fn master_like(&self, source: &Presentation, index: usize) -> Option<usize> {
         let master = source.masters.get(index)?;
-        let from = master.entry.get(&source.package);
         let theme = master.theme(&source.package);
-        let same = self.masters.iter().position(|known| {
-            let sheet = known.entry.get(&self.package);
+        let is_same = |own: &SheetEntry, theirs: &SheetEntry| {
+            Arc::ptr_eq(&own.get(&self.package), &theirs.get(&source.package))
+                || design_of(self, own) == design_of(source, theirs)
+        };
+        self.masters.iter().position(|known| {
             known.layouts.len() == master.layouts.len()
                 && known.theme(&self.package).element() == theme.element()
-                && sheet.shapes == from.shapes
-                && sheet.text_styles == from.text_styles
-                && sheet.background == from.background
-        });
-        same.or_else(|| self.copy_design(copier, index))
+                && is_same(&known.entry, &master.entry)
+                && known.layouts.iter().zip(&master.layouts).all(|(own, theirs)| is_same(own, theirs))
+        })
     }
 
     /// Adds a master of the source, also when there is one like it.
@@ -588,13 +680,13 @@ impl Presentation {
     }
 }
 
-/// Gives a shape and the ones in it new identifiers from `next` on.
-fn renumber(shape: &mut Shape, next: &mut u32, map: &mut FxHashMap<u32, u32>) {
-    map.insert(shape.id, *next);
-    shape.id = *next;
-    *next += 1;
+/// Gives a shape and the ones in it other identifiers.
+fn renumber(shape: &mut Shape, number: &mut dyn FnMut(u32) -> u32, map: &mut FxHashMap<u32, u32>) {
+    let id = number(shape.id);
+    map.insert(shape.id, id);
+    shape.id = id;
     if let Some(children) = shape.children_mut() {
-        children.iter_mut().for_each(|child| renumber(Arc::make_mut(child), next, map));
+        children.iter_mut().for_each(|child| renumber(Arc::make_mut(child), number, map));
     }
 }
 

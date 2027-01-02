@@ -71,6 +71,8 @@ impl Group {
 pub enum Context {
     Shape,
     Picture,
+    /// Pictures of slides that the show goes into.
+    Zoom,
     /// Sounds and videos.
     Media,
     Table,
@@ -83,12 +85,13 @@ pub enum Context {
 }
 
 impl Context {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Master,
         Self::Paper,
         Self::Diagram,
         Self::Shape,
         Self::Picture,
+        Self::Zoom,
         Self::Media,
         Self::Table,
         Self::Chart,
@@ -99,6 +102,7 @@ impl Context {
         match self {
             Self::Shape => "shape",
             Self::Picture => "picture",
+            Self::Zoom => "zoom",
             Self::Media => "media",
             Self::Table => "table",
             Self::Chart => "chart",
@@ -113,6 +117,7 @@ impl Context {
         match self {
             Self::Shape => "Drawing Tools",
             Self::Picture => "Picture Tools",
+            Self::Zoom => "Zoom Tools",
             Self::Media => "Media Tools",
             Self::Table => "Table Tools",
             Self::Chart => "Chart Tools",
@@ -269,14 +274,19 @@ pub const TABS: &[Tab] = &[
         &[
             group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
-            group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
+            group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large), Command(C::PhotoAlbum, Large)]),
             group(
                 "Illustrations",
                 "Shapes",
                 90,
                 &[Flyout(F::Shapes, Large), Flyout(F::InsertDiagram, Large), Flyout(F::InsertChart, Large)],
             ),
-            group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large), Command(C::HoverAction, Large)]),
+            group(
+                "Links",
+                "InsertLink",
+                50,
+                &[Flyout(F::InsertZoom, Large), Command(C::InsertLink, Large), Command(C::HoverAction, Large)],
+            ),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
                 "Text",
@@ -289,6 +299,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::VerticalTextBox, Medium),
                     Command(C::InsertDate, Medium),
                     Command(C::InsertSlideNumber, Medium),
+                    Command(C::InsertObject, Medium),
                 ],
             ),
             group("Symbols", "Symbol", 30, &[Split(C::InsertEquation, F::Equations, Large), Flyout(F::Symbols, Large)]),
@@ -387,6 +398,7 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::AddAnimation, Large),
                     Command(C::AnimationPane, Medium),
                     Flyout(F::AnimationTrigger, Medium),
+                    Command(C::AnimationPainter, Medium),
                     Command(C::RemoveAnimations, Medium),
                 ],
             ),
@@ -440,6 +452,7 @@ pub const TABS: &[Tab] = &[
                 &[Command(C::Spelling, Large), Flyout(F::Languages, Large), Check(C::CheckSpelling)],
             ),
             group("Accessibility", "Accessibility", 50, &[Command(C::CheckAccessibility, Large)]),
+            group("Compare", "Compare", 45, &[Command(C::Compare, Large)]),
             group(
                 "Comments",
                 "NewComment",
@@ -470,6 +483,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::OutlineView, Large),
                     Command(C::SorterView, Large),
                     Command(C::NotesPageView, Large),
+                    Command(C::ReadingView, Large),
                 ],
             ),
             group(
@@ -497,6 +511,17 @@ pub const TABS: &[Tab] = &[
                 ],
             ),
             group("Zoom", "ZoomIn", 70, &[Command(C::ZoomTo100, Large), Command(C::ZoomToFit, Large)]),
+            group(
+                "Color/Grayscale",
+                "ColorView",
+                55,
+                &[
+                    Command(C::ColorView, Medium),
+                    Command(C::GrayscaleView, Medium),
+                    Command(C::BlackAndWhiteView, Medium),
+                    Flyout(F::ShapeTones, Medium),
+                ],
+            ),
             group(
                 "Panes",
                 "FormatPane",
@@ -584,6 +609,7 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::Shapes, Large),
                     Flyout(F::ChangeShape, Medium),
                     Command(C::EditPoints, Medium),
+                    Command(C::RerouteConnectors, Medium),
                     Flyout(F::MergeShapes, Medium),
                     Command(C::TextBox, Medium),
                 ],
@@ -658,6 +684,36 @@ pub const TABS: &[Tab] = &[
                 ],
             )
             .more(C::SizeOptions),
+        ],
+    ),
+    context(
+        Context::Zoom,
+        "zoomFormat",
+        "Zoom",
+        "JQ",
+        &[
+            group(
+                "Zoom Options",
+                "ReturnToZoom",
+                70,
+                &[
+                    Command(C::ReturnToZoom, Large),
+                    Command(C::ZoomTransition, Large),
+                    Item::Number(Number::ZoomDuration),
+                ],
+            ),
+            group(
+                "Image",
+                "ChangePicture",
+                60,
+                &[
+                    Command(C::ChangePicture, Large),
+                    Command(C::ResetZoomPicture, Large),
+                    Command(C::ZoomBackground, Large),
+                ],
+            )
+            .more(C::FormatPane),
+            group("Arrange", "Arrange", 40, &[Flyout(F::Arrange, Large), Flyout(F::AlignShapes, Large)]),
         ],
     ),
     context(

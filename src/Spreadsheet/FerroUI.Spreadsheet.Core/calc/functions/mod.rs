@@ -17,6 +17,7 @@ mod text;
 mod text_patterns;
 
 pub use catalog::{function_categories, function_help, help_of, FunctionHelp};
+pub(super) use database::rows_that_fit;
 
 use super::criteria::Criteria;
 use super::evaluate::{Evaluator, LookupIndex};

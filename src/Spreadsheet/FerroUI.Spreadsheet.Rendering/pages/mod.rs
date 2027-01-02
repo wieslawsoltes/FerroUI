@@ -20,6 +20,7 @@ use crate::layout::{Scale, SheetLayout};
 use crate::paint::{PaintOptions, SheetPainter};
 use crate::theme::Colors;
 use ferroui_document_text::TextContext;
+use ferroui_drawingml::drawing::VectorReader;
 use ferroui_geometry::{Matrix, Rect, Size};
 use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
@@ -28,7 +29,8 @@ use ferroui_spreadsheet_core::page::{PageSetup, PrintComments};
 use ferroui_spreadsheet_core::{CalculationEnvironment, SheetId, SheetKind, Workbook, Worksheet};
 pub(crate) use grid::PageInput;
 pub(crate) use notes::draw_notes;
-use plan::{inner, paper, Part};
+pub(crate) use plan::inner;
+use plan::{paper, Part};
 pub use plan::{PageArea, PageBand, PageBreaks, PageEdge, PageGrid, PagePlanner};
 use rustc_hash::FxHashMap;
 use std::cell::{OnceCell, RefCell};
@@ -98,6 +100,7 @@ pub struct Pages {
     cache: Cache,
     /// For worksheets that are printed in black and white.
     plain: OnceCell<Cache>,
+    readers: Vec<fn() -> Box<VectorReader>>,
     drawings: RefCell<DrawingLayer>,
     prepared: RefCell<FxHashMap<SheetId, Arc<Prepared>>>,
     parts: Vec<Part>,
@@ -127,6 +130,7 @@ impl Pages {
             options,
             cache: Cache::new(render, context, paper_colors()),
             plain: OnceCell::new(),
+            readers: Vec::new(),
             drawings: RefCell::new(drawings),
             prepared: RefCell::default(),
             parts: Vec::new(),
@@ -209,12 +213,21 @@ impl Pages {
         self.parts.push(part);
     }
 
+    /// Adds a reader of a kind of image, such as SVG, for the pictures of the workbook.
+    pub fn with_vector_reader(mut self, reader: fn() -> Box<VectorReader>) -> Self {
+        self.cache.images().add_vector_reader(reader());
+        self.readers.push(reader);
+        self
+    }
+
     fn cache_of(&self, page: &PageSetup) -> &Cache {
         if !page.is_black_and_white {
             return &self.cache;
         }
         self.plain.get_or_init(|| {
-            Cache::new(self.cache.render.clone(), self.cache.context.clone(), paper_colors()).in_black_and_white()
+            let plain = Cache::new(self.cache.render.clone(), self.cache.context.clone(), paper_colors()).in_black_and_white();
+            self.readers.iter().for_each(|reader| plain.images().add_vector_reader(reader()));
+            plain
         })
     }
 

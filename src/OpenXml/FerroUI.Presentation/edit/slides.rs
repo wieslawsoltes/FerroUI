@@ -2,7 +2,7 @@
 
 use super::{Editor, Selection};
 use crate::model::{
-    Background, CustomShow, Guide, PasteLook, PlaceholderKind, Presentation, Section, Shape, Sheet, SheetRef, SizeMode,
+    Background, CustomShow, Guide, PasteLook, PlaceholderKind, Presentation, Shape, Sheet, SheetRef, SizeMode,
     ThemeFile,
 };
 use crate::timing::Timing;
@@ -143,10 +143,24 @@ impl BackgroundTone {
     }
 }
 
+/// Inserts a slide, which comes into the section of the slide before it.
+pub(super) fn insert_in_section(document: &mut Presentation, at: usize, master: usize, layout: usize) -> bool {
+    let has_sections = !document.sections().is_empty();
+    let section = at.checked_sub(1).and_then(|index| document.section_of(index));
+    if !document.insert_slide(at, master, layout) {
+        return false;
+    }
+    if let Some(id) = document.slide_id(at).filter(|_| has_sections) {
+        let before = at.checked_sub(1).and_then(|index| document.slide_id(index));
+        document.put_in_section(id, section.unwrap_or(0), before);
+    }
+    true
+}
+
 impl Editor {
     /// Runs a command on the document as a whole. `edit` gives the slides that are selected after
     /// it, or `None` when it changed nothing.
-    fn run_slides(
+    pub(super) fn run_slides(
         &mut self,
         name: &'static str,
         edit: impl FnOnce(&mut Self, &mut Presentation) -> Option<Vec<usize>>,
@@ -210,16 +224,7 @@ impl Editor {
                     (master, if is_title { usize::from(document.layout_count(master) > 1) } else { layout })
                 }))
                 .unwrap_or((0, 0));
-            let sections = document.sections();
-            let section = at.checked_sub(1).and_then(|index| document.section_of(index));
-            if !document.insert_slide(at, master, layout) {
-                return None;
-            }
-            if let (false, Some(id)) = (sections.is_empty(), document.slide_id(at)) {
-                let before = at.checked_sub(1).and_then(|index| document.slide_id(index));
-                document.put_in_section(id, section.unwrap_or(0), before);
-            }
-            Some(vec![at])
+            insert_in_section(document, at, master, layout).then(|| vec![at])
         })
     }
 
@@ -564,26 +569,8 @@ impl Editor {
 
     /// Begins a section with a slide.
     pub fn add_section(&mut self, slide: usize, name: &str) -> bool {
-        let id = crate::model::new_guid((self.now, self.version(), 1));
-        let first = crate::model::new_guid((self.now, self.version(), 2));
-        self.change_document("Add Section", |document| {
-            let all: Vec<u32> = (0..document.slide_count()).filter_map(|index| document.slide_id(index)).collect();
-            let Some(at) = document.slide_id(slide) else { return false };
-            let mut sections = document.sections();
-            if sections.is_empty() {
-                sections.push(Section { name: "Default Section".into(), id: first.as_str().into(), slides: all });
-            }
-            let Some(index) = sections.iter().position(|section| section.slides.contains(&at)) else { return false };
-            let place = sections[index].slides.iter().position(|id| *id == at).unwrap_or(0);
-            let rest = sections[index].slides.split_off(place);
-            let section = Section { name: name.to_owned(), id: id.as_str().into(), slides: rest };
-            sections.insert(index + 1, section);
-            if sections[index].slides.is_empty() && sections[index].name == "Default Section" {
-                sections.remove(index);
-            }
-            document.set_sections(&sections);
-            true
-        })
+        let salt = (self.now, self.version());
+        self.change_document("Add Section", |document| document.add_section(slide, name, salt).is_some())
     }
 
     pub fn rename_section(&mut self, section: usize, name: &str) -> bool {
@@ -614,6 +601,7 @@ impl Editor {
                 }
             }
             document.set_sections(&sections);
+            document.forget_dead_zooms();
             true
         })
     }

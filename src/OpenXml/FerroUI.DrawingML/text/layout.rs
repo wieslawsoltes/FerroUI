@@ -138,6 +138,8 @@ pub struct LaidLine {
     pub descent: f64,
     /// The first line of its paragraph, which has the bullet.
     pub is_first: bool,
+    /// The column of a letter of a stacked text: how far it begins before `x`, and its width.
+    column: Option<(f64, f64)>,
 }
 
 /// A text in lines.
@@ -498,6 +500,7 @@ impl Builder<'_> {
                 ascent,
                 descent,
                 is_first,
+                column: None,
                 line,
             });
             if is_last {
@@ -729,6 +732,7 @@ impl TextLayout {
             let width = columns[index].1;
             let left = if is_right_to_left { total - before - width } else { before };
             line.x = left + (width - line.line.width) / 2.0 - line.line.offset;
+            line.column = Some((line.x - left, width));
             line.baseline += top - line.top;
             line.top = top;
         }
@@ -905,7 +909,9 @@ impl TextLayout {
     fn line_at(&self, point: Point) -> Option<usize> {
         let distance = |line: &LaidLine| {
             let vertical = (line.top - point.y).max(point.y - line.top - line.height).max(0.0);
-            let (left, right) = (line.x, line.x + line.line.available.max(line.line.width));
+            // A narrow letter of a stacked text has the whole width of its column.
+            let (before, width) = line.column.unwrap_or((0.0, line.line.available.max(line.line.width)));
+            let (left, right) = (line.x - before, line.x - before + width);
             let horizontal = (left - point.x).max(point.x - right).max(0.0);
             // A column beside the point is further than any line of its own column.
             (horizontal, vertical)

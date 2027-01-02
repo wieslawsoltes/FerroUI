@@ -92,7 +92,7 @@ impl Editor {
     }
 
     /// A fill with a picture for the sheet that is edited.
-    fn picture_blip(&mut self, data: &Arc<[u8]>) -> Option<Blip> {
+    pub(super) fn picture_blip(&mut self, data: &Arc<[u8]>) -> Option<Blip> {
         let (content_type, extension) = image_type(data)?;
         let uri = self.state.document.add_media(Arc::clone(data), extension, content_type);
         let id = self.change_sheet(|sheet| sheet.relate(rel::IMAGE, &uri))?;
@@ -159,7 +159,7 @@ impl Editor {
     }
 
     /// The place for something of a size: as large as it is, but not larger than the slide.
-    fn free_place(&self, size: (i64, i64), at: Option<Point>) -> EmuRect {
+    pub(super) fn free_place(&self, size: (i64, i64), at: Option<Point>) -> EmuRect {
         let sheet = self.document().sheet_size(self.view());
         let scale = (sheet.0 as f64 / size.0 as f64).min(sheet.1 as f64 / size.1 as f64).min(1.0);
         let length = |length: i64| (length as f64 * scale).round() as i64;
@@ -239,6 +239,10 @@ impl Editor {
                         place.bounds.y += (place.bounds.height - height as i64) / 2;
                         place.bounds.height = height as i64;
                         shape.set_transform(Some(place));
+                    }
+                    if let Some(zoom) = &mut shape.zoom {
+                        // The picture is not one of its slide any more.
+                        Arc::make_mut(zoom).has_own_picture = true;
                     }
                     true
                 })
@@ -420,7 +424,7 @@ impl Editor {
     }
 
     /// A link for the sheet that is edited, with the relationship it needs.
-    fn hyperlink(&mut self, action: &LinkAction, tooltip: Option<&str>) -> Option<Hyperlink> {
+    pub(super) fn hyperlink(&mut self, action: &LinkAction, tooltip: Option<&str>) -> Option<Hyperlink> {
         let id = match action {
             LinkAction::Open(target) => self.change_sheet(|sheet| sheet.relate_external(rel::HYPERLINK, target))?,
             LinkAction::Program(target) => self.change_sheet(|sheet| sheet.relate_external(rel::HYPERLINK, target))?,

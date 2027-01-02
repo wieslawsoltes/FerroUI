@@ -5,7 +5,7 @@ use ferroui_base::reactive::Subscription;
 use ferroui_presentation::model::{PasteLook, Presentation};
 use std::rc::Rc;
 
-/// A presentation that slides are taken from.
+/// Another presentation: slides are taken from it, or it is compared with this one.
 pub(crate) struct SlideSource {
     /// The name of its file.
     pub name: String,
@@ -22,11 +22,24 @@ impl PresentationEditor {
         }
     }
 
+    /// Shows in a pane what another version of the presentation has changed.
+    pub fn compare_with(&self, name: &str, document: Presentation) {
+        self.compared.replace(Some(Rc::new(SlideSource { name: name.to_owned(), document })));
+        self.show_pane(Some(EditorPane::Compare));
+        for (_, handler) in self.source_handlers.snapshot().iter() {
+            handler();
+        }
+    }
+
+    pub(crate) fn compared_version(&self) -> Option<Rc<SlideSource>> {
+        self.compared.borrow().clone()
+    }
+
     pub(crate) fn slide_source(&self) -> Option<Rc<SlideSource>> {
         self.source.borrow().clone()
     }
 
-    /// Calls a handler when the slides of another presentation are to be shown.
+    /// Calls a handler when another presentation is to be shown in a pane.
     pub(crate) fn source_changed(&self, handler: impl Fn() + 'static) -> Subscription {
         crate::util::subscribe(&self.source_handlers, Rc::new(handler))
     }

@@ -26,6 +26,7 @@ struct Layout {
 enum Labels {
     Value,
     Percent,
+    Category,
     CategoryAndPercent,
     CategoryAndValue,
 }
@@ -86,10 +87,24 @@ const WITHOUT_AXES: [Layout; 7] = [
     Layout { has_title: false, legend: Some(LegendPosition::Right), ..PLAIN },
 ];
 
+/// The parts of a hierarchy have room for their names, and their sizes are seen.
+const OF_HIERARCHY: [Layout; 6] = [
+    Layout { labels: Some(Labels::Category), legend: Some(LegendPosition::Top), ..PLAIN },
+    Layout { labels: Some(Labels::Category), ..PLAIN },
+    Layout { labels: Some(Labels::CategoryAndValue), ..PLAIN },
+    Layout { has_title: false, labels: Some(Labels::CategoryAndValue), ..PLAIN },
+    Layout { legend: Some(LegendPosition::Right), ..PLAIN },
+    Layout { has_title: false, legend: Some(LegendPosition::Bottom), labels: Some(Labels::Value), ..PLAIN },
+];
+
 /// The layouts that fit the kind of the chart. The texts that the chart has stay.
 pub fn chart_layouts(space: &ChartSpace) -> Vec<ChartChoice> {
     let Some(kind) = kinds_of(space).first().copied() else { return Vec::new() };
-    let layouts: &[Layout] = if kind.family() == ChartFamily::Pie { &WITHOUT_AXES } else { &WITH_AXES };
+    let layouts: &[Layout] = match kind.family() {
+        ChartFamily::Pie => &WITHOUT_AXES,
+        ChartFamily::Hierarchy => &OF_HIERARCHY,
+        _ => &WITH_AXES,
+    };
     // What the kind cannot have makes some of them the same.
     let mut allowed: Vec<Layout> = Vec::new();
     for layout in layouts.iter().filter(|layout| layout.table.is_none() || kind.allows_data_table()) {
@@ -121,7 +136,8 @@ fn apply(layout: Layout, kind: ChartKind, space: &ChartSpace, chart: &mut ChartE
     chart.set_legend(layout.legend);
     chart.set_layout(Part::PlotArea, None);
     for (name, axis) in axis_names(space) {
-        let is_value = name.starts_with(if kind.family() == ChartFamily::Bar { "Primary H" } else { "Primary V" });
+        let has_bars = matches!(kind.family(), ChartFamily::Bar | ChartFamily::Funnel);
+        let is_value = name.starts_with(if has_bars { "Primary H" } else { "Primary V" });
         let is_primary = name.starts_with("Primary");
         if is_value {
             chart.set_axis_shown(axis.id, layout.has_value_axis);
@@ -136,7 +152,7 @@ fn apply(layout: Layout, kind: ChartKind, space: &ChartSpace, chart: &mut ChartE
     let content = layout.labels.map(|labels| LabelContent {
         value: matches!(labels, Labels::Value | Labels::CategoryAndValue),
         percent: matches!(labels, Labels::Percent | Labels::CategoryAndPercent),
-        category: matches!(labels, Labels::CategoryAndPercent | Labels::CategoryAndValue),
+        category: matches!(labels, Labels::Category | Labels::CategoryAndPercent | Labels::CategoryAndValue),
         series: false,
         size: false,
         key: false,

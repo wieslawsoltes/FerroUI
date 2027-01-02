@@ -154,6 +154,33 @@ impl Editor {
         })
     }
 
+    /// The shapes that were in a group with a selected one, when they are still beside each other.
+    fn former_group(&self) -> Option<Vec<u32>> {
+        let sheet = self.sheet();
+        let selected = &self.state.selection.shapes;
+        let (_, members) = self
+            .ungrouped
+            .iter()
+            .rev()
+            .find(|(uri, members)| *uri == sheet.uri && members.iter().any(|id| selected.contains(id)))?;
+        let members: Vec<u32> = members.iter().copied().filter(|id| sheet.path(*id).len() == 1).collect();
+        (members.len() > 1).then_some(members)
+    }
+
+    /// Whether a selected shape was in a group before.
+    pub fn can_regroup(&self) -> bool {
+        self.former_group().is_some()
+    }
+
+    /// Makes a group again of the shapes that were one with a selected shape.
+    pub fn regroup(&mut self) -> bool {
+        let Some(members) = self.former_group() else { return false };
+        self.run("Regroup", None, |editor| {
+            editor.state.selection = Selection::shapes(members);
+            editor.group()
+        })
+    }
+
     /// Takes the selected groups apart.
     pub fn ungroup(&mut self) -> bool {
         if self.diagram_id().is_some() {
@@ -161,7 +188,8 @@ impl Editor {
         }
         let groups: Vec<u32> =
             self.selected().iter().filter(|laid| laid.shape.is_group()).map(|laid| laid.shape.id).collect();
-        self.run("Ungroup", None, |editor| {
+        let mut apart = Vec::new();
+        let is_changed = self.run("Ungroup", None, |editor| {
             let mut selected = Vec::new();
             editor.change_sheet(|sheet| {
                 for group in &groups {
@@ -181,6 +209,7 @@ impl Editor {
                             child
                         });
                         let children: Vec<Arc<Shape>> = children.collect();
+                        apart.push(children.iter().map(|child| child.id).collect::<Vec<u32>>());
                         shapes.splice(index..index, children);
                     });
                 }
@@ -189,7 +218,10 @@ impl Editor {
             let is_changed = !selected.is_empty();
             editor.state.selection = Selection::shapes(selected);
             is_changed
-        })
+        });
+        let uri = self.sheet().uri.clone();
+        self.ungrouped.extend(apart.into_iter().map(|members| (uri.clone(), members)));
+        is_changed
     }
 
     /// Lines the selected shapes up with each other, or with the sheet when there is only one or

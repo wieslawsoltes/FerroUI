@@ -1,18 +1,21 @@
 //! Charts on two axes: bars, lines, areas, scatter, bubble and stock charts, one over the other.
 
 use super::axis::{AxisView, LabelSource, Sides};
-use super::data::{range_of, SeriesSpans};
+use super::data::{range_of, waterfall_class, SeriesSpans};
 use super::format::{Object, Variation};
 use super::labels::{Anchor, PointValue};
 use super::scale::{Scale, ScaleKind};
 use super::trend::{error_amounts, fit, Fit};
 use super::{paths, Canvas, Part, Region};
 use crate::model::{
-    Axis, AxisKind, AxisPosition, BlankCells, Categories, Group, GroupKind, Grouping, LabelPosition, Numbers, Series, UpDownBars,
+    Axis, AxisKind, AxisPosition, BlankCells, Categories, Group, GroupKind, Grouping, LabelPosition, MarkerSymbol, Numbers,
+    Series, UpDownBars,
 };
+use ferroui_drawingml::color::TransformKind;
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::PathCommand;
+use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::{Appearance, Styled};
 use ferroui_geometry::{Point, Rect, Size};
 
@@ -92,12 +95,11 @@ impl<'a> PlotPlane<'a> {
     pub fn value_range(&self) -> Option<(f64, f64)> {
         let spans = self.groups.iter().flat_map(|(_, group, stacks)| {
             let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
+            let has_starts = group.has_starts();
+            let has_start = move |start: f64| has_starts || (is_stacked && start != 0.0);
             stacks.iter().flat_map(move |stack| {
-                stack
-                    .spans
-                    .iter()
-                    .flatten()
-                    .flat_map(move |(start, end)| [*end].into_iter().chain((is_stacked && *start != 0.0).then_some(*start)))
+                let ends = move |(start, end): &(f64, f64)| [*end].into_iter().chain(has_start(*start).then_some(*start));
+                stack.spans.iter().flatten().flat_map(ends)
             })
         });
         let errors = self.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| {
@@ -214,8 +216,9 @@ impl<'a> Canvas<'a> {
                 (category, value)
             };
             let (category, value) = (category.unwrap_or(&missing[0]), value.unwrap_or(&missing[1]));
-            let is_swapped = matches!(group.kind, GroupKind::Bar { is_horizontal: true, .. });
-            let entry = (index, group, group.stacks(chart.blanks));
+            let is_swapped = matches!(group.kind, GroupKind::Bar { is_horizontal: true, .. } | GroupKind::Funnel);
+            let stacks = if group.kind == GroupKind::BoxWhisker { self.box_ranges(group) } else { group.stacks(chart.blanks) };
+            let entry = (index, group, stacks);
             match planes.iter_mut().find(|plane| plane.value.id == value.id && plane.is_swapped == is_swapped) {
                 Some(plane) => plane.groups.push(entry),
                 None => planes.push(PlotPlane { groups: vec![entry], category, value, is_swapped, is_scatter }),
@@ -241,7 +244,13 @@ impl<'a> Canvas<'a> {
             range => range,
         };
         range = widened(range);
-        let value = self.value_scale(plane.value, range, &source, plane.is_swapped, value_length, false);
+        let value = if plane.groups.iter().any(|(_, group, _)| group.kind == GroupKind::Funnel) {
+            // The longest bar is as wide as the plot area.
+            let half = range.map_or(0.5, |(_, high)| if high > 0.0 { high } else { 0.5 });
+            Scale { kind: ScaleKind::Linear, minimum: -half, maximum: half, major: half, minor: half, is_reversed: false }
+        } else {
+            self.value_scale(plane.value, range, &source, plane.is_swapped, value_length, false)
+        };
         let category = if plane.is_scatter {
             let numbers =
                 plane.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| match &series.categories {
@@ -333,6 +342,12 @@ impl<'a> Canvas<'a> {
                 sides.bottom += table.size().height;
                 sides.left = sides.left.max(table.names_width());
             }
+            if self.is_extended {
+                // There is more air around the labels where no title is.
+                let air = |side: f64, title: f64| if side > 0.0 && title == 0.0 { 8.0 } else { 0.0 };
+                sides.left += air(sides.left, titles.left);
+                sides.bottom += air(sides.bottom, titles.bottom);
+            }
             sides.left += titles.left;
             sides.right += titles.right;
             sides.top += titles.top;
@@ -355,7 +370,12 @@ impl<'a> Canvas<'a> {
             self.grid(&plane.value, plot);
         }
         // Areas and bars are behind the axes, and lines over them.
-        let is_form = |group: &Group| matches!(group.kind, GroupKind::Bar { .. } | GroupKind::Area { .. });
+        let is_form = |group: &Group| {
+            matches!(
+                group.kind,
+                GroupKind::Bar { .. } | GroupKind::Area { .. } | GroupKind::Waterfall | GroupKind::Funnel | GroupKind::BoxWhisker
+            )
+        };
         for plane in &laid {
             for (index, group, stacks) in plane.plane.groups.iter().filter(|(_, group, _)| is_form(group)) {
                 self.group(plane, *index, group, stacks, plot);
@@ -421,12 +441,17 @@ impl<'a> Canvas<'a> {
             GroupKind::Line { has_markers, .. } => self.lines(plane, index, group, stacks, plot, *has_markers),
             GroupKind::Stock | GroupKind::Scatter => self.lines(plane, index, group, stacks, plot, true),
             GroupKind::Bubble { .. } => self.bubbles(plane, index, group, plot),
+            GroupKind::Waterfall | GroupKind::Funnel => self.bars(plane, index, group, stacks, plot),
+            GroupKind::BoxWhisker => self.box_plots(plane, index, group, plot),
             _ => {}
         }
     }
 
     /// The color variation of a point, or of its series when they all have one color.
     fn variation_of(&self, group: usize, series: &Series, point: usize) -> Variation {
+        if self.space.chart.plot.groups[group].kind == GroupKind::Waterfall {
+            return Variation { index: waterfall_class(series, point), count: 3 };
+        }
         if self.varies(group) {
             Variation { index: point, count: self.point_count(series) }
         } else {
@@ -456,10 +481,13 @@ impl<'a> Canvas<'a> {
     /// The rectangles of the bars of a group by series and point.
     fn bar_areas(&self, plane: &LaidPlane<'_>, group: &Group, stacks: &[SeriesSpans], plot: Rect) -> Vec<Vec<Option<Rect>>> {
         let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
+        let has_starts = is_stacked || group.has_starts();
         let count = if is_stacked { 1 } else { group.series.len().max(1) } as f64;
         // A bar is one part wide, its neighbor starts after one part less the overlap.
         let step = 1.0 - if is_stacked { 1.0 } else { group.overlap / 100.0 };
-        let parts = 1.0 + (count - 1.0) * step + group.gap_width / 100.0;
+        // The gap of the newer kinds is a part of all bars of a category.
+        let gap = group.gap_width / 100.0 * if group.has_starts() { count } else { 1.0 };
+        let parts = 1.0 + (count - 1.0) * step + gap;
         let width = 1.0 / parts;
         let base = plane.value.scale.base();
         let clamp = |value: f64| plane.value.scale.clamp(value);
@@ -470,7 +498,7 @@ impl<'a> Canvas<'a> {
             .enumerate()
             .map(|(position, (series, stack))| {
                 let offset = if is_stacked { 0.0 } else { position as f64 * step };
-                let start = -0.5 + (group.gap_width / 200.0 + offset) * width;
+                let start = -0.5 + (gap / 2.0 + offset) * width;
                 stack
                     .spans
                     .iter()
@@ -478,7 +506,7 @@ impl<'a> Canvas<'a> {
                     .map(|(point, span)| {
                         let (from, to) = (*span)?;
                         let center = plane.number(series, point)?;
-                        let from = if is_stacked { from } else { base };
+                        let from = if has_starts { from } else { base };
                         let a = plane.point(center + start, clamp(from), plot);
                         let b = plane.point(center + start + width, clamp(to), plot);
                         let (x, y) = (a.x.min(b.x), a.y.min(b.y));
@@ -494,10 +522,15 @@ impl<'a> Canvas<'a> {
         if let Some(lines) = &group.series_lines {
             // From the end of each part to the one of the next category.
             let look = self.formats.object(lines, Object::Line);
-            let segments = areas.iter().flat_map(|areas| {
-                areas.windows(2).filter_map(|pair| {
+            let is_waterfall = group.kind == GroupKind::Waterfall;
+            let segments = areas.iter().zip(stacks).flat_map(|(areas, stack)| {
+                areas.windows(2).zip(&stack.spans).filter_map(move |(pair, span)| {
                     let (a, b) = (pair[0]?, pair[1]?);
-                    Some(if plane.plane.is_swapped {
+                    Some(if is_waterfall {
+                        // On the height of the sum so far.
+                        let y = plane.point(1.0, plane.value.scale.clamp(span.as_ref()?.1), plot).y;
+                        (Point::new(a.right(), y), Point::new(b.x, y))
+                    } else if plane.plane.is_swapped {
                         (Point::new(a.right(), a.y), Point::new(b.right(), b.bottom()))
                     } else {
                         (Point::new(a.right(), a.y), Point::new(b.x, b.y))
@@ -519,6 +552,122 @@ impl<'a> Canvas<'a> {
                 }
                 self.add(Part::Point { group: index, series: position, point }, scene, Region::Rectangle(*area));
             }
+        }
+    }
+
+    /// From the least to the greatest value of each box.
+    fn box_ranges(&self, group: &Group) -> Vec<SeriesSpans> {
+        let spans = |(series, boxes): (&Series, &Vec<Option<super::statistics::Spread>>)| {
+            let has_outliers = series.layout().has_outliers;
+            SeriesSpans { spans: boxes.iter().map(|one| one.as_ref().map(|one| one.range(has_outliers))).collect() }
+        };
+        group.series.iter().zip(self.boxes).map(spans).collect()
+    }
+
+    /// The boxes and whiskers of each series beside each other.
+    fn box_plots(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, plot: Rect) {
+        let boxes = self.boxes;
+        let count = group.series.len().max(1) as f64;
+        let width = 1.0 / (1.0 + group.gap_width / 100.0) / count;
+        let scale = plane.value.scale;
+        for (position, (series, boxes)) in group.series.iter().zip(boxes).enumerate() {
+            let part = Part::Series { group: index, series: position };
+            let layout = series.layout();
+            let variation = self.variation(series);
+            let mut look = self.filled_look(series, None, variation);
+            if series.properties.line.is_none() {
+                let color = match look.fill.as_ref().map(|fill| &fill.value) {
+                    Some(Fill::Solid(color)) => color.clone(),
+                    _ => self.formats.series_color(variation),
+                };
+                let line = Line::solid(color.with(TransformKind::LuminanceModulation, 80_000), Line::DEFAULT_WIDTH);
+                let placeholder = look.fill.as_ref().and_then(|fill| fill.placeholder);
+                look.line = Some(Styled { value: line, placeholder });
+            }
+            // The points have the color of the lines.
+            let dots = Appearance {
+                fill: look
+                    .line
+                    .as_ref()
+                    .and_then(|line| Some(Styled { value: line.value.fill.clone()?, placeholder: line.placeholder })),
+                line: None,
+                ..Appearance::default()
+            };
+            let offset = (position as f64 - (count - 1.0) / 2.0) * width;
+            let mut means = Vec::new();
+            for (category, spread) in boxes.iter().enumerate() {
+                let Some(spread) = spread else { continue };
+                let number = (category + 1) as f64 + offset;
+                let at = |value: f64| plane.point(number, scale.clamp(value), plot);
+                let (top, bottom) = (at(spread.third_quartile), at(spread.first_quartile));
+                let slot = (plane.point(number + width / 2.0, scale.base(), plot).x - top.x).abs() * 2.0;
+                // A little air between the boxes.
+                let half = (slot - (slot * 0.1).min(3.0)).max(1.0) / 2.0;
+                let (y, height) = (top.y.min(bottom.y), (top.y - bottom.y).abs());
+                let area = Rect::new(top.x - half, y, 2.0 * half, height);
+                let cap = half * 0.3;
+                let mut lines = Vec::new();
+                for (from, to) in [(top, at(spread.high)), (bottom, at(spread.low))] {
+                    if (from.y - to.y).abs() > 0.1 {
+                        lines.push((from, to));
+                        lines.push((Point::new(to.x - cap, to.y), Point::new(to.x + cap, to.y)));
+                    }
+                }
+                let mut scene = Scene::new();
+                self.line(&mut scene, &paths::segments(lines), &look);
+                self.paint(&mut scene, &paths::rectangle(area), area, &look);
+                let median = at(spread.median).y;
+                self.line(&mut scene, &paths::segments([(Point::new(area.x, median), Point::new(area.right(), median))]), &look);
+                let mean = at(spread.mean);
+                if layout.has_mean_markers {
+                    let size = (half * 0.45).clamp(3.0, 9.0);
+                    self.draw_symbol(&mut scene, MarkerSymbol::Cross, mean, size, &look);
+                }
+                means.push(mean);
+                let outliers = spread.outliers.iter().filter(|_| layout.has_outliers);
+                let inner = spread.inner.iter().filter(|_| layout.has_inner_points);
+                for value in outliers.chain(inner) {
+                    self.draw_symbol(&mut scene, MarkerSymbol::Circle, at(*value), 5.0, &dots);
+                }
+                let (low, high) = (at(spread.low).y, at(spread.high).y);
+                let whole = Rect::new(area.x, low.min(high), area.width, (low - high).abs());
+                self.add(part, scene, Region::Rectangle(whole));
+                if self.labels_of(index, series).is_some() {
+                    self.box_labels(index, position, series, category, spread, &at, half);
+                }
+            }
+            if layout.has_mean_line && means.len() > 1 {
+                let mut scene = Scene::new();
+                self.line(&mut scene, &paths::polyline(&means, false), &look);
+                self.add(part, scene, Region::Line(means));
+            }
+        }
+    }
+
+    /// The numbers beside a box.
+    #[allow(clippy::too_many_arguments)]
+    fn box_labels(
+        &mut self,
+        group: usize,
+        position: usize,
+        series: &Series,
+        category: usize,
+        spread: &super::statistics::Spread,
+        at: &dyn Fn(f64) -> Point,
+        half: f64,
+    ) {
+        let all = [spread.low, spread.first_quartile, spread.median, spread.third_quartile, spread.high];
+        let mut last: Option<Rect> = None;
+        for value in all.into_iter().chain(spread.outliers.iter().copied()) {
+            let data = PointValue { value, format: series.values.format.as_deref(), percent: None, size: None };
+            let Some(text) = self.point_text(group, series, category, &data, None) else { continue };
+            let area = text.place(Anchor::Point { at: at(value), radius: half }, LabelPosition::Right);
+            // Numbers that are close to each other would cover each other.
+            if last.is_some_and(|last| last.deflate(2.0).intersects(area)) {
+                continue;
+            }
+            last = Some(area);
+            self.draw_label(Part::Label { group, series: position, point: category }, &text, area);
         }
     }
 
@@ -871,7 +1020,11 @@ impl<'a> Canvas<'a> {
         if group.series.iter().all(|series| self.labels_of(index, series).is_none()) {
             return;
         }
-        let areas = matches!(group.kind, GroupKind::Bar { .. }).then(|| self.bar_areas(plane, group, stacks, plot));
+        if group.kind == GroupKind::BoxWhisker {
+            return;
+        }
+        let has_bars = matches!(group.kind, GroupKind::Bar { .. } | GroupKind::Waterfall | GroupKind::Funnel);
+        let areas = has_bars.then(|| self.bar_areas(plane, group, stacks, plot));
         let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
         for (position, (series, stack)) in group.series.iter().zip(stacks).enumerate() {
             if self.labels_of(index, series).is_none() {
@@ -887,9 +1040,10 @@ impl<'a> Canvas<'a> {
                 let size = series.sizes.as_ref().and_then(|sizes| sizes.values.get(point).copied().flatten());
                 let data = PointValue { value, format: series.values.format_of(point).map(|code| &**code), percent: None, size };
                 let (anchor, default) = match (&group.kind, &areas) {
-                    (GroupKind::Bar { .. }, Some(areas)) => {
+                    (kind, Some(areas)) => {
                         let Some(area) = areas[position].get(point).copied().flatten() else { continue };
-                        let default = if is_stacked { LabelPosition::Center } else { LabelPosition::OutsideEnd };
+                        let is_centered = is_stacked || *kind == GroupKind::Funnel;
+                        let default = if is_centered { LabelPosition::Center } else { LabelPosition::OutsideEnd };
                         let is_below = (*end < *start) != plane.value.scale.is_reversed;
                         (Anchor::Bar { area, is_horizontal: plane.plane.is_swapped, is_below }, default)
                     }

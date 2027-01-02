@@ -8,8 +8,10 @@ use crate::session::now;
 use ferroui_base::{IntoRef, Ref};
 use ferroui_controls::{CheckBox, ComboBox, Control, StackPanel, TextBlock, TextBox};
 use ferroui_spreadsheet_core::address::{column_name, CellRef, RangeRef};
-use ferroui_spreadsheet_core::edit::{ColumnFormat, TextColumns};
+use ferroui_spreadsheet_core::calc::AreaRef;
+use ferroui_spreadsheet_core::edit::{AdvancedFilter, ColumnFormat, TextColumns};
 use ferroui_spreadsheet_core::filter::{SortBy, SortKey, SortState};
+use ferroui_spreadsheet_core::workbook::{FILTER_CRITERIA, FILTER_TARGET};
 use ferroui_spreadsheet_core::{Color, EditError};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -477,6 +479,54 @@ impl SpreadsheetEditor {
             session
                 .edit("Text to Columns", None, |workbook| workbook.text_to_columns(sheet, range, at.start, &options, now()))
                 .is_some()
+        }))
+    }
+
+    /// Asks for a list and for the conditions that its rows are chosen by.
+    pub fn show_advanced_filter(&self) -> bool {
+        const TITLE: &str = "Advanced Filter";
+        let Some(session) = self.session() else {
+            return false;
+        };
+        let (sheet, environment) = (session.active_sheet(), session.environment());
+        let known = |name: &str| {
+            let ranges = session.read_workbook(|workbook| workbook.ranges_of_name(&environment, sheet, name));
+            ranges.first().map(|range| session.reference_text(Some(sheet), *range)).unwrap_or_default()
+        };
+        let now = session.read_sheet(|_, sheet| sheet.filtered_list).flatten().or_else(|| self.list_range());
+        let form = self.picking_form();
+        let place = form.radio(&["Filter the list, in place", "Copy to another location"], 0);
+        let list = form.range("List range", &now.map(|now| session.reference_text(Some(sheet), now)).unwrap_or_default());
+        let criteria = form.range("Criteria range", &known(FILTER_CRITERIA));
+        let target = form.range("Copy to", &known(FILTER_TARGET));
+        let unique = form.check("Unique records only", false);
+        target.set_is_enabled(false);
+        let shown = target.clone();
+        place.changed(move |at| shown.set_is_enabled(at == 1));
+        let first = list.clone();
+        self.ask(Question::new(TITLE, form).first(&first).answer("OK", move |this| {
+            let Some(session) = this.session() else {
+                return true;
+            };
+            let area = |input: &TextBox| session.range_named(&text_of(input)).map(|(sheet, range)| AreaRef { sheet, range });
+            let is_empty = |input: &TextBox| text_of(input).trim().is_empty();
+            let (Some(list), conditions) = (area(&list), area(&criteria)) else {
+                this.tell(TITLE, "The list range is not valid.");
+                return false;
+            };
+            if conditions.is_none() && !is_empty(&criteria) {
+                this.tell(TITLE, "The criteria range is not valid.");
+                return false;
+            }
+            let goal = area(&target).filter(|area| area.sheet == sheet).map(|area| area.range);
+            if place.index() == 1 && goal.is_none() {
+                this.tell(TITLE, "Filtered data can only be copied to the active sheet.");
+                return false;
+            }
+            let goal = goal.filter(|_| place.index() == 1);
+            let filter = AdvancedFilter { list, criteria: conditions, target: goal, only_unique: is_on(&unique) };
+            let environment = session.environment();
+            session.edit(TITLE, None, |workbook| workbook.advanced_filter(sheet, &filter, &environment)).is_some()
         }))
     }
 

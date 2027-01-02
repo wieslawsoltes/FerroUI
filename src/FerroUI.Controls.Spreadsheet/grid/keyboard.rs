@@ -56,7 +56,7 @@ impl InputElementImpl for SpreadsheetGrid {
         Self::parent_on_got_focus(this, e);
         if this.is_focused() && !this.is_touched.get() {
             // The keys are for the box above the active cell, so an input method knows where to be.
-            this.cell_box.focus();
+            this.focus_cells();
         }
     }
 }
@@ -64,7 +64,9 @@ impl InputElementImpl for SpreadsheetGrid {
 impl SpreadsheetGrid {
     /// Gives the cells the focus of the keyboard.
     pub fn focus_cells(&self) {
-        if self.is_touched.get() && self.editing.borrow().is_none() {
+        if self.is_typing_in_shape() {
+            self.shape_view.focus();
+        } else if self.shows_chart_sheet() || self.is_touched.get() && self.editing.borrow().is_none() {
             // A tap does not open the keyboard on the screen.
             self.focus();
         } else {
@@ -79,6 +81,9 @@ impl SpreadsheetGrid {
         if self.cell_box.editor().is_composing() {
             // The input method has the keys.
             return false;
+        }
+        if self.is_typing_in_shape() {
+            return self.shape_key(e);
         }
         if self.assist_key(e) {
             return true;
@@ -104,7 +109,9 @@ impl SpreadsheetGrid {
             return self.copy();
         }
         if matches(&keys.select_all) {
-            self.select_all();
+            if !self.shows_chart_sheet() {
+                self.select_all();
+            }
             return true;
         }
         if !self.selected_drawings().is_empty() {
@@ -130,6 +137,9 @@ impl SpreadsheetGrid {
             if matches(&keys.redo) {
                 return self.session().is_some_and(|session| session.redo());
             }
+        }
+        if self.shows_chart_sheet() {
+            return e.key == Key::Escape && self.escape();
         }
         if let Some(direction) = direction_of(e.key, self.is_mirrored()) {
             if alt {
@@ -183,6 +193,7 @@ impl SpreadsheetGrid {
                 let wanted = if shift { Extends::Another } else { Extends::Last };
                 self.set_extends(if self.extends.get() == wanted { Extends::No } else { wanted });
             }
+            Key::F6 if !command && !alt => return self.step_part(!shift),
             Key::Escape => return self.escape(),
             Key::F2 if !shift && !command && !alt => return self.begin_edit(CellEditMode::Edit, None),
             Key::Back if !self.is_read_only.get() && !alt => return self.begin_edit(CellEditMode::Edit, Some("")),
@@ -216,6 +227,14 @@ impl SpreadsheetGrid {
             self.set_new_drawing(None);
             return true;
         }
+        if self.chart_part().is_some() {
+            self.select_chart_part(None);
+            return true;
+        }
+        if self.diagram_node().is_some() {
+            self.select_diagram_node(None);
+            return true;
+        }
         if !self.selected_drawings().is_empty() {
             self.select_drawings(&[]);
             return true;
@@ -244,9 +263,10 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
-        let (sheet, ranges) = (session.active_sheet(), session.selection());
-        let rows = rows_of(&ranges);
-        session.edit("Clear", Some(rows), |workbook| workbook.clear(sheet, &ranges, Clear::CONTENTS));
+        let ranges = session.selection();
+        session.edit("Clear", Some(rows_of(&ranges)), |workbook| {
+            workbook.for_group(|workbook, sheet| workbook.clear(sheet, &ranges, Clear::CONTENTS))
+        });
     }
 }
 

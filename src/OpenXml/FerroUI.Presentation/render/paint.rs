@@ -1,13 +1,14 @@
 //! Painting: the scene of each shape, and of a sheet.
 
 use super::lay_out::{LaidShape, LaidSheet, PartImages};
-use super::SlideRenderer;
+use super::{SheetColors, SlideRenderer};
 use crate::model::{Background, PlaceholderKind, Shape, ShapeContent, SheetContext};
 use crate::transition::{Frame, TransitionKind};
 use ferroui_document_text::TextContext;
-use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::color::{DrawingColor, Rgba};
 use ferroui_drawingml::drawing::{
-    DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput,
+    solid_brush, with_smooth_pictures, DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene,
+    ShapeInput,
 };
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{build_geometry, ShapeGeometry};
@@ -16,8 +17,8 @@ use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Size, Vector};
 use ferroui_openxml::Package;
-use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapInterpolationMode};
-use ferroui_rendering_contracts::media::{Color, RenderOptions as MediaOptions};
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_rendering_contracts::media::Color;
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -61,7 +62,13 @@ impl SlideRenderer {
         Painter { render: &*self.render, images: &self.images, source: images, context: context.theme_context() }
     }
 
-    pub(super) fn background(&self, context: &SheetContext, size: Size) -> Scene {
+    pub(super) fn background(&self, context: &SheetContext, size: Size, colors: SheetColors) -> Scene {
+        if colors != SheetColors::Own {
+            let mut paper = Scene::new();
+            let white = solid_brush(Rgba { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 });
+            paper.geometry(&self.render.create_rectangle_geometry(Rect::from_size(size)), Some(white), None);
+            return paper;
+        }
         let Some(fill) = context.background() else { return Scene::new() };
         let sheets = [Some(&context.sheet), context.layout.as_ref(), context.master.as_ref()];
         let sheet = sheets.into_iter().flatten().find(|sheet| sheet.background.is_some());
@@ -86,14 +93,25 @@ impl SlideRenderer {
 
     /// What is drawn for a shape, in its own coordinates. It is made once.
     pub fn scene(&self, laid: &LaidShape) -> Rc<Scene> {
-        Rc::clone(laid.scene.get_or_init(|| Rc::new(self.draw_shape(laid, None))))
+        let make = || {
+            if !laid.is_toned() {
+                return self.draw_shape(laid, None);
+            }
+            let mut scene = self.toned_body(laid);
+            if laid.text.as_ref().is_some_and(|text| !text.is_prompt) {
+                scene.append(&self.text_scene(laid, None));
+            }
+            scene
+        };
+        Rc::clone(laid.scene.get_or_init(|| Rc::new(make())))
     }
 
     /// The scene of a shape without its text, and the one of its text: what an editor draws while
     /// the text changes, and a show that lets paragraphs appear one by one.
     pub fn parts(&self, laid: &LaidShape) -> (Scene, Rc<Scene>) {
         let text = self.text_scene(laid, None);
-        (self.draw_shape(laid, Some(Scene::new())), Rc::new(text))
+        let body = if laid.is_toned() { self.toned_body(laid) } else { self.draw_shape(laid, Some(Scene::new())) };
+        (body, Rc::new(text))
     }
 
     /// The text of a shape in the coordinates of the shape. `paragraphs` are the ones to draw.
@@ -106,6 +124,7 @@ impl SlideRenderer {
             Some(paragraphs) => painter.text_part(&text.layout, turn, paragraphs),
             None => painter.text(&text.layout, turn),
         };
+        let scene = if laid.is_toned() { self.toned_text(laid, &scene) } else { scene };
         if text.transform.is_identity() {
             return scene;
         }
@@ -114,7 +133,14 @@ impl SlideRenderer {
         turned
     }
 
-    fn draw_shape(&self, laid: &LaidShape, text: Option<Scene>) -> Scene {
+    /// The frame of a shape in a look.
+    pub(super) fn frame_of(&self, laid: &LaidShape, appearance: &Appearance) -> Scene {
+        let images = laid.fill_images.as_deref().unwrap_or(&laid.images);
+        let (size, geometry, transform) = (laid.size(), &*laid.geometry, laid.to_sheet());
+        self.painter(&laid.context, images).shape(&ShapeInput { size, geometry, appearance, content: None, transform })
+    }
+
+    pub(super) fn draw_shape(&self, laid: &LaidShape, text: Option<Scene>) -> Scene {
         let (shape, context) = (&*laid.shape, &*laid.context);
         let painter = self.painter(context, laid.fill_images.as_deref().unwrap_or(&laid.images));
         let transform = laid.to_sheet();
@@ -320,7 +346,7 @@ impl SlideRenderer {
 
     /// Draws a sheet into a context of the render backend.
     pub fn draw_to(&self, sheet: &LaidSheet, context: &mut dyn IDrawingContextImpl) {
-        self.draw(sheet, &mut ImmediateTarget::new(context));
+        with_smooth_pictures(context, |context| self.draw(sheet, &mut ImmediateTarget::new(context)));
     }
 
     /// The painter of a theme without pictures, for what an editor draws itself.
@@ -365,10 +391,7 @@ impl SlideRenderer {
             f64::from(pixel_size.width) / size.width,
             f64::from(pixel_size.height) / size.height,
         ));
-        let smooth = BitmapInterpolationMode::MediumQuality;
-        context.push_render_options(MediaOptions { bitmap_interpolation_mode: smooth, ..MediaOptions::default() });
         scene.draw_to(&mut *context);
-        context.pop_render_options();
         // The bitmap has its pixels only when the context is finished.
         context.dispose();
         Bitmap::from_impl(target)

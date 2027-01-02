@@ -18,8 +18,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// The colors of the handles, which are the same over every worksheet.
-const OUTLINE: u32 = 0xFF7A_7A7A;
-const HANDLE: u32 = 0xFFFF_FFFF;
+pub(super) const OUTLINE: u32 = 0xFF7A_7A7A;
+pub(super) const HANDLE: u32 = 0xFFFF_FFFF;
 /// The radius of a handle.
 const RADIUS: f64 = 4.5;
 
@@ -79,6 +79,7 @@ impl SpreadsheetGrid {
         let (width, height) = ((size.width - left).max(0.0), (size.height - top).max(0.0));
         let x = if view.sheet.is_mirrored { 0.0 } else { left };
         let clip = context.push_clip(Rect::new(x, top, width, height));
+        self.draw_arrows(context);
         let handles = crate::util::brush(HANDLE);
         for id in self.selected_drawings() {
             let Some(frame) = self.frame_of(id) else {
@@ -86,7 +87,7 @@ impl SpreadsheetGrid {
             };
             let edge = dashed_pen(OUTLINE, 1.0, &[]);
             outline(context, &frame, &edge);
-            if self.is_read_only() {
+            if !self.has_handles(id) {
                 continue;
             }
             if self.can_turn(id) {
@@ -99,6 +100,9 @@ impl SpreadsheetGrid {
                 context.draw_ellipse_at(Some(&handles), Some(&edge), at, RADIUS, RADIUS);
             }
         }
+        self.draw_chart_part(context, accent);
+        self.draw_diagram_node(context, accent);
+        self.draw_shape_text(context, accent);
         for frame in self.dragged_frames() {
             outline(context, &frame, &dashed_pen(accent, 1.5, &[3.0, 2.0]));
         }
@@ -124,6 +128,7 @@ impl SpreadsheetGrid {
         if let Some(place) = self.list_button() {
             self.draw_list_button(context, place);
         }
+        self.draw_problem_button(context);
         context.pop(clip);
         self.draw_resized(context);
         self.draw_page_line(context);

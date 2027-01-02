@@ -14,10 +14,10 @@ use ferroui_controls::{Canvas, Control, ControlImpl, StackPanel, TextBlock};
 use ferroui_controls_office::SceneTarget;
 use ferroui_drawingml::drawing::{Scene, SceneRecorder};
 use ferroui_presentation::model::SheetRef;
-use ferroui_presentation::render::LaidSheet;
+use ferroui_presentation::render::{LaidSheet, SheetColors};
 use ferroui_printing::{
-    print_to_pdf, IPrintDocumentSource, PageCount, PageMediaSize, PageOrientation, PageResolution, PrintError,
-    PrintPage, PrintPageRoot, PrintTicket,
+    print_to_pdf, IPrintDocumentSource, OutputColor, PageCount, PageMediaSize, PageOrientation, PageResolution,
+    PrintError, PrintPage, PrintPageRoot, PrintTicket,
 };
 use std::cell::RefCell;
 use std::ops::ControlFlow;
@@ -220,18 +220,23 @@ impl PresentationPages {
         paper.set_height(area.height);
         let (mut placed, mut lines) = (Vec::new(), Vec::new());
         let whole = Rect::from_size(area);
+        let colors = match ticket.output_color {
+            OutputColor::Grayscale => SheetColors::Grayscale,
+            OutputColor::Monochrome => SheetColors::BlackAndWhite,
+            _ => SheetColors::Own,
+        };
         let PrintLayout::Handouts(count) = self.options.layout else {
             let view = |slide| match self.options.layout {
                 PrintLayout::NotesPages => SheetRef::Notes(slide),
                 _ => SheetRef::Slide(slide),
             };
-            for sheet in slides.iter().filter_map(|slide| self.session.laid_at(view(*slide))) {
+            for sheet in slides.iter().filter_map(|slide| self.session.laid_in(view(*slide), colors)) {
                 placed.push(self.place(&sheet, whole, ticket, self.options.with_frames));
             }
             *paper.placed.borrow_mut() = placed;
             return paper.upcast();
         };
-        let master = self.session.read(|editor| editor.handout_page(page as i32 + 1));
+        let master = self.session.read(|editor| editor.handout_page(page as i32 + 1, colors));
         // What the master has is at the top and at the bottom of the page.
         let (top, bottom) = match &master {
             Some(_) => (area.height * MASTER_EDGE, area.height * MASTER_EDGE),
@@ -247,7 +252,7 @@ impl PresentationPages {
         for (index, slide) in slides.iter().enumerate() {
             let (column, row) = (index % columns, index / columns);
             let (x, y) = (column as f64 * (width + GAP), top + row as f64 * (height + GAP));
-            if let Some(sheet) = self.session.laid_at(SheetRef::Slide(*slide)) {
+            if let Some(sheet) = self.session.laid_in(SheetRef::Slide(*slide), colors) {
                 placed.push(self.place(&sheet, Rect::new(x, y, width, height), ticket, true));
             }
             if count == 3 {
@@ -423,7 +428,8 @@ impl PresentationSession {
 mod tests {
     use super::*;
     use crate::tests::{run, session};
-    use ferroui_printing::PageCommand;
+    use ferroui_base::media::Color;
+    use ferroui_printing::{PageBrush, PageCommand};
 
     fn page_count(session: &Rc<PresentationSession>, options: PresentationPrintOptions) -> usize {
         session.print_pages(options.clone()).paginate(&options.ticket(session)).count()
@@ -484,6 +490,52 @@ mod tests {
             });
             let pages = page_count(&session, PresentationPrintOptions::new(PrintLayout::Outline));
             assert!((2..=3).contains(&pages), "{pages}");
+        });
+    }
+
+    #[test]
+    fn a_printer_without_colors_gets_grays() {
+        run(|| {
+            let session = session();
+            let shape = ferroui_drawingml::geometry::PresetShape::from_name("rect").unwrap();
+            session.edit(|editor| {
+                let bounds = ferroui_drawingml::transform::EmuRect::new(914_400, 914_400, 3_000_000, 1_500_000);
+                let geometry = ferroui_drawingml::properties::Geometry::preset(shape);
+                let drawn = ferroui_presentation::model::Shape::drawn(geometry, bounds);
+                editor.insert_shape("Insert Shape", drawn, "Rectangle")
+            });
+            fn colors(commands: &[PageCommand], out: &mut Vec<Color>) {
+                for command in commands {
+                    let brush = match command {
+                        PageCommand::Fill { brush, .. } => brush,
+                        PageCommand::Stroke { pen, .. } => &pen.brush,
+                        PageCommand::Group(group) => {
+                            colors(&group.children, out);
+                            continue;
+                        }
+                        _ => continue,
+                    };
+                    if let PageBrush::Solid(color) = brush {
+                        out.push(*color);
+                    }
+                }
+            }
+            let options = PresentationPrintOptions::default();
+            let of = |color: OutputColor| {
+                let ticket = PrintTicket { output_color: color, ..options.ticket(&session) };
+                let pages = session.print_pages(options.clone());
+                pages.paginate(&ticket);
+                let page = pages.get_preview_page(1, &ticket).unwrap();
+                let mut found = Vec::new();
+                colors(&ferroui_printing::record_page(&page, &ticket).commands, &mut found);
+                assert!(!found.is_empty());
+                found
+            };
+            let is_gray = |color: &Color| color.r == color.g && color.g == color.b;
+            assert!(!of(OutputColor::Color).iter().all(is_gray));
+            let gray = of(OutputColor::Grayscale);
+            assert!(gray.iter().all(is_gray) && gray.iter().any(|color| !matches!(color.r, 0 | 255)), "{gray:?}");
+            assert!(of(OutputColor::Monochrome).iter().all(|color| is_gray(color) && matches!(color.r, 0 | 255)));
         });
     }
 

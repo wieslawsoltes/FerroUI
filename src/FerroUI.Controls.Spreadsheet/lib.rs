@@ -16,6 +16,7 @@ pub use generated::*;
 
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
+mod automation;
 mod border_box;
 mod chart_data;
 mod charts;
@@ -25,6 +26,8 @@ mod editor;
 mod flyouts;
 mod forms;
 mod grid;
+mod objects;
+mod pictures;
 mod print;
 mod register_types;
 mod rust_paths;
@@ -41,7 +44,8 @@ pub use chart_data::{ChartData, ChartDataOwner, ChartFiles};
 pub use colors::from_palette;
 pub use commands::EditorCommand;
 pub use editor::{
-    ActivePivot, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList, SpreadsheetEditor,
+    ActivePivot, DiagramStatus, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList,
+    SpreadsheetEditor,
 };
 pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{

@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03
 
+/-- `edit/places.rs`: its 4 public items have different names. -/
+theorem edit_places_public_items : ([
+    "PlaceKind", "Editor::places", "Editor::go_to_place", "Editor::go_to_numbered"] : List String).Nodup := by
+  decide
+
+/-- `edit/proof.rs`: its 4 public items have different names. -/
+theorem edit_proof_public_items : ([
+    "ProofText", "ProofText::place", "ProofText::repeated_words", "Paragraph::proof_texts"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 20000 in
 /-- `edit/refs.rs`: its 31 public items have different names. -/
 theorem edit_refs_public_items : ([
@@ -105,9 +115,14 @@ theorem edit_update_public_items : ([
     "FieldSource", "NoSource", "FieldUpdate", "Editor::update_fields"] : List String).Nodup := by
   decide
 
-/-- `html/charset.rs`: it has one item for its own crate. -/
+/-- `html/archive.rs`: its 2 public items have different names. -/
+theorem html_archive_public_items : ([
+    "read_archive", "write_archive"] : List String).Nodup := by
+  decide
+
+/-- `html/charset.rs`: its 2 items for its own crate have different names. -/
 theorem html_charset_public_items : ([
-    "text"] : List String).Nodup := by
+    "text", "text_in"] : List String).Nodup := by
   decide
 
 /-- `html/clipboard.rs`: its 2 public items have different names. -/
@@ -257,23 +272,6 @@ theorem html_write_picture_public_items : ([
 /-- `html/write/sheet.rs`: its 3 items for its own crate have different names. -/
 theorem html_write_sheet_public_items : ([
     "Writer::class_of", "Writer::page_rules", "Writer::sheet"] : List String).Nodup := by
-  decide
-
-/-- `html/write/table.rs`: it has one item for its own crate. -/
-theorem html_write_table_public_items : ([
-    "Writer::table"] : List String).Nodup := by
-  decide
-
-/-- `html/write/text.rs`: its 5 items for its own crate have different names. -/
-theorem html_write_text_public_items : ([
-    "RunLook", "Fields", "link_targets", "Writer::content", "Writer::empty_content"] : List String).Nodup := by
-  decide
-
-/-- `props/common.rs`: its 14 public items have different names. -/
-theorem props_common_public_items : ([
-    "Author", "PropertyChange", "Color", "Border", "Border::single", "Border::is_visible",
-    "Border::line_width", "Border::width", "ShadingPattern::density", "Shading", "Shading::fill",
-    "TextDirection::turns", "Measure", "Measure::twips"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart03

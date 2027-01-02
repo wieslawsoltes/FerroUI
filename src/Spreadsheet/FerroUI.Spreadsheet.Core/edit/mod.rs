@@ -5,25 +5,33 @@
 //! the change affects, and keeps the state before it. The changes themselves are functions on
 //! [`Workbook`] in this module, which a program can also call without a document.
 
+mod advanced;
 mod cells;
 mod clipboard;
+mod controls;
 mod drawings;
 mod fill;
 mod filters;
 mod find;
 mod flash;
 mod formats;
+mod groups;
 mod moves;
 mod named;
 mod outline;
 mod pivots;
+mod problems;
 mod ranged;
 mod rules;
+mod scenarios;
+mod slicers;
 mod sort;
 mod special;
 mod tables;
 mod tools;
+mod traces;
 
+pub use advanced::AdvancedFilter;
 pub use cells::{Clear, Entry, Merge};
 pub use clipboard::{Clip, PasteOperation, PasteOptions, PasteWhat};
 pub use drawings::Arrange;
@@ -35,16 +43,20 @@ pub use moves::Shift;
 pub use named::{built_in_styles, StyleGroup};
 pub use outline::Group;
 pub use pivots::{rename_field, rename_value};
+pub use problems::Fix;
+pub use scenarios::{ScenarioRow, ScenarioSummary};
+pub use slicers::{CopiedSlicer, SlicerTarget};
 pub use special::{CellKind, Goal, ValueKinds};
 pub use tables::{built_in_table_style, style_of_cell};
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
+pub use traces::Trace;
 
 use crate::address::{CellRef, RangeRef};
 use crate::calc::{CalculationEnvironment, Calculator, Recalculation};
 use crate::formula::FormulaError;
 use crate::store::StyleId;
 use crate::workbook::{Workbook, WorkbookError};
-use crate::worksheet::{SheetId, Worksheet};
+use crate::worksheet::{SheetId, SheetKind, Worksheet};
 use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
@@ -74,6 +86,8 @@ pub enum EditError {
     NoData,
     /// The change does not work on more than one range.
     SeveralRanges,
+    /// The sheet holds one chart, and nothing else.
+    ChartSheet,
     /// The value is not one that the cell accepts.
     Invalid(&'static str),
 }
@@ -111,6 +125,7 @@ impl fmt::Display for EditError {
             Self::PartOfArray => f.write_str("You can't change part of an array."),
             Self::Merged => f.write_str("To do this, all the merged cells need to be the same size."),
             Self::Overlap => f.write_str("A table can't overlap another table."),
+            Self::ChartSheet => f.write_str("A chart sheet has no room for anything but its chart."),
             Self::OutOfSpace => f.write_str("There is not enough room on the sheet."),
             Self::TooManyCells => f.write_str("This would fill too many cells at once. Select fewer cells."),
             Self::Occupied => f.write_str("There is already data in the cells. Do you want to replace it?"),
@@ -151,6 +166,8 @@ pub struct Document {
     revision: u64,
     last_revision: u64,
     saved_revision: u64,
+    /// What the last step is about when the next one of it can join it, and the state after it.
+    joined: Option<(u64, Box<str>)>,
     /// How many changes undo keeps.
     pub history_limit: usize,
     /// The formulas that need their own result.
@@ -171,6 +188,7 @@ impl Document {
             revision: 0,
             last_revision: 0,
             saved_revision: 0,
+            joined: None,
             history_limit: 100,
             cycles: Vec::new(),
         }
@@ -210,6 +228,24 @@ impl Document {
                 Err(error)
             }
         }
+    }
+
+    /// The same for a step that undo takes back together with those just before it that are about the
+    /// same, which `key` says: a text that is typed.
+    pub fn edit_joined<T>(
+        &mut self,
+        name: impl Into<Cow<'static, str>>,
+        key: &str,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Result<T> {
+        self.end_preview();
+        let joins = self.joined.as_ref().is_some_and(|(revision, known)| *revision == self.revision && **known == *key);
+        let result = self.edit(name, change)?;
+        if joins && self.undo.len() > 1 {
+            self.undo.pop();
+        }
+        self.joined = Some((self.revision, key.into()));
+        Ok(result)
     }
 
     /// Shows what a change would do, until the next one or until `None`. It is not in the history.
@@ -253,14 +289,19 @@ impl Document {
         }
     }
 
+    /// Selects worksheets together with the active one; see [`Workbook::group_sheets`].
+    pub fn group_sheets(&mut self, sheets: &[SheetId]) {
+        self.workbook.group_sheets(sheets);
+    }
+
     /// Shows another worksheet.
     pub fn activate(&mut self, sheet: SheetId) {
-        if self.workbook.sheet(sheet).is_some() {
-            self.workbook.active_sheet = sheet;
-        }
+        self.workbook.activate_sheet(sheet);
     }
 
     fn recalculate(&mut self) {
+        self.workbook.tidy_slicers();
+        self.workbook.tidy_group();
         self.environment.seed = self.environment.seed.wrapping_add(1);
         let result = self.calculator.recalculate(&mut self.workbook, &self.environment);
         self.note(result);
@@ -350,6 +391,9 @@ impl Workbook {
     /// The worksheet, for a change of `range`; an error if its protection forbids that.
     pub(crate) fn editable(&mut self, id: SheetId, range: RangeRef) -> Result<&mut Worksheet> {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        if sheet.kind != SheetKind::Worksheet {
+            return Err(EditError::ChartSheet);
+        }
         if sheet.protection.is_enabled && !self.is_unlocked(sheet, range) {
             return Err(EditError::Protected);
         }
@@ -396,6 +440,9 @@ impl Workbook {
         is_allowed: impl Fn(&crate::worksheet::SheetProtection) -> bool,
     ) -> Result<&Worksheet> {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        if sheet.kind != SheetKind::Worksheet {
+            return Err(EditError::ChartSheet);
+        }
         if sheet.protection.is_enabled && !is_allowed(&sheet.protection) {
             return Err(EditError::Protected);
         }

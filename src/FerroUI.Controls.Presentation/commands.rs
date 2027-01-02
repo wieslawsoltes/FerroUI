@@ -49,7 +49,11 @@ commands! {
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     ExportPdf, "Export to PDF…", "";
     ExportPictures, "Export Slides as Pictures…", "";
+    ExportGif, "Create an Animated GIF…", "";
+    ExportVideo, "Create a Video…", "";
+    SaveTheme, "Save Current Theme…", "";
     ExportSvg, "Export Slides as SVG…", "";
+    ExportOutline, "Export Outline…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
     EncryptWithPassword, "Encrypt with Password…", "";
@@ -85,6 +89,7 @@ commands! {
     HideSlide, "Hide Slide", "";
     ResetSlide, "Reset Slide", "";
     ReuseSlides, "Reuse Slides", "";
+    SlidesFromOutline, "Slides from Outline…", "";
     CopySlide, "Copy Slide", "";
     CutSlide, "Cut Slide", "";
     MoveSlideUp, "Move Slide Up", "";
@@ -156,8 +161,16 @@ commands! {
 
     // Insert
     InsertPicture, "Pictures…", "";
+    PhotoAlbum, "Photo Album…", "";
+    InsertObject, "Object…", "";
+    SaveObject, "Save Object As…", "";
+    ReplaceObject, "Replace Object…", "";
     InsertVideo, "Video…", "";
     InsertAudio, "Audio…", "";
+    /// A slide with a picture of each section that is chosen, which the show goes into.
+    InsertSummaryZoom, "Summary Zoom…", "";
+    InsertSectionZoom, "Section Zoom…", "";
+    InsertSlideZoom, "Slide Zoom…", "";
     TextBox, "Text Box", "";
     VerticalTextBox, "Vertical Text Box", "";
     InsertLink, "Link…", "Ctrl+K";
@@ -224,6 +237,10 @@ commands! {
     SendBackward, "Send Backward", "Ctrl+Shift+OemOpenBrackets";
     Group, "Group", "Ctrl+G";
     Ungroup, "Ungroup", "Ctrl+Shift+G";
+    /// Makes one group again of the shapes that were one.
+    Regroup, "Regroup", "";
+    /// Lets connectors take the shortest way between their shapes.
+    RerouteConnectors, "Reroute Connectors", "";
     /// Shows the points of the outline of a shape, to move them.
     EditPoints, "Edit Points", "";
     MergeUnion, "Union", "";
@@ -259,6 +276,14 @@ commands! {
     CompressPictures, "Compress Pictures…", "";
     /// Makes the color of the picture that is clicked transparent.
     SetTransparentColor, "Set Transparent Color", "";
+
+    // Zooms
+    /// Whether the show comes back to the zoom from its slide or its section.
+    ReturnToZoom, "Return to Zoom", "";
+    ZoomTransition, "Zoom Transition", "";
+    /// Whether the picture has the background of its slide.
+    ZoomBackground, "Zoom Background", "";
+    ResetZoomPicture, "Reset Image", "";
 
     // Sounds and videos
     /// Plays what is selected over the slide, or stops it.
@@ -302,6 +327,7 @@ commands! {
     CheckSpelling, "Check Spelling as You Type", "";
     /// Opens the pane with what makes the presentation hard to use for someone.
     CheckAccessibility, "Check Accessibility", "";
+    Compare, "Compare", "";
     /// Looks for what the author may not want to give away, and removes it.
     InspectDocument, "Inspect Document…", "";
     /// Whether the selected text is left out when the spelling is checked.
@@ -317,10 +343,14 @@ commands! {
     OutlineView, "Outline View", "";
     SorterView, "Slide Sorter", "";
     NotesPageView, "Notes Page", "";
+    ReadingView, "Reading View", "";
     MasterView, "Slide Master", "";
     NotesMasterView, "Notes Master", "";
     HandoutMasterView, "Handout Master", "";
     CloseMaster, "Close Master View", "";
+    ColorView, "Color", "";
+    GrayscaleView, "Grayscale", "";
+    BlackAndWhiteView, "Black and White", "";
     ShowRulers, "Ruler", "Alt+Shift+F9";
     ShowGridlines, "Gridlines", "Shift+F9";
     ShowGuides, "Guides", "Alt+F9";
@@ -364,6 +394,10 @@ commands! {
     // Transitions and animations
     PreviewTransition, "Preview", "";
     TransitionToAll, "Apply To All", "";
+    /// Gives the effects of the selected shape to the one that is clicked next.
+    AnimationPainter, "Animation Painter", "Alt+Shift+C";
+    /// The same for all that are clicked until it is chosen again.
+    AnimationPainterLocked, "Animation Painter", "";
     PreviewAnimations, "Preview", "";
     RemoveAnimations, "Remove Animation", "";
     MoveAnimationEarlier, "Move Earlier", "";
@@ -402,8 +436,15 @@ impl EditorCommand {
         let name = match self {
             C::NewPresentation => "New",
             C::ExportPdf => "Export",
-            C::ExportSelection | C::ExportSvg => "ExportPictures",
+            C::ExportSelection | C::ExportSvg | C::ExportGif => "ExportPictures",
+            C::ExportVideo => "InsertVideo",
+            C::SaveTheme | C::SaveObject => "SaveAs",
+            C::ReplaceObject => "InsertObject",
+            C::SlidesFromOutline | C::ExportOutline => "OutlineView",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
+            C::AnimationPainterLocked => "AnimationPainter",
+            C::Regroup => "Group",
+            C::RerouteConnectors => "ElbowConnector",
             C::CopySlide => "Copy",
             C::CutSlide => "Cut",
             C::MoveSlideUp | C::MoveSectionUp | C::MoveParagraphUp | C::MoveAnimationEarlier => "MoveUp",
@@ -413,6 +454,7 @@ impl EditorCommand {
             C::NotesMasterView => "Notes",
             C::CheckAccessibility => "Accessibility",
             C::CloseMaster => "Close",
+            C::ColorView => "ColorView",
             C::ShowRulers => "Rulers",
             C::ShowGridlines => "Gridlines",
             C::ShowGuides => "Guides",
@@ -453,6 +495,8 @@ impl EditorCommand {
             C::DiagramToShapes => "Shapes",
             C::DiagramTextPane => "OutlineView",
             C::DiagramPicture => "InsertPicture",
+            C::ZoomBackground => "Background",
+            C::ResetZoomPicture => "ResetPicture",
             C::CheckSpelling => "Spelling",
             C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
             C::MarkAsFinal => "Info",

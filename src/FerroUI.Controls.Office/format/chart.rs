@@ -19,13 +19,17 @@ pub fn add_chart<S: FormatChart>(form: &Form<S>) {
     add_legend(form);
     add_axis(form);
     add_series(form);
+    super::chart_form::add_bins(form);
     add_labels(form);
     add_trendline(form);
     add_error_bars(form);
 }
 
 /// Reads something of the selected chart and the part of it that is selected.
-fn read<S: FormatChart, T>(editor: &S::Editor, read: impl FnOnce(&ChartSpace, Part) -> Option<T>) -> Option<T> {
+pub(super) fn read<S: FormatChart, T>(
+    editor: &S::Editor,
+    read: impl FnOnce(&ChartSpace, Part) -> Option<T>,
+) -> Option<T> {
     S::read_chart(editor, |space| read(space, S::chart_part(editor).unwrap_or(Part::ChartArea)))?
 }
 
@@ -171,6 +175,12 @@ fn axis<S: FormatChart, T>(editor: &S::Editor, of: impl FnOnce(&Axis) -> T) -> O
     read::<S, _>(editor, |space, part| if let Part::Axis(id) = part { space.axis(id).map(of) } else { None })
 }
 
+/// Whether the parts of the chart are those of the kinds that came with Office 2016. Their axes say
+/// less.
+fn is_extended<S: FormatChart>(editor: &S::Editor) -> bool {
+    read::<S, _>(editor, |space, _| Some(space.chart.plot.groups.first()?.kind.is_extended())).unwrap_or(false)
+}
+
 fn scale_of(axis: &Axis) -> AxisScale {
     AxisScale {
         minimum: axis.minimum,
@@ -261,19 +271,21 @@ fn add_axis<S: FormatChart>(form: &Form<S>) {
         );
     }
     let values = part.group(|editor| axis::<S, _>(editor, |axis| axis.kind == AxisKind::Value).unwrap_or(false));
-    values.check(
+    let scaled = values.group(|editor| !is_extended::<S>(editor));
+    scaled.check(
         "Logarithmic scale",
         |editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()),
         |editor, is_on| change_scale::<S>(editor, |scale| scale.log_base = is_on.then_some(10.0)),
     );
-    let logarithmic = values.group(|editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()).unwrap_or(false));
+    let logarithmic = scaled.group(|editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()).unwrap_or(false));
     logarithmic.number(
         "Base",
         Number { minimum: 2.0, maximum: 1_000.0, step: 1.0, format: "0.##" },
         |editor| axis::<S, _>(editor, |axis| axis.log_base)?,
         |editor, base| change_scale::<S>(editor, |scale| scale.log_base = Some(base)),
     );
-    part.check(
+    let ordered = part.group(|editor| !is_extended::<S>(editor));
+    ordered.check(
         "In reverse order",
         |editor| axis::<S, _>(editor, |axis| axis.is_reversed),
         |editor, is_on| change_scale::<S>(editor, |scale| scale.is_reversed = is_on),
@@ -357,6 +369,9 @@ fn add_marks<S: FormatChart>(part: &Form<S>) {
         |editor, index| change::<S>(editor, |marks| marks.labels = LABELS[index].0),
     );
     let of_texts = |editor: &S::Editor| {
+        if is_extended::<S>(editor) {
+            return None;
+        }
         axis::<S, _>(editor, |axis| (axis.kind == AxisKind::Category).then_some((axis.label_skip, axis.label_offset)))?
     };
     let texts = part.group(move |editor| of_texts(editor).is_some());
@@ -441,6 +456,9 @@ fn add_crossing<S: FormatChart>(part: &Form<S>) {
     let crossing = |editor: &S::Editor| {
         read::<S, _>(editor, |space, part| {
             let Part::Axis(id) = part else { return None };
+            if space.chart.plot.groups.first()?.kind.is_extended() {
+                return None;
+            }
             // The other axis has it.
             Some(space.axis(space.axis(id)?.crosses_axis)?.crossing)
         })
@@ -480,7 +498,7 @@ fn add_crossing<S: FormatChart>(part: &Form<S>) {
 
 /// The group and the series that the selected part belongs to, and the number of the series in all
 /// of the chart.
-fn series_of<S: FormatChart>(editor: &S::Editor) -> Option<(usize, usize, usize)> {
+pub(super) fn series_of<S: FormatChart>(editor: &S::Editor) -> Option<(usize, usize, usize)> {
     let (Part::Series { group, series } | Part::Point { group, series, .. } | Part::Label { group, series, .. }) =
         S::chart_part(editor)?
     else {
@@ -503,6 +521,9 @@ fn setting(group: &Group, setting: GroupSetting) -> Option<f64> {
     use GroupSetting as S;
     Some(match (setting, &group.kind) {
         (S::GapWidth, GroupKind::Bar { .. } | GroupKind::PieOfPie { .. }) => group.gap_width,
+        (S::GapWidth, GroupKind::Waterfall | GroupKind::Histogram | GroupKind::BoxWhisker | GroupKind::Funnel) => {
+            group.gap_width
+        }
         (S::Overlap, GroupKind::Bar { .. }) if !group.has_depth => group.overlap,
         (S::GapDepth, GroupKind::Bar { .. } | GroupKind::Line { .. } | GroupKind::Area { .. }) if group.has_depth => {
             group.gap_depth
@@ -518,7 +539,8 @@ fn setting(group: &Group, setting: GroupSetting) -> Option<f64> {
 
 fn add_series<S: FormatChart>(form: &Form<S>) {
     let part = form.section("Series Options", true, |editor| group::<S, _>(editor, |_| Some(())).is_some());
-    part.choice(
+    let combined = part.group(|editor| S::series_kind(editor).is_some_and(|(_, kind, _)| !kind.is_extended()));
+    combined.choice(
         "Plot series on",
         &["Primary axis", "Secondary axis"],
         |editor| S::series_kind(editor).map(|(_, _, is_secondary)| usize::from(is_secondary)),
@@ -570,10 +592,11 @@ fn add_series<S: FormatChart>(form: &Form<S>) {
     });
     add_markers(&part);
     add_shapes(&part);
+    super::chart_form::add_form(&part);
 }
 
 /// The selected series with its group, and the point of it when one is selected.
-fn of_series<S: FormatChart, T>(
+pub(super) fn of_series<S: FormatChart, T>(
     editor: &S::Editor,
     of: impl FnOnce(&Group, &Series, Option<usize>) -> Option<T>,
 ) -> Option<T> {

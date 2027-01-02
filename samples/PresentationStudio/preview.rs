@@ -6,9 +6,11 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Point, Size};
-use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
+use ferroui_controls::{AppBuilder, Application, ListBox, SizeToContent, Window};
 use ferroui_controls_office::known_equations;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorPane};
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::BuiltInStyle;
@@ -21,7 +23,7 @@ use ferroui_platform_integration::headless::{
     HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_presentation::edit::{MediaFile, Selection};
+use ferroui_presentation::edit::{Editor, MediaFile, Selection};
 use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape};
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
@@ -145,7 +147,7 @@ fn main() {
             let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
             let axis = studio.session().edit(|editor| {
                 editor.set_chart_series_kind(2, line, false);
-                editor.chart_parts().into_iter().filter(|part| matches!(part, Part::Axis(_))).next_back()
+                editor.chart_parts().into_iter().rfind(|part| matches!(part, Part::Axis(_)))
             });
             studio.editor().show_pane(Some(EditorPane::Format));
             for (name, part) in [("chart-axis", axis), ("chart-series", Some(Part::Series { group: 1, series: 0 }))] {
@@ -256,6 +258,18 @@ fn main() {
             save(&window, &folder.join("playback.png"));
             save_flyouts(&studio, &folder, &[F::AddAnimation]);
             studio.editor().show_pane(None);
+            studio.editor().execute(EditorCommand::InsertSummaryZoom);
+            run(200);
+            save(&window, &folder.join("zoom-dialog.png"));
+            studio.editor().close_dialog();
+            session.edit(|editor| {
+                let count = editor.document().slide_count();
+                editor.insert_summary(&(0..count).step_by(3).collect::<Vec<_>>());
+            });
+            // The pictures of all slides are drawn anew before the ribbon has its turn.
+            run(5_000);
+            assert!(ribbon.select_tab_id("zoomFormat"), "the summary has a tab");
+            save(&window, &folder.join("zoom.png"));
             studio.editor().execute(EditorCommand::MasterView);
             run(1_500);
             assert!(ribbon.select_tab_id("master"), "the masters have a tab");
@@ -283,7 +297,47 @@ fn main() {
             ribbon.select_tab_id("review");
             run(600);
             save(&window, &folder.join("accessibility.png"));
+            // Another version of the presentation, with a few changes.
+            let mut other = Editor::new(session.renderer(), session.read(|editor| editor.document().clone()));
+            other.select_slides(&[1], 1);
+            let shapes: Vec<u32> = other.sheet().shapes.iter().map(|shape| shape.id).collect();
+            other.select(Selection::shape(shapes[0]));
+            other.move_shapes(400_000, 300_000);
+            other.set_fill(&Fill::Solid(DrawingColor::rgb(0xFF_D9_3D)));
+            other.select(Selection::shape(shapes[shapes.len() - 1]));
+            other.delete();
+            other.new_slide(None);
+            other.toggle_slides_hidden();
+            studio.editor().compare_with("Review copy.pptx", other.document().clone());
+            run(1_000);
+            let visuals: Vec<_> = window.get_visual_descendants().collect();
+            let mut lists = visuals.iter().filter_map(|visual| visual.downcast_ref::<ListBox>());
+            if let Some(list) = lists.find(|list| list.item_count() == 3) {
+                list.set_selected_index(0);
+            }
+            run(1_000);
+            save(&window, &folder.join("compare.png"));
             studio.editor().show_pane(None);
+            let drop = |color: &str| {
+                format!(
+                    r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300"
+                    fill="{color}"/><circle cx="200" cy="150" r="90" fill="#ffffff"/></svg>"##
+                )
+            };
+            let pictures = [("Beach", "#4d96ff"), ("Forest", "#6bcb77"), ("Sunset", "#ff6b6b")];
+            let pictures = pictures.map(|(name, color)| (drop(color).into_bytes().into(), name.to_owned()));
+            studio.editor().ask_for_album(pictures.to_vec());
+            run(200);
+            save(&window, &folder.join("album-dialog.png"));
+            studio.editor().close_dialog();
+            studio.editor().execute(EditorCommand::GrayscaleView);
+            run(200);
+            save(&window, &folder.join("grayscale.png"));
+            studio.editor().execute(EditorCommand::ColorView);
+            studio.editor().execute(EditorCommand::ExportVideo);
+            run(200);
+            save(&window, &folder.join("video-dialog.png"));
+            studio.editor().close_dialog();
             studio.editor().execute(EditorCommand::InspectDocument);
             run(200);
             save(&window, &folder.join("inspect.png"));

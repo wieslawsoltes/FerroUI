@@ -4,14 +4,16 @@ use super::menus::Entry;
 use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
+use crate::film::{FilmExport, FilmFormat};
 use crate::slide_list::ListTarget;
 use crate::tests::{all, run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Ref, Visual};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, ProgressBar, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
@@ -29,7 +31,8 @@ use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
-use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape, SheetRef};
+use ferroui_presentation::model::{ObjectFile, PlaceholderKind, Presentation, Shape, SheetRef};
+use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
@@ -135,10 +138,19 @@ fn commands_run_on_every_kind_of_shape() {
             C::SaveAs,
             C::ExportPdf,
             C::ExportPictures,
+            C::ExportGif,
+            C::SaveTheme,
+            C::ExportVideo,
             C::ExportSvg,
+            C::ExportOutline,
+            C::SlidesFromOutline,
+            C::InsertObject,
+            C::SaveObject,
+            C::ReplaceObject,
             C::ExportSelection,
             C::Print,
             C::InsertPicture,
+            C::PhotoAlbum,
             C::InsertVideo,
             C::InsertAudio,
             C::ChangePicture,
@@ -146,6 +158,7 @@ fn commands_run_on_every_kind_of_shape() {
             C::ShowFromStart,
             C::ShowFromCurrent,
             C::PresenterView,
+            C::ReadingView,
             C::PreviewTransition,
             C::PreviewAnimations,
         ];
@@ -232,6 +245,7 @@ fn views_show_their_parts() {
             (C::SelectionPane, EditorPane::Selection),
             (C::ReuseSlides, EditorPane::Reuse),
             (C::CheckAccessibility, EditorPane::Accessibility),
+            (C::Compare, EditorPane::Compare),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -769,6 +783,80 @@ fn questions_do_what_they_ask_for() {
         stage.control.accept_dialog();
         let shows = stage.session.read(|editor| editor.document().custom_shows());
         assert_eq!((shows.len(), shows[0].slides.len(), &*shows[0].name), (1, 1, "Custom Show 1"));
+        stage.close();
+    });
+}
+
+#[test]
+fn zooms_are_inserted_and_changed() {
+    run(|| {
+        let stage = stage();
+        let list = || stage.all::<ListBox>().into_iter().find(|list| list.items().count() > 1).unwrap();
+        let status = || stage.control.status().unwrap();
+        (0..3).for_each(|_| stage.execute(C::NewSlide));
+        stage.execute(C::FirstSlide);
+        assert!(!status().is_enabled(C::InsertSectionZoom), "there are no sections");
+        stage.execute(C::InsertSlideZoom);
+        assert_eq!(list().items().count(), 4);
+        list().selection().select(2);
+        stage.control.accept_dialog();
+        settle();
+        let zoom = || stage.session.read(|editor| editor.zoom()).unwrap();
+        assert!(!zoom().returns && status().is_checked(C::ZoomTransition) && !status().is_enabled(C::ResetZoomPicture));
+        stage.execute(C::ReturnToZoom);
+        stage.execute(C::ZoomTransition);
+        assert!(zoom().returns && zoom().duration.is_none() && status().is_checked(C::ReturnToZoom));
+        stage.execute(C::FormatPane);
+        let sections = stage.all::<Expander>().into_iter().filter(|section| section.is_visible());
+        let headers: Vec<String> =
+            sections.filter_map(|section| section.header()?.downcast_ref::<String>().cloned()).collect();
+        assert!(headers.iter().any(|header| header == "Zoom"), "{headers:?}");
+
+        // What is saved shows the slides as they are, and there is nothing more to undo or to save.
+        let picture = |document: &ferroui_presentation::model::Presentation| {
+            let sheet = document.slide(0);
+            let mut found = None;
+            sheet.visit(&mut |shape| {
+                if let (Some(_), Some(fill)) = (&shape.zoom, shape.picture_fill()) {
+                    found = sheet.resolve(fill.blip.embed.as_deref().unwrap());
+                }
+            });
+            found.unwrap()
+        };
+        let before = picture(&stage.session.document());
+        stage.session.edit(|editor| {
+            editor.change_document("Title", |document| {
+                document.change_slide(2, |sheet| sheet.shapes.clear());
+                let mut shape = ferroui_presentation::model::Shape::new(
+                    ferroui_drawingml::properties::Geometry::rectangle(),
+                    ferroui_drawingml::transform::EmuRect::new(0, 0, 9_144_000, 5_143_500),
+                );
+                shape.properties_mut().fill =
+                    Some(ferroui_drawingml::fill::Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF_0000)));
+                document.change_slide(2, |sheet| sheet.add_shape(shape, "Red"));
+                true
+            })
+        });
+        let version = stage.session.read(|editor| editor.version());
+        assert_ne!(picture(&stage.session.document()), before);
+        assert_eq!(stage.session.read(|editor| editor.version()), version);
+
+        stage.execute(C::InsertSummaryZoom);
+        list().selection().select(1);
+        list().selection().select(3);
+        stage.control.accept_dialog();
+        settle();
+        let (slides, sections) = stage.session.read(|editor| {
+            let document = editor.document();
+            (document.slide_count(), document.sections().len())
+        });
+        assert_eq!((slides, sections, status().slide), (5, 4, Some(1)));
+        assert!(status().is_enabled(C::InsertSectionZoom) && zoom().returns);
+        stage.execute(C::InsertSectionZoom);
+        list().selection().select(3);
+        stage.control.accept_dialog();
+        settle();
+        assert!(matches!(zoom().target, ferroui_presentation::model::ZoomTarget::Section(_)));
         stage.close();
     });
 }
@@ -1677,7 +1765,7 @@ fn handouts_have_a_master_with_footers() {
         stage.execute(C::NotesMasterView);
         stage.execute(C::CloseMaster);
         assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
-        assert!(stage.session.read(|editor| editor.handout_page(1)).is_some());
+        assert!(stage.session.read(|editor| editor.handout_page(1, Default::default())).is_some());
         stage.close();
     });
 }
@@ -1697,6 +1785,222 @@ fn a_shape_is_pasted_as_a_picture() {
             // As large as the shape, with its line.
             assert!((pixels_to_emu(300.0)..pixels_to_emu(306.0)).contains(&bounds.width), "{bounds:?}");
         });
+        stage.close();
+    });
+}
+
+#[test]
+fn effects_are_painted_on_what_is_clicked() {
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One");
+        let two = stage.add("");
+        stage.session.edit(|editor| editor.move_shapes(pixels_to_emu(400.0), 0));
+        stage.select(&[one]);
+        let status = || stage.control.status().unwrap();
+        assert!(!status().is_enabled(C::AnimationPainter), "there is nothing to copy");
+        stage.session.edit(|editor| editor.animate(Some(&Preset::all()[1]), None, false));
+        settle();
+        stage.execute(C::AnimationPainter);
+        assert_eq!(status().tool, EditorTool::AnimationPainter { keeps: false });
+        assert!(status().is_checked(C::AnimationPainter));
+        let canvas = stage.control.canvas();
+        let at = canvas.to_canvas(Point::new(650.0, 200.0));
+        stage.click_window(canvas.translate_point(at, &stage.window).unwrap(), NONE);
+        assert_eq!(canvas.tool(), EditorTool::Select);
+        let targets = stage.session.read(|editor| {
+            editor.timing().effects.iter().filter_map(|effect| effect.target.shape()).collect::<Vec<_>>()
+        });
+        assert_eq!(targets, [one, two]);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_group_comes_back_and_connectors_take_the_shortest_way() {
+    run(|| {
+        let stage = stage();
+        let shapes = [stage.add("One"), stage.add("Two")];
+        stage.select(&shapes);
+        stage.execute(C::Group);
+        stage.execute(C::Ungroup);
+        let status = || stage.control.status().unwrap();
+        stage.select(&shapes[..1]);
+        assert!(status().is_enabled(C::Regroup) && !status().is_enabled(C::RerouteConnectors));
+        stage.execute(C::Regroup);
+        assert!(status().is_enabled(C::Ungroup) && !status().is_enabled(C::Regroup));
+        stage.close();
+    });
+}
+
+#[test]
+fn an_album_is_made_from_pictures() {
+    run(|| {
+        let stage = stage();
+        let pictures = ["One", "Two", "Three"].map(|name| (Arc::from(PICTURE), name.to_owned()));
+        let slides = stage.slide_count();
+        assert!(stage.control.ask_for_album(pictures.to_vec()));
+        settle();
+        stage.press("Move Down");
+        stage.press("Move Down");
+        stage.press("Remove");
+        let list = stage.all::<ListBox>().into_iter().find(|list| list.item_count() == 2).unwrap();
+        assert_eq!(list.selected_index(), 1);
+        let layout = stage.all::<ComboBox>().into_iter().find(|choice| choice.item_count() == 4).unwrap();
+        layout.set_selected_index(2);
+        stage.press("Create");
+        assert_eq!(stage.slide_count(), slides + 2);
+        let names = stage.session.read(|editor| {
+            let sheet = editor.document().slide(slides + 1);
+            let pictures = sheet.shapes.iter().filter(|shape| shape.picture_fill().is_some());
+            pictures.map(|shape| shape.name.to_string()).collect::<Vec<_>>()
+        });
+        assert_eq!(names, ["Two", "Three"]);
+        stage.close();
+    });
+}
+
+#[test]
+fn changes_of_another_version_are_accepted_and_ignored() {
+    run(|| {
+        let stage = stage();
+        let shapes = [stage.add("One"), stage.add("Two")];
+        stage.execute(C::NewSlide);
+        let save = || stage.session.read(|editor| editor.document().save().unwrap());
+        let before = save();
+        stage.session.edit(|editor| {
+            editor.select_slides(&[0], 0);
+            editor.select(Selection::shape(shapes[0]));
+            editor.move_shapes(90_000, 0);
+            editor.select(Selection::shape(shapes[1]));
+            editor.delete();
+            editor.select_slides(&[1], 1);
+            editor.toggle_slides_hidden();
+        });
+        let other = Presentation::open(save()).unwrap();
+        stage.session.open(Presentation::open(before).unwrap(), None);
+        stage.execute(C::Compare);
+        assert_eq!(stage.control.pane(), Some(EditorPane::Compare));
+        stage.control.compare_with("Other.pptx", other.clone());
+        settle();
+        let count = || stage.session.read(|editor| editor.differences(&other).len());
+        let rows = |count: i32| stage.all::<ListBox>().into_iter().find(|list| list.item_count() == count);
+        assert_eq!(count(), 3);
+        let list = rows(3).expect("the list of the changes");
+        list.set_selected_index(0);
+        settle();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [shapes[0]]);
+        let is_picture = |tile: &Ref<TileView>| tile.is_effectively_visible() && tile.bounds().height == 135.0;
+        assert!(stage.all::<TileView>().iter().any(is_picture), "the slide as it is there");
+        stage.press("Accept");
+        assert_eq!((count(), list.item_count()), (2, 2));
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [shapes[1]], "the next one");
+        stage.press("Ignore");
+        assert_eq!((count(), list.item_count()), (2, 1));
+        stage.press("Accept All");
+        assert_eq!((count(), list.item_count()), (1, 0));
+        assert!(stage.session.read(|editor| editor.sheet().is_hidden()));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_film_is_made_while_the_editor_goes_on() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::NewSlide);
+        stage.execute(C::ExportGif);
+        let times = stage.all::<NumericUpDown>();
+        assert_eq!(times.len(), 3, "from, to, and the time for a slide");
+        stage.control.close_dialog();
+        let made = Rc::new(RefCell::new(None));
+        let begin = |rate: f64| {
+            let (control, session, made) = (stage.control.clone(), Rc::clone(&stage.session), Rc::clone(&made));
+            let mut options = FilmExport::new(FilmFormat::Gif);
+            (options.height, options.film.slide_time, options.film.frame_rate) = (90, 400.0, rate);
+            made.replace(None);
+            Dispatcher::ui_thread().spawn_local(async move {
+                let film = control.make_film("Film", &session, options).await.unwrap();
+                made.replace(Some(film.map(|film| film.len())));
+            });
+        };
+        begin(10.0);
+        settle();
+        assert!(!stage.control.has_dialog());
+        assert!(made.borrow().flatten().is_some_and(|length| length > 100));
+        // It ends when the card goes away.
+        begin(10.0);
+        Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::INPUT));
+        assert!(stage.control.has_dialog() && made.borrow().is_none());
+        assert!(!stage.all::<ProgressBar>().is_empty());
+        stage.control.close_dialog();
+        settle();
+        assert_eq!(*made.borrow(), Some(None));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_slide_is_seen_without_its_colors() {
+    run(|| {
+        let stage = stage();
+        let shape = stage.add("Words");
+        stage.select(&[shape]);
+        let colors = || stage.control.canvas().laid().map(|sheet| sheet.options.colors);
+        assert_eq!(colors(), Some(SheetColors::Own));
+        assert!(stage.control.status().unwrap().is_checked(C::ColorView));
+        stage.execute(C::GrayscaleView);
+        assert_eq!(colors(), Some(SheetColors::Grayscale));
+        assert!(stage.control.status().unwrap().is_checked(C::GrayscaleView));
+        // What is changed is the same document, and it is seen at once.
+        stage.session.edit(|editor| editor.set_tones(ferroui_drawingml::properties::BlackWhiteMode::Hidden));
+        settle();
+        let sheet = stage.control.canvas().laid().unwrap();
+        assert!(stage.session.renderer().scene(sheet.shape(shape).unwrap()).is_empty());
+        let own = stage.session.laid_at(SheetRef::Slide(0)).unwrap();
+        assert!(!stage.session.renderer().scene(own.shape(shape).unwrap()).is_empty());
+        stage.execute(C::BlackAndWhiteView);
+        assert_eq!(colors(), Some(SheetColors::BlackAndWhite));
+        stage.execute(C::ColorView);
+        assert_eq!(colors(), Some(SheetColors::Own));
+        stage.close();
+    });
+}
+
+#[test]
+fn slides_are_made_from_an_outline() {
+    run(|| {
+        let stage = stage();
+        assert!(stage.control.insert_outline("Empty.txt", b" ").unwrap_err().contains("Empty.txt"));
+        stage.control.insert_outline("Plan.txt", b"Plan\n\tFirst\n\tSecond\nEnd").unwrap();
+        settle();
+        assert_eq!(stage.control.status().unwrap().slide_count, 3);
+        assert_eq!(stage.session.read(|editor| editor.outline(1)[1].text.clone()), "First\nSecond");
+        stage.execute(C::Undo);
+        assert_eq!(stage.control.status().unwrap().slide_count, 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn an_object_of_another_program_has_its_file() {
+    run(|| {
+        let stage = stage();
+        let is_on = |command| stage.control.status().unwrap().is_enabled(command);
+        assert!(is_on(C::InsertObject) && !is_on(C::SaveObject) && !is_on(C::ReplaceObject));
+        let file = ObjectFile::new("Notes.txt", b"Some text".to_vec());
+        stage.session.edit(|editor| editor.insert_object(&file, None)).unwrap();
+        settle();
+        assert!(is_on(C::SaveObject) && is_on(C::ReplaceObject));
+        let has = |command: C| {
+            stage.control.canvas_menu().iter().any(|entry| matches!(entry, Entry::Command(known) if *known == command))
+        };
+        assert!(has(C::SaveObject) && has(C::ReplaceObject));
+        // It is kept when it is copied to another slide.
+        stage.execute(C::Copy);
+        stage.execute(C::NewSlide);
+        stage.execute(C::Paste);
+        assert_eq!(stage.session.read(|editor| editor.object_file()), Some(file));
         stage.close();
     });
 }

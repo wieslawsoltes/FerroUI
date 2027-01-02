@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart02
 
+/-- `canvas/mod.rs`: its 23 public items have different names. -/
+theorem canvas_mod_public_items : ([
+    "WordCanvas", "WordCanvas::construct", "WordCanvas::new", "WordCanvas::session",
+    "WordCanvas::set_session", "WordCanvas::moved", "WordCanvas::viewport", "WordCanvas::zoom",
+    "WordCanvas::page_rect", "WordCanvas::to_canvas", "WordCanvas::to_canvas_rect", "WordCanvas::to_page",
+    "WordCanvas::page_at", "WordCanvas::page_views", "WordCanvas::focus_page", "WordCanvas::current_page",
+    "WordCanvas::show_page", "WordCanvas::go_to_page", "WordCanvas::show_range", "WordCanvas::is_read_only",
+    "WordCanvas::set_is_read_only", "WordCanvas::set_link_handler", "WordCanvas::set_open_handler"] : List String).Nodup := by
+  decide
+
 /-- `canvas/motion.rs`: its 4 public items have different names. -/
 theorem canvas_motion_public_items : ([
     "Motion", "WordCanvas::move_caret", "WordCanvas::select_all", "WordCanvas::leave_edge"] : List String).Nodup := by
@@ -263,18 +273,6 @@ theorem flyouts_gallery_public_items : ([
 /-- `flyouts/mailings.rs`: its 5 items for its own crate have different names. -/
 theorem flyouts_mailings_public_items : ([
     "kinds", "recipients", "fields", "rules", "endings"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/menus.rs`: its 3 public items have different names. -/
-theorem flyouts_menus_public_items : ([
-    "F::is_menu", "WordEditor::is_flyout_enabled", "WordEditor::is_flyout_enabled_for"] : List String).Nodup := by
-  decide
-
-/-- `flyouts/mod.rs`: its 8 public items have different names. -/
-theorem flyouts_mod_public_items : ([
-    "WordFlyout::from_name", "WordFlyout::is_palette", "WordEditor::flyout_choices",
-    "WordEditor::flyout_content", "WordEditor::flyout", "WordEditor::last_color",
-    "WordEditor::last_color_shown", "WordEditor::apply_last_color"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart02

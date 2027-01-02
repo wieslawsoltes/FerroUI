@@ -1,14 +1,15 @@
 //! The presentation as a whole: its slides and masters, and the package they are saved in.
 
 use super::sheet::{Sheet, SheetKind};
-use super::{CustomShow, Guide, Section, SheetContext};
+use super::{CustomShow, Guide, Section, SheetContext, Zoom, ZoomTarget};
 use ferroui_drawingml::table::TableStyleList;
 use ferroui_drawingml::text::ListStyle;
 use ferroui_drawingml::theme::Theme;
 use ferroui_drawingml::xml::{set_child, ElementExt};
 use ferroui_openxml::properties::{CoreProperties, CustomProperties, ExtendedProperties};
-use ferroui_openxml::{ct, rel, resolve_target, Element, Error, Ns, Package, Relationships, Result};
+use ferroui_openxml::{ct, rel, resolve_target, Element, Error, Ns, Package, Relationships, Result, SmallStr};
 use rustc_hash::FxHashSet;
+use std::hash::Hash;
 use std::sync::{Arc, OnceLock};
 
 /// A sheet of the document. A file is read one slide at a time, when each one is first needed.
@@ -71,6 +72,24 @@ impl Master {
             Arc::new(theme.unwrap_or_default())
         };
         Arc::clone(self.theme.get_or_init(read))
+    }
+}
+
+/// Everything that a slide looks like because of: itself, the masters and the size. Two of them
+/// are compared without a look at their contents.
+#[derive(Clone, Debug)]
+pub(crate) struct SlideLook {
+    slide: Arc<SheetEntry>,
+    masters: Vec<Arc<Master>>,
+    size: (i64, i64),
+}
+
+impl PartialEq for SlideLook {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.slide, &other.slide)
+            && self.size == other.size
+            && self.masters.len() == other.masters.len()
+            && self.masters.iter().zip(&other.masters).all(|(one, two)| Arc::ptr_eq(one, two))
     }
 }
 
@@ -400,6 +419,19 @@ impl Presentation {
         id
     }
 
+    /// Gives a slide another identifier, when no slide has it.
+    pub(super) fn set_slide_id(&mut self, index: usize, id: u32) {
+        let Some(old) = self.slide_id(index).filter(|_| self.index_of(id).is_none()) else { return };
+        let sheet = self.slide(index);
+        self.slides[index] = SheetEntry::changed(id, sheet);
+        let mut sections = self.sections();
+        if !sections.is_empty() {
+            let all = sections.iter_mut().flat_map(|section| &mut section.slides);
+            all.filter(|slide| **slide == old).for_each(|slide| *slide = id);
+            self.set_sections(&sections);
+        }
+    }
+
     /// Inserts a copy of a slide behind it, and returns its index.
     pub fn duplicate_slide(&mut self, index: usize) -> Option<usize> {
         self.copy_of_slide(index)
@@ -408,12 +440,13 @@ impl Presentation {
     /// Removes slides.
     pub fn delete_slides(&mut self, slides: &[usize]) {
         let mut index = 0;
-        let mut removed = Vec::new();
+        let (mut removed, mut gone) = (Vec::new(), Vec::new());
         self.slides.retain(|entry| {
             let is_kept = !slides.contains(&index);
             index += 1;
             if !is_kept {
                 removed.push(entry.id);
+                gone.push(Arc::clone(&entry.uri));
             }
             is_kept
         });
@@ -430,6 +463,111 @@ impl Presentation {
         if !shows.is_empty() {
             shows.iter_mut().for_each(|show| show.slides.retain(|uri| uris.iter().any(|known| **known == **uri)));
             self.set_custom_shows(&shows);
+        }
+        self.forget_dead_zooms();
+        self.forget_links_to(&gone);
+    }
+
+    /// Makes links to slides that are gone do nothing, on slides, layouts and masters.
+    fn forget_links_to(&mut self, gone: &[Arc<str>]) {
+        let mut sheets: Vec<SheetRef> = (0..self.slides.len()).map(SheetRef::Slide).collect();
+        for (index, master) in self.masters.iter().enumerate() {
+            sheets.push(SheetRef::Master(index));
+            sheets.extend((0..master.layouts.len()).map(|layout| SheetRef::Layout(index, layout)));
+        }
+        for view in sheets {
+            let entry = match view {
+                SheetRef::Master(index) => &self.masters[index].entry,
+                SheetRef::Layout(index, layout) => &self.masters[index].layouts[layout],
+                SheetRef::Slide(index) => &self.slides[index],
+                _ => continue,
+            };
+            let known = entry.sheet.get().map(|sheet| Arc::clone(&sheet.relationships));
+            let dead: Vec<SmallStr> = known
+                .as_deref()
+                .unwrap_or_else(|| self.package.rels(&entry.uri))
+                .iter()
+                .filter(|relationship| &*relationship.rel_type == rel::SLIDE)
+                .filter(|relationship| {
+                    let target = resolve_target(&entry.uri, &relationship.target);
+                    gone.iter().any(|gone| gone.eq_ignore_ascii_case(&target))
+                })
+                .map(|relationship| relationship.id.clone())
+                .collect();
+            if dead.is_empty() {
+                continue;
+            }
+            self.change_sheet(view, |sheet| {
+                super::import::forget_links(sheet, &|id| dead.iter().any(|dead| *dead == *id));
+                Arc::make_mut(&mut sheet.relationships).retain(|relationship| !dead.contains(&relationship.id));
+            });
+        }
+    }
+
+    /// The looks of a slide, to see later whether they are still the same.
+    pub(crate) fn look_of(&self, slide: usize) -> Option<SlideLook> {
+        let slide = Arc::clone(self.slides.get(slide)?);
+        Some(SlideLook { slide, masters: self.masters.clone(), size: self.slide_size() })
+    }
+
+    /// Whether a slide looks as it does in the file.
+    pub(crate) fn is_as_in_file(&self, slide: usize) -> bool {
+        let is_master_changed = |master: &Arc<Master>| {
+            master.is_theme_changed || master.entry.is_changed || master.layouts.iter().any(|layout| layout.is_changed)
+        };
+        self.slides.get(slide).is_some_and(|entry| !entry.is_changed) && !self.masters.iter().any(is_master_changed)
+    }
+
+    /// The slides that lead to others by links or zooms. Those that nobody asked for yet are not read
+    /// for it.
+    pub(crate) fn slides_with_links(&self) -> Vec<usize> {
+        let is_link = |relationship: &ferroui_openxml::Relationship| &*relationship.rel_type == rel::SLIDE;
+        let has_links = |entry: &Arc<SheetEntry>| match entry.sheet.get() {
+            Some(sheet) => sheet.relationships.iter().any(is_link),
+            None => self.package.rels(&entry.uri).iter().any(is_link),
+        };
+        (0..self.slides.len()).filter(|index| has_links(&self.slides[*index])).collect()
+    }
+
+    /// The slides that a zoom leads to, in their order. Hidden ones of a section are left out, unless
+    /// there are no others.
+    pub fn slides_of_zoom(&self, target: &ZoomTarget) -> Vec<usize> {
+        let id = match target {
+            ZoomTarget::Slide(id) => return self.index_of(*id).into_iter().collect(),
+            ZoomTarget::Section(id) => id,
+        };
+        let section = self.sections().into_iter().find(|section| section.id.eq_ignore_ascii_case(id));
+        let ids = section.map(|section| section.slides).unwrap_or_default();
+        let mut slides: Vec<usize> = ids.iter().filter_map(|id| self.index_of(*id)).collect();
+        let is_seen = |index: &usize| !self.slide(*index).is_hidden();
+        if slides.iter().any(is_seen) {
+            slides.retain(is_seen);
+        }
+        slides
+    }
+
+    /// Makes zooms of slides and sections that are gone pictures.
+    pub(crate) fn forget_dead_zooms(&mut self) {
+        let sections = self.sections();
+        let ids: FxHashSet<u32> = self.slides.iter().map(|entry| entry.id).collect();
+        let is_dead = |zoom: &Zoom| match &zoom.target {
+            ZoomTarget::Slide(id) => !ids.contains(id),
+            ZoomTarget::Section(id) => !sections.iter().any(|section| section.id.eq_ignore_ascii_case(id)),
+        };
+        for index in self.slides_with_links() {
+            let mut dead = Vec::new();
+            self.slide(index).visit(&mut |shape| {
+                if shape.zoom.as_deref().is_some_and(is_dead) {
+                    dead.push(shape.id);
+                }
+            });
+            if !dead.is_empty() {
+                self.change_slide(index, |sheet| {
+                    for id in dead {
+                        sheet.change_shape(id, super::Shape::forget_zooms);
+                    }
+                });
+            }
         }
     }
 
@@ -790,6 +928,14 @@ impl Presentation {
         uri
     }
 
+    /// Adds a part with an embedded file. Returns its URI.
+    pub(super) fn add_embedding(&mut self, stem: &str, extension: &str, content_type: &str, data: Arc<[u8]>) -> String {
+        let uri = self.package.free_uri(&format!("/ppt/embeddings/{stem}"), extension);
+        Arc::make_mut(&mut self.package).add_part(&uri, content_type, data);
+        self.added.push(uri.as_str().into());
+        uri
+    }
+
     /// How many relationships of sheets and of other parts lead to a part.
     pub fn uses_of_part(&self, uri: &str) -> usize {
         let count = |source: &str, relationships: &Relationships| {
@@ -863,6 +1009,28 @@ impl Presentation {
     pub fn section_of(&self, slide: usize) -> Option<usize> {
         let id = self.slide_id(slide)?;
         self.sections().iter().position(|section| section.slides.contains(&id))
+    }
+
+    /// Begins a section with a slide. What is in front of it when there were no sections gets one too.
+    /// Returns the identifier of the section.
+    pub(crate) fn add_section(&mut self, slide: usize, name: &str, salt: impl Hash) -> Option<SmallStr> {
+        let all: Vec<u32> = self.slides.iter().map(|entry| entry.id).collect();
+        let at = self.slide_id(slide)?;
+        let guid = |number: u32| SmallStr::new(&super::new_guid((&salt, number)));
+        let mut sections = self.sections();
+        if sections.is_empty() {
+            sections.push(Section { name: "Default Section".into(), id: guid(2), slides: all });
+        }
+        let index = sections.iter().position(|section| section.slides.contains(&at))?;
+        let place = sections[index].slides.iter().position(|id| *id == at).unwrap_or(0);
+        let rest = sections[index].slides.split_off(place);
+        let id = guid(1);
+        sections.insert(index + 1, Section { name: name.to_owned(), id: id.clone(), slides: rest });
+        if sections[index].slides.is_empty() && sections[index].name == "Default Section" {
+            sections.remove(index);
+        }
+        self.set_sections(&sections);
+        Some(id)
     }
 
     /// Puts a slide into a section, behind another one of it or at its start.

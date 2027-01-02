@@ -2,10 +2,13 @@
 
 use crate::cells::{CellContext, CellWriter};
 use crate::comments::{read_comments, read_people, write_comments, write_people, CommentSource, People};
+use crate::controls::{read_controls, with_shapes, write_control_list, write_controls, ControlEntry, WrittenControl};
 use crate::drawings::{free_uri, read_drawings, DrawingWriter};
+use crate::embedded::{copy_pictures, lost_relationships, read_objects, shown_objects, update_shapes, write_list, LISTS};
 use crate::names::Named;
 use crate::pivots::{read_cache, read_pivot, write_cache, write_pivot, CacheEntry, PivotEntry};
 use crate::sheet::{insert_cells, read_password, read_sheet, unselected, write_password, write_sheet, SheetParts, SheetSource};
+use crate::slicers::{read_parts, read_slicers, replace_workbook_lists, write_parts, CacheWriter, SlicerPart};
 use crate::strings::{write_strings, SharedStrings};
 use crate::styles::{read_styles, write_styles, Dxfs, NumberFormats, StyleSource};
 use crate::tables::{read_table, write_table, TableSource};
@@ -15,9 +18,11 @@ use ferroui_drawingml::color::{Rgba, SchemeSlot};
 use ferroui_drawingml::theme::Theme;
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, relative_target, Element, Error, Ns, Package, Result, SmallStr};
-use ferroui_spreadsheet_core::calc::can_be_array;
+use ferroui_spreadsheet_core::calc::{areas_of, can_be_array, CalculationEnvironment};
+use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::pivot::{PivotCache, PivotTable};
+use ferroui_spreadsheet_core::slicer::SlicerSource;
 use ferroui_spreadsheet_core::style::Palette;
 use ferroui_spreadsheet_core::workbook::{CalculationMode, CalculationSettings, ExternalWorkbook, WorkbookProtection};
 use ferroui_spreadsheet_core::{
@@ -40,6 +45,10 @@ pub(crate) struct SheetEntry {
     pub comments: CommentSource,
     pub tables: Vec<TableSource>,
     pub pivots: Vec<PivotEntry>,
+    /// The numbers of the objects of other programs that are among the drawings.
+    pub objects: Vec<u32>,
+    pub slicers: Vec<SlicerPart>,
+    pub controls: Vec<ControlEntry>,
 }
 
 /// The colors of a theme in the order of their numbers in files.
@@ -283,11 +292,21 @@ fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Workshe
     let thread = optional(package, &tab.uri, rel::WORKSHEET_THREADED_COMMENTS)?;
     let drawing = entry.sheet.child("legacyDrawing").and_then(|element| element.attr_ns(Ns::R, "id"));
     let drawing = drawing.and_then(|id| package.resolve(&tab.uri, id)).and_then(|uri| package.part(&uri));
+    let shapes_uri = drawing.map(|part| part.uri());
     let drawing = drawing.map(|part| part.data()).transpose()?;
     entry.comments = read_comments(&mut sheet, notes.as_ref(), drawing.as_deref(), thread.as_ref(), shared.people);
     let drawing = entry.sheet.child("drawing").and_then(|element| element.attr_ns(Ns::R, "id"));
     if let Some(part) = drawing.and_then(|id| package.resolve(&tab.uri, id)).and_then(|uri| package.part(&uri)) {
         sheet.drawings = Arc::new(read_drawings(package, part.uri(), &part.element()?));
+    }
+    entry.slicers = read_parts(package, &tab.uri, &entry)?;
+    let has_list = LISTS.iter().any(|list| entry.sheet.child(list).is_some());
+    if has_list || entry.comments.shapes.is_some() {
+        let drawings = Arc::make_mut(&mut sheet.drawings);
+        entry.controls = read_controls(package, (&entry.sheet, &tab.uri), &mut entry.comments.shapes, drawings);
+        let shapes = entry.comments.shapes.as_ref().zip(shapes_uri);
+        read_objects(package, (&entry.sheet, &tab.uri), shapes, drawings);
+        entry.objects = shown_objects(drawings);
     }
     Ok((sheet, entry))
 }
@@ -435,6 +454,9 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         let default = CellStyle::clone(workbook.styles.get(StyleId(0)));
         Arc::make_mut(&mut workbook.styles).push(default);
     }
+    let records: Vec<(u32, String)> = caches.iter().map(|entry| (entry.cache.id, entry.uri.clone())).collect();
+    let slicers = read_slicers(&reading, &uri, &mut workbook, &records, &mut entries)?;
+    read_filtered_lists(&root, &tabs, &entries, &mut workbook);
     let active = root
         .path(Ns::X, &["bookViews", "workbookView"])
         .and_then(|view| view.parsed::<usize>("activeTab"))
@@ -443,6 +465,10 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         .or_else(|| tabs.iter().find(|tab| tab.visibility == Visibility::Visible))
         .unwrap_or(&tabs[0]);
     workbook.active_sheet = active.id;
+    let selected: Vec<SheetId> = entries.iter().filter(|(_, entry)| entry.sheet.is_selected).map(|(id, _)| *id).collect();
+    if selected.iter().any(|id| *id != active.id) {
+        workbook.group_sheets(&selected);
+    }
     let source = Source {
         package,
         format,
@@ -458,12 +484,33 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         people,
         sheets: entries,
         caches,
+        slicers,
     };
     Ok((workbook, source))
 }
 
 /// The hidden name that files have for the range of a filter.
 const FILTER_DATABASE: &str = "_xlnm._FilterDatabase";
+
+/// The lists that an advanced filter hides rows of. Only a hidden name says where they are.
+fn read_filtered_lists(root: &Element, tabs: &[Tab], entries: &FxHashMap<SheetId, SheetEntry>, workbook: &mut Workbook) {
+    let names = root.child_local("definedNames").into_iter().flat_map(Element::elements);
+    for name in names.filter(|name| name.attr("name") == Some(FILTER_DATABASE)) {
+        let Some(id) = name.parsed::<usize>("localSheetId").and_then(|place| tabs.get(place)).map(|tab| tab.id) else {
+            continue;
+        };
+        let properties = entries.get(&id).and_then(|entry| entry.sheet.child("sheetPr"));
+        let is_filtered = properties.is_some_and(|properties| properties.flag("filterMode", false));
+        if !is_filtered || workbook.sheet(id).is_none_or(|sheet| sheet.auto_filter.is_some()) {
+            continue;
+        }
+        let formula = read_formula(&crate::text::decode_text(&name.text()));
+        let areas = areas_of(workbook, &CalculationEnvironment::default(), &formula, id).unwrap_or_default();
+        if let (Some(area), Some(sheet)) = (areas.iter().find(|area| area.sheet == id), workbook.sheet_mut(id)) {
+            sheet.filtered_list = Some(area.range);
+        }
+    }
+}
 
 /// The parts a package can reach from its relationships.
 fn reachable(package: &Package) -> HashSet<String> {
@@ -499,6 +546,8 @@ struct Plan<'a> {
     entry: Option<&'a SheetEntry>,
     uri: String,
     number: u32,
+    is_active: bool,
+    /// Alone, or together with the active one.
     is_selected: bool,
     /// The part of the file is what it would be.
     is_unchanged: bool,
@@ -522,6 +571,9 @@ impl Plan<'_> {
 }
 
 pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFormat) -> Result<Package> {
+    let mut tidy = workbook.clone();
+    tidy.tidy_slicers();
+    let workbook = &tidy;
     let mut package = source.package.clone();
     let uri = if source.uri.is_empty() { "/xl/workbook.xml".to_owned() } else { source.uri.clone() };
     let original = source.original.as_ref();
@@ -532,14 +584,19 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
 
     // The worksheets, and what becomes of their parts.
     let mut next_number = source.sheets.values().map(|entry| entry.number).max().unwrap_or(0);
-    let active = workbook.active().map(|sheet| sheet.id);
+    let (active, group) = (workbook.active().map(|sheet| sheet.id), workbook.grouped_sheets());
     let plans: Vec<Plan> = workbook
         .sheets()
         .map(|sheet| {
             let entry = source.sheets.get(&sheet.id);
             let old = original.and_then(|original| original.sheet(sheet.id));
-            let is_selected = active == Some(sheet.id);
+            let is_active = active == Some(sheet.id);
             let is_same = original.is_some_and(|original| original.is_same_sheet(workbook, sheet.id));
+            let drawings_changed = !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings));
+            // Embedded objects and controls are in the drawing of the notes, too.
+            let is_control = |drawing: &Drawing| matches!(drawing.content, DrawingContent::Control(_));
+            let has_any = |entry: &SheetEntry| !entry.objects.is_empty() || !entry.controls.is_empty();
+            let objects_changed = drawings_changed && (entry.is_some_and(has_any) || sheet.drawings.iter().any(is_control));
             let number = entry.map_or_else(
                 || {
                     next_number += 1;
@@ -552,12 +609,14 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 entry,
                 uri: entry.map(|entry| entry.uri.clone()).unwrap_or_default(),
                 number,
-                is_selected,
+                is_active,
+                is_selected: group.contains(&sheet.id),
                 is_unchanged: entry.is_some() && (sheet.kind == SheetKind::Other || is_same),
-                comments_changed: !entry.is_some_and(|entry| {
-                    Arc::ptr_eq(&entry.comments.comments, &sheet.comments) || entry.comments.comments == sheet.comments
-                }),
-                drawings_changed: !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings)),
+                comments_changed: objects_changed
+                    || !entry.is_some_and(|entry| {
+                        Arc::ptr_eq(&entry.comments.comments, &sheet.comments) || entry.comments.comments == sheet.comments
+                    }),
+                drawings_changed,
             }
         })
         .collect();
@@ -575,6 +634,17 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
     package
         .rels_mut(&uri)
         .retain(|item| item.external || !lost_caches.contains(&&*ferroui_openxml::resolve_target(&uri, &item.target)));
+    let slicers = CacheWriter {
+        workbook,
+        original,
+        entries: &source.slicers,
+        tabs: plans.iter().map(|plan| (plan.sheet.id, plan.number)).collect(),
+        old_tabs: source.sheets.iter().map(|(id, entry)| (*id, entry.number)).collect(),
+    };
+    let lost_slicers = slicers.lost();
+    package
+        .rels_mut(&uri)
+        .retain(|item| item.external || !lost_slicers.contains(&&*ferroui_openxml::resolve_target(&uri, &item.target)));
     for plan in plans.iter().filter(|plan| !plan.is_unchanged && plan.entry.is_some()) {
         let pivots: Vec<String> = plan.pivots().into_iter().filter_map(|(_, entry)| Some(entry?.uri.clone())).collect();
         let is_lost = |target: &str| {
@@ -582,10 +652,16 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             plan.entry.is_some_and(|entry| entry.pivots.iter().any(|known| known.uri == target)) && !pivots.contains(&target)
         };
         let drawing = plan.entry.and_then(|entry| entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id"));
+        let lost = plan
+            .entry
+            .filter(|entry| plan.drawings_changed && !entry.objects.is_empty())
+            .map(|entry| lost_relationships(&entry.sheet, &entry.objects, &plan.sheet.drawings))
+            .unwrap_or_default();
         package.rels_mut(&plan.uri).retain(|item| match &*item.rel_type {
+            _ if lost.contains(&item.id) => false,
             rel::WORKSHEET_COMMENTS | rel::WORKSHEET_THREADED_COMMENTS => !plan.comments_changed,
             rel::VML_DRAWING => !(plan.comments_changed && drawing == Some(&item.id)),
-            rel::DRAWINGS => !plan.drawings_changed,
+            rel::DRAWINGS | rel::SLICERS | rel::CONTROL_PROPERTIES => !plan.drawings_changed,
             rel::TABLE_DEFINITION => false,
             rel::PIVOT_TABLE => item.external || !is_lost(&item.target),
             _ => true,
@@ -597,17 +673,20 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
     }
     remove_unreachable(&mut package, &before);
 
+    let of_tables = workbook.slicer_caches.iter().filter(|cache| matches!(cache.source, SlicerSource::Table { .. }));
+    let table_slicers = of_tables.map(|cache| cache.name.clone()).collect();
     let mut writer = WorkbookWriter {
         workbook,
         source,
         dxfs: source.styles.dxfs.clone(),
         people: source.people.clone(),
-        drawings: DrawingWriter::default(),
+        drawings: DrawingWriter { table_slicers, ..Default::default() },
         formats: source.styles.formats.clone(),
         caches: FxHashMap::default(),
     };
     let caches: Vec<(u32, SmallStr)> =
         caches.iter().map(|plan| writer.write_cache(&mut package, &uri, plan)).collect::<Result<_>>()?;
+    let slicers = slicers.write(&mut package, &uri, &writer.caches)?;
     let mut ids = Vec::new();
     let mut skeletons = Vec::new();
     for plan in &plans {
@@ -703,9 +782,16 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 && original.calculation == workbook.calculation
                 && Arc::ptr_eq(&original.names, &workbook.names)
                 && Arc::ptr_eq(&original.pivot_caches, &workbook.pivot_caches)
+                && Arc::ptr_eq(&original.slicer_caches, &workbook.slicer_caches)
                 && tabs(original) == tabs(workbook)
         });
-    let root = (!is_same).then(|| write_workbook(workbook, source, &plans, &ids, &caches, is_changed).to_part());
+    let root = (!is_same).then(|| {
+        let mut root = write_workbook(workbook, source, &plans, &ids, &caches, is_changed);
+        if !slicers.is_empty() || !source.slicers.is_empty() {
+            replace_workbook_lists(&mut root, &slicers, &|id| package.rels(&uri).get(id).is_some());
+        }
+        root.to_part()
+    });
     if format.content_type() != source.format.content_type() && !format.has_macros() {
         remove_macros(&mut package, &uri);
     }
@@ -722,7 +808,7 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
 }
 
 /// The relationship of `source` to a part, which may be written in another way than `target`.
-fn find_or_add(package: &mut Package, source: &str, rel_type: &str, target: &str, uri: &str) -> SmallStr {
+pub(crate) fn find_or_add(package: &mut Package, source: &str, rel_type: &str, target: &str, uri: &str) -> SmallStr {
     let known = package
         .rels(source)
         .iter()
@@ -908,20 +994,53 @@ impl WorkbookWriter<'_> {
     /// Writes the parts of a worksheet, and gives its own part without the cells.
     fn write_sheet(&mut self, package: &mut Package, plan: &Plan, uri: &str) -> Vec<u8> {
         let sheet = plan.sheet;
-        let mut parts = SheetParts { elements: Vec::new(), replaced: Vec::new() };
+        let mut parts = SheetParts { elements: Vec::new(), replaced: Vec::new(), slicers: None };
+        let objects = plan.entry.map_or(&[][..], |entry| &entry.objects);
+        let known = plan.entry.map_or(&[][..], |entry| &entry.controls);
+        let old_shapes = plan.entry.and_then(|entry| entry.comments.shapes.as_ref());
+        let controls = match plan.drawings_changed || plan.comments_changed {
+            true => write_controls(sheet, known, old_shapes, plan.number),
+            false => Vec::new(),
+        };
         if plan.drawings_changed {
+            let mut new: Vec<Element> = controls.iter().map(|control| add_control(package, uri, control)).collect();
+            for local in LISTS {
+                let old = plan.entry.and_then(|entry| entry.sheet.child(local));
+                let list = old.and_then(|list| write_list(list, objects, &sheet.drawings));
+                parts.replaced.push(local);
+                parts.elements.extend(match local {
+                    "controls" => write_control_list(list, known, std::mem::take(&mut new)),
+                    _ => list,
+                });
+            }
             parts.replaced.push("drawing");
             if !sheet.drawings.is_empty() {
                 let drawing = free_uri(package, "/xl/drawings/drawing1.xml");
-                self.drawings.write(package, &drawing, &sheet.drawings);
+                self.drawings.write(package, &drawing, &sheet.drawings, objects, &controls);
                 let id = package.rels_mut(uri).add(rel::DRAWINGS, &relative_target(uri, &drawing), false);
                 parts.elements.push(Element::x("drawing").with_attr_ns(Ns::R, "id", id));
+            }
+        }
+        if plan.drawings_changed {
+            let old = plan.entry.map_or(&[][..], |entry| &entry.slicers);
+            let lists = write_parts(self.workbook, &sheet.drawings, old);
+            if !old.is_empty() || lists.iter().any(Option::is_some) {
+                let mut add = |list: Element| {
+                    let part = package.free_uri("/xl/slicers/slicer", "xml");
+                    package.add_related(uri, rel::SLICERS, &part, ct::SLICERS, list.to_part())
+                };
+                parts.slicers = Some(lists.map(|list| list.map(&mut add)));
             }
         }
         if plan.comments_changed {
             parts.replaced.push("legacyDrawing");
             let source = plan.entry.map(|entry| &entry.comments);
-            let comments = write_comments(sheet, source, plan.number, &mut self.people);
+            let mut shapes = source.and_then(|source| source.shapes.clone());
+            if let Some(shapes) = shapes.as_mut().filter(|_| !objects.is_empty()) {
+                update_shapes(shapes, objects, &sheet.drawings);
+            }
+            let shapes = with_shapes(shapes, &controls, plan.number);
+            let comments = write_comments(sheet, source, shapes.as_ref(), plan.number, &mut self.people);
             let mut add = |name: &str, rel_type: &str, content_type: &str, data: Option<Vec<u8>>| {
                 let data = data?;
                 let part = free_uri(package, name);
@@ -935,6 +1054,13 @@ impl WorkbookWriter<'_> {
                 comments.thread,
             );
             if let Some(id) = add("/xl/drawings/vmlDrawing1.vml", rel::VML_DRAWING, ct::VML_DRAWING, comments.drawing) {
+                let old = plan.entry.and_then(|entry| {
+                    let id = entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id")?;
+                    self.source.package.resolve(&plan.uri, id)
+                });
+                if let (Some(shapes), Some(old), Some(new)) = (&shapes, old, package.resolve(uri, &id)) {
+                    copy_pictures(&self.source.package, &old, package, &new, shapes);
+                }
                 parts.elements.push(Element::x("legacyDrawing").with_attr_ns(Ns::R, "id", id));
             }
         }
@@ -970,6 +1096,13 @@ impl WorkbookWriter<'_> {
         debug_assert!(self.workbook.sheet(sheet.id).is_some());
         write_sheet(sheet, source, parts, &mut self.dxfs, package.rels_mut(uri), plan.is_selected)
     }
+}
+
+/// Adds the part of a form control, and gives what the worksheet part has of it.
+fn add_control(package: &mut Package, uri: &str, control: &WrittenControl) -> Element {
+    let part = free_uri(package, "/xl/ctrlProps/ctrlProp1.xml");
+    let data = control.properties.to_part();
+    control.item(&package.add_related(uri, rel::CONTROL_PROPERTIES, &part, ct::CONTROL_PROPERTIES, data))
 }
 
 /// The children of the workbook part in the order a file has to have them in.
@@ -1035,7 +1168,7 @@ fn write_workbook(
         views.push(view);
     }
     if let Some(view) = views.child_mut(Ns::X, "workbookView") {
-        let active = plans.iter().position(|plan| plan.is_selected).unwrap_or(0);
+        let active = plans.iter().position(|plan| plan.is_active).unwrap_or(0);
         if active == 0 {
             view.remove_attr(Ns::NONE, "activeTab");
         } else {
@@ -1142,14 +1275,19 @@ fn write_names(workbook: &Workbook, source: &Source, old: &Element) -> Vec<Eleme
         names.push((key.0, sheet.unwrap_or(usize::MAX), element));
     }
     for (place, sheet) in workbook.sheets().enumerate() {
-        let Some(filter) = &sheet.auto_filter else { continue };
+        let Some(range) = sheet.auto_filter.as_ref().map(|filter| filter.range).or(sheet.filtered_list) else { continue };
         let prefix = SheetPrefix { workbook: None, first: sheet.name.clone(), last: None };
-        let reference = Reference { sheet: Some(prefix), area: Area::absolute(filter.range) };
+        let reference = Reference { sheet: Some(prefix), area: Area::absolute(range) };
         let mut element = Element::x("definedName").with_text(Expression::Reference(reference).to_file_text());
         element.set("name", FILTER_DATABASE);
         element.set("localSheetId", place.to_string());
         element.set("hidden", "1");
         names.push((FILTER_DATABASE.to_lowercase(), place, element));
+    }
+    for cache in &*workbook.slicer_caches {
+        let mut element = Element::x("definedName").with_text("#N/A");
+        element.set("name", crate::text::encode_text(&cache.name));
+        names.push((cache.name.to_lowercase(), usize::MAX, element));
     }
     // Excel writes them by name.
     names.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));

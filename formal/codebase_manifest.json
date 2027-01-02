@@ -446,7 +446,7 @@
     {
       "path": "src/FerroUI.Controls.Office",
       "domain": "controlsAndThemes",
-      "fileCount": 38,
+      "fileCount": 39,
       "primaryLaw": "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"
     },
     {
@@ -470,7 +470,7 @@
     {
       "path": "src/FerroUI.Controls.Presentation",
       "domain": "controlsAndThemes",
-      "fileCount": 85,
+      "fileCount": 89,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
     },
     {
@@ -488,7 +488,7 @@
     {
       "path": "src/FerroUI.Controls.Spreadsheet",
       "domain": "controlsAndThemes",
-      "fileCount": 72,
+      "fileCount": 98,
       "primaryLaw": "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"
     },
     {
@@ -518,7 +518,7 @@
     {
       "path": "src/FerroUI.Controls.Word",
       "domain": "controlsAndThemes",
-      "fileCount": 134,
+      "fileCount": 136,
       "primaryLaw": "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"
     },
     {
@@ -1250,7 +1250,7 @@
     {
       "path": "src/OpenXml/FerroUI.DrawingML",
       "domain": "textAndEdit",
-      "fileCount": 61,
+      "fileCount": 62,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"
     },
     {
@@ -1268,7 +1268,7 @@
     {
       "path": "src/OpenXml/FerroUI.OpenXml.Charts",
       "domain": "textAndEdit",
-      "fileCount": 36,
+      "fileCount": 45,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"
     },
     {
@@ -1280,7 +1280,7 @@
     {
       "path": "src/OpenXml/FerroUI.OpenXml.Encryption",
       "domain": "textAndEdit",
-      "fileCount": 8,
+      "fileCount": 9,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"
     },
     {
@@ -1292,7 +1292,7 @@
     {
       "path": "src/OpenXml/FerroUI.Presentation",
       "domain": "textAndEdit",
-      "fileCount": 83,
+      "fileCount": 96,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"
     },
     {
@@ -1412,19 +1412,19 @@
     {
       "path": "src/Spreadsheet/FerroUI.Spreadsheet.Core",
       "domain": "textAndEdit",
-      "fileCount": 74,
+      "fileCount": 85,
       "primaryLaw": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"
     },
     {
       "path": "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
       "domain": "textAndEdit",
-      "fileCount": 38,
+      "fileCount": 42,
       "primaryLaw": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"
     },
     {
       "path": "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
       "domain": "textAndEdit",
-      "fileCount": 22,
+      "fileCount": 26,
       "primaryLaw": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"
     },
     {
@@ -1496,7 +1496,7 @@
     {
       "path": "src/Word/FerroUI.Word.Model",
       "domain": "textAndEdit",
-      "fileCount": 163,
+      "fileCount": 167,
       "primaryLaw": "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"
     },
     {

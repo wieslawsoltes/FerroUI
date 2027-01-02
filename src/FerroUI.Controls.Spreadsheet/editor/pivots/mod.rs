@@ -8,16 +8,26 @@ pub(super) use menus::show_when;
 
 use super::menus::{commands, Entry};
 use super::SpreadsheetEditor;
+use crate::charts::object_of;
 use crate::commands::EditorCommand;
 use crate::editor::dialogs::Question;
 use crate::forms::Form;
+use ferroui_openxml::Element;
+use ferroui_openxml_charts::data::WorkbookData;
+use ferroui_openxml_charts::edit::create;
+use ferroui_openxml_charts::pivot::{
+    can_show_table, names_of, series_of_table, set_shows_buttons, set_table, shows_buttons, table_of,
+};
+use ferroui_openxml_charts::{ChartKind, Place, Stacking};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::drawing::Drawing;
 use ferroui_spreadsheet_core::edit::Result;
 use ferroui_spreadsheet_core::pivot::{
     AxisField, BaseItem, PivotCache, PivotCondition, PivotFunction, PivotPart, PivotSort, PivotStyleInfo, PivotTable,
     PivotTarget, PivotValue, ShowAs, Subtotals, TopUnit,
 };
 use ferroui_spreadsheet_core::{EditError, SheetId, Workbook};
+use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -30,10 +40,12 @@ pub struct ActivePivot {
     pub cache: Arc<PivotCache>,
     /// The field, the item or the value of the active cell.
     pub target: Option<PivotTarget>,
+    /// It is the one of the selected chart, and not of the active cell.
+    pub is_of_chart: bool,
 }
 
 impl ActivePivot {
-    pub(super) fn new(workbook: &Workbook, cell: CellRef) -> Option<Self> {
+    fn new(workbook: &Workbook, cell: CellRef) -> Option<Self> {
         let sheet = workbook.active()?;
         let place = sheet.pivots.iter().position(|table| table.contains(cell))?;
         let table = &sheet.pivots[place];
@@ -43,7 +55,27 @@ impl ActivePivot {
             place,
             cache: Arc::clone(workbook.pivot_cache(table.cache)?),
             target: table.target_at(cell),
+            is_of_chart: false,
         })
+    }
+
+    /// The pivot table that a chart shows, which can be on another worksheet.
+    fn of_chart(workbook: &Workbook, drawing: &Drawing) -> Option<Self> {
+        let (sheet, table) = table_of(object_of(drawing)?.chart()?.markup()?, workbook)?;
+        let tables = Arc::clone(&workbook.sheet(sheet)?.pivots);
+        let place = tables.iter().position(|known| known.name == table.name)?;
+        let cache = Arc::clone(workbook.pivot_cache(table.cache)?);
+        Some(Self { sheet, tables, place, cache, target: None, is_of_chart: true })
+    }
+
+    /// The pivot table that commands are for: the one of the selected chart, or of the active cell.
+    pub(super) fn current(workbook: &Workbook, drawings: &[u32]) -> Option<Self> {
+        let sheet = workbook.active()?;
+        let chart = match drawings {
+            [id] => sheet.drawings.iter().find(|drawing| drawing.id == *id).and_then(|chart| Self::of_chart(workbook, chart)),
+            _ => None,
+        };
+        chart.or_else(|| Self::new(workbook, sheet.view.active_cell))
     }
 
     pub fn table(&self) -> &PivotTable {
@@ -86,6 +118,10 @@ impl ActivePivot {
     }
 }
 
+/// What is told about a kind of chart for pivot tables that cannot show one.
+pub(super) const CANNOT_SHOW: &str =
+    "You can't create this chart type with the data inside a PivotTable. Choose a different chart type, or copy the data outside the PivotTable.";
+
 /// A change of a workbook that can take the place of other cells when the user agrees.
 type Covering = Rc<dyn Fn(&mut Workbook, bool) -> Result>;
 
@@ -127,7 +163,8 @@ impl SpreadsheetEditor {
     /// The pivot table of the active cell, if it can be changed.
     pub(super) fn active_pivot(&self) -> Option<ActivePivot> {
         let session = self.session().filter(|_| !self.is_read_only())?;
-        session.read_workbook(|workbook| ActivePivot::new(workbook, workbook.active()?.view.active_cell))
+        let drawings = self.grid().selected_drawings();
+        session.read_workbook(|workbook| ActivePivot::current(workbook, &drawings))
     }
 
     /// Runs an edit that can need more room, and asks before it takes the place of other cells.
@@ -166,7 +203,7 @@ impl SpreadsheetEditor {
     /// any more, so that its tools stay.
     pub(super) fn stay_in_pivot(&self) {
         let (Some(session), Some((sheet, name))) = (self.session(), self.last_pivot.borrow().clone()) else { return };
-        if session.active_sheet() != sheet {
+        if session.active_sheet() != sheet || self.active_pivot().is_some_and(|pivot| pivot.is_of_chart) {
             return;
         }
         let start = session.read_workbook(|workbook| {
@@ -334,6 +371,43 @@ impl SpreadsheetEditor {
         done.is_some()
     }
 
+    /// Whether the selected chart has the buttons of its fields; `None` for one of no pivot table.
+    pub(super) fn shows_chart_buttons(&self) -> Option<bool> {
+        let [id] = self.grid().selected_drawings()[..] else { return None };
+        let shows = |drawing: &Drawing| {
+            let markup = object_of(drawing)?.chart()?.markup()?;
+            names_of(markup).map(|_| shows_buttons(markup))
+        };
+        let drawing =
+            |sheet: &ferroui_spreadsheet_core::Worksheet| sheet.drawings.iter().find(|known| known.id == id).and_then(shows);
+        self.session()?.read_sheet(|_, sheet| drawing(sheet)).flatten()
+    }
+
+    /// A chart that shows the pivot table of the active cell, or of the selected chart, and follows it.
+    pub(super) fn pivot_chart(&self, kind: ChartKind) -> Option<Element> {
+        let (session, pivot) = self.session().zip(self.active_pivot())?;
+        let environment = session.environment();
+        let book = session.path().and_then(|path| Some(path.file_name()?.to_string_lossy().into_owned()));
+        Some(session.read_workbook(|workbook| {
+            let data = WorkbookData { workbook, environment: &environment, sheet: pivot.sheet };
+            let mut space = create(kind, &series_of_table(data, pivot.sheet, pivot.table()), Place::Worksheet, workbook.dates);
+            let sheet = workbook.sheet(pivot.sheet).map(|sheet| sheet.name.clone()).unwrap_or_default();
+            set_table(&mut space, book.as_deref().unwrap_or("Book1.xlsx"), &sheet, &pivot.table().name);
+            set_shows_buttons(&mut space, true);
+            space
+        }))
+    }
+
+    /// Inserts a chart that shows the pivot table of the active cell.
+    pub fn insert_pivot_chart(&self, kind: ChartKind) -> bool {
+        if !can_show_table(kind) {
+            self.tell("Insert Chart", CANNOT_SHOW);
+            return false;
+        }
+        let Some(space) = self.pivot_chart(kind) else { return false };
+        self.insert_object("Insert PivotChart", "Chart", DrawingObject::of_chart(space), (4_572_000, 2_743_200))
+    }
+
     fn refresh_pivots(&self, all: bool) -> bool {
         let Some(session) = self.session() else { return false };
         let environment = session.environment();
@@ -350,12 +424,17 @@ impl SpreadsheetEditor {
     pub(super) fn run_for_pivot(&self, command: EditorCommand) -> Option<bool> {
         use EditorCommand as C;
         if command == C::InsertPivotTable {
-            return Some(self.show_insert_pivot());
+            return Some(self.show_insert_pivot(false));
         }
         if command == C::RefreshAll {
             return Some(self.refresh_pivots(true));
         }
-        let pivot = self.active_pivot()?;
+        let pivot = self.active_pivot();
+        if command == C::InsertPivotChart {
+            let kind = ChartKind::Column(Stacking::None);
+            return Some(if pivot.is_some() { self.insert_pivot_chart(kind) } else { self.show_insert_pivot(true) });
+        }
+        let pivot = pivot?;
         let form = |is_compact: bool, is_outline: bool| {
             self.change_pivot("Report Layout", move |table, _| {
                 table.set_form(is_compact, is_outline);
@@ -394,6 +473,14 @@ impl SpreadsheetEditor {
                 grid.set_writes_pivot_queries(!grid.writes_pivot_queries());
                 true
             }
+            C::PivotFieldButtons => {
+                let is_shown = self.shows_chart_buttons() == Some(true);
+                self.change_chart("Field Buttons", |editor| editor.show_field_buttons(!is_shown))
+            }
+            C::SwitchRowsAndColumns if pivot.is_of_chart => self.change_pivot("Switch Row/Column", |table, _| {
+                std::mem::swap(&mut table.rows, &mut table.columns);
+                Ok(())
+            }),
             C::PivotButtons => self.change_pivot("Buttons", |table, _| {
                 table.options.has_expand_buttons = !table.options.has_expand_buttons;
                 Ok(())

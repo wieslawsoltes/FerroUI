@@ -3,6 +3,7 @@
 use super::dialogs::Question;
 use super::SpreadsheetEditor;
 use crate::forms::Form;
+use crate::pictures::FoundPicture;
 use crate::print::SpreadsheetPrintOptions;
 use crate::session::{SpreadsheetSession, WorkbookFileError};
 use ferroui_base::platform::storage::{
@@ -109,6 +110,9 @@ fn contents(session: &SpreadsheetSession, format: Format) -> Result<Vec<u8>, Str
         }
     }
 }
+
+/// The endings of the files of pictures that can be shown.
+const PICTURES: [&str; 10] = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.svg", "*.tif", "*.tiff", "*.emf", "*.wmf"];
 
 impl SpreadsheetEditor {
     fn storage(&self) -> Option<Rc<dyn IStorageProvider>> {
@@ -329,12 +333,27 @@ impl SpreadsheetEditor {
         true
     }
 
+    /// Asks for the file of a picture, for `take`.
+    pub(super) fn pick_picture(&self, take: impl FnOnce(&Self, Arc<[u8]>, &'static str) + 'static) -> bool {
+        self.run_files("Picture", |this, _, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![kind("Pictures", &PICTURES, &["image/*"])]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+            let Some(picture) = FoundPicture::read(&data) else {
+                return Err(format!("{} is not a picture that can be shown.", file.name()));
+            };
+            let (data, content_type) = picture.file();
+            take(&this, data, content_type);
+            Ok(())
+        })
+    }
+
     pub(super) fn insert_picture_files(&self) -> bool {
         self.run_files("Insert Picture", |this, _, storage| async move {
-            let patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"];
             let options = FilePickerOpenOptions::new().with_allow_multiple(true).with_file_type_filter(vec![kind(
                 "Pictures",
-                &patterns,
+                &PICTURES,
                 &["image/*"],
             )]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;

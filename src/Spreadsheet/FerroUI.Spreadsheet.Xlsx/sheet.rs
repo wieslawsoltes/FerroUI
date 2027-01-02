@@ -2,6 +2,7 @@
 
 use crate::cells::{read_cells, CellContext, CellExtras, CellWriter};
 use crate::conditional::{read_conditional_formats, write_conditional_formats};
+use crate::controls::{unwrap_list, wrap_list};
 use crate::filters::{read_auto_filter, write_auto_filter};
 use crate::names::Named;
 use crate::sparklines::{read_sparklines, write_sparklines};
@@ -13,12 +14,13 @@ use ferroui_openxml::xml::{decode, Node, Reader};
 use ferroui_openxml::{rel, Element, Error, Ns, Relationships, Result, SmallStr};
 use ferroui_spreadsheet_core::filter::AutoFilter;
 use ferroui_spreadsheet_core::page::{HeaderFooter, PageSetup, PrintComments, PrintErrors};
+use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ErrorStyle, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{
-    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, ViewMode,
+    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, Split, ViewMode,
     DEFAULT_COLUMN_WIDTH,
 };
-use ferroui_spreadsheet_core::{CellRef, Color, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
+use ferroui_spreadsheet_core::{CellRef, Color, ErrorKind, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
 use std::sync::Arc;
 
 /// The children of a worksheet in the order a file has to have them in.
@@ -102,7 +104,7 @@ impl SheetSource {
         self.children.iter().find(|child| child.local == local)
     }
 
-    fn extension(&self, uri: &str) -> Option<&Element> {
+    pub fn extension(&self, uri: &str) -> Option<&Element> {
         let list = self.child("extLst")?;
         list.elements().find(|ext| ext.attr("uri").is_some_and(|known| known.eq_ignore_ascii_case(uri)))?.elements().next()
     }
@@ -127,7 +129,7 @@ pub(crate) fn read_sheet(
             read_axes(&source, sheet);
             source.extras = read_cells(&mut reader, sheet, context)?;
         } else {
-            source.children.push(reader.read_element()?);
+            source.children.push(unwrap_list(reader.read_element()?));
         }
     }
     read_children(&mut source, sheet, dxfs, relationships);
@@ -177,7 +179,9 @@ fn read_axes(source: &SheetSource, sheet: &mut Worksheet) {
 }
 
 fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, relationships: &Relationships) {
-    let mut page = PageSetup::default();
+    // The page of a chart sheet lies on its side.
+    let is_chart = sheet.kind == SheetKind::Chart;
+    let mut page = PageSetup { is_landscape: is_chart, ..PageSetup::default() };
     for child in &source.children {
         match &*child.local {
             "sheetPr" => {
@@ -199,6 +203,10 @@ fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, r
             }
             "sheetProtection" => sheet.protection = Arc::new(read_protection(child)),
             "protectedRanges" => sheet.allowed_ranges = Arc::new(child.elements().map(read_allowed_range).collect()),
+            "ignoredErrors" => {
+                let items = child.elements().filter(|item| item.local == "ignoredError").map(read_ignored);
+                sheet.ignored_problems = Arc::new(items.filter(|item| !item.problems.is_empty()).collect());
+            }
             "scenarios" => sheet.scenarios = Arc::new(child.elements().map(read_scenario).collect()),
             "autoFilter" => sheet.auto_filter = read_auto_filter(child, dxfs).map(Arc::new),
             "mergeCells" => {
@@ -218,7 +226,10 @@ fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, r
                     *margin = child.parsed(name).unwrap_or(*margin);
                 }
             }
-            "pageSetup" => read_page_setup(child, &mut page),
+            "pageSetup" => {
+                read_page_setup(child, &mut page);
+                page.is_landscape |= is_chart && child.attr("orientation") != Some("portrait");
+            }
             "headerFooter" => page.header_footer = read_header_footer(child),
             "rowBreaks" => page.row_breaks = read_breaks(child, MAX_ROWS),
             "colBreaks" => page.column_breaks = read_breaks(child, MAX_COLUMNS),
@@ -247,6 +258,7 @@ fn read_view(element: &Element) -> SheetView {
             .then(|| element.parsed::<u8>("colorId").filter(|index| *index < 64))
             .flatten()
             .map(|index| Color::Indexed { index, tint: Default::default() }),
+        fits_window: element.flag("zoomToFit", false),
         zoom: element.parsed("zoomScale").unwrap_or(100).clamp(10, 400),
         mode: element.attr("view").and_then(ViewMode::from_name).unwrap_or_default(),
         top_left: element.parsed("topLeftCell").unwrap_or(CellRef::new(0, 0)),
@@ -273,7 +285,12 @@ fn read_view(element: &Element) -> SheetView {
             view.top_left = CellRef::new(first.row.max(view.frozen.0), first.column.max(view.frozen.1));
         } else if x > 0.0 || y > 0.0 {
             // In twentieths of a point.
-            view.split = Some((x / 20.0, y / 20.0));
+            view.split = Some(Split { at: (x / 20.0, y / 20.0), top_left: view.top_left });
+            let first = scrolled.unwrap_or(view.top_left);
+            view.top_left = CellRef::new(
+                if y > 0.0 { first.row } else { view.top_left.row },
+                if x > 0.0 { first.column } else { view.top_left.column },
+            );
         }
     }
     let active_pane = pane.and_then(|pane| pane.attr("activePane")).unwrap_or("topLeft");
@@ -302,6 +319,7 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
     element.set_flag("rightToLeft", view.right_to_left, false);
     element.set_flag("tabSelected", is_selected, false);
     element.set_flag("showOutlineSymbols", view.show_outline, true);
+    element.set_flag("zoomToFit", view.fits_window, false);
     for name in ["defaultGridColor", "colorId", "view", "topLeftCell"] {
         element.remove_attr(Ns::NONE, name);
     }
@@ -345,7 +363,14 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
             _ => "bottomRight",
         });
         pane.set("state", "frozen");
-    } else if let Some((x, y)) = view.split {
+    } else if let Some(Split { at: (x, y), top_left }) = view.split {
+        let top_left = CellRef::new(
+            if y > 0.0 { top_left.row } else { view.top_left.row },
+            if x > 0.0 { top_left.column } else { view.top_left.column },
+        );
+        if top_left != CellRef::new(0, 0) {
+            element.set("topLeftCell", top_left.to_string());
+        }
         for (name, place) in [("xSplit", x), ("ySplit", y)] {
             if place > 0.0 {
                 pane.set_number(name, (place * 20.0).round());
@@ -480,6 +505,33 @@ fn read_allowed_range(element: &Element) -> AllowedRange {
         ranges: element.ranges("sqref"),
         password: read_password(element, "password", ""),
     }
+}
+
+/// The attributes of the kinds of mistakes that are ignored.
+const PROBLEMS: [(&str, Problem); 9] = [
+    ("evalError", Problem::Error(ErrorKind::Value)),
+    ("twoDigitTextYear", Problem::TextYear),
+    ("numberStoredAsText", Problem::NumberAsText),
+    ("formula", Problem::InconsistentFormula),
+    ("formulaRange", Problem::OmittedCells),
+    ("unlockedFormula", Problem::UnlockedFormula),
+    ("emptyCellReference", Problem::EmptyReference),
+    ("listDataValidation", Problem::InvalidValue),
+    ("calculatedColumn", Problem::InconsistentColumn),
+];
+
+fn read_ignored(element: &Element) -> IgnoredProblems {
+    let of = |all: ProblemSet, (name, problem): (&str, Problem)| all.with(problem, element.flag(name, false));
+    IgnoredProblems { ranges: element.ranges("sqref"), problems: PROBLEMS.into_iter().fold(ProblemSet::NONE, of) }
+}
+
+fn write_ignored(item: &IgnoredProblems) -> Element {
+    let mut element = Element::x("ignoredError");
+    element.set("sqref", ranges_text(&item.ranges));
+    for (name, problem) in PROBLEMS {
+        element.set_flag(name, item.problems.contains(problem), false);
+    }
+    element
 }
 
 fn read_scenario(element: &Element) -> Scenario {
@@ -716,6 +768,8 @@ pub(crate) struct SheetParts {
     pub elements: Vec<Element>,
     /// The elements of the source that `elements` stand for.
     pub replaced: Vec<&'static str>,
+    /// The relationships to the slicers of pivot tables and of tables, where they were written.
+    pub slicers: Option<[Option<SmallStr>; 2]>,
 }
 
 fn list(local: &str, children: Vec<Element>, with_count: bool) -> Option<Element> {
@@ -730,7 +784,8 @@ fn list(local: &str, children: Vec<Element>, with_count: bool) -> Option<Element
 }
 
 /// What the model knows of a worksheet part, which is written new.
-const WRITTEN: [&str; 21] = [
+const WRITTEN: [&str; 22] = [
+    "ignoredErrors",
     "sheetPr",
     "dimension",
     "sheetViews",
@@ -799,6 +854,7 @@ pub(crate) fn write_sheet(
         element
     });
     children.extend(list("protectedRanges", allowed.collect(), false));
+    children.extend(list("ignoredErrors", sheet.ignored_problems.iter().map(write_ignored).collect(), false));
     children.extend(list("scenarios", sheet.scenarios.iter().map(write_scenario).collect(), false));
     children.extend(sheet.auto_filter.as_deref().map(|filter: &AutoFilter| write_auto_filter(filter, dxfs, true)));
     let merges = sheet.merges.iter().map(|range| {
@@ -814,7 +870,7 @@ pub(crate) fn write_sheet(
     let links = sheet.hyperlinks.iter().map(|link| write_hyperlink(link, relationships)).collect();
     children.extend(list("hyperlinks", links, false));
     children.extend(write_page(&sheet.page, old("pageSetup")));
-    children.extend(write_extensions(source, sheet, formats_extension));
+    children.extend(write_extensions(source, sheet, formats_extension, parts.slicers.as_ref()));
 
     if sheet.kind == SheetKind::Chart {
         children.retain(|child| CHART_SHEET.contains(&&*child.local));
@@ -823,8 +879,8 @@ pub(crate) fn write_sheet(
                 "sheetPr" => child.children.retain(|child| matches!(child, Node::Element(child) if child.local == "tabColor")),
                 "sheetViews" => child.elements_mut().for_each(|view| {
                     view.children.clear();
-                    view.attributes
-                        .retain(|item| matches!(&*item.local, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit"));
+                    let is_kept = |name: &str| matches!(name, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit");
+                    view.attributes.retain(|item| is_kept(&item.local));
                 }),
                 _ => {}
             }
@@ -841,7 +897,8 @@ pub(crate) fn write_sheet(
     if !root.declarations.iter().any(|(_, ns)| *ns == Ns::R) {
         root.declarations.push(("r".into(), Ns::R));
     }
-    root.children = children.into_iter().map(Node::Element).collect();
+    let children = children.into_iter().map(|child| if child.local == "controls" { wrap_list(child) } else { child });
+    root.children = children.map(Node::Element).collect();
     root.to_part()
 }
 
@@ -885,7 +942,8 @@ fn write_properties(sheet: &Worksheet, old: Option<&Element>) -> Option<Element>
         }
     }
     let is_filtered = |filter: &AutoFilter| filter.columns.iter().any(|column| column.criteria.is_some());
-    element.set_flag("filterMode", sheet.auto_filter.as_deref().is_some_and(is_filtered), false);
+    let is_filtered = sheet.filtered_list.is_some() || sheet.auto_filter.as_deref().is_some_and(is_filtered);
+    element.set_flag("filterMode", is_filtered, false);
     let take = |element: &mut Element, local: &str| {
         let position = element.children.iter().position(|child| matches!(child, Node::Element(child) if child.local == local));
         match position.map(|position| element.children.remove(position)) {
@@ -987,7 +1045,12 @@ fn write_page(page: &PageSetup, old: Option<&Element>) -> Vec<Element> {
     elements
 }
 
-fn write_extensions(source: Option<&SheetSource>, sheet: &Worksheet, formats: Option<Element>) -> Option<Element> {
+fn write_extensions(
+    source: Option<&SheetSource>,
+    sheet: &Worksheet,
+    formats: Option<Element>,
+    slicers: Option<&[Option<SmallStr>; 2]>,
+) -> Option<Element> {
     let mut list = source.and_then(|source| source.child("extLst")).cloned().unwrap_or_else(|| Element::x("extLst"));
     list.children.retain(|ext| {
         let Node::Element(ext) = ext else { return false };
@@ -1002,6 +1065,9 @@ fn write_extensions(source: Option<&SheetSource>, sheet: &Worksheet, formats: Op
             ext.set("uri", uri);
             list.push(ext.with_child(content));
         }
+    }
+    if let Some(ids) = slicers {
+        crate::slicers::replace_sheet_lists(&mut list, ids);
     }
     (!list.children.is_empty()).then_some(list)
 }

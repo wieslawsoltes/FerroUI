@@ -3,9 +3,11 @@
 mod accessibility;
 mod animation;
 mod comments;
+mod compare;
 mod diagram;
 pub(crate) mod form;
 mod format;
+mod quiet;
 mod reuse;
 mod rows;
 mod selection;
@@ -42,6 +44,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Reuse => reuse::ReusePane::create(),
         EditorPane::Spelling => spelling::SpellingPane::create(),
         EditorPane::Accessibility => accessibility::AccessibilityPane::create(),
+        EditorPane::Compare => compare::ComparePane::create(),
         EditorPane::DiagramText => diagram::DiagramPane::create(),
     }
 }

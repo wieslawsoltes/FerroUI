@@ -6,7 +6,7 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::media::Color;
 use ferroui_base::platform::PixelFormats;
 use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
-use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, SceneRecorder};
+use ferroui_drawingml::drawing::{with_smooth_pictures, DrawTarget, ImmediateTarget, SceneRecorder};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::emu_to_pixels;
 use ferroui_presentation::edit::{Clip, ClipKind, Editor};
@@ -67,7 +67,7 @@ fn bitmap_of(area: Rect, scale: f64, back: Color, draw: impl FnOnce(&mut dyn Dra
         let mut context = bitmap.create_platform_drawing_context(true);
         context.clear(back);
         context.set_transform(Matrix::create_translation(-area.x, -area.y) * Matrix::create_scale(scale, scale));
-        draw(&mut ImmediateTarget::new(&mut *context));
+        with_smooth_pictures(&mut *context, |context| draw(&mut ImmediateTarget::new(context)));
         context.dispose();
     }
     bitmap
@@ -80,8 +80,13 @@ pub(crate) fn pixels_of(session: &PresentationSession) -> Option<(usize, usize, 
     let white = Color::from_rgb(255, 255, 255);
     let bitmap = bitmap_of(Rect::from_size(sheet.size), 1.0, white, |target| renderer.draw(&sheet, target));
     let size = bitmap.pixel_size();
-    let (width, height) = (usize::try_from(size.width).ok()?, usize::try_from(size.height).ok()?);
-    let mut data = vec![0; width * height * 4];
+    Some((usize::try_from(size.width).ok()?, usize::try_from(size.height).ok()?, bitmap_pixels(&bitmap)?))
+}
+
+/// The blue, green, red and alpha of all pixels of a bitmap.
+fn bitmap_pixels(bitmap: &RenderTargetBitmap) -> Option<Vec<u8>> {
+    let size = bitmap.pixel_size();
+    let mut data = vec![0; usize::try_from(size.width).ok()? * usize::try_from(size.height).ok()? * 4];
     let format = bitmap.format()?;
     if format != PixelFormats::BGRA8888 && format != PixelFormats::RGBA8888 {
         return None;
@@ -90,7 +95,13 @@ pub(crate) fn pixels_of(session: &PresentationSession) -> Option<(usize, usize, 
     if format == PixelFormats::RGBA8888 {
         data.as_chunks_mut::<4>().0.iter_mut().for_each(|pixel| pixel.swap(0, 2));
     }
-    Some((width, height, data))
+    Some(data)
+}
+
+/// The pixels of what a show draws, on black.
+pub(crate) fn slide_pixels(size: PixelSize, scale: f64, draw: impl FnOnce(&mut dyn DrawTarget)) -> Option<Vec<u8>> {
+    let area = Rect::new(0.0, 0.0, f64::from(size.width) / scale, f64::from(size.height) / scale);
+    bitmap_pixels(&bitmap_of(area, scale, Color::from_rgb(0, 0, 0), draw))
 }
 
 /// The slides that are exported, from 0.

@@ -151,6 +151,7 @@ impl Workbook {
         }
         shift_ranged(&mut sheet.validations, change, lane);
         shift_ranged(&mut sheet.conditional_formats, change, lane);
+        shift_ranged(&mut sheet.ignored_problems, change, lane);
         Arc::make_mut(&mut sheet.hyperlinks).retain_mut(|link| {
             !inside(&link.range) || change.apply_to_range(link.range).map(|range| link.range = range).is_some()
         });
@@ -164,6 +165,9 @@ impl Workbook {
                 Some(range) => Arc::make_mut(filter).change_range(range, change),
                 None => sheet.auto_filter = None,
             }
+        }
+        if let Some(list) = sheet.filtered_list.filter(inside) {
+            sheet.filtered_list = change.apply_to_range(list);
         }
         let comments = std::mem::take(Arc::make_mut(&mut sheet.comments));
         let place = |cell: CellRef| {

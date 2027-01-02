@@ -8,6 +8,23 @@
 
 namespace FerroLean.Src.Word.FerroUIWordModel.PublicItemsPart04
 
+/-- `html/write/table.rs`: it has one item for its own crate. -/
+theorem html_write_table_public_items : ([
+    "Writer::table"] : List String).Nodup := by
+  decide
+
+/-- `html/write/text.rs`: its 5 items for its own crate have different names. -/
+theorem html_write_text_public_items : ([
+    "RunLook", "Fields", "link_targets", "Writer::content", "Writer::empty_content"] : List String).Nodup := by
+  decide
+
+/-- `props/common.rs`: its 14 public items have different names. -/
+theorem props_common_public_items : ([
+    "Author", "PropertyChange", "Color", "Border", "Border::single", "Border::is_visible",
+    "Border::line_width", "Border::width", "ShadingPattern::density", "Shading", "Shading::fill",
+    "TextDirection::turns", "Measure", "Measure::twips"] : List String).Nodup := by
+  decide
+
 /-- `props/effect.rs`: its 2 public items have different names. -/
 theorem props_effect_public_items : ([
     "RunProps::drawing_effect", "RunProps::set_effects"] : List String).Nodup := by

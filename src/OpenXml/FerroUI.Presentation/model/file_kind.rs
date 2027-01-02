@@ -2,7 +2,8 @@
 
 use super::Presentation;
 use ferroui_drawingml::theme::Theme;
-use ferroui_openxml::{ct, rel, Error, Package, Result};
+use ferroui_openxml::xml::Node;
+use ferroui_openxml::{ct, rel, relative_target, resolve_target, Element, Error, Ns, Package, Result};
 use std::sync::Arc;
 
 /// What a file with slides is for.
@@ -71,6 +72,62 @@ impl Presentation {
     }
 }
 
+/// The main part of a theme file, which leads to its theme and its masters.
+const THEME_MANAGER: &str = "/theme/theme/themeManager.xml";
+const THEME_MANAGER_TYPE: &str = "application/vnd.openxmlformats-officedocument.themeManager+xml";
+
+impl Presentation {
+    /// The theme of a master with its layouts as a file (`.thmx`), which the programs for documents
+    /// and workbooks read too.
+    pub fn save_theme(&self, master: usize) -> Result<Vec<u8>> {
+        let mut design = self.clone();
+        design.delete_slides(&(0..design.slide_count()).collect::<Vec<_>>());
+        for index in (0..design.master_count()).rev().filter(|index| *index != master) {
+            design.delete_master(index);
+        }
+        let (source, main) = (design.to_package(), design.uri().to_owned());
+        let missing = || Error::MissingPart(main.as_str().into());
+        let mut element = source.part(&main).ok_or_else(missing)?.element()?;
+        const KEPT: [&str; 4] = ["sldMasterIdLst", "sldSz", "notesSz", "defaultTextStyle"];
+        element.children.retain(|child| matches!(child, Node::Element(child) if KEPT.contains(&&*child.local)));
+
+        // The parts have their places below another folder.
+        let place = |uri: &str| match uri.eq_ignore_ascii_case(&main) {
+            true => "/theme/presentation.xml".to_owned(),
+            false => format!("/theme/{}", uri.strip_prefix("/ppt/").unwrap_or(uri).trim_start_matches('/')),
+        };
+        let mut package = Package::new();
+        let mut open = vec![main.clone()];
+        while let Some(uri) = open.pop() {
+            let to = place(&uri);
+            let Some(part) = source.part(&uri).filter(|_| package.part(&to).is_none()) else { continue };
+            let is_main = uri == main;
+            let data = if is_main { element.to_part().into() } else { part.data()? };
+            let kind = if is_main { ct::PRESENTATION } else { part.content_type() };
+            package.add_part(&to, kind, data);
+            for relationship in source.rels(&uri).iter() {
+                if is_main && &*relationship.rel_type != rel::SLIDE_MASTER {
+                    continue;
+                }
+                let mut relationship = relationship.clone();
+                if !relationship.external {
+                    let target = resolve_target(&uri, &relationship.target);
+                    relationship.target = relative_target(&to, &place(&target)).as_str().into();
+                    open.push(target);
+                }
+                package.rels_mut(&to).insert(relationship);
+            }
+        }
+        let theme = design.masters.first().map(|master| place(&master.theme_uri)).ok_or_else(missing)?;
+        let manager = Element::new(Ns::A, "themeManager").to_part();
+        package.add_related("/", rel::OFFICE_DOCUMENT, THEME_MANAGER, THEME_MANAGER_TYPE, manager);
+        for (kind, uri) in [(rel::THEME, &*theme), (rel::OFFICE_DOCUMENT, "/theme/presentation.xml")] {
+            package.rels_mut(THEME_MANAGER).add(kind, &relative_target(THEME_MANAGER, uri), false);
+        }
+        package.save()
+    }
+}
+
 /// What a file gives to a presentation that gets its theme.
 pub enum ThemeFile {
     /// A presentation, a template or an Office theme with masters and layouts.
@@ -124,6 +181,30 @@ mod tests {
             assert_eq!(saved.slide_count(), document.slide_count());
         }
         assert_eq!(FileKind::of_extension("thmx"), None);
+    }
+
+    #[test]
+    fn a_theme_is_a_file_of_its_own() {
+        let design = &Design::all()[2];
+        let mut document = design.build();
+        document.insert_slide(1, 0, 1);
+        let package = Package::open(document.save_theme(0).unwrap()).unwrap();
+        assert_eq!(package.main_document().as_deref(), Some(THEME_MANAGER));
+        assert!(package.parts().iter().all(|part| part.uri().starts_with("/theme/")));
+        assert!(package.parts().iter().all(|part| !part.content_type().contains("slide+xml")));
+        for part in package.parts() {
+            let parts = package.rels(part.uri()).iter().filter(|relationship| !relationship.external);
+            for relationship in parts {
+                assert!(package.part(&resolve_target(part.uri(), &relationship.target)).is_some(), "{relationship:?}");
+            }
+        }
+        let Ok(ThemeFile::Design(back)) = ThemeFile::open(package.save().unwrap()) else { panic!("no design") };
+        assert_eq!((back.master_count(), back.layout_count(0)), (1, document.layout_count(0)));
+        assert_eq!(back.theme(0).name(), document.theme(0).name());
+        assert_eq!(back.slide_size(), document.slide_size());
+        let mut other = Presentation::new();
+        assert!(other.apply_design(&back, &[0]));
+        assert_eq!(other.theme(0).name(), document.theme(0).name());
     }
 
     #[test]

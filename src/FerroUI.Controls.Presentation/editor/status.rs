@@ -12,7 +12,8 @@ use ferroui_drawingml::text::{
 };
 use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, MediaPlayback, SnapOptions, TextFormat};
-use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
+use ferroui_presentation::model::{ObjectInfo, PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef, Zoom};
+use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
 
@@ -87,6 +88,10 @@ pub struct EditorStatus {
     pub diagram: Option<DiagramStatus>,
     /// The sounds and videos among the selected shapes.
     pub media: Option<MediaStatus>,
+    /// The first zoom among the selected shapes.
+    pub slide_zoom: Option<Zoom>,
+    /// The object of another program that is selected alone.
+    pub object: Option<ObjectInfo>,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
     /// What new shapes of a kind can look like the selected one.
@@ -110,6 +115,10 @@ pub struct EditorStatus {
     pub section: Option<usize>,
     pub shows_master_shapes: bool,
     pub transition: Transition,
+    /// Whether a selected shape was in a group that was taken apart.
+    pub can_regroup: bool,
+    /// Whether connectors between two shapes are selected, or hold on to a selected shape.
+    pub can_reroute: bool,
     /// How many animation effects the slide has, and how many the selected shapes have.
     pub effects: (usize, usize),
     pub comments: usize,
@@ -203,6 +212,8 @@ impl EditorStatus {
                     can_play: owner.can_play_media(),
                     is_playing: owner.is_playing_media(),
                 }),
+                slide_zoom: editor.zoom(),
+                object: editor.object(),
                 default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
@@ -222,6 +233,8 @@ impl EditorStatus {
                 section: slide.and_then(|slide| document.section_of(slide)),
                 shows_master_shapes: sheet.shows_master_shapes(),
                 transition: editor.transition(),
+                can_regroup: editor.can_regroup(),
+                can_reroute: editor.can_reroute_connectors(),
                 effects: (timing.all().count(), of_shapes.count()),
                 comments: if slide.is_some() { editor.comments().len() } else { 0 },
                 has_link: editor.link().is_some(),
@@ -287,7 +300,14 @@ impl EditorStatus {
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
             C::EditAnyway => return self.is_protected,
             C::MarkAsFinal if self.is_final => return self.is_protected,
-            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::Print => return slides > 0,
+            C::SaveTheme => return true,
+            C::ExportPdf
+            | C::ExportPictures
+            | C::ExportSvg
+            | C::ExportGif
+            | C::ExportVideo
+            | C::ExportOutline
+            | C::Print => return slides > 0,
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
             C::CopySlide => return has_slide,
@@ -307,17 +327,24 @@ impl EditorStatus {
             | C::ShowComments
             | C::CommentsPane
             | C::SelectionPane => return true,
-            C::ReuseSlides => return !self.is_master(),
+            C::ReuseSlides | C::Compare => return !self.is_master(),
+            C::ColorView | C::GrayscaleView | C::BlackAndWhiteView => return self.is_sheet_shown(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
             C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
             C::Notes => return has_slide && self.is_sheet_shown(),
             C::CloseMaster => return self.is_master(),
-            C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::RehearseTimings => return slides > 0,
+            C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::ReadingView | C::RehearseTimings => {
+                return slides > 0
+            }
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
             C::PreviewAnimations => return self.effects.0 > 0,
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
+            C::InsertSummaryZoom | C::InsertSlideZoom => has_slide,
+            C::InsertSectionZoom => has_slide && self.sections > 0,
+            C::ReturnToZoom | C::ZoomTransition | C::ZoomBackground => self.slide_zoom.is_some(),
+            C::ResetZoomPicture => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.has_own_picture),
             C::PlayMedia => return has_slide && self.media.as_ref().is_some_and(|media| media.can_play),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
@@ -336,7 +363,9 @@ impl EditorStatus {
             | C::ReplaceFonts => true,
             C::FormatPainter | C::FormatPainterLocked => has_shapes,
             C::PasteFormat => has_shapes && self.has_format,
-            C::NewSlide => !self.is_master(),
+            C::NewSlide | C::SlidesFromOutline => !self.is_master(),
+            C::SaveObject => return self.object.as_ref().is_some_and(|object| object.link.is_none()),
+            C::ReplaceObject => self.object.is_some(),
             C::DuplicateSlide | C::HideSlide | C::ResetSlide | C::CutSlide | C::DeleteSlide => has_slide,
             C::MoveSlideUp => self.selected_slides.first().is_some_and(|slide| *slide > 0),
             C::MoveSlideDown => self.selected_slides.last().is_some_and(|slide| slide + 1 < slides),
@@ -358,7 +387,8 @@ impl EditorStatus {
             C::TextHorizontal | C::TextRotated90 | C::TextRotated270 | C::TextStacked => has_text,
             C::OneColumn | C::TwoColumns | C::ThreeColumns | C::WrapText => has_text && self.table.is_none(),
             C::AutofitNone | C::AutofitText | C::AutofitShape => has_text && self.table.is_none(),
-            C::InsertPicture | C::InsertVideo | C::InsertAudio => self.is_sheet_shown(),
+            C::PhotoAlbum => !self.is_master(),
+            C::InsertPicture | C::InsertVideo | C::InsertAudio | C::InsertObject => self.is_sheet_shown(),
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
             C::InsertLink | C::HoverAction => has_shapes,
@@ -389,6 +419,8 @@ impl EditorStatus {
             C::MergeUnion | C::MergeCombine | C::MergeFragment | C::MergeIntersect | C::MergeSubtract => {
                 self.can_merge_shapes
             }
+            C::Regroup => self.can_regroup,
+            C::RerouteConnectors => self.can_reroute,
             C::Ungroup => self.shapes.iter().any(|shape| shape.is_group() || shape.diagram().is_some()),
             C::AlignLeft | C::AlignCenter | C::AlignRight | C::AlignTop | C::AlignMiddle | C::AlignBottom => has_shapes,
             C::DistributeHorizontally | C::DistributeVertically => {
@@ -424,6 +456,7 @@ impl EditorStatus {
             C::LayoutTitle | C::LayoutFooters => self.master.is_some(),
             C::LayoutText => matches!(self.sheet, SheetRef::Master(_)),
             C::HideBackgroundGraphics => matches!(self.sheet, SheetRef::Slide(_) | SheetRef::Layout(..)),
+            C::AnimationPainter | C::AnimationPainterLocked => self.effects.1 > 0,
             C::RemoveAnimations | C::MoveAnimationEarlier | C::MoveAnimationLater => self.effects.1 > 0,
         };
         is_open && !self.is_read_only
@@ -478,6 +511,7 @@ impl EditorStatus {
             C::AutofitShape => matches!(body.autofit, Some(Autofit::Shape)),
             C::WrapText => has_text && body.wrap != Some(TextWrap::None),
             C::FormatPainter => matches!(self.tool, EditorTool::FormatPainter { .. }),
+            C::AnimationPainter => matches!(self.tool, EditorTool::AnimationPainter { .. }),
             C::HideSlide => self.is_slide_hidden,
             C::SelectObjects => self.tool == EditorTool::Select,
             C::TextBox => self.tool == EditorTool::TextBox { is_vertical: false },
@@ -494,6 +528,9 @@ impl EditorStatus {
             C::LockAspectRatio => all(|shape| shape.is_locked(ShapeLock::ChangeAspect)),
             C::Crop => self.is_cropping,
             C::EditPoints => self.is_editing_points,
+            C::ReturnToZoom => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.returns),
+            C::ZoomTransition => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.duration.is_some()),
+            C::ZoomBackground => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.shows_background),
             C::PlayMedia => self.media.as_ref().is_some_and(|media| media.is_playing),
             C::PlayInBackground => self.media.as_ref().is_some_and(|media| media.is_in_background),
             C::PlayAcrossSlides => plays(|playback| playback.slides > 1),
@@ -519,6 +556,9 @@ impl EditorStatus {
             C::LayoutTitle => self.master.is_some_and(|master| master.has_title),
             C::LayoutText => self.master.is_some_and(|master| master.has_text),
             C::LayoutFooters => self.master.is_some_and(|master| master.has_footers),
+            C::ColorView => self.options.colors == SheetColors::Own,
+            C::GrayscaleView => self.options.colors == SheetColors::Grayscale,
+            C::BlackAndWhiteView => self.options.colors == SheetColors::BlackAndWhite,
             C::ShowRulers => self.options.shows_rulers,
             C::ShowGridlines => self.options.shows_grid,
             C::ShowGuides => self.options.shows_guides,
@@ -537,6 +577,7 @@ impl EditorStatus {
             C::CommentsPane => self.pane == Some(EditorPane::Comments),
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
             C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
+            C::Compare => self.pane == Some(EditorPane::Compare),
             C::EditChartData => self.is_editing_chart_data,
             C::DiagramTextPane => self.pane == Some(EditorPane::DiagramText),
             C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.is_reversed),
@@ -585,6 +626,7 @@ impl EditorStatus {
                 | C::AutofitShape
                 | C::WrapText
                 | C::FormatPainter
+                | C::AnimationPainter
                 | C::EquationText
                 | C::EquationDisplay
                 | C::HideSlide
@@ -602,6 +644,9 @@ impl EditorStatus {
                 | C::BandedColumns
                 | C::NormalView
                 | C::OutlineView
+                | C::ReturnToZoom
+                | C::ZoomTransition
+                | C::ZoomBackground
                 | C::PlayMedia
                 | C::PlayInBackground
                 | C::PlayAcrossSlides
@@ -619,12 +664,16 @@ impl EditorStatus {
                 | C::LayoutFooters
                 | C::NotesMasterView
                 | C::HandoutMasterView
+                | C::ColorView
+                | C::GrayscaleView
+                | C::BlackAndWhiteView
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides
                 | C::ShowComments
                 | C::Spelling
                 | C::CheckAccessibility
+                | C::Compare
                 | C::CheckSpelling
                 | C::MarkAsFinal
                 | C::SkipSpelling

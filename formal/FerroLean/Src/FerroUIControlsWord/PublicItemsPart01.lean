@@ -74,6 +74,11 @@ theorem diagrams_public_items : ([
     "WordSession::diagram_node", "WordSession::select_diagram_node", "WordSession::change_diagram"] : List String).Nodup := by
   decide
 
+/-- `embedding.rs`: its 3 public items have different names. -/
+theorem embedding_public_items : ([
+    "WordSession::insert_object", "WordSession::replace_object", "WordSession::insert_document"] : List String).Nodup := by
+  decide
+
 /-- `equations.rs`: its 2 public items have different names. -/
 theorem equations_public_items : ([
     "equation_tiles", "WordCanvas::insert_equation_item"] : List String).Nodup := by
@@ -95,12 +100,12 @@ theorem languages_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `lib.rs`: its 37 items have different names. -/
+/-- `lib.rs`: its 38 items have different names. -/
 theorem lib_public_items : ([
     "generated", "assets", "automation", "canvas", "characters", "charts", "clipboard", "colors",
-    "commands", "dates", "describe", "diagrams", "dialogs", "equations", "exchange", "files", "flyouts",
-    "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "pdf_tags", "print",
-    "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes",
+    "commands", "dates", "describe", "diagrams", "dialogs", "embedding", "equations", "exchange", "files",
+    "flyouts", "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "pdf_tags",
+    "print", "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes",
     "typing", "word_editor"] : List String).Nodup := by
   decide
 
@@ -264,16 +269,6 @@ theorem canvas_members_public_items : ([
     "InGroup", "WordCanvas::selected_place", "WordCanvas::selected_member_places", "WordCanvas::member_at",
     "WordCanvas::place_of_text", "WordCanvas::link_of", "WordCanvas::press_member",
     "WordCanvas::group_around", "WordCanvas::change_members"] : List String).Nodup := by
-  decide
-
-/-- `canvas/mod.rs`: its 23 public items have different names. -/
-theorem canvas_mod_public_items : ([
-    "WordCanvas", "WordCanvas::construct", "WordCanvas::new", "WordCanvas::session",
-    "WordCanvas::set_session", "WordCanvas::moved", "WordCanvas::viewport", "WordCanvas::zoom",
-    "WordCanvas::page_rect", "WordCanvas::to_canvas", "WordCanvas::to_canvas_rect", "WordCanvas::to_page",
-    "WordCanvas::page_at", "WordCanvas::page_views", "WordCanvas::focus_page", "WordCanvas::current_page",
-    "WordCanvas::show_page", "WordCanvas::go_to_page", "WordCanvas::show_range", "WordCanvas::is_read_only",
-    "WordCanvas::set_is_read_only", "WordCanvas::set_link_handler", "WordCanvas::set_open_handler"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart01

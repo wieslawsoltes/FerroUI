@@ -8,6 +8,7 @@ use crate::editor::{EditorStatus, FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
 use ferroui_drawingml::line::Line;
+use ferroui_drawingml::properties::BlackWhiteMode;
 use ferroui_drawingml::table::BorderSides;
 use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
@@ -160,6 +161,32 @@ pub(crate) fn media_starts(editor: &PresentationEditor) -> Vec<Entry> {
     MediaStart::ALL.into_iter().map(entry).collect()
 }
 
+/// What a shape can look like without colors. The first one leaves it to the view.
+fn tones(editor: &PresentationEditor) -> Vec<Entry> {
+    use BlackWhiteMode as M;
+    const TONES: [(&str, M); 10] = [
+        ("Automatic", M::Automatic),
+        ("Grayscale", M::Gray),
+        ("Light Grayscale", M::LightGray),
+        ("Inverse Grayscale", M::InverseGray),
+        ("Gray with White Fill", M::GrayWhite),
+        ("Black with Grayscale Fill", M::BlackGray),
+        ("Black with White Fill", M::BlackWhite),
+        ("Black", M::Black),
+        ("White", M::White),
+        ("Don't Show", M::Hidden),
+    ];
+    let now = editor.session().and_then(|session| session.read(Editor::selected_tones));
+    let entry = |(name, mode): (&str, M)| {
+        edit(name, now == Some(mode), move |editor| {
+            editor.set_tones(mode);
+        })
+    };
+    let mut menu: Vec<_> = TONES.into_iter().map(entry).collect();
+    menu.insert(1, Entry::Line);
+    menu
+}
+
 fn media_volumes(editor: &PresentationEditor) -> Vec<Entry> {
     const VOLUMES: [(&str, f64); 3] = [("Low", 0.3), ("Medium", 0.6), ("High", 1.0)];
     let now = editor.status().and_then(|status| status.media).map(|media| media.playback);
@@ -234,13 +261,13 @@ impl PresentationEditor {
             F::Arrange => {
                 let mut menu = commands(&[C::BringToFront, C::SendToBack, C::BringForward, C::SendBackward]);
                 menu.push(Entry::Line);
-                menu.extend(commands(&[C::Group, C::Ungroup]));
+                menu.extend(commands(&[C::Group, C::Ungroup, C::Regroup]));
                 menu.extend([Entry::Line, Entry::Menu("Align", align()), Entry::Menu("Rotate", rotate())]);
                 menu.extend([Entry::Line, C::SelectionPane.into()]);
                 menu
             }
             F::AlignShapes => align(),
-            F::GroupShapes => commands(&[C::Group, C::Ungroup]),
+            F::GroupShapes => commands(&[C::Group, C::Ungroup, C::Regroup]),
             F::MergeShapes => merge_menu(),
             F::RotateShapes => rotate(),
             F::BringForward => commands(&[C::BringForward, C::BringToFront]),
@@ -266,8 +293,10 @@ impl PresentationEditor {
             F::Borders => borders(),
             F::ResetPicture => commands(&[C::ResetPicture, C::ResetPictureSize]),
             F::AnimationStart => starts(self),
+            F::InsertZoom => commands(&[C::InsertSummaryZoom, C::InsertSectionZoom, C::InsertSlideZoom]),
             F::MediaStart => media_starts(self),
             F::MediaVolume => media_volumes(self),
+            F::ShapeTones => tones(self),
             F::AnimationTrigger => triggers(self),
             F::Guides => {
                 let mut menu = commands(&[C::ShowGuides, C::AddVerticalGuide, C::AddHorizontalGuide]);
@@ -341,6 +370,8 @@ impl EditorStatus {
             | F::EquationMatrices => has(&[C::InsertEquation]),
             F::ChangeShape => has_shapes && status.table.is_none() && !status.has_chart(),
             F::ShapeStyles => has_shapes && status.table.is_none() && !status.has_chart(),
+            // Graphics in a frame look as the view says.
+            F::ShapeTones => has_shapes && status.table.is_none() && status.chart.is_none() && status.diagram.is_none(),
             F::ShapeFill | F::ShapeOutline | F::ShapeEffects => has_shapes && status.table.is_none(),
             F::TextStyles
             | F::TextEffects
@@ -355,6 +386,7 @@ impl EditorStatus {
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => {
                 is_open && status.has_pictures()
             }
+            F::InsertZoom => has(&[C::InsertSlideZoom]),
             F::MediaStart | F::MediaVolume => is_open && status.media.is_some(),
             F::CharacterSpacing => has(&[C::Bold]),
             // A menu is there for its commands.
@@ -366,7 +398,7 @@ impl EditorStatus {
             F::TextColumns => has(&[C::OneColumn]),
             F::Arrange | F::SelectObjects | F::Guides | F::Replace => is_open,
             F::AlignShapes => has(&[C::AlignLeft]),
-            F::GroupShapes => has(&[C::Group, C::Ungroup]),
+            F::GroupShapes => has(&[C::Group, C::Ungroup, C::Regroup]),
             F::MergeShapes => has(&[C::MergeUnion]),
             F::RotateShapes => has(&[C::RotateLeft]),
             F::BringForward => has(&[C::BringForward]),

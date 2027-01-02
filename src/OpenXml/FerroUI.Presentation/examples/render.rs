@@ -2,6 +2,8 @@
 //!
 //! `cargo run --release -p ferroui-presentation --example render -- deck.pptx out/slide 1280`
 //!
+//! `--gray` and `--black-and-white` draw the slides as they are printed without colors.
+//!
 //! `--new` in place of the file draws a new presentation, and `--design=Horizon` one in a design, with
 //! a slide for each layout.
 
@@ -10,7 +12,7 @@ use ferroui_drawingml::text::TextBody;
 use ferroui_geometry::Matrix;
 use ferroui_platform_core::FerroLocator;
 use ferroui_presentation::model::{Design, Presentation};
-use ferroui_presentation::render::{FieldValues, RenderOptions, SlideRenderer};
+use ferroui_presentation::render::{FieldValues, RenderOptions, SheetColors, SlideRenderer};
 use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use std::time::Instant;
@@ -42,7 +44,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("the arguments are a presentation, the start of the names of the pictures, and their width".into());
     };
     let width: f64 = rest.first().map_or(Ok(1280.0), |width| width.parse())?;
-    let shows_prompts = rest.iter().any(|argument| argument == "--prompts");
+    let has = |name: &str| rest.iter().any(|argument| argument == name);
+    let shows_prompts = has("--prompts");
+    let colors = match (has("--gray"), has("--black-and-white")) {
+        (true, _) => SheetColors::Grayscale,
+        (_, true) => SheetColors::BlackAndWhite,
+        _ => SheetColors::Own,
+    };
     let backend = Renderer::new()?;
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
@@ -58,7 +66,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for (index, slide) in presentation.slides().enumerate() {
         let start = Instant::now();
         let fields = FieldValues { number: Some(presentation.first_number() + index as i32), ..FieldValues::default() };
-        let options = RenderOptions { fields, shows_prompts };
+        let options = RenderOptions { fields, shows_prompts, colors };
         let laid = renderer.lay_out(presentation.context(&slide), presentation.slide_size(), options, None);
         let laid_out = start.elapsed();
         let size = ((laid.size.width * scale).round() as u32, (laid.size.height * scale).round() as u32);

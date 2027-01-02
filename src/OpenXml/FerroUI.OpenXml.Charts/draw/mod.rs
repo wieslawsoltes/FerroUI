@@ -3,7 +3,9 @@
 mod axis;
 mod cartesian;
 mod data;
+mod fields;
 mod format;
+mod hierarchy;
 mod labels;
 mod legend;
 mod paths;
@@ -12,6 +14,7 @@ mod radar;
 mod scale;
 mod solid;
 mod space;
+mod statistics;
 mod surface;
 mod table;
 #[cfg(test)]
@@ -32,6 +35,25 @@ use format::{Formats, Object, Variation};
 use std::rc::Rc;
 use text::TextLook;
 
+impl GroupKind {
+    /// Which points of a series have a color, and which one of how many it is: the columns of a
+    /// waterfall, and the first rows of the branches of a treemap or a sunburst.
+    pub(crate) fn color_classes(&self, series: &Series) -> (Vec<(usize, usize)>, usize) {
+        match self {
+            Self::Waterfall => {
+                let points = 0..series.values.values.len();
+                (points.map(|point| (point, data::waterfall_class(series, point))).collect(), 3)
+            }
+            Self::Treemap | Self::Sunburst => {
+                let rows = hierarchy::branch_rows(series);
+                let count = rows.len();
+                (rows.into_iter().enumerate().map(|(class, row)| (row, class)).collect(), count)
+            }
+            _ => (Vec::new(), 1),
+        }
+    }
+}
+
 /// Something in a chart that can be selected and that has a format of its own. Series are named by
 /// the places of their group and of the series in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -47,12 +69,35 @@ pub enum Part {
     AxisUnit(u32),
     MajorGrid(u32),
     MinorGrid(u32),
-    Series { group: usize, series: usize },
-    Point { group: usize, series: usize, point: usize },
-    Label { group: usize, series: usize, point: usize },
-    Trendline { group: usize, series: usize, index: usize },
-    TrendlineLabel { group: usize, series: usize, index: usize },
-    ErrorBars { group: usize, series: usize, index: usize },
+    Series {
+        group: usize,
+        series: usize,
+    },
+    Point {
+        group: usize,
+        series: usize,
+        point: usize,
+    },
+    Label {
+        group: usize,
+        series: usize,
+        point: usize,
+    },
+    Trendline {
+        group: usize,
+        series: usize,
+        index: usize,
+    },
+    TrendlineLabel {
+        group: usize,
+        series: usize,
+        index: usize,
+    },
+    ErrorBars {
+        group: usize,
+        series: usize,
+        index: usize,
+    },
     SeriesLines(usize),
     DropLines(usize),
     HighLowLines(usize),
@@ -87,9 +132,7 @@ impl Region {
                 let mut is_inside = false;
                 for (index, a) in corners.iter().enumerate() {
                     let b = corners[(index + 1) % corners.len()];
-                    if (a.y > point.y) != (b.y > point.y)
-                        && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x
-                    {
+                    if (a.y > point.y) != (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x {
                         is_inside = !is_inside;
                     }
                 }
@@ -140,6 +183,10 @@ pub struct ChartDrawing {
     pub plot: Rect,
     /// The rectangle with the labels.
     pub outer_plot: Rect,
+    /// The buttons that are shown: the place in [`ChartSpace::field_buttons`], and the rectangle.
+    pub field_buttons: Vec<(usize, Rect)>,
+    /// What is in front of the parts.
+    overlay: Scene,
 }
 
 impl ChartDrawing {
@@ -156,7 +203,13 @@ impl ChartDrawing {
                 scene.append(&part.scene);
             }
         }
+        scene.append(&self.overlay);
         scene
+    }
+
+    /// The button at a point, as its place in [`ChartSpace::field_buttons`].
+    pub fn button_at(&self, point: Point) -> Option<(usize, Rect)> {
+        self.field_buttons.iter().find(|(_, area)| area.contains(point)).copied()
     }
 
     /// The part at a point, the one in front first.
@@ -177,13 +230,34 @@ pub fn draw(space: &ChartSpace, size: Size, painter: &Painter<'_>, text: &TextCo
     let painter = Painter { context: ThemeContext { map, ..painter.context }, ..*painter };
     let formats = Formats::new(space, painter.context);
     let base = text::base_look(formats.text_color()).with(space.text.as_deref());
-    let canvas = Canvas { space, size, painter, text, formats, base, drawing: ChartDrawing { size, ..Default::default() } };
-    canvas.draw()
+    let derived = statistics::derive(space);
+    let (shown, boxes, has_sums) = match &derived {
+        Some(derived) => (&derived.space, derived.boxes.as_slice(), derived.has_sums),
+        None => (space, [].as_slice(), false),
+    };
+    let is_extended = space.chart.plot.groups.first().is_some_and(|group| group.kind.is_extended());
+    let drawing = ChartDrawing { size, ..Default::default() };
+    let mut drawing = Canvas { space: shown, boxes, has_sums, is_extended, size, painter, text, formats, base, drawing }.draw();
+    if has_sums {
+        // The line is a group only here.
+        for drawn in &mut drawing.parts {
+            if let Part::Series { group: 1, .. } | Part::Point { group: 1, .. } = drawn.part {
+                drawn.part = Part::SeriesLines(0);
+            }
+        }
+    }
+    drawing
 }
 
 /// A chart while it is drawn.
 struct Canvas<'a> {
     space: &'a ChartSpace,
+    /// The boxes of a box plot by series and category.
+    boxes: &'a [Vec<Option<statistics::Spread>>],
+    /// The second group is the line of a Pareto chart.
+    has_sums: bool,
+    /// The chart is one of the kinds of Office 2016, which have other distances.
+    is_extended: bool,
     size: Size,
     painter: Painter<'a>,
     text: &'a TextContext,
@@ -208,25 +282,44 @@ impl<'a> Canvas<'a> {
 
         let margin = self.margin();
         let mut room = bounds.deflate(margin);
+        if self.is_extended {
+            room = Rect::new(8.0, 5.0, (bounds.width - 17.0).max(1.0), (bounds.height - 14.0).max(1.0));
+        }
+        room = self.filter_buttons(room);
+        let top = room.y;
         room = self.title(room);
+        let title = self.drawing.parts.iter().find(|part| part.part == Part::Title).and_then(|title| title.region.bounds());
+        room = self.buttons_above(room, title, top);
+        room = self.buttons_under(room);
+        let (beside, buttons) = (room, self.legend_buttons_width());
         let legend = self.legend(&mut room);
+        if buttons > 0.0 {
+            room.width = room.width.min((beside.width - buttons - margin).max(1.0));
+        }
         let groups = &self.space.chart.plot.groups;
         match groups.first().map(|group| (&group.kind, group.has_depth)) {
             None => {}
             Some((GroupKind::Pie { .. } | GroupKind::Doughnut { .. } | GroupKind::PieOfPie { .. }, _)) => self.pies(room),
             Some((GroupKind::Radar { .. }, _)) => self.radar(room),
             Some((GroupKind::Surface { .. }, false)) => self.contour(room),
+            Some((GroupKind::Treemap | GroupKind::Sunburst, _)) => self.hierarchy(room),
+            Some((GroupKind::Map, _)) => {}
             Some((_, true)) => self.space(room),
             _ => self.cartesian(room),
         }
+        let area = legend.as_ref().map(legend::LaidLegend::area);
         if let Some(legend) = legend {
             self.draw_legend(legend);
         }
+        self.buttons_over_legend(area, beside);
         self.drawing
     }
 
     /// The room around the parts of the chart.
     fn margin(&self) -> f64 {
+        if self.is_extended {
+            return 9.0;
+        }
         (self.size.width.min(self.size.height) * 0.022).clamp(3.0, 24.0)
     }
 
@@ -237,7 +330,11 @@ impl<'a> Canvas<'a> {
     }
 
     fn dates(&self) -> DateSystem {
-        if self.space.date_1904 { DateSystem::Date1904 } else { DateSystem::Date1900 }
+        if self.space.date_1904 {
+            DateSystem::Date1904
+        } else {
+            DateSystem::Date1900
+        }
     }
 
     /// Draws a form. Its fill is spread over `bounds`.
@@ -298,9 +395,13 @@ impl<'a> Canvas<'a> {
     /// How a series or one of its points looks as a filled form.
     fn filled_look(&self, series: &Series, point: Option<usize>, variation: Variation) -> Appearance {
         let own = point.and_then(|point| series.point(point)).map(|point| &point.properties);
+        let filled = |properties: &_| match series.style.as_deref() {
+            Some(style) => self.formats.styled(properties, style, variation),
+            None => self.formats.filled(properties, variation),
+        };
         match own {
-            Some(own) => self.formats.filled(&inherited(own, &series.properties), variation),
-            None => self.formats.filled(&series.properties, variation),
+            Some(own) => filled(&inherited(own, &series.properties)),
+            None => filled(&series.properties),
         }
     }
 

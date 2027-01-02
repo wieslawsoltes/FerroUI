@@ -227,10 +227,10 @@ theorem docx_mod_public_items : ([
     "drawing", "fragment", "package", "parts", "props_read", "props_write", "read", "write", "W"] : List String).Nodup := by
   decide
 
-/-- `docx/package.rs`: its 8 public items have different names. -/
+/-- `docx/package.rs`: its 9 public items have different names. -/
 theorem docx_package_public_items : ([
     "Source", "DocumentKind", "DocumentKind::has_macros", "SaveOptions", "read_bytes", "read",
-    "write_bytes", "write"] : List String).Nodup := by
+    "write_bytes", "write", "Document::is_signed"] : List String).Nodup := by
   decide
 
 /-- `docx/parts.rs`: its 8 public items have different names. -/

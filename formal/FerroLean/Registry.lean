@@ -11,6 +11,8 @@ import FerroLean.Registry.ControlsAndThemesPart07
 import FerroLean.Registry.ControlsAndThemesPart08
 import FerroLean.Registry.ControlsAndThemesPart09
 import FerroLean.Registry.ControlsAndThemesPart10
+import FerroLean.Registry.ControlsAndThemesPart11
+import FerroLean.Registry.ControlsAndThemesPart12
 import FerroLean.Registry.CoreFrameworkPart01
 import FerroLean.Registry.CoreFrameworkPart02
 import FerroLean.Registry.CoreFrameworkPart03
@@ -48,6 +50,8 @@ import FerroLean.Registry.TextAndEditPart01
 import FerroLean.Registry.TextAndEditPart02
 import FerroLean.Registry.TextAndEditPart03
 import FerroLean.Registry.TextAndEditPart04
+import FerroLean.Registry.TextAndEditPart05
+import FerroLean.Registry.TextAndEditPart06
 import FerroLean.Registry.Tooling
 
 namespace FerroLean.Registry
@@ -66,6 +70,8 @@ def allLaws : List LawEntry := List.flatten [
   ControlsAndThemesPart08.laws,
   ControlsAndThemesPart09.laws,
   ControlsAndThemesPart10.laws,
+  ControlsAndThemesPart11.laws,
+  ControlsAndThemesPart12.laws,
   CoreFrameworkPart01.laws,
   CoreFrameworkPart02.laws,
   CoreFrameworkPart03.laws,
@@ -103,6 +109,8 @@ def allLaws : List LawEntry := List.flatten [
   TextAndEditPart02.laws,
   TextAndEditPart03.laws,
   TextAndEditPart04.laws,
+  TextAndEditPart05.laws,
+  TextAndEditPart06.laws,
   Tooling.laws
 ]
 

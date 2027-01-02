@@ -98,22 +98,22 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.Map", .controlsAndThemes, 12, "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"⟩,
   ⟨"src/FerroUI.Controls.Markdown", .controlsAndThemes, 13, "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"⟩,
   ⟨"src/FerroUI.Controls.Motion", .controlsAndThemes, 10, "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"⟩,
-  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 38, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
+  ⟨"src/FerroUI.Controls.Office", .controlsAndThemes, 39, "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"⟩,
   ⟨"src/FerroUI.Controls.OpenGL", .controlsAndThemes, 17, "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.build_module_contract"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
   ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
-  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 85, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 89, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩
 ]
 
 private def fcbChunk4 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.SplitMenu", .controlsAndThemes, 6, "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"⟩,
-  ⟨"src/FerroUI.Controls.Spreadsheet", .controlsAndThemes, 72, "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Spreadsheet", .controlsAndThemes, 98, "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.TeachingTip", .controlsAndThemes, 8, "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"⟩,
   ⟨"src/FerroUI.Controls.VirtualImage", .controlsAndThemes, 18, "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"⟩,
   ⟨"src/FerroUI.Controls.WebView", .controlsAndThemes, 25, "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"⟩,
   ⟨"src/FerroUI.Controls.Wizard", .controlsAndThemes, 15, "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"⟩,
-  ⟨"src/FerroUI.Controls.Word", .controlsAndThemes, 134, "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Word", .controlsAndThemes, 136, "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Dawn", .graphicsAndGpu, 15, "FerroLean.Src.FerroUIDawn.Root.dawn_yielding_mode_forbids_blocking_sync"⟩,
   ⟨"src/FerroUI.DependencyInjection", .dataReactiveDi, 8, "FerroLean.Src.FerroUIDependencyInjection.Root.di_scoped_never_captured_by_singleton"⟩,
   ⟨"src/FerroUI.Designer", .designerAndDevTools, 504, "FerroLean.Src.FerroUIDesigner.Root.designer_snap_tolerance_bounded_and_antitone"⟩,
@@ -259,14 +259,14 @@ private def fcbChunk11 : List CodebaseUnit := [
 ]
 
 private def fcbChunk12 : List CodebaseUnit := [
-  ⟨"src/OpenXml/FerroUI.DrawingML", .textAndEdit, 61, "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"⟩,
+  ⟨"src/OpenXml/FerroUI.DrawingML", .textAndEdit, 62, "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"⟩,
   ⟨"src/OpenXml/FerroUI.Metafile", .textAndEdit, 32, "FerroLean.Src.OpenXml.FerroUIMetafile.Data.metafile_reading_stays_inside"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml", .textAndEdit, 21, "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_relative_target_round_trip"⟩,
-  ⟨"src/OpenXml/FerroUI.OpenXml.Charts", .textAndEdit, 36, "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"⟩,
+  ⟨"src/OpenXml/FerroUI.OpenXml.Charts", .textAndEdit, 45, "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Diagram", .textAndEdit, 33, "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_colors_go_there_and_back"⟩,
-  ⟨"src/OpenXml/FerroUI.OpenXml.Encryption", .textAndEdit, 8, "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"⟩,
+  ⟨"src/OpenXml/FerroUI.OpenXml.Encryption", .textAndEdit, 9, "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Math", .textAndEdit, 41, "FerroLean.Src.OpenXml.FerroUIOpenXmlMath.Alphabets.math_letters_are_in_one_alphabet"⟩,
-  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 83, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
+  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 96, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .textAndEdit, 7, "FerroLean.Src.Pretext.FerroUIPretextLayout.Root.pretext_layout_carved_slots_meet_min_width"⟩,
@@ -289,9 +289,9 @@ private def fcbChunk13 : List CodebaseUnit := [
   ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 27, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
   ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 43, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
   ⟨"src/Skia/FerroUI.Skia.Svg", .graphicsAndGpu, 29, "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Core", .textAndEdit, 74, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Rendering", .textAndEdit, 38, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"⟩,
-  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Xlsx", .textAndEdit, 22, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"⟩,
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Core", .textAndEdit, 85, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"⟩,
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Rendering", .textAndEdit, 42, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"⟩,
+  ⟨"src/Spreadsheet/FerroUI.Spreadsheet.Xlsx", .textAndEdit, 26, "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩
 ]
@@ -306,7 +306,7 @@ private def fcbChunk14 : List CodebaseUnit := [
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 178, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/Word/FerroUI.Word.Layout", .textAndEdit, 34, "FerroLean.Src.Word.FerroUIWordLayout.Units.layout_units_have_the_same_inch"⟩,
-  ⟨"src/Word/FerroUI.Word.Model", .textAndEdit, 163, "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"⟩,
+  ⟨"src/Word/FerroUI.Word.Model", .textAndEdit, 167, "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 63, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 14, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/FerroUI.Cli", .designerAndDevTools, 5, "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_browser_wizard_auth_origin_host_fail_closed"⟩,
