@@ -14,7 +14,7 @@
 //!   `present_external_rgba8888`) validated with `DRM_MODE_ATOMIC_TEST_ONLY` for Ferro Desktop.
 
 use super::drm::lib_drm::{drmModeModeInfo, drm_mode_rect, gbm_color_formats};
-use super::drm_atomic::{DrmAtomicController, DrmDpmsMode};
+use super::drm_atomic::{AtomicPlaneState, DrmAtomicController, DrmDpmsMode};
 use super::drm_cursor::DrmHardwareCursorController;
 use super::drm_output::rotated_size;
 use super::output_backend_selection::{
@@ -124,8 +124,10 @@ pub(crate) trait ProGpuScanoutOps: Send + Sync {
 }
 
 struct RingRuntime {
+    mode: drmModeModeInfo,
     slots: Vec<AllocatedScanoutSlot>,
     ring: DmaBufScanoutRing,
+    overlays: Vec<AtomicPlaneState>,
     modeset_done: bool,
     external_active: bool,
     external_on_screen: Option<ImportedExternalFb>,
@@ -138,7 +140,7 @@ struct Inner {
     hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
     atomic: Arc<DrmAtomicController>,
     ops: Arc<dyn ProGpuScanoutOps>,
-    mode: drmModeModeInfo,
+    available_modes: Vec<drmModeModeInfo>,
     crtc_id: u32,
     options: Mutex<ProGpuDrmOutputOptions>,
     runtime: Mutex<RingRuntime>,
@@ -148,10 +150,33 @@ struct Inner {
     disposed: AtomicBool,
 }
 
+fn resolve_primary_dmabuf_fourcc(atomic: &DrmAtomicController, drm_format: u32, modifier: u64) -> Option<u32> {
+    let Some(primary) = atomic.primary_plane() else {
+        return Some(drm_format);
+    };
+    if primary.supports_format_modifier(drm_format, modifier) {
+        return Some(drm_format);
+    }
+    // Many EGL/Vulkan clients allocate ARGB8888/ABGR8888 even for opaque fullscreen windows;
+    // display controllers whose primary plane only advertises opaque XRGB/XBGR scan out the
+    // identical memory layout cleanly when imported with the opaque fourcc.
+    let opaque_fallback = match drm_format {
+        gbm_color_formats::GBM_FORMAT_ARGB8888 => Some(gbm_color_formats::GBM_FORMAT_XRGB8888),
+        gbm_color_formats::GBM_FORMAT_ABGR8888 => Some(gbm_color_formats::GBM_FORMAT_XBGR8888),
+        _ => None,
+    };
+    opaque_fallback.filter(|&alt| primary.supports_format_modifier(alt, modifier))
+}
+
 impl Inner {
+    fn current_mode(&self) -> drmModeModeInfo {
+        self.runtime.lock().unwrap_or_else(PoisonError::into_inner).mode
+    }
+
     fn geometry(&self) -> DisplaySurfaceGeometry {
+        let resolution = self.current_mode().resolution();
         let opts = self.options.lock().unwrap_or_else(PoisonError::into_inner);
-        DisplaySurfaceGeometry::compute(self.mode.resolution(), opts.drm_options.scaling, opts.drm_options.orientation)
+        DisplaySurfaceGeometry::compute(resolution, opts.drm_options.scaling, opts.drm_options.orientation)
     }
 
     fn ensure_slots_locked(&self, rt: &mut RingRuntime) -> io::Result<()> {
@@ -160,8 +185,8 @@ impl Inner {
         }
         let opts = self.options.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let count = opts.slot_count.clamp(2, 4);
-        let width = self.mode.hdisplay.max(1) as u32;
-        let height = self.mode.vdisplay.max(1) as u32;
+        let width = rt.mode.hdisplay.max(1) as u32;
+        let height = rt.mode.vdisplay.max(1) as u32;
         let mut allocated = Vec::with_capacity(count);
         for _ in 0..count {
             match self.ops.allocate_slot(width, height, opts.allocation_mode) {
@@ -189,8 +214,8 @@ impl Inner {
             if let Some(old_ext) = rt.external_on_screen.replace(promoted_ext) {
                 self.ops.free_external_fb(old_ext);
             }
-        } else if !rt.external_active {
-            // A normal composition flip replaced any previously scanned-out external FB.
+        } else {
+            // The completed flip presented a ring slot, replacing any previously scanned-out external FB.
             if let Some(old_ext) = rt.external_on_screen.take() {
                 self.ops.free_external_fb(old_ext);
             }
@@ -201,9 +226,9 @@ impl Inner {
         (&*self.flip_pending as *const AtomicBool) as usize
     }
 
-    fn convert_damage_rects(&self, damage: &[DirectScanoutDamageRect]) -> Vec<drm_mode_rect> {
-        let max_w = self.mode.hdisplay as i32;
-        let max_h = self.mode.vdisplay as i32;
+    fn convert_damage_rects(&self, mode: &drmModeModeInfo, damage: &[DirectScanoutDamageRect]) -> Vec<drm_mode_rect> {
+        let max_w = mode.hdisplay as i32;
+        let max_h = mode.vdisplay as i32;
         damage
             .iter()
             .filter_map(|r| r.clamp_to_bounds(max_w, max_h))
@@ -221,26 +246,34 @@ impl Inner {
         slot_index: usize,
         damage: &[DirectScanoutDamageRect],
         zero_copy: bool,
+        is_external: bool,
     ) -> DirectScanoutPresentOutcome {
         if self.disposed.load(Ordering::Acquire) {
             return DirectScanoutPresentOutcome::SurfaceLost;
         }
         let mut rt = self.runtime.lock().unwrap_or_else(PoisonError::into_inner);
+        if !is_external && rt.external_active {
+            // An external fullscreen Wayland client owns the primary plane; do not let background
+            // UI repaints clobber direct scanout.
+            rt.ring.release_rendering_slot(slot_index);
+            return DirectScanoutPresentOutcome::Busy;
+        }
         let Some(fb_id) = rt.slots.get(slot_index).map(|s| s.fb_id) else {
             return DirectScanoutPresentOutcome::SurfaceLost;
         };
 
-        rt.external_active = false;
-        let cursor_state = if !rt.modeset_done {
+        let is_initial = !rt.modeset_done;
+        let cursor_state = if is_initial {
             self.hardware_cursor.as_ref().and_then(|c| c.current_atomic_state())
         } else {
             self.hardware_cursor.as_ref().and_then(|c| c.take_pending_atomic_state())
         };
 
-        if !rt.modeset_done {
+        if is_initial {
             match self.atomic.commit_modeset(fb_id, cursor_state.as_ref()) {
                 Ok(()) => {
                     rt.modeset_done = true;
+                    rt.external_active = is_external;
                     rt.ring.mark_initial_on_screen(slot_index);
                     record_present_stats(&mut rt.stats, &self.atomic, self.hardware_cursor.is_some(), zero_copy);
                     return DirectScanoutPresentOutcome::Presented;
@@ -254,19 +287,27 @@ impl Inner {
 
         self.wait_for_pending_flip_locked(&mut rt);
 
-        let clips = self.convert_damage_rects(damage);
+        let clips = self.convert_damage_rects(&rt.mode, damage);
         self.flip_pending.store(true, Ordering::Release);
-        match self
-            .atomic
-            .commit_page_flip(fb_id, &clips, cursor_state.as_ref(), self.flip_user_data(), None)
-        {
+        match self.atomic.commit_page_flip_with_overlays(
+            fb_id,
+            &clips,
+            &rt.overlays,
+            cursor_state.as_ref(),
+            self.flip_user_data(),
+            None,
+        ) {
             Ok(()) => {
+                rt.external_active = is_external;
                 rt.ring.mark_flip_queued(slot_index);
                 record_present_stats(&mut rt.stats, &self.atomic, self.hardware_cursor.is_some(), zero_copy);
                 DirectScanoutPresentOutcome::Presented
             }
             Err(err) => {
                 self.flip_pending.store(false, Ordering::Release);
+                if let (Some(cursor), Some(state)) = (&self.hardware_cursor, cursor_state) {
+                    cursor.restore_pending_atomic_state(state);
+                }
                 rt.ring.release_rendering_slot(slot_index);
                 if err.kind() == io::ErrorKind::WouldBlock || err.raw_os_error() == Some(libc::EBUSY) {
                     DirectScanoutPresentOutcome::Busy
@@ -354,6 +395,7 @@ impl ProGpuDrmOutput {
         let Some(mode) = select_mode(connector, Some(&options.drm_options)) else {
             return Err(io::Error::new(io::ErrorKind::NotFound, "Unable to find a usable DRM mode"));
         };
+        let available_modes: Vec<drmModeModeInfo> = connector.modes().iter().map(|m| m.mode).collect();
         let crtc_id = get_crtc(&resources, connector)?;
         let crtc_index = resources.crtc_index(crtc_id).unwrap_or(0);
         let fd = card.fd();
@@ -376,16 +418,37 @@ impl ProGpuDrmOutput {
         };
 
         let ops: Arc<dyn ProGpuScanoutOps> = Arc::new(linux_imp::LinuxProGpuScanoutOps::new(card)?);
-        Ok(Self::from_parts(ops, atomic, hardware_cursor, crtc_id, mode.mode, options))
+        Ok(Self::from_parts_with_modes(
+            ops,
+            atomic,
+            hardware_cursor,
+            crtc_id,
+            mode.mode,
+            available_modes,
+            options,
+        ))
     }
 
-    /// Constructs a [`ProGpuDrmOutput`] from injected KMS controllers and scanout ops (used on Linux and in unit tests).
+    /// Constructs a [`ProGpuDrmOutput`] from injected KMS controllers and scanout ops (used in unit tests).
+    #[cfg(test)]
     pub(crate) fn from_parts(
         ops: Arc<dyn ProGpuScanoutOps>,
         atomic: Arc<DrmAtomicController>,
         hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
         crtc_id: u32,
         mode: drmModeModeInfo,
+        options: ProGpuDrmOutputOptions,
+    ) -> Arc<Self> {
+        Self::from_parts_with_modes(ops, atomic, hardware_cursor, crtc_id, mode, vec![mode], options)
+    }
+
+    pub(crate) fn from_parts_with_modes(
+        ops: Arc<dyn ProGpuScanoutOps>,
+        atomic: Arc<DrmAtomicController>,
+        hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
+        crtc_id: u32,
+        mode: drmModeModeInfo,
+        available_modes: Vec<drmModeModeInfo>,
         options: ProGpuDrmOutputOptions,
     ) -> Arc<Self> {
         let initial_stats = DirectScanoutStats {
@@ -399,12 +462,14 @@ impl ProGpuDrmOutput {
                 hardware_cursor,
                 atomic,
                 ops,
-                mode,
+                available_modes,
                 crtc_id,
                 options: Mutex::new(options),
                 runtime: Mutex::new(RingRuntime {
+                    mode,
                     slots: Vec::new(),
                     ring: DmaBufScanoutRing::new(slot_count),
+                    overlays: Vec::new(),
                     modeset_done: false,
                     external_active: false,
                     external_on_screen: None,
@@ -419,7 +484,85 @@ impl ProGpuDrmOutput {
 
     /// Physical display resolution in hardware scanout orientation.
     pub fn physical_resolution(&self) -> PixelSize {
-        self.inner.mode.resolution()
+        self.inner.current_mode().resolution()
+    }
+
+    /// Connector display modes discovered at output initialization.
+    pub fn available_modes(&self) -> &[drmModeModeInfo] {
+        &self.inner.available_modes
+    }
+
+    /// Switches the output to `new_mode` at runtime: drains any pending flip, allocates a fresh
+    /// scanout ring for the new resolution, validates and commits via `DrmAtomicController::switch_mode`,
+    /// frees the previous scanout ring and external FBs, and updates the hardware cursor plane geometry.
+    pub fn switch_mode(&self, new_mode: drmModeModeInfo) -> io::Result<()> {
+        if self.inner.disposed.load(Ordering::Acquire) {
+            return Err(io::Error::new(io::ErrorKind::BrokenPipe, "ProGpuDrmOutput is disposed"));
+        }
+        let width = new_mode.hdisplay.max(1) as u32;
+        let height = new_mode.vdisplay.max(1) as u32;
+        let opts = self
+            .inner
+            .options
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let count = opts.slot_count.clamp(2, 4);
+
+        let mut new_slots = Vec::with_capacity(count);
+        for _ in 0..count {
+            match self.inner.ops.allocate_slot(width, height, opts.allocation_mode) {
+                Ok(slot) => new_slots.push(slot),
+                Err(err) => {
+                    for s in new_slots {
+                        self.inner.ops.free_slot(s);
+                    }
+                    return Err(err);
+                }
+            }
+        }
+        let new_fb0 = new_slots[0].fb_id;
+
+        let mut rt = self.inner.runtime.lock().unwrap_or_else(PoisonError::into_inner);
+        self.inner.wait_for_pending_flip_locked(&mut rt);
+
+        let cursor_state = self
+            .inner
+            .hardware_cursor
+            .as_ref()
+            .and_then(|c| c.current_atomic_state());
+        if let Err(err) = self
+            .inner
+            .atomic
+            .switch_mode(new_mode, new_fb0, cursor_state.as_ref())
+        {
+            for s in new_slots {
+                self.inner.ops.free_slot(s);
+            }
+            return Err(err);
+        }
+
+        // Old scanout buffers and external FBs are no longer scanning out after synchronous modeset.
+        if let Some(ext) = rt.external_queued.take() {
+            self.inner.ops.free_external_fb(ext);
+        }
+        if let Some(ext) = rt.external_on_screen.take() {
+            self.inner.ops.free_external_fb(ext);
+        }
+        for old_slot in std::mem::replace(&mut rt.slots, new_slots) {
+            self.inner.ops.free_slot(old_slot);
+        }
+        rt.mode = new_mode;
+        rt.ring = DmaBufScanoutRing::new(count);
+        rt.ring.mark_initial_on_screen(0);
+        rt.modeset_done = true;
+        rt.external_active = false;
+        drop(rt);
+
+        if let Some(cursor) = &self.inner.hardware_cursor {
+            cursor.set_physical_resolution(new_mode.resolution());
+        }
+        Ok(())
     }
 
     /// Updates display orientation and propagates it to the hardware cursor plane.
@@ -459,6 +602,50 @@ impl ProGpuDrmOutput {
         self.inner.atomic.set_vrr_enabled(enabled)
     }
 
+    /// Validates whether `overlays` can be scanned out atomically alongside the current primary plane.
+    pub fn test_overlay_planes(&self, overlays: &[AtomicPlaneState]) -> io::Result<bool> {
+        let rt = self.inner.runtime.lock().unwrap_or_else(PoisonError::into_inner);
+        let fb_id = rt
+            .external_on_screen
+            .map(|e| e.fb_id)
+            .or_else(|| rt.slots.first().map(|s| s.fb_id))
+            .unwrap_or(0);
+        if fb_id == 0 {
+            return Ok(false);
+        }
+        let cursor = self
+            .inner
+            .hardware_cursor
+            .as_ref()
+            .and_then(|c| c.current_atomic_state());
+        self.inner.atomic.test_planes(
+            fb_id,
+            rt.mode.hdisplay as u32,
+            rt.mode.vdisplay as u32,
+            overlays,
+            cursor.as_ref(),
+        )
+    }
+
+    /// Configures hardware overlay planes batched onto subsequent atomic page flips.
+    pub fn set_overlay_planes(&self, overlays: Vec<AtomicPlaneState>) {
+        self.inner
+            .runtime
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .overlays = overlays;
+    }
+
+    /// Clears any configured hardware overlay planes.
+    pub fn clear_overlay_planes(&self) {
+        self.inner
+            .runtime
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .overlays
+            .clear();
+    }
+
     pub fn is_external_scanout_active(&self) -> bool {
         self.inner
             .runtime
@@ -478,12 +665,13 @@ impl ProGpuDrmOutput {
         if desc.width != phys.width as u32 || desc.height != phys.height as u32 {
             return Ok(false);
         }
-        if let Some(primary) = self.inner.atomic.primary_plane() {
-            if !primary.supports_format_modifier(desc.drm_format, desc.modifier) {
-                return Ok(false);
-            }
-        }
-        let imported = self.inner.ops.import_external_dmabuf(desc)?;
+        let Some(effective_fourcc) =
+            resolve_primary_dmabuf_fourcc(&self.inner.atomic, desc.drm_format, desc.modifier)
+        else {
+            return Ok(false);
+        };
+        let effective_desc = ExternalDmaBufDescriptor { drm_format: effective_fourcc, ..*desc };
+        let imported = self.inner.ops.import_external_dmabuf(&effective_desc)?;
         let cursor = self.inner.hardware_cursor.as_ref().and_then(|c| c.current_atomic_state());
         let accepted = self
             .inner
@@ -507,20 +695,26 @@ impl ProGpuDrmOutput {
         if desc.width != phys.width as u32 || desc.height != phys.height as u32 {
             return Ok(DirectScanoutPresentOutcome::AtomicTestRejected);
         }
+        let Some(effective_fourcc) =
+            resolve_primary_dmabuf_fourcc(&self.inner.atomic, desc.drm_format, desc.modifier)
+        else {
+            return Ok(DirectScanoutPresentOutcome::AtomicTestRejected);
+        };
+        let effective_desc = ExternalDmaBufDescriptor { drm_format: effective_fourcc, ..*desc };
+        let imported = self.inner.ops.import_external_dmabuf(&effective_desc)?;
 
-        let imported = self.inner.ops.import_external_dmabuf(desc)?;
         let mut rt = self.inner.runtime.lock().unwrap_or_else(PoisonError::into_inner);
-        let cursor_state = self
+        let test_cursor = self
             .inner
             .hardware_cursor
             .as_ref()
-            .and_then(|c| c.take_pending_atomic_state().or_else(|| c.current_atomic_state()));
+            .and_then(|c| c.current_atomic_state());
 
         if self.inner.atomic.is_atomic() {
             let ok = self
                 .inner
                 .atomic
-                .test_primary_fb(imported.fb_id, desc.width, desc.height, cursor_state.as_ref())
+                .test_planes(imported.fb_id, desc.width, desc.height, &rt.overlays, test_cursor.as_ref())
                 .unwrap_or(false);
             if !ok {
                 self.inner.ops.free_external_fb(imported);
@@ -530,7 +724,7 @@ impl ProGpuDrmOutput {
         }
 
         if !rt.modeset_done {
-            match self.inner.atomic.commit_modeset(imported.fb_id, cursor_state.as_ref()) {
+            match self.inner.atomic.commit_modeset(imported.fb_id, test_cursor.as_ref()) {
                 Ok(()) => {
                     rt.modeset_done = true;
                     rt.external_active = true;
@@ -548,11 +742,19 @@ impl ProGpuDrmOutput {
         }
 
         self.inner.wait_for_pending_flip_locked(&mut rt);
+        // Only attach cursor state when a cursor update is actually pending, so unchanged
+        // cursors do not needlessly suppress DRM_MODE_PAGE_FLIP_ASYNC on fullscreen clients.
+        let pending_cursor = self
+            .inner
+            .hardware_cursor
+            .as_ref()
+            .and_then(|c| c.take_pending_atomic_state());
         self.inner.flip_pending.store(true, Ordering::Release);
-        match self.inner.atomic.commit_page_flip(
+        match self.inner.atomic.commit_page_flip_with_overlays(
             imported.fb_id,
             &[],
-            cursor_state.as_ref(),
+            &rt.overlays,
+            pending_cursor.as_ref(),
             self.inner.flip_user_data(),
             None,
         ) {
@@ -564,6 +766,9 @@ impl ProGpuDrmOutput {
             }
             Err(err) => {
                 self.inner.flip_pending.store(false, Ordering::Release);
+                if let (Some(cursor), Some(state)) = (&self.inner.hardware_cursor, pending_cursor) {
+                    cursor.restore_pending_atomic_state(state);
+                }
                 self.inner.ops.free_external_fb(imported);
                 if err.kind() == io::ErrorKind::WouldBlock || err.raw_os_error() == Some(libc::EBUSY) {
                     Ok(DirectScanoutPresentOutcome::Busy)
@@ -597,6 +802,9 @@ impl ProGpuDrmOutput {
             let idx = loop {
                 if let Some(i) = rt.ring.try_acquire_free() {
                     break i;
+                }
+                if !self.inner.flip_pending.load(Ordering::Acquire) {
+                    return Ok(DirectScanoutPresentOutcome::Busy);
                 }
                 self.inner.wait_for_pending_flip_locked(&mut rt);
             };
@@ -632,15 +840,7 @@ impl ProGpuDrmOutput {
             return Ok(DirectScanoutPresentOutcome::AtomicTestRejected);
         }
 
-        let outcome = self.inner.submit_slot(slot_index, &[], false);
-        if outcome == DirectScanoutPresentOutcome::Presented {
-            self.inner
-                .runtime
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .external_active = true;
-        }
-        Ok(outcome)
+        Ok(self.inner.submit_slot(slot_index, &[], false, true))
     }
 
     /// Presents a fullscreen client's premultiplied `BGRA8888` / `XRGB8888` pixel buffer directly
@@ -666,6 +866,9 @@ impl ProGpuDrmOutput {
             let idx = loop {
                 if let Some(i) = rt.ring.try_acquire_free() {
                     break i;
+                }
+                if !self.inner.flip_pending.load(Ordering::Acquire) {
+                    return Ok(DirectScanoutPresentOutcome::Busy);
                 }
                 self.inner.wait_for_pending_flip_locked(&mut rt);
             };
@@ -693,15 +896,7 @@ impl ProGpuDrmOutput {
             return Ok(DirectScanoutPresentOutcome::AtomicTestRejected);
         }
 
-        let outcome = self.inner.submit_slot(slot_index, &[], false);
-        if outcome == DirectScanoutPresentOutcome::Presented {
-            self.inner
-                .runtime
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .external_active = true;
-        }
-        Ok(outcome)
+        Ok(self.inner.submit_slot(slot_index, &[], false, true))
     }
 
     /// Marks external fullscreen direct scanout as inactive so FerroUI composition resumes.
@@ -826,6 +1021,9 @@ impl IDirectScanoutRenderTarget for ProGpuDrmRenderTarget {
             return None;
         }
         let mut rt = self.inner.runtime.lock().unwrap_or_else(PoisonError::into_inner);
+        if rt.external_active {
+            return None;
+        }
         if self.inner.ensure_slots_locked(&mut rt).is_err() {
             return None;
         }
@@ -841,7 +1039,15 @@ impl IDirectScanoutRenderTarget for ProGpuDrmRenderTarget {
         };
 
         let slot = &rt.slots[slot_index];
-        let scaling = self.inner.geometry().scaling;
+        let scaling = {
+            let opts = self.inner.options.lock().unwrap_or_else(PoisonError::into_inner);
+            DisplaySurfaceGeometry::compute(
+                rt.mode.resolution(),
+                opts.drm_options.scaling,
+                opts.drm_options.orientation,
+            )
+            .scaling
+        };
         Some(Rc::new(ProGpuDrmScanoutBuffer {
             inner: self.inner.clone(),
             slot_index,
@@ -927,7 +1133,7 @@ impl IDirectScanoutBuffer for ProGpuDrmScanoutBuffer {
         if let Some(prev) = self.finalized.get() {
             return prev;
         }
-        let outcome = self.inner.submit_slot(self.slot_index, damage, self.zero_copy.get());
+        let outcome = self.inner.submit_slot(self.slot_index, damage, self.zero_copy.get(), false);
         self.finalized.set(Some(outcome));
         outcome
     }
@@ -1433,8 +1639,10 @@ mod linux_imp {
                     let rv = libc::poll(&mut pfd, 1, 200);
                     if rv > 0 {
                         self.lib.drm_handle_event(fd, &mut ctx);
-                    } else if rv == 0 {
-                        // Avoid indefinite hang on teardown if a CRTC was deactivated externally.
+                    } else if rv == 0
+                        || (rv < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted)
+                    {
+                        // Avoid indefinite hang or spin on teardown / unplugged DRM card.
                         flip_pending.store(false, Ordering::Release);
                     }
                 }
@@ -1472,6 +1680,7 @@ mod tests {
         slots: HashMap<u64, (u32, Vec<u8>)>,
         freed_slots: Vec<u64>,
         external_fbs: Vec<ImportedExternalFb>,
+        imported_fourccs: Vec<u32>,
         freed_external_fbs: Vec<ImportedExternalFb>,
         wait_calls: u64,
     }
@@ -1548,12 +1757,13 @@ mod tests {
             true
         }
 
-        fn import_external_dmabuf(&self, _desc: &ExternalDmaBufDescriptor) -> io::Result<ImportedExternalFb> {
+        fn import_external_dmabuf(&self, desc: &ExternalDmaBufDescriptor) -> io::Result<ImportedExternalFb> {
             let mut st = self.state.lock().unwrap();
             let fb_id = st.next_fb;
             st.next_fb += 1;
             let imported = ImportedExternalFb { fb_id, gem_handle: fb_id + 1000 };
             st.external_fbs.push(imported);
+            st.imported_fourccs.push(desc.drm_format);
             Ok(imported)
         }
 
@@ -1675,6 +1885,8 @@ mod tests {
             Arc::new(DrmAtomicController::new_with_ops(kms.clone(), 10, 0, 20, mode(1280, 720, true), &opts.drm_options).unwrap());
 
         let output = ProGpuDrmOutput::from_parts(scanout_ops.clone(), atomic, None, 10, mode(1280, 720, true), opts);
+        let target = output.create_direct_scanout_render_target();
+        let scene = RenderTargetSceneInfo::new(output.pixel_size(), 1.0, CompositionTransparencyLevel::None);
 
         // Size mismatch is rejected immediately without importing.
         let wrong_size = ExternalDmaBufDescriptor {
@@ -1704,6 +1916,11 @@ mod tests {
             DirectScanoutPresentOutcome::Presented
         );
         assert!(output.is_external_scanout_active());
+        let first_ext_fb = scanout_ops.state.lock().unwrap().external_fbs.last().unwrap().fb_id;
+
+        // While external direct scanout owns the primary plane, internal FerroUI render targets
+        // must not acquire scanout buffers and clobber the fullscreen client.
+        assert!(target.acquire_next_buffer(&scene).is_none());
 
         // Reject next FB via TEST_ONLY -> returns AtomicTestRejected and frees the imported FB immediately.
         let next_fb_id = scanout_ops.state.lock().unwrap().next_fb;
@@ -1720,13 +1937,82 @@ mod tests {
             .iter()
             .any(|fb| fb.fb_id == next_fb_id));
 
-        // Fullscreen SHM RGBA direct scanout path.
+        // Fullscreen SHM RGBA direct scanout path transitions to a ring slot and reclaims the old external FB
+        // once the next flip waits for completion.
         let rgba = vec![0xAAu8; 1280 * 720 * 4];
         assert_eq!(
             output.present_external_rgba8888(1280, 720, &rgba).unwrap(),
             DirectScanoutPresentOutcome::Presented
         );
+        assert_eq!(
+            output.present_external_bgra8888(1280, 720, &rgba).unwrap(),
+            DirectScanoutPresentOutcome::Presented
+        );
+        assert!(
+            scanout_ops
+                .state
+                .lock()
+                .unwrap()
+                .freed_external_fbs
+                .iter()
+                .any(|fb| fb.fb_id == first_ext_fb),
+            "ring flip must reclaim previous external DMA-BUF FB even when external_active remains true"
+        );
+
+        // Ending external scanout immediately allows internal FerroUI rendering to resume.
         output.end_external_scanout();
         assert!(!output.is_external_scanout_active());
+        let resumed = target.acquire_next_buffer(&scene).expect("internal target resumes after end_external_scanout");
+        resumed.abort();
+    }
+
+    #[test]
+    fn runtime_mode_switch_and_overlay_planes_reallocate_ring_and_update_cursor() {
+        let kms = MockKmsAtomicOps::new_atomic_ready();
+        let cursor_ops = MockCursorPlaneOps::new(true);
+        let scanout_ops = MockProGpuScanoutOps::new();
+        let opts = ProGpuDrmOutputOptions::default();
+        let atomic =
+            Arc::new(DrmAtomicController::new_with_ops(kms.clone(), 10, 0, 20, mode(1920, 1080, true), &opts.drm_options).unwrap());
+        let cursor = DrmHardwareCursorController::new_with_ops(
+            cursor_ops,
+            10,
+            PixelSize::new(1920, 1080),
+            &opts.drm_options,
+        )
+        .unwrap();
+
+        let output = ProGpuDrmOutput::from_parts_with_modes(
+            scanout_ops.clone(),
+            atomic,
+            Some(cursor),
+            10,
+            mode(1920, 1080, true),
+            vec![mode(1920, 1080, true), mode(1280, 720, false)],
+            opts,
+        );
+        assert_eq!(output.available_modes().len(), 2);
+
+        let target = output.create_direct_scanout_render_target();
+        let scene = RenderTargetSceneInfo::new(output.pixel_size(), 1.0, CompositionTransparencyLevel::None);
+        let buf = target.acquire_next_buffer(&scene).unwrap();
+        assert_eq!(buf.submit(&[]), DirectScanoutPresentOutcome::Presented);
+
+        // Validate and configure an overlay plane on the active primary plane.
+        let overlay_id = output.atomic_controller().overlay_planes()[0].plane_id;
+        let overlay = AtomicPlaneState::positioned(overlay_id, 10, 55, 20, 20, 320, 180);
+        assert!(output.test_overlay_planes(&[overlay.clone()]).unwrap());
+        output.set_overlay_planes(vec![overlay]);
+        let buf2 = target.acquire_next_buffer(&scene).unwrap();
+        assert_eq!(buf2.submit(&[]), DirectScanoutPresentOutcome::Presented);
+        output.clear_overlay_planes();
+
+        // Runtime mode switch frees the 3 old 1080p slots and allocates 3 new 720p slots.
+        output.switch_mode(mode(1280, 720, false)).unwrap();
+        assert_eq!(output.physical_resolution(), PixelSize::new(1280, 720));
+        assert_eq!(scanout_ops.state.lock().unwrap().freed_slots.len(), 3);
+        let next_buf = target.acquire_next_buffer(&scene).unwrap();
+        assert_eq!(next_buf.size(), PixelSize::new(1280, 720));
+        next_buf.abort();
     }
 }

@@ -56,7 +56,7 @@ pub(super) fn read(buffer: &WlBuffer, revision: u64) -> Option<ImportedBuffer> {
             };
         }
         if cfg!(target_endian = "big") {
-            for pixel in pixels.chunks_exact_mut(4) {
+            for pixel in pixels.as_chunks_mut::<4>().0 {
                 pixel.reverse();
             }
         }
@@ -111,7 +111,8 @@ fn read_dmabuf(buffer: &WlBuffer, revision: u64) -> Option<ImportedBuffer> {
     let stride = dmabuf.strides().next()?;
     let offset = dmabuf.offsets().next()?;
     let row = (width as usize).checked_mul(4)?;
-    if (stride as usize) < row {
+    let total = row.checked_mul(height as usize)?;
+    if total == 0 || total > 128 * 1024 * 1024 || (stride as usize) < row {
         return None;
     }
 
@@ -120,8 +121,7 @@ fn read_dmabuf(buffer: &WlBuffer, revision: u64) -> Option<ImportedBuffer> {
             // Non-mappable or GPU-tiled DMA-BUF: allocate a valid opaque fallback
             // surface for overlay composition while keeping the prime fd intact for
             // zero-copy DRM/KMS direct scanout.
-            let len = row.saturating_mul(height as usize);
-            let mut bytes = vec![0u8; len];
+            let mut bytes = vec![0u8; total];
             if opaque {
                 for alpha in bytes[3..].iter_mut().step_by(4) {
                     *alpha = 255;
@@ -135,21 +135,24 @@ fn read_dmabuf(buffer: &WlBuffer, revision: u64) -> Option<ImportedBuffer> {
             })
         });
 
-    let descriptor = Arc::new(DmaBufSurface {
-        fd: Arc::new(fd),
-        width,
-        height,
-        stride,
-        offset,
-        drm_format: fmt.code as u32,
-        modifier: u64::from(fmt.modifier),
-        revision,
+    // Single-plane non-Y-inverted buffers can scan out directly on the KMS primary plane.
+    let descriptor = (!dmabuf.y_inverted() && dmabuf.num_planes() == 1).then(|| {
+        Arc::new(DmaBufSurface {
+            fd: Arc::new(fd),
+            width,
+            height,
+            stride,
+            offset,
+            drm_format: fmt.code as u32,
+            modifier: u64::from(fmt.modifier),
+            revision,
+        })
     });
 
     Some(ImportedBuffer {
         pixels: fallback_pixels,
         opaque,
-        dmabuf: Some(descriptor),
+        dmabuf: descriptor,
     })
 }
 

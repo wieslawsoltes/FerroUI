@@ -1970,6 +1970,20 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_DECODE_RESULT_INVALID_FORMAT 1
 #define FERRO_BASE_DECODE_RESULT_INVALID_PLATFORM 2
 
+/* The members of `ferroui_base::platform::surfaces::DirectScanoutPixelFormat`. */
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_XRGB8888 0
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_ARGB8888 1
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_XBGR8888 2
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_ABGR8888 3
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_XRGB2101010 4
+#define FERRO_BASE_DIRECT_SCANOUT_PIXEL_FORMAT_ARGB2101010 5
+
+/* The members of `ferroui_base::platform::surfaces::DirectScanoutPresentOutcome`. */
+#define FERRO_BASE_DIRECT_SCANOUT_PRESENT_OUTCOME_PRESENTED 0
+#define FERRO_BASE_DIRECT_SCANOUT_PRESENT_OUTCOME_ATOMIC_TEST_REJECTED 1
+#define FERRO_BASE_DIRECT_SCANOUT_PRESENT_OUTCOME_SURFACE_LOST 2
+#define FERRO_BASE_DIRECT_SCANOUT_PRESENT_OUTCOME_BUSY 3
+
 /* The members of `ferroui_base::platform::surfaces::SubpixelGeometry`. */
 #define FERRO_BASE_SUBPIXEL_GEOMETRY_UNKNOWN 0
 #define FERRO_BASE_SUBPIXEL_GEOMETRY_RGB_HORIZONTAL 1
@@ -3902,6 +3916,26 @@ typedef struct FerroBaseWebResourceCacheStats {
     uint64_t evictions;
     uint64_t coalesced_hits;
 } FerroBaseWebResourceCacheStats;
+
+/* `ferroui_base::platform::surfaces::DirectScanoutDamageRect` as a C struct. */
+typedef struct FerroBaseDirectScanoutDamageRect {
+    int32_t x;
+    int32_t y;
+    int32_t width;
+    int32_t height;
+} FerroBaseDirectScanoutDamageRect;
+
+/* `ferroui_base::platform::surfaces::DirectScanoutStats` as a C struct. */
+typedef struct FerroBaseDirectScanoutStats {
+    uint64_t frames_presented;
+    uint64_t zero_copy_frames;
+    uint64_t mapped_frames;
+    uint64_t atomic_commits;
+    uint64_t legacy_flips;
+    uint64_t test_only_rejections;
+    bool atomic_active;
+    bool hardware_cursor_active;
+} FerroBaseDirectScanoutStats;
 
 /* `ferroui_base::platform::surfaces::FramebufferLockProperties` as a C struct. */
 typedef struct FerroBaseFramebufferLockProperties {
@@ -22121,6 +22155,110 @@ FerroStatus ferro_i_browser_web_gpu_platform_surface_update_canvas_size(FerroHan
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_browser_web_gpu_platform_surface_on_frame_presented(FerroHandle this, FerroBasePixelSize size, double scaling);
 
+// DRM fourcc `XR24` (`DRM_FORMAT_XRGB8888`): B, G, R, X in little-endian memory order. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_xrgb8888(uint32_t* out);
+
+// DRM fourcc `AR24` (`DRM_FORMAT_ARGB8888`): B, G, R, A in little-endian memory order. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_argb8888(uint32_t* out);
+
+// DRM fourcc `XB24` (`DRM_FORMAT_XBGR8888`): R, G, B, X in little-endian memory order. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XBGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_xbgr8888(uint32_t* out);
+
+// DRM fourcc `AB24` (`DRM_FORMAT_ABGR8888`): R, G, B, A in little-endian memory order. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ABGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_abgr8888(uint32_t* out);
+
+// DRM fourcc `XR30` (`DRM_FORMAT_XRGB2101010`): 10-bit per channel packed RGBX. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB2101010`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_xrgb2101010(uint32_t* out);
+
+// DRM fourcc `AR30` (`DRM_FORMAT_ARGB2101010`): 10-bit per channel packed RGBA. Any thread.
+//
+// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB2101010`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_base_direct_scanout_fourcc_argb2101010(uint32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_slot(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_size(FerroHandle this, FerroBasePixelSize* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_scaling(FerroHandle this, double* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_format(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::buffer_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_buffer_kind(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::submit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_submit(FerroHandle this, const FerroBaseDirectScanoutDamageRect* damage, int64_t damage_count, int32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::mark_zero_copy_rendered`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_mark_zero_copy_rendered(FerroHandle this);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::abort`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_buffer_abort(FerroHandle this);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::acquire_next_buffer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_render_target_acquire_next_buffer(FerroHandle this, FerroHandle scene_info, FerroHandle* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_zero_copy_dmabuf`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_render_target_supports_zero_copy_dmabuf(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_damage_clips`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_render_target_supports_damage_clips(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::required_rotation_for_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_render_target_required_rotation_for_orientation(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_render_target_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::is_direct_scanout_eligible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_platform_surface_is_direct_scanout_eligible(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::create_direct_scanout_render_target`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_platform_surface_create_direct_scanout_render_target(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::direct_scanout_stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_direct_scanout_platform_surface_direct_scanout_stats(FerroHandle this, FerroBaseDirectScanoutStats* out);
+
+// Calls `ferroui_base::platform::surfaces::try_get_direct_scanout_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_try_get_direct_scanout_surface(FerroHandle surface, FerroHandle* out);
+
 // Calls `ferroui_base::platform::surfaces::IFramebufferPlatformSurface::create_framebuffer_render_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_framebuffer_platform_surface_create_framebuffer_render_target(FerroHandle this, FerroHandle* out);
@@ -23554,6 +23692,42 @@ FerroStatus ferro_jpeg_bitmap_encoder_options_default(FerroBaseJpegBitmapEncoder
 // Calls `ferroui_base::media::imaging::PngBitmapEncoderOptions::DEFAULT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_png_bitmap_encoder_options_default(FerroBasePngBitmapEncoderOptions* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_drm_fourcc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_to_drm_fourcc(int32_t this, uint32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::from_drm_fourcc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_from_drm_fourcc(uint32_t fourcc, int32_t* out, bool* present);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::bytes_per_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_bytes_per_pixel(int32_t this, uint32_t* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_opaque`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_is_opaque(int32_t this, bool* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_rgba_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_is_rgba_order(int32_t this, bool* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_to_pixel_format(int32_t this, FerroHandle* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_pixel_format_to_pixel_format_by_value(int32_t this, FerroBasePixelFormat* out, bool* present);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutDamageRect::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_damage_rect_new(int32_t x, int32_t y, int32_t width, int32_t height, FerroBaseDirectScanoutDamageRect* out);
+
+// Calls `ferroui_base::platform::surfaces::DirectScanoutDamageRect::clamp_to_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_direct_scanout_damage_rect_clamp_to_bounds(const FerroBaseDirectScanoutDamageRect* this, int32_t max_width, int32_t max_height, FerroBaseDirectScanoutDamageRect* out, bool* present);
 
 // Calls `ferroui_base::platform::PlatformGraphicsContextLostError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

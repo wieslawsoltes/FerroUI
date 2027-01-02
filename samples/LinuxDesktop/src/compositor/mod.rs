@@ -6,7 +6,7 @@ pub mod scene;
 use crate::compositor::direct_scanout::{
     DirectScanoutDecision, DirectScanoutPlanner, DirectScanoutTelemetry,
 };
-use crate::compositor_server::{CursorState, Input, Scene, Server};
+use crate::compositor_server::{CursorState, Input, Scene, Server, ServerConfig};
 use crate::drm_host::KioskAppSupervisor;
 use crate::session::{ClientWindow, Session, SnapSide, Snapshot};
 use crate::shell::appearance::ThemeController;
@@ -14,6 +14,7 @@ use crate::{services::ApplicationCatalog, shell};
 use ferroui_base::input::StandardCursorType;
 use ferroui_base::platform::surfaces::DirectScanoutPresentOutcome;
 use ferroui_base::rendering::composition::CompositionVisual;
+use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::Ref;
 use ferroui_controls::application_lifetimes::ISingleViewApplicationLifetime;
 use ferroui_controls::{Application, Control, Window, WindowState};
@@ -32,16 +33,84 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
+use std::time::Duration;
 
 /// Embedded DRM/KMS or fbdev compositor host configuration passed to [`run_embedded`].
 pub struct EmbeddedCompositorHost {
     pub direct_scanout_output: Option<Arc<ProGpuDrmOutput>>,
     pub hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
     pub initial_size: (i32, i32),
+    pub physical_size: (i32, i32),
+    pub output_scale: i32,
     pub rotated: bool,
     pub direct_scanout_enabled: bool,
     pub kiosk: bool,
     pub kiosk_app: Option<String>,
+    pub kiosk_restart: bool,
+}
+
+fn collect_primary_plane_dmabuf_formats(drm: &ProGpuDrmOutput) -> Vec<(u32, u64)> {
+    let mut pairs = Vec::new();
+    if let Some(primary) = drm.atomic_controller().primary_plane() {
+        for &fourcc in primary.format_modifiers.formats() {
+            let modifiers = primary.format_modifiers.modifiers_for(fourcc);
+            if modifiers.is_empty() {
+                pairs.push((fourcc, 0));
+            } else {
+                for &modifier in modifiers {
+                    pairs.push((fourcc, modifier));
+                }
+            }
+        }
+    }
+    pairs
+}
+
+struct KioskWatchdog {
+    _supervisor: Rc<RefCell<KioskAppSupervisor>>,
+    timer: Option<ferroui_system::Subscription>,
+}
+
+impl KioskWatchdog {
+    fn start(
+        command: Option<&str>,
+        socket: &std::ffi::OsStr,
+        auto_restart: bool,
+    ) -> io::Result<Option<Self>> {
+        let Some(cmd) = command else {
+            return Ok(None);
+        };
+        let supervisor = Rc::new(RefCell::new(KioskAppSupervisor::spawn(
+            cmd,
+            socket,
+            auto_restart,
+        )?));
+        let timer = if auto_restart {
+            let sup = supervisor.clone();
+            Some(DispatcherTimer::run(
+                move || {
+                    sup.borrow_mut().poll();
+                    true
+                },
+                Duration::from_secs(1),
+                DispatcherPriority::BACKGROUND,
+            ))
+        } else {
+            None
+        };
+        Ok(Some(Self {
+            _supervisor: supervisor,
+            timer,
+        }))
+    }
+}
+
+impl Drop for KioskWatchdog {
+    fn drop(&mut self) {
+        if let Some(timer) = self.timer.take() {
+            timer.dispose();
+        }
+    }
 }
 
 pub struct Desktop {
@@ -50,6 +119,7 @@ pub struct Desktop {
     windows: RefCell<Snapshot>,
     changed: RefCell<Option<Rc<dyn Fn()>>>,
     extent: Cell<(i32, i32)>,
+    physical_extent: Cell<(i32, i32)>,
     work_area: Cell<(i32, i32)>,
     direct_scanout_output: Option<Arc<ProGpuDrmOutput>>,
     hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
@@ -106,9 +176,17 @@ impl Desktop {
     }
 
     fn try_direct_scanout(&self, frame: &Scene) -> bool {
+        let physical_size = self.direct_scanout_output.as_ref().map_or_else(
+            || self.physical_extent.get(),
+            |drm| {
+                let px = drm.physical_resolution();
+                (px.width, px.height)
+            },
+        );
         let decision = self.planner.borrow().evaluate(
             frame,
             self.extent.get(),
+            physical_size,
             self.overlay_visible.get(),
             self.rotated,
             self.direct_scanout_output.is_some(),
@@ -379,6 +457,7 @@ impl Desktop {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     app: &Ref<Application>,
     initial: shell::Scene,
@@ -387,6 +466,8 @@ pub(crate) fn run(
     socket: Option<&str>,
     managed: bool,
     kiosk: bool,
+    kiosk_app: Option<&str>,
+    kiosk_restart: bool,
     lease: Option<crate::session::wayland_commands::DisplayLease>,
 ) -> io::Result<()> {
     // Publishing a frame replaces the previous snapshot. Multiple protocol
@@ -419,6 +500,7 @@ pub(crate) fn run(
         windows: RefCell::default(),
         changed: RefCell::default(),
         extent: Cell::new((1280, 800)),
+        physical_extent: Cell::new((1280, 800)),
         work_area: Cell::default(),
         direct_scanout_output: None,
         hardware_cursor: None,
@@ -455,6 +537,7 @@ pub(crate) fn run(
     let view = shell::view_with_kiosk(initial, catalog, Some(session), themes, managed, kiosk).mount();
     window.set_content(Some(Control::boxed(view)));
     host.update();
+    let _kiosk_watchdog = KioskWatchdog::start(kiosk_app, host.server.socket_name(), kiosk_restart)?;
     eprintln!(
         "FerroUI compositor ready. WAYLAND_DISPLAY={}",
         host.server.socket_name().to_string_lossy()
@@ -465,7 +548,7 @@ pub(crate) fn run(
 
 /// Runs the FerroUI Wayland compositor directly on a fullscreen Linux DRM/KMS or fbdev
 /// [`LinuxFramebufferLifetime`] with hardware cursor forwarding, fullscreen direct scanout,
-/// and optional `--kiosk` / `--kiosk-app` supervision.
+/// and optional `--kiosk` / `--kiosk-app` / `--kiosk-restart` supervision.
 pub(crate) fn run_embedded(
     app: &Ref<Application>,
     lifetime: &Rc<LinuxFramebufferLifetime>,
@@ -476,6 +559,15 @@ pub(crate) fn run_embedded(
     embedded: EmbeddedCompositorHost,
 ) -> io::Result<()> {
     let (init_w, init_h) = (embedded.initial_size.0.max(1), embedded.initial_size.1.max(1));
+    let (phys_w, phys_h) = (
+        embedded.physical_size.0.max(1),
+        embedded.physical_size.1.max(1),
+    );
+    let dmabuf_formats = embedded
+        .direct_scanout_output
+        .as_ref()
+        .map(|drm| collect_primary_plane_dmabuf_formats(drm))
+        .unwrap_or_default();
     let recipient = Rc::new(RefCell::new(Weak::<Desktop>::new()));
     let handle = UiThreadHandle::register(recipient.clone());
     struct Registration(UiThreadHandle<RefCell<Weak<Desktop>>>);
@@ -486,24 +578,34 @@ pub(crate) fn run_embedded(
     }
     let _registration = Registration(handle.clone());
     let queued = Arc::new(AtomicBool::new(false));
-    let server = Rc::new(Server::start(init_w, init_h, socket, move || {
-        if queued.swap(true, Ordering::AcqRel) {
-            return;
-        }
-        let queued = queued.clone();
-        drop(handle.call(move |slot| {
-            queued.store(false, Ordering::Release);
-            if let Some(host) = slot.borrow().upgrade() {
-                host.update();
+    let server = Rc::new(Server::start_with_config(
+        ServerConfig {
+            width: init_w,
+            height: init_h,
+            scale: embedded.output_scale.max(1),
+            dmabuf_formats,
+        },
+        socket,
+        move || {
+            if queued.swap(true, Ordering::AcqRel) {
+                return;
             }
-        }));
-    })?);
+            let queued = queued.clone();
+            drop(handle.call(move |slot| {
+                queued.store(false, Ordering::Release);
+                if let Some(host) = slot.borrow().upgrade() {
+                    host.update();
+                }
+            }));
+        },
+    )?);
     let host = Rc::new(Desktop {
         scene: scene::ClientScene::new(server.clone()),
         server,
         windows: RefCell::default(),
         changed: RefCell::default(),
         extent: Cell::new((init_w, init_h)),
+        physical_extent: Cell::new((phys_w, phys_h)),
         work_area: Cell::default(),
         direct_scanout_output: embedded.direct_scanout_output,
         hardware_cursor: embedded.hardware_cursor,
@@ -525,14 +627,18 @@ pub(crate) fn run_embedded(
     .mount();
     lifetime.set_main_view(Some(view));
     host.update();
-    let _kiosk_child = match embedded.kiosk_app.as_deref() {
-        Some(cmd) => Some(KioskAppSupervisor::spawn(cmd, host.server.socket_name())?),
-        None => None,
-    };
+    let _kiosk_watchdog = KioskWatchdog::start(
+        embedded.kiosk_app.as_deref(),
+        host.server.socket_name(),
+        embedded.kiosk_restart,
+    )?;
     eprintln!(
-        "FerroUI DRM compositor ready ({}x{}, kiosk={}, direct-scanout={}). WAYLAND_DISPLAY={}",
+        "FerroUI DRM compositor ready ({}x{} logical, {}x{} physical, scale={}x, kiosk={}, direct-scanout={}). WAYLAND_DISPLAY={}",
         init_w,
         init_h,
+        phys_w,
+        phys_h,
+        embedded.output_scale.max(1),
         embedded.kiosk,
         embedded.direct_scanout_enabled,
         host.server.socket_name().to_string_lossy()

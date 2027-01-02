@@ -276,8 +276,12 @@ mod imp {
                 // SAFETY: one descriptor, in a structure alive for the call; the context and its
                 // handler are alive for the call.
                 unsafe {
-                    libc::poll(&mut pfd, 1, -1);
-                    self.lib.drm_handle_event(fd, &mut ctx);
+                    let rv = libc::poll(&mut pfd, 1, -1);
+                    if rv > 0 {
+                        self.lib.drm_handle_event(fd, &mut ctx);
+                    } else if rv < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                        egl.flip_pending.set(false);
+                    }
                 }
             }
 
@@ -998,7 +1002,7 @@ mod imp {
                 };
                 // Only the flip queued before is waited for, so the next frame can be rendered
                 // while this one waits for vblank.
-                parent.wait_for_pending_flip(&egl);
+                parent.wait_for_pending_flip(egl);
 
                 egl.flip_pending.set(true);
                 let pending_cursor = parent
@@ -1016,10 +1020,13 @@ mod imp {
                     // No buffer is left to render the next frame into: wait for the flip now.
                     // SAFETY: the surface of the output.
                     if unsafe { lib.gbm_surface_has_free_buffers(surface) } == 0 {
-                        parent.wait_for_pending_flip(&egl);
+                        parent.wait_for_pending_flip(egl);
                     }
                 } else {
                     egl.flip_pending.set(false);
+                    if let (Some(cursor), Some(state)) = (&parent.hardware_cursor, pending_cursor) {
+                        cursor.restore_pending_atomic_state(state);
+                    }
                     if let Err(err) = flip_res {
                         println!("DRM page flip failed: {err}");
                     }

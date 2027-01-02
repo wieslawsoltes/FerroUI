@@ -686,7 +686,7 @@
     {
       "path": "src/FerroUI.Graphics.Contracts",
       "domain": "graphicsAndGpu",
-      "fileCount": 45,
+      "fileCount": 46,
       "primaryLaw": "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"
     },
     {
@@ -1178,7 +1178,7 @@
     {
       "path": "src/Linux/FerroUI.LinuxFramebuffer",
       "domain": "platformOs",
-      "fileCount": 48,
+      "fileCount": 51,
       "primaryLaw": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"
     },
     {

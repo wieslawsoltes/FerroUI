@@ -1,8 +1,8 @@
 use super::{buffers, ClientWindow, CursorState, DmaBufSurface, Input, Pixels, Scene, Surface};
 use smithay::{
     backend::allocator::{dmabuf::Dmabuf, Buffer as AllocatorBuffer, Format, Fourcc, Modifier},
-    delegate_compositor, delegate_dmabuf, delegate_output, delegate_shm, delegate_xdg_decoration,
-    delegate_xdg_shell,
+    delegate_compositor, delegate_cursor_shape, delegate_dmabuf, delegate_output, delegate_shm,
+    delegate_xdg_decoration, delegate_xdg_shell,
     desktop::{PopupKind, PopupManager},
     input::{
         pointer::{CursorIcon, CursorImageStatus, CursorImageSurfaceData},
@@ -28,6 +28,7 @@ use smithay::{
             CompositorHandler, CompositorState, RectangleKind, RegionAttributes,
             SubsurfaceCachedState, SurfaceAttributes, TraversalAction,
         },
+        cursor_shape::CursorShapeManagerState,
         dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
         output::{OutputHandler, OutputManagerState},
         selection::data_device::DataDeviceState,
@@ -36,6 +37,7 @@ use smithay::{
             XdgShellState, XdgToplevelSurfaceData,
         },
         shm::{ShmHandler, ShmState},
+        tablet_manager::TabletSeatHandler,
     },
 };
 use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode;
@@ -58,6 +60,7 @@ struct Image {
     buffer_opaque: bool,
     opaque: bool,
     dmabuf: Option<Arc<DmaBufSurface>>,
+    held_buffer: Option<WlBuffer>,
     transform: Transform,
     scale: i32,
 }
@@ -74,14 +77,13 @@ fn region_covers_rect(region: &RegionAttributes, width: i32, height: i32) -> boo
             && rect.loc.y.saturating_add(rect.size.h) >= height;
         match kind {
             RectangleKind::Add if full => covered = true,
-            RectangleKind::Subtract => {
+            RectangleKind::Subtract
                 if rect.loc.x < width
                     && rect.loc.y < height
                     && rect.loc.x.saturating_add(rect.size.w) > 0
-                    && rect.loc.y.saturating_add(rect.size.h) > 0
-                {
-                    covered = false;
-                }
+                    && rect.loc.y.saturating_add(rect.size.h) > 0 =>
+            {
+                covered = false;
             }
             _ => {}
         }
@@ -120,12 +122,15 @@ pub(super) struct State {
     shm: ShmState,
     dmabuf: DmabufState,
     _dmabuf_global: DmabufGlobal,
+    _cursor_shape: CursorShapeManagerState,
     shell: XdgShellState,
     pub(super) seats: SeatState<Self>,
     pub(super) seat: Seat<Self>,
     pub(super) selection: DataDeviceState,
     output: Output,
     mode: Mode,
+    logical_size: Size<i32, Logical>,
+    output_scale: i32,
     work_area: (i32, i32),
     current_workspace: usize,
     workspace_count: usize,
@@ -141,6 +146,7 @@ pub(super) struct State {
     cursor_status: CursorImageStatus,
     cursor: CursorState,
     pending_frames: Vec<PendingFrame>,
+    pending_releases: Vec<(u64, WlBuffer)>,
     visible_since: HashMap<WlSurface, u64>,
     pub(super) dirty: bool,
     serial: u64,
@@ -150,12 +156,19 @@ pub(super) struct State {
 }
 
 impl State {
-    pub fn new(dh: &DisplayHandle, width: i32, height: i32) -> io::Result<Self> {
+    pub fn new(
+        dh: &DisplayHandle,
+        width: i32,
+        height: i32,
+        scale: i32,
+        extra_dmabuf_formats: &[(u32, u64)],
+    ) -> io::Result<Self> {
         let mut seats = SeatState::new();
         let mut seat = seats.new_wl_seat(dh, "FerroUI");
         seat.add_keyboard(Default::default(), 400, 25)
             .map_err(io::Error::other)?;
         seat.add_pointer();
+        seat.add_touch();
         let output = Output::new(
             "FERRO-1".into(),
             PhysicalProperties {
@@ -168,35 +181,47 @@ impl State {
         output.create_global::<Self>(dh);
         let _manager = OutputManagerState::new_with_xdg_output::<Self>(dh);
         XdgDecorationState::new::<Self>(dh);
+        let cursor_shape = CursorShapeManagerState::new::<Self>(dh);
         let mut dmabuf = DmabufState::new();
-        let dmabuf_formats = [
+        let supported_fourccs = [
             Fourcc::Xrgb8888,
             Fourcc::Argb8888,
             Fourcc::Xbgr8888,
             Fourcc::Abgr8888,
-        ]
-        .into_iter()
-        .flat_map(|code| {
-            [
-                Format {
-                    code,
-                    modifier: Modifier::Linear,
-                },
-                Format {
-                    code,
-                    modifier: Modifier::Invalid,
-                },
-            ]
-        });
+        ];
+        let mut dmabuf_formats: Vec<Format> = Vec::new();
+        let mut push_unique = |code: Fourcc, modifier: Modifier| {
+            let entry = Format { code, modifier };
+            if !dmabuf_formats.contains(&entry) {
+                dmabuf_formats.push(entry);
+            }
+        };
+        for &(fourcc, raw_modifier) in extra_dmabuf_formats {
+            if let Ok(code) = Fourcc::try_from(fourcc) {
+                if supported_fourccs.contains(&code) {
+                    push_unique(code, Modifier::from(raw_modifier));
+                }
+            }
+        }
+        for code in supported_fourccs {
+            push_unique(code, Modifier::Linear);
+            push_unique(code, Modifier::Invalid);
+        }
         let dmabuf_global = dmabuf.create_global::<Self>(dh, dmabuf_formats);
+        let output_scale = scale.max(1);
+        let logical_size: Size<i32, Logical> = (width, height).into();
         let mode = Mode {
-            size: (width, height).into(),
+            size: (
+                width.saturating_mul(output_scale),
+                height.saturating_mul(output_scale),
+            )
+                .into(),
             refresh: 60_000,
         };
         output.change_current_state(
             Some(mode),
             Some(Transform::Normal),
-            Some(Scale::Integer(1)),
+            Some(Scale::Integer(output_scale)),
             Some((0, 0).into()),
         );
         output.set_preferred(mode);
@@ -207,12 +232,15 @@ impl State {
             shm: ShmState::new::<Self>(dh, vec![]),
             dmabuf,
             _dmabuf_global: dmabuf_global,
+            _cursor_shape: cursor_shape,
             shell: XdgShellState::new::<Self>(dh),
             seats,
             seat,
             selection: DataDeviceState::new::<Self>(dh),
             output,
             mode,
+            logical_size,
+            output_scale,
             work_area: (0, 0),
             current_workspace: 0,
             workspace_count: super::INITIAL_WORKSPACES,
@@ -228,6 +256,7 @@ impl State {
             cursor_status: CursorImageStatus::default_named(),
             cursor: CursorState::Default,
             pending_frames: Vec::new(),
+            pending_releases: Vec::new(),
             visible_since: HashMap::new(),
             dirty: false,
             serial: 0,
@@ -265,8 +294,8 @@ impl State {
                     });
                     CursorState::Surface {
                         pixels: im.shown.clone(),
-                        hotspot_x: hotspot.x,
-                        hotspot_y: hotspot.y,
+                        hotspot_x: hotspot.x.saturating_mul(im.scale),
+                        hotspot_y: hotspot.y.saturating_mul(im.scale),
                     }
                 } else {
                     CursorState::Hidden
@@ -340,7 +369,7 @@ impl State {
                     height: im.shown.height / im.scale,
                     opaque: im.opaque,
                     pixels: im.shown.clone(),
-                    dmabuf: (im.transform == Transform::Normal && im.scale == 1)
+                    dmabuf: (im.transform == Transform::Normal)
                         .then(|| im.dmabuf.clone())
                         .flatten(),
                 };
@@ -464,7 +493,11 @@ impl State {
         let (top, bottom) = self.work_area;
         Rectangle::new(
             (0, top).into(),
-            (self.mode.size.w, (self.mode.size.h - top - bottom).max(1)).into(),
+            (
+                self.logical_size.w,
+                (self.logical_size.h - top - bottom).max(1),
+            )
+                .into(),
         )
     }
 
@@ -476,7 +509,7 @@ impl State {
             .filter(|w| w.maximized || w.fullscreen)
         {
             let rect = if win.fullscreen {
-                Rectangle::from_size((self.mode.size.w, self.mode.size.h).into())
+                Rectangle::from_size(self.logical_size)
             } else {
                 area
             };
@@ -489,7 +522,7 @@ impl State {
 
     fn maximize(&mut self, id: u64, value: bool, fullscreen: bool) {
         let area = self.area();
-        let bounds = Rectangle::from_size((self.mode.size.w, self.mode.size.h).into());
+        let bounds = Rectangle::from_size(self.logical_size);
         let Some(idx) = self.windows.iter().position(|w| w.id == id) else {
             return;
         };
@@ -692,6 +725,22 @@ impl State {
         self.focus_last();
     }
 
+    fn defer_or_release_buffer(&mut self, surface: &WlSurface, buffer: Option<WlBuffer>) {
+        let Some(buf) = buffer else {
+            return;
+        };
+        if !buf.is_alive() {
+            return;
+        }
+        // Keep DMA-BUF buffers referenced until the replacing scene completes presentation
+        // (e.g., KMS page flip off the previous buffer) to prevent client tearing/overwrite.
+        if self.visible_since.contains_key(surface) {
+            self.pending_releases.push((self.serial + 1, buf));
+        } else {
+            buf.release();
+        }
+    }
+
     pub fn input(&mut self, event: Input) {
         match event {
             Input::Presented(serial) => {
@@ -717,12 +766,28 @@ impl State {
                         true
                     }
                 });
+                self.pending_releases.retain(|(release_scene, buf)| {
+                    if !buf.is_alive() {
+                        return false;
+                    }
+                    if *release_scene <= serial {
+                        buf.release();
+                        false
+                    } else {
+                        true
+                    }
+                });
             }
             Input::Resize { width, height }
-                if width > 0 && height > 0 && self.mode.size != (width, height).into() =>
+                if width > 0 && height > 0 && self.logical_size != (width, height).into() =>
             {
                 let old = self.mode;
-                self.mode.size = (width, height).into();
+                self.logical_size = (width, height).into();
+                self.mode.size = (
+                    width.saturating_mul(self.output_scale),
+                    height.saturating_mul(self.output_scale),
+                )
+                    .into();
                 self.output
                     .change_current_state(Some(self.mode), None, None, None);
                 self.output.set_preferred(self.mode);
@@ -810,9 +875,12 @@ impl State {
 }
 
 impl BufferHandler for State {
-    fn buffer_destroyed(&mut self, _: &WlBuffer) {}
+    fn buffer_destroyed(&mut self, buf: &WlBuffer) {
+        self.pending_releases.retain(|(_, pending)| pending != buf);
+    }
 }
 impl OutputHandler for State {}
+impl TabletSeatHandler for State {}
 impl ShmHandler for State {
     fn shm_state(&self) -> &ShmState {
         &self.shm
@@ -847,17 +915,22 @@ impl CompositorHandler for State {
             Some(BufferAssignment::NewBuffer(buffer)) => {
                 let revision = self.id();
                 let imported = buffers::read(&buffer, revision);
-                buffer.release();
                 if let Some(imported) = imported {
+                    let held_buffer = if imported.dmabuf.is_some() {
+                        Some(buffer)
+                    } else {
+                        buffer.release();
+                        None
+                    };
                     let id = self.images.get(surface).map_or(revision, |s| s.id);
                     let shown = buffers::oriented(&imported.pixels, transform, revision);
-                    let logical_w = shown.width / scale;
-                    let logical_h = shown.height / scale;
+                    let logical_w = (shown.width / scale).max(1);
+                    let logical_h = (shown.height / scale).max(1);
                     let opaque = imported.opaque
                         || opaque_region
                             .as_ref()
                             .is_some_and(|r| region_covers_rect(r, logical_w, logical_h));
-                    self.images.insert(
+                    let prev = self.images.insert(
                         surface.clone(),
                         Image {
                             id,
@@ -866,14 +939,22 @@ impl CompositorHandler for State {
                             buffer_opaque: imported.opaque,
                             opaque,
                             dmabuf: imported.dmabuf,
+                            held_buffer,
                             transform,
                             scale,
                         },
                     );
+                    if let Some(prev) = prev {
+                        self.defer_or_release_buffer(surface, prev.held_buffer);
+                    }
+                } else {
+                    buffer.release();
                 }
             }
             Some(BufferAssignment::Removed) => {
-                self.images.remove(surface);
+                if let Some(prev) = self.images.remove(surface) {
+                    self.defer_or_release_buffer(surface, prev.held_buffer);
+                }
             }
             None => {
                 let revision = self.id();
@@ -883,8 +964,8 @@ impl CompositorHandler for State {
                         im.shown = buffers::oriented(&im.source, transform, revision);
                         im.transform = transform;
                     }
-                    let logical_w = im.shown.width / im.scale;
-                    let logical_h = im.shown.height / im.scale;
+                    let logical_w = (im.shown.width / im.scale).max(1);
+                    let logical_h = (im.shown.height / im.scale).max(1);
                     im.opaque = im.buffer_opaque
                         || opaque_region
                             .as_ref()
@@ -910,7 +991,13 @@ impl CompositorHandler for State {
                 }
             } else if mapped {
                 if !w.role.ensure_configured() {
-                    self.images.remove(surface);
+                    if let Some(prev) = self.images.remove(surface) {
+                        if let Some(buf) = prev.held_buffer {
+                            if buf.is_alive() {
+                                buf.release();
+                            }
+                        }
+                    }
                 } else if !previously_mapped && w.workspace == self.current_workspace {
                     self.focus(Some(id));
                 }
@@ -928,7 +1015,13 @@ impl CompositorHandler for State {
                 popup.reset_initial_configure_sent();
             } else if mapped {
                 if !popup.ensure_configured() {
-                    self.images.remove(surface);
+                    if let Some(prev) = self.images.remove(surface) {
+                        if let Some(buf) = prev.held_buffer {
+                            if buf.is_alive() {
+                                buf.release();
+                            }
+                        }
+                    }
                 }
             } else if !popup.is_initial_configure_sent() {
                 let _ = popup.send_configure();
@@ -948,7 +1041,9 @@ impl CompositorHandler for State {
         }
     }
     fn destroyed(&mut self, surface: &WlSurface) {
-        self.images.remove(surface);
+        if let Some(prev) = self.images.remove(surface) {
+            self.defer_or_release_buffer(surface, prev.held_buffer);
+        }
         self.pending_frames.retain(|f| f.surface != *surface);
         if matches!(
             &self.cursor_status,
@@ -1122,6 +1217,7 @@ impl XdgDecorationHandler for State {
 }
 delegate_xdg_decoration!(State);
 delegate_compositor!(State);
+delegate_cursor_shape!(State);
 delegate_shm!(State);
 delegate_dmabuf!(State);
 delegate_output!(State);

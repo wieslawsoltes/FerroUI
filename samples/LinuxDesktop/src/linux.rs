@@ -1,13 +1,17 @@
 use crate::compositor::EmbeddedCompositorHost;
 use crate::drm_host::{
-    build_input_backend, open_drm_output, open_fbdev_output, EmbeddedOptions, ResolvedRenderer,
+    build_input_backend, install_shutdown_signal_handlers, open_drm_output, open_fbdev_output,
+    shutdown_requested, EmbeddedOptions, ResolvedRenderer,
 };
 use crate::services::ApplicationCatalog;
 use crate::session::{commands, wayland_commands, Session};
 use crate::shell::appearance::{Appearance, ThemeController};
 use crate::shell::{self, Scene};
 use ferroui_base::platform::SurfaceOrientation;
-use ferroui_controls::application_lifetimes::ISingleViewApplicationLifetime;
+use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_controls::application_lifetimes::{
+    IControlledApplicationLifetime, ISingleViewApplicationLifetime,
+};
 use ferroui_controls::{AppBuilder, Application, Control, Window, WindowState};
 use ferroui_platform_integration::{
     FerroWaylandPlatformExtensions, FerroX11PlatformExtensions, HarfBuzzApplicationExtensions,
@@ -19,6 +23,7 @@ use ferroui_wayland::{WaylandPlatformOptions, WaylandRenderingMode};
 use ferroui_x11::{X11PlatformOptions, X11RenderingMode};
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::time::Duration;
 
 const HELP: &str = "Usage: ferro-desktop [--platform=wayland|x11|drm|fbdev|auto] [--session] [--compositor=ferro] [--socket=NAME] [--software] [--renderer=auto|skia|progpu|progpu-rust] [--theme=windows|macos|material] [--scene=desktop|applications|workspaces|notifications|settings|calendar] [DRM/KIOSK OPTIONS]
 
@@ -49,7 +54,8 @@ Embedded DRM/KMS & Kiosk options:
 --async-flip            Request asynchronous low-latency page flips when supported.
 --input=BACKEND         Raw input backend on DRM/fbdev: auto, libinput, evdev, or null.
 --kiosk                 Lock down shell panels, wallpaper shortcuts, notifications, and hotkeys.
---kiosk-app=CMD         Launch CMD on the private Wayland display (implies --compositor=ferro).";
+--kiosk-app=CMD         Launch CMD on the private Wayland display (implies --compositor=ferro).
+--kiosk-restart         Automatically restart --kiosk-app if it exits unexpectedly.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Platform {
@@ -375,6 +381,8 @@ pub fn run() -> ExitCode {
                         options.socket.as_deref(),
                         options.session,
                         options.embedded.kiosk,
+                        options.embedded.kiosk_app.as_deref(),
+                        options.embedded.kiosk_restart,
                         lease,
                     )
                 }) {
@@ -432,6 +440,7 @@ fn run_embedded_platform(
     graphite_vulkan: bool,
     vulkan: &ferroui_vulkan::VulkanOptions,
 ) -> ExitCode {
+    install_shutdown_signal_handlers();
     let bundle = match platform {
         Platform::Drm => open_drm_output(&options.embedded, renderer, options.software, vulkan),
         Platform::Fbdev => open_fbdev_output(&options.embedded),
@@ -465,6 +474,19 @@ fn run_embedded_platform(
         return ExitCode::FAILURE;
     };
 
+    let signal_lifetime = lifetime.clone();
+    let signal_timer = DispatcherTimer::run(
+        move || {
+            if shutdown_requested() {
+                signal_lifetime.shutdown(0);
+                return false;
+            }
+            true
+        },
+        Duration::from_millis(100),
+        DispatcherPriority::BACKGROUND,
+    );
+
     let themes = ThemeController::install(&app, theme);
     let catalog = Rc::new(applications.join().expect("application discovery worker"));
     let owner = Owner::new_root();
@@ -486,10 +508,13 @@ fn run_embedded_platform(
             direct_scanout_output: bundle.direct_scanout_output,
             hardware_cursor: bundle.hardware_cursor,
             initial_size: bundle.initial_size,
+            physical_size: bundle.physical_size,
+            output_scale: bundle.output_scale,
             rotated: bundle.orientation != SurfaceOrientation::Rotation0,
             direct_scanout_enabled: options.embedded.direct_scanout,
             kiosk: options.embedded.kiosk,
             kiosk_app: options.embedded.kiosk_app,
+            kiosk_restart: options.embedded.kiosk_restart,
         };
         if let Err(error) = owner.with(|| {
             crate::compositor::run_embedded(
@@ -520,6 +545,7 @@ fn run_embedded_platform(
         lifetime.set_main_view(Some(content));
         app.run_with_token(&lifetime.token());
     }
+    signal_timer.dispose();
     owner.dispose();
     if exit == ExitCode::SUCCESS && lifetime.exit_code() != 0 {
         ExitCode::from(lifetime.exit_code().clamp(1, 255) as u8)
@@ -565,12 +591,14 @@ mod tests {
         let opts = Options::parse(&[
             "--kiosk".into(),
             "--kiosk-app=weston-simple-shm".into(),
+            "--kiosk-restart".into(),
             "--hw-cursor=touch-hide".into(),
             "--mode=1280x720".into(),
         ])
         .unwrap();
         assert!(opts.compose);
         assert!(opts.embedded.kiosk);
+        assert!(opts.embedded.kiosk_restart);
         assert_eq!(opts.embedded.kiosk_app.as_deref(), Some("weston-simple-shm"));
     }
 }

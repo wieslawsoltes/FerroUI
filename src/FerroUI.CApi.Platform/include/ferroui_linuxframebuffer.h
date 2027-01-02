@@ -19,6 +19,28 @@
 
 #if defined(__linux__) && !defined(__ANDROID__)
 
+/* The members of `ferroui_linuxframebuffer::DrmDpmsMode`. */
+#define FERRO_LINUXFRAMEBUFFER_DRM_DPMS_MODE_ON 0
+#define FERRO_LINUXFRAMEBUFFER_DRM_DPMS_MODE_STANDBY 1
+#define FERRO_LINUXFRAMEBUFFER_DRM_DPMS_MODE_SUSPEND 2
+#define FERRO_LINUXFRAMEBUFFER_DRM_DPMS_MODE_OFF 3
+
+/* The members of `ferroui_linuxframebuffer::DrmPlaneType`. */
+#define FERRO_LINUXFRAMEBUFFER_DRM_PLANE_TYPE_OVERLAY 0
+#define FERRO_LINUXFRAMEBUFFER_DRM_PLANE_TYPE_PRIMARY 1
+#define FERRO_LINUXFRAMEBUFFER_DRM_PLANE_TYPE_CURSOR 2
+
+/* The members of `ferroui_linuxframebuffer::HardwareCursorPolicy`. */
+#define FERRO_LINUXFRAMEBUFFER_HARDWARE_CURSOR_POLICY_AUTO 0
+#define FERRO_LINUXFRAMEBUFFER_HARDWARE_CURSOR_POLICY_ALWAYS_VISIBLE 1
+#define FERRO_LINUXFRAMEBUFFER_HARDWARE_CURSOR_POLICY_AUTO_HIDE_ON_TOUCH 2
+#define FERRO_LINUXFRAMEBUFFER_HARDWARE_CURSOR_POLICY_DISABLED 3
+
+/* The members of `ferroui_linuxframebuffer::ProGpuScanoutAllocationMode`. */
+#define FERRO_LINUXFRAMEBUFFER_PRO_GPU_SCANOUT_ALLOCATION_MODE_AUTO 0
+#define FERRO_LINUXFRAMEBUFFER_PRO_GPU_SCANOUT_ALLOCATION_MODE_PREFER_GBM_DMA_BUF 1
+#define FERRO_LINUXFRAMEBUFFER_PRO_GPU_SCANOUT_ALLOCATION_MODE_MAPPED_DUMB_ONLY 2
+
 /* The members of `ferroui_linuxframebuffer::output::DrmOutputBackendPreference`. */
 #define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_EGL_FIRST 0
 #define FERRO_LINUXFRAMEBUFFER_DRM_OUTPUT_BACKEND_PREFERENCE_VULKAN_FIRST 1
@@ -43,10 +65,60 @@
 #define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_QUEUED_FLIP 2
 #define FERRO_LINUXFRAMEBUFFER_SCANOUT_SLOT_STATE_ON_SCREEN 3
 
+/* `ferroui_linuxframebuffer::DrmAtomicStats` as a C struct. */
+typedef struct FerroLinuxframebufferDrmAtomicStats {
+    bool atomic_enabled;
+    uint64_t modeset_commits;
+    uint64_t atomic_page_flips;
+    uint64_t legacy_page_flips;
+    uint64_t cursor_only_commits;
+    uint64_t test_only_checks;
+    uint64_t test_only_rejections;
+    uint64_t damage_clip_commits;
+    uint64_t async_flip_commits;
+    bool vrr_enabled;
+    int32_t dpms_mode;
+} FerroLinuxframebufferDrmAtomicStats;
+
+/* `ferroui_linuxframebuffer::DrmCapabilities` as a C struct. */
+typedef struct FerroLinuxframebufferDrmCapabilities {
+    bool universal_planes;
+    bool atomic;
+    bool cursor_plane_hotspot;
+    bool addfb2_modifiers;
+    bool dumb_buffer;
+    bool prime;
+    bool async_page_flip;
+    bool atomic_async_page_flip;
+    uint32_t cursor_width;
+    uint32_t cursor_height;
+} FerroLinuxframebufferDrmCapabilities;
+
 /* `ferroui_linuxframebuffer::DrmConnectorType` as a C struct. */
 typedef struct FerroLinuxframebufferDrmConnectorType {
     uint32_t field0;
 } FerroLinuxframebufferDrmConnectorType;
+
+/* `ferroui_linuxframebuffer::ExternalDmaBufDescriptor` as a C struct. */
+typedef struct FerroLinuxframebufferExternalDmaBufDescriptor {
+    int32_t fd;
+    uint32_t width;
+    uint32_t height;
+    uint32_t stride;
+    uint32_t offset;
+    uint32_t drm_format;
+    uint64_t modifier;
+} FerroLinuxframebufferExternalDmaBufDescriptor;
+
+/* `ferroui_linuxframebuffer::HardwareCursorStats` as a C struct. */
+typedef struct FerroLinuxframebufferHardwareCursorStats {
+    uint64_t buffer_uploads;
+    uint64_t atomic_commits;
+    uint64_t legacy_set_calls;
+    uint64_t legacy_move_calls;
+    uint64_t touch_auto_hides;
+    uint64_t pointer_reveals;
+} FerroLinuxframebufferHardwareCursorStats;
 
 /* `ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions` as a C struct. */
 typedef struct FerroLinuxframebufferLinuxFramebufferPlatformOptions {
@@ -177,6 +249,55 @@ typedef struct FerroLinuxframebufferDrmModeEncoder {
     uint32_t possible_crtcs;
     uint32_t possible_clones;
 } FerroLinuxframebufferDrmModeEncoder;
+
+/* `ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier` as a C struct. */
+typedef struct FerroLinuxframebufferDrmFormatModifier {
+    uint64_t formats;
+    uint32_t offset;
+    uint32_t pad;
+    uint64_t modifier;
+} FerroLinuxframebufferDrmFormatModifier;
+
+/* `ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier_blob` as a C struct. */
+typedef struct FerroLinuxframebufferDrmFormatModifierBlob {
+    uint32_t version;
+    uint32_t flags;
+    uint32_t count_formats;
+    uint32_t formats_offset;
+    uint32_t count_modifiers;
+    uint32_t modifiers_offset;
+} FerroLinuxframebufferDrmFormatModifierBlob;
+
+/* `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_create_dumb` as a C struct. */
+typedef struct FerroLinuxframebufferDrmModeCreateDumb {
+    uint32_t height;
+    uint32_t width;
+    uint32_t bpp;
+    uint32_t flags;
+    uint32_t handle;
+    uint32_t pitch;
+    uint64_t size;
+} FerroLinuxframebufferDrmModeCreateDumb;
+
+/* `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_destroy_dumb` as a C struct. */
+typedef struct FerroLinuxframebufferDrmModeDestroyDumb {
+    uint32_t handle;
+} FerroLinuxframebufferDrmModeDestroyDumb;
+
+/* `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_rect` as a C struct. */
+typedef struct FerroLinuxframebufferDrmModeRect {
+    int32_t x1;
+    int32_t y1;
+    int32_t x2;
+    int32_t y2;
+} FerroLinuxframebufferDrmModeRect;
+
+/* `ferroui_linuxframebuffer::output::drm_atomic::AtomicPropertyWrite` as a C struct. */
+typedef struct FerroLinuxframebufferAtomicPropertyWrite {
+    uint32_t object_id;
+    uint32_t property_id;
+    uint64_t value;
+} FerroLinuxframebufferAtomicPropertyWrite;
 
 /* `ferroui_linuxframebuffer::output::drm_scanout::drm_gem_close` as a C struct. */
 typedef struct FerroLinuxframebufferDrmGemClose {
@@ -934,6 +1055,18 @@ FerroStatus ferro_linuxframebuffer_btn_middle(uint16_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_linuxframebuffer_btn_touch(uint16_t* out);
 
+// Kernel ioctl number for `DRM_IOCTL_MODE_CREATE_DUMB`. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_CREATE_DUMB`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_ioctl_mode_create_dumb(uint32_t* out);
+
+// Kernel ioctl number for `DRM_IOCTL_MODE_DESTROY_DUMB`. Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_DESTROY_DUMB`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_ioctl_mode_destroy_dumb(uint32_t* out);
+
 // Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::four_cc`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linuxframebuffer_four_cc(uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint32_t* out);
@@ -943,6 +1076,290 @@ FerroStatus ferro_linuxframebuffer_four_cc(uint8_t a, uint8_t b, uint8_t c, uint
 // Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB8888`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_linuxframebuffer_gbm_format_xrgb8888(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_gbm_format_argb8888(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XBGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XBGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_gbm_format_xbgr8888(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ABGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ABGR8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_gbm_format_abgr8888(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB2101010` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB2101010`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_gbm_format_xrgb2101010(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB2101010` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB2101010`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_gbm_format_argb2101010(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_STEREO_3D` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_STEREO_3D`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_stereo_3_d(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_UNIVERSAL_PLANES` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_UNIVERSAL_PLANES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_universal_planes(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ATOMIC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ATOMIC`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_atomic(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ASPECT_RATIO` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ASPECT_RATIO`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_aspect_ratio(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_WRITEBACK_CONNECTORS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_WRITEBACK_CONNECTORS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_writeback_connectors(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_client_cap_cursor_plane_hotspot(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_DUMB_BUFFER` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_DUMB_BUFFER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_dumb_buffer(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_PRIME` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_PRIME`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_prime(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_TIMESTAMP_MONOTONIC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_TIMESTAMP_MONOTONIC`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_timestamp_monotonic(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ASYNC_PAGE_FLIP` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ASYNC_PAGE_FLIP`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_async_page_flip(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_WIDTH` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_WIDTH`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_cursor_width(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_HEIGHT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_HEIGHT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_cursor_height(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ADDFB2_MODIFIERS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ADDFB2_MODIFIERS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_addfb2_modifiers(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CRTC_IN_VBLANK_EVENT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CRTC_IN_VBLANK_EVENT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_crtc_in_vblank_event(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_cap_atomic_async_page_flip(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CRTC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CRTC`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_crtc(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CONNECTOR` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CONNECTOR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_connector(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_ENCODER` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_ENCODER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_encoder(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_MODE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_MODE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_mode(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PROPERTY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PROPERTY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_property(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_FB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_FB`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_fb(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_BLOB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_BLOB`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_blob(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PLANE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PLANE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_object_plane(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_OVERLAY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_OVERLAY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_plane_type_overlay(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_PRIMARY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_PRIMARY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_plane_type_primary(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_CURSOR` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_CURSOR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_plane_type_cursor(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_EVENT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_EVENT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_page_flip_event(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_ASYNC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_ASYNC`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_page_flip_async(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_TEST_ONLY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_TEST_ONLY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_atomic_test_only(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_atomic_nonblock(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_atomic_allow_modeset(uint32_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_0` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_0`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_rotate_0(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_90` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_90`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_rotate_90(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_180` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_180`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_rotate_180(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_270` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_270`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_rotate_270(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_X` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_X`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_reflect_x(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_Y` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_Y`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_reflect_y(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_ON` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_ON`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_dpms_on(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_STANDBY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_STANDBY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_dpms_standby(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_SUSPEND` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_SUSPEND`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_dpms_suspend(uint64_t* out);
+
+// Returns the constant `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_OFF` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+//
+// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_OFF`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_linuxframebuffer_drm_mode_dpms_off(uint64_t* out);
+
+// Calls `ferroui_linuxframebuffer::output::drm_atomic::select_planes_for_crtc`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_linuxframebuffer_select_planes_for_crtc(const FerroHandle* planes, int64_t planes_count, uint32_t crtc_index, uint32_t crtc_id, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::logical_to_physical_cursor_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_linuxframebuffer_logical_to_physical_cursor_position(FerroBasePoint logical_pos, double scaling, int32_t orientation, FerroBasePixelSize physical_resolution, int32_t* out, int32_t* out_);
 
 // Returns the constant `ferroui_linuxframebuffer::output::drm_scanout::DRM_IOCTL_VERSION` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 //
@@ -1001,6 +1418,14 @@ FerroStatus ferro_i_output_backend_platform_handle(FerroHandle this, FerroHandle
 // Calls `ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_output_backend_as_platform_graphics(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::IOutputBackend::atomic_controller`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_output_backend_atomic_controller(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::IOutputBackend::hardware_cursor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_output_backend_hardware_cursor(FerroHandle this, FerroHandle* out);
 
 // `DRM_FORMAT_XRGB8888` (`XR24`): B, G, R, X in memory. Any thread.
 //
@@ -1168,6 +1593,10 @@ FerroStatus ferro_drm_connector_type_dsi(FerroLinuxframebufferDrmConnectorType* 
 // Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::frame_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_framebuffer_toplevel_impl_frame_size(FerroHandle this, FerroBaseSize* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::output_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_framebuffer_toplevel_impl_output_backend(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_linuxframebuffer::input::ev_dev::EvDevDeviceInfo::abs_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1391,6 +1820,250 @@ FerroStatus ferro_gbm_bo_flags_gbm_bo_use_write(FerroLinuxframebufferGbmBoFlags*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_gbm_bo_flags_gbm_bo_use_linear(FerroLinuxframebufferGbmBoFlags* out);
 
+// Calls `ferroui_linuxframebuffer::DrmPlaneType::from_raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_type_from_raw(uint64_t value, int32_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::DrmPlaneType::as_raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_type_as_raw(int32_t this, uint64_t* out);
+
+// Calls `ferroui_linuxframebuffer::DrmDpmsMode::as_raw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_dpms_mode_as_raw(int32_t this, uint64_t* out);
+
+// Calls `ferroui_linuxframebuffer::DrmDpmsMode::is_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_dpms_mode_is_active(int32_t this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::is_empty`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_formats(FerroHandle this, uint32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_formats_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_supports_format(FerroHandle this, uint32_t fourcc, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_modifiers_for(FerroHandle this, uint32_t fourcc, uint64_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_modifiers_for_view(FerroHandle this, uint32_t fourcc, FerroSlice* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format_modifier`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_format_modifier_set_supports_format_modifier(FerroHandle this, uint32_t fourcc, uint64_t modifier, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmPlaneProps::has_required_atomic_props`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_props_has_required_atomic_props(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::compatible_with_crtc_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_info_compatible_with_crtc_index(FerroHandle this, uint32_t crtc_index, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::supports_format`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_info_supports_format(FerroHandle this, uint32_t fourcc, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::supports_format_modifier`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_plane_info_supports_format_modifier(FerroHandle this, uint32_t fourcc, uint64_t modifier, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::drm_atomic::DrmCrtcAtomicProps::has_required_atomic_props`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_crtc_atomic_props_has_required_atomic_props(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::output::drm_atomic::DrmConnectorAtomicProps::has_required_atomic_props`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_connector_atomic_props_has_required_atomic_props(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::AtomicPlaneState::fullscreen`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_atomic_plane_state_fullscreen(uint32_t plane_id, uint32_t crtc_id, uint32_t fb_id, uint32_t width, uint32_t height, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::AtomicPlaneState::positioned`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_atomic_plane_state_positioned(uint32_t plane_id, uint32_t crtc_id, uint32_t fb_id, int32_t crtc_x, int32_t crtc_y, uint32_t width, uint32_t height, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::AtomicPlaneState::disabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_atomic_plane_state_disabled(uint32_t plane_id, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::is_atomic`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_is_atomic(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::capabilities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_capabilities(FerroHandle this, FerroLinuxframebufferDrmCapabilities* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::crtc_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_crtc_id(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::connector_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_connector_id(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::primary_plane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_primary_plane(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::cursor_plane`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_cursor_plane(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::overlay_planes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_overlay_planes(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_vrr`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_supports_vrr(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_async_flip`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_supports_async_flip(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_damage_clips`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_supports_damage_clips(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_mode(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_stats(FerroHandle this, FerroLinuxframebufferDrmAtomicStats* out);
+
+// Calls `ferroui_linuxframebuffer::DrmAtomicController::primary_supports_rotation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_atomic_controller_primary_supports_rotation(FerroHandle this, int32_t orientation, uint64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::transparent`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_transparent(uint32_t width, uint32_t height, int32_t hotspot_x, int32_t hotspot_y, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::from_rgba8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_from_rgba8888(uint32_t width, uint32_t height, int32_t hotspot_x, int32_t hotspot_y, const uint8_t* rgba, int64_t rgba_count, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::from_bgra8888`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_from_bgra8888(uint32_t width, uint32_t height, int32_t hotspot_x, int32_t hotspot_y, const uint8_t* bgra, int64_t bgra_count, bool premultiplied, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::from_bitmap`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_from_bitmap(FerroHandle bitmap, FerroBasePixelPoint hotspot, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::rotated`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_rotated(FerroHandle this, int32_t orientation, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::clamped_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_clamped_to(FerroHandle this, uint32_t max_w, uint32_t max_h, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::CursorImageData::rasterize_standard`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_cursor_image_data_rasterize_standard(int32_t cursor_type, double scale, uint32_t max_w, uint32_t max_h, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_is_enabled(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_policy(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_policy(FerroHandle this, int32_t policy);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_scaling(FerroHandle this, double scaling);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_orientation(FerroHandle this, int32_t orientation);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_physical_resolution`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_physical_resolution(FerroHandle this, FerroBasePixelSize resolution);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_standard_cursor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_standard_cursor(FerroHandle this, int32_t cursor_type);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_custom_cursor`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_custom_cursor(FerroHandle this, FerroHandle image);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_cursor_impl`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_cursor_impl(FerroHandle this, FerroHandle cursor);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_hide(FerroHandle this);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_show(FerroHandle this);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_logical_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_set_logical_position(FerroHandle this, FerroBasePoint pos);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::on_touch_input`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_on_touch_input(FerroHandle this);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::take_pending_atomic_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_take_pending_atomic_state(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::restore_pending_atomic_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_restore_pending_atomic_state(FerroHandle this, FerroHandle state);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::current_atomic_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_current_atomic_state(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_stats(FerroHandle this, FerroLinuxframebufferHardwareCursorStats* out);
+
+// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::physical_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_hardware_cursor_controller_physical_position(FerroHandle this, int32_t* out, int32_t* out_);
+
+// Calls `ferroui_linuxframebuffer::output::DrmCursorImpl::standard`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_cursor_impl_standard(int32_t cursor_type, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmCursorImpl::custom`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_cursor_impl_custom(FerroHandle image, FerroHandle* out);
+
 // Calls `ferroui_linuxframebuffer::output::DrmConnector::connection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drm_connector_connection(FerroHandle this, FerroLinuxframebufferDrmModeConnection* out);
@@ -1438,6 +2111,18 @@ FerroStatus ferro_drm_mode_info_name(FerroHandle this, char* buffer, int64_t cap
 // Calls `ferroui_linuxframebuffer::output::DrmResources::connectors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drm_resources_connectors(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_ids`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_resources_crtc_ids(FerroHandle this, uint32_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_ids`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_resources_crtc_ids_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drm_resources_crtc_index(FerroHandle this, uint32_t crtc_id, uint32_t* out, bool* present);
 
 // Calls `ferroui_linuxframebuffer::output::DrmResources::dump`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1562,6 +2247,46 @@ FerroStatus ferro_dma_buf_scanout_ring_release_rendering_slot(FerroHandle this, 
 // Calls `ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dma_buf_scanout_ring_complete_pending_flip(FerroHandle this, int64_t* out, bool* present);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::physical_resolution`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_physical_resolution(FerroHandle this, FerroBasePixelSize* out);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::available_modes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_available_modes(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::set_orientation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_set_orientation(FerroHandle this, int32_t value);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::crtc_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_crtc_id(FerroHandle this, uint32_t* out);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::drm_fd`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_drm_fd(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::atomic_controller`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_atomic_controller(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::set_overlay_planes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_set_overlay_planes(FerroHandle this, const FerroHandle* overlays, int64_t overlays_count);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::clear_overlay_planes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_clear_overlay_planes(FerroHandle this);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::is_external_scanout_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_is_external_scanout_active(FerroHandle this, bool* out);
+
+// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::end_external_scanout`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pro_gpu_drm_output_end_external_scanout(FerroHandle this);
 
 #ifdef __cplusplus
 }

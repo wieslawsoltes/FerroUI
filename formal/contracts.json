@@ -67095,6 +67095,55 @@
       "pattern": "pub fn display_list\\(&self, h: FerroHostHandle\\)",
       "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
       "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
+    },
+    {
+      "id": "src.ferro_ui_graphics_contracts.direct_scanout_platform_surface",
+      "file": "src/FerroUI.Graphics.Contracts/platform/surfaces/i_direct_scanout_platform_surface.rs",
+      "pattern": "pub trait IDirectScanoutPlatformSurface",
+      "law": "FerroLean.Src.FerroUIGraphicsContracts.ModuleFiles.platform_surfaces_i_direct_scanout_platform_surface_module_contract",
+      "description": "Direct scanout platform surface trait contract with Presented/Busy/SurfaceLost outcomes."
+    },
+    {
+      "id": "src.linux_ferro_ui_linux_framebuffer.drm_atomic_controller",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/drm_atomic.rs",
+      "pattern": "pub struct DrmAtomicController",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_drm_atomic_plane_and_lifecycle_contract",
+      "description": "DRM/KMS atomic modesetting controller managing primary, overlay, and cursor planes."
+    },
+    {
+      "id": "src.linux_ferro_ui_linux_framebuffer.drm_hardware_cursor",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/drm_cursor.rs",
+      "pattern": "pub struct DrmHardwareCursorController",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_drm_cursor_policy_and_lifecycle_contract",
+      "description": "DRM/KMS hardware cursor plane controller with double-buffered ARGB dumb buffers and touch auto-hide."
+    },
+    {
+      "id": "src.linux_ferro_ui_linux_framebuffer.progpu_drm_output",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/progpu_drm_output.rs",
+      "pattern": "pub struct ProGpuDrmOutput",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_progpu_drm_output_scanout_and_lifecycle_contract",
+      "description": "ProGPU DRM/KMS direct-scanout output backend with GBM/PRIME DMA-BUF and mapped dumb fallback."
+    },
+    {
+      "id": "src.ferro_ui_platform_integration.linux_drm_progpu",
+      "file": "src/FerroUI.Platform.Integration/linuxframebuffer.rs",
+      "pattern": "ProGpuDrmOutput::new",
+      "law": "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.linuxframebuffer_module_contract",
+      "description": "LinuxFramebufferPlatformExtensions entry point wiring ProGpuDrmOutput."
+    },
+    {
+      "id": "src.progpu_ferro_ui_progpu.direct_scanout_target",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "pattern": "struct DirectScanoutRenderTarget",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_direct_scanout_target_present_outcome_sound",
+      "description": "ProGPU fullscreen direct-scanout render target backed by IDirectScanoutPlatformSurface."
+    },
+    {
+      "id": "src.progpu_ferro_ui_progpu_rust.direct_scanout_target",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/targets.rs",
+      "pattern": "struct DirectScanoutRenderTarget",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_direct_scanout_dmabuf_cache_key_sound",
+      "description": "Pure-Rust ProGPU direct-scanout target importing Vulkan/GLES DMA-BUF textures with slot-keyed caching."
     }
   ]
 }

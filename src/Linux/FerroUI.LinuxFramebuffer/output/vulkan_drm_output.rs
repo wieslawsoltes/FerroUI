@@ -1110,8 +1110,12 @@ mod imp {
                 let mut pfd = libc::pollfd { events: libc::POLLIN, fd, revents: 0 };
                 // SAFETY: polling our open DRM card descriptor and dispatching its flip event.
                 unsafe {
-                    libc::poll(&mut pfd, 1, -1);
-                    self.state.lib.drm_handle_event(fd, &mut ctx);
+                    let rv = libc::poll(&mut pfd, 1, -1);
+                    if rv > 0 {
+                        self.state.lib.drm_handle_event(fd, &mut ctx);
+                    } else if rv < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                        self.flip_pending.set(false);
+                    }
                 }
             }
             self.ring.borrow_mut().complete_pending_flip();
@@ -1171,6 +1175,9 @@ mod imp {
                 self.ring.borrow_mut().mark_flip_queued(slot_index);
             } else {
                 self.flip_pending.set(false);
+                if let (Some(cursor), Some(state)) = (&self.state.hardware_cursor, pending_cursor) {
+                    cursor.restore_pending_atomic_state(state);
+                }
                 self.ring.borrow_mut().release_rendering_slot(slot_index);
             }
         }

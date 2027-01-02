@@ -84,11 +84,11 @@ samples/LinuxDesktop/build.sh --progpu-rust
 # Launch standalone DRM/KMS compositor session with atomic KMS, hardware cursor plane, and direct scanout
 samples/LinuxDesktop/session/ferro-desktop-drm --card=/dev/dri/card0 --mode=1920x1080 --hw-cursor=touch-hide --vrr
 
-# Launch locked-down kiosk mode with a fullscreen Wayland HMI client
-samples/LinuxDesktop/session/ferro-desktop-drm --kiosk --kiosk-app="my-hmi-app --fullscreen"
+# Launch locked-down kiosk mode with a fullscreen Wayland HMI client and auto-restart watchdog
+samples/LinuxDesktop/session/ferro-desktop-drm --kiosk --kiosk-app="my-hmi-app --fullscreen" --kiosk-restart
 ```
 
-Key embedded flags: `--card=PATH`, `--mode=WxH`, `--scale=FACTOR`, `--orientation=0|90|180|270`, `--atomic`/`--no-atomic`, `--hw-cursor=auto|on|touch-hide|off`, `--direct-scanout`/`--no-direct-scanout`, `--vrr`, `--async-flip`, `--input=auto|libinput|evdev|null`, `--renderer=auto|skia|progpu|progpu-rust`, `--kiosk`, and `--kiosk-app=CMD`. See [Composition & Embedded DRM/KMS](COMPOSITION.md).
+Key embedded flags: `--card=PATH`, `--mode=WxH`, `--scale=FACTOR`, `--orientation=0|90|180|270`, `--atomic`/`--no-atomic`, `--hw-cursor=auto|on|touch-hide|off`, `--direct-scanout`/`--no-direct-scanout`, `--vrr`, `--async-flip`, `--input=auto|libinput|evdev|null`, `--renderer=auto|skia|progpu|progpu-rust`, `--kiosk`, `--kiosk-app=CMD`, and `--kiosk-restart`. See [Composition & Embedded DRM/KMS](COMPOSITION.md).
 
 ## Renderer and validation
 

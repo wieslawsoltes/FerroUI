@@ -10,9 +10,10 @@
 
 use super::drm::lib_drm::{
     drmModeModeInfo, drm_atomic_flags, drm_cap, drm_client_cap, drm_dpms, drm_format_modifier,
-    drm_format_modifier_blob, drm_mode_object, drm_mode_rect, drm_plane_type, DrmModePageFlip,
+    drm_format_modifier_blob, drm_mode_object, drm_mode_rect, drm_plane_type, drm_rotation, DrmModePageFlip,
 };
 use crate::DrmOutputOptions;
+use ferroui_geometry::SurfaceOrientation;
 use std::collections::BTreeMap;
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -524,7 +525,7 @@ pub(crate) fn mode_info_as_bytes(mode: &drmModeModeInfo) -> Vec<u8> {
 
 /// Converts a slice of `drm_mode_rect` clips to raw native-endian bytes for `FB_DAMAGE_CLIPS`.
 pub(crate) fn damage_rects_as_bytes(rects: &[drm_mode_rect]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(rects.len() * std::mem::size_of::<drm_mode_rect>());
+    let mut out = Vec::with_capacity(std::mem::size_of_val(rects));
     for rect in rects {
         out.extend_from_slice(&rect.x1.to_ne_bytes());
         out.extend_from_slice(&rect.y1.to_ne_bytes());
@@ -730,14 +731,15 @@ impl DrmAtomicController {
         mode: drmModeModeInfo,
         options: &DrmOutputOptions,
     ) -> io::Result<Self> {
-        let mut caps = DrmCapabilities::default();
-
         // Query passive device capabilities first (safe even in legacy mode).
-        caps.dumb_buffer = ops.get_cap(drm_cap::DRM_CAP_DUMB_BUFFER).unwrap_or(0) != 0;
-        caps.prime = ops.get_cap(drm_cap::DRM_CAP_PRIME).unwrap_or(0) != 0;
-        caps.addfb2_modifiers = ops.get_cap(drm_cap::DRM_CAP_ADDFB2_MODIFIERS).unwrap_or(0) != 0;
-        caps.async_page_flip = ops.get_cap(drm_cap::DRM_CAP_ASYNC_PAGE_FLIP).unwrap_or(0) != 0;
-        caps.atomic_async_page_flip = ops.get_cap(drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP).unwrap_or(0) != 0;
+        let mut caps = DrmCapabilities {
+            dumb_buffer: ops.get_cap(drm_cap::DRM_CAP_DUMB_BUFFER).unwrap_or(0) != 0,
+            prime: ops.get_cap(drm_cap::DRM_CAP_PRIME).unwrap_or(0) != 0,
+            addfb2_modifiers: ops.get_cap(drm_cap::DRM_CAP_ADDFB2_MODIFIERS).unwrap_or(0) != 0,
+            async_page_flip: ops.get_cap(drm_cap::DRM_CAP_ASYNC_PAGE_FLIP).unwrap_or(0) != 0,
+            atomic_async_page_flip: ops.get_cap(drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP).unwrap_or(0) != 0,
+            ..DrmCapabilities::default()
+        };
         if let Ok(w) = ops.get_cap(drm_cap::DRM_CAP_CURSOR_WIDTH) {
             if w > 0 && w <= 4096 {
                 caps.cursor_width = w as u32;
@@ -881,6 +883,23 @@ impl DrmAtomicController {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner).stats
     }
 
+    /// Returns the DRM `rotation` property bitmask matching `orientation` when the primary plane
+    /// advertises hardware support for it.
+    pub fn primary_supports_rotation(&self, orientation: SurfaceOrientation) -> Option<u64> {
+        let mask = self.planes.primary.as_ref()?.props.rotation_supported_mask;
+        let bit = match orientation {
+            SurfaceOrientation::Rotation0 => drm_rotation::DRM_MODE_ROTATE_0,
+            SurfaceOrientation::Rotation90 => drm_rotation::DRM_MODE_ROTATE_90,
+            SurfaceOrientation::Rotation180 => drm_rotation::DRM_MODE_ROTATE_180,
+            SurfaceOrientation::Rotation270 => drm_rotation::DRM_MODE_ROTATE_270,
+        };
+        if bit == drm_rotation::DRM_MODE_ROTATE_0 || (mask & bit) == bit {
+            Some(bit)
+        } else {
+            None
+        }
+    }
+
     /// Validates whether scanning out `fb_id` (and an optional cursor plane state) on the primary
     /// plane is accepted by the KMS driver via `DRM_MODE_ATOMIC_TEST_ONLY` without mutating screen state.
     pub fn test_primary_fb(
@@ -888,6 +907,19 @@ impl DrmAtomicController {
         fb_id: u32,
         width: u32,
         height: u32,
+        cursor: Option<&AtomicPlaneState>,
+    ) -> io::Result<bool> {
+        self.test_planes(fb_id, width, height, &[], cursor)
+    }
+
+    /// Validates a multi-plane KMS configuration (primary plane + optional hardware overlay planes
+    /// + optional cursor plane) via `DRM_MODE_ATOMIC_TEST_ONLY` without mutating screen state.
+    pub fn test_planes(
+        &self,
+        primary_fb_id: u32,
+        width: u32,
+        height: u32,
+        overlays: &[AtomicPlaneState],
         cursor: Option<&AtomicPlaneState>,
     ) -> io::Result<bool> {
         if !self.atomic_enabled {
@@ -900,9 +932,21 @@ impl DrmAtomicController {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.stats.test_only_checks += 1;
 
-        let mut writes = Vec::with_capacity(24);
-        let primary_state = AtomicPlaneState::fullscreen(primary.plane_id, self.crtc_id, fb_id, width, height);
+        let mut writes = Vec::with_capacity(24 + overlays.len() * 12);
+        let primary_state = AtomicPlaneState::fullscreen(primary.plane_id, self.crtc_id, primary_fb_id, width, height);
         append_plane_writes(&mut writes, &primary.props, &primary_state, None)?;
+
+        for overlay_state in overlays {
+            let Some(overlay_plane) = self.planes.overlays.iter().find(|p| p.plane_id == overlay_state.plane_id) else {
+                inner.stats.test_only_rejections += 1;
+                return Ok(false);
+            };
+            if !overlay_plane.props.has_required_atomic_props() {
+                inner.stats.test_only_rejections += 1;
+                return Ok(false);
+            }
+            append_plane_writes(&mut writes, &overlay_plane.props, overlay_state, None)?;
+        }
 
         if let (Some(cursor_plane), Some(cursor_state)) = (self.planes.cursor.as_ref(), cursor) {
             if cursor_plane.props.has_required_atomic_props() {
@@ -982,6 +1026,11 @@ impl DrmAtomicController {
 
         self.ops
             .atomic_commit(&writes, drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET, 0)?;
+        if let Some(prev_blob) = inner.active_damage_blob_id.take() {
+            if prev_blob != 0 {
+                let _ = self.ops.destroy_property_blob(prev_blob);
+            }
+        }
         inner.modeset_done = true;
         inner.dpms_mode = DrmDpmsMode::On;
         inner.vrr_active = inner.vrr_requested && self.connector_props.vrr_capable_value && self.crtc_props.vrr_enabled.is_some();
@@ -1002,6 +1051,20 @@ impl DrmAtomicController {
         &self,
         fb_id: u32,
         damage_clips: &[drm_mode_rect],
+        cursor: Option<&AtomicPlaneState>,
+        user_data: usize,
+        allow_async_override: Option<bool>,
+    ) -> io::Result<()> {
+        self.commit_page_flip_with_overlays(fb_id, damage_clips, &[], cursor, user_data, allow_async_override)
+    }
+
+    /// Commits a steady-state non-blocking page flip alongside zero or more hardware overlay plane
+    /// states and an optional hardware cursor plane state in a single atomic request.
+    pub fn commit_page_flip_with_overlays(
+        &self,
+        fb_id: u32,
+        damage_clips: &[drm_mode_rect],
+        overlays: &[AtomicPlaneState],
         cursor: Option<&AtomicPlaneState>,
         user_data: usize,
         allow_async_override: Option<bool>,
@@ -1040,7 +1103,7 @@ impl DrmAtomicController {
             None
         };
 
-        let mut writes = Vec::with_capacity(24);
+        let mut writes = Vec::with_capacity(24 + overlays.len() * 12);
         let primary_state = AtomicPlaneState::fullscreen(
             primary.plane_id,
             self.crtc_id,
@@ -1048,22 +1111,48 @@ impl DrmAtomicController {
             inner.mode.hdisplay as u32,
             inner.mode.vdisplay as u32,
         );
-        append_plane_writes(&mut writes, &primary.props, &primary_state, new_damage_blob)?;
-
-        let has_cursor_batch = if let (Some(cursor_plane), Some(cursor_state)) = (self.planes.cursor.as_ref(), cursor) {
-            if cursor_plane.props.has_required_atomic_props() {
-                append_plane_writes(&mut writes, &cursor_plane.props, cursor_state, None)?;
-                true
-            } else {
-                false
+        if let Err(err) = append_plane_writes(&mut writes, &primary.props, &primary_state, new_damage_blob) {
+            if let Some(blob) = new_damage_blob {
+                let _ = self.ops.destroy_property_blob(blob);
             }
-        } else {
-            false
-        };
+            return Err(err);
+        }
+
+        let mut has_extra_planes = false;
+        for overlay_state in overlays {
+            let Some(overlay_plane) = self.planes.overlays.iter().find(|p| p.plane_id == overlay_state.plane_id) else {
+                if let Some(blob) = new_damage_blob {
+                    let _ = self.ops.destroy_property_blob(blob);
+                }
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("DRM overlay plane {} is not available for CRTC {}", overlay_state.plane_id, self.crtc_id),
+                ));
+            };
+            if let Err(err) = append_plane_writes(&mut writes, &overlay_plane.props, overlay_state, None) {
+                if let Some(blob) = new_damage_blob {
+                    let _ = self.ops.destroy_property_blob(blob);
+                }
+                return Err(err);
+            }
+            has_extra_planes = true;
+        }
+
+        if let (Some(cursor_plane), Some(cursor_state)) = (self.planes.cursor.as_ref(), cursor) {
+            if cursor_plane.props.has_required_atomic_props() {
+                if let Err(err) = append_plane_writes(&mut writes, &cursor_plane.props, cursor_state, None) {
+                    if let Some(blob) = new_damage_blob {
+                        let _ = self.ops.destroy_property_blob(blob);
+                    }
+                    return Err(err);
+                }
+                has_extra_planes = true;
+            }
+        }
 
         let base_flags = drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK | drm_atomic_flags::DRM_MODE_PAGE_FLIP_EVENT;
         // Kernel forbids combining DRM_MODE_PAGE_FLIP_ASYNC with multi-plane commits on many drivers.
-        let use_async = want_async && self.capabilities.atomic_async_page_flip && !has_cursor_batch;
+        let use_async = want_async && self.capabilities.atomic_async_page_flip && !has_extra_planes;
         let flags = if use_async {
             base_flags | drm_atomic_flags::DRM_MODE_PAGE_FLIP_ASYNC
         } else {
@@ -1109,6 +1198,16 @@ impl DrmAtomicController {
     /// Updates only the hardware cursor plane in a non-blocking atomic commit (for low-latency
     /// pointer motion between application frames).
     pub fn commit_cursor_plane(&self, state: &AtomicPlaneState) -> io::Result<()> {
+        self.commit_cursor_plane_with_flags(state, drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK)
+    }
+
+    /// Updates only the hardware cursor plane synchronously (blocking), used when tearing down
+    /// the cursor plane before freeing its scanout buffers.
+    pub fn commit_cursor_plane_blocking(&self, state: &AtomicPlaneState) -> io::Result<()> {
+        self.commit_cursor_plane_with_flags(state, 0)
+    }
+
+    fn commit_cursor_plane_with_flags(&self, state: &AtomicPlaneState, flags: u32) -> io::Result<()> {
         if !self.atomic_enabled {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
@@ -1127,8 +1226,7 @@ impl DrmAtomicController {
 
         let mut writes = Vec::with_capacity(14);
         append_plane_writes(&mut writes, &cursor_plane.props, state, None)?;
-        self.ops
-            .atomic_commit(&writes, drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK, 0)?;
+        self.ops.atomic_commit(&writes, flags, 0)?;
 
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.stats.cursor_only_commits += 1;
@@ -1199,7 +1297,9 @@ impl DrmAtomicController {
                 .legacy_set_crtc(self.crtc_id, fb_id, self.connector_id, &new_mode)?;
             inner.mode = new_mode;
             inner.modeset_done = true;
+            inner.dpms_mode = DrmDpmsMode::On;
             inner.stats.modeset_commits += 1;
+            inner.stats.dpms_mode = DrmDpmsMode::On;
             return Ok(());
         }
 
@@ -1224,6 +1324,15 @@ impl DrmAtomicController {
             property_id: self.crtc_props.active.expect("checked in constructor"),
             value: 1,
         });
+        if let Some(vrr_prop) = self.crtc_props.vrr_enabled {
+            if self.connector_props.vrr_capable_value {
+                writes.push(AtomicPropertyWrite {
+                    object_id: self.crtc_id,
+                    property_id: vrr_prop,
+                    value: u64::from(inner.vrr_requested),
+                });
+            }
+        }
 
         let primary_state = AtomicPlaneState::fullscreen(
             primary.plane_id,
@@ -1264,11 +1373,19 @@ impl DrmAtomicController {
         if let Some(old_blob) = inner.mode_blob_id.replace(new_blob) {
             let _ = self.ops.destroy_property_blob(old_blob);
         }
+        if let Some(prev_blob) = inner.active_damage_blob_id.take() {
+            if prev_blob != 0 {
+                let _ = self.ops.destroy_property_blob(prev_blob);
+            }
+        }
         inner.mode = new_mode;
         inner.modeset_done = true;
         inner.dpms_mode = DrmDpmsMode::On;
+        inner.vrr_active =
+            inner.vrr_requested && self.connector_props.vrr_capable_value && self.crtc_props.vrr_enabled.is_some();
         inner.stats.modeset_commits += 1;
         inner.stats.dpms_mode = DrmDpmsMode::On;
+        inner.stats.vrr_enabled = inner.vrr_active;
         Ok(())
     }
 }
@@ -2104,5 +2221,94 @@ pub(crate) mod tests {
         assert_eq!(st.legacy_set_crtcs, vec![(10, 11, 20, 1024, 768)]);
         assert_eq!(st.legacy_flips, vec![(10, 12, DrmModePageFlip::EVENT.0, 0x99)]);
         assert_eq!(st.legacy_connector_props, vec![(20, 61, drm_dpms::DRM_MODE_DPMS_STANDBY)]);
+    }
+
+    #[test]
+    fn overlay_planes_blocking_cursor_commit_and_mode_switch_vrr_and_damage_cleanup() {
+        let mock = MockKmsAtomicOps::new_atomic_ready();
+        let options = DrmOutputOptions { enable_vrr: true, allow_async_flip: true, ..Default::default() };
+        let controller =
+            DrmAtomicController::new_with_ops(mock.clone(), 10, 0, 20, mode(1920, 1080, true), &options).unwrap();
+
+        // Mock primary plane advertises all four 90-degree rotations.
+        assert_eq!(
+            controller.primary_supports_rotation(SurfaceOrientation::Rotation0),
+            Some(drm_rotation::DRM_MODE_ROTATE_0)
+        );
+        assert_eq!(
+            controller.primary_supports_rotation(SurfaceOrientation::Rotation90),
+            Some(drm_rotation::DRM_MODE_ROTATE_90)
+        );
+        assert_eq!(
+            controller.primary_supports_rotation(SurfaceOrientation::Rotation180),
+            Some(drm_rotation::DRM_MODE_ROTATE_180)
+        );
+        assert_eq!(
+            controller.primary_supports_rotation(SurfaceOrientation::Rotation270),
+            Some(drm_rotation::DRM_MODE_ROTATE_270)
+        );
+
+        // Restricting primary plane rotation bitmask to rotate-0 causes 90/180/270 to return None.
+        let no_rot_mock = MockKmsAtomicOps::new_atomic_ready();
+        if let Some(props) = no_rot_mock
+            .state
+            .lock()
+            .unwrap()
+            .object_props
+            .get_mut(&(31, drm_mode_object::DRM_MODE_OBJECT_PLANE))
+        {
+            if let Some(rot) = props.iter_mut().find(|p| p.name == "rotation") {
+                rot.enums = vec![("rotate-0".into(), 0)];
+            }
+        }
+        let no_rot_ctrl = DrmAtomicController::new_with_ops(
+            no_rot_mock,
+            10,
+            0,
+            20,
+            mode(1920, 1080, true),
+            &options,
+        )
+        .unwrap();
+        assert_eq!(
+            no_rot_ctrl.primary_supports_rotation(SurfaceOrientation::Rotation0),
+            Some(drm_rotation::DRM_MODE_ROTATE_0)
+        );
+        assert_eq!(no_rot_ctrl.primary_supports_rotation(SurfaceOrientation::Rotation90), None);
+        assert_eq!(no_rot_ctrl.primary_supports_rotation(SurfaceOrientation::Rotation270), None);
+
+        let overlay_id = controller.overlay_planes()[0].plane_id;
+        let overlay = AtomicPlaneState::positioned(overlay_id, 10, 77, 100, 100, 640, 360);
+        assert!(controller.test_planes(40, 1920, 1080, &[overlay.clone()], None).unwrap());
+        let bogus = AtomicPlaneState::positioned(999, 10, 77, 0, 0, 64, 64);
+        assert!(!controller.test_planes(40, 1920, 1080, &[bogus], None).unwrap());
+
+        controller.commit_modeset(40, None).unwrap();
+        let damage = [drm_mode_rect { x1: 0, y1: 0, x2: 120, y2: 80 }];
+        controller
+            .commit_page_flip_with_overlays(41, &damage, &[overlay], None, 0x123, Some(true))
+            .unwrap();
+        // Multi-plane overlay commit suppresses ASYNC flag cleanly.
+        assert_eq!(controller.stats().async_flip_commits, 0);
+
+        // Mode switch preserves VRR_ENABLED and destroys the active damage blob (501).
+        controller.switch_mode(mode(1280, 720, false), 42, None).unwrap();
+        assert!(controller.stats().vrr_enabled);
+        {
+            let st = mock.state.lock().unwrap();
+            assert!(st.destroyed_blobs.contains(&501));
+            let last = st.atomic_commits.last().unwrap();
+            assert!(
+                last.writes.iter().any(|w| w.object_id == 10 && w.property_id == 52 && w.value == 1),
+                "switch_mode must preserve VRR_ENABLED=1"
+            );
+        }
+
+        // Blocking cursor plane disable commits with flags = 0 (no NONBLOCK).
+        let cursor_id = controller.cursor_plane().unwrap().plane_id;
+        controller
+            .commit_cursor_plane_blocking(&AtomicPlaneState::disabled(cursor_id))
+            .unwrap();
+        assert_eq!(mock.state.lock().unwrap().atomic_commits.last().unwrap().flags, 0);
     }
 }

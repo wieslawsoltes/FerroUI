@@ -5,8 +5,8 @@ use crate::compositor_server::{CursorState, Input, Scene, Server};
 use ferroui_base::input::{
     Cursor, FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs,
     KeyModifiers, PhysicalKey, PointerCaptureLostEventArgs, PointerEventArgs,
-    PointerPressedEventArgs, PointerReleasedEventArgs, PointerUpdateKind, PointerWheelEventArgs,
-    StandardCursorType,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerType, PointerUpdateKind,
+    PointerWheelEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -25,7 +25,7 @@ use ferroui_controls::{Control, ControlImpl};
 use ferroui_view::prelude::{Element, IntoElement};
 use ferroui_wayland::xkb_key_transform::XkbKeyTransform;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -70,6 +70,7 @@ impl ClientScene {
             hit_regions: RefCell::new(Vec::new()),
             windows: RefCell::new(HashMap::new()),
             buttons: Cell::new(0),
+            active_touches: RefCell::new(HashSet::new()),
             drag: Cell::new(None),
             focused: Cell::new(None),
             size: Cell::new((0, 0)),
@@ -259,6 +260,7 @@ struct ClientPlane {
     hit_regions: RefCell<Vec<(u64, Rect)>>,
     windows: RefCell<HashMap<u64, Rect>>,
     buttons: Cell<u8>,
+    active_touches: RefCell<HashSet<i32>>,
     drag: Cell<Option<Drag>>,
     focused: Cell<Option<u64>>,
     size: Cell<(i32, i32)>,
@@ -492,15 +494,43 @@ fn button(kind: PointerUpdateKind) -> Option<(u8, u32)> {
 #[ferroui_base::ferro_override]
 impl InputElementImpl for ClientPlane {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
-        this.motion(e.get_position(Some(this)));
+        let pt = e.get_position(Some(this));
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            if this.active_touches.borrow().contains(&id) {
+                this.server.send(Input::TouchMotion {
+                    id,
+                    x: pt.x,
+                    y: pt.y,
+                    time: this.time(),
+                });
+                e.set_handled(true);
+            }
+            return;
+        }
+        this.motion(pt);
         e.set_handled(true);
     }
 
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        let pt = e.get_position(Some(this));
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            this.focus();
+            e.pointer().capture(Some(&this.to_ref().upcast()));
+            this.active_touches.borrow_mut().insert(id);
+            this.server.send(Input::TouchDown {
+                id,
+                x: pt.x,
+                y: pt.y,
+                time: this.time(),
+            });
+            e.set_handled(true);
+            return;
+        }
         let Some((bit, code)) = button(e.properties().pointer_update_kind) else {
             return;
         };
-        let pt = e.get_position(Some(this));
         this.focus();
         this.motion(pt);
         if this.buttons.get() == 0 {
@@ -531,6 +561,18 @@ impl InputElementImpl for ClientPlane {
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            if this.active_touches.borrow_mut().remove(&id) {
+                this.server.send(Input::TouchUp {
+                    id,
+                    time: this.time(),
+                });
+                e.pointer().capture(None);
+                e.set_handled(true);
+            }
+            return;
+        }
         let Some((bit, code)) = button(e.properties().pointer_update_kind) else {
             return;
         };
@@ -556,13 +598,24 @@ impl InputElementImpl for ClientPlane {
         e.set_handled(true);
     }
 
-    fn on_pointer_exited(this: &Self, _e: &PointerEventArgs) {
+    fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            return;
+        }
         if this.buttons.get() == 0 {
             this.server.send(Input::Leave { time: this.time() });
         }
     }
 
     fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            if !this.active_touches.borrow_mut().is_empty() {
+                this.active_touches.borrow_mut().clear();
+                this.server.send(Input::TouchCancel);
+            }
+            Self::parent_on_pointer_capture_lost(this, e);
+            return;
+        }
         let buttons = this.buttons.replace(0);
         if this.drag.take().is_none() {
             for i in 0..5 {

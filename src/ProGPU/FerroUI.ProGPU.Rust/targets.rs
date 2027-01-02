@@ -8,9 +8,12 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
+#[cfg(any(target_os = "linux", test))]
 use ferroui_rendering_contracts::platform::surfaces::{
-    DirectScanoutBufferKind, DirectScanoutPixelFormat, DirectScanoutPresentOutcome,
-    IDirectScanoutRenderTarget, IFramebufferRenderTarget,
+    DirectScanoutBufferKind, DirectScanoutPixelFormat,
+};
+use ferroui_rendering_contracts::platform::surfaces::{
+    DirectScanoutPresentOutcome, IDirectScanoutRenderTarget, IFramebufferRenderTarget,
 };
 use ferroui_rendering_contracts::platform::{
     AlphaFormat, IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
@@ -215,8 +218,11 @@ impl IRenderTarget for FramebufferRenderTarget {
 struct ImportedDmaBufSlot {
     texture: wgpu::Texture,
     view: wgpu::TextureView,
+    fd: i32,
     width: u32,
     height: u32,
+    stride: u32,
+    modifier: u64,
     drm_format: u32,
 }
 
@@ -238,6 +244,7 @@ struct DirectScanoutState {
 
 /// Maps a [`DirectScanoutPixelFormat`] to its `wgpu::TextureFormat` and whether it matches
 /// `Gpu::bgra_layer()` (`true`) vs `Gpu::offscreen()` (`false`).
+#[cfg(any(target_os = "linux", test))]
 pub(crate) fn direct_scanout_wgpu_format(
     format: DirectScanoutPixelFormat,
 ) -> Option<(wgpu::TextureFormat, bool)> {
@@ -382,14 +389,18 @@ impl IRenderTarget for DirectScanoutRenderTarget {
             if st.dmabuf_import_disabled {
                 false
             } else {
-                let cached_valid = st
-                    .imported_slots
-                    .get(&slot_index)
-                    .is_some_and(|s| s.width == width && s.height == height && s.drm_format == drm_format);
+                let cached_valid = st.imported_slots.get(&slot_index).is_some_and(|s| {
+                    s.fd == fd
+                        && s.width == width
+                        && s.height == height
+                        && s.stride == stride
+                        && s.modifier == modifier
+                        && s.drm_format == drm_format
+                });
                 if cached_valid {
                     true
                 } else if let Some((wgpu_format, _)) = direct_scanout_wgpu_format(scanout_format) {
-                    // SAFETY: `fd` is a valid open DMA-BUF fd owned by `buffer` matching `(width, height, stride, offset, modifier)`.
+                    // SAFETY: `fd` is a valid open DMA-BUF fd owned by `buffer` matching `(width, height, stride, offset, modifier, drm_format)`.
                     let imported = unsafe {
                         self.gpu.device().import_dmabuf_texture(
                             fd,
@@ -398,6 +409,7 @@ impl IRenderTarget for DirectScanoutRenderTarget {
                             stride,
                             offset,
                             modifier,
+                            drm_format,
                             wgpu_format,
                             wgpu::TextureUsages::RENDER_ATTACHMENT
                                 | wgpu::TextureUsages::COPY_SRC
@@ -410,8 +422,11 @@ impl IRenderTarget for DirectScanoutRenderTarget {
                             ImportedDmaBufSlot {
                                 texture,
                                 view,
+                                fd,
                                 width,
                                 height,
+                                stride,
+                                modifier,
                                 drm_format,
                             },
                         );
@@ -467,6 +482,8 @@ impl IRenderTarget for DirectScanoutRenderTarget {
             Some(self.gpu.clone()),
             Some(Box::new(move |mut recording| {
                 let mut presented = false;
+                #[cfg(target_os = "linux")]
+                let mut surface_lost = false;
 
                 #[cfg(target_os = "linux")]
                 if zero_copy_ready {
@@ -487,6 +504,7 @@ impl IRenderTarget for DirectScanoutRenderTarget {
                                 buffer.mark_zero_copy_rendered();
                                 let outcome = buffer.submit(&[]);
                                 presented = outcome == DirectScanoutPresentOutcome::Presented;
+                                surface_lost = outcome == DirectScanoutPresentOutcome::SurfaceLost;
                             }
                             Err(error) => {
                                 notes::failure(&format!("a zero-copy direct-scanout frame failed: {error}"));
@@ -546,6 +564,10 @@ impl IRenderTarget for DirectScanoutRenderTarget {
                 crate::perf::window_frame();
                 let mut st = state.borrow_mut();
                 st.scene = Some(recording.scene);
+                #[cfg(target_os = "linux")]
+                if surface_lost {
+                    st.imported_slots.clear();
+                }
                 if !zero_copy_ready {
                     st.fallback_texture = if fallback_drawn { fallback_texture } else { None };
                 }

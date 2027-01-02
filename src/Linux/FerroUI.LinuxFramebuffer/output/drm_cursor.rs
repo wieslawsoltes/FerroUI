@@ -111,13 +111,13 @@ impl CursorImageData {
 
         if format == PixelFormat::RGBA8888 {
             if alpha == AlphaFormat::Premul {
-                for px in raw.chunks_exact_mut(4) {
+                for px in raw.as_chunks_mut::<4>().0 {
                     px.swap(0, 2);
                 }
                 Some(Self { width, height, hotspot_x: hotspot.x, hotspot_y: hotspot.y, pixels_argb8888: raw })
             } else {
                 if alpha == AlphaFormat::Opaque {
-                    for px in raw.chunks_exact_mut(4) {
+                    for px in raw.as_chunks_mut::<4>().0 {
                         px[3] = 255;
                     }
                 }
@@ -125,7 +125,7 @@ impl CursorImageData {
             }
         } else {
             if alpha == AlphaFormat::Opaque {
-                for px in raw.chunks_exact_mut(4) {
+                for px in raw.as_chunks_mut::<4>().0 {
                     px[3] = 255;
                 }
             }
@@ -189,7 +189,10 @@ impl CursorImageData {
     /// Crops or clamps the image to fit inside `max_w × max_h`, keeping hotspot clamped in range.
     pub fn clamped_to(&self, max_w: u32, max_h: u32) -> Self {
         if self.width <= max_w && self.height <= max_h {
-            return self.clone();
+            let mut out = self.clone();
+            out.hotspot_x = out.hotspot_x.clamp(0, out.width.saturating_sub(1) as i32);
+            out.hotspot_y = out.hotspot_y.clamp(0, out.height.saturating_sub(1) as i32);
+            return out;
         }
         let out_w = self.width.min(max_w);
         let out_h = self.height.min(max_h);
@@ -541,6 +544,9 @@ pub(crate) trait CursorPlaneOps: Send + Sync {
     fn free_cursor_buffer(&self, slot_id: u64);
     fn fb_id_for_slot(&self, slot_id: u64) -> Option<u32>;
     fn commit_cursor_atomic(&self, state: &AtomicPlaneState) -> io::Result<()>;
+    fn commit_cursor_atomic_blocking(&self, state: &AtomicPlaneState) -> io::Result<()> {
+        self.commit_cursor_atomic(state)
+    }
     fn legacy_set_cursor(
         &self,
         slot_id: Option<u64>,
@@ -649,9 +655,10 @@ impl DrmHardwareCursorController {
             (s0, s1)
         };
 
+        let logical_size = super::drm_output::rotated_size(options.orientation, physical_resolution);
         let center_logical = Point::new(
-            (physical_resolution.width as f64) / (2.0 * options.scaling.max(0.25)),
-            (physical_resolution.height as f64) / (2.0 * options.scaling.max(0.25)),
+            (logical_size.width as f64) / (2.0 * options.scaling.max(0.25)),
+            (logical_size.height as f64) / (2.0 * options.scaling.max(0.25)),
         );
         let initial_phys = logical_to_physical_cursor_position(
             center_logical,
@@ -899,6 +906,15 @@ impl DrmHardwareCursorController {
             .take()
     }
 
+    /// Restores a previously taken pending atomic cursor state if a batched flip failed, without
+    /// overwriting any newer cursor movement that arrived in the meantime.
+    pub fn restore_pending_atomic_state(&self, state: AtomicPlaneState) {
+        let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if st.pending_atomic_state.is_none() {
+            st.pending_atomic_state = Some(state);
+        }
+    }
+
     /// Returns a snapshot of the current desired atomic cursor plane state (for initial modesets
     /// or `DRM_MODE_ATOMIC_TEST_ONLY` validation).
     pub fn current_atomic_state(&self) -> Option<AtomicPlaneState> {
@@ -921,8 +937,10 @@ impl DrmHardwareCursorController {
         }
         let slot_id = st.slots[st.front_slot];
         let fb_id = self.ops.fb_id_for_slot(slot_id)?;
-        let crtc_x = st.physical_pos.0.saturating_sub(st.active_hotspot_phys.0);
-        let crtc_y = st.physical_pos.1.saturating_sub(st.active_hotspot_phys.1);
+        let hx = st.active_hotspot_phys.0.clamp(0, st.cursor_w.saturating_sub(1) as i32);
+        let hy = st.active_hotspot_phys.1.clamp(0, st.cursor_h.saturating_sub(1) as i32);
+        let crtc_x = st.physical_pos.0.saturating_sub(hx);
+        let crtc_y = st.physical_pos.1.saturating_sub(hy);
         let mut state = AtomicPlaneState::positioned(
             plane_id,
             self.crtc_id,
@@ -932,7 +950,7 @@ impl DrmHardwareCursorController {
             st.cursor_w,
             st.cursor_h,
         );
-        state.hotspot = Some(st.active_hotspot_phys);
+        state.hotspot = Some((hx, hy));
         Some(state)
     }
 
@@ -985,10 +1003,14 @@ impl DrmHardwareCursorController {
                         st.pending_atomic_state = None;
                         return;
                     }
-                    Err(_) => {
-                        // Driver may return EBUSY while a primary flip is in flight; record the latest
-                        // state so the next primary page flip batches it cleanly.
+                    Err(err) => {
+                        // Driver may return EBUSY while a primary flip is in flight; record the
+                        // latest state so the next primary page flip batches it cleanly without
+                        // issuing conflicting legacy cursor ioctls on an atomic client.
                         st.pending_atomic_state = Some(atomic_state);
+                        if err.kind() == io::ErrorKind::WouldBlock || err.raw_os_error() == Some(libc::EBUSY) {
+                            return;
+                        }
                     }
                 }
             }
@@ -1003,8 +1025,8 @@ impl DrmHardwareCursorController {
         }
 
         let slot_id = st.slots[st.front_slot];
-        if buffer_or_visibility_changed {
-            if self
+        if buffer_or_visibility_changed
+            && self
                 .ops
                 .legacy_set_cursor(
                     Some(slot_id),
@@ -1014,9 +1036,8 @@ impl DrmHardwareCursorController {
                     st.active_hotspot_phys.1,
                 )
                 .is_ok()
-            {
-                st.stats.legacy_set_calls += 1;
-            }
+        {
+            st.stats.legacy_set_calls += 1;
         }
         let move_x = st.physical_pos.0.saturating_sub(st.active_hotspot_phys.0);
         let move_y = st.physical_pos.1.saturating_sub(st.active_hotspot_phys.1);
@@ -1030,12 +1051,20 @@ impl Drop for DrmHardwareCursorController {
     fn drop(&mut self) {
         let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         st.explicitly_hidden = true;
-        if let Some(plane_id) = self.ops.cursor_plane_id() {
+        let atomic_disabled = if let Some(plane_id) = self.ops.cursor_plane_id() {
             if self.ops.supports_atomic_cursor() {
-                let _ = self.ops.commit_cursor_atomic(&AtomicPlaneState::disabled(plane_id));
+                self.ops
+                    .commit_cursor_atomic_blocking(&AtomicPlaneState::disabled(plane_id))
+                    .is_ok()
+            } else {
+                false
             }
+        } else {
+            false
+        };
+        if !atomic_disabled {
+            let _ = self.ops.legacy_set_cursor(None, 0, 0, 0, 0);
         }
-        let _ = self.ops.legacy_set_cursor(None, 0, 0, 0, 0);
         for slot in &mut st.slots {
             if *slot != 0 {
                 self.ops.free_cursor_buffer(*slot);
@@ -1302,6 +1331,10 @@ mod linux_imp {
 
         fn commit_cursor_atomic(&self, state: &AtomicPlaneState) -> io::Result<()> {
             self.atomic.commit_cursor_plane(state)
+        }
+
+        fn commit_cursor_atomic_blocking(&self, state: &AtomicPlaneState) -> io::Result<()> {
+            self.atomic.commit_cursor_plane_blocking(state)
         }
 
         fn legacy_set_cursor(
@@ -1571,17 +1604,27 @@ pub(crate) mod tests {
         assert_eq!(ctrl.stats().touch_auto_hides, 1);
         assert_eq!(ctrl.stats().pointer_reveals, 1);
 
-        // Simulate EBUSY during primary flip -> pending atomic state is queued for flip batching.
+        // Simulate EBUSY during primary flip -> pending atomic state is queued for flip batching
+        // without issuing conflicting legacy cursor ioctls.
         ops.state.lock().unwrap().fail_atomic_once = true;
         ctrl.set_logical_position(Point::new(150.0, 250.0));
+        {
+            let st = ops.state.lock().unwrap();
+            assert!(st.legacy_sets.is_empty(), "atomic EBUSY must not fall back to legacy SetCursor");
+            assert!(st.legacy_moves.is_empty(), "atomic EBUSY must not fall back to legacy MoveCursor");
+        }
         let pending = ctrl.take_pending_atomic_state().expect("EBUSY should leave pending atomic cursor state");
         assert_eq!(pending.plane_id, 32);
         assert!(ctrl.take_pending_atomic_state().is_none());
+        // Restoring pending state works when no newer move arrived.
+        ctrl.restore_pending_atomic_state(pending.clone());
+        assert_eq!(ctrl.take_pending_atomic_state(), Some(pending));
 
         drop(ctrl);
         let st = ops.state.lock().unwrap();
         assert_eq!(st.freed_slots.len(), 2);
         assert_eq!(st.atomic_commits.last().unwrap().fb_id, 0);
+        assert!(st.legacy_sets.is_empty(), "blocking atomic disable on Drop should not call legacy SetCursor");
     }
 
     #[test]

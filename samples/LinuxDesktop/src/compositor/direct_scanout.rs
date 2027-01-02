@@ -129,11 +129,13 @@ impl DirectScanoutPlanner {
         self.telemetry
     }
 
-    /// Evaluates direct-scanout eligibility for `scene` on an output of `output_size`.
+    /// Evaluates direct-scanout eligibility for `scene` on an output with
+    /// `logical_size` (Wayland logical coordinates) and `physical_size` (KMS mode pixels).
     pub fn evaluate(
         &self,
         scene: &Scene,
-        output_size: (i32, i32),
+        logical_size: (i32, i32),
+        physical_size: (i32, i32),
         overlay_visible: bool,
         output_rotated: bool,
         has_drm_backend: bool,
@@ -166,14 +168,25 @@ impl DirectScanoutPlanner {
             return DirectScanoutDecision::Compose(DirectScanoutRejectionReason::NoFullscreenWindow);
         };
 
-        let (out_w, out_h) = output_size;
+        let (out_w, out_h) = logical_size;
+        let (phys_w, phys_h) = physical_size;
         if out_w <= 0
             || out_h <= 0
+            || phys_w <= 0
+            || phys_h <= 0
             || surface.x != 0
             || surface.y != 0
             || surface.width != out_w
             || surface.height != out_h
         {
+            return DirectScanoutDecision::Compose(DirectScanoutRejectionReason::GeometryMismatch);
+        }
+
+        let physical_matches = match &surface.dmabuf {
+            Some(dmabuf) => dmabuf.width == phys_w as u32 && dmabuf.height == phys_h as u32,
+            None => surface.pixels.width == phys_w && surface.pixels.height == phys_h,
+        };
+        if !physical_matches {
             return DirectScanoutDecision::Compose(DirectScanoutRejectionReason::GeometryMismatch);
         }
 
@@ -282,20 +295,28 @@ mod tests {
     use std::os::fd::OwnedFd;
     use std::sync::Arc;
 
-    fn sample_scene(fullscreen: bool, opaque: bool, width: i32, height: i32, with_dmabuf: bool) -> Scene {
+    fn sample_scaled_scene(
+        fullscreen: bool,
+        opaque: bool,
+        logical_w: i32,
+        logical_h: i32,
+        buffer_w: i32,
+        buffer_h: i32,
+        with_dmabuf: bool,
+    ) -> Scene {
         let pixels = Arc::new(Pixels {
-            width,
-            height,
-            bytes: vec![0xFF; (width * height * 4) as usize],
+            width: buffer_w,
+            height: buffer_h,
+            bytes: vec![0xFF; (buffer_w * buffer_h * 4) as usize],
             revision: 7,
         });
         let dmabuf = if with_dmabuf {
             let file = std::fs::File::open("/dev/null").unwrap();
             Some(Arc::new(DmaBufSurface {
                 fd: Arc::new(OwnedFd::from(file)),
-                width: width as u32,
-                height: height as u32,
-                stride: (width * 4) as u32,
+                width: buffer_w as u32,
+                height: buffer_h as u32,
+                stride: (buffer_w * 4) as u32,
                 offset: 0,
                 drm_format: 0x3432_5258,
                 modifier: 0,
@@ -311,8 +332,8 @@ mod tests {
                 window: 1,
                 x: 0,
                 y: 0,
-                width,
-                height,
+                width: logical_w,
+                height: logical_h,
                 opaque,
                 pixels,
                 dmabuf,
@@ -323,8 +344,8 @@ mod tests {
                 app_id: "org.ferro.hmi".into(),
                 x: 0,
                 y: 0,
-                width,
-                height,
+                width: logical_w,
+                height: logical_h,
                 focused: true,
                 last_activation: 1,
                 minimized: false,
@@ -339,12 +360,16 @@ mod tests {
         }
     }
 
+    fn sample_scene(fullscreen: bool, opaque: bool, width: i32, height: i32, with_dmabuf: bool) -> Scene {
+        sample_scaled_scene(fullscreen, opaque, width, height, width, height, with_dmabuf)
+    }
+
     #[test]
     fn planner_admits_fullscreen_dmabuf_and_shm_and_falls_back_on_overlays_or_rejection() {
         let mut planner = DirectScanoutPlanner::new(true);
         let dmabuf_scene = sample_scene(true, true, 1920, 1080, true);
 
-        let d = planner.evaluate(&dmabuf_scene, (1920, 1080), false, false, true);
+        let d = planner.evaluate(&dmabuf_scene, (1920, 1080), (1920, 1080), false, false, true);
         assert_eq!(
             d,
             DirectScanoutDecision::ScanoutDmaBuf {
@@ -359,7 +384,7 @@ mod tests {
         assert_eq!(planner.telemetry().transitions_to_scanout, 1);
 
         // Opening a shell overlay immediately reverts to composition.
-        let overlay = planner.evaluate(&dmabuf_scene, (1920, 1080), true, false, true);
+        let overlay = planner.evaluate(&dmabuf_scene, (1920, 1080), (1920, 1080), true, false, true);
         assert_eq!(
             overlay,
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::ShellOverlayVisible)
@@ -369,18 +394,18 @@ mod tests {
         assert_eq!(planner.telemetry().transitions_to_compose, 1);
 
         // Atomic TEST_ONLY rejection suppresses retry for the exact rejected revision.
-        let retry = planner.evaluate(&dmabuf_scene, (1920, 1080), false, false, true);
+        let retry = planner.evaluate(&dmabuf_scene, (1920, 1080), (1920, 1080), false, false, true);
         assert!(retry.is_direct_scanout());
         planner.record_outcome(retry, false);
         assert_eq!(
-            planner.evaluate(&dmabuf_scene, (1920, 1080), false, false, true),
+            planner.evaluate(&dmabuf_scene, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::AtomicTestRejected)
         );
 
         // Next buffer revision on a fullscreen SHM client scans out via mapped KMS slot.
         let mut shm_scene = sample_scene(true, true, 1280, 720, false);
         Arc::make_mut(&mut shm_scene.surfaces[0].pixels).revision = 8;
-        let shm_dec = planner.evaluate(&shm_scene, (1280, 720), false, false, true);
+        let shm_dec = planner.evaluate(&shm_scene, (1280, 720), (1280, 720), false, false, true);
         assert_eq!(
             shm_dec,
             DirectScanoutDecision::ScanoutShm {
@@ -397,46 +422,68 @@ mod tests {
     }
 
     #[test]
+    fn planner_admits_hidpi_native_resolution_and_rejects_buffer_size_mismatch() {
+        let planner = DirectScanoutPlanner::new(true);
+        // 4K KMS panel at 2x scale: logical 1920x1080, physical DMA-BUF 3840x2160 -> admitted!
+        let hidpi_ok = sample_scaled_scene(true, true, 1920, 1080, 3840, 2160, true);
+        assert_eq!(
+            planner.evaluate(&hidpi_ok, (1920, 1080), (3840, 2160), false, false, true),
+            DirectScanoutDecision::ScanoutDmaBuf {
+                window_id: 1,
+                surface_id: 10,
+                revision: 7,
+            }
+        );
+
+        // 1x client buffer (1920x1080) on a 4K panel -> must compose & scale instead of cropping.
+        let hidpi_lowres = sample_scaled_scene(true, true, 1920, 1080, 1920, 1080, true);
+        assert_eq!(
+            planner.evaluate(&hidpi_lowres, (1920, 1080), (3840, 2160), false, false, true),
+            DirectScanoutDecision::Compose(DirectScanoutRejectionReason::GeometryMismatch)
+        );
+    }
+
+    #[test]
     fn planner_rejects_non_fullscreen_mismatched_rotated_transparent_and_multi_surface_scenes() {
         let planner = DirectScanoutPlanner::new(true);
         let windowed = sample_scene(false, true, 1920, 1080, false);
         assert_eq!(
-            planner.evaluate(&windowed, (1920, 1080), false, false, true),
+            planner.evaluate(&windowed, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::NoFullscreenWindow)
         );
 
         let transparent = sample_scene(true, false, 1920, 1080, false);
         assert_eq!(
-            planner.evaluate(&transparent, (1920, 1080), false, false, true),
+            planner.evaluate(&transparent, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::NonOpaqueSurface)
         );
 
         let wrong_size = sample_scene(true, true, 1280, 720, false);
         assert_eq!(
-            planner.evaluate(&wrong_size, (1920, 1080), false, false, true),
+            planner.evaluate(&wrong_size, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::GeometryMismatch)
         );
 
         let ok = sample_scene(true, true, 1920, 1080, false);
         assert_eq!(
-            planner.evaluate(&ok, (1920, 1080), false, true, true),
+            planner.evaluate(&ok, (1920, 1080), (1920, 1080), false, true, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::OutputRotated)
         );
         assert_eq!(
-            planner.evaluate(&ok, (1920, 1080), false, false, false),
+            planner.evaluate(&ok, (1920, 1080), (1920, 1080), false, false, false),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::NoDrmOutput)
         );
 
         let mut two_surfaces = ok.clone();
         two_surfaces.surfaces.push(ok.surfaces[0].clone());
         assert_eq!(
-            planner.evaluate(&two_surfaces, (1920, 1080), false, false, true),
+            planner.evaluate(&two_surfaces, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::MultipleOrNoVisibleSurfaces)
         );
 
         let disabled = DirectScanoutPlanner::new(false);
         assert_eq!(
-            disabled.evaluate(&ok, (1920, 1080), false, false, true),
+            disabled.evaluate(&ok, (1920, 1080), (1920, 1080), false, false, true),
             DirectScanoutDecision::Compose(DirectScanoutRejectionReason::Disabled)
         );
     }

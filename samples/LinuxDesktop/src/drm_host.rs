@@ -16,11 +16,42 @@ use ferroui_linuxframebuffer::{
     DrmHardwareCursorController, DrmOutputOptions, HardwareCursorPolicy, ProGpuDrmOutput,
     ProGpuDrmOutputOptions, ProGpuScanoutAllocationMode,
 };
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::io;
 use std::process::{Child, Command};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+use std::time::{Duration, Instant};
+
+static SHUTDOWN_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn handle_shutdown_signal(_sig: libc::c_int) {
+    SHUTDOWN_REQUESTED.store(true, Ordering::SeqCst);
+}
+
+/// Installs async-signal-safe `SIGINT` and `SIGTERM` handlers so embedded DRM/KMS
+/// and fbdev sessions run clean `Drop` teardown (disabling cursor planes, draining
+/// pending KMS flips, and sending `SIGTERM` to `--kiosk-app`).
+pub fn install_shutdown_signal_handlers() {
+    SHUTDOWN_REQUESTED.store(false, Ordering::SeqCst);
+    // SAFETY: `handle_shutdown_signal` performs only an async-signal-safe atomic store.
+    unsafe {
+        let mut action: libc::sigaction = std::mem::zeroed();
+        action.sa_sigaction = handle_shutdown_signal as *const () as usize;
+        libc::sigemptyset(&mut action.sa_mask);
+        action.sa_flags = libc::SA_RESTART;
+        libc::sigaction(libc::SIGINT, &action, std::ptr::null_mut());
+        libc::sigaction(libc::SIGTERM, &action, std::ptr::null_mut());
+    }
+}
+
+/// Returns whether a graceful termination signal (`SIGINT` or `SIGTERM`) was received.
+pub fn shutdown_requested() -> bool {
+    SHUTDOWN_REQUESTED.load(Ordering::Acquire)
+}
 
 /// Requested rendering backend (`--renderer=...`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -87,6 +118,8 @@ pub struct EmbeddedOptions {
     pub kiosk: bool,
     /// Optional client shell command launched automatically on the private Wayland display.
     pub kiosk_app: Option<String>,
+    /// Automatically restart `--kiosk-app` if it exits unexpectedly (industrial appliance watchdog).
+    pub kiosk_restart: bool,
     /// Requested rendering engine (`auto`, `skia`, `progpu`, `progpu-rust`).
     pub renderer: RendererChoice,
     /// Input backend for DRM/KMS and fbdev sessions (`auto`, `libinput`, `evdev`, `null`).
@@ -107,6 +140,7 @@ impl Default for EmbeddedOptions {
             async_flip: false,
             kiosk: false,
             kiosk_app: None,
+            kiosk_restart: false,
             renderer: RendererChoice::Auto,
             input: InputBackendChoice::Auto,
         }
@@ -176,6 +210,10 @@ impl EmbeddedOptions {
             }
             "--kiosk" => {
                 self.kiosk = true;
+                Some(Ok(()))
+            }
+            "--kiosk-restart" => {
+                self.kiosk_restart = true;
                 Some(Ok(()))
             }
             _ => None,
@@ -308,6 +346,8 @@ pub struct DrmOutputBundle {
     pub direct_scanout_output: Option<Arc<ProGpuDrmOutput>>,
     pub hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
     pub initial_size: (i32, i32),
+    pub physical_size: (i32, i32),
+    pub output_scale: i32,
     pub orientation: SurfaceOrientation,
     pub description: String,
 }
@@ -340,6 +380,7 @@ pub fn open_drm_output(
             ((px.width as f64) / scale).round().max(1.0) as i32,
             ((px.height as f64) / scale).round().max(1.0) as i32,
         );
+        let output_scale = scale.ceil().max(1.0) as i32;
         let atomic = output.atomic_controller().is_atomic();
         let hw_cursor = output.hardware_cursor().cloned();
         let description = format!(
@@ -355,6 +396,8 @@ pub fn open_drm_output(
             hardware_cursor: hw_cursor,
             backend: output,
             initial_size,
+            physical_size: (px.width, px.height),
+            output_scale,
             orientation: opts.orientation,
             description,
         });
@@ -385,6 +428,7 @@ pub fn open_drm_output(
         ((px.width as f64) / scale).round().max(1.0) as i32,
         ((px.height as f64) / scale).round().max(1.0) as i32,
     );
+    let output_scale = scale.ceil().max(1.0) as i32;
     let atomic = backend.atomic_controller().is_some_and(|a| a.is_atomic());
     let hw_cursor = backend.hardware_cursor();
     let description = format!(
@@ -400,6 +444,8 @@ pub fn open_drm_output(
         direct_scanout_output: None,
         hardware_cursor: hw_cursor,
         initial_size,
+        physical_size: (px.width, px.height),
+        output_scale,
         orientation: opts.orientation,
         description,
     })
@@ -419,12 +465,15 @@ pub fn open_fbdev_output(opts: &EmbeddedOptions) -> io::Result<DrmOutputBundle> 
         ((px.width as f64) / scale).round().max(1.0) as i32,
         ((px.height as f64) / scale).round().max(1.0) as i32,
     );
+    let output_scale = scale.ceil().max(1.0) as i32;
     let description = format!("fbdev ({}x{}, scale {:.2})", px.width, px.height, scale);
     Ok(DrmOutputBundle {
         backend: output,
         direct_scanout_output: None,
         hardware_cursor: None,
         initial_size,
+        physical_size: (px.width, px.height),
+        output_scale,
         orientation: SurfaceOrientation::Rotation0,
         description,
     })
@@ -442,36 +491,119 @@ pub fn build_input_backend(choice: InputBackendChoice) -> io::Result<Option<Rc<d
     }
 }
 
-/// Launches and cleanly terminates a `--kiosk-app` child bound to Ferro Desktop's
-/// private Wayland compositor socket.
+/// Launches, optionally auto-restarts (`--kiosk-restart`), and gracefully terminates
+/// a `--kiosk-app` child bound to Ferro Desktop's private Wayland compositor socket.
 pub struct KioskAppSupervisor {
+    command: String,
+    wayland_socket: OsString,
+    auto_restart: bool,
+    restart_backoff: Duration,
+    last_spawn: Instant,
+    restart_count: u32,
     child: Option<Child>,
 }
 
 impl KioskAppSupervisor {
-    pub fn spawn(command: &str, wayland_socket: &OsStr) -> io::Result<Self> {
+    pub fn spawn(command: &str, wayland_socket: &OsStr, auto_restart: bool) -> io::Result<Self> {
+        let child = Self::launch_child(command, wayland_socket)?;
+        eprintln!(
+            "Kiosk app started (pid={}, auto-restart={}) on WAYLAND_DISPLAY={}",
+            child.id(),
+            auto_restart,
+            wayland_socket.to_string_lossy()
+        );
+        Ok(Self {
+            command: command.to_owned(),
+            wayland_socket: wayland_socket.to_os_string(),
+            auto_restart,
+            restart_backoff: Duration::from_secs(1),
+            last_spawn: Instant::now(),
+            restart_count: 0,
+            child: Some(child),
+        })
+    }
+
+    fn launch_child(command: &str, wayland_socket: &OsStr) -> io::Result<Child> {
         let mut cmd = Command::new("/bin/sh");
         cmd.arg("-c")
             .arg(command)
             .env("WAYLAND_DISPLAY", wayland_socket)
             .env("XDG_SESSION_TYPE", "wayland")
             .env_remove("DISPLAY");
-        let child = cmd.spawn()?;
-        eprintln!(
-            "Kiosk app started (pid={}) on WAYLAND_DISPLAY={}",
-            child.id(),
-            wayland_socket.to_string_lossy()
-        );
-        Ok(Self { child: Some(child) })
+        cmd.spawn()
+    }
+
+    /// Checks whether the supervised kiosk child has exited, and respawns it when
+    /// `auto_restart` is enabled (rate-limited by `restart_backoff`).
+    pub fn poll(&mut self) -> bool {
+        if let Some(child) = self.child.as_mut() {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    eprintln!("Kiosk app exited with status {status}");
+                    self.child = None;
+                }
+                Ok(None) => return false,
+                Err(_) => {
+                    self.child = None;
+                }
+            }
+        }
+        if !self.auto_restart || self.child.is_some() {
+            return false;
+        }
+        if self.last_spawn.elapsed() < self.restart_backoff {
+            return false;
+        }
+        self.last_spawn = Instant::now();
+        match Self::launch_child(&self.command, &self.wayland_socket) {
+            Ok(child) => {
+                self.restart_count = self.restart_count.saturating_add(1);
+                eprintln!(
+                    "Kiosk app restarted (attempt {}, pid={}) on WAYLAND_DISPLAY={}",
+                    self.restart_count,
+                    child.id(),
+                    self.wayland_socket.to_string_lossy()
+                );
+                self.child = Some(child);
+                true
+            }
+            Err(error) => {
+                eprintln!("Failed to restart kiosk app: {error}");
+                false
+            }
+        }
+    }
+
+    /// Gracefully sends `SIGTERM`, waits briefly for clean exit, and falls back to `SIGKILL`.
+    pub fn terminate(&mut self) {
+        let Some(mut child) = self.child.take() else {
+            return;
+        };
+        if matches!(child.try_wait(), Ok(Some(_))) {
+            return;
+        }
+        let pid = child.id() as libc::pid_t;
+        if pid > 0 {
+            // SAFETY: `pid` is the live child process owned by this supervisor.
+            unsafe {
+                let _ = libc::kill(pid, libc::SIGTERM);
+            }
+            let deadline = Instant::now() + Duration::from_millis(500);
+            while Instant::now() < deadline {
+                if matches!(child.try_wait(), Ok(Some(_))) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
     }
 }
 
 impl Drop for KioskAppSupervisor {
     fn drop(&mut self) {
-        if let Some(mut child) = self.child.take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
+        self.terminate();
     }
 }
 
@@ -494,6 +626,7 @@ mod tests {
             "--async-flip",
             "--kiosk",
             "--kiosk-app=foot --fullscreen",
+            "--kiosk-restart",
             "--renderer=skia",
             "--input=null",
         ];
@@ -512,6 +645,7 @@ mod tests {
         assert!(opts.async_flip);
         assert!(opts.kiosk);
         assert_eq!(opts.kiosk_app.as_deref(), Some("foot --fullscreen"));
+        assert!(opts.kiosk_restart);
         assert_eq!(opts.renderer, RendererChoice::Skia);
         assert_eq!(opts.input, InputBackendChoice::Null);
 
@@ -543,5 +677,26 @@ mod tests {
         assert!(opts.try_parse_arg("--input=bogus").unwrap().is_err());
         assert!(opts.try_parse_arg("--kiosk-app=").unwrap().is_err());
         assert!(opts.try_parse_arg("--unrelated").is_none());
+    }
+
+    #[test]
+    fn kiosk_supervisor_restarts_exited_child_and_terminates_cleanly() {
+        let mut sup = KioskAppSupervisor::spawn("exit 0", OsStr::new("ferro-test-0"), true)
+            .expect("spawn kiosk child");
+        sup.restart_backoff = Duration::from_millis(10);
+        // Wait for the short-lived child to exit and observe one automatic restart.
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut restarted = false;
+        while Instant::now() < deadline {
+            if sup.poll() {
+                restarted = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        assert!(restarted, "kiosk supervisor should restart exited child when --kiosk-restart is enabled");
+        assert!(sup.restart_count >= 1);
+        sup.terminate();
+        assert!(sup.child.is_none());
     }
 }
