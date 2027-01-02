@@ -54,6 +54,10 @@ pub const FERRO_HOST_CAP_MOBILE_NATIVE: u64 = 1 << 23;
 pub const FERRO_HOST_CAP_ASYNC_DIALOGS: u64 = 1 << 24;
 pub const FERRO_HOST_CAP_DRAG_DROP: u64 = 1 << 25;
 pub const FERRO_HOST_CAP_RAW_SURFACE_REBIND: u64 = 1 << 26;
+pub const FERRO_HOST_CAP_BITMAP_UPDATE: u64 = 1 << 27;
+pub const FERRO_HOST_CAP_DISPLAY_LISTS: u64 = 1 << 28;
+pub const FERRO_HOST_CAP_INLINE_PATH_BATCH: u64 = 1 << 29;
+pub const FERRO_HOST_CAP_SCROLL_BLIT: u64 = 1 << 30;
 
 // Window backend enum constants.
 pub const FERRO_HOST_WIN_AUTO: u32 = 0;
@@ -203,6 +207,24 @@ pub const OP_VISUAL_SET_BLUR_EFFECT: u8 = 0x11;
 pub const OP_VISUAL_SET_DROP_SHADOW: u8 = 0x12;
 pub const OP_TARGET_SET_CLEAR_COLOR: u8 = 0x13;
 pub const OP_VISUAL_SET_CLIP_GEOMETRY: u8 = 0x14;
+pub const OP_VISUAL_UPDATE_BATCH: u8 = 0x15;
+pub const OP_VISUAL_SET_CHILDREN: u8 = 0x17;
+pub const OP_VISUAL_SET_DISPLAY_LIST: u8 = 0x18;
+pub const OP_VISUAL_SCROLL_OFFSET: u8 = 0x19;
+
+// Bitmask flags for `OP_VISUAL_UPDATE_BATCH` (`0x15`).
+pub const FERRO_HOST_UPDATE_BOUNDS: u32 = 1 << 0;
+pub const FERRO_HOST_UPDATE_TRANSFORM: u32 = 1 << 1;
+pub const FERRO_HOST_UPDATE_OPACITY: u32 = 1 << 2;
+pub const FERRO_HOST_UPDATE_VISIBLE: u32 = 1 << 3;
+pub const FERRO_HOST_UPDATE_CLIP_RECT: u32 = 1 << 4;
+pub const FERRO_HOST_UPDATE_SOLID_COLOR: u32 = 1 << 5;
+pub const FERRO_HOST_UPDATE_TAG: u32 = 1 << 6;
+pub const FERRO_HOST_UPDATE_HIT_TEST_VISIBLE: u32 = 1 << 7;
+pub const FERRO_HOST_UPDATE_CLIP_GEOMETRY: u32 = 1 << 8;
+pub const FERRO_HOST_UPDATE_BLUR_EFFECT: u32 = 1 << 9;
+pub const FERRO_HOST_UPDATE_DROP_SHADOW: u32 = 1 << 10;
+pub const FERRO_HOST_UPDATE_DISPLAY_LIST: u32 = 1 << 11;
 
 pub const OP_DRAW_CLEAR: u8 = 0x30;
 pub const OP_DRAW_RECT: u8 = 0x31;
@@ -229,6 +251,8 @@ pub const OP_PUSH_OPACITY_MASK_GRADIENT: u8 = 0x46;
 pub const OP_PUSH_OPACITY_MASK_BITMAP: u8 = 0x47;
 pub const OP_DRAW_POSITIONED_GLYPHS: u8 = 0x5B;
 pub const OP_DRAW_POLYLINE: u8 = 0x5C;
+pub const OP_DRAW_PATH_INLINE: u8 = 0x5D;
+pub const OP_DRAW_DISPLAY_LIST: u8 = 0x5E;
 
 pub const OP_COMMIT_AND_RENDER: u8 = 0x70;
 
@@ -898,6 +922,25 @@ pub struct FerroHostApi {
         *mut u8,
         u32,
         *mut u32,
+    ) -> FerroHostStatus,
+
+    // 75..76: Additive In-Place Bitmap Update & Retained DisplayList Extensions (v1.4)
+    pub bitmap_update_rgba: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        *const u8,
+        u32,
+    ) -> FerroHostStatus,
+    pub display_list_create_from_ring: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const u8,
+        u32,
+        *mut FerroHostHandle,
     ) -> FerroHostStatus,
 }
 

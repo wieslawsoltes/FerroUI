@@ -33,4 +33,21 @@ theorem winui_scroll_viewer_non_autohide_span_separation_sound :
   unfold scrollContentSpan
   exact ⟨rfl, by decide, rfl⟩
 
+/-- How much of the width of the knob of a slider is seen: the knob is `overhang` wider than its
+    thumb at each side (`Margin="-2"` in `SliderThumbStyle`), and what clips shows only what is
+    within it. -/
+def knobSeen (clips : Bool) (thumb overhang : Int) : Int :=
+  if clips then min (thumb + 2 * overhang) thumb else thumb + 2 * overhang
+
+/-- A thumb that clips cuts its knob, which looks square then, and one that does not shows all of it
+    (`ClipToBounds` of `SliderThumbStyle` and `DefaultSliderStyle`, `Slider.xaml`). -/
+theorem winui_slider_knob_is_whole (thumb overhang : Int) (wider : 0 < overhang) :
+    knobSeen true thumb overhang = thumb ∧
+    knobSeen true thumb overhang < thumb + 2 * overhang ∧
+    knobSeen false thumb overhang = thumb + 2 * overhang := by
+  have cut : knobSeen true thumb overhang = thumb := by
+    show min (thumb + 2 * overhang) thumb = thumb
+    omega
+  exact ⟨cut, by omega, rfl⟩
+
 end FerroLean.Src.FerroUIThemesWinUI.RootPart02

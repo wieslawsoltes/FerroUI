@@ -1562,6 +1562,12 @@
       "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds"
     },
     {
+      "id": "src.ferro_ui_media_video_controls.symbols_have_an_owner",
+      "file": "src/FerroUI.Media.Video.Controls/media_transport_controls.rs",
+      "pattern": "if symbol\\.templated_parent\\(\\)\\.is_none\\(\\) \\{\\s*ferroui_controls::primitives::TemplatedControl::apply_templated_parent\\(&symbol, Some\\(&control\\)\\);",
+      "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.every_symbol_has_an_owner"
+    },
+    {
       "id": "src.ferro_ui_osprey_native.osprey_scene_data",
       "file": "src/FerroUI.OspreyNative/surface.rs",
       "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);",
@@ -13308,7 +13314,19 @@
       "id": "src.ferro_ui_controls.media_system_backdrop_property_slot_precedence",
       "file": "src/FerroUI.Controls/media/system_backdrop.rs",
       "law": "FerroLean.Src.FerroUIControls.MediaFiles.media_system_backdrop_property_slot_precedence",
-      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Ref,\\ StyledProperty,\\ WeakRef,"
+      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Ref,\\ StyledElement,\\ StyledProperty,\\ WeakRef,"
+    },
+    {
+      "id": "src.ferro_ui_controls.system_backdrop_follows_its_element",
+      "file": "src/FerroUI.Controls/media/system_backdrop.rs",
+      "law": "FerroLean.Src.FerroUIControls.SystemBackdropTheme.a_backdrop_has_the_theme_of_its_element",
+      "pattern": "configuration\\.set_theme\\(theme_of\\(&element\\)\\);\\s*backdrop\\.on_default_system_backdrop_configuration_changed\\(&target, &root\\);"
+    },
+    {
+      "id": "src.ferro_ui_controls.system_backdrop_starts_with_its_element",
+      "file": "src/FerroUI.Controls/media/system_backdrop.rs",
+      "law": "FerroLean.Src.FerroUIControls.SystemBackdropTheme.a_backdrop_starts_with_the_theme_of_its_element",
+      "pattern": "backdrop\\.on_target_connected\\(&target, &top_level\\);\\s*backdrop\\.follow_theme\\(&target, element, &top_level\\);"
     },
     {
       "id": "src.ferro_ui_controls.metadata_mod_module_exports_contract",
@@ -62993,6 +63011,12 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
     },
     {
+      "id": "src.ferro_ui_browser.notification_function_kind",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.functions_of_one_kind_have_names_of_their_own",
+      "pattern": "type ActivatedFunction = Closure<dyn FnMut\\(String\\)>;"
+    },
+    {
       "id": "notifications.browser.show_buttons",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
       "pattern": "button\\.content\\.clone\\(\\),\\s*button\\.argument\\.clone\\(\\),\\s*text\\(\\&button\\.icon\\),\\s*text\\(\\&button\\.invoke_uri\\),\\s*if button\\.background \\{ \"1\" \\} else \\{ \"\" \\}\\.to_string\\(\\),",
@@ -66819,6 +66843,18 @@
       "pattern": "by_element: RefCell<FxHashMap<usize,"
     },
     {
+      "id": "src.ferro_ui_themes_win_ui.slider_knob_overhangs",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole",
+      "pattern": "Layoutable::margin_property\\(\\), ::ferroui_base::Thickness::__markup_new_3\\(-2\\.0_f64, -2\\.0_f64, -2\\.0_f64, -2\\.0_f64\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.slider_thumb_does_not_clip",
+      "file": "src/FerroUI.Themes.WinUI/Controls/Slider.xaml",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole",
+      "pattern": "x:Key=\"SliderThumbStyle\" TargetType=\"Thumb\">\\s*<!--[^>]*-->\\s*<Setter Property=\"ClipToBounds\" Value=\"False\" />"
+    },
+    {
       "id": "src.ferro_ui_themes_win_ui.scroll_viewer_non_autohide_column_span",
       "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
       "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_scroll_viewer_non_autohide_span_separation_sound",
@@ -67158,6 +67194,13 @@
       "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
       "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
       "pattern": "if !visual\\.is_drawn\\(\\) \\{\\s*if visual\\.is_deferred_offscreen\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_host_capi.store_display_list_contract",
+      "file": "src/FerroUI.Host.CApi/src/store.rs",
+      "pattern": "pub fn display_list\\(&self, h: FerroHostHandle\\)",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
+      "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     }
   ]
 }

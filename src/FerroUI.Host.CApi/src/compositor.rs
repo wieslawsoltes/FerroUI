@@ -3,11 +3,11 @@
 //! `ferroui-render` (`Renderer`, `OffscreenTarget`, `Surface`).
 
 use crate::abi::*;
-use crate::renderer::{attach_platform_graphics, HostRenderer};
+use crate::renderer::{attach_platform_graphics, bitmap_mutation_epoch, HostBitmap, HostRenderer};
 use crate::store::set_last_error;
 use crate::windowing::HostWindow;
 use ferroui_geometry::{
-    LtrbPixelRect, LtrbRect, Matrix, PixelRect, PixelSize, Point, Rect, RelativePoint, RelativeScalar,
+    LtrbPixelRect, Matrix, PixelRect, PixelSize, Point, Rect, RelativePoint, RelativeScalar,
     RelativeUnit, RoundedRect, Vector,
 };
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
@@ -22,12 +22,13 @@ use ferroui_rendering_contracts::media::immutable::{
 };
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_rendering_contracts::media::{
-    AlignmentX, AlignmentY, BoxShadow, BoxShadows, GradientSpreadMethod, IBrush, IPen, PenLineCap,
-    PenLineJoin, Stretch, TileMode,
+    AlignmentX, AlignmentY, BoxShadow, BoxShadows, GradientSpreadMethod, IBrush, IImmutableBrush,
+    IPen, PenLineCap, PenLineJoin, Stretch, TileMode,
 };
+use ferroui_rendering_contracts::platform::MovedPixels;
 use ferroui_rendering_contracts::{
-    BoundsOrderIndex, IDrawingContextImpl, IDrawingContextLayerImpl, IGeometryImpl, IGlyphRunImpl,
-    PixelRegion, SharedBitmapImpl, UiPrimitiveBatch, UiQuad,
+    BoundsOrderIndex, IDrawingContextImpl, IDrawingContextLayerImpl, IDrawingFragment, IGeometryImpl,
+    IGlyphRunImpl, PixelRegion, UiPrimitiveBatch, UiQuad,
 };
 use raw_window_handle::{
     AndroidDisplayHandle, AndroidNdkWindowHandle, AppKitDisplayHandle, AppKitWindowHandle,
@@ -38,6 +39,7 @@ use raw_window_handle::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::num::{NonZeroIsize, NonZeroU32};
 use std::ptr::NonNull;
@@ -82,8 +84,111 @@ impl HostCompositor {
 }
 
 // ============================================================================
-// Retained Draw Commands & Visual Tree Nodes
+// Retained Draw Commands, DisplayLists & Visual Tree Nodes
 // ============================================================================
+
+/// Immutable, reusable retained draw-list resource with lazy per-backend compiled GPU fragment.
+pub struct HostDisplayListData {
+    pub cmds: Vec<DrawCmd>,
+    pub cached_fragment: RefCell<Option<(u64, Rc<dyn IDrawingFragment>)>>,
+}
+
+#[derive(Clone)]
+pub struct HostDisplayList {
+    pub inner: Rc<HostDisplayListData>,
+}
+
+impl HostDisplayList {
+    pub fn new(cmds: Vec<DrawCmd>) -> Self {
+        Self {
+            inner: Rc::new(HostDisplayListData {
+                cmds,
+                cached_fragment: RefCell::new(None),
+            }),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct LinearGradientRectData {
+    pub rect: Rect,
+    pub rx: f32,
+    pub ry: f32,
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub stops: Vec<ImmutableGradientStop>,
+}
+
+#[derive(Clone)]
+pub struct RadialGradientRectData {
+    pub rect: Rect,
+    pub rx: f32,
+    pub ry: f32,
+    pub cx: f32,
+    pub cy: f32,
+    pub ox: f32,
+    pub oy: f32,
+    pub grad_rx: f32,
+    pub grad_ry: f32,
+    pub spread: GradientSpreadMethod,
+    pub stops: Vec<ImmutableGradientStop>,
+}
+
+#[derive(Clone)]
+pub struct GradientGeometryData {
+    pub geometry: Arc<dyn IGeometryImpl>,
+    pub is_radial: bool,
+    pub spread: GradientSpreadMethod,
+    pub p0: f32,
+    pub p1: f32,
+    pub p2: f32,
+    pub p3: f32,
+    pub p4: f32,
+    pub p5: f32,
+    pub stops: Vec<ImmutableGradientStop>,
+}
+
+#[derive(Clone)]
+pub struct StrokeGeometryExtData {
+    pub geometry: Arc<dyn IGeometryImpl>,
+    pub color: Color,
+    pub width: f32,
+    pub cap: PenLineCap,
+    pub join: PenLineJoin,
+    pub miter_limit: f32,
+    pub dash_offset: f32,
+    pub dashes: Vec<f64>,
+}
+
+#[derive(Clone)]
+pub struct RoundedRectExtData {
+    pub rect: Rect,
+    pub tl: f32,
+    pub tr: f32,
+    pub br: f32,
+    pub bl: f32,
+    pub fill: Option<Color>,
+    pub stroke_color: Option<Color>,
+    pub stroke_width: f32,
+    pub cap: PenLineCap,
+    pub join: PenLineJoin,
+    pub miter_limit: f32,
+    pub dash_offset: f32,
+    pub dashes: Vec<f64>,
+}
+
+#[derive(Clone)]
+pub struct OpacityMaskGradientData {
+    pub bounds: Rect,
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub spread: GradientSpreadMethod,
+    pub stops: Vec<ImmutableGradientStop>,
+}
 
 #[derive(Clone)]
 pub enum DrawCmd {
@@ -118,7 +223,7 @@ pub enum DrawCmd {
         stroke: Option<(Color, f32)>,
     },
     Bitmap {
-        bitmap: Arc<SharedBitmapImpl>,
+        bitmap: HostBitmap,
         src: Rect,
         dst: Rect,
         opacity: f32,
@@ -126,14 +231,13 @@ pub enum DrawCmd {
     TextUtf8 {
         x: f32,
         y: f32,
-        #[allow(dead_code)]
         max_w: f32,
         font_size: f32,
         color: Color,
         weight: u32,
         slant: u32,
-        family: Option<String>,
-        text: String,
+        family: Option<Arc<str>>,
+        text: Arc<str>,
     },
     GlyphRun {
         glyph_run: Arc<dyn IGlyphRunImpl>,
@@ -141,68 +245,19 @@ pub enum DrawCmd {
         y: f32,
         color: Color,
     },
-    LinearGradientRect {
-        rect: Rect,
-        rx: f32,
-        ry: f32,
-        x0: f32,
-        y0: f32,
-        x1: f32,
-        y1: f32,
-        stops: Vec<ImmutableGradientStop>,
-    },
-    RadialGradientRect {
-        rect: Rect,
-        rx: f32,
-        ry: f32,
-        cx: f32,
-        cy: f32,
-        ox: f32,
-        oy: f32,
-        grad_rx: f32,
-        grad_ry: f32,
-        spread: GradientSpreadMethod,
-        stops: Vec<ImmutableGradientStop>,
-    },
-    GradientGeometry {
-        geometry: Arc<dyn IGeometryImpl>,
-        is_radial: bool,
-        spread: GradientSpreadMethod,
-        p0: f32,
-        p1: f32,
-        p2: f32,
-        p3: f32,
-        p4: f32,
-        p5: f32,
-        stops: Vec<ImmutableGradientStop>,
-    },
-    StrokeGeometryExt {
-        geometry: Arc<dyn IGeometryImpl>,
-        color: Color,
-        width: f32,
-        cap: PenLineCap,
-        join: PenLineJoin,
-        miter_limit: f32,
-        dash_offset: f32,
-        dashes: Vec<f64>,
-    },
-    RoundedRectExt {
-        rect: Rect,
-        tl: f32,
-        tr: f32,
-        br: f32,
-        bl: f32,
-        fill: Option<Color>,
-        stroke_color: Option<Color>,
-        stroke_width: f32,
-        cap: PenLineCap,
-        join: PenLineJoin,
-        miter_limit: f32,
-        dash_offset: f32,
-        dashes: Vec<f64>,
-    },
+    LinearGradientRect(Box<LinearGradientRectData>),
+    RadialGradientRect(Box<RadialGradientRectData>),
+    GradientGeometry(Box<GradientGeometryData>),
+    StrokeGeometryExt(Box<StrokeGeometryExtData>),
+    RoundedRectExt(Box<RoundedRectExtData>),
     UiQuads {
         quads: Vec<UiQuad>,
+    },
+    DisplayList {
+        list: HostDisplayList,
+        tx: f32,
+        ty: f32,
+        opacity: f32,
     },
     PushClipRect {
         rect: Rect,
@@ -221,17 +276,9 @@ pub enum DrawCmd {
     PushBlendMode {
         mode: BitmapBlendingMode,
     },
-    PushOpacityMaskGradient {
-        bounds: Rect,
-        x0: f32,
-        y0: f32,
-        x1: f32,
-        y1: f32,
-        spread: GradientSpreadMethod,
-        stops: Vec<ImmutableGradientStop>,
-    },
+    PushOpacityMaskGradient(Box<OpacityMaskGradientData>),
     PushOpacityMaskBitmap {
-        bitmap: Arc<SharedBitmapImpl>,
+        bitmap: HostBitmap,
         bounds: Rect,
         opacity: f32,
     },
@@ -285,6 +332,14 @@ pub struct VisualNode {
     pub blur_radius: f32,
     pub drop_shadow: Option<VisualDropShadow>,
     pub draw_list: Vec<DrawCmd>,
+    /// Optional shared retained `HostDisplayList` bound via `OP_VISUAL_SET_DISPLAY_LIST`.
+    pub display_list: Option<HostDisplayList>,
+    /// Cached per-visual compiled GPU fragment (`IDrawingContextImplWithFragments`) tagged with
+    /// the global `bitmap_mutation_epoch()` at capture time.
+    pub cached_fragment: RefCell<Option<(u64, Rc<dyn IDrawingFragment>)>>,
+    /// Number of consecutive renders with unchanged draw list and transform; gates promotion to
+    /// `cached_fragment` so animated/per-frame draw lists never allocate throwaway fragments.
+    pub unchanged_render_count: std::cell::Cell<u16>,
     /// Physical pixel bounds covered on the previous rendered frame.
     pub last_world_bounds: Option<PixelRect>,
     /// Cached world transform computed on the last traversal.
@@ -311,10 +366,19 @@ impl VisualNode {
             blur_radius: 0.0,
             drop_shadow: None,
             draw_list: Vec::new(),
+            display_list: None,
+            cached_fragment: RefCell::new(None),
+            unchanged_render_count: std::cell::Cell::new(0),
             last_world_bounds: None,
             cached_world_transform: Matrix::IDENTITY,
             content_dirty: true,
         }
+    }
+
+    #[inline]
+    pub fn invalidate_fragment(&self) {
+        *self.cached_fragment.borrow_mut() = None;
+        self.unchanged_render_count.set(0);
     }
 
     #[inline]
@@ -502,11 +566,117 @@ fn eval_easing(kind: u32, t: f64) -> f64 {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct TextShapeCacheKey {
-    family: Option<String>,
-    text: String,
+    family: Option<Arc<str>>,
+    text: Arc<str>,
     font_size_bits: u32,
     weight: u32,
     slant: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct WrappedTextCacheKey {
+    family: Option<Arc<str>>,
+    text: Arc<str>,
+    font_size_bits: u32,
+    max_w_bits: u32,
+    weight: u32,
+    slant: u32,
+}
+
+/// Two-generation bounded LRU-like text & brush caches shared across replay passes (zero String
+/// cloning on hits, zero sudden full-cache wipe cliffs).
+#[derive(Default)]
+struct ReplayCaches {
+    single_cur: FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
+    single_prev: FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
+    wrapped_cur: FxHashMap<WrappedTextCacheKey, Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>>,
+    wrapped_prev: FxHashMap<WrappedTextCacheKey, Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>>,
+    solid_brushes: FxHashMap<u32, Rc<ImmutableSolidColorBrush>>,
+}
+
+impl ReplayCaches {
+    fn new() -> Self {
+        Self {
+            single_cur: FxHashMap::default(),
+            single_prev: FxHashMap::default(),
+            wrapped_cur: FxHashMap::default(),
+            wrapped_prev: FxHashMap::default(),
+            solid_brushes: FxHashMap::default(),
+        }
+    }
+
+    #[inline]
+    fn get_single(&mut self, key: &TextShapeCacheKey) -> Option<Arc<dyn IGlyphRunImpl>> {
+        if let Some(run) = self.single_cur.get(key) {
+            return Some(Arc::clone(run));
+        }
+        if let Some(run) = self.single_prev.get(key) {
+            let cloned = Arc::clone(run);
+            self.insert_single(key.clone(), Arc::clone(&cloned));
+            return Some(cloned);
+        }
+        None
+    }
+
+    #[inline]
+    fn insert_single(&mut self, key: TextShapeCacheKey, run: Arc<dyn IGlyphRunImpl>) {
+        if self.single_cur.len() >= 2048 {
+            std::mem::swap(&mut self.single_cur, &mut self.single_prev);
+            self.single_cur.clear();
+        }
+        self.single_cur.insert(key, run);
+    }
+
+    #[inline]
+    fn get_wrapped(
+        &mut self,
+        key: &WrappedTextCacheKey,
+    ) -> Option<Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>> {
+        if let Some(lines) = self.wrapped_cur.get(key) {
+            return Some(Arc::clone(lines));
+        }
+        if let Some(lines) = self.wrapped_prev.get(key) {
+            let cloned = Arc::clone(lines);
+            self.insert_wrapped(key.clone(), Arc::clone(&cloned));
+            return Some(cloned);
+        }
+        None
+    }
+
+    #[inline]
+    fn insert_wrapped(
+        &mut self,
+        key: WrappedTextCacheKey,
+        lines: Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>,
+    ) {
+        if self.wrapped_cur.len() >= 512 {
+            std::mem::swap(&mut self.wrapped_cur, &mut self.wrapped_prev);
+            self.wrapped_cur.clear();
+        }
+        self.wrapped_cur.insert(key, lines);
+    }
+
+    #[inline]
+    fn solid_brush_concrete(&mut self, color: Color) -> Rc<ImmutableSolidColorBrush> {
+        let key = ((color.r as u32) << 24)
+            | ((color.g as u32) << 16)
+            | ((color.b as u32) << 8)
+            | (color.a as u32);
+        if let Some(existing) = self.solid_brushes.get(&key) {
+            return Rc::clone(existing);
+        }
+        if self.solid_brushes.len() >= 512 {
+            self.solid_brushes.clear();
+        }
+        let created = Rc::new(ImmutableSolidColorBrush::new(color));
+        self.solid_brushes.insert(key, Rc::clone(&created));
+        created
+    }
+
+    #[inline]
+    fn solid_immutable_brush(&mut self, color: Color) -> Rc<dyn IImmutableBrush> {
+        self.solid_brush_concrete(color)
+    }
 }
 
 /// Shared atomic dimensions for [`ExternalRawSurface`] so [`HostTarget::resize`] propagates
@@ -771,20 +941,27 @@ pub struct HostTarget {
     render_steps_valid: bool,
     cached_culled_count: u32,
     cached_total_draw_visuals: u32,
+    cached_unoccluded_draw_visuals: u32,
     animations: Vec<ActiveAnimation>,
     /// Reusable R-tree spatial draw-order index for `UiQuad` batches.
     bounds_order: BoundsOrderIndex,
     /// Reusable scratch buffers avoiding per-frame heap churn across render passes.
     scratch_render_steps: Vec<PreparedStep>,
+    step_grid: StepSpatialGrid,
     scratch_step_index: FxHashMap<u32, usize>,
     scratch_visited: FxHashSet<u32>,
+    scratch_dirty_visit: FxHashSet<u32>,
     scratch_occluded: PixelRegion,
     scratch_rendered_ids: FxHashSet<u32>,
     scratch_quads: Vec<UiQuad>,
     scratch_bounds_updates: Vec<(u32, Matrix, Option<PixelRect>)>,
     pub(crate) scratch_glyphs: Vec<GlyphInfo>,
-    /// Bounded UTF-8 glyph-run cache eliminating redundant shaping for static labels.
-    text_shape_cache: FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
+    /// Queued hardware scroll-blit moves (from `OP_VISUAL_SCROLL_OFFSET`) applied to retained layers.
+    pending_scroll_moves: SmallVec<[MovedPixels; 4]>,
+    /// Last observed global bitmap mutation epoch (auto-dirties bitmap-referencing visuals on in-place update).
+    last_bitmap_mutation_epoch: u64,
+    /// Bounded two-generation UTF-8 glyph-run, wrapped-text, and solid-brush caches.
+    replay_caches: ReplayCaches,
     /// Last render statistics (also updated by `OP_COMMIT_AND_RENDER`).
     pub last_stats: FerroHostFrameStats,
 }
@@ -1048,17 +1225,22 @@ impl HostTarget {
             render_steps_valid: false,
             cached_culled_count: 0,
             cached_total_draw_visuals: 0,
+            cached_unoccluded_draw_visuals: 0,
             animations: Vec::new(),
             bounds_order: BoundsOrderIndex::new(),
             scratch_render_steps: Vec::with_capacity(256),
+            step_grid: StepSpatialGrid::new(),
             scratch_step_index: FxHashMap::default(),
             scratch_visited: FxHashSet::default(),
+            scratch_dirty_visit: FxHashSet::default(),
             scratch_occluded: PixelRegion::new(),
             scratch_rendered_ids: FxHashSet::default(),
             scratch_quads: Vec::with_capacity(64),
             scratch_bounds_updates: Vec::with_capacity(256),
             scratch_glyphs: Vec::with_capacity(64),
-            text_shape_cache: FxHashMap::default(),
+            pending_scroll_moves: SmallVec::new(),
+            last_bitmap_mutation_epoch: bitmap_mutation_epoch(),
+            replay_caches: ReplayCaches::new(),
             last_stats: FerroHostFrameStats::default(),
         }
     }
@@ -1165,14 +1347,16 @@ impl HostTarget {
     #[inline]
     fn record_dirty_rect(&mut self, rect: PixelRect) {
         self.dirty_mutation_count = self.dirty_mutation_count.saturating_add(1);
-        if self.dirty_mutation_count > 32 {
+        if self.dirty_mutation_count > 16384 {
             self.mark_full_dirty();
             return;
         }
         self.dirty_region.add_rect(rect);
-        // Bound banded region complexity during bulk scene-ring mutations so add_rect stays O(1).
-        if self.dirty_region.rect_count() > 24 {
-            self.mark_full_dirty();
+        // Bound banded region complexity during bulk scene-ring mutations so add_rect stays O(1),
+        // collapsing to the union bounding box first instead of prematurely redrawing the full viewport.
+        if self.dirty_region.rect_count() > 64 {
+            let collapsed = self.dirty_region.bounds_pixel_rect();
+            self.dirty_region.set_rect(collapsed);
         }
     }
 
@@ -1204,7 +1388,8 @@ impl HostTarget {
         }
 
         let mut stack: SmallVec<[u32; 16]> = SmallVec::new();
-        let mut visited: FxHashSet<u32> = FxHashSet::default();
+        let mut visited = std::mem::take(&mut self.scratch_dirty_visit);
+        visited.clear();
         stack.push(visual_id);
 
         while let Some(id) = stack.pop() {
@@ -1231,6 +1416,7 @@ impl HostTarget {
                 }
             }
         }
+        self.scratch_dirty_visit = visited;
     }
 
     // ---- Scene Tree Mutation Operations (called by `'FHS1'` decoder) ----
@@ -1342,18 +1528,299 @@ impl HostTarget {
         }
     }
 
+    /// Atomically replaces the child list of `parent_id` with `children` in a single dirty-mark
+    /// pass (eliminating `ClearChildren` + N × `AddChild` churn on z-order / container updates).
+    pub fn visual_set_children(&mut self, parent_id: u32, children: &[(u32, i32)]) {
+        if parent_id == 0 || !self.visuals.contains_key(&parent_id) {
+            return;
+        }
+        let mut next: SmallVec<[(u32, i32); 16]> = SmallVec::with_capacity(children.len());
+        let mut needs_sort = false;
+        for &(cid, z) in children {
+            if cid == 0 || cid == parent_id || !self.visuals.contains_key(&cid) {
+                continue;
+            }
+            if next.last().is_some_and(|&(_, last_z)| last_z > z) {
+                needs_sort = true;
+            }
+            next.push((cid, z));
+        }
+        if needs_sort {
+            next.sort_by_key(|&(_, z)| z);
+        }
+        if self.visuals.get(&parent_id).is_some_and(|p| p.children.as_slice() == next.as_slice()) {
+            return;
+        }
+
+        self.render_steps_valid = false;
+
+        let old_children: SmallVec<[(u32, i32); 16]> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
+            parent.children.drain(..).collect()
+        } else {
+            return;
+        };
+        // Diff old vs next children so adding/removing/reordering a subset only dirties
+        // affected children instead of dirtying every unchanged sibling in parent_id.
+        let mut dirty_ids: SmallVec<[u32; 16]> = SmallVec::new();
+        for (idx, &(cid, z)) in old_children.iter().enumerate() {
+            let same_spot = next.get(idx).copied() == Some((cid, z));
+            if !same_spot && !dirty_ids.contains(&cid) {
+                dirty_ids.push(cid);
+            }
+        }
+        for (idx, &(cid, z)) in next.iter().enumerate() {
+            let same_spot = old_children.get(idx).copied() == Some((cid, z));
+            if !same_spot && !dirty_ids.contains(&cid) {
+                dirty_ids.push(cid);
+            }
+        }
+        // Mark removed/moved children at their old world bounds before detaching.
+        for &cid in &dirty_ids {
+            self.mark_visual_dirty(cid, true);
+        }
+        for (cid, _) in old_children {
+            if let Some(child) = self.visuals.get_mut(&cid) {
+                if child.parent == Some(parent_id) {
+                    child.parent = None;
+                }
+            }
+        }
+        for &(cid, _) in &next {
+            let prev_parent = self.visuals.get(&cid).and_then(|c| c.parent);
+            if let Some(old_pid) = prev_parent {
+                if old_pid != parent_id {
+                    if let Some(old_p) = self.visuals.get_mut(&old_pid) {
+                        old_p.children.retain(|entry| entry.0 != cid);
+                    }
+                }
+            }
+            if let Some(child) = self.visuals.get_mut(&cid) {
+                child.parent = Some(parent_id);
+            }
+        }
+        if let Some(parent) = self.visuals.get_mut(&parent_id) {
+            parent.children.extend(next);
+        }
+        if !self.full_dirty {
+            for &cid in &dirty_ids {
+                self.mark_visual_dirty(cid, true);
+            }
+        }
+    }
+
+    /// Binds (or clears when `None`) an immutable reusable `HostDisplayList` onto `visual_id`.
+    pub fn visual_set_display_list(&mut self, visual_id: u32, list: Option<HostDisplayList>) {
+        let mut had_content = false;
+        let mut has_content = false;
+        let mut changed = false;
+        if let Some(v) = self.visuals.get(&visual_id) {
+            had_content = v.display_list.is_some() || !v.draw_list.is_empty();
+            changed = match (&v.display_list, &list) {
+                (None, None) => false,
+                (Some(a), Some(b)) => !Rc::ptr_eq(&a.inner, &b.inner),
+                _ => true,
+            };
+        }
+        if !changed {
+            return;
+        }
+        self.mark_visual_dirty(visual_id, false);
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.display_list = list;
+            v.invalidate_fragment();
+            v.content_dirty = true;
+            has_content = v.display_list.is_some() || !v.draw_list.is_empty();
+        }
+        if had_content != has_content {
+            self.render_steps_valid = false;
+        }
+    }
+
+    /// Records a scroll delta inside `clip_rect` (logical units in `visual_id`'s local space)
+    /// so retained GPU layers can shift existing pixels via `move_pixels` and only redraw the
+    /// newly exposed strip(s).
+    #[allow(clippy::too_many_arguments)]
+    pub fn visual_scroll_offset(
+        &mut self,
+        visual_id: u32,
+        dx: f32,
+        dy: f32,
+        clip_x: f32,
+        clip_y: f32,
+        clip_w: f32,
+        clip_h: f32,
+    ) {
+        if (dx == 0.0 && dy == 0.0) || clip_w <= 0.0 || clip_h <= 0.0 {
+            return;
+        }
+        if !self.dirty_tracking_active() {
+            return;
+        }
+        let world = self.compute_world_transform_of(visual_id);
+        let scale = self.scale as f64;
+        let local_clip = Rect::new(clip_x as f64, clip_y as f64, clip_w as f64, clip_h as f64);
+        let Some(world_clip) = transform_rect_to_pixel_rect(local_clip, world, scale) else {
+            return;
+        };
+        let viewport = self.viewport_pixel_rect();
+        let Some(clipped) = intersect_pixel_rects(world_clip, viewport) else {
+            return;
+        };
+        let dx_px = (dx as f64 * world.m11 * scale).round() as i32;
+        let dy_px = (dy as f64 * world.m22 * scale).round() as i32;
+        if (dx_px == 0 && dy_px == 0)
+            || !is_axis_aligned_positive_scale(world)
+            || dx_px.abs() >= clipped.width
+            || dy_px.abs() >= clipped.height
+        {
+            self.record_dirty_rect(clipped);
+            return;
+        }
+        let area = LtrbPixelRect::new(
+            clipped.x,
+            clipped.y,
+            clipped.x.saturating_add(clipped.width),
+            clipped.y.saturating_add(clipped.height),
+        );
+        self.pending_scroll_moves.push(MovedPixels { area, by: (dx_px, dy_px) });
+        if dy_px > 0 {
+            self.record_dirty_rect(PixelRect::new(clipped.x, clipped.y, clipped.width, dy_px));
+        } else if dy_px < 0 {
+            let h = -dy_px;
+            self.record_dirty_rect(PixelRect::new(
+                clipped.x,
+                clipped.y + clipped.height - h,
+                clipped.width,
+                h,
+            ));
+        }
+        if dx_px > 0 {
+            self.record_dirty_rect(PixelRect::new(clipped.x, clipped.y, dx_px, clipped.height));
+        } else if dx_px < 0 {
+            let w = -dx_px;
+            self.record_dirty_rect(PixelRect::new(
+                clipped.x + clipped.width - w,
+                clipped.y,
+                w,
+                clipped.height,
+            ));
+        }
+    }
+
+    /// Attempts O(1) in-place update of a simple leaf visual inside `scratch_render_steps`
+    /// without invalidating the entire flattened scene traversal.
+    fn try_update_leaf_in_place(&mut self, visual_id: u32, opacity_changed: bool) -> bool {
+        if !self.render_steps_valid {
+            return false;
+        }
+        let Some(v) = self.visuals.get(&visual_id) else {
+            return false;
+        };
+        // Note: When `v.children.is_empty()`, `collect_visuals_imm` sets `use_clip_scope = false`
+        // so `v.clip_rect` is applied purely locally inside `render_visual_node` and already
+        // intersected inside `v.local_content_bounds()`. Leaf visuals with their own `clip_rect`
+        // (e.g. WPF Border layout clip on a moving cursor) can therefore update in-place in O(1).
+        let leaf_ok = v.children.is_empty()
+            && v.clip_geometry.is_none()
+            && v.blur_radius <= 0.0
+            && v.drop_shadow.is_none()
+            && v.kind != VisualKind::Layer
+            && v.visible
+            && v.opacity > 0.0;
+        if !leaf_ok {
+            return false;
+        }
+        let Some(&step_idx) = self.scratch_step_index.get(&visual_id) else {
+            return false;
+        };
+        let world = self.compute_world_transform_of(visual_id);
+        let (local, new_opacity) = match self.visuals.get(&visual_id) {
+            Some(v) => (v.local_content_bounds(), v.opacity),
+            None => return false,
+        };
+        let viewport = self.viewport_pixel_rect();
+        let world_px = if local.width > 0.0 && local.height > 0.0 {
+            transform_rect_to_pixel_rect(local, world, self.scale as f64)
+        } else {
+            None
+        };
+        let Some(PreparedStep::DrawVisual(item)) = self.scratch_render_steps.get_mut(step_idx) else {
+            return false;
+        };
+        if item.occluded || item.opaque_occluder_rect.is_some() || (opacity_changed && item.handled_by_enclosing_group) {
+            return false;
+        }
+        let effective_wb = match (world_px, item.parent_clip_world) {
+            (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
+            (Some(wb), None) => Some(wb),
+            (None, _) => None,
+        };
+        let in_scope = match (effective_wb, item.parent_clip_world) {
+            (Some(wb), Some(pc)) => {
+                pixel_rects_intersect(wb, viewport)
+                    && wb.x >= pc.x
+                    && wb.y >= pc.y
+                    && wb.x + wb.width <= pc.x + pc.width
+                    && wb.y + wb.height <= pc.y + pc.height
+            }
+            (Some(wb), None) => !item.has_enclosing_scope && pixel_rects_intersect(wb, viewport),
+            _ => false,
+        };
+        if !in_scope {
+            return false;
+        }
+        item.world_transform = world;
+        item.world_pixel_bounds = effective_wb;
+        let grid_unit = item.grid_unit;
+        if opacity_changed {
+            let mut parent_op = 1.0f32;
+            let mut cur_parent = self.visuals.get(&visual_id).and_then(|n| n.parent);
+            let mut guard = 0usize;
+            while let Some(pid) = cur_parent {
+                guard += 1;
+                if guard > 128 {
+                    break;
+                }
+                if let Some(p) = self.visuals.get(&pid) {
+                    parent_op *= p.opacity;
+                    cur_parent = p.parent;
+                } else {
+                    break;
+                }
+            }
+            if let Some(PreparedStep::DrawVisual(item_op)) = self.scratch_render_steps.get_mut(step_idx) {
+                item_op.effective_opacity = parent_op * new_opacity;
+            }
+        }
+        if self.step_grid.active {
+            if grid_unit != u32::MAX {
+                self.step_grid.mark_dynamic(grid_unit, effective_wb);
+            } else {
+                self.step_grid.active = false;
+            }
+        }
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            v.cached_world_transform = world;
+            v.last_world_bounds = effective_wb;
+        }
+        true
+    }
+
     pub fn visual_set_bounds(&mut self, visual_id: u32, x: f32, y: f32, w: f32, h: f32) {
         let new_bounds = Rect::new(x as f64, y as f64, w as f64, h as f64);
         if self.visuals.get(&visual_id).is_some_and(|v| v.bounds == new_bounds) {
             return;
         }
-        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.bounds = new_bounds;
+            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
+        }
+        if !self.try_update_leaf_in_place(visual_id, false) {
+            self.render_steps_valid = false;
         }
     }
 
@@ -1376,70 +1843,13 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.transform = new_mat;
+            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
         }
-        // O(1) in-place update for simple leaf visuals (e.g. moving cursor/caret overlays) so
-        // 48k-visual retained scenes skip full tree recollection on transform-only frames.
-        if self.render_steps_valid {
-            let mut updated_in_place = false;
-            let leaf_ok = self.visuals.get(&visual_id).is_some_and(|v| {
-                v.children.is_empty()
-                    && v.clip_rect.is_none()
-                    && v.clip_geometry.is_none()
-                    && v.blur_radius <= 0.0
-                    && v.drop_shadow.is_none()
-                    && v.kind != VisualKind::Layer
-            });
-            if leaf_ok {
-                if let Some(&step_idx) = self.scratch_step_index.get(&visual_id) {
-                    let world = self.compute_world_transform_of(visual_id);
-                    let local = self
-                        .visuals
-                        .get(&visual_id)
-                        .map(|v| v.local_content_bounds())
-                        .unwrap_or_else(|| Rect::new(0.0, 0.0, 0.0, 0.0));
-                    let viewport = self.viewport_pixel_rect();
-                    let world_px = if local.width > 0.0 && local.height > 0.0 {
-                        transform_rect_to_pixel_rect(local, world, self.scale as f64)
-                    } else {
-                        None
-                    };
-                    if let Some(PreparedStep::DrawVisual(item)) = self.scratch_render_steps.get_mut(step_idx) {
-                        if !item.occluded && item.opaque_occluder_rect.is_none() {
-                            let effective_wb = match (world_px, item.parent_clip_world) {
-                                (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
-                                (Some(wb), None) => Some(wb),
-                                (None, _) => None,
-                            };
-                            let in_scope = match (effective_wb, item.parent_clip_world) {
-                                (Some(wb), Some(pc)) => {
-                                    pixel_rects_intersect(wb, viewport)
-                                        && wb.x >= pc.x
-                                        && wb.y >= pc.y
-                                        && wb.x + wb.width <= pc.x + pc.width
-                                        && wb.y + wb.height <= pc.y + pc.height
-                                }
-                                (Some(wb), None) => !item.has_enclosing_scope && pixel_rects_intersect(wb, viewport),
-                                _ => false,
-                            };
-                            if in_scope {
-                                item.world_transform = world;
-                                item.world_pixel_bounds = effective_wb;
-                                if let Some(v) = self.visuals.get_mut(&visual_id) {
-                                    v.cached_world_transform = world;
-                                    v.last_world_bounds = effective_wb;
-                                }
-                                updated_in_place = true;
-                            }
-                        }
-                    }
-                }
-            }
-            if !updated_in_place {
-                self.render_steps_valid = false;
-            }
+        if !self.try_update_leaf_in_place(visual_id, false) {
+            self.render_steps_valid = false;
         }
     }
 
@@ -1451,8 +1861,10 @@ impl HostTarget {
             }
             v.opacity = clamped;
         }
-        self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
+        if !self.try_update_leaf_in_place(visual_id, true) {
+            self.render_steps_valid = false;
+        }
     }
 
     pub fn visual_set_visible(&mut self, visual_id: u32, visible: bool) {
@@ -1543,6 +1955,8 @@ impl HostTarget {
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             self.recording_visual_was_non_empty = !v.draw_list.is_empty();
             v.draw_list.clear();
+            v.invalidate_fragment();
+            v.content_dirty = true;
             self.recording_visual = Some(visual_id);
         } else {
             self.recording_visual = None;
@@ -1557,6 +1971,169 @@ impl HostTarget {
                 self.render_steps_valid = false;
             }
             self.mark_visual_dirty(vid, false);
+        }
+    }
+
+    /// Batched visual property update (`OP_VISUAL_UPDATE_BATCH`): applies all present fields in
+    /// one hash lookup and one pre/post dirty mark.
+    #[allow(clippy::too_many_arguments)]
+    pub fn visual_update_batch(
+        &mut self,
+        visual_id: u32,
+        bounds: Option<Rect>,
+        transform: Option<Matrix>,
+        opacity: Option<f32>,
+        visible: Option<bool>,
+        clip_rect: Option<Option<(Rect, f32, f32)>>,
+        solid_color: Option<Color>,
+        user_tag: Option<u64>,
+        hit_test_visible: Option<bool>,
+        clip_geometry: Option<Option<Arc<dyn IGeometryImpl>>>,
+        blur_radius: Option<f32>,
+        drop_shadow: Option<Option<VisualDropShadow>>,
+        display_list: Option<Option<HostDisplayList>>,
+    ) {
+        let Some(v) = self.visuals.get(&visual_id) else {
+            return;
+        };
+        let mut geom_changed = false;
+        let mut struct_changed = false;
+        let mut content_changed = false;
+        let mut opacity_changed = false;
+
+        if let Some(b) = bounds {
+            if v.bounds != b {
+                geom_changed = true;
+            }
+        }
+        if let Some(t) = transform {
+            if v.transform != t {
+                geom_changed = true;
+            }
+        }
+        if let Some(o) = opacity {
+            if (v.opacity - o.clamp(0.0, 1.0)).abs() > f32::EPSILON {
+                opacity_changed = true;
+            }
+        }
+        if let Some(vis) = visible {
+            if v.visible != vis {
+                struct_changed = true;
+            }
+        }
+        if let Some(cr) = clip_rect {
+            if v.clip_rect != cr {
+                struct_changed = true;
+            }
+        }
+        if let Some(sc) = solid_color {
+            if v.solid_color != sc {
+                content_changed = true;
+                if (v.solid_color.a == 255) != (sc.a == 255) || (v.solid_color.a == 0) != (sc.a == 0) {
+                    struct_changed = true;
+                }
+            }
+        }
+        if let Some(ref cg) = clip_geometry {
+            let same = match (&v.clip_geometry, cg) {
+                (None, None) => true,
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                _ => false,
+            };
+            if !same {
+                struct_changed = true;
+            }
+        }
+        if let Some(br) = blur_radius {
+            if (v.blur_radius - br.max(0.0)).abs() > f32::EPSILON {
+                struct_changed = true;
+            }
+        }
+        if let Some(ds) = drop_shadow {
+            let same = match (v.drop_shadow, ds) {
+                (None, None) => true,
+                (Some(a), Some(b)) => {
+                    a.dx == b.dx && a.dy == b.dy && a.blur == b.blur && a.color == b.color
+                }
+                _ => false,
+            };
+            if !same {
+                struct_changed = true;
+            }
+        }
+        if let Some(ref dl) = display_list {
+            let same = match (&v.display_list, dl) {
+                (None, None) => true,
+                (Some(a), Some(b)) => Rc::ptr_eq(&a.inner, &b.inner),
+                _ => false,
+            };
+            if !same {
+                content_changed = true;
+                if v.display_list.is_some() != dl.is_some() && v.draw_list.is_empty() {
+                    struct_changed = true;
+                }
+            }
+        }
+
+        let any_visual_dirty = geom_changed || struct_changed || content_changed || opacity_changed;
+        if any_visual_dirty {
+            self.mark_visual_dirty(visual_id, geom_changed || struct_changed || opacity_changed);
+        }
+        if let Some(v) = self.visuals.get_mut(&visual_id) {
+            if let Some(b) = bounds {
+                if v.bounds != b {
+                    v.bounds = b;
+                    v.invalidate_fragment();
+                }
+            }
+            if let Some(t) = transform {
+                if v.transform != t {
+                    v.transform = t;
+                    v.invalidate_fragment();
+                }
+            }
+            if let Some(o) = opacity {
+                v.opacity = o.clamp(0.0, 1.0);
+            }
+            if let Some(vis) = visible {
+                v.visible = vis;
+            }
+            if let Some(cr) = clip_rect {
+                v.clip_rect = cr;
+            }
+            if let Some(sc) = solid_color {
+                v.solid_color = sc;
+            }
+            if let Some(tag) = user_tag {
+                v.user_tag = tag;
+            }
+            if let Some(htv) = hit_test_visible {
+                v.hit_test_visible = htv;
+            }
+            if let Some(cg) = clip_geometry {
+                v.clip_geometry = cg;
+            }
+            if let Some(br) = blur_radius {
+                v.blur_radius = br.max(0.0);
+            }
+            if let Some(ds) = drop_shadow {
+                v.drop_shadow = ds;
+            }
+            if let Some(dl) = display_list {
+                v.display_list = dl;
+                v.invalidate_fragment();
+                v.content_dirty = true;
+            }
+        }
+        if any_visual_dirty {
+            if !self.full_dirty && (geom_changed || struct_changed) {
+                self.mark_visual_dirty(visual_id, true);
+            }
+            if struct_changed || !self.try_update_leaf_in_place(visual_id, opacity_changed) {
+                if struct_changed || geom_changed || opacity_changed {
+                    self.render_steps_valid = false;
+                }
+            }
         }
     }
 
@@ -1776,8 +2353,13 @@ impl HostTarget {
                 _ => {}
             }
         }
-        self.render_steps_valid = false;
-        self.mark_visual_dirty(visual_id, true);
+        let opacity_changed = property_id == FERRO_HOST_ANIM_PROP_OPACITY;
+        if !self.full_dirty {
+            self.mark_visual_dirty(visual_id, true);
+        }
+        if !self.try_update_leaf_in_place(visual_id, opacity_changed) {
+            self.render_steps_valid = false;
+        }
     }
 
     // ---- Rendering Pipeline (Dirty Rects + Occlusion Culling + IDrawingContextImpl) ----
@@ -1789,6 +2371,33 @@ impl HostTarget {
     ) -> Result<FerroHostFrameStats, FerroHostStatus> {
         let start_instant = Instant::now();
 
+        let current_bmp_epoch = bitmap_mutation_epoch();
+        if current_bmp_epoch != self.last_bitmap_mutation_epoch {
+            self.last_bitmap_mutation_epoch = current_bmp_epoch;
+            let mut bmp_visuals: SmallVec<[u32; 8]> = SmallVec::new();
+            for (&vid, v) in &self.visuals {
+                let uses_bitmap = v.display_list.is_some()
+                    || v.draw_list.iter().any(|c| {
+                        matches!(
+                            c,
+                            DrawCmd::Bitmap { .. }
+                                | DrawCmd::PushOpacityMaskBitmap { .. }
+                                | DrawCmd::DisplayList { .. }
+                        )
+                    });
+                if uses_bitmap {
+                    bmp_visuals.push(vid);
+                }
+            }
+            for vid in bmp_visuals {
+                if let Some(v) = self.visuals.get_mut(&vid) {
+                    v.invalidate_fragment();
+                    v.content_dirty = true;
+                }
+                self.mark_visual_dirty(vid, false);
+            }
+        }
+
         let active_animations = self.tick_animations(timestamp_sec);
         let viewport = self.viewport_pixel_rect();
         let scale = self.scale as f64;
@@ -1796,11 +2405,14 @@ impl HostTarget {
         // Reuse cached painter's-order `render_steps` when scene topology and layout
         // are unchanged (or updated in-place for leaf transform moves).
         let mut render_steps = std::mem::take(&mut self.scratch_render_steps);
+        let mut step_grid = std::mem::take(&mut self.step_grid);
         let mut culled_count;
         let total_draw_visuals;
-        if self.render_steps_valid && active_animations == 0 {
+        let unoccluded_draw_visuals;
+        if self.render_steps_valid {
             culled_count = self.cached_culled_count;
             total_draw_visuals = self.cached_total_draw_visuals;
+            unoccluded_draw_visuals = self.cached_unoccluded_draw_visuals;
         } else {
             render_steps.clear();
             let mut visited = std::mem::take(&mut self.scratch_visited);
@@ -1860,16 +2472,23 @@ impl HostTarget {
             let mut step_index = std::mem::take(&mut self.scratch_step_index);
             step_index.clear();
             let mut draw_count = 0u32;
+            let mut unoccluded_count = 0u32;
             for (idx, step) in render_steps.iter().enumerate() {
                 if let PreparedStep::DrawVisual(item) = step {
                     step_index.insert(item.visual_id, idx);
                     draw_count += 1;
+                    if !item.occluded {
+                        unoccluded_count += 1;
+                    }
                 }
             }
+            step_grid.rebuild(&mut render_steps, viewport);
             self.scratch_step_index = step_index;
             self.cached_culled_count = culled_count;
             self.cached_total_draw_visuals = draw_count;
+            self.cached_unoccluded_draw_visuals = unoccluded_count;
             total_draw_visuals = draw_count;
+            unoccluded_draw_visuals = unoccluded_count;
             self.render_steps_valid = true;
         }
 
@@ -1929,6 +2548,7 @@ impl HostTarget {
         // Fast skip when nothing changed on a retained target.
         if !need_full && self.dirty_region.is_empty() {
             self.scratch_render_steps = render_steps;
+            self.step_grid = step_grid;
             let stats = FerroHostFrameStats {
                 dirty_rect_count: 0,
                 visuals_rendered: 0,
@@ -1963,7 +2583,44 @@ impl HostTarget {
 
         let mut rendered_ids = std::mem::take(&mut self.scratch_rendered_ids);
         let mut scratch_quads = std::mem::take(&mut self.scratch_quads);
-        let mut text_cache = std::mem::take(&mut self.text_shape_cache);
+        let mut replay_caches = std::mem::replace(&mut self.replay_caches, ReplayCaches::new());
+        let pending_scroll_moves = std::mem::take(&mut self.pending_scroll_moves);
+        let mut scroll_fallback_rects: SmallVec<[PixelRect; 4]> = SmallVec::new();
+
+        // Execute queued scroll-blit pixel moves on retained GPU layers before the dirty pass.
+        if !need_full && !pending_scroll_moves.is_empty() {
+            let moved_ok = match &self.backing {
+                TargetBacking::Window {
+                    retained_layer: Some(layer),
+                    retained_layer_size,
+                    ..
+                } if *retained_layer_size == (self.physical_width, self.physical_height)
+                    && !layer.is_corrupted() =>
+                {
+                    layer.move_pixels(&pending_scroll_moves)
+                }
+                _ => false,
+            };
+            if !moved_ok {
+                for m in &pending_scroll_moves {
+                    scroll_fallback_rects.push(PixelRect::new(
+                        m.area.left,
+                        m.area.top,
+                        (m.area.right - m.area.left).max(0),
+                        (m.area.bottom - m.area.top).max(0),
+                    ));
+                }
+            }
+        }
+        let dirty_rects: SmallVec<[PixelRect; 16]> = if !scroll_fallback_rects.is_empty() {
+            for r in scroll_fallback_rects {
+                self.dirty_region.add_rect(r);
+            }
+            self.dirty_region.intersect_rect(viewport);
+            self.dirty_region.rects().collect()
+        } else {
+            dirty_rects
+        };
 
         let mut render_pass = |ctx: &mut dyn IDrawingContextImpl,
                                visuals: &FxHashMap<u32, VisualNode>,
@@ -2012,7 +2669,7 @@ impl HostTarget {
                                     xform_scale,
                                     bounds_order,
                                     &mut scratch_quads,
-                                    &mut text_cache,
+                                    &mut replay_caches,
                                 );
                                 if count_stats {
                                     visuals_rendered += 1;
@@ -2029,8 +2686,8 @@ impl HostTarget {
                 && (clip_div - 1.0).abs() < 1e-4
                 && renderer_clone.render_interface().supports_regions()
             {
-                // Single-pass region-clipped dirty render: eliminates O(D * V) loop and
-                // avoids overlapping double-draws across multiple dirty bands.
+                // Single-pass region-clipped dirty render (eliminates O(D * V) double-replay
+                // across dirty bands; live HiDPI retained layers run with `clip_div == 1.0`).
                 rendered_ids.clear();
                 let region = renderer_clone.render_interface().create_region();
                 let mut dirty_union: Option<PixelRect> = None;
@@ -2044,10 +2701,10 @@ impl HostTarget {
                     ));
                     dirty_union = union_opt_pixel_rects(dirty_union, Some(dr));
                     let logical_dr = Rect::new(
-                        dr.x as f64,
-                        dr.y as f64,
-                        dr.width as f64,
-                        dr.height as f64,
+                        dr.x as f64 / clip_div,
+                        dr.y as f64 / clip_div,
+                        dr.width as f64 / clip_div,
+                        dr.height as f64 / clip_div,
                     );
                     ctx.push_clip(logical_dr);
                     ctx.draw_color(clear_color, BitmapBlendingMode::Source);
@@ -2055,117 +2712,59 @@ impl HostTarget {
                 }
                 let union_bounds = dirty_union.unwrap_or(viewport);
                 ctx.push_clip_region(&*region);
-                let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
-                let mut idx = 0usize;
-                while idx < render_steps.len() {
-                    match &render_steps[idx] {
-                        PreparedStep::PushClip(clip) => {
-                            let intersects = clip
-                                .subtree_pixel_bounds
-                                .map(|sb| {
-                                    pixel_rects_intersect(sb, union_bounds)
-                                        && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
-                                })
-                                .unwrap_or(true);
-                            if !intersects {
-                                idx = clip.pop_index + 1;
-                                continue;
-                            }
-                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+                if step_grid.active {
+                    let mut grid_hits = std::mem::take(&mut step_grid.scratch_hits);
+                    step_grid.query_rects_into(&dirty_rects, &mut grid_hits);
+                    let mut active_scopes: SmallVec<[(usize, ScopePushState); 8]> = SmallVec::new();
+                    for &uid in &grid_hits {
+                        let unit = &step_grid.units[uid as usize];
+                        let unit_intersects = unit
+                            .bounds
+                            .map(|b| {
+                                pixel_rects_intersect(b, union_bounds)
+                                    && dirty_rects.iter().any(|&dr| pixel_rects_intersect(b, dr))
+                            })
+                            .unwrap_or(true);
+                        if !unit_intersects {
+                            continue;
                         }
-                        PreparedStep::PopClip => {
-                            if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
-                                pop_visual_clip(ctx, st);
-                            }
-                        }
-                        PreparedStep::PushGroup(group) => {
-                            let intersects = group
-                                .subtree_pixel_bounds
-                                .map(|sb| {
-                                    pixel_rects_intersect(sb, union_bounds)
-                                        && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
-                                })
-                                .unwrap_or(true);
-                            if !intersects {
-                                idx = group.pop_index + 1;
-                                continue;
-                            }
-                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
-                        }
-                        PreparedStep::PopGroup => {
-                            if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
-                                pop_visual_group(ctx, st);
-                            }
-                        }
-                        PreparedStep::DrawVisual(item) => {
-                            if !item.occluded {
-                                let intersects = item
-                                    .world_pixel_bounds
-                                    .map(|wb| {
-                                        pixel_rects_intersect(wb, union_bounds)
-                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
-                                    })
-                                    .unwrap_or(true);
-                                if intersects {
-                                    if let Some(node) = visuals.get(&item.visual_id) {
-                                        let ops = render_visual_node(
-                                            ctx,
-                                            &renderer_clone,
-                                            node,
-                                            item,
-                                            xform_scale,
-                                            bounds_order,
-                                            &mut scratch_quads,
-                                            &mut text_cache,
-                                        );
-                                        if count_stats {
-                                            rendered_ids.insert(item.visual_id);
-                                            draw_ops_executed += ops;
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        reconcile_scopes(ctx, &render_steps, xform_scale, &mut active_scopes, &unit.enclosing_scopes);
+                        replay_step_range_dirty_multi(
+                            ctx,
+                            &renderer_clone,
+                            visuals,
+                            &render_steps,
+                            unit.start,
+                            unit.end,
+                            union_bounds,
+                            &dirty_rects,
+                            xform_scale,
+                            bounds_order,
+                            &mut scratch_quads,
+                            &mut replay_caches,
+                            count_stats,
+                            &mut rendered_ids,
+                            &mut draw_ops_executed,
+                        );
                     }
-                    idx += 1;
-                }
-                while let Some(state) = scope_stack.pop() {
-                    pop_scope(ctx, state);
-                }
-                ctx.pop_clip();
-                if count_stats {
-                    visuals_rendered = rendered_ids.len() as u32;
-                    for step in &render_steps {
-                        if let PreparedStep::DrawVisual(item) = step {
-                            if !item.occluded && !rendered_ids.contains(&item.visual_id) {
-                                dirty_culled += 1;
-                            }
-                        }
+                    while let Some((_, state)) = active_scopes.pop() {
+                        pop_scope(ctx, state);
                     }
-                }
-            } else {
-                rendered_ids.clear();
-                for &dr in &dirty_rects {
-                    let logical_dr = Rect::new(
-                        dr.x as f64 / clip_div,
-                        dr.y as f64 / clip_div,
-                        dr.width as f64 / clip_div,
-                        dr.height as f64 / clip_div,
-                    );
-                    ctx.set_transform(Matrix::IDENTITY);
-                    ctx.push_clip(logical_dr);
-                    ctx.draw_color(clear_color, BitmapBlendingMode::Source);
-
+                    step_grid.scratch_hits = grid_hits;
+                } else {
                     let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
                     let mut idx = 0usize;
                     while idx < render_steps.len() {
                         match &render_steps[idx] {
                             PreparedStep::PushClip(clip) => {
-                                let intersects_dirty = clip
+                                let intersects = clip
                                     .subtree_pixel_bounds
-                                    .map(|sb| pixel_rects_intersect(sb, dr))
+                                    .map(|sb| {
+                                        pixel_rects_intersect(sb, union_bounds)
+                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                                    })
                                     .unwrap_or(true);
-                                if !intersects_dirty {
+                                if !intersects {
                                     idx = clip.pop_index + 1;
                                     continue;
                                 }
@@ -2177,11 +2776,14 @@ impl HostTarget {
                                 }
                             }
                             PreparedStep::PushGroup(group) => {
-                                let intersects_dirty = group
+                                let intersects = group
                                     .subtree_pixel_bounds
-                                    .map(|sb| pixel_rects_intersect(sb, dr))
+                                    .map(|sb| {
+                                        pixel_rects_intersect(sb, union_bounds)
+                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                                    })
                                     .unwrap_or(true);
-                                if !intersects_dirty {
+                                if !intersects {
                                     idx = group.pop_index + 1;
                                     continue;
                                 }
@@ -2194,11 +2796,14 @@ impl HostTarget {
                             }
                             PreparedStep::DrawVisual(item) => {
                                 if !item.occluded {
-                                    let intersects_dirty = item
+                                    let intersects = item
                                         .world_pixel_bounds
-                                        .map(|wb| pixel_rects_intersect(wb, dr))
+                                        .map(|wb| {
+                                            pixel_rects_intersect(wb, union_bounds)
+                                                && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
+                                        })
                                         .unwrap_or(true);
-                                    if intersects_dirty {
+                                    if intersects {
                                         if let Some(node) = visuals.get(&item.visual_id) {
                                             let ops = render_visual_node(
                                                 ctx,
@@ -2208,7 +2813,7 @@ impl HostTarget {
                                                 xform_scale,
                                                 bounds_order,
                                                 &mut scratch_quads,
-                                                &mut text_cache,
+                                                &mut replay_caches,
                                             );
                                             if count_stats {
                                                 rendered_ids.insert(item.visual_id);
@@ -2224,17 +2829,137 @@ impl HostTarget {
                     while let Some(state) = scope_stack.pop() {
                         pop_scope(ctx, state);
                     }
+                }
+                ctx.pop_clip();
+                if count_stats {
+                    visuals_rendered = rendered_ids.len() as u32;
+                    dirty_culled = unoccluded_draw_visuals.saturating_sub(visuals_rendered);
+                }
+            } else {
+                rendered_ids.clear();
+                for &dr in &dirty_rects {
+                    let logical_dr = Rect::new(
+                        dr.x as f64 / clip_div,
+                        dr.y as f64 / clip_div,
+                        dr.width as f64 / clip_div,
+                        dr.height as f64 / clip_div,
+                    );
+                    ctx.set_transform(Matrix::IDENTITY);
+                    ctx.push_clip(logical_dr);
+                    ctx.draw_color(clear_color, BitmapBlendingMode::Source);
+
+                    if step_grid.active {
+                        let single = [dr];
+                        let mut grid_hits = std::mem::take(&mut step_grid.scratch_hits);
+                        step_grid.query_rects_into(&single, &mut grid_hits);
+                        let mut active_scopes: SmallVec<[(usize, ScopePushState); 8]> = SmallVec::new();
+                        for &uid in &grid_hits {
+                            let unit = &step_grid.units[uid as usize];
+                            let unit_intersects = unit
+                                .bounds
+                                .map(|b| pixel_rects_intersect(b, dr))
+                                .unwrap_or(true);
+                            if !unit_intersects {
+                                continue;
+                            }
+                            reconcile_scopes(ctx, &render_steps, xform_scale, &mut active_scopes, &unit.enclosing_scopes);
+                            replay_step_range_dirty_multi(
+                                ctx,
+                                &renderer_clone,
+                                visuals,
+                                &render_steps,
+                                unit.start,
+                                unit.end,
+                                dr,
+                                &single,
+                                xform_scale,
+                                bounds_order,
+                                &mut scratch_quads,
+                                &mut replay_caches,
+                                count_stats,
+                                &mut rendered_ids,
+                                &mut draw_ops_executed,
+                            );
+                        }
+                        while let Some((_, state)) = active_scopes.pop() {
+                            pop_scope(ctx, state);
+                        }
+                        step_grid.scratch_hits = grid_hits;
+                    } else {
+                        let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
+                        let mut idx = 0usize;
+                        while idx < render_steps.len() {
+                            match &render_steps[idx] {
+                                PreparedStep::PushClip(clip) => {
+                                    let intersects_dirty = clip
+                                        .subtree_pixel_bounds
+                                        .map(|sb| pixel_rects_intersect(sb, dr))
+                                        .unwrap_or(true);
+                                    if !intersects_dirty {
+                                        idx = clip.pop_index + 1;
+                                        continue;
+                                    }
+                                    scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+                                }
+                                PreparedStep::PopClip => {
+                                    if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
+                                        pop_visual_clip(ctx, st);
+                                    }
+                                }
+                                PreparedStep::PushGroup(group) => {
+                                    let intersects_dirty = group
+                                        .subtree_pixel_bounds
+                                        .map(|sb| pixel_rects_intersect(sb, dr))
+                                        .unwrap_or(true);
+                                    if !intersects_dirty {
+                                        idx = group.pop_index + 1;
+                                        continue;
+                                    }
+                                    scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
+                                }
+                                PreparedStep::PopGroup => {
+                                    if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
+                                        pop_visual_group(ctx, st);
+                                    }
+                                }
+                                PreparedStep::DrawVisual(item) => {
+                                    if !item.occluded {
+                                        let intersects_dirty = item
+                                            .world_pixel_bounds
+                                            .map(|wb| pixel_rects_intersect(wb, dr))
+                                            .unwrap_or(true);
+                                        if intersects_dirty {
+                                            if let Some(node) = visuals.get(&item.visual_id) {
+                                                let ops = render_visual_node(
+                                                    ctx,
+                                                    &renderer_clone,
+                                                    node,
+                                                    item,
+                                                    xform_scale,
+                                                    bounds_order,
+                                                    &mut scratch_quads,
+                                                    &mut replay_caches,
+                                                );
+                                                if count_stats {
+                                                    rendered_ids.insert(item.visual_id);
+                                                    draw_ops_executed += ops;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            idx += 1;
+                        }
+                        while let Some(state) = scope_stack.pop() {
+                            pop_scope(ctx, state);
+                        }
+                    }
                     ctx.pop_clip();
                 }
                 if count_stats {
                     visuals_rendered = rendered_ids.len() as u32;
-                    for step in &render_steps {
-                        if let PreparedStep::DrawVisual(item) = step {
-                            if !item.occluded && !rendered_ids.contains(&item.visual_id) {
-                                dirty_culled += 1;
-                            }
-                        }
-                    }
+                    dirty_culled = unoccluded_draw_visuals.saturating_sub(visuals_rendered);
                 }
             }
 
@@ -2248,7 +2973,7 @@ impl HostTarget {
                     Rect::new(0.0, 0.0, logical_w, logical_h),
                     bounds_order,
                     &mut scratch_quads,
-                    &mut text_cache,
+                    &mut replay_caches,
                 );
                 if count_stats {
                     draw_ops_executed += ops;
@@ -2368,9 +3093,10 @@ impl HostTarget {
 
         // Always restore reusable scratch buffers before returning.
         self.scratch_render_steps = render_steps;
+        self.step_grid = step_grid;
         self.scratch_rendered_ids = rendered_ids;
         self.scratch_quads = scratch_quads;
-        self.text_shape_cache = text_cache;
+        self.replay_caches = replay_caches;
 
         render_result?;
 
@@ -2537,7 +3263,7 @@ impl HostTarget {
         ctx.clear(clear_color);
         let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
         let mut scratch_quads = std::mem::take(&mut self.scratch_quads);
-        let mut text_cache = std::mem::take(&mut self.text_shape_cache);
+        let mut replay_caches = std::mem::take(&mut self.replay_caches);
         for step in &render_steps {
             match step {
                 PreparedStep::PushClip(clip) => {
@@ -2566,7 +3292,7 @@ impl HostTarget {
                             Matrix::IDENTITY,
                             &mut self.bounds_order,
                             &mut scratch_quads,
-                            &mut text_cache,
+                            &mut replay_caches,
                         );
                     }
                 }
@@ -2576,7 +3302,7 @@ impl HostTarget {
             pop_scope(&mut *ctx, state);
         }
         self.scratch_quads = scratch_quads;
-        self.text_shape_cache = text_cache;
+        self.replay_caches = replay_caches;
         ctx.dispose();
         offscreen
     }
@@ -2749,6 +3475,334 @@ struct PreparedVisual {
     handled_by_enclosing_group: bool,
     clip_handled_by_scope: bool,
     has_enclosing_scope: bool,
+    grid_unit: u32,
+}
+
+const SPATIAL_GRID_COLS: usize = 16;
+const SPATIAL_GRID_ROWS: usize = 16;
+const SPATIAL_GRID_CELLS: usize = SPATIAL_GRID_COLS * SPATIAL_GRID_ROWS;
+
+struct StepGridUnit {
+    start: usize,
+    end: usize,
+    bounds: Option<PixelRect>,
+    enclosing_scopes: SmallVec<[usize; 6]>,
+}
+
+/// Uniform 16x16 spatial acceleration grid over flattened `PreparedStep`s so dirty-rect passes
+/// on massive retained visual trees (e.g. 350k+ visuals) query only the intersecting cells in
+/// O(dirty visuals) instead of linearly scanning every step in the scene.
+struct StepSpatialGrid {
+    active: bool,
+    vp_w: i32,
+    vp_h: i32,
+    units: Vec<StepGridUnit>,
+    cells: Vec<Vec<u32>>,
+    unbounded: Vec<u32>,
+    scratch_hits: Vec<u32>,
+}
+
+impl Default for StepSpatialGrid {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StepSpatialGrid {
+    fn new() -> Self {
+        Self {
+            active: false,
+            vp_w: 0,
+            vp_h: 0,
+            units: Vec::new(),
+            cells: Vec::new(),
+            unbounded: Vec::new(),
+            scratch_hits: Vec::new(),
+        }
+    }
+
+    #[inline]
+    fn cell_range(&self, r: PixelRect) -> Option<(usize, usize, usize, usize)> {
+        if r.width <= 0 || r.height <= 0 || self.vp_w <= 0 || self.vp_h <= 0 {
+            return None;
+        }
+        let x0 = r.x.max(0);
+        let y0 = r.y.max(0);
+        let x1 = r.x.saturating_add(r.width).min(self.vp_w);
+        let y1 = r.y.saturating_add(r.height).min(self.vp_h);
+        if x1 <= x0 || y1 <= y0 {
+            return None;
+        }
+        let cx0 = ((x0 as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
+            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+        let cx1 = (((x1 - 1) as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
+            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+        let cy0 = ((y0 as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
+            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+        let cy1 = (((y1 - 1) as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
+            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+        Some((cx0, cx1, cy0, cy1))
+    }
+
+    fn insert_unit(&mut self, uid: u32, bounds: Option<PixelRect>) {
+        match bounds {
+            Some(b) => {
+                if let Some((cx0, cx1, cy0, cy1)) = self.cell_range(b) {
+                    for cy in cy0..=cy1 {
+                        let row = cy * SPATIAL_GRID_COLS;
+                        for cx in cx0..=cx1 {
+                            self.cells[row + cx].push(uid);
+                        }
+                    }
+                }
+            }
+            None => self.unbounded.push(uid),
+        }
+    }
+
+    fn rebuild(&mut self, steps: &mut [PreparedStep], viewport: PixelRect) {
+        self.units.clear();
+        self.unbounded.clear();
+        for cell in &mut self.cells {
+            cell.clear();
+        }
+        if steps.len() <= 1024 || viewport.width <= 0 || viewport.height <= 0 {
+            self.active = false;
+            return;
+        }
+        if self.cells.len() != SPATIAL_GRID_CELLS {
+            self.cells = (0..SPATIAL_GRID_CELLS).map(|_| Vec::new()).collect();
+        }
+        self.active = true;
+        self.vp_w = viewport.width;
+        self.vp_h = viewport.height;
+
+        let max_unit_area = ((viewport.width as i64) * (viewport.height as i64)) / 8;
+        let mut scope_stack: SmallVec<[usize; 16]> = SmallVec::new();
+        let mut idx = 0usize;
+        while idx < steps.len() {
+            match &mut steps[idx] {
+                PreparedStep::PushClip(clip) => {
+                    let sb = clip.subtree_pixel_bounds;
+                    let pop_idx = clip.pop_index;
+                    let atomic = sb.is_some_and(|b| {
+                        (b.width as i64).max(0) * (b.height as i64).max(0) <= max_unit_area
+                    }) && pop_idx > idx
+                        && pop_idx < steps.len();
+                    if atomic {
+                        let uid = self.units.len() as u32;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: pop_idx,
+                            bounds: sb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, sb);
+                        idx = pop_idx + 1;
+                    } else {
+                        scope_stack.push(idx);
+                        idx += 1;
+                    }
+                }
+                PreparedStep::PushGroup(group) => {
+                    let sb = group.subtree_pixel_bounds;
+                    let pop_idx = group.pop_index;
+                    let atomic = sb.is_some_and(|b| {
+                        (b.width as i64).max(0) * (b.height as i64).max(0) <= max_unit_area
+                    }) && pop_idx > idx
+                        && pop_idx < steps.len();
+                    if atomic {
+                        let uid = self.units.len() as u32;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: pop_idx,
+                            bounds: sb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, sb);
+                        idx = pop_idx + 1;
+                    } else {
+                        scope_stack.push(idx);
+                        idx += 1;
+                    }
+                }
+                PreparedStep::PopClip | PreparedStep::PopGroup => {
+                    scope_stack.pop();
+                    idx += 1;
+                }
+                PreparedStep::DrawVisual(item) => {
+                    if !item.occluded {
+                        let uid = self.units.len() as u32;
+                        item.grid_unit = uid;
+                        let wb = item.world_pixel_bounds;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: idx,
+                            bounds: wb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, wb);
+                    }
+                    idx += 1;
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn mark_dynamic(&mut self, unit_idx: u32, new_bounds: Option<PixelRect>) {
+        if let Some(u) = self.units.get_mut(unit_idx as usize) {
+            u.bounds = new_bounds;
+        }
+        if !self.unbounded.contains(&unit_idx) {
+            self.unbounded.push(unit_idx);
+        }
+    }
+
+    fn query_rects_into(&self, rects: &[PixelRect], out: &mut Vec<u32>) {
+        out.clear();
+        out.extend_from_slice(&self.unbounded);
+        for &r in rects {
+            if let Some((cx0, cx1, cy0, cy1)) = self.cell_range(r) {
+                for cy in cy0..=cy1 {
+                    let row = cy * SPATIAL_GRID_COLS;
+                    for cx in cx0..=cx1 {
+                        out.extend_from_slice(&self.cells[row + cx]);
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+    }
+}
+
+#[inline]
+fn reconcile_scopes(
+    ctx: &mut dyn IDrawingContextImpl,
+    render_steps: &[PreparedStep],
+    xform_scale: Matrix,
+    active_scopes: &mut SmallVec<[(usize, ScopePushState); 8]>,
+    target_scopes: &[usize],
+) {
+    let mut common = 0usize;
+    let max_common = active_scopes.len().min(target_scopes.len());
+    while common < max_common && active_scopes[common].0 == target_scopes[common] {
+        common += 1;
+    }
+    while active_scopes.len() > common {
+        if let Some((_, state)) = active_scopes.pop() {
+            pop_scope(ctx, state);
+        }
+    }
+    for &scope_idx in &target_scopes[common..] {
+        match &render_steps[scope_idx] {
+            PreparedStep::PushClip(clip) => {
+                active_scopes.push((scope_idx, ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale))));
+            }
+            PreparedStep::PushGroup(group) => {
+                active_scopes.push((scope_idx, ScopePushState::Group(push_visual_group(ctx, group, xform_scale))));
+            }
+            _ => {}
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn replay_step_range_dirty_multi(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    visuals: &FxHashMap<u32, VisualNode>,
+    render_steps: &[PreparedStep],
+    start: usize,
+    end: usize,
+    union_bounds: PixelRect,
+    dirty_rects: &[PixelRect],
+    xform_scale: Matrix,
+    bounds_order: &mut BoundsOrderIndex,
+    scratch_quads: &mut Vec<UiQuad>,
+    replay_caches: &mut ReplayCaches,
+    count_stats: bool,
+    rendered_ids: &mut FxHashSet<u32>,
+    draw_ops_executed: &mut u32,
+) {
+    let mut scope_stack: SmallVec<[ScopePushState; 8]> = SmallVec::new();
+    let mut idx = start;
+    while idx <= end {
+        match &render_steps[idx] {
+            PreparedStep::PushClip(clip) => {
+                let intersects = clip
+                    .subtree_pixel_bounds
+                    .map(|sb| {
+                        pixel_rects_intersect(sb, union_bounds)
+                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                    })
+                    .unwrap_or(true);
+                if !intersects {
+                    idx = clip.pop_index + 1;
+                    continue;
+                }
+                scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+            }
+            PreparedStep::PopClip => {
+                if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
+                    pop_visual_clip(ctx, st);
+                }
+            }
+            PreparedStep::PushGroup(group) => {
+                let intersects = group
+                    .subtree_pixel_bounds
+                    .map(|sb| {
+                        pixel_rects_intersect(sb, union_bounds)
+                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                    })
+                    .unwrap_or(true);
+                if !intersects {
+                    idx = group.pop_index + 1;
+                    continue;
+                }
+                scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
+            }
+            PreparedStep::PopGroup => {
+                if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
+                    pop_visual_group(ctx, st);
+                }
+            }
+            PreparedStep::DrawVisual(item) => {
+                if !item.occluded {
+                    let intersects = item
+                        .world_pixel_bounds
+                        .map(|wb| {
+                            pixel_rects_intersect(wb, union_bounds)
+                                && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
+                        })
+                        .unwrap_or(true);
+                    if intersects {
+                        if let Some(node) = visuals.get(&item.visual_id) {
+                            let ops = render_visual_node(
+                                ctx,
+                                renderer,
+                                node,
+                                item,
+                                xform_scale,
+                                bounds_order,
+                                scratch_quads,
+                                replay_caches,
+                            );
+                            if count_stats {
+                                rendered_ids.insert(item.visual_id);
+                                *draw_ops_executed += ops;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        idx += 1;
+    }
+    while let Some(state) = scope_stack.pop() {
+        pop_scope(ctx, state);
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2815,10 +3869,10 @@ fn collect_visuals_imm(
         return None;
     }
 
-    let has_draw_content = match v.kind {
-        VisualKind::DrawList => !v.draw_list.is_empty(),
-        VisualKind::SolidColor | VisualKind::Container | VisualKind::Layer => true,
-    };
+    let has_draw_content = v.solid_color.a > 0
+        || !v.draw_list.is_empty()
+        || v.display_list.is_some()
+        || v.drop_shadow.is_some();
 
     let needs_group = !v.children.is_empty()
         && (v.kind == VisualKind::Layer
@@ -2861,6 +3915,7 @@ fn collect_visuals_imm(
                 handled_by_enclosing_group: true,
                 clip_handled_by_scope: true,
                 has_enclosing_scope: true,
+                grid_unit: u32::MAX,
             }));
         } else if has_draw_content {
             *culled_count += 1;
@@ -2941,10 +3996,25 @@ fn collect_visuals_imm(
             None => v.kind == VisualKind::DrawList,
         };
 
+    let has_opaque_fill_cover = (v.kind == VisualKind::SolidColor && v.solid_color.a == 255)
+        || (v.kind == VisualKind::DrawList
+            && local_content.width > 0.0
+            && local_content.height > 0.0
+            && v.draw_list.first().is_some_and(|cmd| matches!(
+                cmd,
+                DrawCmd::Rect { rect, rx, ry, fill: Some(c), .. }
+                    if c.a == 255
+                        && *rx <= 0.0
+                        && *ry <= 0.0
+                        && rect.x <= local_content.x + 1e-3
+                        && rect.y <= local_content.y + 1e-3
+                        && rect.right() >= local_content.right() - 1e-3
+                        && rect.bottom() >= local_content.bottom() - 1e-3
+            )));
+
     let opaque_occluder_rect = if group_depth == 0
         && self_visible
-        && v.kind == VisualKind::SolidColor
-        && v.solid_color.a == 255
+        && has_opaque_fill_cover
         && effective_opacity >= 0.999
         && v.blur_radius <= 0.0
         && v.drop_shadow.is_none()
@@ -2968,6 +4038,7 @@ fn collect_visuals_imm(
             handled_by_enclosing_group: false,
             clip_handled_by_scope: use_clip_scope,
             has_enclosing_scope: group_depth > 0 || parent_clip_world.is_some() || use_clip_scope,
+            grid_unit: u32::MAX,
         }));
     } else if has_draw_content {
         *culled_count += 1;
@@ -3200,9 +4271,13 @@ fn render_visual_node(
     xform_scale: Matrix,
     bounds_order: &mut BoundsOrderIndex,
     scratch_quads: &mut Vec<UiQuad>,
-    text_cache: &mut FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
+    caches: &mut ReplayCaches,
 ) -> u32 {
-    if node.solid_color.a == 0 && node.draw_list.is_empty() && node.drop_shadow.is_none() {
+    if node.solid_color.a == 0
+        && node.draw_list.is_empty()
+        && node.display_list.is_none()
+        && node.drop_shadow.is_none()
+    {
         return 0;
     }
 
@@ -3315,7 +4390,24 @@ fn render_visual_node(
         ops += 1;
     }
 
-    // Replay retained draw list if non-empty.
+    // Replay bound retained DisplayList (with lazy per-backend GPU fragment caching).
+    if let Some(ref dl) = node.display_list {
+        ops += replay_display_list(
+            ctx,
+            renderer,
+            dl,
+            local_rect,
+            bounds_order,
+            scratch_quads,
+            caches,
+            false,
+        );
+    }
+
+    // Replay retained draw list directly into the active frame's drawing context so
+    // backends like ProGPU preserve cross-visual analytic quad batching without duplicating
+    // per-visual GroupContent streams. (Explicit opt-in fragment caching remains active on
+    // shared immutable HostDisplayList resources via OP_VISUAL_SET_DISPLAY_LIST / OP_DRAW_DISPLAY_LIST.)
     if !node.draw_list.is_empty() {
         ops += replay_draw_list(
             ctx,
@@ -3324,7 +4416,7 @@ fn render_visual_node(
             local_rect,
             bounds_order,
             scratch_quads,
-            text_cache,
+            caches,
         );
     }
 
@@ -3361,6 +4453,69 @@ enum DrawStateEntry {
     Noop,
 }
 
+#[allow(clippy::too_many_arguments)]
+fn replay_display_list(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    dl: &HostDisplayList,
+    fallback_bounds: Rect,
+    bounds_order: &mut BoundsOrderIndex,
+    scratch_quads: &mut Vec<UiQuad>,
+    caches: &mut ReplayCaches,
+    in_fragment: bool,
+) -> u32 {
+    if dl.inner.cmds.is_empty() {
+        return 0;
+    }
+    let cur_epoch = bitmap_mutation_epoch();
+    if !in_fragment {
+        let cached = dl.inner.cached_fragment.borrow().as_ref().and_then(|(ep, frag)| {
+            (*ep == cur_epoch).then(|| Rc::clone(frag))
+        });
+        if let Some(frag) = cached {
+            if let Some(frag_ctx) = ctx.as_drawing_context_impl_with_fragments() {
+                if frag_ctx.draw_fragment(&frag) {
+                    return 1;
+                }
+            }
+        }
+        let can_capture = ctx.as_drawing_context_impl_with_fragments().is_some();
+        if can_capture {
+            if let Some(frag_ctx) = ctx.as_drawing_context_impl_with_fragments() {
+                frag_ctx.begin_fragment();
+            }
+        }
+        let ops = replay_draw_list_inner(
+            ctx,
+            renderer,
+            &dl.inner.cmds,
+            fallback_bounds,
+            bounds_order,
+            scratch_quads,
+            caches,
+            can_capture,
+        );
+        if can_capture {
+            let captured = ctx
+                .as_drawing_context_impl_with_fragments()
+                .and_then(|fc| fc.end_fragment());
+            *dl.inner.cached_fragment.borrow_mut() = captured.map(|f| (cur_epoch, f));
+        }
+        ops
+    } else {
+        replay_draw_list_inner(
+            ctx,
+            renderer,
+            &dl.inner.cmds,
+            fallback_bounds,
+            bounds_order,
+            scratch_quads,
+            caches,
+            true,
+        )
+    }
+}
+
 fn replay_draw_list(
     ctx: &mut dyn IDrawingContextImpl,
     renderer: &Renderer,
@@ -3368,7 +4523,21 @@ fn replay_draw_list(
     fallback_bounds: Rect,
     bounds_order: &mut BoundsOrderIndex,
     scratch_quads: &mut Vec<UiQuad>,
-    text_cache: &mut FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
+    caches: &mut ReplayCaches,
+) -> u32 {
+    replay_draw_list_inner(ctx, renderer, cmds, fallback_bounds, bounds_order, scratch_quads, caches, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn replay_draw_list_inner(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    cmds: &[DrawCmd],
+    fallback_bounds: Rect,
+    bounds_order: &mut BoundsOrderIndex,
+    scratch_quads: &mut Vec<UiQuad>,
+    caches: &mut ReplayCaches,
+    in_fragment: bool,
 ) -> u32 {
     let mut ops = 0u32;
     let mut stack: SmallVec<[DrawStateEntry; 16]> = SmallVec::new();
@@ -3382,7 +4551,7 @@ fn replay_draw_list(
             }
             DrawCmd::Rect { rect, rx, ry, fill, stroke } => {
                 let fill_brush = fill.map(ImmutableSolidColorBrush::new);
-                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                let pen = stroke.map(|(c, w)| make_pen(caches, c, w, PenLineCap::Flat));
                 let rrect = make_rounded_rect(*rect, *rx, *ry);
                 ctx.draw_rectangle(
                     fill_brush.as_ref().map(|b| b as &dyn IBrush),
@@ -3394,7 +4563,7 @@ fn replay_draw_list(
             }
             DrawCmd::Ellipse { cx, cy, rx, ry, fill, stroke } => {
                 let fill_brush = fill.map(ImmutableSolidColorBrush::new);
-                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                let pen = stroke.map(|(c, w)| make_pen(caches, c, w, PenLineCap::Flat));
                 let bounds = Rect::new(
                     (*cx - *rx) as f64,
                     (*cy - *ry) as f64,
@@ -3409,13 +4578,13 @@ fn replay_draw_list(
                 ops += 1;
             }
             DrawCmd::Line { p1, p2, stroke, width, cap } => {
-                let pen = make_pen(*stroke, *width, *cap);
+                let pen = make_pen(caches, *stroke, *width, *cap);
                 ctx.draw_line(Some(&pen), *p1, *p2);
                 ops += 1;
             }
             DrawCmd::Geometry { geometry, fill, stroke } => {
                 let fill_brush = fill.map(ImmutableSolidColorBrush::new);
-                let pen = stroke.map(|(c, w)| make_pen(c, w, PenLineCap::Flat));
+                let pen = stroke.map(|(c, w)| make_pen(caches, c, w, PenLineCap::Flat));
                 ctx.draw_geometry(
                     fill_brush.as_ref().map(|b| b as &dyn IBrush),
                     pen.as_ref().map(|p| p as &dyn IPen),
@@ -3424,30 +4593,33 @@ fn replay_draw_list(
                 ops += 1;
             }
             DrawCmd::Bitmap { bitmap, src, dst, opacity } => {
-                ctx.draw_bitmap(&**bitmap, (*opacity).clamp(0.0, 1.0) as f64, *src, *dst);
+                let shared = bitmap.shared_bitmap();
+                ctx.draw_bitmap(&*shared, (*opacity).clamp(0.0, 1.0) as f64, *src, *dst);
                 ops += 1;
             }
             DrawCmd::TextUtf8 { x, y, max_w, font_size, color, weight, slant, family, text } => {
-                let host_helper = HostRenderer {
-                    renderer: renderer.clone(),
-                    active_backend: FERRO_HOST_REN_AUTO,
-                };
+                if text.is_empty() {
+                    continue;
+                }
                 let brush = ImmutableSolidColorBrush::new(*color);
                 let em = if *font_size > 0.0 { *font_size } else { 14.0 };
-                // Fast cached path for single-line unwrapped UTF-8 labels: caches the shaped
-                // origin-zero `IGlyphRunImpl` across frames and translates into place.
+                // Fast zero-String-alloc cached path for single-line unwrapped UTF-8 labels.
                 if *max_w <= 0.0 && !text.contains('\n') {
-                    if !text.is_empty() {
-                        let key = TextShapeCacheKey {
-                            family: family.clone(),
-                            text: text.clone(),
-                            font_size_bits: em.to_bits(),
-                            weight: *weight,
-                            slant: *slant,
+                    let key = TextShapeCacheKey {
+                        family: family.as_ref().map(Arc::clone),
+                        text: Arc::clone(text),
+                        font_size_bits: em.to_bits(),
+                        weight: *weight,
+                        slant: *slant,
+                    };
+                    let run = if let Some(cached) = caches.get_single(&key) {
+                        Some(cached)
+                    } else {
+                        let host_helper = HostRenderer {
+                            renderer: renderer.clone(),
+                            active_backend: FERRO_HOST_REN_AUTO,
                         };
-                        let run = if let Some(cached) = text_cache.get(&key) {
-                            Some(Arc::clone(cached))
-                        } else if let Ok(created) = host_helper.create_glyph_run_utf8(
+                        if let Ok(created) = host_helper.create_glyph_run_utf8(
                             family.as_deref(),
                             em,
                             *weight,
@@ -3455,100 +4627,131 @@ fn replay_draw_list(
                             text,
                             Point::new(0.0, 0.0),
                         ) {
-                            if text_cache.len() >= 512 {
-                                text_cache.clear();
-                            }
-                            text_cache.insert(key, Arc::clone(&created));
+                            caches.insert_single(key, Arc::clone(&created));
                             Some(created)
                         } else {
                             None
-                        };
-                        if let Some(run) = run {
-                            let saved = ctx.transform();
-                            if *x != 0.0 || *y != 0.0 {
-                                ctx.set_transform(Matrix::create_translation(*x as f64, *y as f64) * saved);
-                            }
-                            ctx.draw_glyph_run(Some(&brush), &*run);
-                            if *x != 0.0 || *y != 0.0 {
-                                ctx.set_transform(saved);
-                            }
-                            ops += 1;
                         }
+                    };
+                    if let Some(run) = run {
+                        let saved = ctx.transform();
+                        if *x != 0.0 || *y != 0.0 {
+                            ctx.set_transform(Matrix::create_translation(*x as f64, *y as f64) * saved);
+                        }
+                        ctx.draw_glyph_run(Some(&brush), &*run);
+                        if *x != 0.0 || *y != 0.0 {
+                            ctx.set_transform(saved);
+                        }
+                        ops += 1;
                     }
                     continue;
                 }
-                let metrics = host_helper.measure_text_utf8(
-                    family.as_deref(),
-                    em,
-                    *weight,
-                    *slant,
-                    "M",
-                    0.0,
-                );
-                let line_step = (metrics.line_height.max(em * 1.15)) as f64;
-                let mut cur_y = *y as f64;
-                for raw_line in text.split('\n') {
-                    let raw_line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
-                    if *max_w > 0.0 && !raw_line.is_empty() {
-                        let line_w = host_helper
-                            .measure_text_utf8(family.as_deref(), em, *weight, *slant, raw_line, 0.0)
-                            .width;
-                        if line_w > *max_w {
-                            let mut cur = String::new();
-                            for token in raw_line.split_inclusive(char::is_whitespace) {
-                                let candidate = format!("{cur}{token}");
-                                let cw = host_helper
-                                    .measure_text_utf8(family.as_deref(), em, *weight, *slant, &candidate, 0.0)
-                                    .width;
-                                if !cur.is_empty() && cw > *max_w {
+
+                // Cached wrapped/multiline layout path: avoids O(words^2) HarfBuzz re-shaping per replay!
+                let wrap_key = WrappedTextCacheKey {
+                    family: family.as_ref().map(Arc::clone),
+                    text: Arc::clone(text),
+                    font_size_bits: em.to_bits(),
+                    max_w_bits: (*max_w).to_bits(),
+                    weight: *weight,
+                    slant: *slant,
+                };
+                let lines = if let Some(cached) = caches.get_wrapped(&wrap_key) {
+                    cached
+                } else {
+                    let host_helper = HostRenderer {
+                        renderer: renderer.clone(),
+                        active_backend: FERRO_HOST_REN_AUTO,
+                    };
+                    let metrics = host_helper.measure_text_utf8(
+                        family.as_deref(),
+                        em,
+                        *weight,
+                        *slant,
+                        "M",
+                        0.0,
+                    );
+                    let line_step = metrics.line_height.max(em * 1.15);
+                    let mut cur_y = 0.0f32;
+                    let mut built: Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)> = Vec::new();
+                    for raw_line in text.split('\n') {
+                        let raw_line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+                        if *max_w > 0.0 && !raw_line.is_empty() {
+                            let line_w = host_helper
+                                .measure_text_utf8(family.as_deref(), em, *weight, *slant, raw_line, 0.0)
+                                .width;
+                            if line_w > *max_w {
+                                let mut cur = String::new();
+                                for token in raw_line.split_inclusive(char::is_whitespace) {
+                                    let prev_len = cur.len();
+                                    cur.push_str(token);
+                                    let cw = host_helper
+                                        .measure_text_utf8(family.as_deref(), em, *weight, *slant, &cur, 0.0)
+                                        .width;
+                                    if prev_len > 0 && cw > *max_w {
+                                        cur.truncate(prev_len);
+                                        if let Ok(run) = host_helper.create_glyph_run_utf8(
+                                            family.as_deref(),
+                                            em,
+                                            *weight,
+                                            *slant,
+                                            cur.trim_end(),
+                                            Point::new(0.0, 0.0),
+                                        ) {
+                                            built.push((0.0, cur_y, run));
+                                        }
+                                        cur_y += line_step;
+                                        cur.clear();
+                                        cur.push_str(token);
+                                    }
+                                }
+                                if !cur.is_empty() {
                                     if let Ok(run) = host_helper.create_glyph_run_utf8(
                                         family.as_deref(),
                                         em,
                                         *weight,
                                         *slant,
                                         cur.trim_end(),
-                                        Point::new(*x as f64, cur_y),
+                                        Point::new(0.0, 0.0),
                                     ) {
-                                        ctx.draw_glyph_run(Some(&brush), &*run);
-                                        ops += 1;
+                                        built.push((0.0, cur_y, run));
                                     }
                                     cur_y += line_step;
-                                    cur.clear();
                                 }
-                                cur.push_str(token);
+                                continue;
                             }
-                            if !cur.is_empty() {
-                                if let Ok(run) = host_helper.create_glyph_run_utf8(
-                                    family.as_deref(),
-                                    em,
-                                    *weight,
-                                    *slant,
-                                    cur.trim_end(),
-                                    Point::new(*x as f64, cur_y),
-                                ) {
-                                    ctx.draw_glyph_run(Some(&brush), &*run);
-                                    ops += 1;
-                                }
-                                cur_y += line_step;
+                        }
+                        if !raw_line.is_empty() {
+                            if let Ok(run) = host_helper.create_glyph_run_utf8(
+                                family.as_deref(),
+                                em,
+                                *weight,
+                                *slant,
+                                raw_line,
+                                Point::new(0.0, 0.0),
+                            ) {
+                                built.push((0.0, cur_y, run));
                             }
-                            continue;
                         }
+                        cur_y += line_step;
                     }
-                    if !raw_line.is_empty() {
-                        if let Ok(run) = host_helper.create_glyph_run_utf8(
-                            family.as_deref(),
-                            em,
-                            *weight,
-                            *slant,
-                            raw_line,
-                            Point::new(*x as f64, cur_y),
-                        ) {
-                            ctx.draw_glyph_run(Some(&brush), &*run);
-                            ops += 1;
-                        }
+                    let arc = Arc::new(built);
+                    caches.insert_wrapped(wrap_key, Arc::clone(&arc));
+                    arc
+                };
+                let saved = ctx.transform();
+                for &(lx, ly, ref run) in lines.iter() {
+                    let tx = *x + lx;
+                    let ty = *y + ly;
+                    if tx != 0.0 || ty != 0.0 {
+                        ctx.set_transform(Matrix::create_translation(tx as f64, ty as f64) * saved);
+                    } else {
+                        ctx.set_transform(saved);
                     }
-                    cur_y += line_step;
+                    ctx.draw_glyph_run(Some(&brush), &**run);
+                    ops += 1;
                 }
+                ctx.set_transform(saved);
             }
             DrawCmd::GlyphRun { glyph_run, x, y, color } => {
                 let saved = ctx.transform();
@@ -3562,130 +4765,102 @@ fn replay_draw_list(
                 }
                 ops += 1;
             }
-            DrawCmd::LinearGradientRect { rect, rx, ry, x0, y0, x1, y1, stops } => {
+            DrawCmd::LinearGradientRect(d) => {
                 let brush = ImmutableLinearGradientBrush::new(
-                    stops,
+                    &d.stops,
                     1.0,
                     None,
                     None,
                     GradientSpreadMethod::Pad,
-                    Some(RelativePoint::new(*x0 as f64, *y0 as f64, RelativeUnit::Absolute)),
-                    Some(RelativePoint::new(*x1 as f64, *y1 as f64, RelativeUnit::Absolute)),
+                    Some(RelativePoint::new(d.x0 as f64, d.y0 as f64, RelativeUnit::Absolute)),
+                    Some(RelativePoint::new(d.x1 as f64, d.y1 as f64, RelativeUnit::Absolute)),
                     None,
                 );
-                let rrect = make_rounded_rect(*rect, *rx, *ry);
+                let rrect = make_rounded_rect(d.rect, d.rx, d.ry);
                 ctx.draw_rectangle(Some(&brush), None, rrect, &empty_shadows);
                 ops += 1;
             }
-            DrawCmd::RadialGradientRect {
-                rect,
-                rx,
-                ry,
-                cx,
-                cy,
-                ox,
-                oy,
-                grad_rx,
-                grad_ry,
-                spread,
-                stops,
-            } => {
+            DrawCmd::RadialGradientRect(d) => {
                 let brush = ImmutableRadialGradientBrush::new(
-                    stops,
+                    &d.stops,
                     1.0,
                     None,
                     None,
-                    *spread,
-                    Some(RelativePoint::new(*cx as f64, *cy as f64, RelativeUnit::Absolute)),
-                    Some(RelativePoint::new(*ox as f64, *oy as f64, RelativeUnit::Absolute)),
-                    Some(RelativeScalar::new(*grad_rx as f64, RelativeUnit::Absolute)),
-                    Some(RelativeScalar::new(*grad_ry as f64, RelativeUnit::Absolute)),
+                    d.spread,
+                    Some(RelativePoint::new(d.cx as f64, d.cy as f64, RelativeUnit::Absolute)),
+                    Some(RelativePoint::new(d.ox as f64, d.oy as f64, RelativeUnit::Absolute)),
+                    Some(RelativeScalar::new(d.grad_rx as f64, RelativeUnit::Absolute)),
+                    Some(RelativeScalar::new(d.grad_ry as f64, RelativeUnit::Absolute)),
                     None,
                 );
-                let rrect = make_rounded_rect(*rect, *rx, *ry);
+                let rrect = make_rounded_rect(d.rect, d.rx, d.ry);
                 ctx.draw_rectangle(Some(&brush), None, rrect, &empty_shadows);
                 ops += 1;
             }
-            DrawCmd::GradientGeometry {
-                geometry,
-                is_radial,
-                spread,
-                p0,
-                p1,
-                p2,
-                p3,
-                p4,
-                p5,
-                stops,
-            } => {
-                if *is_radial {
+            DrawCmd::GradientGeometry(d) => {
+                if d.is_radial {
                     let brush = ImmutableRadialGradientBrush::new(
-                        stops,
+                        &d.stops,
                         1.0,
                         None,
                         None,
-                        *spread,
-                        Some(RelativePoint::new(*p0 as f64, *p1 as f64, RelativeUnit::Absolute)),
-                        Some(RelativePoint::new(*p2 as f64, *p3 as f64, RelativeUnit::Absolute)),
-                        Some(RelativeScalar::new(*p4 as f64, RelativeUnit::Absolute)),
-                        Some(RelativeScalar::new(*p5 as f64, RelativeUnit::Absolute)),
+                        d.spread,
+                        Some(RelativePoint::new(d.p0 as f64, d.p1 as f64, RelativeUnit::Absolute)),
+                        Some(RelativePoint::new(d.p2 as f64, d.p3 as f64, RelativeUnit::Absolute)),
+                        Some(RelativeScalar::new(d.p4 as f64, RelativeUnit::Absolute)),
+                        Some(RelativeScalar::new(d.p5 as f64, RelativeUnit::Absolute)),
                         None,
                     );
-                    ctx.draw_geometry(Some(&brush), None, &**geometry);
+                    ctx.draw_geometry(Some(&brush), None, &*d.geometry);
                 } else {
                     let brush = ImmutableLinearGradientBrush::new(
-                        stops,
+                        &d.stops,
                         1.0,
                         None,
                         None,
-                        *spread,
-                        Some(RelativePoint::new(*p0 as f64, *p1 as f64, RelativeUnit::Absolute)),
-                        Some(RelativePoint::new(*p2 as f64, *p3 as f64, RelativeUnit::Absolute)),
+                        d.spread,
+                        Some(RelativePoint::new(d.p0 as f64, d.p1 as f64, RelativeUnit::Absolute)),
+                        Some(RelativePoint::new(d.p2 as f64, d.p3 as f64, RelativeUnit::Absolute)),
                         None,
                     );
-                    ctx.draw_geometry(Some(&brush), None, &**geometry);
+                    ctx.draw_geometry(Some(&brush), None, &*d.geometry);
                 }
                 ops += 1;
             }
-            DrawCmd::StrokeGeometryExt {
-                geometry,
-                color,
-                width,
-                cap,
-                join,
-                miter_limit,
-                dash_offset,
-                dashes,
-            } => {
-                let pen = make_pen_ext(*color, *width, *cap, *join, *miter_limit, *dash_offset, dashes);
-                ctx.draw_geometry(None, Some(&pen), &**geometry);
+            DrawCmd::StrokeGeometryExt(d) => {
+                let pen = make_pen_ext(
+                    caches,
+                    d.color,
+                    d.width,
+                    d.cap,
+                    d.join,
+                    d.miter_limit,
+                    d.dash_offset,
+                    &d.dashes,
+                );
+                ctx.draw_geometry(None, Some(&pen), &*d.geometry);
                 ops += 1;
             }
-            DrawCmd::RoundedRectExt {
-                rect,
-                tl,
-                tr,
-                br,
-                bl,
-                fill,
-                stroke_color,
-                stroke_width,
-                cap,
-                join,
-                miter_limit,
-                dash_offset,
-                dashes,
-            } => {
-                let fill_brush = fill.map(ImmutableSolidColorBrush::new);
-                let pen = stroke_color.map(|c| {
-                    make_pen_ext(c, *stroke_width, *cap, *join, *miter_limit, *dash_offset, dashes)
+            DrawCmd::RoundedRectExt(d) => {
+                let fill_brush = d.fill.map(ImmutableSolidColorBrush::new);
+                let pen = d.stroke_color.map(|c| {
+                    make_pen_ext(
+                        caches,
+                        c,
+                        d.stroke_width,
+                        d.cap,
+                        d.join,
+                        d.miter_limit,
+                        d.dash_offset,
+                        &d.dashes,
+                    )
                 });
                 let rrect = RoundedRect::new(
-                    *rect,
-                    Vector::new(tl.max(0.0) as f64, tl.max(0.0) as f64),
-                    Vector::new(tr.max(0.0) as f64, tr.max(0.0) as f64),
-                    Vector::new(br.max(0.0) as f64, br.max(0.0) as f64),
-                    Vector::new(bl.max(0.0) as f64, bl.max(0.0) as f64),
+                    d.rect,
+                    Vector::new(d.tl.max(0.0) as f64, d.tl.max(0.0) as f64),
+                    Vector::new(d.tr.max(0.0) as f64, d.tr.max(0.0) as f64),
+                    Vector::new(d.br.max(0.0) as f64, d.br.max(0.0) as f64),
+                    Vector::new(d.bl.max(0.0) as f64, d.bl.max(0.0) as f64),
                 );
                 ctx.draw_rectangle(
                     fill_brush.as_ref().map(|b| b as &dyn IBrush),
@@ -3698,36 +4873,65 @@ fn replay_draw_list(
             DrawCmd::UiQuads { quads } => {
                 if !quads.is_empty() {
                     let current = ctx.transform();
-                    bounds_order.clear();
                     scratch_quads.clear();
                     scratch_quads.reserve(quads.len());
+                    let cur_arr = [
+                        current.m11 as f32,
+                        current.m12 as f32,
+                        current.m21 as f32,
+                        current.m22 as f32,
+                        current.m31 as f32,
+                        current.m32 as f32,
+                    ];
                     for q in quads {
                         let mut copy = *q;
-                        let q_mat = if copy.transform == [0.0; 6] {
-                            current
+                        if copy.transform == [0.0; 6] {
+                            copy.transform = cur_arr;
                         } else {
-                            copy.matrix() * current
-                        };
-                        copy.transform = [
-                            q_mat.m11 as f32,
-                            q_mat.m12 as f32,
-                            q_mat.m21 as f32,
-                            q_mat.m22 as f32,
-                            q_mat.m31 as f32,
-                            q_mat.m32 as f32,
-                        ];
-                        if copy.draw_order == 0 {
-                            let l = copy.bounds[0] as f64;
-                            let t = copy.bounds[1] as f64;
-                            let r = (copy.bounds[0] + copy.bounds[2]) as f64;
-                            let b = (copy.bounds[1] + copy.bounds[3]) as f64;
-                            copy.draw_order = bounds_order.insert(LtrbRect::new(l, t, r, b));
+                            let q_mat = copy.matrix() * current;
+                            copy.transform = [
+                                q_mat.m11 as f32,
+                                q_mat.m12 as f32,
+                                q_mat.m21 as f32,
+                                q_mat.m22 as f32,
+                                q_mat.m31 as f32,
+                                q_mat.m32 as f32,
+                            ];
                         }
                         scratch_quads.push(copy);
                     }
                     let batch = [UiPrimitiveBatch::Quads(scratch_quads.as_slice())];
                     ctx.draw_primitive_batches(&batch);
                     ops += scratch_quads.len() as u32;
+                }
+            }
+            DrawCmd::DisplayList { list, tx, ty, opacity } => {
+                let saved = ctx.transform();
+                let pushed_t = *tx != 0.0 || *ty != 0.0;
+                if pushed_t {
+                    ctx.set_transform(Matrix::create_translation(*tx as f64, *ty as f64) * saved);
+                }
+                let pushed_op = *opacity < 0.9999;
+                if pushed_op {
+                    let b = (fallback_bounds.width > 0.0 && fallback_bounds.height > 0.0)
+                        .then_some(fallback_bounds);
+                    ctx.push_opacity((*opacity).clamp(0.0, 1.0) as f64, b);
+                }
+                ops += replay_display_list(
+                    ctx,
+                    renderer,
+                    list,
+                    fallback_bounds,
+                    bounds_order,
+                    scratch_quads,
+                    caches,
+                    in_fragment,
+                );
+                if pushed_op {
+                    ctx.pop_opacity();
+                }
+                if pushed_t {
+                    ctx.set_transform(saved);
                 }
             }
             DrawCmd::PushClipRect { rect, rx, ry } => {
@@ -3768,19 +4972,19 @@ fn replay_draw_list(
                     stack.push(DrawStateEntry::Noop);
                 }
             }
-            DrawCmd::PushOpacityMaskGradient { bounds, x0, y0, x1, y1, spread, stops } => {
+            DrawCmd::PushOpacityMaskGradient(d) => {
                 let brush = ImmutableLinearGradientBrush::new(
-                    stops,
+                    &d.stops,
                     1.0,
                     None,
                     None,
-                    *spread,
-                    Some(RelativePoint::new(*x0 as f64, *y0 as f64, RelativeUnit::Absolute)),
-                    Some(RelativePoint::new(*x1 as f64, *y1 as f64, RelativeUnit::Absolute)),
+                    d.spread,
+                    Some(RelativePoint::new(d.x0 as f64, d.y0 as f64, RelativeUnit::Absolute)),
+                    Some(RelativePoint::new(d.x1 as f64, d.y1 as f64, RelativeUnit::Absolute)),
                     None,
                 );
-                let effective = if bounds.width > 0.0 && bounds.height > 0.0 {
-                    *bounds
+                let effective = if d.bounds.width > 0.0 && d.bounds.height > 0.0 {
+                    d.bounds
                 } else {
                     fallback_bounds
                 };
@@ -3788,7 +4992,7 @@ fn replay_draw_list(
                 stack.push(DrawStateEntry::OpacityMask);
             }
             DrawCmd::PushOpacityMaskBitmap { bitmap, bounds, opacity } => {
-                let bmp = Rc::new(Bitmap::from_impl(Arc::clone(bitmap)));
+                let bmp = Rc::new(Bitmap::from_impl(bitmap.shared_bitmap()));
                 let brush = ImmutableImageBrush::new(
                     Some(bmp),
                     AlignmentX::Center,
@@ -3845,9 +5049,9 @@ fn pop_draw_state(ctx: &mut dyn IDrawingContextImpl, entry: DrawStateEntry) {
     }
 }
 
-fn make_pen(color: Color, width: f32, cap: PenLineCap) -> ImmutablePen {
+fn make_pen(caches: &mut ReplayCaches, color: Color, width: f32, cap: PenLineCap) -> ImmutablePen {
     ImmutablePen::new(
-        Some(Rc::new(ImmutableSolidColorBrush::new(color))),
+        Some(caches.solid_immutable_brush(color)),
         (width as f64).max(0.0),
         None,
         cap,
@@ -3857,6 +5061,7 @@ fn make_pen(color: Color, width: f32, cap: PenLineCap) -> ImmutablePen {
 }
 
 fn make_pen_ext(
+    caches: &mut ReplayCaches,
     color: Color,
     width: f32,
     cap: PenLineCap,
@@ -3871,7 +5076,7 @@ fn make_pen_ext(
         Some(Rc::new(ImmutableDashStyle::new(Some(dashes), dash_offset as f64)))
     };
     ImmutablePen::new(
-        Some(Rc::new(ImmutableSolidColorBrush::new(color))),
+        Some(caches.solid_immutable_brush(color)),
         (width as f64).max(0.0),
         dash_style,
         cap,

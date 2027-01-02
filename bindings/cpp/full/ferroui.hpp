@@ -8731,8 +8731,8 @@ public:
 /// `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window
 /// ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window
 /// as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a
-/// default configuration of the target up to date: the theme of the window, the high contrast
-/// setting of the platform and whether the window is active.
+/// default configuration of the target up to date: the theme of the window, or of the element that
+/// has the backdrop, the high contrast setting of the platform and whether the window is active.
 template <class Self>
 class SystemBackdropApi : public ObjectApi<Self> {
 public:
