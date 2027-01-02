@@ -16,6 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-openxml.workspace = true
+ferroui-openxml-encryption.workspace = true
 rustc-hash.workspace = true
 smallvec.workspace = true
 

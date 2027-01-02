@@ -49,6 +49,8 @@ ferroui-printing.workspace = true
 ferroui-protranslate-core.workspace = true
 # The lists of people of a mail merge can be workbooks.
 ferroui-spreadsheet-core.workspace = true
+# What is seen for a workbook that is embedded.
+ferroui-spreadsheet-rendering.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true
 ferroui-word-layout.workspace = true
 ferroui-word-model.workspace = true

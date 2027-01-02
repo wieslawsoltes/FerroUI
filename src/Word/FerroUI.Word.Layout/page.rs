@@ -385,7 +385,7 @@ pub(crate) struct PageAt {
 }
 
 /// The room beside the text where the pages have no margins.
-const EDGE: f64 = 24.0;
+pub(crate) const EDGE: f64 = 24.0;
 
 /// The room around a line between two pages in the draft.
 const BREAK: f64 = 9.0;

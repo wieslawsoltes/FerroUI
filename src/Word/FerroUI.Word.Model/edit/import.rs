@@ -675,7 +675,7 @@ impl<'d> Importer<'d> {
             attribute.ns == Ns::R || (attribute.ns == Ns::O && &*attribute.local == "relid")
         };
         // Each chart has a part of its own, also the copy of one in the same document.
-        let is_chart = |element: &Element| element.is(Ns::C, "chart");
+        let is_chart = super::chart::is_reference;
         let mut needs = false;
         element.visit(&mut |element| {
             needs = needs

@@ -7,6 +7,7 @@ mod compare;
 mod diagrams;
 mod dialogs;
 mod draw_table;
+mod embedding;
 mod exchange;
 mod frames;
 mod links;

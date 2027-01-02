@@ -1,9 +1,10 @@
 //! Drawings alone as pictures, for other formats and programs.
 
 use super::{ink, PagePainter, PaintOptions, Sheet};
-use crate::context::{Context, Options};
+use crate::context::{Arrangement, Context, Options};
+use crate::page::{Layout, EDGE};
 use crate::shape::Live;
-use crate::units::emu;
+use crate::units::{emu, twips};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::drawing::{Image, ImageContent, Scene};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Vector};
@@ -100,6 +101,33 @@ impl PagePainter {
             (scene, own.union(seen))
         };
         drawings.iter().map(draw).collect()
+    }
+
+    /// The start of the text of a document without the page around it, as in a picture of its
+    /// file, with its area. It is as wide as the text on the first page, and no higher.
+    pub fn text_scene(
+        &self,
+        text: &Rc<TextContext>,
+        document: &Document,
+    ) -> Option<(Rc<Scene>, Rect)> {
+        let section = document.section_at(0);
+        let (size, margins) = (section.size(), section.page_margins());
+        let width = twips(size.width - margins.left - margins.right).max(1.0);
+        let most = twips(size.height - margins.top.abs() - margins.bottom.abs()).max(1.0);
+        let options = Options {
+            arrangement: Arrangement::Web {
+                width: width + 2.0 * EDGE,
+            },
+            ..Options::default()
+        };
+        let mut layout = Layout::new(Rc::clone(text), document, options);
+        layout.ensure_page(0);
+        let scene = layout.paint(0, self, PaintOptions::default())?;
+        let (_, height) = layout.page_size(0);
+        // The last part has room below it.
+        let below = if layout.page_count() == 1 { EDGE } else { 0.0 };
+        let height = (height - EDGE - below).clamp(1.0, most);
+        Some((scene, Rect::new(EDGE, EDGE, width, height)))
     }
 
     /// A vector image as a PNG file, for programs that do not know its kind.

@@ -332,7 +332,7 @@ impl Sheet<'_> {
                     self.graphic(scene, child, Some(&canvas), size, None);
                 }
             }
-            "chart" if item.ns == Ns::C => {
+            "chart" if matches!(item.ns, Ns::C | Ns::CX) => {
                 let (size, matrix) = match outer {
                     Some(frame) => (frame.size(), frame.matrix()),
                     None => (Size::new(size.0, size.1), Matrix::IDENTITY),

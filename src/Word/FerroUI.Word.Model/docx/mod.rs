@@ -13,7 +13,8 @@ pub(crate) use drawing::{drawing_attribute, DIAGRAM_DRAWING};
 pub use drawing::{drawing_content, VmlStyle};
 pub use package::{read, read_bytes, write, write_bytes, DocumentKind, SaveOptions, Source};
 
-pub(crate) use read::Interner;
+pub(crate) use package::read_at;
+pub(crate) use read::{understands, Interner};
 
 use ferroui_openxml::Ns;
 

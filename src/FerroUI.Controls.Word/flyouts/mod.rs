@@ -87,6 +87,7 @@ flyouts! {
     TextBox, "Text Box", "TextBox";
     WordArt, "WordArt", "WordArt";
     DropCap, "Drop Cap", "DropCap";
+    Object, "Object", "InsertObject";
     Symbols, "Symbol", "Symbol";
     Equation, "Equation", "Equation";
     Header, "Header", "Header";

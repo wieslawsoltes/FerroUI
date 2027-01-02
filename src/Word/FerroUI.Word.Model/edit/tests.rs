@@ -2,6 +2,7 @@ use super::*;
 use crate::{builtin_style, chars, table_style_names, AbstractList, DocumentProperty};
 
 mod data;
+mod files;
 mod members;
 mod merging;
 mod references;
@@ -2030,6 +2031,116 @@ fn a_chart_has_a_part_of_its_own() {
         let data = document.chart_workbook(&at(0, offset)).expect("its data");
         assert_eq!(&*data, b"data");
     }
+}
+
+/// The choices and what they require, from the file of a document.
+fn requirements(data: &[u8]) -> Vec<String> {
+    use ferroui_openxml::{Ns, Package};
+    let package = Package::open(data.to_vec()).unwrap();
+    let text = package.part("/word/document.xml").unwrap().element();
+    let mut all = Vec::new();
+    text.unwrap().visit(&mut |element| {
+        if element.is(Ns::MC, "Choice") {
+            all.extend(element.attr("Requires").map(str::to_owned));
+        }
+    });
+    all
+}
+
+#[test]
+fn a_chart_of_office_2016_has_another_part() {
+    use ferroui_openxml::{ct, rel, Element, Ns};
+    let space = |layout: &str| {
+        let ns = Ns::CX.uri();
+        let text = format!(
+            r#"<cx:chartSpace xmlns:cx="{ns}"><cx:chartData><cx:data id="0"/></cx:chartData><cx:chart><cx:plotArea><cx:plotAreaRegion><cx:series layoutId="{layout}"/></cx:plotAreaRegion></cx:plotArea></cx:chart></cx:chartSpace>"#
+        );
+        Element::parse(&text).unwrap()
+    };
+    let older = format!(
+        r#"<c:chartSpace xmlns:c="{}"><c:chart/></c:chartSpace>"#,
+        Ns::C.uri()
+    );
+    let older = Element::parse(&older).unwrap();
+    let mut editor = editor(&["text"]);
+    let place = at(0, 2);
+    editor.set_caret(place.clone());
+    assert!(editor.insert_chart(&space("waterfall"), b"data", "Chart"));
+    let drawing = editor.document().drawing_at(&place).expect("a drawing");
+    assert_eq!(&*drawing.name, "Chart 1");
+    let file =
+        |editor: &Editor| crate::docx::write_bytes(editor.document(), Default::default()).unwrap();
+    let part = |data: &[u8]| {
+        let document = crate::docx::read_bytes(data.to_vec()).unwrap();
+        let resource = document.drawing_at(&at(0, 2))?.chart_resource()?;
+        let known = document.resources.get(resource)?.clone();
+        let content_type = document.package().part(&known.target)?.content_type();
+        assert_eq!(&*document.chart_workbook(&at(0, 2))?, b"data");
+        let space = document.chart_at(&at(0, 2))?;
+        let data = space.child(Ns::CX, "chartData").unwrap_or(&space);
+        let first = data.elements().next()?;
+        Some((
+            known.relationship.to_string(),
+            content_type.to_owned(),
+            first.local.to_string(),
+        ))
+    };
+    let extended = Some((
+        rel::EXTENDED_CHART.to_owned(),
+        ct::EXTENDED_CHART.to_owned(),
+        "externalData".to_owned(),
+    ));
+    let data = file(&editor);
+    assert_eq!(requirements(&data), ["cx1"]);
+    assert_eq!(part(&data), extended);
+
+    // Another kind of them can need a later version, and the older kinds need none.
+    assert!(editor.set_chart(&place, &space("funnel"), Some(b"data")));
+    let data = file(&editor);
+    assert_eq!(requirements(&data), ["cx2"]);
+    assert_eq!(part(&data), extended);
+    assert!(editor.set_chart(&place, &older, Some(b"data")));
+    let data = file(&editor);
+    assert!(requirements(&data).is_empty());
+    let (relationship, content_type, _) = part(&data).expect("a chart");
+    assert_eq!(relationship, rel::CHART);
+    assert_eq!(content_type, ct::CHART);
+    assert!(editor.undo());
+    assert_eq!(part(&file(&editor)), extended);
+
+    // A copy in another document has its data too.
+    editor.select(Selection::new(place.clone(), at(0, 3)));
+    let copy = editor.copy().expect("a fragment");
+    let mut other = self::editor(&["text"]);
+    other.set_caret(place);
+    assert!(other.paste(&copy, PasteMode::KeepSource));
+    assert_eq!(part(&file(&other)), extended);
+}
+
+#[test]
+fn a_drawing_that_is_not_known_moves_with_what_is_shown_for_it() {
+    use ferroui_openxml::{compatibility::alternate, Element, Ns};
+    let drawing = |content: &str| {
+        let text = format!(
+            r#"<w:drawing xmlns:w="{}" xmlns:wp="{}" xmlns:a="{}"><wp:inline><wp:extent cx="100" cy="100"/><wp:docPr id="1" name="Map"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="{content}"/></a:graphic></wp:inline></w:drawing>"#,
+            Ns::W.uri(),
+            Ns::WP.uri(),
+            Ns::A.uri()
+        );
+        Element::parse(&text).unwrap()
+    };
+    let later = Ns::intern("urn:later", "later");
+    let both = alternate(later, drawing("urn:map"), Some(drawing("urn:picture")));
+    let mut map = Drawing::from_element(both, Vec::new());
+    assert_eq!((map.width, &*map.name), (100, "Map"));
+    assert!(map.set_size(200, 300));
+    assert_eq!((map.width, map.height), (200, 300));
+    let mut seen = Vec::new();
+    map.element.visit(&mut |element| {
+        seen.extend(element.attr("cx").map(str::to_owned));
+        seen.extend(element.attr("uri").map(str::to_owned));
+    });
+    assert_eq!(seen, ["200", "urn:map", "200", "urn:picture"]);
 }
 
 #[test]

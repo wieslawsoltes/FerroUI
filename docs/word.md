@@ -241,9 +241,11 @@ std::fs::write("letter.html", FileFormat::Html.write(&document)?)?;
 | Word documents and templates, with and without macros; Word XML | Nothing. Macros go only where the file is saved as a kind without them. |
 | Rich Text Format | The data of charts, content controls, and what Word added later, such as the exact colors of gradients. |
 | Web page | Headers, footers and comments, and the data of charts. |
+| Web page in one file (`.mht`) | The same. Its pictures are in the file. |
 | Plain text | Everything but the text and the numbers of lists. |
 
-A page gets the pictures that lie in its folder. Nothing is ever read from the network.
+A page gets the pictures that lie in its folder. Nothing is ever read from the network. A mail that
+was saved as a file (`.eml`) is opened as a page too.
 
 What a kind of files has no words for becomes a picture: charts, and in web pages also SmartArt,
 groups and shapes without text. Making pictures takes fonts and a renderer, which the model alone
@@ -291,6 +293,28 @@ written files have to be the same byte by byte.
 FERROUI_WORD_DOCUMENTS=/path/to/documents cargo test --release -p ferroui-word-model \
     --test documents -- --ignored --nocapture
 ```
+
+### Files in documents
+
+A file of any kind can be embedded: Object and Text from File are commands of the Insert tab, and
+files can be dropped on the pages. Word documents and workbooks are seen with the start of what is in
+them, and other files as an icon with their name. The menu of an embedded file saves it as a file
+again, or puts another one in its place.
+
+```rust
+use ferroui_openxml_encryption::embedded::EmbeddedFile;
+
+session.insert_object(&EmbeddedFile::new("Sums.xlsx", std::fs::read("Sums.xlsx")?));
+// The file of the selected object.
+let file = session.read(|editor| editor.selected_file());
+```
+
+Programs that put documents together refer to files whose text belongs to the document
+(`w:altChunk`): Word documents, rich text, pages and plain text. Their text takes their place when the
+document is opened, and is a part of it when it is saved.
+
+A digital signature is kept while the document stays as it is. When a changed document is saved, its
+signatures go, as in Word. `Document::is_signed` says whether there are some. They are not checked.
 
 ### Files with a password
 
@@ -379,6 +403,11 @@ commands of the editor give them the one of the session.
 A chart is inserted with cells that hold its data. They are shown under the pages while it is
 selected, and each change is seen in the chart at once. A click selects a part of it, which the
 Format pane, the keys and the menu then work on.
+
+The gallery has the kinds that came with Office 2016 too: treemap, sunburst, histogram, Pareto, box and
+whisker, waterfall and funnel. Word keeps them in another part (`chartEx`), and the document changes the
+part with the kind. Programs older than Word 2016 do not show them. A chart that is a map is shown by
+the picture that Word saved with it, because the borders of countries are not in the file.
 
 The commands for fonts, sizes, colors and the other looks of characters are for what is selected:
 the text, a part of a chart or all of it, a shape of a SmartArt graphic, a part of an equation, or

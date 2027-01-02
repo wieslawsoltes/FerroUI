@@ -6,6 +6,12 @@ use std::borrow::Cow;
 /// The text of a file, by its mark of the byte order, by what its `meta` elements say, or as
 /// UTF-8 where that is right.
 pub(super) fn text(data: &[u8]) -> Cow<'_, str> {
+    text_in(data, None)
+}
+
+/// The text of a file, for which `charset` is the encoding when neither its first bytes nor its
+/// `meta` elements say one.
+pub(super) fn text_in<'d>(data: &'d [u8], charset: Option<&str>) -> Cow<'d, str> {
     if let Some(data) = data.strip_prefix(b"\xEF\xBB\xBF") {
         return String::from_utf8_lossy(data);
     }
@@ -27,7 +33,7 @@ pub(super) fn text(data: &[u8]) -> Cow<'_, str> {
     if let Ok(text) = std::str::from_utf8(data) {
         return Cow::Borrowed(text);
     }
-    match page(data) {
+    match page(data, charset) {
         Some(page) => {
             let mut units = Vec::with_capacity(data.len());
             CodePage::of_page(page).decode(data, &mut units);
@@ -38,12 +44,14 @@ pub(super) fn text(data: &[u8]) -> Cow<'_, str> {
 }
 
 /// The code page that the head of a file names; the western one where it names none.
-fn page(data: &[u8]) -> Option<i32> {
+fn page(data: &[u8], charset: Option<&str>) -> Option<i32> {
     let head = String::from_utf8_lossy(&data[..data.len().min(4096)]).to_ascii_lowercase();
-    let Some(start) = head.find("charset=") else {
+    let own = head.find("charset=").map(|start| &head[start + 8..]);
+    let charset = charset.map(str::to_ascii_lowercase);
+    let Some(name) = own.or(charset.as_deref()) else {
         return Some(1252);
     };
-    let name: String = head[start + 8..]
+    let name: String = name
         .trim_start_matches(['"', '\'', ' '])
         .chars()
         .take_while(|char| char.is_ascii_alphanumeric() || matches!(char, '-' | '_' | ':'))

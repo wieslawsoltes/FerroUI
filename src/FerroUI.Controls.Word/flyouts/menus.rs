@@ -594,6 +594,7 @@ impl F {
                 | F::LineSpacing
                 | F::Borders
                 | F::DropCap
+                | F::Object
                 | F::PageNumber
                 | F::QuickParts
                 | F::Citation
@@ -649,6 +650,7 @@ impl WordEditor {
             F::LineSpacing => line_spacings(&session),
             F::Borders => borders(),
             F::DropCap => drop_caps(&session),
+            F::Object => commands(&[C::InsertObject, C::InsertFile]),
             F::PageNumber => page_numbers(),
             F::QuickParts => quick_parts(),
             F::ContentControls => groups([

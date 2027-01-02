@@ -36,7 +36,7 @@ impl Edition {
                 return;
             };
             let version = own.clone();
-            editor.choose_document(move |name, document| {
+            editor.choose_document(move |_, name, document| {
                 *version.document.borrow_mut() = Some(document);
                 version.name.set(&name);
             });

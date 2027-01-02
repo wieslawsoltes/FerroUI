@@ -40,7 +40,10 @@ impl Document {
     /// pictures and boxes with text, and the Rich Text Format knows shapes too, but no charts.
     pub fn drawings_without_words(&self, format: FileFormat) -> Vec<Arc<Object>> {
         let mut found = Vec::new();
-        if !matches!(format, FileFormat::Html | FileFormat::Rtf) {
+        if !matches!(
+            format,
+            FileFormat::Html | FileFormat::WebArchive | FileFormat::Rtf
+        ) {
             return found;
         }
         let mut resolver = None;

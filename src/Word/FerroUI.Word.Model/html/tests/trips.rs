@@ -435,3 +435,54 @@ fn old_pictures_become_ones_that_word_knows() {
         let _ = crate::exchange::gif_to_png(&gif[..end]);
     }
 }
+
+#[test]
+fn a_page_in_one_file_has_its_pictures() {
+    let mut document = with_picture(None);
+    let line = "Zażółć = ".repeat(30);
+    let mut blocks = document.body().blocks.clone();
+    blocks.push(Arc::new(Block::Paragraph(Paragraph::new(line.trim_end()))));
+    let kind = StoryKind::Body;
+    document.set_story(StoryId::BODY, Arc::new(Story { kind, blocks }));
+    let format = FileFormat::WebArchive;
+    let data = format.write(&document).unwrap();
+    let text = std::str::from_utf8(&data).unwrap();
+    assert!(text.is_ascii() && text.lines().all(|line| line.len() <= 76));
+    assert!(text.contains("document_files/image001.png"));
+    // By its name, and by what is in it.
+    for name in [Some("a.mht"), Some("a.doc"), None] {
+        let again = crate::files::read(&data, name.map(std::path::Path::new)).unwrap();
+        assert_eq!(again.body().plain_text(), document.body().plain_text());
+        let data = |document: &Document| {
+            let picture = drawings(document)[0].picture_resource().unwrap();
+            document.resource_data(picture).unwrap().0
+        };
+        assert_eq!(data(&again), data(&document));
+    }
+    assert_eq!(FileFormat::of_path("a.MHTML".as_ref()), Some(format));
+}
+
+#[test]
+fn mails_have_text_styles_and_pictures_in_parts() {
+    let dot = DOT.split_once(',').unwrap().1;
+    let mail = format!(
+        "Subject: a\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=one\n\n\
+         --one\nContent-Type: multipart/related; boundary=\"two\"\n\n\
+         --two\nContent-Type: text/html\nContent-Location: http://a.org/b/c.htm\n\n\
+         <link rel=stylesheet href=\"d.css\"><p class=e>f<img src='cid:g%40h' width=9>\n\
+         <img src=../i.png width=7>\n\
+         --two\nContent-Type: text/css\nContent-Location: http://a.org/b/d.css\n\n\
+         .e {{ font-weight: bold }}\n\
+         --two\nContent-Type: image/png\nContent-ID: <g@h>\n\
+         Content-Transfer-Encoding: base64\n\n{dot}\n\
+         --two\nContent-Type: image/png\nContent-Location: http://a.org/i.png\n\
+         Content-Transfer-Encoding: base64\n\n{dot}\n--two--\n--one--\n"
+    );
+    let document = read_archive(mail.as_bytes()).unwrap();
+    assert_eq!(look(&document, "f").bold, Some(true));
+    assert_eq!(drawings(&document).len(), 2);
+    let plain = b"Mime-Version: 1.0\n\nonly\ntext";
+    let document = read_archive(plain).unwrap();
+    assert_eq!(document.body().plain_text().trim_end(), "only\ntext");
+    assert!(read_archive(b"Content-Type: image/png\n\n").is_none());
+}

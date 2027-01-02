@@ -9,7 +9,8 @@ use crate::session::WordSession;
 use crate::word_editor::WordEditor;
 use ferroui_controls_office::{
     chart_colors, chart_elements, chart_families, chart_layouts, chart_part_name, chart_styles,
-    chart_tile, colors_tile, sample_chart, ChartChoice, ChartElement, Tile,
+    chart_tile, colors_tile, extended_chart_families, sample_chart, ChartChoice, ChartElement,
+    Tile,
 };
 use ferroui_openxml_charts::edit::ChartEditor;
 use ferroui_openxml_charts::{
@@ -28,7 +29,10 @@ const LARGE: (f64, f64) = (106.0, 78.0);
 fn kinds(session: &Rc<WordSession>, run: fn(&mut Editor, ChartKind)) -> (Gallery, Vec<ChartKind>) {
     let mut gallery = Gallery::new(KIND, 7);
     let mut all = Vec::new();
-    for family in chart_families() {
+    for family in chart_families()
+        .into_iter()
+        .chain(extended_chart_families())
+    {
         let choice = |kind: ChartKind| {
             let session = session.clone();
             let tile = chart_tile(kind.name(), 3.0, move |size| {

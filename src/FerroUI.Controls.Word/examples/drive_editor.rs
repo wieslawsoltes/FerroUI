@@ -5,7 +5,7 @@
 //! Every line of the script is a step: `click X Y [COUNT]`, `tap X Y [COUNT]` with a finger,
 //! `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
-//! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
+//! `table ROWS COLUMNS`, `image FILE`, `object FILE`, `insert FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
 //! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `data FILE`, `picture NAME` and
 //! `save NAME`, `pdf NAME`, `archive NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
 
@@ -153,6 +153,16 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
         "image" => {
             let data = std::fs::read(rest).expect("the picture can be read");
             assert!(session.insert_picture(data.into(), "Picture"), "a picture");
+        }
+        "object" => {
+            let data = std::fs::read(rest).expect("the file can be read");
+            let file = ferroui_openxml_encryption::embedded::EmbeddedFile::new(rest, data);
+            assert!(session.insert_object(&file), "an object");
+        }
+        "insert" => {
+            let data = std::fs::read(rest).expect("the file can be read");
+            let file = ferroui_word_model::files::read(&data, Some(Path::new(rest)));
+            session.insert_document(file.expect("a document"));
         }
         "tool" => editor.canvas().set_tool(match rest {
             "text" => WordTool::TextBox,

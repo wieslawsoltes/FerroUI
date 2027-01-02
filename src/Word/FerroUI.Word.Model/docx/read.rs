@@ -26,8 +26,8 @@ pub fn understands(ns: Ns) -> bool {
         || ns == Ns::W14
         || ns == Ns::W15
         || ns == Ns::A14
-        || ns == Ns::CX
         || ns == Ns::AM3D
+        || ferroui_openxml::compatibility::is_chart_requirement(ns)
 }
 
 /// Reads the content of an element with the elements around it.

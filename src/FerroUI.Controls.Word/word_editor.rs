@@ -466,6 +466,13 @@ impl WordEditor {
                 self.choose_picture(command)
             }
             WordCommand::SaveAsPicture => self.save_picture(),
+            WordCommand::InsertObject | WordCommand::ReplaceObject => self.choose_object(command),
+            WordCommand::SaveObject => self.save_object(),
+            WordCommand::InsertFile => self.choose_document(|this, _, document| {
+                if let Some(session) = this.session() {
+                    session.insert_document(document);
+                }
+            }),
             WordCommand::RecipientsFromFile => self.choose_recipients(),
             WordCommand::RecipientsOfDocument => self.use_recipients_of_document(),
             WordCommand::CheckMerge => self.check_merge(),

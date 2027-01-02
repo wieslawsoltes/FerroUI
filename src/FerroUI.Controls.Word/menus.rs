@@ -406,6 +406,9 @@ impl WordEditor {
             .canvas()
             .format()
             .is_some_and(|format| self.canvas().state(C::Crop, &format).is_enabled);
+        let is_embedded = self
+            .session()
+            .is_some_and(|session| session.read(|editor| editor.selected_embedding().is_some()));
         let chart = self.session().filter(|session| session.has_chart());
         let format = match is_picture {
             true => "Format Picture\u{2026}",
@@ -416,6 +419,8 @@ impl WordEditor {
             self.add_chart_entries(&session, menu);
         } else if let Some(session) = self.session().filter(|session| session.has_diagram()) {
             self.add_diagram_entries(&session, menu);
+        } else if is_embedded {
+            menu.extend(commands(&[C::SaveObject, C::ReplaceObject]));
         } else if is_picture {
             menu.extend(commands(&[C::Crop, C::ChangePicture]));
         } else {

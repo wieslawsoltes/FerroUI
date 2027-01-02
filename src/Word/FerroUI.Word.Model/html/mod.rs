@@ -4,8 +4,10 @@
 //! and others put into files and on the clipboard. [`write()`] writes pages that look the same in
 //! browsers, mail programs and word processors: all formatting is at the elements themselves.
 //! Word gets its styles and exact numbers beside that. [`to_clipboard`] and [`from_clipboard`]
-//! are for the format with a header that Windows wants.
+//! are for the format with a header that Windows wants. [`read_archive`] and [`write_archive`] are
+//! for pages that have their pictures in the same file.
 
+mod archive;
 mod charset;
 mod clipboard;
 mod css;
@@ -20,6 +22,8 @@ mod write;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use archive::is_archive;
+pub use archive::{read_archive, write_archive};
 pub use clipboard::{from_clipboard, to_clipboard};
 pub(crate) use css::named_color;
 use data::decoded;

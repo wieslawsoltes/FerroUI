@@ -13,7 +13,7 @@ use ferroui_word_model::{Document, Object, Position};
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The selected chart. One of the newer kinds, which cannot be changed, is none.
+/// The selected chart.
 fn selected_chart(editor: &Editor) -> Option<(Position, Arc<Object>)> {
     object(editor).filter(|(_, object)| {
         drawing(object).is_some_and(|drawing| drawing.chart_resource().is_some())
@@ -39,7 +39,9 @@ pub(crate) fn chart_space(editor: &Editor) -> Option<Rc<ChartSpace>> {
         }
     }
     let document = editor.document();
-    let space = ChartSpace::read(&document.chart_at(&at)?, defaults(document)).ok()?;
+    let style = document.chart_style(drawing(&object)?.chart_resource()?);
+    let markup = document.chart_at(&at)?;
+    let space = ChartSpace::read_styled(&markup, style.as_ref(), defaults(document)).ok()?;
     let space = Rc::new(space);
     if let Some(kept) = kept {
         *kept.borrow_mut() = Some((object, Rc::clone(&space)));

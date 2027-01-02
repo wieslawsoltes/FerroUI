@@ -267,6 +267,12 @@ commands! {
     ChangePicture = "Change Picture";
     SaveAsPicture = "Save as Picture";
     InsertPicture = "Picture from File";
+    /// Embeds a file of any kind.
+    InsertObject = "Object";
+    /// Puts the text of another document at the caret.
+    InsertFile = "Text from File";
+    SaveObject = "Save Object As";
+    ReplaceObject = "Replace Object";
     ObjectDialog = "Size and Position";
     FormatPane = "Format";
     EditChartData = "Edit Data";
@@ -506,7 +512,9 @@ impl WordCommand {
             Is::EditChartData => "ChartData",
             Is::SwitchRowColumn => "ChartSwitch",
             Is::AltTextDialog => "Info",
-            Is::SaveAsPicture => "SaveAs",
+            Is::SaveAsPicture | Is::SaveObject => "SaveAs",
+            Is::ReplaceObject => "InsertObject",
+            Is::InsertFile => "InsertText",
             Is::AddNodeAfter
             | Is::AddNodeBefore
             | Is::AddNodeAbove
@@ -748,6 +756,10 @@ impl WordCommand {
                     | ChangePicture
                     | SaveAsPicture
                     | InsertPicture
+                    | InsertObject
+                    | InsertFile
+                    | SaveObject
+                    | ReplaceObject
                     | NodePicture
                     | Print
                     | ExportPdf
@@ -857,6 +869,8 @@ impl WordCommand {
                     | Footnote
                     | Endnote
                     | InsertPicture
+                    | InsertObject
+                    | InsertFile
                     | InsertTableDialog
                     | LinkDialog
                     | BookmarkDialog
@@ -1647,6 +1661,10 @@ impl WordCanvas {
             | Is::ObjectDialog
             | Is::SaveAsPicture
             | Is::AltTextDialog => self.selected_object().is_some(),
+            Is::SaveObject | Is::ReplaceObject => {
+                let object = session.read(|editor| editor.selected_embedding());
+                object.is_some_and(|object| command == Is::ReplaceObject || object.link.is_none())
+            }
             _ if command.wrap().is_some() => self.selected_object().is_some(),
             Is::OpenLink | Is::RemoveLink => session.read(|editor| editor.link_here().is_some()),
             Is::CitationDialog => session.read(|editor| {

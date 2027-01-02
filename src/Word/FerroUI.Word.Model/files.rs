@@ -19,6 +19,8 @@ pub enum FileFormat {
     FlatXml,
     Rtf,
     Html,
+    /// A page in one file with its pictures.
+    WebArchive,
     /// The text alone.
     Text,
 }
@@ -30,13 +32,14 @@ impl Default for FileFormat {
 }
 
 impl FileFormat {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Word(DocumentKind::Document),
         Self::Word(DocumentKind::MacroDocument),
         Self::Word(DocumentKind::Template),
         Self::Word(DocumentKind::MacroTemplate),
         Self::Rtf,
         Self::Html,
+        Self::WebArchive,
         Self::Text,
         Self::FlatXml,
     ];
@@ -50,6 +53,7 @@ impl FileFormat {
             Self::FlatXml => "Word XML Document",
             Self::Rtf => "Rich Text Format",
             Self::Html => "Web Page",
+            Self::WebArchive => "Single File Web Page",
             Self::Text => "Plain Text",
         }
     }
@@ -64,6 +68,7 @@ impl FileFormat {
             Self::FlatXml => &["xml"],
             Self::Rtf => &["rtf"],
             Self::Html => &["html", "htm"],
+            Self::WebArchive => &["mht", "mhtml"],
             Self::Text => &["txt"],
         }
     }
@@ -85,6 +90,7 @@ impl FileFormat {
             Self::FlatXml => "application/xml",
             Self::Rtf => "application/rtf",
             Self::Html => "text/html",
+            Self::WebArchive => "multipart/related",
             Self::Text => "text/plain",
         }
     }
@@ -123,6 +129,7 @@ impl FileFormat {
             }
             Self::Rtf => Ok(rtf::write(document)),
             Self::Html => Ok(html::write(document, &html::Options::default()).into_bytes()),
+            Self::WebArchive => Ok(html::write_archive(document).into_bytes()),
             Self::Text => Ok(text(document).into_bytes()),
         }
     }
@@ -142,6 +149,11 @@ pub fn read(data: &[u8], path: Option<&Path>) -> Result<Document> {
     }
     if ferroui_openxml::flat::is_flat(data) {
         return docx::read_bytes(data);
+    }
+    if named == Some(FileFormat::WebArchive) || (is_text && html::is_archive(data)) {
+        if let Some(document) = html::read_archive(data) {
+            return Ok(document);
+        }
     }
     let is_page = match named {
         Some(FileFormat::Html) => true,

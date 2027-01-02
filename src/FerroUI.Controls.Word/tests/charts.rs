@@ -126,6 +126,60 @@ fn a_chart_is_inserted_with_its_data() {
 }
 
 #[test]
+fn charts_of_office_2016_are_inserted_changed_and_saved() {
+    run(|| {
+        let stage = stage();
+        let pick = |flyout: WordFlyout, kind: usize| {
+            let choices = stage.editor.flyout_choices(flyout);
+            assert!(choices.expect("there are choices").pick(kind));
+            settle();
+        };
+        let saved = || {
+            let data = docx::write_bytes(&stage.session.document(), Default::default()).unwrap();
+            let session = crate::WordSession::new(docx::read_bytes(data).unwrap());
+            session.edit(|editor| {
+                let at = editor.document().start_of(StoryId::BODY);
+                let end = at.with_offset(1);
+                editor.select(Selection::new(at, end));
+            });
+            let chart = session.selected_chart().expect("the chart is saved");
+            let is_drawn = |part: Part| chart.drawing.regions(part).next().is_some();
+            (
+                session.chart_kind(),
+                is_drawn(series(0)) || is_drawn(point(0, 0)),
+            )
+        };
+        for (index, kind) in ChartKind::EXTENDED.iter().enumerate() {
+            let at = ChartKind::ALL.len() + index;
+            pick(WordFlyout::Chart, at);
+            assert_eq!(stage.session.chart_kind(), Some(*kind));
+            assert_eq!(saved(), (Some(*kind), true), "{kind:?}");
+            // Its cells are those of a sheet.
+            let data = stage.session.chart_workbook().expect("the data of a chart");
+            assert!(data.table.is_some(), "{kind:?}");
+            for flyout in [
+                WordFlyout::ChartStyles,
+                WordFlyout::ChartLayouts,
+                WordFlyout::ChartColors,
+            ] {
+                pick(flyout, 1);
+                assert_eq!(stage.session.chart_kind(), Some(*kind), "{flyout:?}");
+            }
+            assert_eq!(saved(), (Some(*kind), true), "{kind:?}");
+            // It becomes an older kind, and one of these again.
+            pick(WordFlyout::ChartKinds, 0);
+            let columns = ChartKind::Column(Stacking::None);
+            assert_eq!(saved(), (Some(columns), true), "from {kind:?}");
+            pick(WordFlyout::ChartKinds, at);
+            assert_eq!(saved(), (Some(*kind), true), "again {kind:?}");
+            stage.editor.canvas().focus();
+            stage.keys("Delete");
+            assert!(!stage.session.has_chart());
+        }
+    });
+}
+
+#[test]
 fn clicks_and_keys_select_the_parts_of_a_chart() {
     run(|| {
         let stage = chart();

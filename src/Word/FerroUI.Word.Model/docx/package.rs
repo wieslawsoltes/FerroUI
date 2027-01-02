@@ -33,6 +33,8 @@ pub struct Source {
     extended: ExtendedProperties,
     custom: CustomProperties,
     data: Arc<Vec<crate::DataPart>>,
+    /// The parts of a file that somebody signed.
+    signed: Option<Arc<Package>>,
 }
 
 /// What a Word file is for. The ends of the names of the files say the same: Word opens none
@@ -83,6 +85,11 @@ pub fn read_bytes(bytes: impl Into<Arc<[u8]>>) -> Result<Document> {
 
 /// Reads the document of a package.
 pub fn read(package: Package) -> Result<Document> {
+    read_at(package, 0)
+}
+
+/// Reads a document that is inside of `depth` others.
+pub(crate) fn read_at(package: Package, depth: usize) -> Result<Document> {
     let main = package
         .main_document()
         .ok_or_else(|| Error::MissingPart("/word/document.xml".into()))?;
@@ -207,10 +214,12 @@ pub fn read(package: Package) -> Result<Document> {
         extended: document.extended.clone(),
         custom: document.custom.clone(),
         data: document.data.clone(),
+        signed: is_signed(&document.package).then(|| document.package.clone()),
     }));
     if has_bindings {
         document.show_data();
     }
+    document.take_in_files(depth);
     Ok(document)
 }
 
@@ -417,7 +426,39 @@ pub fn write(document: &Document, options: SaveOptions) -> Result<Package> {
         remove_macros(&mut package, &saver.main);
     }
     remove_orphans(&mut package);
+    let signed = source.and_then(|source| source.signed.as_deref());
+    if signed.is_none_or(|signed| !is_same(&package, signed)) && is_signed(&package) {
+        // The signatures are of another text.
+        let relationships = package.rels_mut("/");
+        relationships.retain(|one| one.rel_type != rel::DIGITAL_SIGNATURE_ORIGIN);
+        remove_orphans(&mut package);
+    }
     Ok(package)
+}
+
+fn is_signed(package: &Package) -> bool {
+    let origin = package.rels("/").of_type(rel::DIGITAL_SIGNATURE_ORIGIN);
+    origin.is_some()
+}
+
+/// Whether two packages have the same parts with the same data.
+fn is_same(one: &Package, other: &Package) -> bool {
+    one.parts().len() == other.parts().len()
+        && one.parts().iter().all(|part| {
+            other.part(part.uri()).is_some_and(|known| {
+                known.size() == part.size()
+                    && known.content_type() == part.content_type()
+                    && matches!((known.data(), part.data()), (Ok(known), Ok(part)) if known == part)
+            })
+        })
+}
+
+impl Document {
+    /// Whether the file of the document was signed. The signatures go when it is saved after a
+    /// change.
+    pub fn is_signed(&self) -> bool {
+        is_signed(&self.package)
+    }
 }
 
 /// The highest number a bookmark or another annotation has.

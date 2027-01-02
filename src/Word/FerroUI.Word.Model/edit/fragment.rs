@@ -470,13 +470,8 @@ impl Editor {
         true
     }
 
-    /// The blocks of a fragment as they fit into this document.
-    fn take_over(
-        &mut self,
-        fragment: &Fragment,
-        mode: PasteMode,
-        position: &Position,
-    ) -> Vec<Arc<Block>> {
+    /// The blocks of a fragment with all that they refer to in this document.
+    pub(super) fn taken(&mut self, fragment: &Fragment, mode: PasteMode) -> Vec<Arc<Block>> {
         let same = fragment.origin == Some(self.origin);
         let source = &fragment.document;
         let blocks = match mode {
@@ -484,8 +479,17 @@ impl Editor {
             _ => source.body().blocks.clone(),
         };
         self.take_sources(source);
-        let mut importer = Importer::new(source, &mut self.document, same);
-        let mut blocks = importer.blocks(&blocks);
+        Importer::new(source, &mut self.document, same).blocks(&blocks)
+    }
+
+    /// The blocks of a fragment as they fit into this document at a place.
+    fn take_over(
+        &mut self,
+        fragment: &Fragment,
+        mode: PasteMode,
+        position: &Position,
+    ) -> Vec<Arc<Block>> {
+        let mut blocks = self.taken(fragment, mode);
         if mode == PasteMode::Merge {
             let props = self
                 .paragraph_at(position)

@@ -20,6 +20,7 @@ use ferroui_drawingml::drawing::{Image, ImageContent, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_openxml::{ct, units::pixels_to_emu};
+use ferroui_openxml_encryption::embedded::EmbeddedFile;
 use ferroui_word_layout::{bitmap_png, scene_bitmap};
 use ferroui_word_model::edit::{Action, Editor, Fragment, PasteMode, Picture};
 use ferroui_word_model::{docx, Object};
@@ -258,7 +259,8 @@ impl WordSession {
         })
     }
 
-    /// Puts the pictures among some files at the caret. Returns whether there was one.
+    /// Puts some files at the caret: pictures as they are, and others as embedded objects. Returns
+    /// whether one could be read.
     fn insert_files(&self, files: &[Rc<dyn IStorageItem>]) -> bool {
         let mut is_inserted = false;
         for file in files {
@@ -271,7 +273,9 @@ impl WordSession {
             let name = Path::new(&path)
                 .file_stem()
                 .map(|name| name.to_string_lossy().into_owned());
-            is_inserted |= self.insert_picture(data.into(), &name.unwrap_or_default());
+            let data: Arc<[u8]> = data.into();
+            is_inserted |= self.insert_picture(Arc::clone(&data), &name.unwrap_or_default())
+                || self.insert_object(&EmbeddedFile::new(&file.name(), data));
         }
         is_inserted
     }

@@ -6,7 +6,7 @@ use crate::content::*;
 use crate::props::*;
 use crate::{Document, Position, Str, TextRange};
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_TWIP};
-use ferroui_openxml::{Element, Ns};
+use ferroui_openxml::{compatibility, Element, Ns};
 use std::sync::Arc;
 
 /// Names the vector image of an element that shows a picture, when it has none.
@@ -578,6 +578,7 @@ impl Drawing {
             return false;
         };
         change(place);
+        place_choices(&mut element);
         *self = Self::from_element(element, std::mem::take(&mut self.stories));
         true
     }
@@ -995,25 +996,63 @@ fn find_mut<'e>(
         .find_map(|child| find_mut(child, fits))
 }
 
-/// The `wp:inline` or `wp:anchor` of an element, without what is there for older programs.
+/// The `wp:inline` or `wp:anchor` in a `w:drawing`, or in a choice of an `mc:AlternateContent`.
+fn place_in(element: &mut Element) -> Option<&mut Element> {
+    if element.ns == Ns::MC {
+        let drawing = element
+            .elements_mut()
+            .find(|child| child.is(Ns::W, "drawing"));
+        return place_in(drawing?);
+    }
+    element
+        .is(Ns::W, "drawing")
+        .then(|| element.elements_mut().next())?
+}
+
+/// Whether the model knows what one of the choices of an `mc:AlternateContent` needs.
+fn is_choice_known(element: &Element) -> bool {
+    compatibility::select(element, crate::docx::understands)
+        .is_some_and(|chosen| !chosen.is(Ns::MC, "Fallback"))
+}
+
+/// The `wp:inline` or `wp:anchor` of an element that is shown. What is there for older programs is
+/// taken out, unless it is what is shown.
 fn place_mut(element: &mut Element) -> Option<&mut Element> {
-    if element.is(Ns::MC, "AlternateContent") {
-        element.children.retain(|node| {
-            !matches!(node, ferroui_openxml::xml::Node::Element(child)
-                if child.is(Ns::MC, "Fallback"))
-        });
-        return element.elements_mut().find_map(|choice| {
-            choice
-                .elements_mut()
-                .find(|child| child.is(Ns::W, "drawing"))?
-                .elements_mut()
-                .next()
-        });
+    if !element.is(Ns::MC, "AlternateContent") {
+        return place_in(element);
     }
-    if element.is(Ns::W, "drawing") {
-        return element.elements_mut().next();
+    if !is_choice_known(element) {
+        return place_in(element.child_mut(Ns::MC, "Fallback")?);
     }
-    None
+    element.children.retain(|node| {
+        !matches!(node, ferroui_openxml::xml::Node::Element(child)
+            if child.is(Ns::MC, "Fallback"))
+    });
+    element.elements_mut().find_map(place_in)
+}
+
+/// Gives the place and the size of what is shown for older programs to the choices that are not
+/// known, such as a map.
+fn place_choices(element: &mut Element) {
+    if !element.is(Ns::MC, "AlternateContent") || is_choice_known(element) {
+        return;
+    }
+    let shown = element.child_mut(Ns::MC, "Fallback").and_then(place_in);
+    let Some(shown) = shown.cloned() else { return };
+    let choices = element
+        .elements_mut()
+        .filter(|child| child.is(Ns::MC, "Choice"));
+    for place in choices.filter_map(place_in) {
+        let mut moved = shown.clone();
+        for name in ["cNvGraphicFramePr", "graphic"] {
+            let own = place.child_local(name).cloned();
+            let there = moved.elements_mut().find(|child| child.local == *name);
+            if let Some((own, there)) = own.zip(there) {
+                *there = own;
+            }
+        }
+        *place = moved;
+    }
 }
 
 /// The `a:xfrm` of the shape or the picture of a drawing.
@@ -1232,7 +1271,13 @@ impl Editor {
         if !self.can_edit_selection() {
             return false;
         }
-        drawing.set_id(self.free_drawing());
+        let id = self.free_drawing();
+        drawing.set_id(id);
+        // Several that are named by what they are have to be told apart.
+        if matches!(&*drawing.name, "Chart" | "Diagram" | "Picture") {
+            let name = format!("{} {id}", drawing.name);
+            drawing.rename(&name);
+        }
         if let Some(anchor) = &drawing.anchor {
             let top = self.all_anchors().iter().map(|(_, order, _)| *order).max();
             let order = top.map_or(anchor.order, |top| top.saturating_add(1024));
@@ -1258,8 +1303,9 @@ impl Editor {
         true
     }
 
-    /// Puts a picture at the caret, made smaller where it is wider than the text.
-    pub fn insert_picture(&mut self, mut picture: Picture) -> bool {
+    /// A size in EMU, made smaller where it is wider than the text at the caret or higher than a
+    /// page.
+    pub(super) fn fitted(&self, (own_width, own_height): (i64, i64)) -> (i64, i64) {
         let at = self.selection.range().start;
         let room = i64::from(self.text_width(&at)) * EMU_PER_TWIP;
         let section = self.document.section_at(match at.story {
@@ -1269,11 +1315,16 @@ impl Editor {
         let (size, margins) = (section.size(), section.page_margins());
         let height = size.height - margins.top.abs() - margins.bottom.abs();
         let height = i64::from(height.max(720)) * EMU_PER_TWIP;
-        let scale = (room as f64 / picture.width.max(1) as f64)
-            .min(height as f64 / picture.height.max(1) as f64)
+        let scale = (room as f64 / own_width.max(1) as f64)
+            .min(height as f64 / own_height.max(1) as f64)
             .min(1.0);
-        picture.width = (picture.width as f64 * scale).round() as i64;
-        picture.height = (picture.height as f64 * scale).round() as i64;
+        let scaled = |length: i64| (length as f64 * scale).round() as i64;
+        (scaled(own_width), scaled(own_height))
+    }
+
+    /// Puts a picture at the caret, made smaller where it is wider than the text.
+    pub fn insert_picture(&mut self, mut picture: Picture) -> bool {
+        (picture.width, picture.height) = self.fitted((picture.width, picture.height));
         self.insert_drawing(Drawing::picture(&picture), Action::InsertPicture)
     }
 

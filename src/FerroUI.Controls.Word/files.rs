@@ -13,6 +13,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::TopLevel;
 use ferroui_openxml::Error;
+use ferroui_openxml_encryption::embedded::EmbeddedFile;
 use ferroui_openxml_encryption::{decrypt, encrypt, is_encrypted, EncryptionError};
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
@@ -283,7 +284,10 @@ impl WordEditor {
     }
 
     /// Asks for a file and reads its document, which does not replace the one that is open.
-    pub(crate) fn choose_document(&self, then: impl FnOnce(String, Document) + 'static) -> bool {
+    pub(crate) fn choose_document(
+        &self,
+        then: impl FnOnce(&WordEditor, String, Document) + 'static,
+    ) -> bool {
         let this: Ref<Self> = self.to_ref();
         self.run_files("Open", |_, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(documents());
@@ -295,8 +299,8 @@ impl WordEditor {
             let name = file.name();
             let path = path_of(file).unwrap_or_else(|| name.clone().into());
             let (data, own) = (read(file).await?, name.clone());
-            this.read_then("Open", &name, data, path, move |_, document, _| {
-                then(own, document);
+            this.read_then("Open", &name, data, path, move |this, document, _| {
+                then(this, own, document);
             })
         })
     }
@@ -493,6 +497,49 @@ impl WordEditor {
                 let data = session.object_picture(extension.unwrap_or(first));
                 let data = data.ok_or("The picture cannot be made.")?;
                 write(&file, &data).await
+            },
+        )
+    }
+
+    /// Asks for a file of any kind, and embeds it at the caret or puts it into the selected object.
+    pub(crate) fn choose_object(&self, command: WordCommand) -> bool {
+        self.run_files(command.name(), move |session, storage| async move {
+            let files = storage.open_file_picker_async(FilePickerOpenOptions::new());
+            let files = files.await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else {
+                return Ok(());
+            };
+            let object = EmbeddedFile::new(&file.name(), read(file).await?);
+            let is_done = match command {
+                WordCommand::ReplaceObject => session.replace_object(&object),
+                _ => session.insert_object(&object),
+            };
+            match is_done {
+                true => Ok(()),
+                false => Err(format!("{} cannot be embedded.", object.name)),
+            }
+        })
+    }
+
+    /// Saves the file that is in the selected object.
+    pub(crate) fn save_object(&self) -> bool {
+        self.run_files(
+            WordCommand::SaveObject.name(),
+            |session, storage| async move {
+                let Some(object) = session.read(|editor| editor.selected_file()) else {
+                    return Err("The file of this object is not in the document.".to_owned());
+                };
+                let extension = object.extension();
+                let mut options = FilePickerSaveOptions::new();
+                if !extension.is_empty() {
+                    options = options.with_default_extension(extension.as_str());
+                }
+                options.set_suggested_file_name(Some(object.name.clone()));
+                let file = storage.save_file_picker_async(options).await;
+                match file.map_err(|error| error.to_string())? {
+                    Some(file) => write(&file, &object.data).await,
+                    None => Ok(()),
+                }
             },
         )
     }

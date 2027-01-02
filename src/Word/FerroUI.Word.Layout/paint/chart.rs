@@ -53,23 +53,26 @@ impl super::PagePainter {
 }
 
 impl Sheet<'_> {
-    /// Draws the chart a reference (`c:chart`) leads to.
+    /// Draws the chart a reference (`c:chart` or `cx:chart`) leads to.
     pub(super) fn chart(&self, scene: &mut Scene, item: &Element, size: Size, matrix: Matrix) {
         let document = &self.context.document;
-        let Some(part) = item
-            .attr_ns(Ns::R, "id")
-            .and_then(|id| document.resources.of_attribute(id))
+        let id = item.attr_ns(Ns::R, "id").unwrap_or_default();
+        let Some(part) = document
+            .resources
+            .of_attribute(id)
             .filter(|resource| !resource.external)
         else {
             return;
         };
         let package = document.package();
         let version = document.extended.get("AppVersion");
+        let style = id.parse().ok().and_then(|id| document.chart_style(id));
         let space = package
             .part(&part.target)
-            .and_then(|part| part.data().ok())
-            .and_then(|data| {
-                ChartSpace::parse(&data, Defaults::of_version(version.as_deref())).ok()
+            .and_then(|part| part.element().ok())
+            .and_then(|element| {
+                let defaults = Defaults::of_version(version.as_deref());
+                ChartSpace::read_styled(&element, style.as_ref(), defaults).ok()
             });
         let Some(space) = space else { return };
         let images = PartImages {

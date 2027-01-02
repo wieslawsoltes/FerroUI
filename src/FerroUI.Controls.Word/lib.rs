@@ -27,6 +27,7 @@ mod dates;
 mod describe;
 mod diagrams;
 mod dialogs;
+mod embedding;
 mod equations;
 mod exchange;
 mod files;
