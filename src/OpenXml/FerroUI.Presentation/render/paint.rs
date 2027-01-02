@@ -3,10 +3,12 @@
 use super::lay_out::{LaidShape, LaidSheet, PartImages};
 use super::SlideRenderer;
 use crate::model::{Background, PlaceholderKind, Shape, ShapeContent, SheetContext};
-use crate::transition::Frame;
+use crate::transition::{Frame, TransitionKind};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::color::DrawingColor;
-use ferroui_drawingml::drawing::{DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput};
+use ferroui_drawingml::drawing::{
+    DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput,
+};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{build_geometry, ShapeGeometry};
 use ferroui_drawingml::line::Line;
@@ -14,8 +16,8 @@ use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Size, Vector};
 use ferroui_openxml::Package;
-use ferroui_rendering_contracts::media::imaging::Bitmap;
-use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{Color, RenderOptions as MediaOptions};
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -159,7 +161,10 @@ impl SlideRenderer {
                     content.transformed(&self.scene(child), child.matrix);
                 }
                 // A group has no outline of its own, so its effects are those of its shapes.
-                let appearance = Appearance { effects: laid.appearance.effects.clone(), ..Appearance::default() };
+                let mut appearance = Appearance { effects: laid.appearance.effects.clone(), ..Appearance::default() };
+                if matches!(shape.content, ShapeContent::Diagram(_)) {
+                    (appearance.fill, appearance.line) = (laid.appearance.fill.clone(), laid.appearance.line.clone());
+                }
                 let content = Some(Rc::new(content));
                 painter.shape(&ShapeInput { appearance: &appearance, content, ..input })
             }
@@ -350,7 +355,8 @@ impl SlideRenderer {
 
     /// A scene drawn into a bitmap of `scale` pixels for each unit.
     pub(crate) fn bitmap_of(&self, scene: &Scene, size: Size, scale: f64) -> Bitmap {
-        let pixels = |length: f64| (length * scale).ceil().clamp(1.0, 8_192.0) as i32;
+        // What is a whole number but for the last digits gets no pixel more.
+        let pixels = |length: f64| (length * scale - 1e-3).ceil().clamp(1.0, 8_192.0) as i32;
         let pixel_size = PixelSize::new(pixels(size.width), pixels(size.height));
         let target = self.render.create_render_target_bitmap(pixel_size, Vector::new(96.0, 96.0));
         let mut context = target.create_drawing_context();
@@ -359,7 +365,10 @@ impl SlideRenderer {
             f64::from(pixel_size.width) / size.width,
             f64::from(pixel_size.height) / size.height,
         ));
+        let smooth = BitmapInterpolationMode::MediumQuality;
+        context.push_render_options(MediaOptions { bitmap_interpolation_mode: smooth, ..MediaOptions::default() });
         scene.draw_to(&mut *context);
+        context.pop_render_options();
         // The bitmap has its pixels only when the context is finished.
         context.dispose();
         Bitmap::from_impl(target)
@@ -374,5 +383,18 @@ impl SlideRenderer {
         let mut flat = Scene::new();
         flat.image(&Rc::new(bitmap), source, Rect::from_size(size));
         Rc::new(flat)
+    }
+
+    /// A slide as pictures of `scale` pixels for each unit, for a transition.
+    pub fn flatten_frame(&self, frame: &Frame, kind: TransitionKind, size: Size, scale: f64) -> Frame {
+        if !kind.moves_content() {
+            return Frame { whole: self.flatten(&frame.whole, size, scale), ..frame.clone() };
+        }
+        // A background of one color is drawn faster than a picture of it.
+        let background = match frame.background.commands() {
+            [] | [DrawCommand::Geometry { .. }] => Rc::clone(&frame.background),
+            _ => self.flatten(&frame.background, size, scale),
+        };
+        Frame::new(background, self.flatten(&frame.content, size, scale))
     }
 }

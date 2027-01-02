@@ -1,13 +1,15 @@
 //! What screen readers and other programs that help people find in slides: every shape with its
 //! name and its text, and every slide of a list.
 
+mod text;
+
 use crate::canvas::SlideCanvas;
 use crate::show::ShowSurface;
 use crate::slide_list::SlideListPanel;
-use ferroui_base::{Ref, WeakRef};
+use ferroui_base::{Rect, Ref, WeakRef};
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
 use ferroui_controls::Control;
-use ferroui_controls_office::{AutomationParts, PartChoice, PartState, PartsAutomationPeer};
+use ferroui_controls_office::{AutomationParts, AutomationText, PartChoice, PartState, PartsAutomationPeer};
 use ferroui_drawingml::table::CellRange;
 use ferroui_drawingml::text::{TextPosition, TextRange};
 use ferroui_presentation::edit::{Editor, Selection, TextPlace, TextSelection};
@@ -100,7 +102,7 @@ fn state(sheet: &LaidSheet, part: u64, selection: Option<&Selection>) -> Option<
             },
             description: Some(format!("Row {}, Column {}", row + 1, column + 1)),
             value: Some(text),
-            bounds: cell.bounds.transform_to_aabb(laid.to_sheet()),
+            bounds: bounds_of(sheet, part)?,
             is_selected: selection.map(|_| is_selected),
         });
     }
@@ -125,15 +127,31 @@ fn state(sheet: &LaidSheet, part: u64, selection: Option<&Selection>) -> Option<
     })
 }
 
-struct CanvasParts(WeakRef<SlideCanvas>);
+/// Where a part is on the sheet.
+fn bounds_of(sheet: &LaidSheet, part: u64) -> Option<Rect> {
+    let laid = sheet.shape(part as u32)?;
+    match part >> CELL {
+        0 => Some(laid.bounds()),
+        cell => Some(laid.table.as_ref()?.cells.get(cell as usize - 1)?.bounds.transform_to_aabb(laid.to_sheet())),
+    }
+}
+
+struct CanvasParts {
+    canvas: WeakRef<SlideCanvas>,
+    reading: text::KeptReading,
+}
 
 /// The peer of a canvas: the sheet, with its shapes in the order in which they are read.
 pub(crate) fn canvas_peer(canvas: &SlideCanvas) -> Ref<AutomationPeer> {
-    let parts = Rc::new(CanvasParts(canvas.to_ref().downgrade()));
+    let parts = CanvasParts::new(canvas);
     PartsAutomationPeer::new(canvas, AutomationControlType::Document, parts).upcast()
 }
 
 impl CanvasParts {
+    fn new(canvas: &SlideCanvas) -> Rc<Self> {
+        Rc::new(Self { canvas: canvas.to_ref().downgrade(), reading: Default::default() })
+    }
+
     fn place(canvas: &SlideCanvas, part: u64) -> Option<TextPlace> {
         let shape = part as u32;
         let laid = canvas.laid()?;
@@ -152,17 +170,17 @@ impl CanvasParts {
 
 impl AutomationParts for CanvasParts {
     fn name(&self) -> Option<String> {
-        let session = self.0.upgrade()?.session()?;
+        let session = self.canvas.upgrade()?.session()?;
         Some(session.read(|editor| sheet_name(editor, editor.view())))
     }
 
     fn parts(&self, of: Option<u64>) -> Vec<u64> {
-        let sheet = self.0.upgrade().and_then(|canvas| canvas.laid());
+        let sheet = self.canvas.upgrade().and_then(|canvas| canvas.laid());
         sheet.map(|sheet| children(&sheet, of, false)).unwrap_or_default()
     }
 
     fn state(&self, part: u64) -> Option<PartState> {
-        let canvas = self.0.upgrade()?;
+        let canvas = self.canvas.upgrade()?;
         let (sheet, session) = (canvas.laid()?, canvas.session()?);
         let state = session.read(|editor| state(&sheet, part, Some(editor.selection())))?;
         Some(PartState { bounds: canvas.to_canvas_rect(state.bounds), ..state })
@@ -173,7 +191,8 @@ impl AutomationParts for CanvasParts {
     }
 
     fn choose(&self, part: u64, choice: PartChoice) -> bool {
-        let Some((canvas, session)) = self.0.upgrade().and_then(|canvas| Some((canvas.clone(), canvas.session()?)))
+        let Some((canvas, session)) =
+            self.canvas.upgrade().and_then(|canvas| Some((canvas.clone(), canvas.session()?)))
         else {
             return false;
         };
@@ -202,11 +221,11 @@ impl AutomationParts for CanvasParts {
     }
 
     fn can_set_value(&self, part: u64) -> bool {
-        self.0.upgrade().is_some_and(|canvas| !canvas.is_read_only() && Self::place(&canvas, part).is_some())
+        self.canvas.upgrade().is_some_and(|canvas| !canvas.is_read_only() && Self::place(&canvas, part).is_some())
     }
 
     fn set_value(&self, part: u64, value: &str) -> bool {
-        let Some(canvas) = self.0.upgrade().filter(|canvas| !canvas.is_read_only()) else { return false };
+        let Some(canvas) = self.canvas.upgrade().filter(|canvas| !canvas.is_read_only()) else { return false };
         let (Some(session), Some(place)) = (canvas.session(), Self::place(&canvas, part)) else { return false };
         session.edit(|editor| {
             let before = editor.selection().clone();
@@ -223,9 +242,13 @@ impl AutomationParts for CanvasParts {
     }
 
     fn bring_into_view(&self, part: u64) {
-        if let (Some(canvas), Some(state)) = (self.0.upgrade(), self.state(part)) {
+        if let (Some(canvas), Some(state)) = (self.canvas.upgrade(), self.state(part)) {
             canvas.bring_into_view_rect(state.bounds);
         }
+    }
+
+    fn text(&self) -> Option<Rc<dyn AutomationText>> {
+        Some(Self::new(&*self.canvas.upgrade()?))
     }
 }
 

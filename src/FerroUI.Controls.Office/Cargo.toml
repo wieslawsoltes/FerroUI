@@ -30,6 +30,8 @@ ferroui-openxml-charts.workspace = true
 ferroui-spreadsheet-core.workspace = true
 # What the galleries for equations offer.
 ferroui-openxml-math.workspace = true
+# The galleries and the text pane for SmartArt.
+ferroui-openxml-diagram.workspace = true
 ferroui-rendering-contracts.workspace = true
 # SVG images in documents.
 ferroui-svg.workspace = true

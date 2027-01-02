@@ -1,5 +1,9 @@
 use super::*;
+use crate::render::tests::renderer;
+use ferroui_drawingml::drawing::{DrawCommand, Scene};
+use ferroui_geometry::Size;
 use ferroui_openxml::{compatibility, schema};
+use std::rc::Rc;
 
 fn strings(element: &Element) -> String {
     element.to_xml()
@@ -68,5 +72,38 @@ fn a_random_transition_is_one_that_is_seen() {
         let kind = TransitionKind::Random.chosen(number);
         assert!(!matches!(kind, TransitionKind::Random | TransitionKind::None));
         assert_eq!(kind.chosen(number + 1), kind);
+    }
+}
+
+/// How many pictures a scene has, with those of its groups.
+fn images_in(scene: &Scene) -> usize {
+    let count = |command: &DrawCommand| match command {
+        DrawCommand::Image { .. } => 1,
+        DrawCommand::Group(group) => images_in(&group.content),
+        _ => 0,
+    };
+    scene.commands().iter().map(count).sum()
+}
+
+#[test]
+fn what_moves_is_known_before_it_is_drawn() {
+    let (_backend, renderer) = renderer();
+    let size = Size::new(160.0, 90.0);
+    let picture = renderer.flatten(&Scene::new(), size, 1.0);
+    let parts = Frame { background: picture.clone(), content: picture.clone(), whole: Rc::default() };
+    let whole = Frame { whole: picture, ..Frame::default() };
+    for kind in TransitionKind::all().iter().flatten().filter(|kind| kind.is_of_pictures()) {
+        if *kind == TransitionKind::Random {
+            continue;
+        }
+        let draw = |frame: &Frame| {
+            // Some show only one of the slides in their middle, and some nothing but black.
+            let moments = [0.2, 0.45, 0.8];
+            let scenes =
+                moments.map(|moment| images_in(&kind.draw(&**renderer.render_interface(), size, frame, frame, moment)));
+            scenes.iter().sum::<usize>()
+        };
+        assert_eq!(draw(&parts) > 0, kind.moves_content(), "{kind:?}");
+        assert_eq!(draw(&whole) > 0, !kind.moves_content(), "{kind:?}");
     }
 }

@@ -19,6 +19,7 @@ use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::Control;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorStatus, PresentationEditor};
 use ferroui_presentation::edit::Editor;
+use ferroui_presentation::model::SheetRef;
 use gallery::RibbonTiles;
 use numbers::{Number, Switch};
 use std::cell::{Cell, RefCell};
@@ -271,14 +272,19 @@ impl Inner {
 
     fn show_contexts(&self, status: &EditorStatus) {
         let mut contexts = Vec::new();
-        if status.is_master() {
-            contexts.push(Context::Master);
+        match status.sheet {
+            SheetRef::NotesMaster | SheetRef::HandoutMaster => contexts.push(Context::Paper),
+            _ if status.is_master() => contexts.push(Context::Master),
+            _ => {}
         }
         if status.table.is_some() {
             contexts.push(Context::Table);
         } else if status.has_chart() && status.shapes.len() == 1 {
             contexts.push(Context::Chart);
         } else if !status.shapes.is_empty() {
+            if status.diagram.is_some() {
+                contexts.push(Context::Diagram);
+            }
             // A picture is a shape too, with a tab of its own.
             let are_pictures = status.has_pictures();
             contexts.push(if are_pictures { Context::Picture } else { Context::Shape });

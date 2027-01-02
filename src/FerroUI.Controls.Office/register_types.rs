@@ -18,6 +18,7 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 const TYPES: &[&TypeInfo] = &[
     <crate::ColorButton as StaticType>::TYPE,
     <crate::ColorPalette as StaticType>::TYPE,
+    <crate::DiagramOutline as StaticType>::TYPE,
     <crate::FontBox as StaticType>::TYPE,
     <crate::FontSizeBox as StaticType>::TYPE,
     <crate::GradientBar as StaticType>::TYPE,

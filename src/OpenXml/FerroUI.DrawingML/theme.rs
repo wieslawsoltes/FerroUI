@@ -183,6 +183,7 @@ impl PartialEq for Theme {
     }
 }
 
+const THEME: [&str; 5] = ["themeElements", "objectDefaults", "extraClrSchemeLst", "custClrLst", "extLst"];
 const THEME_ELEMENTS: [&str; 4] = ["clrScheme", "fontScheme", "fmtScheme", "extLst"];
 
 impl Theme {
@@ -275,6 +276,18 @@ impl Theme {
     /// What a new shape (`spDef`), line (`lnDef`) or text box (`txDef`) starts from.
     pub fn object_default(&self, name: &str) -> Option<&Element> {
         self.element.child_local("objectDefaults")?.child_local(name)
+    }
+
+    /// Sets what new objects start from; the element has the name of their kind.
+    pub fn set_object_default(&mut self, default: Element) {
+        let element = Arc::make_mut(&mut self.element);
+        if element.child(Ns::A, "objectDefaults").is_none() {
+            crate::xml::set_child(element, &THEME, &["objectDefaults"], Some(a("objectDefaults")));
+        }
+        if let Some(defaults) = element.child_mut(Ns::A, "objectDefaults") {
+            let name = default.local.to_string();
+            crate::xml::set_child(defaults, &["spDef", "lnDef", "txDef", "extLst"], &[&name], Some(default));
+        }
     }
 
     /// The colors the author of the theme added (`a:custClrLst`), with their names.

@@ -260,6 +260,13 @@ pub fn presentation_scenes() -> &'static [Scene] {
     crate::presentation_scenes::PRESENTATION_SCENES
 }
 
+/// The start with a presentation, whose file is made here, before the time is taken.
+#[cfg(feature = "presentation")]
+pub fn opening_scene() -> &'static Scene {
+    crate::presentation_scenes::file();
+    &crate::presentation_scenes::OPENING
+}
+
 #[cfg(not(feature = "presentation"))]
 fn presentation_scene(_name: &str) -> Option<&'static Scene> {
     None

@@ -1,8 +1,12 @@
 //! Bullets, numbers and levels of paragraphs.
 
 use super::Editor;
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::picture::Blip;
-use ferroui_drawingml::text::{AutoNumber, Bullet, BulletFont, BulletSize, ParagraphProperties, TextFont};
+use ferroui_drawingml::text::{
+    AutoNumber, Bullet, BulletColor, BulletFont, BulletSize, ParagraphProperties, TabStop, TextBody, TextFont,
+};
+use std::sync::Arc;
 
 /// What stands in front of paragraphs.
 #[derive(Clone, Debug, PartialEq)]
@@ -70,6 +74,17 @@ pub(super) fn remove_bullet(own: &mut ParagraphProperties) {
 /// The step between two levels of a list.
 const LEVEL: i64 = 457_200;
 
+/// Puts bullets in front of all paragraphs of a text that inherits none.
+pub(super) fn give_bullets(text: &mut TextBody) {
+    for paragraph in &mut text.paragraphs {
+        let own = Arc::make_mut(&mut Arc::make_mut(paragraph).properties);
+        let (kind, level) = (&ListKind::BULLETS[0], own.level() as i64);
+        let indent = kind.indent(1_800);
+        (own.bullet, own.bullet_font) = (Some(kind.bullet()), Some(BulletFont::Own(TextFont::new("Arial"))));
+        (own.margin_start, own.indent) = (Some(indent + level * LEVEL), Some(-indent));
+    }
+}
+
 impl Editor {
     /// Puts bullets or numbers in front of the selected paragraphs, or takes them away.
     pub fn set_list(&mut self, kind: Option<&ListKind>) -> bool {
@@ -127,8 +142,39 @@ impl Editor {
         self.change_paragraphs("Bullets and Numbering", |own, _| own.bullet_size.clone_from(&size))
     }
 
+    /// The color of the bullets, or `None` for the one of the text.
+    pub fn set_bullet_color(&mut self, color: Option<&DrawingColor>) -> bool {
+        let color = color.map_or(BulletColor::Text, |color| BulletColor::Own(color.clone()));
+        self.change_paragraphs("Bullets and Numbering", |own, _| own.bullet_color = Some(color.clone()))
+    }
+
+    /// The number the selected paragraphs with numbers begin with.
+    pub fn start_numbers_at(&mut self, number: u32) -> bool {
+        let start = (number > 1).then_some(number.min(32_767));
+        self.change_paragraphs("Bullets and Numbering", |own, resolved| {
+            if let Some(Bullet::Auto { scheme, .. }) = resolved.bullet {
+                own.bullet = Some(Bullet::Auto { scheme, start });
+            }
+        })
+    }
+
+    /// Moves the tab stop `at` a place of the selected paragraphs to `tab`, or takes it away. Without
+    /// `at` a new one is set.
+    pub fn change_tab(&mut self, at: Option<i64>, tab: Option<TabStop>) -> bool {
+        self.change_paragraphs("Tabs", |own, resolved| {
+            let mut tabs = resolved.tabs.as_deref().unwrap_or_default().to_vec();
+            tabs.retain(|other| Some(other.position) != at && tab.is_none_or(|tab| tab.position != other.position));
+            tabs.extend(tab);
+            tabs.sort_by_key(|tab| tab.position);
+            own.tabs = Some(tabs.into());
+        })
+    }
+
     /// Moves the selected paragraphs one level down or up.
     pub fn indent(&mut self, deeper: bool) -> bool {
+        if self.diagram_node().is_some() {
+            return if deeper { self.demote_diagram_node() } else { self.promote_diagram_node() };
+        }
         self.change_paragraphs("Indent", |own, _| {
             let (level, step) = (own.level(), if deeper { 1 } else { -1 });
             let next = (level as i64 + step).clamp(0, 8);

@@ -49,8 +49,13 @@ commands! {
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     ExportPdf, "Export to PDF…", "";
     ExportPictures, "Export Slides as Pictures…", "";
+    ExportSvg, "Export Slides as SVG…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
+    EncryptWithPassword, "Encrypt with Password…", "";
+    ModifyPassword, "Password to Modify…", "";
+    MarkAsFinal, "Mark as Final", "";
+    EditAnyway, "Edit Anyway", "";
 
     // Steps and the clipboard
     Undo, "Undo", "Ctrl+Z";
@@ -60,6 +65,7 @@ commands! {
     Paste, "Paste", "Ctrl+V";
     PasteSource, "Keep Source Formatting", "";
     PasteText, "Keep Text Only", "Ctrl+Shift+V";
+    PastePicture, "Picture", "";
     Duplicate, "Duplicate", "Ctrl+D";
     Delete, "Delete", "";
     SelectAll, "Select All", "Ctrl+A";
@@ -157,6 +163,8 @@ commands! {
     InsertLink, "Link…", "Ctrl+K";
     RemoveLink, "Remove Link", "";
     OpenLink, "Open Link", "";
+    /// What a shape does when the pointer comes over it in the show.
+    HoverAction, "Action on Mouse Over…", "";
     InsertSlideNumber, "Slide Number", "";
     InsertDate, "Date & Time", "";
     SlideSize, "Custom Slide Size…", "";
@@ -192,6 +200,23 @@ commands! {
     EditChartData, "Edit Data", "";
     EditChartTitle, "Edit Text…", "";
 
+    // SmartArt
+    AddNodeAfter, "Add Shape After", "";
+    AddNodeBefore, "Add Shape Before", "";
+    AddNodeAbove, "Add Shape Above", "";
+    AddNodeBelow, "Add Shape Below", "";
+    AddAssistant, "Add Assistant", "";
+    PromoteNode, "Promote", "";
+    DemoteNode, "Demote", "";
+    MoveNodeUp, "Move Up", "";
+    MoveNodeDown, "Move Down", "";
+    ReverseDiagram, "Right to Left", "";
+    ResetDiagram, "Reset Graphic", "";
+    DiagramToText, "Convert to Text", "";
+    DiagramToShapes, "Convert to Shapes", "";
+    DiagramTextPane, "Text Pane", "";
+    DiagramPicture, "Picture…", "";
+
     // Arrange
     BringToFront, "Bring to Front", "";
     SendToBack, "Send to Back", "";
@@ -223,12 +248,17 @@ commands! {
     HideShape, "Hide", "";
     LockShape, "Lock", "";
     LockAspectRatio, "Lock aspect ratio", "";
+    /// New shapes look like the selected one.
+    SetAsDefault, "Set as Default Shape", "";
 
     // Pictures
     Crop, "Crop", "";
     ChangePicture, "Change Picture…", "";
     ResetPicture, "Reset Picture", "";
     ResetPictureSize, "Reset Picture & Size", "";
+    CompressPictures, "Compress Pictures…", "";
+    /// Makes the color of the picture that is clicked transparent.
+    SetTransparentColor, "Set Transparent Color", "";
 
     // Tables
     InsertRowAbove, "Insert Above", "";
@@ -254,6 +284,14 @@ commands! {
     ClearTable, "Clear Table", "";
 
     // Review
+    Spelling, "Spelling", "F7";
+    CheckSpelling, "Check Spelling as You Type", "";
+    /// Opens the pane with what makes the presentation hard to use for someone.
+    CheckAccessibility, "Check Accessibility", "";
+    /// Looks for what the author may not want to give away, and removes it.
+    InspectDocument, "Inspect Document…", "";
+    /// Whether the selected text is left out when the spelling is checked.
+    SkipSpelling, "Do Not Check Spelling", "";
     NewComment, "New Comment", "Ctrl+Alt+M";
     DeleteComment, "Delete Comment", "";
     DeleteAllComments, "Delete All Comments on This Slide", "";
@@ -267,6 +305,7 @@ commands! {
     NotesPageView, "Notes Page", "";
     MasterView, "Slide Master", "";
     NotesMasterView, "Notes Master", "";
+    HandoutMasterView, "Handout Master", "";
     CloseMaster, "Close Master View", "";
     ShowRulers, "Ruler", "Alt+Shift+F9";
     ShowGridlines, "Gridlines", "Shift+F9";
@@ -282,14 +321,30 @@ commands! {
     ZoomToFit, "Fit to Window", "Ctrl+Alt+O";
     ZoomTo100, "100%", "";
     FormatPane, "Format Pane", "";
+    FontOptions, "Font…", "Ctrl+T";
+    BulletOptions, "Bullets and Numbering…", "";
+    ParagraphOptions, "Paragraph…", "";
+    SizeOptions, "Size and Position…", "";
+    AltText, "Alt Text…", "";
     AnimationPane, "Animation Pane", "";
     CommentsPane, "Comments", "";
     SelectionPane, "Selection Pane", "Alt+F10";
 
     // Masters
+    InsertMaster, "Insert Slide Master", "";
+    InsertLayout, "Insert Layout", "";
     DuplicateLayout, "Duplicate Layout", "";
-    DeleteLayout, "Delete Layout", "";
-    RenameLayout, "Rename Layout…", "";
+    /// Deletes the layout, or the master with its layouts.
+    DeleteLayout, "Delete", "";
+    RenameLayout, "Rename…", "";
+    /// Whether the master stays when no slide uses it.
+    PreserveMaster, "Preserve", "";
+    /// The title of the layout or the master that is edited.
+    LayoutTitle, "Title", "";
+    /// The text of the master that is edited.
+    LayoutText, "Text", "";
+    /// The date, the footer and the number of the slide on the layout or the master that is edited.
+    LayoutFooters, "Footers", "";
     HideBackgroundGraphics, "Hide Background Graphics", "";
 
     // Transitions and animations
@@ -333,7 +388,7 @@ impl EditorCommand {
         let name = match self {
             C::NewPresentation => "New",
             C::ExportPdf => "Export",
-            C::ExportSelection => "ExportPictures",
+            C::ExportSelection | C::ExportSvg => "ExportPictures",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
             C::CopySlide => "Copy",
             C::CutSlide => "Cut",
@@ -342,17 +397,28 @@ impl EditorCommand {
             C::ResetPictureSize => "ResetPicture",
             C::NotesPageView => "NotesPage",
             C::NotesMasterView => "Notes",
+            C::CheckAccessibility => "Accessibility",
             C::CloseMaster => "Close",
             C::ShowRulers => "Rulers",
             C::ShowGridlines => "Gridlines",
             C::ShowGuides => "Guides",
             C::ShowComments | C::CommentsPane => "Comments",
-            C::ReplaceFonts => "Font",
+            C::ReplaceFonts | C::FontOptions => "Font",
+            C::BulletOptions => "Bullets",
+            C::ParagraphOptions => "LineSpacing",
+            C::SizeOptions => "SlideSize",
+            C::AltText => "Accessibility",
             C::DeleteAllComments => "DeleteComment",
             C::DeleteLayout => "DeleteSlide",
             C::DuplicateLayout => "DuplicateSlide",
+            C::InsertMaster => "MasterView",
+            C::InsertLayout => "NewSlide",
+            C::LayoutTitle => "TextTop",
+            C::LayoutText => "TextBox",
+            C::LayoutFooters => "HeaderFooter",
+            C::PreserveMaster => "LockShape",
             C::TextRotated90 | C::TextRotated270 | C::TextStacked => "TextDirection",
-            C::OpenLink => "InsertLink",
+            C::OpenLink | C::HoverAction => "InsertLink",
             C::InsertEquation => "Equation",
             C::EquationRowAbove => "InsertRowAbove",
             C::EquationRowBelow => "InsertRowBelow",
@@ -362,6 +428,20 @@ impl EditorCommand {
             C::DeleteEquationColumn => "DeleteColumns",
             C::SwitchRowColumn => "ChartSwitch",
             C::EditChartData => "ChartData",
+            C::AddNodeAfter | C::AddNodeBefore | C::AddNodeAbove | C::AddNodeBelow | C::AddAssistant => "Shapes",
+            C::PromoteNode => "DecreaseIndent",
+            C::DemoteNode => "IncreaseIndent",
+            C::MoveNodeUp => "MoveUp",
+            C::MoveNodeDown => "MoveDown",
+            C::ReverseDiagram => "RightToLeft",
+            C::ResetDiagram => "ResetSlide",
+            C::DiagramToText => "TextBox",
+            C::DiagramToShapes => "Shapes",
+            C::DiagramTextPane => "OutlineView",
+            C::DiagramPicture => "InsertPicture",
+            C::CheckSpelling => "Spelling",
+            C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
+            C::MarkAsFinal => "Info",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)
@@ -404,6 +484,7 @@ impl EditorCommand {
                 | C::Replace
                 | C::NewSlide
                 | C::NewComment
+                | C::Spelling
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides

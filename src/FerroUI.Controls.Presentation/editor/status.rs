@@ -11,8 +11,8 @@ use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
 use ferroui_openxml_charts::Part;
-use ferroui_presentation::edit::{Editor, SnapOptions, TextFormat};
-use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
+use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, SnapOptions, TextFormat};
+use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
 
@@ -38,6 +38,16 @@ pub struct ChartStatus {
     pub has_title_text: bool,
 }
 
+/// The state of the selected SmartArt graphic.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DiagramStatus {
+    pub format: DiagramFormat,
+    /// One of its nodes is selected, or has the caret.
+    pub has_node: bool,
+    /// That node has a place for a picture.
+    pub can_have_picture: bool,
+}
+
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
 pub struct EditorStatus {
@@ -45,7 +55,12 @@ pub struct EditorStatus {
     pub undo: Option<&'static str>,
     pub redo: Option<&'static str>,
     pub is_modified: bool,
+    /// Whether nothing can be changed.
     pub is_read_only: bool,
+    /// Whether the author said that the presentation is finished.
+    pub is_final: bool,
+    /// Whether the presentation can be changed once the user wants to, or has given a password.
+    pub is_protected: bool,
     /// What the selected text has in common.
     pub text: TextFormat,
     pub text_color: Option<Color>,
@@ -55,6 +70,12 @@ pub struct EditorStatus {
     pub equation: Option<EquationStatus>,
     /// The selected chart, when it can be changed.
     pub chart: Option<ChartStatus>,
+    /// The selected SmartArt graphic, when it can be changed, also when a shape in it is selected.
+    pub diagram: Option<DiagramStatus>,
+    /// Whether the text of the selected shape can become a SmartArt graphic.
+    pub can_become_diagram: bool,
+    /// What new shapes of a kind can look like the selected one.
+    pub default_kind: Option<DefaultKind>,
     /// The selected shapes.
     pub shapes: Vec<Arc<Shape>>,
     /// The properties of the selected table, and whether some of its cells are selected.
@@ -78,6 +99,8 @@ pub struct EditorStatus {
     pub effects: (usize, usize),
     pub comments: usize,
     pub has_link: bool,
+    /// The master or the layout that is edited.
+    pub master: Option<MasterStatus>,
     pub has_format: bool,
     pub options: ViewOptions,
     pub snap: SnapOptions,
@@ -94,6 +117,30 @@ pub struct EditorStatus {
     pub pane: Option<EditorPane>,
     pub zoom: f64,
     pub is_zoom_to_fit: bool,
+}
+
+/// What is known of the master or the layout that is edited.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MasterStatus {
+    /// Whether no slide needs it.
+    pub can_delete: bool,
+    pub has_title: bool,
+    pub has_text: bool,
+    /// Whether it has the date, the footer and the number of the slide.
+    pub has_footers: bool,
+    /// Whether the master stays when no slide uses it.
+    pub is_preserved: bool,
+}
+
+/// The placeholders at the bottom of a layout or a master.
+pub(super) const FOOTERS: [PlaceholderKind; 3] =
+    [PlaceholderKind::Date, PlaceholderKind::Footer, PlaceholderKind::SlideNumber];
+
+/// Whether a shape has text of its own, whose paragraphs can be the nodes of a graphic.
+fn can_become_diagram(editor: &Editor, shape: &Shape) -> bool {
+    matches!(shape.content, ShapeContent::Shape)
+        && shape.text.as_ref().is_some_and(|text| !text.is_empty())
+        && editor.diagram_id().is_none()
 }
 
 impl EditorStatus {
@@ -117,7 +164,9 @@ impl EditorStatus {
                 undo: editor.undo_name(),
                 redo: editor.redo_name(),
                 is_modified: editor.is_modified(),
-                is_read_only: owner.is_read_only(),
+                is_read_only: owner.is_locked(),
+                is_final: document.is_final(),
+                is_protected: owner.protection().is_some() && !owner.is_read_only(),
                 text: editor.text_format(),
                 text_color: editor.text_color(),
                 is_in_text: selection.text.is_some(),
@@ -127,6 +176,13 @@ impl EditorStatus {
                     is_text: editor.is_equation_text(),
                     is_in_grid: editor.is_in_equation_grid(),
                 }),
+                diagram: editor.diagram_format().map(|format| DiagramStatus {
+                    format,
+                    has_node: editor.diagram_node().is_some(),
+                    can_have_picture: editor.can_have_diagram_picture(),
+                }),
+                default_kind: editor.default_kind(),
+                can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
                     part: editor.chart_part(),
                     has_title_text: editor.chart_title_text().is_some(),
@@ -147,6 +203,13 @@ impl EditorStatus {
                 effects: (timing.all().count(), of_shapes.count()),
                 comments: if slide.is_some() { editor.comments().len() } else { 0 },
                 has_link: editor.link().is_some(),
+                master: matches!(editor.view(), SheetRef::Master(_) | SheetRef::Layout(..)).then(|| MasterStatus {
+                    can_delete: editor.can_delete_layout(),
+                    has_title: editor.has_placeholders(&[PlaceholderKind::Title]),
+                    has_text: editor.has_placeholders(&[PlaceholderKind::Body]),
+                    has_footers: editor.has_placeholders(&FOOTERS),
+                    is_preserved: editor.preserves_master(),
+                }),
                 has_format,
                 options,
                 snap,
@@ -170,6 +233,10 @@ impl EditorStatus {
     pub fn has_pictures(&self) -> bool {
         let is_picture = |shape: &Arc<Shape>| shape.picture_fill().is_some();
         !self.shapes.is_empty() && self.shapes.iter().all(is_picture)
+    }
+
+    fn has_diagram_node(&self) -> bool {
+        self.diagram.is_some_and(|diagram| diagram.has_node)
     }
 
     /// Whether a chart is selected.
@@ -196,7 +263,9 @@ impl EditorStatus {
         let is_open = match command {
             // What changes nothing.
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
-            C::ExportPdf | C::ExportPictures | C::Print => return slides > 0,
+            C::EditAnyway => return self.is_protected,
+            C::MarkAsFinal if self.is_final => return self.is_protected,
+            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::Print => return slides > 0,
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
             C::CopySlide => return has_slide,
@@ -207,12 +276,21 @@ impl EditorStatus {
             C::OpenLink => return self.has_link,
             C::PreviousComment | C::NextComment => return self.comments > 0 || slides > 1,
             C::NormalView | C::OutlineView | C::SorterView | C::NotesPageView => return slides > 0,
-            C::MasterView | C::NotesMasterView | C::ShowComments | C::CommentsPane | C::SelectionPane => return true,
+            C::Spelling
+            | C::CheckSpelling
+            | C::MasterView
+            | C::NotesMasterView
+            | C::HandoutMasterView
+            | C::CheckAccessibility
+            | C::ShowComments
+            | C::CommentsPane
+            | C::SelectionPane => return true,
             C::ReuseSlides => return !self.is_master(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
-            C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 | C::Notes => return true,
+            C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
+            C::Notes => return has_slide && self.is_sheet_shown(),
             C::CloseMaster => return self.is_master(),
             C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::RehearseTimings => return slides > 0,
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
@@ -220,12 +298,15 @@ impl EditorStatus {
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
+            C::EncryptWithPassword | C::ModifyPassword | C::MarkAsFinal => true,
             C::Undo => self.undo.is_some(),
             C::Redo => self.redo.is_some(),
             C::Cut | C::Delete | C::Duplicate => has_shapes || has_slide,
             C::Paste
             | C::PasteSource
             | C::PasteText
+            | C::PastePicture
+            | C::InspectDocument
             | C::Replace
             | C::ShowSettings
             | C::SlideSize
@@ -236,11 +317,13 @@ impl EditorStatus {
             C::DuplicateSlide | C::HideSlide | C::ResetSlide | C::CutSlide | C::DeleteSlide => has_slide,
             C::MoveSlideUp => self.selected_slides.first().is_some_and(|slide| *slide > 0),
             C::MoveSlideDown => self.selected_slides.last().is_some_and(|slide| slide + 1 < slides),
-            C::AddSection | C::TransitionToAll | C::HeaderFooter | C::CustomShows => has_slide,
+            C::AddSection | C::TransitionToAll | C::CustomShows => has_slide,
+            C::HeaderFooter => has_slide || matches!(self.sheet, SheetRef::NotesMaster | SheetRef::HandoutMaster),
             C::RemoveSection | C::RemoveSectionWithSlides | C::RemoveAllSections => self.section.is_some(),
             C::MoveSectionUp => self.section.is_some_and(|section| section > 0),
             C::MoveSectionDown => self.section.is_some_and(|section| section + 1 < self.sections),
             C::Bold | C::Italic | C::Underline | C::Strikethrough | C::Superscript | C::Subscript => has_text,
+            C::SkipSpelling => has_text,
             C::GrowFont | C::ShrinkFont | C::ClearFormatting => has_text,
             C::SentenceCase | C::LowerCase | C::UpperCase | C::EachWordCase | C::ToggleCase => has_text,
             C::AlignTextLeft | C::AlignTextCenter | C::AlignTextRight | C::JustifyText | C::DistributeText => has_text,
@@ -255,7 +338,7 @@ impl EditorStatus {
             C::InsertPicture | C::InsertVideo | C::InsertAudio => self.is_sheet_shown(),
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
-            C::InsertLink => has_shapes,
+            C::InsertLink | C::HoverAction => has_shapes,
             C::RemoveLink => self.has_link,
             C::InsertSlideNumber | C::InsertDate => self.is_in_text,
             C::InsertEquation => self.is_sheet_shown(),
@@ -264,6 +347,13 @@ impl EditorStatus {
             }
             C::SwitchRowColumn | C::EditChartData => self.chart.is_some(),
             C::EditChartTitle => self.chart.is_some_and(|chart| chart.has_title_text),
+            C::AddNodeAfter | C::AddNodeBefore => self.diagram.is_some(),
+            C::AddNodeAbove | C::AddNodeBelow => self.has_diagram_node(),
+            C::AddAssistant => self.diagram.is_some_and(|diagram| diagram.format.is_organization_chart),
+            C::PromoteNode | C::DemoteNode | C::MoveNodeUp | C::MoveNodeDown => self.has_diagram_node(),
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.can_be_reversed),
+            C::ResetDiagram | C::DiagramToText | C::DiagramToShapes | C::DiagramTextPane => self.diagram.is_some(),
+            C::DiagramPicture => self.diagram.is_some_and(|diagram| diagram.can_have_picture),
             C::EquationRowAbove
             | C::EquationRowBelow
             | C::EquationColumnLeft
@@ -276,15 +366,17 @@ impl EditorStatus {
             C::MergeUnion | C::MergeCombine | C::MergeFragment | C::MergeIntersect | C::MergeSubtract => {
                 self.can_merge_shapes
             }
-            C::Ungroup => self.shapes.iter().any(|shape| shape.is_group()),
+            C::Ungroup => self.shapes.iter().any(|shape| shape.is_group() || shape.diagram().is_some()),
             C::AlignLeft | C::AlignCenter | C::AlignRight | C::AlignTop | C::AlignMiddle | C::AlignBottom => has_shapes,
             C::DistributeHorizontally | C::DistributeVertically => {
                 self.shapes.len() > 2 || (has_shapes && self.aligns_to_slide)
             }
             C::RotateRight | C::RotateLeft | C::FlipVertical | C::FlipHorizontal => has_shapes && self.table.is_none(),
             C::HideShape | C::LockShape | C::LockAspectRatio => has_shapes,
+            C::SetAsDefault => self.default_kind.is_some(),
             C::Crop => self.is_cropping || (self.shapes.len() == 1 && self.has_pictures()),
             C::ChangePicture | C::ResetPicture | C::ResetPictureSize => self.has_pictures(),
+            C::CompressPictures | C::SetTransparentColor => self.has_pictures(),
             C::InsertRowAbove | C::InsertRowBelow | C::InsertColumnLeft | C::InsertColumnRight => self.table.is_some(),
             C::DeleteRows | C::DeleteColumns | C::DeleteTable | C::DistributeRows => self.table.is_some(),
             C::DistributeColumns | C::HeaderRow | C::TotalRow | C::BandedRows | C::FirstColumn => self.table.is_some(),
@@ -294,8 +386,15 @@ impl EditorStatus {
             C::DeleteComment | C::DeleteAllComments => self.comments > 0,
             C::AddVerticalGuide | C::AddHorizontalGuide => self.is_sheet_shown(),
             C::FormatPane => self.is_sheet_shown(),
+            C::FontOptions | C::ParagraphOptions => has_text,
+            C::BulletOptions => has_text && !matches!(self.text.paragraph.bullet, None | Some(Bullet::None)),
+            C::SizeOptions | C::AltText => has_shapes,
             C::AnimationPane => has_slide,
-            C::DuplicateLayout | C::DeleteLayout | C::RenameLayout => matches!(self.sheet, SheetRef::Layout(..)),
+            C::DuplicateLayout => matches!(self.sheet, SheetRef::Layout(..)),
+            C::DeleteLayout => self.master.is_some_and(|master| master.can_delete),
+            C::InsertMaster | C::InsertLayout | C::RenameLayout | C::PreserveMaster => self.master.is_some(),
+            C::LayoutTitle | C::LayoutFooters => self.master.is_some(),
+            C::LayoutText => matches!(self.sheet, SheetRef::Master(_)),
             C::HideBackgroundGraphics => matches!(self.sheet, SheetRef::Slide(_) | SheetRef::Layout(..)),
             C::RemoveAnimations | C::MoveAnimationEarlier | C::MoveAnimationLater => self.effects.1 > 0,
         };
@@ -378,10 +477,20 @@ impl EditorStatus {
             C::NotesPageView => matches!(self.sheet, SheetRef::Notes(_)),
             C::MasterView => matches!(self.sheet, SheetRef::Master(_) | SheetRef::Layout(..)),
             C::NotesMasterView => self.sheet == SheetRef::NotesMaster,
+            C::HandoutMasterView => self.sheet == SheetRef::HandoutMaster,
+            C::PreserveMaster => self.master.is_some_and(|master| master.is_preserved),
+            C::LayoutTitle => self.master.is_some_and(|master| master.has_title),
+            C::LayoutText => self.master.is_some_and(|master| master.has_text),
+            C::LayoutFooters => self.master.is_some_and(|master| master.has_footers),
             C::ShowRulers => self.options.shows_rulers,
             C::ShowGridlines => self.options.shows_grid,
             C::ShowGuides => self.options.shows_guides,
             C::ShowComments => self.options.shows_comments,
+            C::Spelling => self.pane == Some(EditorPane::Spelling),
+            C::CheckAccessibility => self.pane == Some(EditorPane::Accessibility),
+            C::CheckSpelling => self.options.checks_spelling,
+            C::MarkAsFinal => self.is_final,
+            C::SkipSpelling => characters.no_proof == Some(true),
             C::SnapToGrid => self.snap.grid.is_some(),
             C::SmartGuides => self.snap.to_shapes,
             C::Notes => self.shows_notes,
@@ -392,6 +501,8 @@ impl EditorStatus {
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
             C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
             C::EditChartData => self.is_editing_chart_data,
+            C::DiagramTextPane => self.pane == Some(EditorPane::DiagramText),
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.is_reversed),
             C::HideBackgroundGraphics => !self.shows_master_shapes,
             _ => false,
         }
@@ -457,11 +568,21 @@ impl EditorStatus {
                 | C::SorterView
                 | C::NotesPageView
                 | C::MasterView
+                | C::PreserveMaster
+                | C::LayoutTitle
+                | C::LayoutText
+                | C::LayoutFooters
                 | C::NotesMasterView
+                | C::HandoutMasterView
                 | C::ShowRulers
                 | C::ShowGridlines
                 | C::ShowGuides
                 | C::ShowComments
+                | C::Spelling
+                | C::CheckAccessibility
+                | C::CheckSpelling
+                | C::MarkAsFinal
+                | C::SkipSpelling
                 | C::SnapToGrid
                 | C::SmartGuides
                 | C::Notes
@@ -472,6 +593,8 @@ impl EditorStatus {
                 | C::SelectionPane
                 | C::ReuseSlides
                 | C::EditChartData
+                | C::DiagramTextPane
+                | C::ReverseDiagram
                 | C::HideBackgroundGraphics
         )
     }

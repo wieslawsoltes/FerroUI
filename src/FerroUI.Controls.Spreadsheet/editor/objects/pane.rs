@@ -154,7 +154,7 @@ fn from_points(points: f64) -> i64 {
 /// The unit that lengths are shown in, and how many EMU it has.
 fn length(is_metric: bool) -> (Number, f64) {
     if is_metric {
-        (Number::CENTIMETERS, EMU_PER_INCH as f64 / 2.54)
+        (Number { minimum: -1_270.0, maximum: 1_270.0, step: 0.1, format: "0.##' cm'" }, EMU_PER_INCH as f64 / 2.54)
     } else {
         (Number::INCHES, EMU_PER_INCH as f64)
     }

@@ -3,8 +3,10 @@
 use crate::canvas::{SlideCanvas, MARGIN};
 use crate::ruler::SlideRuler;
 use crate::session::{PresentationSession, SessionChange};
+use ferroui_base::input::gesture_recognizers::{GestureRecognizer, PinchGestureRecognizer};
 use ferroui_base::input::{
-    InputElement, InputElementImpl, InputElementImplExt, KeyModifiers, PointerDeltaEventArgs, PointerWheelEventArgs,
+    InputElement, InputElementImpl, InputElementImplExt, KeyModifiers, PinchEventArgs, PointerDeltaEventArgs,
+    PointerWheelEventArgs,
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
@@ -46,6 +48,8 @@ pub struct SlideEditor {
     changes: RefCell<Option<Subscription>>,
     /// What is left of the wheel for the next slide.
     wheel: Cell<f64>,
+    /// The zoom two fingers began with.
+    pinch: Cell<Option<f64>>,
     is_fitting: Cell<bool>,
 }
 
@@ -186,6 +190,21 @@ impl SlideEditor {
                 e.set_handled(true);
             })
             .detach();
+        InputElement::pinch_event()
+            .add_class_handler::<SlideEditor>(|this, e: &PinchEventArgs| {
+                let start = this.pinch.get().unwrap_or_else(|| {
+                    // What the first finger began is not meant.
+                    this.canvas.cancel_drag();
+                    this.zoom_factor()
+                });
+                this.pinch.set(Some(start));
+                if let Some(at) = this.translate_point(e.scale_origin(), &this.canvas) {
+                    this.zoom_at(start * e.scale() / this.zoom_factor(), at);
+                }
+                e.set_handled(true);
+            })
+            .detach();
+        InputElement::pinch_ended_event().add_class_handler::<SlideEditor>(|this, _| this.pinch.set(None)).detach();
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
@@ -197,12 +216,14 @@ impl SlideEditor {
             parts: RefCell::default(),
             changes: RefCell::default(),
             wheel: Cell::new(0.0),
+            pinch: Cell::new(None),
             is_fitting: Cell::new(false),
         }
     }
 
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
+        this.gesture_recognizers().add(PinchGestureRecognizer::new().upcast::<GestureRecognizer>());
         let weak = this.downgrade();
         this.canvas.set_pointer_handler(Some(Rc::new(move || {
             if let Some(this) = weak.upgrade() {

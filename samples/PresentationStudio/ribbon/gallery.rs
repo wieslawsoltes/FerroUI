@@ -77,6 +77,12 @@ impl Form {
             F::ChartStyles => {
                 Self { picture: (76.0, 54.0), lines: 1, has_labels: false, columns: (3, 12), beside: (560.0, 1.0) }
             }
+            F::DiagramLayouts => {
+                Self { picture: (70.0, 50.0), lines: 1, has_labels: false, columns: (3, 8), beside: (900.0, 0.5) }
+            }
+            F::DiagramStyles => {
+                Self { picture: (70.0, 50.0), lines: 1, has_labels: false, columns: (3, 8), beside: (900.0, 0.5) }
+            }
             F::EquationSymbols => {
                 Self { picture: (22.0, 22.0), lines: 2, has_labels: false, columns: (4, 20), beside: (1_120.0, 1.0) }
             }
@@ -101,7 +107,8 @@ impl Form {
 #[derive(Clone, Debug, PartialEq)]
 struct Key {
     theme: usize,
-    picture: Option<String>,
+    /// The picture, the chart or the diagram that the tiles show.
+    shown: Option<String>,
     count: usize,
 }
 
@@ -211,12 +218,27 @@ impl RibbonTiles {
     }
 
     fn key_of(&self, editor: &PresentationEditor, choices: &FlyoutChoices) -> Option<Key> {
-        let is_of_picture = self.flyout == EditorFlyout::PictureStyles;
+        use EditorFlyout as F;
         editor.session()?.read(|editor| {
             let theme = Arc::as_ptr(&editor.laid().context.theme) as usize;
-            let picture = editor.selected().iter().find_map(|laid| laid.shape.picture_fill().cloned());
-            let picture = picture.filter(|_| is_of_picture).map(|fill| format!("{:?}{:?}", fill.blip.embed, fill.crop));
-            Some(Key { theme, picture, count: choices.count() })
+            let shown = match self.flyout {
+                F::PictureStyles => {
+                    let fill = editor.selected().iter().find_map(|laid| laid.shape.picture_fill().cloned());
+                    fill.map(|fill| format!("{:?}{:?}", fill.blip.embed, fill.crop))
+                }
+                F::ChartStyles => {
+                    let files = editor.selected_chart().and_then(|chart| editor.chart_files(chart));
+                    files.map(|(chart, _)| format!("{:p}", chart.as_ptr()))
+                }
+                // The letters are too small to draw all tiles again while text is typed.
+                F::DiagramStyles => editor.diagram_id().zip(editor.diagram_format()).map(|(id, format)| {
+                    let nodes = editor.diagram_outline().unwrap_or_default();
+                    let levels: Vec<usize> = nodes.iter().map(|node| node.level).collect();
+                    format!("{id}{:?}{:?}{}{levels:?}", format.layout, format.colors, format.is_reversed)
+                }),
+                _ => None,
+            };
+            Some(Key { theme, shown, count: choices.count() })
         })
     }
 

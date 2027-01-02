@@ -15,7 +15,10 @@
 //!   equations offer.
 //! - [`chart_families`], [`chart_elements`], [`chart_layouts`], [`chart_colors`] and
 //!   [`chart_styles`]: what there is to choose for a chart, with [`chart_tile`] for its pictures.
+//! - [`diagram_layouts`] and [`diagram_colors`]: what there is to choose for SmartArt, with
+//!   [`diagram_tile`] for its pictures, and [`DiagramOutline`], the text pane.
 //! - [`format`]: the pane that formats the selected shapes and the parts of charts.
+//! - [`LANGUAGES`]: the languages that text can be in, for the spelling.
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
@@ -26,11 +29,15 @@
 extern crate self as ferroui_controls_office;
 
 mod automation;
+mod automation_text;
 mod charts;
+mod diagram_outline;
+mod diagrams;
 mod equations;
 mod fonts;
 pub mod format;
 mod icons;
+mod languages;
 mod palette;
 mod palette_color;
 mod recorder;
@@ -47,16 +54,20 @@ mod tiles;
 mod word_icons;
 
 pub use automation::{AutomationParts, PartAutomationPeer, PartChoice, PartState, PartsAutomationPeer};
+pub use automation_text::AutomationText;
 pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,
     chart_tile, colors_tile, label_position_name, sample_chart, ChartChoice, ChartElement, ChartFamilyKinds,
 };
+pub use diagram_outline::{DiagramOutline, DiagramSource};
+pub use diagrams::{change_node_text, diagram_colors, diagram_layouts, diagram_nodes, diagram_tile, sample_diagram};
 pub use equations::{
     equation_structures, equation_symbols, known_equations, EquationContent, EquationGroup, EquationItem,
 };
 pub use fonts::{FontBox, FontSizeBox, FONT_SIZES};
 pub use format::{GradientBar, StopChange};
 pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
+pub use languages::{language_name, LANGUAGES};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
 pub use register_types::{register_types, ASSEMBLY};

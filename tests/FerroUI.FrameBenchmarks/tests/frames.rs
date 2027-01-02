@@ -1421,6 +1421,14 @@ fn slides() {
     }
 }
 
+/// The way from the bytes of a presentation to its first slide on the screen.
+#[cfg(feature = "presentation")]
+#[test]
+#[ignore = "a start benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn open_slides() {
+    measure_start(ferroui_frame_benchmarks::scenes::opening_scene());
+}
+
 scenes! {
     text => "text",
     paragraph => "paragraph",

@@ -22,25 +22,59 @@ fn kind(shape: &Shape) -> &'static str {
     }
 }
 
+/// The attributes and the elements that say what is so without them: what was written in another way
+/// is no difference.
+fn is_default(element: &Element, name: &str, value: &str) -> bool {
+    match (&*element.local, name) {
+        (_, "lvl") => value == "0",
+        ("gradFill" | "blipFill", "flip") => value == "none",
+        ("headEnd" | "tailEnd", "type") => value == "none",
+        ("headEnd" | "tailEnd", "w" | "len") => {
+            value == "med" || element.attr("type").is_none_or(|kind| kind == "none")
+        }
+        ("alphaModFix", "amt") => value == "100000",
+        ("lin", "scaled") => value == "0",
+        ("cNvPr", "descr") => value.is_empty(),
+        ("bevelT" | "bevelB", "prst") => value == "circle",
+        // Programs check the spelling anew.
+        ("rPr" | "endParaRPr", "err") => true,
+        _ => false,
+    }
+}
+
+fn says_nothing(element: &Element) -> bool {
+    let is_empty = attributes(element).is_empty() && element.elements().all(says_nothing);
+    is_empty
+        && matches!(
+            &*element.local,
+            "pPr" | "lstStyle" | "srcRect" | "fillRect" | "tileRect" | "headEnd" | "tailEnd" | "extLst"
+        )
+}
+
+fn attributes(element: &Element) -> String {
+    let said = element.attributes.iter().filter(|item| !is_default(element, &item.local, &item.value));
+    let mut list: Vec<String> = said.map(|item| format!("{}={:?}", item.local, item.value.to_uppercase())).collect();
+    list.sort();
+    list.join(" ")
+}
+
 /// Where two elements are not the same.
 fn compare(before: &Element, now: &Element, path: &str, differences: &mut Vec<String>) {
     let path = format!("{path}/{}", before.local);
-    let attributes = |element: &Element| {
-        let mut list: Vec<String> =
-            element.attributes.iter().map(|item| format!("{}={:?}", item.local, &*item.value)).collect();
-        list.sort();
-        list.join(" ")
-    };
     if (&before.local, attributes(before)) != (&now.local, attributes(now)) {
         differences.push(format!("{path}: {} became {} {}", attributes(before), now.local, attributes(now)));
     }
-    let names = |element: &Element| element.elements().map(|child| child.local.to_string()).collect::<Vec<_>>();
-    if names(before) != names(now) {
-        differences.push(format!("{path}: {:?} became {:?}", names(before), names(now)));
-    } else if before.elements().next().is_none() && before.text() != now.text() {
+    let children = |element: &Element| -> Vec<Element> {
+        element.elements().filter(|child| !says_nothing(child)).cloned().collect()
+    };
+    let (old, new) = (children(before), children(now));
+    let names = |list: &[Element]| list.iter().map(|child| child.local.to_string()).collect::<Vec<_>>();
+    if names(&old) != names(&new) {
+        differences.push(format!("{path}: {:?} became {:?}", names(&old), names(&new)));
+    } else if old.is_empty() && before.text() != now.text() {
         differences.push(format!("{path}: {:?} became {:?}", before.text(), now.text()));
     } else {
-        before.elements().zip(now.elements()).for_each(|(before, now)| compare(before, now, &path, differences));
+        old.iter().zip(&new).for_each(|(before, now)| compare(before, now, &path, differences));
     }
 }
 
@@ -73,13 +107,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let saved = presentation.save()?;
         println!("  written in {:?}, {} bytes", start.elapsed(), saved.len());
         let again = Presentation::open(saved)?;
-        for part in again.package().parts().iter().filter(|part| part.uri().starts_with("/ppt/slide")) {
+        for part in again
+            .package()
+            .parts()
+            .iter()
+            .filter(|part| part.uri().starts_with("/ppt/") && part.content_type().ends_with("+xml"))
+        {
             let now = part.element()?;
             schema::validate(&now, 3).iter().for_each(|issue| println!("  {}: {issue:?}", part.uri()));
             let before = presentation.package().part(part.uri()).map(|part| part.element()).transpose()?;
             let mut differences = Vec::new();
             before.iter().for_each(|before| compare(before, &now, part.uri(), &mut differences));
-            differences.iter().take(5).for_each(|difference| println!("  {difference}"));
+            differences
+                .iter()
+                .take(if is_long { usize::MAX } else { 5 })
+                .for_each(|difference| println!("  {difference}"));
         }
     }
     Ok(())

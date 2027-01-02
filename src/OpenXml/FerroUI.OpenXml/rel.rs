@@ -112,6 +112,8 @@ pub const LEGACY_DIAGRAM_TEXT_INFO: &str =
 pub const LEGACY_DIAGRAM_TEXT: &str =
     "http://schemas.microsoft.com/office/2006/relationships/legacyDiagramText";
 pub const MACRO_SHEET: &str = "http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet";
+pub const MAIL_MERGE_SOURCE: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/mailMergeSource";
 pub const MAIL_MERGE_RECIPIENT_DATA: &str =
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/recipientData";
 pub const MODEL3_DREFERENCE_RELATIONSHIP: &str =

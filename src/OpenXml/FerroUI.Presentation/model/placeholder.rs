@@ -39,6 +39,11 @@ impl PlaceholderKind {
         !self.is_title() && !self.is_footer() && self != PlaceholderKind::SlideImage
     }
 
+    /// Whether two placeholders are for the same thing of a master. All kinds of titles are the title.
+    pub fn is_same(self, other: Self) -> bool {
+        self == other || self.is_title() && other.is_title()
+    }
+
     /// The placeholder of the master that one of a layout is based on.
     fn of_master(self) -> Self {
         match self {

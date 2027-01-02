@@ -15,8 +15,8 @@ use ferroui_controls::{
 use ferroui_controls_office::{ColorButton, PaletteColor};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
-use ferroui_presentation::edit::{FooterDate, Footers};
-use ferroui_presentation::model::{CustomShow, SizeMode};
+use ferroui_presentation::edit::{FooterDate, Footers, PaperFooters};
+use ferroui_presentation::model::{CustomShow, SheetRef, SizeMode};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -24,6 +24,7 @@ use std::rc::Rc;
 /// The question that is open.
 pub(super) struct Dialog {
     accept: Rc<dyn Fn(&PresentationEditor) -> bool>,
+    number: u32,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
 }
@@ -52,14 +53,14 @@ impl Questions {
         self.add(row);
     }
 
-    fn text(&self, name: &str, value: &str) -> Ref<TextBox> {
+    pub(super) fn text(&self, name: &str, value: &str) -> Ref<TextBox> {
         let input = TextBox::new();
         input.set_text(Some(value));
         self.row(name, input.clone());
         input
     }
 
-    fn check(&self, name: &str, value: bool) -> Ref<CheckBox> {
+    pub(super) fn check(&self, name: &str, value: bool) -> Ref<CheckBox> {
         let check = CheckBox::new();
         check.set_content(Some(Rc::new(name.to_owned())));
         check.set_is_checked(Some(value));
@@ -67,7 +68,7 @@ impl Questions {
         check
     }
 
-    fn choice<S: AsRef<str>>(&self, name: &str, names: &[S], value: usize) -> Ref<ComboBox> {
+    pub(super) fn choice<S: AsRef<str>>(&self, name: &str, names: &[S], value: usize) -> Ref<ComboBox> {
         let choice = ComboBox::new();
         for name in names {
             choice.items().add(Some(Rc::new(name.as_ref().to_owned())));
@@ -76,6 +77,21 @@ impl Questions {
         choice.set_horizontal_alignment(HorizontalAlignment::Stretch);
         self.row(name, choice.clone());
         choice
+    }
+
+    /// A text that is there or not. It is there as soon as something is typed.
+    fn optional_text(&self, name: &str, value: Option<&str>) -> (Ref<CheckBox>, Ref<TextBox>) {
+        let check = self.check(name, value.is_some());
+        let input = self.text("Text", value.unwrap_or_default());
+        ferroui_controls::automation::AutomationProperties::set_name(&input, Some(name));
+        let weak = check.downgrade();
+        input.text_changed(move |sender, _| {
+            let has_text = sender.downcast_ref::<TextBox>().is_some_and(|input| !text_of(input).is_empty());
+            if let Some(check) = weak.upgrade().filter(|_| has_text) {
+                check.set_is_checked(Some(true));
+            }
+        });
+        (check, input)
     }
 
     fn number(&self, name: &str, kind: Number, value: f64) -> Ref<NumericUpDown> {
@@ -87,6 +103,36 @@ impl Questions {
         number.set_numeric_value(Some(Decimal::from_f64(value)));
         self.row(name, number.clone());
         number
+    }
+}
+
+/// The date at the bottom of slides or pages.
+struct DateQuestion {
+    has_date: Ref<CheckBox>,
+    kind: Ref<ComboBox>,
+    fixed: Ref<TextBox>,
+}
+
+impl DateQuestion {
+    fn new(questions: &Questions, date: Option<&FooterDate>) -> Self {
+        let now = crate::session::now();
+        let has_date = questions.check("Date and time", date.is_some());
+        let mut dates: Vec<String> = DATES.iter().filter_map(|kind| now.format(kind)).collect();
+        dates.push("Fixed".to_owned());
+        let (kind, fixed) = match date {
+            Some(FooterDate::Today(kind)) => (DATES.iter().position(|known| known == kind).unwrap_or(0), ""),
+            Some(FooterDate::Fixed(text)) => (DATES.len(), text.as_str()),
+            None => (0, ""),
+        };
+        let kind = questions.choice("Update automatically", &dates, kind);
+        Self { has_date, kind, fixed: questions.text("Fixed date", fixed) }
+    }
+
+    fn answer(&self) -> Option<FooterDate> {
+        is_on(&self.has_date).then(|| match DATES.get(index_of(&self.kind)) {
+            Some(kind) => FooterDate::Today((*kind).to_owned()),
+            None => FooterDate::Fixed(text_of(&self.fixed)),
+        })
     }
 }
 
@@ -162,6 +208,8 @@ impl PresentationEditor {
         accept: impl Fn(&Self, bool) -> bool + 'static,
     ) -> bool {
         self.close_dialog();
+        let number = self.dialogs.get();
+        self.dialogs.set(number + 1);
         #[allow(clippy::type_complexity)]
         let accept: Rc<dyn Fn(&Self, bool) -> bool> = Rc::new(accept);
         let panel = StackPanel::new();
@@ -183,7 +231,7 @@ impl PresentationEditor {
             let (weak, accept, answer) = (self.to_ref().downgrade(), Rc::clone(&accept), *answer);
             let button = button(name, move || {
                 if let Some(this) = weak.upgrade().filter(|this| accept(this, answer)) {
-                    this.close_dialog();
+                    this.close_dialog_of(number);
                 }
             });
             if !answer || answers.len() == 1 {
@@ -215,6 +263,7 @@ impl PresentationEditor {
         let focused = top_level.and_then(|top_level| top_level.focus_manager().get_focused_element());
         *self.dialog.borrow_mut() = Some(Dialog {
             accept: Rc::new(move |this| accept(this, false)),
+            number,
             focused: focused.map(|focused| focused.downgrade()),
         });
         // The questions are in the window only when the place for them is measured.
@@ -239,8 +288,16 @@ impl PresentationEditor {
 
     /// Does what the open question asks for, as its button does.
     pub fn accept_dialog(&self) {
-        let accept = self.dialog.borrow().as_ref().map(|dialog| Rc::clone(&dialog.accept));
-        if accept.is_some_and(|accept| accept(self)) {
+        let open = self.dialog.borrow().as_ref().map(|dialog| (Rc::clone(&dialog.accept), dialog.number));
+        let Some((accept, number)) = open else { return };
+        if accept(self) {
+            self.close_dialog_of(number);
+        }
+    }
+
+    /// Closes a question that was answered, and not another one that the answer led to.
+    fn close_dialog_of(&self, number: u32) {
+        if self.dialog.borrow().as_ref().is_some_and(|dialog| dialog.number == number) {
             self.close_dialog();
         }
     }
@@ -348,12 +405,20 @@ impl PresentationEditor {
     pub(super) fn ask_for_layout_name(&self) -> bool {
         let Some(session) = self.session() else { return false };
         let questions = Questions::new();
-        let input = questions.text("Name", &session.read(|editor| editor.sheet().name.to_string()));
+        let Some(name) = session.read(|editor| editor.layout_name()) else { return false };
+        let is_master = matches!(session.read(|editor| editor.view()), SheetRef::Master(_));
+        let input = questions.text("Name", &name);
         let first = input.clone().upcast::<InputElement>();
-        self.ask("Rename Layout", &questions, &[("OK", false)], Some(first), move |_, _| {
-            session.edit(|editor| editor.rename_layout(&text_of(&input)));
-            true
-        })
+        self.ask(
+            if is_master { "Rename Master" } else { "Rename Layout" },
+            &questions,
+            &[("OK", false)],
+            Some(first),
+            move |_, _| {
+                session.edit(|editor| editor.rename_layout(&text_of(&input)));
+                true
+            },
+        )
     }
 
     pub(super) fn ask_for_split(&self) -> bool {
@@ -369,7 +434,8 @@ impl PresentationEditor {
         })
     }
 
-    pub(super) fn ask_for_link(&self) -> bool {
+    /// Asks where a click on the selection leads, or what a shape does when the pointer comes over it.
+    pub(super) fn ask_for_link(&self, on_hover: bool) -> bool {
         let Some(session) = self.session() else { return false };
         let (known, slides, shows) = session.read(|editor| {
             let document = editor.document();
@@ -377,7 +443,8 @@ impl PresentationEditor {
                 let title = document.slide(slide).title().unwrap_or_default();
                 format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " "))
             });
-            (editor.link(), titles.collect::<Vec<_>>(), document.custom_shows())
+            let known = if on_hover { editor.hover_link() } else { editor.link() };
+            (known, titles.collect::<Vec<_>>(), document.custom_shows())
         });
         let (action, tooltip) = known.clone().unzip();
         let (mut place, mut address, mut slide, mut show) = (0, String::new(), 0, 0);
@@ -420,9 +487,19 @@ impl PresentationEditor {
                 arrange(index_of(place));
             }
         });
-        let title = if known.is_some() { "Edit Link" } else { "Insert Link" };
+        let title = match known {
+            _ if on_hover => "Action on Mouse Over",
+            Some(_) => "Edit Link",
+            None => "Insert Link",
+        };
+        let answers: &[(&str, bool)] =
+            if known.is_some() { &[("OK", false), ("Remove", true)] } else { &[("OK", false)] };
         let first = address.clone().upcast::<InputElement>();
-        self.ask(title, &questions, &[("OK", false)], Some(first), move |_, _| {
+        self.ask(title, &questions, answers, Some(first), move |_, removes| {
+            if removes {
+                session.edit(|editor| editor.set_link(None, None, on_hover));
+                return true;
+            }
             let text = text_of(&address).trim().to_owned();
             let action = match index_of(&place) {
                 0 | 1 if text.is_empty() => return false,
@@ -445,36 +522,37 @@ impl PresentationEditor {
                 },
             };
             let tooltip = Some(text_of(&tooltip)).filter(|text| !text.trim().is_empty());
-            session.edit(|editor| editor.set_link(Some(&action), tooltip.as_deref(), false));
+            session.edit(|editor| editor.set_link(Some(&action), tooltip.as_deref(), on_hover));
             true
         })
     }
 
     pub(super) fn ask_for_footers(&self) -> bool {
         let Some(session) = self.session() else { return false };
-        let (footers, now) = session.read(|editor| (editor.footers(), crate::session::now()));
+        let (footers, paper, view) = session.read(|editor| (editor.footers(), editor.paper_footers(), editor.view()));
+        let is_paper = matches!(view, SheetRef::Notes(_) | SheetRef::NotesMaster | SheetRef::HandoutMaster);
         let questions = Questions::new();
-        let has_date = questions.check("Date and time", footers.date.is_some());
-        let mut dates: Vec<String> = DATES.iter().filter_map(|kind| now.format(kind)).collect();
-        dates.push("Fixed".to_owned());
-        let (kind, fixed) = match &footers.date {
-            Some(FooterDate::Today(kind)) => {
-                (DATES.iter().position(|known| *known == kind.as_str()).unwrap_or(0), String::new())
-            }
-            Some(FooterDate::Fixed(text)) => (DATES.len(), text.clone()),
-            None => (0, String::new()),
-        };
-        let date = questions.choice("Update automatically", &dates, kind);
-        let fixed = questions.text("Fixed date", &fixed);
-        let has_number = questions.check("Slide number", footers.has_number);
-        let has_footer = questions.check("Footer", footers.footer.is_some());
-        let footer = questions.text("Text", footers.footer.as_deref().unwrap_or_default());
-        let not_on_titles = questions.check("Don't show on title slide", footers.not_on_titles);
-        let weak = has_footer.downgrade();
-        footer.text_changed(move |sender, _| {
-            let has_text = sender.downcast_ref::<TextBox>().is_some_and(|input| !text_of(input).is_empty());
-            if let Some(check) = weak.upgrade().filter(|_| has_text) {
-                check.set_is_checked(Some(true));
+        let place = questions.choice("For", &["Slides", "Notes and Handouts"], usize::from(is_paper));
+        // Both have the same questions with their own answers.
+        let (slides, pages) = (Questions::new(), Questions::new());
+        let date = DateQuestion::new(&slides, footers.date.as_ref());
+        let has_number = slides.check("Slide number", footers.has_number);
+        let footer = slides.optional_text("Footer", footers.footer.as_deref());
+        let not_on_titles = slides.check("Don't show on title slide", footers.not_on_titles);
+        let paper_date = DateQuestion::new(&pages, paper.date.as_ref());
+        let header = pages.optional_text("Header", paper.header.as_deref());
+        let has_page_number = pages.check("Page number", paper.has_number);
+        let paper_footer = pages.optional_text("Footer", paper.footer.as_deref());
+        slides.0.set_is_visible(!is_paper);
+        pages.0.set_is_visible(is_paper);
+        questions.add(slides.0.clone());
+        questions.add(pages.0.clone());
+        let panels = (slides.0.downgrade(), pages.0.downgrade());
+        place.selection_changed(move |sender, _| {
+            let is_paper = sender.downcast_ref::<ComboBox>().is_some_and(|place| index_of(place) == 1);
+            if let (Some(slides), Some(pages)) = (panels.0.upgrade(), panels.1.upgrade()) {
+                slides.set_is_visible(!is_paper);
+                pages.set_is_visible(is_paper);
             }
         });
         self.ask(
@@ -483,14 +561,22 @@ impl PresentationEditor {
             &[("Apply", false), ("Apply to All", true)],
             None,
             move |_, to_all| {
-                let kind = DATES.get(index_of(&date));
+                let given = |(check, text): &(Ref<CheckBox>, Ref<TextBox>)| is_on(check).then(|| text_of(text));
+                if index_of(&place) == 1 {
+                    // All pages have the same.
+                    let footers = PaperFooters {
+                        header: given(&header),
+                        date: paper_date.answer(),
+                        footer: given(&paper_footer),
+                        has_number: is_on(&has_page_number),
+                    };
+                    session.edit(|editor| editor.set_paper_footers(&footers));
+                    return true;
+                }
                 let footers = Footers {
-                    date: is_on(&has_date).then(|| match kind {
-                        Some(kind) => FooterDate::Today((*kind).to_owned()),
-                        None => FooterDate::Fixed(text_of(&fixed)),
-                    }),
+                    date: date.answer(),
                     has_number: is_on(&has_number),
-                    footer: is_on(&has_footer).then(|| text_of(&footer)),
+                    footer: given(&footer),
                     not_on_titles: is_on(&not_on_titles),
                 };
                 session.edit(|editor| editor.set_footers(&footers, to_all));

@@ -2,16 +2,124 @@
 
 use super::Editor;
 use crate::model::Shape;
-use crate::timing::{Effect, EffectOption, Interaction, Preset, Target, Timing, Trigger};
+use crate::render::LaidShape;
+use crate::timing::ChartBuild as B;
+use crate::timing::{ChartBuild, Effect, EffectOption, Interaction, Preset, Target, Timing, Trigger};
 use ferroui_drawingml::fill::Fill;
+use ferroui_openxml::SmallStr;
+use std::rc::Rc;
+use std::sync::Arc;
 
-/// In which parts the text of a shape comes with an effect.
+/// In which parts a shape comes with an effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TextBuild {
-    /// The shape and its text together.
+pub enum EffectBuild {
+    /// The shape and its text together, or a whole chart or diagram.
     AsOne,
     /// The paragraphs one after the other, those of the first level with a click each.
     Paragraphs,
+    /// The parts of a chart one after the other.
+    Chart(ChartBuild),
+    /// The shapes of a diagram one after the other, those between two nodes with the second one.
+    Nodes,
+    /// The shapes of a diagram that are on the same level together.
+    Levels,
+}
+
+impl EffectBuild {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::AsOne | Self::Chart(ChartBuild::AsOne) => "As One Object",
+            Self::Paragraphs => "By Paragraph",
+            Self::Chart(ChartBuild::BySeries) => "By Series",
+            Self::Chart(ChartBuild::ByCategory) => "By Category",
+            Self::Chart(ChartBuild::ByPointInSeries) => "By Element in Series",
+            Self::Chart(ChartBuild::ByPointInCategory) => "By Element in Category",
+            Self::Nodes => "One by One",
+            Self::Levels => "Level at Once",
+        }
+    }
+}
+
+/// What comes after each other in a shape.
+struct Animated {
+    shape: Arc<Shape>,
+    /// The numbers of series and of categories of a chart.
+    chart: Option<(u32, u32)>,
+    /// The shapes of a diagram: their points, the levels of their nodes, and whether each is the
+    /// first one of a node.
+    nodes: Vec<(SmallStr, usize, bool)>,
+}
+
+impl Animated {
+    fn builds(&self) -> Vec<EffectBuild> {
+        let mut builds = vec![EffectBuild::AsOne];
+        if self.chart.is_some_and(|(series, categories)| series > 0 && categories > 0) {
+            let all = [B::BySeries, B::ByCategory, B::ByPointInSeries, B::ByPointInCategory];
+            builds.extend(all.map(EffectBuild::Chart));
+        } else if !self.nodes.is_empty() {
+            builds.extend([EffectBuild::Nodes, EffectBuild::Levels]);
+        } else if !paragraphs(&self.shape).is_empty() {
+            builds.push(EffectBuild::Paragraphs);
+        }
+        builds
+    }
+
+    /// The effects for the shape. The first one has the trigger.
+    fn effects(
+        &self,
+        preset: &Preset,
+        option: Option<EffectOption>,
+        trigger: Trigger,
+        build: EffectBuild,
+    ) -> Vec<Effect> {
+        let whole = preset.build(&Target::Shape(self.shape.id), option, trigger);
+        let mut effects = match (build, self.chart) {
+            (EffectBuild::Chart(build), Some((series, categories))) => {
+                whole.by_chart_part(build, series, categories, true)
+            }
+            (EffectBuild::Paragraphs, _) => return self.paragraph_effects(preset, option, trigger),
+            (EffectBuild::Nodes | EffectBuild::Levels, _) if !self.nodes.is_empty() => {
+                let mut nodes = self.nodes.clone();
+                if build == EffectBuild::Levels {
+                    nodes.sort_by_key(|(_, level, _)| *level);
+                }
+                let points: Vec<SmallStr> = nodes.iter().map(|(point, ..)| point.clone()).collect();
+                let mut effects = whole.by_diagram_shape(&points);
+                let mut before = None;
+                for (effect, (_, level, is_first)) in effects.iter_mut().zip(nodes) {
+                    let is_next = if build == EffectBuild::Levels { before != Some(level) } else { is_first };
+                    effect.trigger = if is_next { Trigger::Click } else { Trigger::With };
+                    before = Some(level);
+                }
+                effects
+            }
+            _ => return vec![whole],
+        };
+        effects[0].trigger = trigger;
+        effects
+    }
+
+    fn paragraph_effects(&self, preset: &Preset, option: Option<EffectOption>, trigger: Trigger) -> Vec<Effect> {
+        let (shape, paragraphs) = (&self.shape, paragraphs(&self.shape));
+        if paragraphs.is_empty() {
+            return vec![preset.build(&Target::Shape(shape.id), option, trigger)];
+        }
+        let mut effects = Vec::new();
+        if has_body(shape) {
+            effects.push(preset.build(&Target::Body(shape.id), option, trigger));
+        }
+        for (index, is_first_level) in paragraphs {
+            let trigger = match (effects.len(), is_first_level) {
+                (0, _) => trigger,
+                // The first paragraph comes with the shape around it.
+                (1, _) if matches!(effects[0].target, Target::Body(_)) => Trigger::With,
+                (_, true) => Trigger::Click,
+                (_, false) => Trigger::With,
+            };
+            effects.push(preset.build(&Target::Paragraphs(shape.id, index, index), option, trigger));
+        }
+        effects
+    }
 }
 
 /// Whether the shape shows something without its text.
@@ -28,35 +136,6 @@ fn paragraphs(shape: &Shape) -> Vec<(u32, bool)> {
     all.filter(|(_, paragraph)| !paragraph.is_empty())
         .map(|(index, paragraph)| (index as u32, paragraph.properties.level() == 0))
         .collect()
-}
-
-/// The effects for a shape. The first one has the trigger.
-fn effects_for(
-    shape: &Shape,
-    preset: &Preset,
-    option: Option<EffectOption>,
-    trigger: Trigger,
-    build: TextBuild,
-) -> Vec<Effect> {
-    let paragraphs = paragraphs(shape);
-    if build == TextBuild::AsOne || paragraphs.is_empty() {
-        return vec![preset.build(&Target::Shape(shape.id), option, trigger)];
-    }
-    let mut effects = Vec::new();
-    if has_body(shape) {
-        effects.push(preset.build(&Target::Body(shape.id), option, trigger));
-    }
-    for (index, is_first_level) in paragraphs {
-        let trigger = match (effects.len(), is_first_level) {
-            (0, _) => trigger,
-            // The first paragraph comes with the shape around it.
-            (1, _) if matches!(effects[0].target, Target::Body(_)) => Trigger::With,
-            (_, true) => Trigger::Click,
-            (_, false) => Trigger::With,
-        };
-        effects.push(preset.build(&Target::Paragraphs(shape.id, index, index), option, trigger));
-    }
-    effects
 }
 
 /// Gives the effects the values that were set before by hand.
@@ -79,7 +158,7 @@ impl Editor {
         if shapes.is_empty() {
             return false;
         }
-        let ids: Vec<u32> = shapes.iter().map(|shape| shape.id).collect();
+        let ids: Vec<u32> = shapes.iter().map(|animated| animated.shape.id).collect();
         let Some(preset) = preset else {
             return self.change_timing("Remove Animation", |timing| {
                 timing.retain_effects(&|effect| !effect.target.shape().is_some_and(|id| ids.contains(&id)));
@@ -93,15 +172,16 @@ impl Editor {
                 timing.retain_effects(&|effect| !is_own(effect));
             }
             let mut effects: Vec<Effect> = Vec::new();
-            for shape in &shapes {
+            for animated in &shapes {
+                let shape = &animated.shape;
                 let is_content = shape.placeholder.as_ref().is_some_and(|placeholder| placeholder.kind.is_body());
                 let build = match is_content && paragraphs(shape).len() > 1 {
-                    true => TextBuild::Paragraphs,
-                    false => TextBuild::AsOne,
+                    true => EffectBuild::Paragraphs,
+                    false => EffectBuild::AsOne,
                 };
                 let trigger = if effects.is_empty() { Trigger::Click } else { Trigger::With };
                 let group = timing.free_group(shape.id);
-                let mut own = effects_for(shape, preset, option, trigger, build);
+                let mut own = animated.effects(preset, option, trigger, build);
                 own.iter_mut().for_each(|effect| effect.group = group);
                 effects.append(&mut own);
             }
@@ -110,21 +190,46 @@ impl Editor {
         })
     }
 
-    /// The selected shapes, without those in a group that is selected itself.
-    fn animated_shapes(&self) -> Vec<std::sync::Arc<Shape>> {
-        self.selected().iter().map(|laid| std::sync::Arc::clone(&laid.shape)).collect()
+    /// The selected shapes, without those in a group that is selected itself. Shapes of a diagram
+    /// stand for all of it.
+    fn animated_shapes(&self) -> Vec<Animated> {
+        let (laid, sheet) = (self.laid(), self.sheet());
+        let all = self.animated_ids().into_iter().filter_map(|id| laid.shape(id));
+        let animated = |laid: &Rc<LaidShape>| Animated {
+            shape: Arc::clone(&laid.shape),
+            chart: self.renderer().chart(laid).map(|chart| {
+                let categories = chart.space.series().map(|(_, series)| series.values.values.len()).max();
+                (chart.space.series().count() as u32, categories.unwrap_or(0) as u32)
+            }),
+            nodes: self.diagram_steps(&sheet, &laid.shape),
+        };
+        all.map(animated).collect()
+    }
+
+    /// The identifiers of the selected shapes that can have effects.
+    fn animated_ids(&self) -> Vec<u32> {
+        let sheet = self.sheet();
+        let mut ids: Vec<u32> = Vec::new();
+        for laid in self.selected() {
+            let path = sheet.path(laid.shape.id);
+            let id = path.iter().find(|shape| shape.diagram().is_some()).map_or(laid.shape.id, |frame| frame.id);
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        ids
     }
 
     /// The effects of the selected shapes.
     pub fn selected_effects(&self) -> Vec<Effect> {
-        let shapes = &self.selection().shapes;
+        let shapes = self.animated_ids();
         let timing = self.timing();
         timing.all().filter(|effect| effect.target.shape().is_some_and(|id| shapes.contains(&id))).cloned().collect()
     }
 
     /// Changes the effects of the selected shapes.
     pub fn change_effects_of_selected(&mut self, name: &'static str, change: impl Fn(&mut Effect)) -> bool {
-        let shapes = self.selection().shapes.clone();
+        let shapes = self.animated_ids();
         self.change_timing(name, |timing| {
             let main = timing.effects.iter_mut();
             let all = main.chain(timing.interactions.iter_mut().flat_map(|interaction| &mut interaction.effects));
@@ -143,22 +248,46 @@ impl Editor {
         })
     }
 
-    /// In which parts the text of the selected shape comes; `None` when it has no effect.
-    pub fn text_build(&self) -> Option<TextBuild> {
-        let effects = self.selected_effects();
-        let is_part = |effect: &Effect| matches!(effect.target, Target::Paragraphs(..));
-        (!effects.is_empty()).then(|| match effects.iter().any(is_part) {
-            true => TextBuild::Paragraphs,
-            false => TextBuild::AsOne,
-        })
+    /// The parts that the selected shapes have in common for an effect.
+    pub fn effect_builds(&self) -> Vec<EffectBuild> {
+        let shapes = self.animated_shapes();
+        let mut builds = shapes.first().map(Animated::builds).unwrap_or_default();
+        builds.retain(|build| shapes.iter().all(|shape| shape.builds().contains(build)));
+        builds
     }
 
-    /// Lets the text of the selected shapes come as one, or paragraph by paragraph.
-    pub fn set_text_build(&mut self, build: TextBuild) -> bool {
+    /// In which parts the selected shapes come now.
+    pub fn effect_build(&self) -> Option<EffectBuild> {
+        let effects = self.selected_effects();
+        let of = |effect: &Effect| match &effect.target {
+            Target::Paragraphs(..) => Some(EffectBuild::Paragraphs),
+            Target::Chart(_, step) => step.build_kind().map(EffectBuild::Chart),
+            Target::Diagram(..) => Some(EffectBuild::Nodes),
+            _ => None,
+        };
+        let build = effects.iter().find_map(of);
+        if build == Some(EffectBuild::Nodes) {
+            let levels = self.animated_shapes().into_iter().next()?.nodes;
+            let level = |effect: &Effect| match &effect.target {
+                Target::Diagram(_, point) => levels.iter().find(|(own, ..)| own == point).map(|(_, level, _)| *level),
+                _ => None,
+            };
+            let steps: Vec<Option<usize>> =
+                effects.iter().filter(|effect| effect.trigger != Trigger::With).map(level).collect();
+            let nodes = levels.iter().filter(|(.., is_first)| *is_first).count();
+            if steps.len() < nodes && steps.windows(2).all(|pair| pair[0] < pair[1]) {
+                return Some(EffectBuild::Levels);
+            }
+        }
+        (!effects.is_empty()).then(|| build.unwrap_or(EffectBuild::AsOne))
+    }
+
+    /// Lets the selected shapes come as one, or in parts.
+    pub fn set_effect_build(&mut self, build: EffectBuild) -> bool {
         let shapes = self.animated_shapes();
         self.change_timing("Effect Options", |timing| {
-            for shape in &shapes {
-                let of_shape = |effect: &Effect| effect.target.shape() == Some(shape.id);
+            for animated in &shapes {
+                let of_shape = |effect: &Effect| effect.target.shape() == Some(animated.shape.id);
                 let Some(place) = timing.effects.iter().position(of_shape) else { continue };
                 let first = timing.effects[place].clone();
                 let Some(preset) = Preset::of(&first) else { continue };
@@ -166,7 +295,7 @@ impl Editor {
                 // Effects that were added later stay as they are.
                 let group = first.group;
                 timing.effects.retain(|effect| !of_shape(effect) || effect.group != group);
-                let mut effects = effects_for(shape, preset, option, first.trigger, build);
+                let mut effects = animated.effects(preset, option, first.trigger, build);
                 keep_values(&mut effects, &first);
                 effects.iter_mut().for_each(|effect| effect.group = group);
                 let place = place.min(timing.effects.len());
@@ -178,7 +307,7 @@ impl Editor {
     /// Lets the effects of the selected shapes start with a click on a shape, or, with `None`, in
     /// the order of the slide.
     pub fn set_effect_trigger(&mut self, shape: Option<u32>) -> bool {
-        let selected = self.selection().shapes.clone();
+        let selected = self.animated_ids();
         self.change_timing("Trigger", |timing| {
             let is_own = |effect: &Effect| effect.target.shape().is_some_and(|id| selected.contains(&id));
             let mut moved: Vec<Effect> = timing.all().filter(|effect| is_own(effect)).cloned().collect();
@@ -194,7 +323,7 @@ impl Editor {
 
     /// The shape whose click starts the effects of the selected shapes.
     pub fn effect_trigger(&self) -> Option<u32> {
-        let shapes = &self.selection().shapes;
+        let shapes = self.animated_ids();
         let is_own = |effect: &Effect| effect.target.shape().is_some_and(|id| shapes.contains(&id));
         let timing = self.timing();
         timing.interactions.iter().find(|interaction| interaction.effects.iter().any(is_own)).map(|it| it.shape)

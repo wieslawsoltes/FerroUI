@@ -1,9 +1,9 @@
 //! The images of a document: decoding, the effects on their colors, and a cache of the results.
 
-use super::Scene;
+use super::{tiff, Scene};
+use crate::color::ColorContext;
 use crate::color::{DrawingColor, Rgba};
 use crate::picture::PictureEffect;
-use crate::properties::ThemeContext;
 use ferroui_geometry::{PixelSize, Rect, Size, Vector};
 use ferroui_graphics_contracts::platform::{AlphaFormat, PixelFormat};
 use ferroui_rendering_contracts::media::imaging::Bitmap;
@@ -163,6 +163,11 @@ impl ImageCache {
                     return Some(ImageContent::Vector(scene, size));
                 }
             }
+            if let Some(mut picture) = tiff::read(&image.data) {
+                let size = PixelSize::new(picture.width as i32, picture.height as i32);
+                let dpi = Vector::new(picture.resolution.0, picture.resolution.1);
+                return Some(ImageContent::Bitmap(Rc::new(make_bitmap(render, size, &mut picture.pixels, dpi))));
+            }
             let bitmap = render.load_bitmap(&mut Cursor::new(&*image.data)).ok()?;
             Some(ImageContent::Bitmap(Rc::new(Bitmap::from_impl(bitmap))))
         })
@@ -174,10 +179,10 @@ impl ImageCache {
         &self,
         image: &Image,
         effects: &[PictureEffect],
-        context: ThemeContext<'_>,
+        colors: &ColorContext<'_>,
         render: &dyn IPlatformRenderInterface,
     ) -> Option<ImageContent> {
-        let operations: Vec<_> = effects.iter().filter_map(|effect| PixelOperation::new(effect, context)).collect();
+        let operations: Vec<_> = effects.iter().filter_map(|effect| PixelOperation::new(effect, colors)).collect();
         let content = self.decode(image, render)?;
         let ImageContent::Bitmap(bitmap) = &content else { return Some(content) };
         if operations.is_empty() {
@@ -239,10 +244,10 @@ enum PixelOperation {
 }
 
 impl PixelOperation {
-    fn new(effect: &PictureEffect, context: ThemeContext<'_>) -> Option<Self> {
+    fn new(effect: &PictureEffect, colors: &ColorContext<'_>) -> Option<Self> {
         let fraction = |value: i32| f64::from(value) / 100_000.0;
         let degrees = |value: i32| f64::from(value) / 60_000.0;
-        let color = |color: &DrawingColor| context.resolve(color);
+        let color = |color: &DrawingColor| color.resolve(colors);
         Some(match effect {
             PictureEffect::Grayscale => PixelOperation::Grayscale,
             PictureEffect::BlackAndWhite(threshold) => PixelOperation::Threshold(fraction(*threshold)),

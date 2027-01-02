@@ -2,18 +2,21 @@
 
 use super::gallery::{palette, Choice, Gallery, Row};
 use super::sample::{inside, Samples};
+use super::slides::write;
 use crate::commands::EditorCommand as C;
-use crate::editor::{EditorPane, PresentationEditor};
+use crate::editor::{FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout;
-use ferroui_base::{Ref, Size};
+use ferroui_base::{Point, Ref, Size};
 use ferroui_controls::{Control, StackPanel};
-use ferroui_controls_office::{PaletteColor, TileLabels};
+use ferroui_controls_office::{language_name, DrawTile, PaletteColor, TileLabels, LANGUAGES};
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::looks::{EffectGroup, EffectPreset, TextLook};
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, BulletFont, CharacterProperties, ParagraphProperties, TextAlignment, TextAnchor, TextBody,
-    TextFont, TextWrap,
+    TextFont, TextWrap, WarpReference,
 };
+use ferroui_drawingml::transform::Transform2D;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_presentation::edit::{Editor, ListKind, TextPlace};
 use ferroui_presentation::model::Shape;
@@ -145,6 +148,82 @@ pub(super) fn effect_gallery(editor: &PresentationEditor) -> Option<Gallery> {
     })
 }
 
+/// The forms for a text, with the names they have in PowerPoint.
+const PATHS: [(&str, &str); 4] =
+    [("Arch", "textArchUp"), ("Arch: Down", "textArchDown"), ("Circle", "textCircle"), ("Button", "textButton")];
+const WARPS: [(&str, &str); 36] = [
+    ("Square", "textPlain"),
+    ("Stop", "textStop"),
+    ("Triangle: Up", "textTriangle"),
+    ("Triangle: Down", "textTriangleInverted"),
+    ("Chevron: Up", "textChevron"),
+    ("Chevron: Down", "textChevronInverted"),
+    ("Ring: Inside", "textRingInside"),
+    ("Ring: Outside", "textRingOutside"),
+    ("Arch: Up, Pour", "textArchUpPour"),
+    ("Arch: Down, Pour", "textArchDownPour"),
+    ("Circle: Pour", "textCirclePour"),
+    ("Button: Pour", "textButtonPour"),
+    ("Curve: Up", "textCurveUp"),
+    ("Curve: Down", "textCurveDown"),
+    ("Can: Up", "textCanUp"),
+    ("Can: Down", "textCanDown"),
+    ("Wave: Down", "textWave1"),
+    ("Wave: Up", "textWave2"),
+    ("Double Wave: Down, Up", "textDoubleWave1"),
+    ("Double Wave: Up, Down", "textWave4"),
+    ("Inflate", "textInflate"),
+    ("Deflate", "textDeflate"),
+    ("Inflate: Bottom", "textInflateBottom"),
+    ("Deflate: Bottom", "textDeflateBottom"),
+    ("Inflate: Top", "textInflateTop"),
+    ("Deflate: Top", "textDeflateTop"),
+    ("Deflate, Inflate", "textDeflateInflate"),
+    ("Deflate, Inflate, Deflate", "textDeflateInflateDeflate"),
+    ("Fade: Right", "textFadeRight"),
+    ("Fade: Left", "textFadeLeft"),
+    ("Fade: Up", "textFadeUp"),
+    ("Fade: Down", "textFadeDown"),
+    ("Slant: Up", "textSlantUp"),
+    ("Slant: Down", "textSlantDown"),
+    ("Cascade: Up", "textCascadeUp"),
+    ("Cascade: Down", "textCascadeDown"),
+];
+
+/// What a text is bent into.
+pub(super) fn transform_gallery(editor: &PresentationEditor) -> Option<Gallery> {
+    editor.session()?.read(|editor| {
+        let area = Size::new(96.0, 72.0);
+        // Letters that follow a path are outside of it, so that one has more room around it.
+        let forms = |forms: &'static [(&'static str, &'static str)], text: &'static str, size: i32, margin: f64| {
+            let place = Transform2D::new(inside(area, margin));
+            let samples = Samples::new(editor, area, move |_, _| {
+                let sample = |(_, name): &(&str, &str)| {
+                    let properties = CharacterProperties { size: Some(size), ..CharacterProperties::default() };
+                    let mut shape = text_sample(area, text, &properties);
+                    shape.set_transform(Some(place));
+                    let body = Arc::make_mut(&mut shape.text_mut().properties);
+                    body.warp = Some(Arc::new(WarpReference::new(TextWarp::from_name(name))));
+                    shape
+                };
+                forms.iter().map(sample).collect()
+            });
+            let choice = |(index, (name, form)): (usize, &(&str, &'static str))| {
+                let form = TextWarp::from_name(form);
+                Choice::new(*name, samples.tile(index), move |editor: &mut Editor| {
+                    editor.bend_text(form);
+                })
+            };
+            forms.iter().enumerate().map(choice).collect::<Vec<_>>()
+        };
+        let straight = forms(&[("No Transform", "")], "abc", 1_800, 0.0);
+        let gallery = Gallery::new((64.0, 48.0), 6);
+        let gallery =
+            gallery.part("No Transform", straight).part("Follow Path", forms(&PATHS, "along a path", 1_200, 16.0));
+        Some(gallery.part("Warp", forms(&WARPS, "abcde", 1_800, 6.0)))
+    })
+}
+
 /// A selected color of the text for a palette.
 fn color_of(fill: Option<&Fill>) -> Option<PaletteColor> {
     match fill? {
@@ -183,7 +262,10 @@ fn with_rows(
 }
 
 fn format_row(text: &str) -> Row {
-    Row::Other(text.to_owned(), "FormatPane", true, Rc::new(|editor| editor.show_pane(Some(EditorPane::Format))))
+    let run = |editor: &PresentationEditor| {
+        editor.show_format(FormatSection::TextFill);
+    };
+    Row::Other(text.to_owned(), "FormatPane", true, Rc::new(run))
 }
 
 pub(super) fn color_palette(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
@@ -260,7 +342,7 @@ pub(super) fn list_gallery(editor: &PresentationEditor, has_numbers: bool) -> Op
         let selected = all.iter().position(is_current).map_or(0, |index| index + 1);
         let gallery = Gallery::new((74.0, 64.0), 4).labels(TileLabels::None).selected(Some(selected));
         let gallery = gallery.part("", std::iter::once(none).chain(kinds).collect());
-        Some(gallery.rows(&[C::IncreaseIndent, C::DecreaseIndent]))
+        Some(gallery.rows(&[C::IncreaseIndent, C::DecreaseIndent, C::BulletOptions]))
     })
 }
 
@@ -293,4 +375,26 @@ pub(super) fn symbol_gallery(editor: &PresentationEditor) -> Option<Gallery> {
         }
         Some(gallery)
     })
+}
+
+/// The languages: those of the presentation, then all.
+pub(super) fn language_gallery(editor: &PresentationEditor) -> Option<Gallery> {
+    let (used, current) =
+        editor.session()?.read(|editor| (editor.languages(), editor.text_format().characters.language));
+    let choice = |tag: &str| {
+        let code = tag.split('-').next().unwrap_or(tag).to_uppercase();
+        let draw: DrawTile = Rc::new(move |context, rect| {
+            write(context, &code, "Inter", 11.0, 0xFF2F_80DA, Point::new(rect.x + 6.0, rect.y + 5.0));
+        });
+        let tag = tag.to_owned();
+        Choice::new(language_name(&tag).to_owned(), draw, move |editor: &mut Editor| {
+            editor.set_language(&tag);
+        })
+    };
+    let all =
+        LANGUAGES.iter().map(|(tag, _)| *tag).filter(|tag| used.iter().all(|used| !used.eq_ignore_ascii_case(tag)));
+    let selected = current.and_then(|current| used.iter().position(|used| *used == current));
+    let gallery = Gallery::new((38.0, 26.0), 1).labels(TileLabels::Beside(210.0)).without_preview();
+    let gallery = gallery.part("In This Presentation", used.iter().map(|tag| choice(tag)).collect());
+    Some(gallery.part("All Languages", all.map(choice).collect()).selected(selected).rows(&[C::SkipSpelling]))
 }

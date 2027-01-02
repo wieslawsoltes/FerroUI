@@ -6,11 +6,12 @@
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::imaging::BitmapInterpolationMode;
 use ferroui_base::media::immutable::ImmutableTransform;
-use ferroui_base::media::{DrawingContext, ITransform};
+use ferroui_base::media::{DrawingContext, ITransform, RenderOptions};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref, RelativePoint, Size,
-    StyledElementImpl, VisualImpl,
+    StyledElementImpl, Visual, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
 use ferroui_controls_office::SceneTarget;
@@ -82,6 +83,8 @@ impl SlideLayer {
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
+        // Pictures are mostly shown much smaller than they are.
+        RenderOptions::set_bitmap_interpolation_mode::<Visual>(&this, BitmapInterpolationMode::MediumQuality);
         this
     }
 
@@ -114,7 +117,7 @@ pub struct SlideSurface {
     behind: Ref<SlideLayer>,
     chunks: RefCell<Vec<Chunk>>,
     sheet: RefCell<Option<Rc<LaidSheet>>>,
-    scale: Cell<f64>,
+    scale: Cell<(f64, f64)>,
     is_final: Cell<bool>,
     /// How many layers were recorded again, for the tests.
     recorded: Cell<usize>,
@@ -152,7 +155,7 @@ impl SlideSurface {
             behind: SlideLayer::new(),
             chunks: RefCell::default(),
             sheet: RefCell::default(),
-            scale: Cell::new(1.0),
+            scale: Cell::new((1.0, 1.0)),
             is_final: Cell::new(false),
             recorded: Cell::new(0),
         }
@@ -186,14 +189,20 @@ impl SlideSurface {
 
     /// Shows the slide larger or smaller.
     pub fn set_scale(&self, scale: f64) {
-        if self.scale.replace(scale) != scale {
-            let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(Matrix::create_scale(scale, scale)));
+        self.set_scales((scale, scale));
+    }
+
+    /// Shows the slide at a scale for its width and one for its height, so that it fills whole pixels.
+    pub(crate) fn set_scales(&self, scales: (f64, f64)) {
+        if self.scale.replace(scales) != scales {
+            let matrix = Matrix::create_scale(scales.0, scales.1);
+            let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(matrix));
             self.set_render_transform(Some(transform));
         }
     }
 
     pub fn scale(&self) -> f64 {
-        self.scale.get()
+        self.scale.get().0
     }
 
     /// Shows a slide, and records only what is different in it.

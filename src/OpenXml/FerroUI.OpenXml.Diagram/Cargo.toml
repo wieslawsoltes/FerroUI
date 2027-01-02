@@ -28,6 +28,7 @@ ferroui-openxml.workspace = true
 ferroui-platform-core.workspace = true
 ferroui-render = { workspace = true, features = ["vello-cpu", "harfbuzz"] }
 ferroui-rendering-contracts.workspace = true
+ferroui-system.workspace = true
 
 [[test]]
 name = "broken"

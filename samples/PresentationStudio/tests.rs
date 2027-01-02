@@ -11,6 +11,7 @@ use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorView};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_openxml_charts::ChartKind;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -151,11 +152,20 @@ fn what_is_selected_brings_its_tab() {
         stage.session().edit(|editor| editor.insert_chart(ChartKind::Pie));
         settle();
         assert!(has("chartDesign") && has("chartFormat") && !has("shape"));
+        stage.session().edit(|editor| editor.insert_diagram(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]));
+        settle();
+        assert!(has("diagramDesign") && has("shape") && !has("chartDesign"));
         // What an equation is built of is at hand when one is begun.
         stage.editor().execute(EditorCommand::InsertEquation);
         settle();
         let tab = stage.ribbon().ribbon().selected_tab().expect("a tab");
         assert_eq!(tab.id().as_deref(), Some("equation"));
+        stage.editor().execute(EditorCommand::MasterView);
+        settle();
+        assert!(has("master") && !has("paper"));
+        stage.editor().execute(EditorCommand::HandoutMasterView);
+        settle();
+        assert!(has("paper") && !has("master"));
         stage.close();
     });
 }
@@ -274,7 +284,8 @@ fn every_command_can_be_found() {
         // The menus have all their commands when something is selected.
         stage.add_shape();
         let in_menus = EditorFlyout::ALL.iter().flat_map(|flyout| stage.editor().flyout_commands(*flyout));
-        let on_ribbon: Vec<EditorCommand> = stage.ribbon().commands().chain(in_menus).collect();
+        let in_corners = crate::ribbon::tabs::TABS.iter().flat_map(|tab| tab.groups).filter_map(|group| group.more);
+        let on_ribbon: Vec<EditorCommand> = stage.ribbon().commands().chain(in_menus).chain(in_corners).collect();
         let is_missing = |command: &&EditorCommand| !on_ribbon.contains(command) && !ELSEWHERE.contains(command);
         let missing: Vec<&str> = EditorCommand::ALL.iter().filter(is_missing).map(|command| command.name()).collect();
         assert!(missing.is_empty(), "{missing:?}");
@@ -291,8 +302,16 @@ const ELSEWHERE: &[EditorCommand] = {
         C::SaveAs,
         C::ExportPdf,
         C::ExportPictures,
+        C::ExportSvg,
         C::ExportSelection,
         C::Print,
+        C::EncryptWithPassword,
+        C::ModifyPassword,
+        C::InspectDocument,
+        C::MarkAsFinal,
+        C::EditAnyway,
+        C::PastePicture,
+        C::SetAsDefault,
         C::Duplicate,
         C::Delete,
         C::FormatPainterLocked,

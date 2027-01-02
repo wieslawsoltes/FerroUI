@@ -4,7 +4,7 @@ use super::gallery::{Choice, Gallery};
 use super::sample::{scene_tile, sheet_tile};
 use crate::canvas::{brush, pen};
 use crate::commands::EditorCommand as C;
-use crate::editor::{EditorPane, PresentationEditor};
+use crate::editor::{FormatSection, PresentationEditor};
 use crate::show::ShowPreview;
 use ferroui_base::media::{DrawingContext, FlowDirection, FontFamily, FormattedText, Typeface};
 use ferroui_base::utilities::Locale;
@@ -76,7 +76,7 @@ pub(super) fn new_slide_gallery(editor: &PresentationEditor) -> Option<Gallery> 
 }
 
 /// Draws a text that starts at a point.
-fn write(context: &mut DrawingContext, text: &str, font: &str, size: f64, argb: u32, at: Point) {
+pub(super) fn write(context: &mut DrawingContext, text: &str, font: &str, size: f64, argb: u32, at: Point) {
     let family = Typeface::from(FontFamily::new(font));
     let brush = Some(brush(argb));
     let text = FormattedText::new(text, Locale::UNKNOWN, FlowDirection::LeftToRight, family, size, brush);
@@ -249,7 +249,12 @@ pub(super) fn background_gallery(editor: &PresentationEditor) -> Option<Gallery>
         }
         Gallery::new((92.0, 54.0), 4).part("", choices)
     });
-    let format = |editor: &PresentationEditor| editor.show_pane(Some(EditorPane::Format));
+    let format = |editor: &PresentationEditor| {
+        if let Some(session) = editor.session() {
+            session.edit(|editor| editor.select(ferroui_presentation::edit::Selection::default()));
+        }
+        editor.show_format(FormatSection::Background);
+    };
     Some(gallery.row("Format Background…", "FormatPane", true, format).row(
         "Reset Slide Background",
         "ResetSlide",

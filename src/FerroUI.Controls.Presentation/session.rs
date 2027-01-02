@@ -1,6 +1,7 @@
 //! The presentation that is edited, shared by all controls that show a part of it.
 
 use crate::canvas::TakeColor;
+use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
@@ -9,7 +10,7 @@ use ferroui_presentation::model::{Presentation, SheetRef};
 use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// What is different after an edit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -26,6 +27,8 @@ pub struct SessionChange {
     pub options: bool,
     /// The whole document was replaced by another one.
     pub reset: bool,
+    /// More is known about the spelling of the texts.
+    pub spelling: bool,
 }
 
 impl SessionChange {
@@ -42,11 +45,20 @@ pub struct ViewOptions {
     pub shows_rulers: bool,
     /// Whether the marks of comments are shown.
     pub shows_comments: bool,
+    /// Whether wrong words are looked for and marked, if the application has a
+    /// [spell checker](ferroui_base::platform::register_spell_checker).
+    pub checks_spelling: bool,
 }
 
 impl Default for ViewOptions {
     fn default() -> Self {
-        Self { shows_grid: false, shows_guides: false, shows_rulers: false, shows_comments: true }
+        Self {
+            shows_grid: false,
+            shows_guides: false,
+            shows_rulers: false,
+            shows_comments: true,
+            checks_spelling: true,
+        }
     }
 }
 
@@ -65,6 +77,8 @@ pub struct PresentationSession {
     /// Something is shown as it would be, and is taken back before the next edit.
     is_previewing: Cell<bool>,
     color_picker: RefCell<Option<TakeColor>>,
+    spelling: Spelling,
+    weak: Weak<Self>,
 }
 
 impl PresentationSession {
@@ -80,7 +94,7 @@ impl PresentationSession {
         renderer.images().add_vector_reader(ferroui_controls_office::svg_reader());
         let mut editor = Editor::new(renderer, document);
         editor.set_now(Some(now()));
-        Rc::new(Self {
+        Rc::new_cyclic(|weak| Self {
             editor: RefCell::new(editor),
             handlers: Rc::new(HandlerList::new()),
             clip: RefCell::default(),
@@ -92,6 +106,8 @@ impl PresentationSession {
             author: RefCell::new(("Author".to_owned(), "A".to_owned())),
             is_previewing: Cell::new(false),
             color_picker: RefCell::default(),
+            spelling: Spelling::default(),
+            weak: Weak::clone(weak),
         })
     }
 
@@ -144,6 +160,7 @@ impl PresentationSession {
                 slides: editor.selected_slides() != slides,
                 options: editor.is_modified() != modified,
                 reset: false,
+                spelling: false,
             };
             (result, change)
         };
@@ -163,7 +180,16 @@ impl PresentationSession {
         disposable.into()
     }
 
-    fn raise(&self, change: SessionChange) {
+    pub(crate) fn spelling(&self) -> &Spelling {
+        &self.spelling
+    }
+
+    pub(crate) fn downgrade(&self) -> Weak<Self> {
+        Weak::clone(&self.weak)
+    }
+
+    pub(crate) fn raise(&self, change: SessionChange) {
+        self.spelling_changed(change);
         for (_, handler) in self.handlers.snapshot().iter() {
             handler(change);
         }
@@ -193,6 +219,7 @@ impl PresentationSession {
             slides: true,
             options: true,
             reset: true,
+            spelling: false,
         });
     }
 

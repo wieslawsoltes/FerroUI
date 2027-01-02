@@ -15,7 +15,7 @@ mod lay_out;
 mod morph;
 mod paint;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use animated::{ShapeLook, States};
 pub use charts::SlideChart;

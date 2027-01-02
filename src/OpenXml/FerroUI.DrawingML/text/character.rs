@@ -97,6 +97,11 @@ impl Hyperlink {
         relationship(&self.0, "id")
     }
 
+    /// Lets the link use another relationship, for a text that gets to another part.
+    pub fn set_relationship(&mut self, id: &str) {
+        Arc::make_mut(&mut self.0).set_attr(Ns::R, "id", id);
+    }
+
     /// What the link does, such as `ppaction://hlinksldjump`. `None` opens its target.
     pub fn action(&self) -> Option<&str> {
         self.0.attr("action").filter(|action| !action.is_empty())

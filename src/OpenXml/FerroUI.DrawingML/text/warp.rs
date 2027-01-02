@@ -81,14 +81,15 @@ impl Bender {
         if size.width <= 0.0 || size.height <= 0.0 || layout.lines.is_empty() {
             return None;
         }
+        let warp = reference.warp?;
         let adjusts: Vec<(&str, f64)> = reference.adjusts.iter().map(|(name, value)| (name.as_str(), *value)).collect();
         // The formulas have constants in EMU.
         const UNIT: f64 = 9_525.0;
-        let geometry = reference.warp.definition().evaluate(size.width * UNIT, size.height * UNIT, &adjusts);
+        let geometry = warp.definition().evaluate(size.width * UNIT, size.height * UNIT, &adjusts);
         let scale = Matrix::create_scale(1.0 / UNIT, 1.0 / UNIT);
         let rails: Option<Vec<Rail>> = geometry.paths.iter().map(|path| Rail::new(&path.transformed(scale))).collect();
         let rails = rails.filter(|rails| !rails.is_empty())?;
-        let follows = matches!(reference.warp.name(), "textArchUp" | "textArchDown" | "textCircle" | "textButton");
+        let follows = matches!(warp.name(), "textArchUp" | "textArchDown" | "textCircle" | "textButton");
         if !follows && rails.len() % 2 != 0 {
             return None;
         }

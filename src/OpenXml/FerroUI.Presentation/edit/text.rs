@@ -5,9 +5,11 @@ use crate::model::ShapeContent;
 use crate::render::LaidShape;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, CharacterProperties, Field, Paragraph, ParagraphProperties, Run, RunContent,
     TextAlignment, TextAnchor, TextBody, TextFont, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
+    WarpReference,
 };
 use ferroui_geometry::{Matrix, Point};
 use ferroui_openxml_math::Justification;
@@ -49,6 +51,18 @@ pub struct TextFormat {
     pub body: BodyProperties,
     /// Whether there is any text to format.
     pub has_text: bool,
+}
+
+/// How text looks at a place.
+#[derive(Clone, Debug)]
+pub struct TextLook {
+    /// The text around the place that looks the same.
+    pub range: TextRange,
+    /// The properties with everything they inherit.
+    pub characters: CharacterProperties,
+    pub paragraph: ParagraphProperties,
+    /// The font for letters of the west. One of the theme has its own name.
+    pub font: String,
 }
 
 /// A text that is laid out, and where it is.
@@ -352,7 +366,8 @@ impl Editor {
         if has_range {
             self.merge = None;
         }
-        let levels = self.resolved_paragraph();
+        // The bullets in SmartArt are those of its layout.
+        let levels = self.resolved_paragraph().filter(|_| self.diagram_node().is_none());
         self.edit_text("Delete", (!has_range).then_some(merge), |body, selection, _| {
             let mut range = selection.to_range();
             if range.is_empty() {
@@ -463,6 +478,25 @@ impl Editor {
         }
     }
 
+    /// How the text behind a place looks. At the end of a paragraph that is its last text.
+    pub fn look_at(&self, place: TextPlace, position: TextPosition) -> Option<TextLook> {
+        let body = self.text_body(place)?;
+        let paragraph = position.paragraph;
+        let length = body.paragraphs.get(paragraph)?.len();
+        let all = TextRange { start: TextPosition::new(paragraph, 0), end: TextPosition::new(paragraph, length) };
+        let runs = self.resolved_runs(place, all);
+        let (range, characters) = runs.iter().find(|(range, _)| position < range.end).or(runs.last())?;
+        let view = self.text_view(place)?;
+        let fonts = &view.shape.context().theme.fonts;
+        let font = characters.latin.as_ref().map_or("+mn-lt", |font| &*font.typeface);
+        Some(TextLook {
+            range: *range,
+            characters: characters.completed(),
+            paragraph: view.layout()?.paragraphs.get(paragraph)?.properties.clone(),
+            font: fonts.resolve(font, None).unwrap_or(font).to_owned(),
+        })
+    }
+
     /// What the selected text has in common.
     pub fn text_format(&self) -> TextFormat {
         let mut format = TextFormat::default();
@@ -485,6 +519,8 @@ impl Editor {
                 let mut own = ParagraphProperties { characters: None, ..laid.properties.clone() };
                 own.level = Some(body.paragraphs[index].properties.level() as u8);
                 own.alignment.get_or_insert(TextAlignment::Left);
+                own.margin_start.get_or_insert(0);
+                own.indent.get_or_insert(0);
                 match &mut paragraph {
                     Some(paragraph) => paragraph.keep_common(&own),
                     None => paragraph = Some(own),
@@ -855,6 +891,17 @@ impl Editor {
             shapes.dedup();
             editor.fit(&shapes);
             !places.is_empty()
+        })
+    }
+
+    /// Bends the selected texts into a form, or makes them straight.
+    pub fn bend_text(&mut self, warp: Option<TextWarp>) -> bool {
+        self.change_text_box("Transform Text", |body| {
+            body.warp = Some(Arc::new(WarpReference::new(warp)));
+            // The form fills the shape, so the shape does not follow the size of the text.
+            if warp.is_some() {
+                body.autofit = Some(Autofit::None);
+            }
         })
     }
 

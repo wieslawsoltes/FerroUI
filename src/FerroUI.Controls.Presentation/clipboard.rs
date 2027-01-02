@@ -2,6 +2,7 @@
 //! the same for the sheet and for the list of slides.
 
 use crate::canvas::SlideCanvas;
+use crate::export::clip_png;
 use crate::session::PresentationSession;
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{
@@ -28,6 +29,8 @@ pub enum PasteOption {
     /// As it looked where it was copied.
     Source,
     Text,
+    /// As a picture of it.
+    Picture,
 }
 
 fn format_of(kind: ClipKind) -> DataFormatOf<Rc<[u8]>> {
@@ -73,6 +76,10 @@ pub(crate) fn paste_clip(session: &PresentationSession, clip: &Clip, option: Pas
         PasteOption::Text => return session.edit(|editor| editor.paste_text(&clip.text())),
         PasteOption::Destination => PasteLook::Destination,
         PasteOption::Source => PasteLook::Source,
+        PasteOption::Picture => {
+            let Some((data, size)) = clip_png(&session.renderer(), clip) else { return false };
+            return session.edit(|editor| editor.paste_picture(&data, size)).is_some();
+        }
     };
     session.edit(|editor| editor.paste(clip, look))
 }
@@ -107,7 +114,10 @@ pub(crate) fn paste(session: &Rc<PresentationSession>, visual: &Visual, option: 
         }
         let text = clipboard.try_get_text_async().await.ok().flatten().filter(|text| !text.is_empty());
         if let Some(text) = text {
-            session.edit(|editor| editor.paste_text(&text));
+            match option {
+                PasteOption::Picture => paste_clip(&session, &Clip::of_text(&text), option),
+                _ => session.edit(|editor| editor.paste_text(&text)),
+            };
         } else if let Ok(Some(bitmap)) = clipboard.try_get_bitmap_async().await {
             if let Some(data) = png(&bitmap) {
                 session.edit(|editor| editor.insert_picture(&data, "", None));

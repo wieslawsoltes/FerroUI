@@ -16,7 +16,7 @@ pub struct FindOptions {
 }
 
 /// The texts of a sheet, from the back to the front.
-fn texts(sheet: &Sheet) -> Vec<(TextPlace, Arc<TextBody>)> {
+pub(super) fn texts(sheet: &Sheet) -> Vec<(TextPlace, Arc<TextBody>)> {
     let mut texts = Vec::new();
     sheet.visit(&mut |shape| match &shape.content {
         ShapeContent::Table(table) => {
@@ -80,7 +80,7 @@ impl Presentation {
 
 impl Editor {
     /// The sheets that are searched, in their order.
-    fn searched(&self, options: &FindOptions) -> Vec<SheetRef> {
+    pub(super) fn searched(&self, options: &FindOptions) -> Vec<SheetRef> {
         let slide = |index| [Some(SheetRef::Slide(index)), options.in_notes.then_some(SheetRef::Notes(index))];
         match self.view() {
             SheetRef::Slide(_) | SheetRef::Notes(_) => {

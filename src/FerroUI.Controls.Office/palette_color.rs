@@ -80,8 +80,7 @@ impl PaletteColor {
     }
 
     /// The color of the palette that a color of a document is; `None` for one that is made in
-    /// another way, and for the one that stands for the color of a style. What it is transparent
-    /// does not count.
+    /// another way. What it is transparent does not count.
     pub fn from_drawing(color: &DrawingColor) -> Option<Self> {
         let changes: Vec<_> =
             color.transforms.iter().filter(|change| change.kind != TransformKind::Alpha).copied().collect();
@@ -99,7 +98,6 @@ impl PaletteColor {
             _ => return None,
         };
         match (&color.base, change) {
-            (ColorBase::Scheme(SchemeColor::Placeholder), _) => None,
             (ColorBase::Scheme(color), change) => Some(PaletteColor::Theme(known(*color), change)),
             (ColorBase::Rgb(color), 0) => Some(PaletteColor::Rgb(*color)),
             _ => None,

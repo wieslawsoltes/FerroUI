@@ -125,6 +125,8 @@ impl VisualImpl for PaperPage {
 const GAP: f64 = 24.0;
 /// The line under the slides of a handout with the number of the page.
 const FOOTER: f64 = 28.0;
+/// How much of a handout is for the header and for the footer of its master.
+const MASTER_EDGE: f64 = 0.055;
 /// The pictures of a PDF document are for the screen and for usual printers.
 const PDF_RESOLUTION: PageResolution = PageResolution::uniform(200);
 
@@ -229,13 +231,22 @@ impl PresentationPages {
             *paper.placed.borrow_mut() = placed;
             return paper.upcast();
         };
+        let master = self.session.read(|editor| editor.handout_page(page as i32 + 1));
+        // What the master has is at the top and at the bottom of the page.
+        let (top, bottom) = match &master {
+            Some(_) => (area.height * MASTER_EDGE, area.height * MASTER_EDGE),
+            None => (0.0, FOOTER),
+        };
+        if let Some(master) = &master {
+            placed.push(self.place(master, whole, ticket, false));
+        }
         let (columns, rows) = grid_of(count, area);
         let columns_drawn = if count == 3 { 2 } else { columns };
         let width = (area.width - GAP * (columns_drawn - 1) as f64) / columns_drawn as f64;
-        let height = (area.height - FOOTER - GAP * (rows - 1) as f64) / rows as f64;
+        let height = (area.height - top - bottom - GAP * (rows - 1) as f64) / rows as f64;
         for (index, slide) in slides.iter().enumerate() {
             let (column, row) = (index % columns, index / columns);
-            let (x, y) = (column as f64 * (width + GAP), row as f64 * (height + GAP));
+            let (x, y) = (column as f64 * (width + GAP), top + row as f64 * (height + GAP));
             if let Some(sheet) = self.session.laid_at(SheetRef::Slide(*slide)) {
                 placed.push(self.place(&sheet, Rect::new(x, y, width, height), ticket, true));
             }
@@ -250,6 +261,9 @@ impl PresentationPages {
         }
         *paper.placed.borrow_mut() = placed;
         *paper.lines.borrow_mut() = lines;
+        if master.is_some() {
+            return paper.upcast();
+        }
         let number = TextBlock::new();
         number.set_text(Some(&(page + 1).to_string()));
         number.set_font_size(12.0);
@@ -433,6 +447,29 @@ mod tests {
             assert_eq!(page_count(&session, slides.clone()), 7);
             let slides = PresentationPrintOptions { slides: Some(vec![1, 3, 6, 40]), ..slides };
             assert_eq!(page_count(&session, slides), 3);
+        });
+    }
+
+    #[test]
+    fn a_handout_has_what_its_master_has() {
+        run(|| {
+            let session = session();
+            let options = PresentationPrintOptions::new(PrintLayout::Handouts(4));
+            let ticket = options.ticket(&session);
+            let words = |count: usize| {
+                let footers = ferroui_presentation::edit::PaperFooters {
+                    header: Some("Course ".repeat(count)),
+                    ..Default::default()
+                };
+                session.edit(|editor| editor.set_paper_footers(&footers));
+                let pages = session.print_pages(options.clone());
+                pages.paginate(&ticket);
+                let page = pages.get_preview_page(1, &ticket).unwrap();
+                let recorded = ferroui_printing::record_page(&page, &ticket);
+                assert!(recorded.unsupported.is_empty(), "{:?}", recorded.unsupported);
+                format!("{:?}", recorded.commands).len()
+            };
+            assert!(words(3) > words(1), "the header is on the page");
         });
     }
 

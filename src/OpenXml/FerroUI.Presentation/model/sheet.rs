@@ -1,11 +1,12 @@
 //! Sheets: the slides, layouts, masters and notes pages, which are all a background, a tree of
 //! shapes and some settings.
 
+use super::diagram::is_part;
 use super::shape::Shape;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::properties::StyleReference;
+use ferroui_drawingml::properties::{BlackWhiteMode, StyleReference};
 use ferroui_drawingml::text::ListStyle;
 use ferroui_drawingml::xml::{set_child, ElementExt};
 use ferroui_openxml::{ct, rel, resolve_target, Element, Ns, Package, Relationships, Result, SmallStr};
@@ -144,8 +145,13 @@ pub struct Sheet {
     /// The name of a layout.
     pub name: String,
     pub background: Option<Background>,
+    /// How the background is shown without colors.
+    pub background_mode: Option<BlackWhiteMode>,
     /// The shapes from the back to the front.
     pub shapes: Vec<Arc<Shape>>,
+    /// The pictures of its ActiveX controls, which are seen behind the shapes. What the file says
+    /// about the controls is kept as it is.
+    pub controls: Vec<Arc<Shape>>,
     /// The colors of a master, or those a slide has instead of the ones of its master.
     pub colors: Option<ColorMap>,
     pub text_styles: Option<Arc<TextStyles>>,
@@ -190,7 +196,9 @@ impl Sheet {
             uri: uri.into(),
             name: String::new(),
             background: None,
+            background_mode: None,
             shapes: Vec::new(),
+            controls: Vec::new(),
             colors: None,
             text_styles: None,
             relationships: Arc::default(),
@@ -210,7 +218,20 @@ impl Sheet {
     pub(super) fn read(package: &Package, uri: &str, kind: SheetKind) -> Result<Self> {
         let part = package.part(uri).ok_or_else(|| ferroui_openxml::Error::MissingPart(uri.to_owned()))?;
         let relationships = Arc::new(package.rels(uri).clone());
-        Ok(Self::from_element(kind, uri, part.element()?, relationships))
+        let mut sheet = Self::from_element(kind, uri, part.element()?, relationships);
+        super::diagram::load(&mut sheet, package);
+        super::legacy::load(&mut sheet, package);
+        Ok(sheet)
+    }
+
+    /// The elements of its controls.
+    pub(super) fn control_elements(&self) -> impl Iterator<Item = &Element> {
+        let common = self.root.child(Ns::P, "cSld");
+        let mut list = common.and_then(|common| common.child(Ns::P, "controls"));
+        // A list with pictures is in a choice, for programs that do not know them.
+        let choice = common.and_then(|common| common.child(Ns::MC, "AlternateContent"));
+        list = list.or_else(|| choice?.child(Ns::MC, "Fallback")?.child(Ns::P, "controls"));
+        list.into_iter().flat_map(Element::elements)
     }
 
     pub(super) fn from_element(
@@ -222,7 +243,9 @@ impl Sheet {
         let mut sheet = Self { relationships, ..Self::new(kind, uri) };
         if let Some(common) = root.child_mut(Ns::P, "cSld") {
             sheet.name = common.attr("name").unwrap_or_default().to_owned();
-            sheet.background = common.child_local("bg").and_then(Background::read);
+            let background = common.child_local("bg");
+            sheet.background_mode = background.and_then(|background| background.named("bwMode"));
+            sheet.background = background.and_then(Background::read);
             set_child(common, &COMMON_ORDER, &["bg"], None);
             if let Some(tree) = common.child_mut(Ns::P, "spTree") {
                 sheet.shapes = Shape::read_all(tree);
@@ -274,7 +297,10 @@ impl Sheet {
         let mut root = Element::clone(&self.root);
         if let Some(common) = root.child_mut(Ns::P, "cSld") {
             common.put("name", (!self.name.is_empty()).then_some(&self.name));
-            let background = self.background.as_ref().map(Background::write);
+            let mut background = self.background.as_ref().map(Background::write);
+            if let Some(background) = &mut background {
+                background.put_named("bwMode", self.background_mode);
+            }
             set_child(common, &COMMON_ORDER, &["bg"], background);
             if let Some(tree) = common.child_mut(Ns::P, "spTree") {
                 let extensions = tree.child_local("extLst").cloned();
@@ -423,7 +449,7 @@ impl Sheet {
     /// The shape of an identifier, wherever it is.
     pub fn shape(&self, id: u32) -> Option<&Arc<Shape>> {
         fn find(shapes: &[Arc<Shape>], id: u32) -> Option<&Arc<Shape>> {
-            shapes.iter().find_map(|shape| if shape.id == id { Some(shape) } else { find(shape.children(), id) })
+            shapes.iter().find_map(|shape| if shape.id == id { Some(shape) } else { find(shape.parts(), id) })
         }
         find(&self.shapes, id)
     }
@@ -433,7 +459,7 @@ impl Sheet {
         fn find<'s>(shapes: &'s [Arc<Shape>], id: u32, path: &mut Vec<&'s Arc<Shape>>) -> bool {
             shapes.iter().any(|shape| {
                 path.push(shape);
-                let found = shape.id == id || find(shape.children(), id, path);
+                let found = shape.id == id || find(shape.parts(), id, path);
                 if !found {
                     path.pop();
                 }
@@ -457,7 +483,7 @@ impl Sheet {
             if shape.id == id {
                 Some(shape)
             } else {
-                find(shape.children_mut()?, id)
+                find(shape.parts_mut()?, id)
             }
         }
         find(&mut self.shapes, id).map(change)
@@ -467,7 +493,11 @@ impl Sheet {
     pub fn free_id(&self) -> u32 {
         // The tree of shapes itself has the first one.
         let mut highest = 1;
-        self.visit(&mut |shape| highest = highest.max(shape.id));
+        self.visit(&mut |shape| {
+            if !is_part(shape.id) {
+                highest = highest.max(shape.id);
+            }
+        });
         highest + 1
     }
 
@@ -480,6 +510,11 @@ impl Sheet {
         }
         self.shapes.push(Arc::new(shape));
         id
+    }
+
+    /// Whether the sheet has a title, a text or a footer of a kind itself.
+    pub fn has_placeholder(&self, kind: super::PlaceholderKind) -> bool {
+        self.shapes.iter().filter_map(|shape| shape.placeholder.as_ref()).any(|place| place.kind.is_same(kind))
     }
 
     /// The shape with the title of the slide.

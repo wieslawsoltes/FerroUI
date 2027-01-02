@@ -1,8 +1,8 @@
 //! Laying out: from the shapes of a sheet to places, outlines and lines of text.
 
 use super::{Behind, Equations, RenderOptions, SlideChart, SlideRenderer};
-use crate::model::{PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
-use ferroui_drawingml::diagram::drawing_part;
+use crate::model::diagram::shapes_of;
+use crate::model::{DiagramFrame, PlaceholderKind, Shape, ShapeContent, Sheet, SheetContext, SheetKind};
 use ferroui_drawingml::drawing::{Image, ImageSource, Scene};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::ShapeGeometry;
@@ -13,8 +13,9 @@ use ferroui_drawingml::text::{
 };
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_geometry::{Matrix, Point, Rect, Size};
-use ferroui_openxml::units::emu_to_pixels;
-use ferroui_openxml::{resolve_target, Element, Package, Relationships};
+use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
+use ferroui_openxml::{resolve_target, Package, Relationships};
+use ferroui_openxml_diagram::Diagram;
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -175,9 +176,7 @@ impl LaidSheet {
         fn find(shapes: &[Rc<LaidShape>], id: u32) -> Option<&Rc<LaidShape>> {
             shapes.iter().find_map(|laid| match laid.shape.id == id {
                 true => Some(laid),
-                // The shapes of SmartArt have identifiers of their own.
-                false if laid.shape.is_group() => find(&laid.children, id),
-                false => None,
+                false => find(&laid.children, id),
             })
         }
         find(&self.shapes, id)
@@ -256,6 +255,7 @@ impl SlideRenderer {
             }
             behind[1] = self.behind(&context, SheetKind::Layout, options, &background);
         }
+        let last = previous.map(|previous| &previous.behind[1]);
         let context = Rc::new(context);
         let frame = Frame {
             renderer: self,
@@ -272,8 +272,41 @@ impl SlideRenderer {
                 .filter(|previous| Rc::ptr_eq(&previous.background, &background))
                 .map_or(&[][..], |previous| &previous.shapes),
         };
+        if !context.sheet.controls.is_empty() {
+            // The pictures of the controls are of this slide and not of the layout.
+            let around = Around { matrix: Matrix::IDENTITY, fill: None, previous: last.map_or(&[][..], |last| last) };
+            let controls = context.sheet.controls.iter().map(|control| frame.shape(control, &around));
+            let list: Vec<_> = behind[1].iter().cloned().chain(controls).collect();
+            let is_same = |last: &&Rc<[Rc<LaidShape>]>| {
+                last.len() == list.len() && last.iter().zip(&list).all(|(one, two)| Rc::ptr_eq(one, two))
+            };
+            behind[1] = last.filter(is_same).cloned().unwrap_or_else(|| list.into());
+        }
         let shapes = context.sheet.shapes.iter().map(|shape| frame.shape(shape, &around)).collect();
         LaidSheet { size: pixels, context, options, behind, shapes, background, slide_image: None }
+    }
+
+    /// Draws a diagram that is not on a sheet as the sheets with a context would show it. The size is
+    /// in pixels. Its nodes do not show what their empty texts are for.
+    pub fn draw_diagram_sample(&self, context: &SheetContext, diagram: &Diagram, size: Size) -> Scene {
+        let (width, height) = (pixels_to_emu(size.width), pixels_to_emu(size.height));
+        let layout = self.lay_out_diagram(diagram, width, height, context);
+        let shapes = shapes_of(layout.shapes, &diagram.data, &[]);
+        let context = Rc::new(context.clone());
+        let frame = Frame {
+            renderer: self,
+            images: Rc::new(PartImages::of_sheet(&context.package, &context.sheet)),
+            context,
+            options: RenderOptions::default(),
+            is_slide: false,
+            background: Rc::default(),
+        };
+        let mut scene = Scene::new();
+        let place = Transform2D::new(EmuRect::new(0, 0, width, height));
+        for laid in frame.children(&shapes, &place, Matrix::IDENTITY, None, &[]) {
+            scene.transformed(&self.scene(&laid), laid.to_sheet());
+        }
+        scene
     }
 
     /// Lays out a changed form of a shape at the same place, for a moment of an animation.
@@ -419,7 +452,11 @@ impl Frame<'_> {
             return Rc::clone(old);
         }
         let context = &*self.context;
-        let transform = context.transform(shape).unwrap_or_default();
+        let mut transform = context.transform(shape).unwrap_or_default();
+        if let ShapeContent::Diagram(_) = shape.content {
+            // The shapes in a diagram are placed from its corner.
+            transform.children = Some(EmuRect::new(0, 0, transform.bounds.width, transform.bounds.height));
+        }
         if let Some(old) = old {
             let (before, now) = (old.transform, transform);
             let is_same = before.size() == now.size()
@@ -443,7 +480,7 @@ impl Frame<'_> {
                 let fill = appearance.fill.clone();
                 children = self.children(shapes, &transform, to_sheet, fill, previous);
             }
-            ShapeContent::Diagram(ids) => children = self.diagram(ids, &transform, to_sheet).unwrap_or_default(),
+            ShapeContent::Diagram(frame) => children = self.diagram(frame, &transform, to_sheet, previous),
             _ => {}
         }
         let has_fields = Cell::new(children.iter().any(|child: &Rc<LaidShape>| child.has_fields));
@@ -534,22 +571,34 @@ impl Frame<'_> {
         shapes.iter().map(lay_out).collect()
     }
 
-    /// The shapes of SmartArt, from the drawing that was saved with it.
-    fn diagram(&self, ids: &Element, frame: &Transform2D, to_sheet: Matrix) -> Option<Vec<Rc<LaidShape>>> {
+    /// The shapes of SmartArt: those that were saved with it, or else those of its layout.
+    fn diagram(
+        &self,
+        diagram: &DiagramFrame,
+        frame: &Transform2D,
+        to_sheet: Matrix,
+        previous: &[Rc<LaidShape>],
+    ) -> Vec<Rc<LaidShape>> {
         let context = &self.context;
-        let uri = drawing_part(&context.package, &context.sheet.uri, ids)?;
-        let drawing = context.package.part(&uri)?.element().ok()?;
-        let shapes = Shape::read_all(drawing.child_local("spTree")?);
+        let mut made = Vec::new();
+        if diagram.shapes.is_empty() {
+            if let Some(read) = diagram.read(&context.package, &context.sheet) {
+                let (width, height) = (frame.bounds.width, frame.bounds.height);
+                let layout = self.renderer.lay_out_diagram(&read, width, height, context);
+                made = shapes_of(layout.shapes, &read.data, &[]);
+            }
+        }
+        let shapes = if made.is_empty() { &diagram.shapes } else { &made };
+        let images = diagram.images.as_deref().map(|uri| PartImages::of_part(&context.package, uri));
         let frame_of_part = Frame {
             renderer: self.renderer,
             context: Rc::clone(&self.context),
-            images: Rc::new(PartImages::of_part(&context.package, &uri)),
+            images: images.map_or_else(|| Rc::clone(&self.images), Rc::new),
             options: self.options,
             background: Rc::clone(&self.background),
             is_slide: false,
         };
-        let plain = Transform2D { children: None, ..*frame };
-        Some(frame_of_part.children(&shapes, &plain, to_sheet, None, &[]))
+        frame_of_part.children(shapes, frame, to_sheet, None, previous)
     }
 
     fn geometry(&self, shape: &Shape, size: Size) -> ShapeGeometry {
@@ -594,33 +643,36 @@ impl Frame<'_> {
         let context = &self.context;
         let empty = TextBody::new("");
         let own = shape.text.as_deref().unwrap_or(&empty);
-        let prompt =
-            (self.options.shows_prompts && self.is_slide && own.is_empty()).then(|| self.prompt(shape)).flatten();
+        let is_layout = self.context.sheet.kind == SheetKind::Layout;
+        let can_prompt = self.is_slide || is_layout || shape.diagram_point().is_some();
+        let prompt = (self.options.shows_prompts && can_prompt && own.is_empty()).then(|| self.prompt(shape)).flatten();
         let (body, is_prompt) = match &prompt {
             Some(prompt) => (prompt, true),
             None => (own, false),
         };
         let properties = context.body_properties(shape);
         let styles = context.text_styles(shape);
-        let mut area = match &shape.text_transform {
-            // The place of a text in SmartArt is in the coordinates of its shape.
-            Some(place) => {
-                let (own, text) = (shape.transform().unwrap_or_default().bounds.to_pixels(), place.bounds.to_pixels());
-                Rect::new(text.x - own.x, text.y - own.y, text.width, text.height)
-            }
-            None => geometry.text_rectangle,
-        };
+        let mut area = geometry.text_rectangle;
         let mut transform = Matrix::IDENTITY;
+        // The text of a shape of SmartArt has a place of its own, which is not turned with the shape.
+        let own_place = shape.text_transform.and_then(|place| {
+            let back = shape.transform().unwrap_or_default().matrix().try_invert()?;
+            Some((Rect::from_size(place.size()), place.matrix() * back))
+        });
+        if let Some(place) = own_place {
+            (area, transform) = place;
+        }
         let center = Point::new(size.width / 2.0, size.height / 2.0);
         let about = |matrix: Matrix| {
             Matrix::create_translation(-center.x, -center.y) * matrix * Matrix::create_translation(center.x, center.y)
         };
-        if to_sheet.m11 * to_sheet.m22 - to_sheet.m12 * to_sheet.m21 < 0.0 {
+        let is_mirrored = to_sheet.m11 * to_sheet.m22 - to_sheet.m12 * to_sheet.m21 < 0.0;
+        if is_mirrored && own_place.is_none() {
             // Text in a mirrored shape can be read all the same.
             transform = about(Matrix::create_scale(-1.0, 1.0));
             area.x = size.width - area.x - area.width;
         }
-        if properties.upright == Some(true) {
+        if properties.upright == Some(true) && own_place.is_none() {
             let turn = (transform * to_sheet).m12.atan2((transform * to_sheet).m11);
             if turn != 0.0 {
                 transform = about(Matrix::create_rotation(-turn)) * transform;
@@ -639,7 +691,27 @@ impl Frame<'_> {
 
     /// What an empty placeholder asks for.
     fn prompt(&self, shape: &Shape) -> Option<TextBody> {
+        if shape.diagram_point().is_some() {
+            // Only the shapes of nodes have a text when that is empty.
+            let mut text = TextBody::clone(shape.text.as_ref()?);
+            text.paragraphs.truncate(1);
+            text.insert(TextPosition::default(), "[Text]", None);
+            return Some(text);
+        }
         let placeholder = shape.placeholder.as_ref()?;
+        if self.context.sheet.kind == SheetKind::Layout {
+            // What slides with the layout have there.
+            let text = match placeholder.kind {
+                PlaceholderKind::Picture => "Picture",
+                PlaceholderKind::ClipArt => "Online Image",
+                PlaceholderKind::Chart => "Chart",
+                PlaceholderKind::Table => "Table",
+                PlaceholderKind::Diagram => "SmartArt",
+                PlaceholderKind::Media => "Media",
+                _ => return None,
+            };
+            return Some(TextBody::new(text));
+        }
         let layout = self.context.bases(shape)[0];
         let own = layout.and_then(|layout| {
             let has_own = layout.placeholder.as_ref().is_some_and(|placeholder| placeholder.has_custom_prompt);

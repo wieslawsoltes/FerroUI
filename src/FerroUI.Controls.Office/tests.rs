@@ -1,8 +1,8 @@
 //! Tests of the controls in a window that draws into memory.
 
 use crate::{
-    recent_colors, ColorButton, ColorPalette, FontBox, FontSizeBox, OfficeIcon, PaletteColor, ShapeGallery,
-    TableSizePicker, Tile, TileGallery, TileGroup, THEME_COLORS,
+    recent_colors, ColorButton, ColorPalette, DiagramOutline, DiagramSource, FontBox, FontSizeBox, OfficeIcon,
+    PaletteColor, ShapeGallery, TableSizePicker, Tile, TileGallery, TileGroup, THEME_COLORS,
 };
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::Color;
@@ -10,7 +10,8 @@ use ferroui_base::media::Geometry;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{IntoRef, Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Control, StackPanel, Window};
-use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, SchemeColor, TransformKind};
+use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, TransformKind};
+use ferroui_openxml_diagram::{Diagram, LayoutKind, OutlineEntry};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -24,7 +25,7 @@ const NONE: RawInputModifiers = RawInputModifiers::NONE;
 
 /// Runs a test in the one application of the tests, one after the other.
 #[track_caller]
-fn run(test: impl FnOnce() + Send + 'static) {
+pub(crate) fn run(test: impl FnOnce() + Send + 'static) {
     static SESSION: OnceLock<Arc<HeadlessUnitTestSession>> = OnceLock::new();
     let session = SESSION.get_or_init(|| {
         HeadlessUnitTestSession::start_new(|| {
@@ -38,7 +39,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     session.dispatch(test, CancellationToken::none()).wait().expect("the test runs to its end");
 }
 
-fn window_with(control: impl IntoRef<Control>) -> Ref<Window> {
+pub(crate) fn window_with(control: impl IntoRef<Control>) -> Ref<Window> {
     let window = Window::new();
     window.set_width(600.0);
     window.set_height(700.0);
@@ -133,7 +134,6 @@ fn colors_of_the_palette_are_found_again_in_a_document() {
     let green = DrawingColor::rgb(0x00_B050).with(TransformKind::Alpha, 50_000);
     assert_eq!(PaletteColor::from_drawing(&green).unwrap().name(), "Green");
     assert_eq!(PaletteColor::from_drawing(&DrawingColor::rgb(0xFF).with(TransformKind::Tint, 50_000)), None);
-    assert_eq!(PaletteColor::from_drawing(&DrawingColor::scheme(SchemeColor::Placeholder)), None);
     assert_eq!(PaletteColor::Theme(THEME_COLORS[4], 60).name(), "Accent 1, Lighter 60%");
     assert_eq!(PaletteColor::Theme(THEME_COLORS[0], -15).name(), "Background 1, Darker 15%");
     // The numbers of Office for the blue of its theme, 60 % lighter.
@@ -295,6 +295,81 @@ fn a_screen_reader_finds_the_tiles_of_a_gallery() {
         assert_eq!(selection.get_selection(), [tiles[2].clone()]);
         // The same tile keeps its peer.
         assert_eq!(peer.get_children(), tiles);
+        window.close();
+    });
+}
+
+/// A diagram by itself, with what was done to it.
+struct Source {
+    diagram: RefCell<Diagram>,
+    selected: RefCell<String>,
+}
+
+impl DiagramSource for Source {
+    fn outline(&self) -> Option<Vec<OutlineEntry>> {
+        Some(self.diagram.borrow().outline())
+    }
+
+    fn change(&self, _is_typed: bool, change: &mut dyn FnMut(&mut Diagram) -> bool) -> bool {
+        change(&mut self.diagram.borrow_mut())
+    }
+
+    fn select(&self, node: &str) {
+        node.clone_into(&mut self.selected.borrow_mut());
+    }
+
+    fn selected(&self) -> Option<String> {
+        Some(self.selected.borrow().clone())
+    }
+}
+
+#[test]
+fn the_nodes_of_a_diagram_are_written_as_lines() {
+    run(|| {
+        let diagram = Diagram::create(LayoutKind::HierarchyList, &[(0, "One"), (1, "Deeper"), (0, "Two")]);
+        let source = Rc::new(Source { diagram: RefCell::new(diagram), selected: RefCell::default() });
+        let outline = DiagramOutline::new();
+        outline.set_source(Some(source.clone()));
+        let window = Window::new();
+        window.set_width(300.0);
+        window.set_height(300.0);
+        window.set_content(Some(Rc::new(outline.clone())));
+        window.show();
+        let settle = || Dispatcher::ui_thread().run_jobs(None);
+        settle();
+        let lines = || {
+            let all = source.diagram.borrow().outline();
+            all.into_iter().map(|entry| format!("{}{}", "-".repeat(entry.level), entry.text)).collect::<Vec<_>>()
+        };
+        let press = |key: Key, modifiers| {
+            window.key_press(key, modifiers, PhysicalKey::None, None);
+            settle();
+        };
+        outline.go_to(0, 2);
+        settle();
+        assert_eq!(*source.selected.borrow(), &*source.diagram.borrow().outline()[0].id);
+        window.key_text_input("x");
+        settle();
+        assert_eq!(lines(), ["Onxe", "-Deeper", "Two"]);
+        // A line is split, and the new one is behind the children of the old one.
+        press(Key::Enter, NONE);
+        assert_eq!(lines(), ["Onx", "-Deeper", "e", "Two"]);
+        window.key_text_input("lse");
+        settle();
+        press(Key::Tab, NONE);
+        assert_eq!(lines(), ["Onx", "-Deeper", "-lsee", "Two"]);
+        press(Key::Tab, RawInputModifiers::SHIFT);
+        assert_eq!(lines(), ["Onx", "-Deeper", "lsee", "Two"]);
+        // Two lines become one at the end of the first and at the start of the second.
+        outline.go_to(2, 4);
+        press(Key::Delete, NONE);
+        assert_eq!(lines(), ["Onx", "-Deeper", "lseeTwo"]);
+        outline.go_to(2, 0);
+        press(Key::Back, NONE);
+        assert_eq!(lines(), ["Onx", "-DeeperlseeTwo"]);
+        press(Key::Enter, RawInputModifiers::SHIFT);
+        assert_eq!(source.diagram.borrow().outline()[1].text, "Deeper\u{B}lseeTwo");
+        assert_eq!(outline.inputs()[1].text().unwrap(), "Deeper\u{2028}lseeTwo");
         window.close();
     });
 }

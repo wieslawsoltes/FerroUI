@@ -150,9 +150,27 @@ impl Geometry {
     }
 }
 
+named_enum! {
+    /// How something is shown where there are no colors (`ST_BlackWhiteMode`).
+    pub enum BlackWhiteMode {
+        Color = "clr",
+        Automatic = "auto",
+        Gray = "gray",
+        LightGray = "ltGray",
+        InverseGray = "invGray",
+        GrayWhite = "grayWhite",
+        BlackGray = "blackGray",
+        BlackWhite = "blackWhite",
+        Black = "black",
+        White = "white",
+        Hidden = "hidden",
+    }
+}
+
 /// `p:spPr`, `wps:spPr`, `xdr:spPr`, `c:spPr` and `pic:spPr`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShapeProperties {
+    pub black_white: Option<BlackWhiteMode>,
     pub transform: Option<Transform2D>,
     pub geometry: Option<Geometry>,
     pub fill: Option<Fill>,
@@ -160,6 +178,8 @@ pub struct ShapeProperties {
     pub effects: Option<Arc<Effects>>,
     pub scene: Option<Arc<Scene3D>>,
     pub shape: Option<Arc<Shape3D>>,
+    /// What other programs and newer versions say (`a:extLst`).
+    pub extensions: Option<Arc<Element>>,
 }
 
 /// The order of the children of the shape properties.
@@ -183,7 +203,7 @@ pub const SHAPE_PROPERTIES: [&str; 15] = [
 
 impl ShapeProperties {
     pub fn read(element: &Element) -> Self {
-        let mut properties = Self::default();
+        let mut properties = Self { black_white: element.named("bwMode"), ..Self::default() };
         for child in element.elements() {
             match &*child.local {
                 "xfrm" => properties.transform = Some(Transform2D::read(child)),
@@ -192,6 +212,7 @@ impl ShapeProperties {
                 "effectLst" | "effectDag" => properties.effects = Some(Arc::new(Effects::read(child))),
                 "scene3d" => properties.scene = Some(Arc::new(Scene3D::read(child))),
                 "sp3d" => properties.shape = Some(Arc::new(Shape3D::read(child))),
+                "extLst" => properties.extensions = Some(Arc::new(child.clone())),
                 _ if crate::theme::is_fill(child) => properties.fill = Fill::read(child),
                 _ => {}
             }
@@ -202,6 +223,7 @@ impl ShapeProperties {
     /// Writes the properties as an element of a name, such as `p:spPr`.
     pub fn write(&self, ns: Ns, local: &str) -> Element {
         let mut element = Element::new(ns, local);
+        element.put_named("bwMode", self.black_white);
         element.push_some(self.transform.map(|transform| transform.write(Ns::A)));
         element.push_some(self.geometry.as_ref().map(Geometry::write));
         element.push_some(self.fill.as_ref().map(Fill::write));
@@ -209,6 +231,7 @@ impl ShapeProperties {
         element.push_some(self.effects.as_ref().map(|effects| effects.write()));
         element.push_some(self.scene.as_ref().map(|scene| scene.write()));
         element.push_some(self.shape.as_ref().map(|shape| shape.write()));
+        element.push_some(self.extensions.as_deref().cloned());
         element
     }
 }
@@ -420,6 +443,14 @@ pub struct Appearance {
     pub shape: Option<Arc<Shape3D>>,
 }
 
+/// What a shape says about its look: its properties, and the styles of the theme that stand for what
+/// they do not say.
+#[derive(Clone, Copy, Debug)]
+pub struct Level<'a> {
+    pub properties: &'a ShapeProperties,
+    pub style: Option<&'a ShapeStyle>,
+}
+
 impl Appearance {
     /// What `chain` gives together: the properties of the shape first, then those of the shapes it
     /// inherits from, and last the styles of the theme that `style` refers to. `group` is the fill
@@ -430,51 +461,63 @@ impl Appearance {
         group: Option<&Styled<Fill>>,
         context: ThemeContext<'_>,
     ) -> Self {
+        let last = chain.len().saturating_sub(1);
+        let level = |(index, properties)| Level { properties, style: style.filter(|_| index == last) };
+        let levels: Vec<Level<'_>> = chain.iter().copied().enumerate().map(level).collect();
+        Self::inherited(&levels, group, context)
+    }
+
+    /// What a shape and those that it inherits from give together, the shape first. The style of a
+    /// shape comes before everything that it inherits.
+    pub fn inherited(levels: &[Level<'_>], group: Option<&Styled<Fill>>, context: ThemeContext<'_>) -> Self {
         let formats = &context.theme.formats;
         let color = |reference: &StyleReference| reference.color.as_ref().map(|color| context.resolve(color));
         let own = |fill: &Fill| match fill {
             Fill::Group => group.cloned(),
             fill => Some(Styled { value: fill.clone(), placeholder: None }),
         };
-        let fill = match chain.iter().find_map(|properties| properties.fill.as_ref()) {
-            Some(fill) => own(fill),
-            None => style.and_then(|style| {
+        // A gradient without colors says nothing.
+        let says = |fill: &&Fill| !matches!(fill, Fill::Gradient(gradient) if gradient.stops.is_empty());
+        let fill = levels.iter().find_map(|level| match level.properties.fill.as_ref().filter(says) {
+            Some(fill) => Some(own(fill)),
+            None => {
+                let style = level.style?;
                 let value = formats.fill(style.fill.index)?.clone();
-                Some(Styled { value, placeholder: color(&style.fill) })
-            }),
-        };
-        let mut line: Option<Line> = None;
-        for properties in chain {
-            if let Some(own) = &properties.line {
-                line.get_or_insert_with(Line::default).inherit(own);
+                Some(Some(Styled { value, placeholder: color(&style.fill) }))
+            }
+        });
+        let mut line: Option<Styled<Line>> = None;
+        for level in levels {
+            let mut add = |own: &Line, placeholder| {
+                let line = line.get_or_insert_with(|| Styled { value: Line::default(), placeholder: None });
+                line.value.inherit(own);
+                line.placeholder = placeholder;
+            };
+            if let Some(own) = &level.properties.line {
+                add(own, None);
+            }
+            let themed = level.style.and_then(|style| Some((formats.line(style.line.index)?, color(&style.line))));
+            if let Some((themed, placeholder)) = themed {
+                add(themed, placeholder);
+                break;
             }
         }
-        let themed = style.and_then(|style| Some((formats.line(style.line.index)?, color(&style.line))));
-        let line = match (line, themed) {
-            (Some(mut line), Some((themed, placeholder))) => {
-                line.inherit(themed);
-                Some(Styled { value: line, placeholder })
-            }
-            (None, Some((themed, placeholder))) => Some(Styled { value: themed.clone(), placeholder }),
-            (line, None) => line.map(|value| Styled { value, placeholder: None }),
-        };
-        let themed = style.and_then(|style| formats.effect(style.effect.index));
-        let effects = match chain.iter().find_map(|properties| properties.effects.as_ref()) {
+        let themed = |level: &Level<'_>| formats.effect(level.style?.effect.index);
+        let effects = levels.iter().find_map(|level| match &level.properties.effects {
             Some(effects) => Some(Styled { value: Arc::clone(effects), placeholder: None }),
-            None => style.zip(themed).map(|(style, themed)| Styled {
-                value: Arc::new(themed.effects.clone()),
-                placeholder: color(&style.effect),
-            }),
-        };
-        let find = |own: fn(&ShapeProperties) -> Option<&Arc<Scene3D>>| {
-            chain.iter().find_map(|properties| own(properties)).cloned()
-        };
+            None => {
+                let value = Arc::new(themed(level)?.effects.clone());
+                Some(Styled { value, placeholder: color(&level.style?.effect) })
+            }
+        });
+        let scene = |level: &Level<'_>| level.properties.scene.clone().or_else(|| themed(level)?.scene.clone());
+        let shape = |level: &Level<'_>| level.properties.shape.clone().or_else(|| themed(level)?.shape.clone());
         Self {
-            fill,
+            fill: fill.flatten(),
             line,
             effects: effects.filter(|effects| !effects.value.is_empty()),
-            scene: find(|properties| properties.scene.as_ref()).or_else(|| themed?.scene.clone()),
-            shape: chain.iter().find_map(|properties| properties.shape.clone()).or_else(|| themed?.shape.clone()),
+            scene: levels.iter().find_map(scene),
+            shape: levels.iter().find_map(shape),
         }
     }
 }
@@ -509,7 +552,7 @@ mod tests {
     use crate::color::SchemeSlot::{Accent1, Accent2, Light1};
     use crate::xml::parse;
 
-    const PROPERTIES: &str = r#"<a:spPr><a:xfrm><a:off x="1" y="2"/><a:ext cx="3" cy="4"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 25000"/></a:avLst></a:prstGeom><a:solidFill><a:schemeClr val="accent2"/></a:solidFill><a:ln w="12700"/><a:effectLst/></a:spPr>"#;
+    const PROPERTIES: &str = r#"<a:spPr bwMode="ltGray"><a:xfrm><a:off x="1" y="2"/><a:ext cx="3" cy="4"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 25000"/></a:avLst></a:prstGeom><a:solidFill><a:schemeClr val="accent2"/></a:solidFill><a:ln w="12700"/><a:effectLst/><a:extLst><a:ext uri="{1}"><a:noFill/></a:ext></a:extLst></a:spPr>"#;
 
     #[test]
     fn the_properties_are_written_as_they_were_read() {
@@ -535,7 +578,7 @@ mod tests {
             }),
         );
         let names: Vec<_> = element.elements().map(|child| child.local.to_string()).collect();
-        assert_eq!(names, ["xfrm", "prstGeom", "noFill", "ln"]);
+        assert_eq!(names, ["xfrm", "prstGeom", "noFill", "ln", "extLst"]);
     }
 
     #[test]

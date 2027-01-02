@@ -2,11 +2,17 @@
 
 use super::{EditorStatus, PresentationEditor};
 use crate::commands::EditorCommand;
+use crate::session::PresentationSession;
 use crate::slide_list::{ListTarget, SlideList};
+use crate::spelling::Misspelling;
 use ferroui_base::{AnyValue, Point, Ref};
 use ferroui_controls::{Control, MenuFlyout, MenuItem, MenuItemToggleType, Separator};
 use ferroui_controls_office::OfficeIcon;
+use ferroui_presentation::edit::DefaultKind;
 use std::rc::Rc;
+
+/// What an item of the menu of a wrong word does.
+type ActOnWord = dyn Fn(&PresentationSession, &Misspelling) -> bool;
 
 /// An item of a menu.
 pub(crate) enum Entry {
@@ -31,6 +37,12 @@ pub(crate) fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
 pub(crate) fn merge_menu() -> Vec<Entry> {
     use EditorCommand as C;
     commands(&[C::MergeUnion, C::MergeCombine, C::MergeFragment, C::MergeIntersect, C::MergeSubtract])
+}
+
+/// The ways to paste on a slide.
+pub(crate) fn paste_menu() -> Vec<Entry> {
+    use EditorCommand as C;
+    commands(&[C::Paste, C::PasteSource, C::PastePicture, C::PasteText])
 }
 
 impl PresentationEditor {
@@ -103,8 +115,9 @@ impl PresentationEditor {
         if status.is_editing_points {
             return self.node_menu();
         }
-        let mut menu = commands(&[C::Cut, C::Copy]);
-        menu.push(Entry::Menu("Paste Options", commands(&[C::Paste, C::PasteSource, C::PasteText])));
+        let mut menu = self.spelling_menu();
+        menu.extend(commands(&[C::Cut, C::Copy]));
+        menu.push(Entry::Menu("Paste Options", paste_menu()));
         menu.push(Entry::Line);
         if status.shapes.is_empty() {
             menu.push(Entry::Menu("Layout", self.layout_menu()));
@@ -155,6 +168,9 @@ impl PresentationEditor {
             menu.extend(commands(&[C::NewComment, C::FormatPane]));
             return menu;
         }
+        if status.diagram.is_some() {
+            menu.extend(crate::flyouts::diagram_menu(self));
+        }
         if status.is_in_text {
             let direction = commands(&[C::LeftToRight, C::RightToLeft]);
             menu.extend(commands(&[C::Bold, C::Italic, C::Underline]));
@@ -163,6 +179,7 @@ impl PresentationEditor {
                 commands(&[C::AlignTextLeft, C::AlignTextCenter, C::AlignTextRight, C::JustifyText]),
             ));
             menu.extend(commands(&[C::Bullets, C::Numbering, C::IncreaseIndent, C::DecreaseIndent]));
+            menu.extend(commands(&[C::FontOptions, C::ParagraphOptions]));
             menu.push(Entry::Menu("Text Direction", direction));
             menu.push(Entry::Line);
         } else {
@@ -186,16 +203,68 @@ impl PresentationEditor {
             }
             if status.has_pictures() {
                 menu.extend(commands(&[C::Crop, C::ChangePicture, C::ResetPicture, C::ResetPictureSize]));
+                menu.extend(commands(&[C::SetTransparentColor, C::CompressPictures]));
                 menu.push(Entry::Line);
             }
             menu.extend(commands(&[C::LockShape, C::HideShape, C::ExportSelection]));
+            let default = status.default_kind.filter(|_| status.is_enabled(C::SetAsDefault)).map(|kind| match kind {
+                DefaultKind::Shape => "Set as Default Shape",
+                DefaultKind::Line => "Set as Default Line",
+                DefaultKind::TextBox => "Set as Default Text Box",
+            });
+            if let Some(name) = default {
+                let run: Rc<dyn Fn(&Self)> = Rc::new(|this: &Self| {
+                    this.execute(C::SetAsDefault);
+                });
+                menu.push(Entry::Other(name.to_owned(), false, run));
+            }
             menu.push(Entry::Line);
         }
         menu.push(C::InsertLink.into());
         if status.has_link {
             menu.extend(commands(&[C::OpenLink, C::RemoveLink]));
         }
+        if !status.is_in_text {
+            menu.extend(commands(&[C::HoverAction, C::AltText, C::SizeOptions]));
+        }
         menu.extend(commands(&[C::NewComment, C::FormatPane]));
+        menu
+    }
+
+    /// What can be done with a wrong word at the caret.
+    fn spelling_menu(&self) -> Vec<Entry> {
+        let found = self.session().filter(|_| !self.is_locked()).and_then(|session| {
+            let found = session.misspelling_at_caret()?;
+            Some((session, found))
+        });
+        let Some((session, found)) = found else { return Vec::new() };
+        let entry = |name: &str, act: Rc<ActOnWord>| {
+            let found = found.clone();
+            let run: Rc<dyn Fn(&Self)> = Rc::new(move |this: &Self| {
+                if let Some(session) = this.session() {
+                    act(&session, &found);
+                }
+            });
+            Entry::Other(name.to_owned(), false, run)
+        };
+        let mut menu = Vec::new();
+        if found.is_repeated {
+            menu.push(entry("Delete Repeated Word", Rc::new(|session, found| session.correct(found, None))));
+        } else {
+            for word in session.suggestions(&found).into_iter().take(5) {
+                let with = word.clone();
+                menu.push(entry(&word, Rc::new(move |session, found| session.correct(found, Some(&with)))));
+            }
+            if !menu.is_empty() {
+                menu.push(Entry::Line);
+            }
+        }
+        menu.push(entry("Ignore", Rc::new(|session, found| session.ignore_once(found))));
+        if !found.is_repeated {
+            menu.push(entry("Ignore All", Rc::new(|session, found| session.ignore_word(&found.word))));
+            menu.push(entry("Add to Dictionary", Rc::new(|session, found| session.add_word(&found.word))));
+        }
+        menu.extend([EditorCommand::Spelling.into(), Entry::Line]);
         menu
     }
 
@@ -271,7 +340,9 @@ impl PresentationEditor {
                 menu
             }
             ListTarget::Masters => {
-                let mut menu = commands(&[C::DuplicateLayout, C::DeleteLayout, C::RenameLayout]);
+                let mut menu = commands(&[C::InsertMaster, C::InsertLayout]);
+                menu.push(Entry::Line);
+                menu.extend(commands(&[C::DuplicateLayout, C::DeleteLayout, C::RenameLayout, C::PreserveMaster]));
                 menu.push(Entry::Line);
                 menu.extend(commands(&[C::HideBackgroundGraphics, C::FormatPane, C::CloseMaster]));
                 menu

@@ -100,6 +100,17 @@ impl ChartStep {
             ChartStep::Background | ChartStep::Points => None,
         }
     }
+
+    /// The way to build a chart that the step belongs to.
+    pub fn build_kind(self) -> Option<ChartBuild> {
+        Some(match self {
+            ChartStep::Series(_) => ChartBuild::BySeries,
+            ChartStep::Category(_) => ChartBuild::ByCategory,
+            ChartStep::Point { by_category: false, .. } => ChartBuild::ByPointInSeries,
+            ChartStep::Point { by_category: true, .. } => ChartBuild::ByPointInCategory,
+            ChartStep::Background | ChartStep::Points => return None,
+        })
+    }
 }
 
 /// What an effect or one of its parts is for.

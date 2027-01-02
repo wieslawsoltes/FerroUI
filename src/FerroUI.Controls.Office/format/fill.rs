@@ -109,6 +109,27 @@ const KINDS: [&str; 6] = ["No fill", "Solid fill", "Gradient fill", "Pattern fil
 /// The middle of the shape for the gradients that go to a point.
 const MIDDLE: RelativeInsets = RelativeInsets { left: 50_000, top: 50_000, right: 50_000, bottom: 50_000 };
 
+/// Where the gradients that go to a point can start.
+const DIRECTIONS: [&str; 5] =
+    ["From the center", "From the top left", "From the top right", "From the bottom left", "From the bottom right"];
+
+/// The point of a direction, and the tile that has its center there.
+fn direction(index: usize) -> (RelativeInsets, RelativeInsets) {
+    const WHOLE: i32 = 100_000;
+    if index == 0 {
+        return (MIDDLE, RelativeInsets::ZERO);
+    }
+    let (is_right, is_bottom) = ((index - 1) % 2 == 1, index > 2);
+    let part = |is_there: bool, value: i32| if is_there { value } else { 0 };
+    let insets = |value: i32, is_right: bool, is_bottom: bool| RelativeInsets {
+        left: part(is_right, value),
+        top: part(is_bottom, value),
+        right: part(!is_right, value),
+        bottom: part(!is_bottom, value),
+    };
+    (insets(WHOLE, is_right, is_bottom), insets(-WHOLE, !is_right, !is_bottom))
+}
+
 fn gradient(fill: Option<SeenFill>) -> Option<GradientFill> {
     match fill?.0 {
         Fill::Gradient(gradient) => Some(*gradient),
@@ -197,7 +218,14 @@ pub fn add_fill<S: FormatSession>(form: &Form<S>, place: &FillPlace<S::Editor>, 
         },
         move |editor, kind| {
             write(editor, &|gradient| {
-                let path = |path| GradientKind::Path { path, fill_to: MIDDLE };
+                let fill_to = match gradient.kind {
+                    GradientKind::Path { fill_to, .. } if kind != 3 => fill_to,
+                    _ => {
+                        gradient.tile = RelativeInsets::ZERO;
+                        MIDDLE
+                    }
+                };
+                let path = |path| GradientKind::Path { path, fill_to };
                 gradient.kind = match kind {
                     0 => GradientKind::Linear { angle: 5_400_000, is_scaled: false },
                     1 => path(GradientPath::Circle),
@@ -227,7 +255,37 @@ pub fn add_fill<S: FormatSession>(form: &Form<S>, place: &FillPlace<S::Editor>, 
             });
         },
     );
+    let (read, write) = (Rc::clone(&get), Rc::clone(&change));
+    let directions = part.group({
+        let read = Rc::clone(&get);
+        move |editor| {
+            gradient(read(editor)).is_some_and(|gradient| {
+                matches!(gradient.kind, GradientKind::Path { path: GradientPath::Circle | GradientPath::Rectangle, .. })
+            })
+        }
+    });
+    directions.choice(
+        "Direction",
+        &DIRECTIONS,
+        move |editor| match gradient(read(editor))?.kind {
+            GradientKind::Path { fill_to, .. } => (0..DIRECTIONS.len()).find(|index| direction(*index).0 == fill_to),
+            GradientKind::Linear { .. } => None,
+        },
+        move |editor, index| {
+            write(editor, &|gradient| {
+                if let GradientKind::Path { fill_to, .. } = &mut gradient.kind {
+                    (*fill_to, gradient.tile) = direction(index);
+                }
+            });
+        },
+    );
     add_stops(&part, &get, &change);
+    let (read, write) = (Rc::clone(&get), Rc::clone(&change));
+    part.check(
+        "Rotate with shape",
+        move |editor| Some(gradient(read(editor))?.rotates_with_shape != Some(false)),
+        move |editor, value| write(editor, &|gradient| gradient.rotates_with_shape = Some(value)),
+    );
 
     let part = form.group(is(3));
     let change = {
@@ -468,4 +526,22 @@ fn add_patterns<S: FormatSession>(
         let kind = pattern(read(editor)).map(|pattern| pattern.kind);
         gallery.set_selected(PatternKind::NAMES.iter().position(|(known, _)| Some(*known) == kind));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_base::Rect;
+
+    #[test]
+    fn a_direction_has_its_tile_around_its_point() {
+        let shape = Rect::new(10.0, 20.0, 100.0, 50.0);
+        let points = [(60.0, 45.0), (10.0, 20.0), (110.0, 20.0), (10.0, 70.0), (110.0, 70.0)];
+        for (index, point) in points.into_iter().enumerate() {
+            let (focus, tile) = direction(index);
+            for center in [focus.within(shape).center(), tile.within(shape).center()] {
+                assert_eq!((center.x, center.y), point, "{}", DIRECTIONS[index]);
+            }
+        }
+    }
 }

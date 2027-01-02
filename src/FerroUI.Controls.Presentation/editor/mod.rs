@@ -1,11 +1,13 @@
 //! The whole editor: the slides at the side, the slide, its notes, and a pane.
 
 mod chart_data;
+mod cleaning;
 mod comments;
 mod dialogs;
 mod files;
 pub(crate) mod menus;
 mod preview;
+mod protection;
 mod reuse;
 mod run;
 mod status;
@@ -23,7 +25,7 @@ use crate::session::{PresentationSession, SessionChange};
 use crate::show::{ShowHost, ShowMedia};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
-use chart_data::OpenChart;
+use chart_data::ChartData;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -37,11 +39,13 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
-use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
+use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, StackPanel, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
+use protection::Notice;
+pub use protection::Protection;
 pub(crate) use reuse::SlideSource;
-pub use status::{ChartStatus, EditorStatus, EquationStatus};
+pub use status::{ChartStatus, DiagramStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -66,6 +70,51 @@ pub enum EditorPane {
     Selection,
     /// The slides of another presentation.
     Reuse,
+    /// The text of the selected SmartArt graphic.
+    DiagramText,
+    /// The wrong words, one after the other.
+    Spelling,
+    /// What is hard to use for someone.
+    Accessibility,
+}
+
+/// A part of the [`EditorPane::Format`] pane, which is there when something that has it is selected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormatSection {
+    Background,
+    Fill,
+    Line,
+    TextFill,
+    Shadow,
+    Picture,
+    Rotation,
+    Size,
+    Font,
+    Bullets,
+    Paragraph,
+    TextBox,
+    AltText,
+}
+
+impl FormatSection {
+    /// The text of its heading.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Background => "Background",
+            Self::Fill => "Fill",
+            Self::Line => "Line",
+            Self::TextFill => "Text Fill and Outline",
+            Self::Shadow => "Shadow",
+            Self::Picture => "Picture",
+            Self::Rotation => "3-D Rotation",
+            Self::Size => "Size & Position",
+            Self::Font => "Font",
+            Self::Bullets => "Bullets and Numbering",
+            Self::Paragraph => "Paragraph",
+            Self::TextBox => "Text Box",
+            Self::AltText => "Alt Text",
+        }
+    }
 }
 
 /// A command that the editor leaves to the application, such as one for a slide show.
@@ -133,13 +182,21 @@ pub struct PresentationEditor {
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
     source: RefCell<Option<Rc<SlideSource>>>,
     /// The cells of a chart, in the place of the notes.
-    chart_data: RefCell<Option<OpenChart>>,
+    chart_data: RefCell<Option<Rc<ChartData>>>,
     source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
+    /// How many there were.
+    dialogs: Cell<u32>,
     preview: RefCell<Option<preview::Preview>>,
     show: RefCell<Option<Rc<ShowHost>>>,
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
+    protection: Cell<Option<Protection>>,
+    /// Whether the password to modify the presentation was given.
+    is_unlocked: Cell<bool>,
+    notice: RefCell<Option<Notice>>,
+    /// The notice and the bar for finding, above the slide.
+    bars: Ref<StackPanel>,
     /// The colors that were chosen last, by the flyout they are from.
     last_colors: RefCell<Vec<(EditorFlyout, PaletteColor)>>,
 }
@@ -177,9 +234,7 @@ impl FerroObjectImpl for PresentationEditor {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::is_read_only_property().as_property() {
-            this.editor.set_is_read_only(this.is_read_only());
-            this.notes.set_is_read_only(this.is_read_only());
-            this.post_status();
+            this.follow_lock();
         }
     }
 }
@@ -205,7 +260,7 @@ impl TemplatedControlImpl for PresentationEditor {
             dialog_host: scope.find_as("PART_DialogHost"),
         };
         if let Some(search) = &parts.search {
-            search.set_child(Some(this.search.clone().upcast::<Control>()));
+            search.set_child(Some(this.bars.clone().upcast::<Control>()));
         }
         *this.parts.borrow_mut() = parts;
         this.arrange_parts();
@@ -265,9 +320,14 @@ impl PresentationEditor {
             chart_data: RefCell::default(),
             source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
+            dialogs: Cell::default(),
             preview: RefCell::default(),
             show: RefCell::default(),
             show_media: RefCell::default(),
+            protection: Cell::default(),
+            is_unlocked: Cell::default(),
+            notice: RefCell::default(),
+            bars: StackPanel::new(),
             last_colors: RefCell::default(),
         }
     }
@@ -276,6 +336,15 @@ impl PresentationEditor {
         let this = instantiate!(Self::construct());
         this.sorter.set_is_sorter(true);
         this.search.set_is_visible(false);
+        let weak = this.downgrade();
+        let notice = Notice::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.execute(EditorCommand::EditAnyway);
+            }
+        });
+        notice.add_to(&this.bars);
+        *this.notice.borrow_mut() = Some(notice);
+        this.bars.children().add(this.search.clone());
         this.notes.set_accepts_return(true);
         this.notes.set_text_wrapping(ferroui_base::media::TextWrapping::Wrap);
         this.notes.set_placeholder_text(Some("Click to add notes"));
@@ -308,6 +377,9 @@ impl PresentationEditor {
         let weak = this.downgrade();
         this.editor.canvas().set_open_handler(Some(Rc::new(move |_| {
             if let Some(this) = weak.upgrade() {
+                if this.ask_for_diagram_picture() {
+                    return;
+                }
                 if !this.ask_for_chart_title() {
                     this.show_pane(Some(EditorPane::Format));
                 }
@@ -396,8 +468,17 @@ impl PresentationEditor {
                 }
             }));
         }
+        self.is_unlocked.set(false);
+        self.follow_protection();
         self.show_notes_text();
+        self.follow_spelling();
         self.post_status();
+    }
+
+    /// The notes are checked as the slide is.
+    fn follow_spelling(&self) {
+        let checks = self.session().is_some_and(|session| session.view_options().checks_spelling);
+        self.notes.set_is_spell_check_enabled(checks);
     }
 
     /// The part with the slide.
@@ -448,9 +529,19 @@ impl PresentationEditor {
             self.before_master.set(SheetRef::Slide(0));
             self.close_dialog();
             (*self.comment.borrow_mut(), *self.written_comment.borrow_mut()) = (None, None);
+            self.is_unlocked.set(false);
+        }
+        if change.document {
+            self.follow_protection();
+        }
+        if change.reset && self.protection() == Some(Protection::Password) {
+            self.ask_to_unlock();
         }
         if change.document || change.view {
             self.show_notes_text();
+        }
+        if change.options {
+            self.follow_spelling();
         }
         self.follow_chart_data();
         if change.view {
@@ -526,6 +617,14 @@ impl PresentationEditor {
         }
         self.arrange_parts();
         self.post_status();
+    }
+
+    /// Opens the pane with the look of what is selected, at one of its parts. Returns whether the
+    /// selection has that part.
+    pub fn show_format(&self, section: FormatSection) -> bool {
+        self.show_pane(Some(EditorPane::Format));
+        let pane = self.pane.borrow().as_ref().map(|(_, pane)| Rc::clone(pane));
+        pane.is_some_and(|pane| pane.show_section(section.title()))
     }
 
     /// Puts the parts where they belong, and hides the ones that are not shown.
@@ -615,7 +714,7 @@ impl PresentationEditor {
     }
 
     fn write_notes(&self) {
-        if self.is_writing_notes.get() || self.is_read_only() {
+        if self.is_writing_notes.get() || self.is_locked() {
             return;
         }
         let Some(session) = self.session() else { return };
