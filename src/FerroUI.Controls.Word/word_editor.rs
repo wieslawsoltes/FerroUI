@@ -7,14 +7,17 @@ use crate::panes::{Pane, WordPane};
 use crate::print::WordPrintOptions;
 use crate::ruler::WordRuler;
 use crate::session::{SessionChange, WordSession};
-use ferroui_base::input::{InputElement, InputElementImpl, KeyModifiers, PointerDeltaEventArgs};
+use ferroui_base::input::gesture_recognizers::{GestureRecognizer, PinchGestureRecognizer};
+use ferroui_base::input::{
+    InputElement, InputElementImpl, KeyModifiers, PinchEventArgs, PointerDeltaEventArgs,
+};
 use ferroui_base::interactivity::{InteractiveImpl, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size,
+    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size,
     StyledElementImpl, StyledProperty, Vector, VisualImpl,
 };
 use ferroui_controls::primitives::{
@@ -60,6 +63,8 @@ struct Parts {
 pub struct WordEditor {
     base: TemplatedControl,
     canvas: Ref<WordCanvas>,
+    /// How far apart two fingers were at the last change, from where they began.
+    pinch: Cell<f64>,
     parts: RefCell<Parts>,
     /// The open panes on the left and on the right.
     panes: RefCell<[Option<Rc<Pane>>; 3]>,
@@ -196,6 +201,15 @@ impl WordEditor {
                 false,
             )
             .detach();
+        InputElement::pinch_event()
+            .add_class_handler::<WordEditor>(|this, e: &PinchEventArgs| {
+                this.pinched(e.scale(), e.scale_origin());
+                e.set_handled(true);
+            })
+            .detach();
+        InputElement::pinch_ended_event()
+            .add_class_handler::<WordEditor>(|this, _| this.pinch.set(1.0))
+            .detach();
         InputElement::pointer_touch_pad_gesture_magnify_event()
             .add_class_handler::<WordEditor>(|this, e: &PointerDeltaEventArgs| {
                 let factor = (1.0 + e.delta().x + e.delta().y).clamp(0.5, 2.0);
@@ -205,11 +219,29 @@ impl WordEditor {
             .detach();
     }
 
+    /// Two fingers, which are as far from each other as `scale` says.
+    fn pinched(&self, scale: f64, middle: Point) {
+        let factor = scale / self.pinch.replace(scale);
+        let Some(viewer) = self.scroll_viewer() else {
+            return;
+        };
+        let on_pages = self.translate_point(middle, &viewer);
+        let is_on_pages =
+            on_pages.is_some_and(|at| Rect::from_size(viewer.bounds().size()).contains(at));
+        if let Some(at) = self
+            .translate_point(middle, &self.canvas)
+            .filter(|_| is_on_pages && factor.is_finite() && factor > 0.0)
+        {
+            self.zoom_at(factor, at);
+        }
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
+            pinch: Cell::new(1.0),
             canvas: WordCanvas::new(),
             parts: RefCell::default(),
             panes: RefCell::default(),
@@ -256,6 +288,10 @@ impl WordEditor {
                 this.show_pane(pane, true);
             }
         })));
+        // Here and not at the pages, which move below the fingers.
+        let pinch = PinchGestureRecognizer::new();
+        this.gesture_recognizers()
+            .add(pinch.upcast::<GestureRecognizer>());
         this.connect_menus();
         this
     }

@@ -59,6 +59,9 @@ else, and the one of Document Studio is a table of them
 
 `WordEditor::status_changed` tells when a bar around the editor should look again.
 
+A finger scrolls the pages and taps as a mouse clicks. Holding it selects the word and opens the
+menu, the grips at the ends of a selection move them, and two fingers zoom. A pen selects text.
+
 ## Editing without a window
 
 `Editor` does to a document what a person does, and keeps the steps for undo:

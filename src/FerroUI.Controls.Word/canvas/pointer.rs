@@ -7,12 +7,13 @@ use super::tables::EdgeDrag;
 use super::target::Target;
 use super::{WordCanvas, WordTool};
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs, KeyModifiers,
-    MouseButton, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerReleasedEventArgs, StandardCursorType, TextInputEventArgs,
+    FocusChangedEventArgs, HoldingRoutedEventArgs, HoldingState, InputElementImpl,
+    InputElementImplExt, KeyEventArgs, KeyModifiers, MouseButton, PointerCaptureLostEventArgs,
+    PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
+    StandardCursorType, TextInputEventArgs,
 };
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::{Point, Rect};
+use ferroui_base::{Point, Rect, Vector};
 use ferroui_word_layout::TextHit;
 use ferroui_word_model::edit::{Editor, Selection};
 use ferroui_word_model::{Path, Position, StoryId, TextRange};
@@ -58,6 +59,16 @@ pub(super) enum Drag {
     Rows(StoryId, Path, usize),
     Columns(StoryId, Path, usize),
     Cells(StoryId, Path, (usize, usize)),
+    /// A finger that has done nothing yet, and may scroll the pages.
+    Touch {
+        start: Point,
+        clicks: i32,
+    },
+    /// The grip at an end of the selection, or at the caret without another end.
+    Grip {
+        other: Option<Position>,
+        to_line: Vector,
+    },
     /// A rectangle for something new.
     Draw {
         start: Point,
@@ -89,9 +100,21 @@ impl InputElementImpl for WordCanvas {
         if e.handled() || this.session.borrow().is_none() {
             return;
         }
-        this.focus();
         let point = e.get_current_point(Some(this));
         let keys = Keys::of(e.key_modifiers());
+        if e.pointer().type_() == PointerType::Touch {
+            if this.touch(point.position, e.click_count(), keys) {
+                this.capture_pointer(e.pointer());
+                this.pointer.set(Some(point.position));
+                e.prevent_gesture_recognition();
+                e.set_handled(true);
+            }
+            return;
+        }
+        // A pen selects as a mouse does, and the pages do not scroll with it.
+        e.prevent_gesture_recognition();
+        this.forget_touch();
+        this.focus();
         if point.properties.is_right_button_pressed {
             this.press_right(point.position);
             e.set_handled(true);
@@ -105,6 +128,9 @@ impl InputElementImpl for WordCanvas {
 
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_moved(this, e);
+        if matches!(&*this.drag.borrow(), Drag::Touch { .. }) {
+            return;
+        }
         let at = e.get_position(Some(this));
         this.pointer.set(Some(at));
         let keys = Keys::of(e.key_modifiers());
@@ -114,6 +140,7 @@ impl InputElementImpl for WordCanvas {
             this.update_cursor();
             return;
         }
+        e.prevent_gesture_recognition();
         this.drag_to(at, keys);
         this.scroll_to_pointer(keys);
         e.set_handled(true);
@@ -121,10 +148,26 @@ impl InputElementImpl for WordCanvas {
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
         Self::parent_on_pointer_released(this, e);
+        let touched = match &*this.drag.borrow() {
+            Drag::Touch { start, clicks } => Some((*start, *clicks)),
+            _ => None,
+        };
+        if let Some(touched) = touched {
+            let keys = Keys::of(e.key_modifiers());
+            this.lift(touched, e.get_position(Some(this)), keys);
+            return;
+        }
         let is_dragging = !matches!(&*this.drag.borrow(), Drag::None);
         if e.initial_press_mouse_button() == MouseButton::Left && is_dragging {
             this.release(e.get_position(Some(this)), Keys::of(e.key_modifiers()));
             e.pointer().capture(None);
+            e.set_handled(true);
+        }
+    }
+
+    fn on_holding(this: &Self, e: &HoldingRoutedEventArgs) {
+        Self::parent_on_holding(this, e);
+        if e.holding_state() == HoldingState::Started && this.hold() {
             e.set_handled(true);
         }
     }
@@ -144,6 +187,7 @@ impl InputElementImpl for WordCanvas {
 
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         Self::parent_on_key_down(this, e);
+        this.forget_touch();
         if !e.handled() && this.key_down(e) {
             e.set_handled(true);
         }
@@ -154,6 +198,7 @@ impl InputElementImpl for WordCanvas {
         if e.handled() {
             return;
         }
+        this.forget_touch();
         if let Some(text) = e.text.as_deref() {
             if this.type_text(text) {
                 e.set_handled(true);
@@ -201,7 +246,7 @@ impl WordCanvas {
         true
     }
 
-    fn press(&self, at: Point, clicks: i32, keys: Keys) {
+    pub(super) fn press(&self, at: Point, clicks: i32, keys: Keys) {
         self.end_composition();
         if !keys.shift {
             self.extends.set(false);
@@ -411,7 +456,7 @@ impl WordCanvas {
         });
     }
 
-    fn press_right(&self, at: Point) {
+    pub(super) fn press_right(&self, at: Point) {
         self.end_composition();
         self.cancel_drag();
         let target = self.target_at(at);
@@ -427,18 +472,8 @@ impl WordCanvas {
             Target::Table(story, table) => {
                 self.select_table(*story, table);
             }
-            Target::Text(_, hit) | Target::Margin(hit) => {
-                let is_selected = self.read(|editor| {
-                    !editor.selection().is_caret()
-                        && editor
-                            .selection()
-                            .ranges(editor.document())
-                            .iter()
-                            .any(|range| range.start <= hit.position && hit.position <= range.end)
-                });
-                if is_selected != Some(true) {
-                    self.select_to(hit.position.clone(), hit.trailing, false);
-                }
+            Target::Text(_, hit) | Target::Margin(hit) if !self.is_in_selection(&hit.position) => {
+                self.select_to(hit.position.clone(), hit.trailing, false);
             }
             _ => {}
         }
@@ -446,6 +481,22 @@ impl WordCanvas {
         if let Some(handler) = handler {
             handler(at);
         }
+    }
+
+    /// Whether a place is in the selected text or at its ends.
+    pub(super) fn is_in_selection(&self, at: &Position) -> bool {
+        let is_in = |editor: &Editor| {
+            let selection = editor.selection();
+            let ranges = selection.ranges(editor.document());
+            let mut ranges = ranges.iter();
+            !selection.is_caret() && ranges.any(|range| range.start <= *at && *at <= range.end)
+        };
+        self.read(is_in) == Some(true)
+    }
+
+    /// Selects from a place to the text at another one.
+    pub(super) fn select_between(&self, from: &Position, to: &TextHit) {
+        self.select_from(&TextRange::at(from.clone()), Grain::Character, to);
     }
 
     /// Opens the menu for what is selected under it or under the caret.
@@ -546,6 +597,13 @@ impl WordCanvas {
                 }
             }
             Drag::Draw { now, .. } => *now = at,
+            Drag::Touch { .. } => {}
+            Drag::Grip { other, to_line } => {
+                self.drag_grip(
+                    other.as_ref(),
+                    Point::new(at.x + to_line.x, at.y + to_line.y),
+                );
+            }
         }
         *self.drag.borrow_mut() = drag;
         self.overlay.invalidate_visual();
@@ -582,7 +640,7 @@ impl WordCanvas {
         .flatten()
     }
 
-    fn release(&self, at: Point, keys: Keys) {
+    pub(super) fn release(&self, at: Point, keys: Keys) {
         let drag = self.drag.replace(Drag::None);
         *self.scrolling.borrow_mut() = None;
         match drag {

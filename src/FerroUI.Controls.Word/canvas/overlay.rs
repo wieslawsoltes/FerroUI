@@ -241,6 +241,7 @@ impl WordCanvas {
                 draw_table_handle(context, place);
             }
         }
+        self.draw_grips(context);
         self.draw_drag(context);
     }
 

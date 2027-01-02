@@ -19,6 +19,7 @@ mod tables;
 mod target;
 mod text_client;
 mod tools;
+mod touch;
 
 use crate::commands::WordCommand;
 use crate::session::{PageFlow, SessionChange, WordSession};
@@ -93,6 +94,8 @@ pub struct WordCanvas {
     column: Cell<Option<f64>>,
     tool: RefCell<WordTool>,
     drag: RefCell<Drag>,
+    /// The last press was one of a finger, which needs larger things to take.
+    is_touched: Cell<bool>,
     /// Scrolls while something is dragged out of the visible part.
     scrolling: RefCell<Option<Subscription>>,
     /// Where the pointer is in the control.
@@ -244,6 +247,7 @@ impl WordCanvas {
             column: Cell::new(None),
             tool: RefCell::new(WordTool::Select),
             drag: RefCell::new(Drag::None),
+            is_touched: Cell::new(false),
             scrolling: RefCell::default(),
             pointer: Cell::new(None),
             hovered: RefCell::default(),

@@ -5,6 +5,7 @@ mod charts;
 mod compare;
 mod diagrams;
 mod exchange;
+mod touch;
 
 use crate::{NextMisspelling, WordCommand, WordEditor, WordFluentTheme, WordPane, WordSession};
 use ferroui_base::input::{
@@ -13,7 +14,7 @@ use ferroui_base::input::{
 use ferroui_base::platform::{
     register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
-use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Window};
 use ferroui_controls_office::{equation_structures, equation_symbols, known_equations};
@@ -89,8 +90,12 @@ impl ISpellChecker for Words {
     }
 }
 
+/// Does what waits to be done, also what timers have become due for. Those are only looked at with a
+/// job.
 fn settle() {
-    Dispatcher::ui_thread().run_jobs(None);
+    let dispatcher = Dispatcher::ui_thread();
+    dispatcher.post(|| {}, DispatcherPriority::INPUT);
+    dispatcher.run_jobs(None);
 }
 
 /// A window with an editor that has the focus.

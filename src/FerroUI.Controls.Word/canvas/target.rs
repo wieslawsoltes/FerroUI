@@ -9,6 +9,7 @@ use ferroui_word_model::{Path, StoryId};
 
 /// How near a handle has to be.
 const NEAR: f64 = 7.0;
+const NEAR_FINGER: f64 = 16.0;
 /// How far above an object the handle is that turns it.
 const TURN: f64 = 24.0;
 /// How near the edge of a table or the border of a text box has to be.
@@ -132,12 +133,21 @@ impl WordCanvas {
     }
 
     pub(super) fn target_at(&self, at: Point) -> Target {
-        let near = |place: &Point| (place.x - at.x).abs() <= NEAR && (place.y - at.y).abs() <= NEAR;
+        let reach = if self.is_touched.get() {
+            NEAR_FINGER
+        } else {
+            NEAR
+        };
+        let near =
+            |place: &Point| (place.x - at.x).abs() <= reach && (place.y - at.y).abs() <= reach;
         let mut of_part = self.chart_handles().into_iter();
         if let Some(((x, y), _)) = of_part.find(|(_, place)| near(place)) {
             return Target::ChartHandle(x, y);
         }
-        if let Some((handle, _)) = self.handles().into_iter().find(|(_, place)| near(place)) {
+        let distance = |place: &Point| Point::distance(*place, at);
+        let handles = self.handles().into_iter().filter(|(_, place)| near(place));
+        let nearest = handles.min_by(|one, other| distance(&one.1).total_cmp(&distance(&other.1)));
+        if let Some((handle, _)) = nearest {
             return Target::Handle(handle);
         }
         if let Some((story, table, _)) = self

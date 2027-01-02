@@ -2,7 +2,8 @@
 //!
 //! `cargo run -p ferroui-controls-word --example drive_editor -- FOLDER [FILE.docx] < SCRIPT`
 //!
-//! Every line of the script is a step: `click X Y [COUNT]`, `menu X Y`, `drag X Y X Y`, `move X Y`,
+//! Every line of the script is a step: `click X Y [COUNT]`, `tap X Y [COUNT]` with a finger,
+//! `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
 //! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
 //! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `picture NAME` and
@@ -93,6 +94,13 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             for _ in 0..numbers.get(2).map_or(1, |count| *count as usize) {
                 window.mouse_down(at, MouseButton::Left, keys);
                 window.mouse_up(at, MouseButton::Left, keys);
+            }
+        }
+        "tap" => {
+            for _ in 0..numbers.get(2).map_or(1, |count| *count as usize) {
+                let at = Point::new(numbers[0], numbers[1]);
+                let finger = window.touch_begin(at, keys);
+                window.touch_end(&*finger, at, keys);
             }
         }
         "menu" => {
