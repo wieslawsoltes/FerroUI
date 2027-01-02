@@ -5707,6 +5707,196 @@
       "kind": "method",
       "path": "ferroui_win32::open_gl::angle::SwapChainGlSurface::dispose_swap_chain",
       "reason": "Windows-only DXGI swap-chain disposal helper on SwapChainGlSurface (#2576)."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_android::AndroidPlatform::windowing_platform",
+      "reason": "Android-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IWindowingPlatform> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_android::AndroidPlatform::cursor_factory",
+      "reason": "Android-only ADR-3 standalone service accessor (#2652) returning Rc<dyn ICursorFactory> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_android::AndroidPlatform::icon_loader",
+      "reason": "Android-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_android::AndroidPlatform::drag_source",
+      "reason": "Android-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformDragSource> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::Platform::platform_settings",
+      "reason": "iOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformSettings> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::Platform::screens",
+      "reason": "iOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IScreenImpl> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::Platform::windowing_platform",
+      "reason": "iOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IWindowingPlatform> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::Platform::cursor_factory",
+      "reason": "iOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn ICursorFactory> without FerroLocator lookup."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::Platform::icon_loader",
+      "reason": "iOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::clipboard",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IClipboard> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::screens",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IScreenImpl> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::cursor_factory",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn ICursorFactory> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::platform_settings",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformSettings> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::drag_source",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformDragSource> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::FerroNativePlatform::icon_loader",
+      "reason": "macOS-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_native::IconLoader::with_render_interface",
+      "reason": "macOS-only ADR-3 IconLoader constructor (#2652) injecting IPlatformRenderInterface explicitly without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::screens",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IScreenImpl> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::clipboard",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IClipboard> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::cursor_factory",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn ICursorFactory> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::platform_settings",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformSettings> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::drag_source",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformDragSource> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::icon_loader",
+      "reason": "Linux Wayland-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::wayland_top_level_factory::WaylandTopLevelFactory::platform_graphics",
+      "reason": "Linux Wayland-only ADR-3 standalone graphics accessor (#2652) returning worker-bound Arc<dyn IPlatformGraphics> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::platform_settings",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformSettings> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::clipboard",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IClipboard> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::cursor_factory",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn ICursorFactory> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::drag_source",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformDragSource> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::icon_loader",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32Platform::screens",
+      "reason": "Windows-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IScreenImpl> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::clipboard",
+      "reason": "Unix X11-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IClipboard> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::clipboard_manager",
+      "reason": "Unix X11-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformClipboardManagerImpl> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::platform_settings",
+      "reason": "Unix X11-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformSettings> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::drag_source",
+      "reason": "Unix X11-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformDragSource> without FerroLocator lookup."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::icon_loader",
+      "reason": "Unix X11-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IPlatformIconLoader> without FerroLocator lookup."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_vello::gpu::IVelloGpu::try_create_render_target_with_opacity_save_layer",
+      "reason": "Feature-gated Vello GPU trait helper (#2652) threading explicit use_opacity_save_layer into render targets without FerroLocator reads."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gpu::DeviceSurfaceRenderTarget::with_use_opacity_save_layer",
+      "reason": "Feature-gated Vello GPU render-target builder (#2652) threading explicit use_opacity_save_layer without FerroLocator reads."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gl_window::VelloGlWindows::try_create_render_target_with_opacity_save_layer",
+      "reason": "Desktop OpenGL feature-gated Vello helper (#2652) threading explicit use_opacity_save_layer into GL render targets without FerroLocator reads."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::web_gl::VelloWebGlGpu::try_create_render_target_with_opacity_save_layer",
+      "reason": "WASM WebGL2 feature-gated Vello helper taking `self: &Rc<Self>` (#2652) threading explicit use_opacity_save_layer into WebGL render targets without FerroLocator reads."
     }
   ]
 }

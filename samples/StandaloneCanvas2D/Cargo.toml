@@ -14,6 +14,7 @@ path = "main.rs"
 [features]
 default = ["vello", "native", "headless"]
 vello = ["ferroui-render/vello-cpu", "ferroui-render/harfbuzz"]
+vello-gpu = ["ferroui-render/vello-gpu", "ferroui-render/harfbuzz"]
 skia = ["ferroui-render/skia", "ferroui-render/harfbuzz"]
 quartz = ["ferroui-render/quartz"]
 direct2d = ["ferroui-render/direct2d"]

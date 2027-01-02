@@ -698,7 +698,7 @@
     {
       "path": "src/FerroUI.Host.CApi",
       "domain": "platformOs",
-      "fileCount": 10,
+      "fileCount": 11,
       "primaryLaw": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"
     },
     {
