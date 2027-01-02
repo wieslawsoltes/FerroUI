@@ -554,7 +554,6 @@ ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.
 ferroui-controls-pdf = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Pdf" }
 ferroui-controls-office = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Office" }
 ferroui-controls-presentation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Presentation" }
-ferroui-controls-word = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Word" }
 ferroui-controls-spreadsheet = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Spreadsheet" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
