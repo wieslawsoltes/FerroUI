@@ -104,7 +104,7 @@ impl Formatted for CellFormats {
 }
 
 /// The borders on a side of a range. Two cells share the one between them.
-fn borders_of(workbook: &Workbook, sheet: &Worksheet, area: RangeRef, side: Side) -> Vec<Border> {
+pub(crate) fn borders_of(workbook: &Workbook, sheet: &Worksheet, area: RangeRef, side: Side) -> Vec<Border> {
     let used = || {
         let used = sheet.cells.formatted_range().and_then(|used| used.intersection(&area));
         used.unwrap_or(RangeRef::cell(area.start))

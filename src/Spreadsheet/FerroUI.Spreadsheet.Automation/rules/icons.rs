@@ -42,7 +42,12 @@ pub(super) fn icon_of_number(number: i32) -> Outcome<Option<conditional::Icon>> 
     found.map(Some).ok_or_else(Fault::argument)
 }
 
-pub(super) fn number_of_icon(icon: Option<conditional::Icon>) -> i32 {
+/// The `XlIconSet` of a set.
+pub(crate) fn number_of_set(kind: IconSetKind) -> i32 {
+    SETS.iter().position(|(set, _)| *set == kind).map_or(1, |at| at as i32 + 1)
+}
+
+pub(crate) fn number_of_icon(icon: Option<conditional::Icon>) -> i32 {
     let found = icon.and_then(|icon| {
         let (_, icons) = SETS.iter().find(|(set, _)| *set == icon.set)?;
         icons.get(usize::from(icon.index))

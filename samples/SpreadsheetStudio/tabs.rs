@@ -22,7 +22,7 @@ const HOME: Groups = &[
         &[
             Split(C::Paste, F::PasteOptions, Large),
             Command(C::Cut, Medium),
-            Command(C::Copy, Medium),
+            Split(C::Copy, F::CopyOptions, Medium),
             Command(C::FormatPainter, Medium),
         ],
     ),
@@ -426,6 +426,7 @@ const VIEW: Groups = &[
         &[
             Flyout(F::FreezePanes, Large),
             Command(C::SplitWindow, Large),
+            Flyout(F::SwitchWindows, Large),
         ],
     ),
     group(
@@ -439,6 +440,7 @@ const VIEW: Groups = &[
             Command(C::UnhideSheet, Medium),
         ],
     ),
+    group("Macros", "Macros", 10, &[Flyout(F::Macros, Large)]),
 ];
 
 const PIVOT_ANALYZE: Groups = &[
@@ -932,12 +934,26 @@ const SLICER: Groups = &[
 
 const DEVELOPER: Groups = &[
     group(
+        "Code",
+        "Macros",
+        60,
+        &[
+            Command(C::ShowMacros, Large),
+            Command(C::RecordMacro, Medium),
+            Command(C::StopRecording, Medium),
+            Command(C::UseRelativeReferences, Medium),
+            Command(C::MacroSecurity, Medium),
+            Command(C::EnableMacros, Medium),
+        ],
+    ),
+    group(
         "Controls",
         "FormControls",
         50,
         &[
             Flyout(F::FormControls, Large),
             Command(C::FormatControl, Large),
+            Command(C::AssignMacro, Large),
         ],
     ),
     group(

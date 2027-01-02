@@ -5,8 +5,10 @@ use super::SpreadsheetGrid;
 use crate::charts::free_drawing_name;
 use crate::pictures::{png, FoundPicture};
 use crate::session::{CopiedCells, SpreadsheetSession};
+use crate::snapshots::{PictureFormat, Snapshot};
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{DataFormat, DataFormatOf, DataTransfer, DataTransferItem};
+use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Point;
 use ferroui_controls::TopLevel;
@@ -93,6 +95,8 @@ impl SpreadsheetGrid {
                 });
                 self.copied_number.set(number);
                 session.set_copied_cells(Some(Rc::new(CopiedCells { clip, sheet, ranges, is_cut })));
+                #[cfg(feature = "macros")]
+                session.note(crate::session::Noted::Copy(Some(is_cut)));
                 self.update_overlay();
                 self.put(number, Some(text));
                 true
@@ -131,6 +135,49 @@ impl SpreadsheetGrid {
             // in the session and can be pasted here.
             let _ = clipboard.set_data_async(Some(data)).await;
         });
+    }
+
+    /// Puts a picture on the clipboard. Says whether there is a clipboard.
+    pub(crate) fn put_picture(&self, picture: &Snapshot) -> bool {
+        let Some(clipboard) = self.clipboard() else { return false };
+        let data = picture.encoded(PictureFormat::Png, 2.0);
+        let Some(bitmap) = data.and_then(|data| Bitmap::from_stream(&mut &*data).ok()) else { return false };
+        DRAWINGS.with_borrow_mut(|(number, known)| {
+            *number += 1;
+            known.clear();
+        });
+        let (data, item) = (DataTransfer::new(), DataTransferItem::new());
+        item.set_bitmap(Some(Rc::new(bitmap)));
+        data.add(item);
+        Dispatcher::ui_thread().spawn_local(async move {
+            let _ = clipboard.set_data_async(Some(data)).await;
+        });
+        true
+    }
+
+    /// Keeps cells that a macro copied, for the next paste.
+    #[cfg(feature = "macros")]
+    pub(crate) fn keep_clip(&self, clip: &Clip) {
+        let Some(session) = self.session() else { return };
+        let number = DRAWINGS.with_borrow_mut(|(number, known)| {
+            *number += 1;
+            known.clear();
+            *number
+        });
+        self.copied_number.set(number);
+        let (sheet, ranges, is_cut, text) = (clip.sheet, clip.ranges.clone(), clip.is_cut, clip.text());
+        session.set_copied_cells(Some(Rc::new(CopiedCells { clip: clip.clone(), sheet, ranges, is_cut })));
+        self.update_overlay();
+        self.put(number, Some(text));
+    }
+
+    /// Lets go of cells that a macro copied before.
+    #[cfg(feature = "macros")]
+    pub(crate) fn forget_clip(&self) {
+        if let Some(session) = self.session() {
+            session.set_copied_cells(None);
+            self.update_overlay();
+        }
     }
 
     /// Pastes what was copied last, here or in another program.
@@ -205,6 +252,8 @@ impl SpreadsheetGrid {
                 RangeRef::rows(range.start.row, end.min(ferroui_spreadsheet_core::MAX_ROWS - 1))
             })
             .collect();
+        #[cfg(feature = "macros")]
+        session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::Paste(options)));
         let pasted = session.edit("Paste", Some(rows_of(&rows)), |workbook| {
             let mut paste = |sheet| {
                 selection.iter().map(|range| workbook.paste(sheet, *range, &copied.clip, options)).collect::<Result<Vec<_>, _>>()

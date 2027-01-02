@@ -25,6 +25,14 @@ path = "lib.rs"
 # The theme documents are also embedded as assets, next to their compiled markup: for an
 # application that loads its own markup at run time and includes the styles of the crate.
 document-assets = []
+# The macros of workbooks run in the editor: Visual Basic with the objects of Excel.
+macros = [
+    "dep:ferroui-controls-visualbasic",
+    "dep:ferroui-spreadsheet-automation",
+    "dep:ferroui-visualbasic-host",
+    "dep:ferroui-visualbasic-project",
+    "dep:ferroui-visualbasic-runtime",
+]
 
 [dependencies]
 # The compiled markup of the crate calls the typed functions of the declared members.
@@ -32,6 +40,8 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls.workspace = true
 # The palette of colors, the font boxes and the galleries that it shares with the other editors.
 ferroui-controls-office.workspace = true
+# Runs the macros of workbooks and shows their windows.
+ferroui-controls-visualbasic = { workspace = true, optional = true }
 # The text of the cells is laid out with it.
 ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
@@ -47,9 +57,13 @@ ferroui-openxml-encryption.workspace = true
 ferroui-printing.workspace = true
 # The glyphs that the painter of cells gives to the galleries.
 ferroui-rendering-contracts.workspace = true
+ferroui-spreadsheet-automation = { workspace = true, optional = true }
 ferroui-spreadsheet-core.workspace = true
 ferroui-spreadsheet-rendering.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true
+ferroui-visualbasic-host = { workspace = true, features = ["charts"], optional = true }
+ferroui-visualbasic-project = { workspace = true, optional = true }
+ferroui-visualbasic-runtime = { workspace = true, optional = true }
 rustc-hash.workspace = true
 
 [build-dependencies]

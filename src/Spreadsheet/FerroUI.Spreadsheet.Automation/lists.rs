@@ -8,6 +8,12 @@ use crate::range::Range;
 use crate::sheets::SheetObject;
 use ferroui_visualbasic_runtime::{ClassBuilder, Library};
 
+/// What the recorder of macros writes the same statements with.
+pub(crate) mod recorded {
+    pub(crate) use super::filters::{text_of_condition, DYNAMIC_NAMES};
+    pub(crate) use super::tables::TOTALS;
+}
+
 pub(crate) use sorting::SortPlans;
 pub(crate) use tables::{style_name, table_of};
 

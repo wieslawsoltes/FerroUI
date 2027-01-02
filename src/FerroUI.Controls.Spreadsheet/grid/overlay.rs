@@ -80,6 +80,7 @@ impl SpreadsheetGrid {
         let x = if view.sheet.is_mirrored { 0.0 } else { left };
         let clip = context.push_clip(Rect::new(x, top, width, height));
         self.draw_arrows(context);
+        self.draw_circles(context);
         let handles = crate::util::brush(HANDLE);
         for id in self.selected_drawings() {
             let Some(frame) = self.frame_of(id) else {

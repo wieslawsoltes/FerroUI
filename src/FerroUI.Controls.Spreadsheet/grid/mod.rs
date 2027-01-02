@@ -73,6 +73,10 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// Decides whether a double click begins to edit a cell: what it gets does so.
+#[cfg(feature = "macros")]
+type EditGate = Rc<dyn Fn(CellRef, Box<dyn FnOnce()>)>;
+
 /// The smallest and the largest zoom in percent, which are those of Excel.
 pub const MIN_ZOOM: u32 = 10;
 pub const MAX_ZOOM: u32 = 400;
@@ -167,7 +171,7 @@ pub enum GridRequest {
     /// stay. Without one everything does.
     Slice(Arc<str>, Vec<usize>),
     /// A click on a button with the macro of this name.
-    RunMacro(Arc<str>),
+    RunMacro(Arc<str>, u32),
     /// A link to a place outside of the workbook.
     OpenAddress(String),
     /// The text that tells how to insert a function.
@@ -233,6 +237,11 @@ pub struct SpreadsheetGrid {
     diagram_node: RefCell<Option<ferroui_openxml::SmallStr>>,
     /// The arrows between formulas and the cells that they read.
     traces: RefCell<Vec<ferroui_spreadsheet_core::edit::Trace>>,
+    /// The cells with circles around their invalid values.
+    circles: RefCell<Vec<(SheetId, CellRef)>>,
+    /// Who is asked before a double click begins to edit a cell.
+    #[cfg(feature = "macros")]
+    edit_gate: RefCell<Option<EditGate>>,
     editing: RefCell<Option<Editing>>,
     is_writing: Cell<bool>,
     assist: RefCell<assist::Assist>,
@@ -438,6 +447,9 @@ impl SpreadsheetGrid {
             known_diagram: RefCell::default(),
             diagram_node: RefCell::default(),
             traces: RefCell::default(),
+            circles: RefCell::default(),
+            #[cfg(feature = "macros")]
+            edit_gate: RefCell::default(),
             editing: RefCell::default(),
             is_writing: Cell::new(false),
             assist: RefCell::default(),
@@ -515,6 +527,9 @@ impl SpreadsheetGrid {
                 scene.set_drawings(drawing_layer(&session));
             }
         }
+        if change.reset {
+            self.circles.take();
+        }
         if change.reset || change.sheet {
             self.cancel_drag();
             self.anchor.set(None);
@@ -531,6 +546,7 @@ impl SpreadsheetGrid {
         if change.workbook {
             self.forget_lost_drawings();
             self.update_traces();
+            self.update_circles();
         } else if change.view && !change.sheet && !self.selected_drawings.borrow().is_empty() {
             let is_elsewhere = self.session().is_some_and(|session| session.selection() != *self.cells_behind.borrow());
             if is_elsewhere {
@@ -580,6 +596,12 @@ impl SpreadsheetGrid {
     /// Calls a handler for what the grid leaves to the control around it.
     pub fn requested(&self, handler: impl Fn(&GridRequest) + 'static) -> Subscription {
         crate::util::subscribe(&self.requests, Rc::new(handler))
+    }
+
+    /// Sets who is asked before a double click begins to edit a cell, and then goes on with it.
+    #[cfg(feature = "macros")]
+    pub(crate) fn set_edit_gate(&self, gate: impl Fn(CellRef, Box<dyn FnOnce()>) + 'static) {
+        *self.edit_gate.borrow_mut() = Some(Rc::new(gate));
     }
 
     fn request(&self, request: &GridRequest) {
@@ -839,6 +861,13 @@ impl SpreadsheetGrid {
     /// Where a range is in the grid, also when it is outside of what is seen.
     pub fn place_of(&self, range: RangeRef) -> Option<Rect> {
         self.scene.borrow().as_ref()?.view().map(|view| view.place(range))
+    }
+
+    /// The cells that are seen, without those that do not scroll.
+    pub fn visible_cells(&self) -> Option<RangeRef> {
+        let scene = self.scene.borrow();
+        let view = scene.as_ref()?.view()?;
+        Some(view.visible(view.columns.len() - 1, view.rows.len() - 1))
     }
 
     /// What is at a point of the grid.

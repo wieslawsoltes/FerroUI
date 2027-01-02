@@ -6,6 +6,7 @@ use crate::forms::Form;
 use crate::pictures::FoundPicture;
 use crate::print::SpreadsheetPrintOptions;
 use crate::session::{SpreadsheetSession, WorkbookFileError};
+use crate::snapshots::{PictureFormat, Snapshot};
 use ferroui_base::platform::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile, IStorageItem, IStorageProvider,
 };
@@ -24,6 +25,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+const MACRO_WORKBOOK: &str = "application/vnd.ms-excel.sheet.macroEnabled.12";
 const WORKBOOK: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType> {
@@ -98,6 +100,17 @@ fn write_path(path: &Path, data: &[u8]) -> std::io::Result<()> {
     written
 }
 
+/// What goes on when a workbook was saved, or not.
+type Saved = Box<dyn FnOnce(&SpreadsheetEditor, bool)>;
+
+/// The file that the workbook is from, where it can be written again. A template stays one: what was
+/// made from it is saved as a workbook.
+fn known_place(session: &SpreadsheetSession) -> Option<(PathBuf, Format)> {
+    let path = session.path().filter(|path| path.parent().is_some_and(|folder| !folder.as_os_str().is_empty()))?;
+    let format = format_of(&path.to_string_lossy())?;
+    matches!(format, Format::Text(_) | Format::Excel(FileFormat::Workbook | FileFormat::MacroWorkbook)).then_some((path, format))
+}
+
 /// What a file of a format has.
 fn contents(session: &SpreadsheetSession, format: Format) -> Result<Vec<u8>, String> {
     match format {
@@ -139,11 +152,23 @@ impl SpreadsheetEditor {
     }
 
     /// Runs something that the workbook makes way for. One with changes can be saved first, and what
-    /// waits is not run when saving fails or nothing of it is wanted.
+    /// waits is not run when saving fails or nothing of it is wanted. Its macros can be against it.
     pub fn leave(&self, then: impl FnOnce(&Self) + 'static) -> bool {
         if !self.grid().finish_edit() {
             return false;
         }
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            let this = self.to_ref();
+            macros.ask_before("BeforeClose", Vec::new(), move || {
+                this.leave_now(then);
+            });
+            return true;
+        }
+        self.leave_now(then)
+    }
+
+    fn leave_now(&self, then: impl FnOnce(&Self) + 'static) -> bool {
         let is_modified = self.session().is_some_and(|session| session.read(|document| document.is_modified()));
         if !is_modified {
             then(self);
@@ -157,8 +182,8 @@ impl SpreadsheetEditor {
         let question = Question::new("Save Changes", form)
             .answer("Save", move |this| {
                 let waits = Rc::clone(&waits);
-                this.save_and(false, move |this| {
-                    if let Some(then) = waits.take() {
+                this.save_and(false, move |this, is_saved| {
+                    if let Some(then) = waits.take().filter(|_| is_saved) {
                         then(this);
                     }
                 });
@@ -175,28 +200,79 @@ impl SpreadsheetEditor {
     }
 
     pub(super) fn new_workbook(&self) -> bool {
+        self.open_workbook(Workbook::default(), Source::default())
+    }
+
+    /// Opens a workbook that has no file yet, such as one made of a template. Where several can be
+    /// open, it is beside the others; else the one that is shown makes way for it.
+    pub fn open_workbook(&self, workbook: Workbook, source: Source) -> bool {
+        self.make_room(move |this, session| {
+            session.open(workbook, source, None);
+            this.show_opened(session);
+        })
+    }
+
+    /// Gives something a session for another workbook. The one that is shown is asked for before, or
+    /// it stays open beside the new one. One that nobody did anything with makes way at once.
+    fn make_room(&self, then: impl FnOnce(&Self, &Rc<SpreadsheetSession>) + 'static) -> bool {
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            if !self.grid().finish_edit() {
+                return false;
+            }
+            let unused = self.session().filter(|session| macros.is_unused(session));
+            then(self, &unused.unwrap_or_else(|| macros.new_session()));
+            return true;
+        }
         self.leave(|this| {
             if let Some(session) = this.session() {
-                session.open(Workbook::default(), Source::default(), None);
+                then(this, &session);
             }
         })
     }
 
-    /// Opens a file of this computer. What was changed in the other one is asked for first.
-    pub fn open_path(&self, path: &Path) -> bool {
-        let path = path.to_owned();
-        self.leave(move |this| {
+    /// Shows the workbook that was opened into a session.
+    fn show_opened(&self, session: &Rc<SpreadsheetSession>) {
+        if !self.shows(session) {
+            self.set_session(Some(session));
+        }
+        self.focus_cells();
+    }
+
+    /// Closes the workbook that is shown, when it is saved or not wanted. Another open one is shown
+    /// then, or an empty one.
+    pub(super) fn close_workbook(&self) -> bool {
+        self.leave(|this| {
             let Some(session) = this.session() else { return };
+            #[cfg(feature = "macros")]
+            if let Some(macros) = this.macros() {
+                return macros.close(&session);
+            }
+            session.open(Workbook::default(), Source::default(), None);
+        })
+    }
+
+    /// Opens a file of this computer. Where only one workbook can be open, what was changed in the
+    /// other one is asked for first.
+    pub fn open_path(&self, path: &Path) -> bool {
+        #[cfg(feature = "macros")]
+        if let Some((macros, open)) = self.macros().and_then(|macros| Some((macros.clone(), macros.session_of_path(path)?))) {
+            macros.show(&open);
+            return true;
+        }
+        let path = path.to_owned();
+        self.make_room(move |this, session| {
             let data = std::fs::read(&path).map_err(|error| error.to_string());
-            if let Err(error) = data.and_then(|data| this.open_data(&session, data, &path)) {
+            if let Err(error) = data.and_then(|data| this.open_data(session, data, &path)) {
                 this.tell("Open", &format!("{}: {error}", path.display()));
             }
         })
     }
 
     pub(super) fn open_file(&self) -> bool {
-        self.leave(|this| {
-            this.run_files("Open", |this, session, storage| async move {
+        self.make_room(|this, session| {
+            let session = Rc::clone(session);
+            this.run_files("Open", |this, _, storage| async move {
                 let options = FilePickerOpenOptions::new().with_file_type_filter(known_files());
                 let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
                 let Some(file) = files.first() else {
@@ -214,11 +290,15 @@ impl SpreadsheetEditor {
     fn open_data(&self, session: &Rc<SpreadsheetSession>, data: Vec<u8>, path: &Path) -> Result<(), String> {
         let encrypted = CompoundFile::is_compound(&data).then(|| data.clone());
         match (session.open_bytes(data, Some(path)), encrypted) {
-            (Ok(()), _) => self.focus_cells(),
+            (Ok(()), _) => self.show_opened(session),
             (Err(WorkbookFileError::NeedsPassword), Some(data)) => {
                 let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let (session, path) = (Rc::clone(session), path.to_owned());
-                self.ask_for_password(&name, move |_, password| session.open_protected(&data, Some(&path), password));
+                self.ask_for_password(&name, move |this, password| {
+                    session.open_protected(&data, Some(&path), password)?;
+                    this.show_opened(&session);
+                    Ok(())
+                });
             }
             (Err(error), _) => return Err(error.to_string()),
         }
@@ -227,48 +307,193 @@ impl SpreadsheetEditor {
 
     /// Saves to the file the workbook is from, or to another one.
     pub(super) fn save_file(&self, elsewhere: bool) -> bool {
-        self.save_and(elsewhere, |_| {})
+        self.save_and(elsewhere, |_, _| {})
     }
 
-    /// Saves, and goes on when that was done.
-    fn save_and(&self, elsewhere: bool, then: impl FnOnce(&Self) + 'static) -> bool {
+    /// Saves, and goes on with whether that was done. The macros of the workbook can be against it.
+    pub(crate) fn save_and(&self, elsewhere: bool, then: impl FnOnce(&Self, bool) + 'static) -> bool {
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            let this = self.to_ref();
+            let asks = elsewhere || self.session().is_some_and(|session| known_place(&session).is_none());
+            macros.ask_or("BeforeSave", vec![asks.into()], move |is_cancelled| {
+                if is_cancelled {
+                    return then(&this, false);
+                }
+                let saved = move |this: &Self, is_saved: bool| {
+                    if let Some(macros) = this.macros() {
+                        macros.tell("AfterSave", vec![is_saved.into()]);
+                    }
+                    then(this, is_saved);
+                };
+                this.save_now(elsewhere, Box::new(saved));
+            });
+            return true;
+        }
+        self.save_now(elsewhere, Box::new(then))
+    }
+
+    fn save_now(&self, elsewhere: bool, then: Saved) -> bool {
+        let Some(session) = self.session() else { return false };
+        if let Some((path, format)) = known_place(&session).filter(|_| !elsewhere) {
+            self.ask_about_macros(&session, format, then, move |this, session, then| {
+                let data = contents(session, format);
+                let written = data.and_then(|data| write_path(&path, &data).map_err(|error| error.to_string()));
+                this.end_saving(session, (Some(&path), format), written, then);
+            });
+            return true;
+        }
         self.run_files("Save", move |this, session, storage| async move {
-            let path = session.path();
-            let known = path.as_ref().and_then(|path| format_of(&path.to_string_lossy()));
-            // A template stays one: what was made from it is saved as a workbook.
-            let is_kept =
-                matches!(known, Some(Format::Text(_) | Format::Excel(FileFormat::Workbook | FileFormat::MacroWorkbook)));
-            let has_place = path.as_ref().is_some_and(|path| path.parent().is_some_and(|folder| !folder.as_os_str().is_empty()));
-            if let (Some(path), Some(format), true) = (path.clone(), known, is_kept && has_place && !elsewhere) {
-                write_path(&path, &contents(&session, format)?).map_err(|error| error.to_string())?;
-                session.saved_to(Some(&path));
-                then(&this);
-                return Ok(());
+            let has_macros = session.source().format().has_macros() || this.has_macros(&session);
+            let usual = if has_macros { FileFormat::MacroWorkbook } else { FileFormat::Workbook };
+            let file = match storage.save_file_picker_async(this.save_options(&session, usual)).await {
+                Ok(Some(file)) => file,
+                Ok(None) => {
+                    then(&this, false);
+                    return Ok(());
+                }
+                Err(error) => {
+                    then(&this, false);
+                    return Err(error.to_string());
+                }
+            };
+            let format = format_of(&file.name()).unwrap_or(Format::Excel(usual));
+            this.ask_about_macros(&session, format, then, move |this, session, then| {
+                let (this, session) = (this.to_ref(), Rc::clone(session));
+                Dispatcher::ui_thread().spawn_local(async move {
+                    let written = match contents(&session, format) {
+                        Ok(data) => write(&file, data).await,
+                        Err(error) => Err(error),
+                    };
+                    this.end_saving(&session, (path_of(&file).as_deref(), format), written, then);
+                });
+            });
+            Ok(())
+        })
+    }
+
+    /// The name and the kinds that a workbook can be saved with. The first is the usual one.
+    fn save_options(&self, session: &SpreadsheetSession, usual: FileFormat) -> FilePickerSaveOptions {
+        let extension = usual.extension();
+        let path = session.path();
+        let stem = path
+            .as_ref()
+            .and_then(|path| path.file_stem())
+            .map_or_else(|| session.title(), |name| name.to_string_lossy().into_owned());
+        let plain = kind("Excel Workbook", &["*.xlsx"], &[WORKBOOK]);
+        let with_macros = kind("Excel Macro-Enabled Workbook", &["*.xlsm"], &[MACRO_WORKBOOK]);
+        let mut kinds = if usual.has_macros() { vec![with_macros, plain] } else { vec![plain, with_macros] };
+        kinds.extend([
+            kind("Excel Template", &["*.xltx"], &[]),
+            kind("Excel Macro-Enabled Template", &["*.xltm"], &[]),
+            kind("CSV (Comma delimited)", &["*.csv"], &["text/csv"]),
+            kind("Text (Tab delimited)", &["*.txt", "*.tsv"], &["text/plain"]),
+        ]);
+        let mut options = FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(kinds);
+        options.set_suggested_file_name(Some(format!("{stem}.{extension}")));
+        options
+    }
+
+    /// The workbook was written, or not.
+    fn end_saving(
+        &self,
+        session: &Rc<SpreadsheetSession>,
+        (path, format): (Option<&Path>, Format),
+        written: Result<(), String>,
+        then: Saved,
+    ) {
+        if let Err(error) = &written {
+            self.tell("Save", error);
+            return then(self, false);
+        }
+        #[cfg(feature = "macros")]
+        let before = session.path();
+        session.saved_to(path);
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            let format = match format {
+                Format::Excel(format) => Some(format),
+                Format::Text(_) => None,
+            };
+            if let Some(format) = format {
+                macros.note_saved(session, format);
             }
-            let has_macros = session.source().format().has_macros();
-            let (extension, pattern) = if has_macros { ("xlsm", "*.xlsm") } else { ("xlsx", "*.xlsx") };
-            let stem = path
-                .as_ref()
-                .and_then(|path| path.file_stem())
-                .map_or_else(|| "Book1".to_owned(), |name| name.to_string_lossy().into_owned());
-            let mut options = FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![
-                kind(if has_macros { "Excel Macro-Enabled Workbook" } else { "Excel Workbook" }, &[pattern], &[WORKBOOK]),
-                kind("Excel Template", &["*.xltx"], &[]),
-                kind("CSV (Comma delimited)", &["*.csv"], &["text/csv"]),
-                kind("Text (Tab delimited)", &["*.txt", "*.tsv"], &["text/plain"]),
+            macros.record_saved(before.as_deref(), path, format);
+        }
+        #[cfg(not(feature = "macros"))]
+        let _ = format;
+        then(self, true);
+    }
+
+    /// Whether the workbook has macros that not every file keeps.
+    fn has_macros(&self, session: &Rc<SpreadsheetSession>) -> bool {
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            return macros.has_code(session);
+        }
+        session.source().macros().is_some()
+    }
+
+    /// Writes the workbook at once, or after a question when a file of this format cannot have its
+    /// macros. With another kind of file the user is asked for that again.
+    fn ask_about_macros(
+        &self,
+        session: &Rc<SpreadsheetSession>,
+        format: Format,
+        then: Saved,
+        write: impl FnOnce(&Self, &Rc<SpreadsheetSession>, Saved) + 'static,
+    ) {
+        let keeps = !matches!(format, Format::Excel(format) if !format.has_macros());
+        if keeps || !self.has_macros(session) {
+            return write(self, session, then);
+        }
+        let form = Form::new();
+        form.note(
+            "The macros of this workbook cannot be saved in a macro-free workbook. To save them, choose No, and then a \
+             macro-enabled kind of file. To go on without them, choose Yes.",
+        );
+        let waits = Rc::new(Cell::new(Some((then, write))));
+        let (other, cancelled, session) = (Rc::clone(&waits), Rc::clone(&waits), Rc::clone(session));
+        let cancelled = move |this: &Self| {
+            if let Some((then, _)) = cancelled.take() {
+                then(this, false);
+            }
+            true
+        };
+        let question = Question { cancelled: Some(Rc::new(cancelled)), ..Question::new("Save Workbook", form) }
+            .answer("Yes", move |this| {
+                this.close_dialog();
+                if let Some((then, write)) = waits.take() {
+                    write(this, &session, then);
+                }
+                false
+            })
+            .answer("No", move |this| {
+                this.close_dialog();
+                if let Some((then, _)) = other.take() {
+                    this.save_now(true, then);
+                }
+                false
+            });
+        self.ask(question);
+    }
+
+    /// Writes the selected drawing into a picture file, which is asked for.
+    pub(super) fn save_as_picture(&self) -> bool {
+        let Some(drawing) = self.grid().selected_drawings().first().copied() else { return false };
+        self.run_files("Save as Picture", move |_, session, storage| async move {
+            let sheet = session.active_sheet();
+            let picture = Snapshot::of_drawing(&session, sheet, drawing).ok_or("There is nothing to draw.")?;
+            let mut options = FilePickerSaveOptions::new().with_default_extension("png").with_file_type_choices(vec![
+                kind("PNG Picture", &["*.png"], &["image/png"]),
+                kind("JPEG Picture", &["*.jpg", "*.jpeg"], &["image/jpeg"]),
             ]);
-            options.set_suggested_file_name(Some(format!("{stem}.{extension}")));
+            options.set_suggested_file_name(Some("Picture.png".to_owned()));
             let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = file else { return Ok(()) };
-            let format = format_of(&file.name()).unwrap_or(Format::Excel(if has_macros {
-                FileFormat::MacroWorkbook
-            } else {
-                FileFormat::Workbook
-            }));
-            write(&file, contents(&session, format)?).await?;
-            session.saved_to(path_of(&file).as_deref());
-            then(&this);
-            Ok(())
+            let is_jpeg = matches!(&*extension_of(&file.name()), "jpg" | "jpeg");
+            let format = if is_jpeg { PictureFormat::Jpeg } else { PictureFormat::Png };
+            write(&file, picture.encoded(format, 2.0).ok_or("The picture can't be written.")?).await
         })
     }
 
@@ -303,12 +528,33 @@ impl SpreadsheetEditor {
     /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is the
     /// paper that is offered first; without one it is that of the worksheet.
     pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
-        let (Some(top_level), Some(session)) = (TopLevel::get_top_level(Some(self)), self.session()) else {
-            return false;
-        };
+        let Some(session) = self.session() else { return false };
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros() {
+            let this = self.to_ref();
+            macros.ask_before("BeforePrint", Vec::new(), move || {
+                if let Some(macros) = this.macros() {
+                    macros.record_line(|| {
+                        "ActiveWindow.SelectedSheets.PrintOut Copies:=1, Collate:=True, IgnorePrintAreas:=False".to_owned()
+                    });
+                }
+                this.print_session(&session, this.print_options(), ticket);
+            });
+            return true;
+        }
+        self.print_session(&session, self.print_options(), ticket)
+    }
+
+    pub(crate) fn print_session(
+        &self,
+        session: &Rc<SpreadsheetSession>,
+        options: SpreadsheetPrintOptions,
+        ticket: Option<PrintTicket>,
+    ) -> bool {
+        let Some(top_level) = TopLevel::get_top_level(Some(self)) else { return false };
         let (this, provider, name) = (self.to_ref(), top_level.print_provider(), session.title());
         let ticket = ticket.unwrap_or_else(|| session.print_ticket());
-        let pages = session.print_pages(self.print_options());
+        let pages = session.print_pages(options);
         let count = pages.paginate(&ticket).count();
         if count == 0 {
             self.tell("Print", "There is nothing to print.");

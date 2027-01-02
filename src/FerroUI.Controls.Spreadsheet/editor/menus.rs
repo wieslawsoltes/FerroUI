@@ -113,8 +113,20 @@ impl SpreadsheetEditor {
         flyout.show_at_with(target, true);
     }
 
-    pub(super) fn show_grid_menu(&self, menu: GridMenu) {
-        let entries = self.grid_menu(menu);
+    /// Opens the menu of the cells when no macro has something against it.
+    pub(super) fn ask_for_menu(&self, menu: GridMenu) {
+        #[cfg(feature = "macros")]
+        if let Some(macros) = self.macros().filter(|_| menu == GridMenu::Cells) {
+            return macros.ask_for_menu(menu);
+        }
+        self.show_grid_menu(menu);
+    }
+
+    pub(crate) fn show_grid_menu(&self, menu: GridMenu) {
+        #[allow(unused_mut)]
+        let mut entries = self.grid_menu(menu);
+        #[cfg(feature = "macros")]
+        entries.extend(self.entries_of_macros(super::macros::name_of_menu(menu)));
         self.show_menu(entries, &self.grid().clone().into_ref());
     }
 
@@ -186,6 +198,10 @@ impl SpreadsheetEditor {
             entries.push(Entry::Line);
             entries.push(C::DeleteDrawings.into());
             entries.push(Entry::Line);
+            entries.push(C::SaveAsPicture.into());
+            if status.has_macros {
+                entries.push(C::AssignMacro.into());
+            }
             entries.extend(commands(&[C::SelectionPane, C::FormatObject]));
             return entries;
         }

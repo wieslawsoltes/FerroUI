@@ -159,6 +159,7 @@ members = [
     "src/FerroUI.Controls.Presentation",
     "src/FerroUI.Controls.Word",
     "src/FerroUI.Controls.Spreadsheet",
+    "src/FerroUI.Controls.VisualBasic",
     "src/FerroUI.Controls.ContextHelp",
     "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Printing",
@@ -566,6 +567,7 @@ ferroui-controls-office = { version = "=0.7.0-preview.1", path = "src/FerroUI.Co
 ferroui-controls-presentation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Presentation" }
 ferroui-controls-word = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Word" }
 ferroui-controls-spreadsheet = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Spreadsheet" }
+ferroui-controls-visualbasic = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VisualBasic" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }

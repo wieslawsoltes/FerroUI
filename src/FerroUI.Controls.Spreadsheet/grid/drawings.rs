@@ -7,6 +7,7 @@ use ferroui_base::{Point, Rect, Vector};
 use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::EditError;
 use ferroui_spreadsheet_rendering::{anchor_at, SheetLayout, SlicerPart};
+use std::sync::Arc;
 
 /// The distance of the handle that turns a drawing from its edge.
 const TURN_DISTANCE: f64 = 22.0;
@@ -132,6 +133,22 @@ impl SpreadsheetGrid {
     }
 
     /// The drawing at a point, the one in front first.
+    /// The macro of a shape, a picture or a chart.
+    pub(super) fn macro_of(&self, id: u32) -> Option<Arc<str>> {
+        self.read(|_, sheet| {
+            let drawing = sheet.drawings.iter().find(|drawing| drawing.id == id)?;
+            crate::charts::object_of(drawing)?.macro_name().map(Arc::from)
+        })
+        .flatten()
+    }
+
+    /// Whether a click with these keys runs the macro of a drawing. With Ctrl or Shift, and with the
+    /// arrow for objects, the drawing is selected.
+    pub(super) fn runs_macro(&self, id: u32, keys: Keys) -> bool {
+        let is_plain = !keys.shift && !keys.command && !self.picks_drawings.get();
+        is_plain && !self.selected_drawings().contains(&id) && self.macro_of(id).is_some()
+    }
+
     pub(super) fn drawing_under(&self, at: Point) -> Option<u32> {
         self.scene.borrow().as_ref()?.drawing_at(at).map(|(place, _)| place.id)
     }
@@ -241,6 +258,10 @@ impl SpreadsheetGrid {
             self.press_control(id, at, keys);
             return true;
         }
+        if self.runs_macro(id, keys) {
+            self.start_drag(Drag::Macro(id));
+            return true;
+        }
         if self.press_shape_text(id, at, clicks, keys) || !self.is_read_only.get() && self.press_slicer(at, keys) {
             return true;
         }
@@ -338,7 +359,7 @@ impl SpreadsheetGrid {
         if self.has_text_cursor(id, at) {
             return Some(StandardCursorType::Ibeam);
         }
-        if self.is_used_by_press(id, Keys::default()) {
+        if self.is_used_by_press(id, Keys::default()) || self.runs_macro(id, Keys::default()) {
             return Some(StandardCursorType::Hand);
         }
         if self.slicer_at(at).is_some_and(|(id, part)| part != SlicerPart::Frame || self.is_fixed(id)) {

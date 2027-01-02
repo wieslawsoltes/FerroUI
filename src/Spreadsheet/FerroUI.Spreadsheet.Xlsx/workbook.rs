@@ -346,6 +346,7 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
     let mut workbook = Workbook::empty();
     if let Some(properties) = root.child_local("workbookPr") {
         workbook.dates = if properties.flag("date1904", false) { DateSystem::Date1904 } else { DateSystem::Date1900 };
+        workbook.code_name = properties.attr("codeName").filter(|name| !name.is_empty()).map(Into::into);
     }
     if let Some(protection) = root.child_local("workbookProtection") {
         workbook.protection = WorkbookProtection {
@@ -486,6 +487,7 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
         sheets: entries,
         caches,
         slicers,
+        macros: None,
     };
     Ok((workbook, source))
 }
@@ -780,6 +782,7 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             original.active_sheet == workbook.active_sheet
                 && original.dates == workbook.dates
                 && original.protection == workbook.protection
+                && original.code_name == workbook.code_name
                 && original.calculation == workbook.calculation
                 && Arc::ptr_eq(&original.names, &workbook.names)
                 && Arc::ptr_eq(&original.pivot_caches, &workbook.pivot_caches)
@@ -801,6 +804,12 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
     });
     if format.content_type() != source.format.content_type() && !format.has_macros() {
         remove_macros(&mut package, &uri);
+    } else if let Some(macros) = &source.macros {
+        // Signatures are of the macros that the file had.
+        remove_macros(&mut package, &uri);
+        if let Some(macros) = macros.as_ref().filter(|_| format.has_macros()) {
+            replace_part(&mut package, &uri, rel::VBA_PROJECT, "/xl/vbaProject.bin", ct::VBA_PROJECT, macros.to_vec());
+        }
     }
     if !is_same {
         remove_titles(&mut package)?;
@@ -1170,6 +1179,9 @@ fn write_workbook(
     };
     let mut properties = take("workbookPr");
     properties.set_flag("date1904", workbook.dates == DateSystem::Date1904, false);
+    if let Some(name) = &workbook.code_name {
+        properties.set("codeName", &**name);
+    }
 
     let mut protection = take("workbookProtection");
     protection.set_flag("lockStructure", workbook.protection.structure, false);

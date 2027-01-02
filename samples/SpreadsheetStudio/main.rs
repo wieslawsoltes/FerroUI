@@ -5,8 +5,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_base::utilities::DateTime;
 use ferroui_controls::{AppBuilder, Application};
+use ferroui_controls_spreadsheet::MacroOptions;
 use ferroui_desktop::AppBuilderDesktopExtensions;
+use ferroui_visualbasic_runtime::NativeEnvironment;
 use spreadsheet_studio::{theme, Studio};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -26,6 +29,13 @@ fn register_spell_checker() {
     ferroui_base::platform::register_spell_checker(Rc::new(checker));
 }
 
+/// How far the clock of the computer is from UTC.
+fn minutes_from_utc() -> i32 {
+    let ticks = DateTime::now().ticks() - DateTime::utc_now().ticks();
+    // The two are read one after the other.
+    (ticks as f64 / 600_000_000.0).round() as i32
+}
+
 /// The name of the folder with the settings.
 const NAME: &str = "Spreadsheet Studio";
 
@@ -39,7 +49,16 @@ fn main() {
             theme::install(application);
             #[cfg(target_os = "linux")]
             register_spell_checker();
-            let studio = Studio::new();
+            // The macros of a workbook run when the user enables them. They can use files then, and
+            // have their own settings.
+            let mut environment =
+                NativeEnvironment::new(|line| println!("{line}")).with_offset(minutes_from_utc());
+            if let Some(folder) = settings_folder(NAME) {
+                environment = environment.with_settings(folder.join("macros"));
+            }
+            let mut macros = MacroOptions::default();
+            macros.environment = Rc::new(environment);
+            let studio = Studio::with_macros(macros);
             let window = studio.shell().window().clone();
             if let Some(folder) = settings_folder(NAME) {
                 let files = folder.join("recent-files.txt");

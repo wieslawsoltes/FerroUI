@@ -18,7 +18,7 @@ impl HostObject for Validation {
     }
 }
 
-const KINDS: [(ValidationKind, i32); 8] = [
+pub(crate) const KINDS: [(ValidationKind, i32); 8] = [
     (ValidationKind::Any, 0),
     (ValidationKind::WholeNumber, 1),
     (ValidationKind::Decimal, 2),
@@ -29,10 +29,10 @@ const KINDS: [(ValidationKind, i32); 8] = [
     (ValidationKind::Custom, 7),
 ];
 
-const STYLES: [(ErrorStyle, i32); 3] = [(ErrorStyle::Stop, 1), (ErrorStyle::Warning, 2), (ErrorStyle::Information, 3)];
+pub(crate) const STYLES: [(ErrorStyle, i32); 3] = [(ErrorStyle::Stop, 1), (ErrorStyle::Warning, 2), (ErrorStyle::Information, 3)];
 
 /// `XlIMEMode`, as files name them.
-const INPUT_METHODS: [(&str, i32); 11] = [
+pub(crate) const INPUT_METHODS: [(&str, i32); 11] = [
     ("noControl", 0),
     ("on", 1),
     ("off", 2),

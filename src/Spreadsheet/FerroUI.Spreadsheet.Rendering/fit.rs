@@ -210,9 +210,19 @@ impl Fitter {
 
     /// Keeps the drawings that do not move or stretch with their cells where they were.
     pub fn keep_drawings(&self, workbook: &mut Workbook, before: &Workbook) {
+        self.keep_drawings_where(workbook, before, |_, _| true);
+    }
+
+    /// The same in the worksheets that `is_wanted`, which gets each as it was and as it is.
+    pub fn keep_drawings_where(
+        &self,
+        workbook: &mut Workbook,
+        before: &Workbook,
+        is_wanted: impl Fn(&Worksheet, &Worksheet) -> bool,
+    ) {
         let mut all = Vec::new();
         for sheet in workbook.sheets() {
-            let Some(old) = before.sheet(sheet.id) else { continue };
+            let Some(old) = before.sheet(sheet.id).filter(|old| is_wanted(old, sheet)) else { continue };
             let is_same = Arc::ptr_eq(&old.rows, &sheet.rows) && Arc::ptr_eq(&old.columns, &sheet.columns);
             let is_kept =
                 |anchor: &Anchor| matches!(anchor, Anchor::TwoCells { behavior, .. } if *behavior != AnchorBehavior::MoveAndSize);

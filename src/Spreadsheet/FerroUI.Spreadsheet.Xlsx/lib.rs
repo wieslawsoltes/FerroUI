@@ -58,7 +58,7 @@ pub use workbook::{theme_of, use_theme};
 
 use comments::People;
 use ferroui_drawingml::theme::Theme;
-use ferroui_openxml::{ct, Element, Package, Result};
+use ferroui_openxml::{ct, rel, Element, Package, Result};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
 use pivots::CacheEntry;
 use rustc_hash::FxHashMap;
@@ -140,6 +140,8 @@ pub struct Source {
     /// The records of pivot tables, in the order of the workbook.
     caches: Vec<CacheEntry>,
     slicers: Vec<SlicerEntry>,
+    /// The project of the macros that the next file gets, where it is not the one of this file.
+    macros: Option<Option<Arc<[u8]>>>,
 }
 
 impl Source {
@@ -154,6 +156,21 @@ impl Source {
 
     pub const fn package_mut(&mut self) -> &mut Package {
         &mut self.package
+    }
+
+    /// The project with the macros of the file, as its part `vbaProject.bin` has it.
+    pub fn macros(&self) -> Option<Arc<[u8]>> {
+        if let Some(macros) = &self.macros {
+            return macros.clone();
+        }
+        let uri = self.package.related(&self.uri, rel::VBA_PROJECT)?;
+        self.package.part(&uri)?.data().ok()
+    }
+
+    /// Gives the next files that are written other macros, or none. Only the formats with macros
+    /// have them.
+    pub fn set_macros(&mut self, project: Option<Arc<[u8]>>) {
+        self.macros = Some(project);
     }
 
     /// The theme of the file, for the drawings. [`theme_of`] gives it the colors and the fonts that

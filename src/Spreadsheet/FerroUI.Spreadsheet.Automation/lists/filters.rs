@@ -26,7 +26,7 @@ const ICON: i32 = 10;
 const DYNAMIC: i32 = 11;
 
 /// The conditions that depend on the values or on the day, by their number from 1 on.
-const DYNAMIC_NAMES: [&str; 34] = [
+pub(crate) const DYNAMIC_NAMES: [&str; 34] = [
     "today",
     "yesterday",
     "tomorrow",
@@ -80,7 +80,7 @@ fn condition_of(value: &Value) -> Outcome<FilterCondition> {
     Ok(FilterCondition { operator, value: value.into() })
 }
 
-fn text_of_condition(condition: &FilterCondition) -> String {
+pub(crate) fn text_of_condition(condition: &FilterCondition) -> String {
     let sign = OPERATORS.iter().find(|(_, operator)| *operator == condition.operator).map_or("=", |(sign, _)| sign);
     format!("{sign}{}", condition.value)
 }

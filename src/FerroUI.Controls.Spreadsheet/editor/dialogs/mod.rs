@@ -285,9 +285,11 @@ impl SpreadsheetEditor {
     }
 
     fn finish(&self, id: u32, accept: &Accept) {
+        self.is_accepted.set(true);
         if accept(self) {
             self.close(id);
         }
+        self.is_accepted.set(false);
     }
 
     /// Does what the open question asks for, as its first button does.
@@ -340,6 +342,10 @@ impl SpreadsheetEditor {
         }
         if let Some(picker) = dialog.picker {
             picker.end();
+        }
+        #[cfg(feature = "macros")]
+        if !self.has_dialog() {
+            self.dialogs_closed(self.is_accepted.get());
         }
         if !was_shown {
             return;

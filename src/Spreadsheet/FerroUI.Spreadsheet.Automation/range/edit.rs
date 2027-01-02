@@ -139,18 +139,29 @@ impl Range {
             return Ok(());
         }
         let target = range_argument(call, 0, &self.excel)?;
-        target.paste(call.machine, &clip, PasteOptions::default())
+        target.paste(call.machine, &clip, PasteOptions::default()).map(drop)
     }
 
     /// Pastes cells into all areas.
-    pub(crate) fn paste(&self, machine: &mut Machine, clip: &Clip, options: PasteOptions) -> Outcome<()> {
+    /// Gives back the cells that were pasted into.
+    pub(crate) fn paste(&self, machine: &mut Machine, clip: &Clip, options: PasteOptions) -> Outcome<Vec<RangeRef>> {
         let (areas, sheet) = (self.areas()?, self.sheet);
         let mut written = Vec::new();
         for area in areas {
             let target = if clip.is_cut { RangeRef::cell(area.start) } else { area };
             written.push(self.excel.change(&self.book, |workbook| workbook.paste(sheet, target, clip, options))?);
         }
-        self.with(written).note_change(machine)
+        self.with(written.clone()).note_change(machine)?;
+        Ok(written)
+    }
+
+    /// Selects the cells that were pasted into, where the user sees them.
+    fn select_pasted(&self, machine: &mut Machine, pasted: Vec<RangeRef>) -> Outcome<()> {
+        let active = self.read_sheet(|workbook, _| workbook.active_sheet)?;
+        if pasted.is_empty() || active != self.sheet || self.excel.active_book()?.id() != self.book.id() {
+            return Ok(());
+        }
+        self.show(machine, pasted, false)
     }
 
     fn paste_special(&self, call: &mut Call<'_>) -> Outcome<()> {
@@ -182,7 +193,8 @@ impl Range {
             transpose: call.flag_or(3, false)?,
             column_widths: false,
         };
-        self.paste(call.machine, &copied.clip, options)?;
+        let pasted = self.paste(call.machine, &copied.clip, options)?;
+        self.select_pasted(call.machine, pasted)?;
         if copied.clip.is_cut {
             *self.excel.0.clip.borrow_mut() = None;
         }
@@ -352,12 +364,15 @@ const PASTE_SPECIAL: &str = "PasteSpecial([Paste As XlPasteType], [Operation As 
 const DATA_SERIES: &str = "DataSeries([Rowcol], [Type As XlDataSeriesType], [Date As XlDataSeriesDate], [Step], [Stop], \
                            [Trend]) As Variant";
 
-/// `Worksheet.Paste`: into a range, or into the selected cells.
-pub(crate) fn paste_marked(machine: &mut Machine, target: &Range, is_linked: bool) -> Outcome<()> {
+/// `Worksheet.Paste`: into a range, or into the selected cells, which are those of the copy then.
+pub(crate) fn paste_marked(machine: &mut Machine, target: &Range, is_linked: bool, selects: bool) -> Outcome<()> {
     let copied = target.excel.0.clip.borrow().clone();
     let Some(copied) = copied else { return Err(failed("Paste method of Worksheet class failed")) };
     let what = if is_linked { PasteWhat::Links } else { PasteWhat::All };
-    target.paste(machine, &copied.clip, PasteOptions { what, ..PasteOptions::default() })?;
+    let pasted = target.paste(machine, &copied.clip, PasteOptions { what, ..PasteOptions::default() })?;
+    if selects {
+        target.select_pasted(machine, pasted)?;
+    }
     if copied.clip.is_cut {
         *target.excel.0.clip.borrow_mut() = None;
     }

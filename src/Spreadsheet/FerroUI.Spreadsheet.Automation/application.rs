@@ -449,10 +449,10 @@ fn add_actions(class: &mut ClassBuilder<'_, Application>) {
             Ok(())
         })
         .method("OnKey(Key As String, [Procedure])", |call, this| {
-            let key = call.string(0)?;
+            let key = crate::excel::normal_key(&call.string(0)?);
             let name = call.optional_text(1)?.map(|text| text.to_str());
             let mut keys = this.0 .0.keys.borrow_mut();
-            keys.retain(|own| !own.key.eq_ignore_ascii_case(&key));
+            keys.retain(|own| own.key != key);
             if let Some(macro_name) = name {
                 keys.push(KeyMacro { key, macro_name, book: home_of(call.machine).map(|book| book.id()) });
             }

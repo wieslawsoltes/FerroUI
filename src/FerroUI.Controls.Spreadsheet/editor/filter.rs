@@ -695,6 +695,8 @@ impl SpreadsheetEditor {
         };
         let key = SortKey { range: column.cells(), by, is_descending, custom_list: None };
         let state = SortState { range: column.data(), keys: vec![key], case_sensitive: false, by_columns: false };
+        #[cfg(feature = "macros")]
+        session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::Sort(state.clone())));
         session.edit("Sort", Some(rows_of(&[state.range])), |workbook| workbook.sort(column.sheet, &state));
     }
 

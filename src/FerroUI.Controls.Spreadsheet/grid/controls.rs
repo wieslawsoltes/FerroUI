@@ -241,7 +241,7 @@ impl SpreadsheetGrid {
             ControlDragKind::Press if is_over => {
                 let Some(control) = self.control(drag.id) else { return };
                 if control.kind == ControlKind::Button {
-                    self.request(&GridRequest::RunMacro(control.macro_name.clone()));
+                    self.request(&GridRequest::RunMacro(control.macro_name.clone(), drag.id));
                 } else {
                     self.use_control(drag.id, ControlInput::Press);
                 }
@@ -264,6 +264,9 @@ impl SpreadsheetGrid {
         let (sheet, environment) = (session.active_sheet(), session.environment());
         let key = format!("control {id} {}", self.control_presses.get());
         session.edit_joined(control.kind.name(), &key, |workbook| workbook.use_control(sheet, id, &input, &environment));
+        if !control.macro_name.is_empty() {
+            self.request(&GridRequest::RunMacro(control.macro_name.clone(), id));
+        }
     }
 
     /// What a form control shows, in words: what is checked, the number, or the chosen items.
@@ -486,7 +489,7 @@ mod tests {
             let known = asked.clone();
             let _requests = stage.control.requested(move |request| known.borrow_mut().push(request.clone()));
             stage.click_part(id, ControlPart::Body, NONE);
-            assert_eq!(*asked.borrow(), [GridRequest::RunMacro("Refresh".into())]);
+            assert_eq!(*asked.borrow(), [GridRequest::RunMacro("Refresh".into(), id)]);
             stage.close();
         });
     }

@@ -164,6 +164,19 @@ pub trait File: Host {
     fn control(&self) -> Ref<Control>;
     fn path(&self) -> Option<PathBuf>;
     fn is_modified(&self) -> bool;
+    /// The name of the document for the title of the window.
+    fn title(&self) -> String {
+        let name = self.path();
+        let name = name.as_deref().and_then(Path::file_stem);
+        name.map_or_else(
+            || Self::UNTITLED.to_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+    }
+    /// Whether something would be lost when the window closes: several documents can be open.
+    fn has_changes(&self) -> bool {
+        self.is_modified()
+    }
     /// Asks whether to save what was changed, and goes on when it is saved or can be lost.
     fn leave(&self, then: Box<dyn FnOnce()>);
     /// Opens a file. What was changed in the other one is asked for first.

@@ -40,14 +40,19 @@ pub mod enumerations;
 mod files;
 mod macros;
 mod office;
+#[cfg(feature = "packages")]
+mod package_properties;
 mod properties;
 mod questions;
 #[cfg(test)]
 mod tests;
 
 pub use bars::{BarControl, BarControlKind, CommandBar, CommandBars};
+pub use ferroui_visualbasic_compiler::Scope;
 pub use files::{FileFilter, FileRequest, FileRequestKind};
 pub use macros::{parse_macro_name, MacroApplication, MacroError, MacroInfo, MacroName, Macros};
 pub use office::{office_library, FileDialog};
+#[cfg(feature = "packages")]
+pub use package_properties::{PackageOwner, PackageProperties};
 pub use properties::{DocumentProperties, PropertyStore};
 pub use questions::{Prompt, Question};

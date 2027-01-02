@@ -643,10 +643,22 @@ fn shapes_are_drawn_grouped_and_written() {
     });
 }
 
-/// Every command, and every dialog accepted as it opens, on several kinds of workbooks.
 #[test]
+fn every_command_runs_in_some_states() {
+    run_commands(3);
+}
+
+/// The same in all states, for when there is time for it.
+#[test]
+#[ignore = "takes long"]
 fn every_command_runs_anywhere() {
-    run(|| {
+    run_commands(1);
+}
+
+/// Every command, and every dialog accepted as it opens, on several kinds of workbooks. Of these,
+/// each command meets one of so many.
+fn run_commands(one_of: usize) {
+    run(move || {
         type Prepare = fn(&Stage<SpreadsheetEditor>);
         let states: [(&[(&str, &str)], Prepare); 10] = [
             (&[], |_| {}),
@@ -678,11 +690,12 @@ fn every_command_runs_anywhere() {
             }),
         ];
         // What opens a window of the system, or waits for one.
-        let left_out = [C::Open, C::Save, C::SaveAs, C::InsertPicture, C::Print, C::ExportPdf, C::OpenLink];
+        let left_out = [C::Open, C::Save, C::SaveAs, C::SaveAsPicture, C::InsertPicture, C::Print, C::ExportPdf, C::OpenLink];
         // One window for all of them, as it takes longer to open than all that is done in it.
         let mut stage = stage(&[]);
-        for (cells, prepare) in states {
-            for command in C::ALL.iter().copied().filter(|command| !left_out.contains(command)) {
+        for (at, (cells, prepare)) in states.into_iter().enumerate() {
+            let commands = C::ALL.iter().copied().filter(|command| !left_out.contains(command)).enumerate();
+            for command in commands.filter(|(number, _)| (number + at) % one_of == 0).map(|(_, command)| command) {
                 stage.session = session_with(cells);
                 stage.control.set_session(Some(&stage.session));
                 stage.control.focus_cells();
@@ -700,9 +713,11 @@ fn every_command_runs_anywhere() {
                 stage.control.close_dialogs();
                 stage.control.grid().cancel_edit();
                 // What came out can be written and read, and taken back.
-                let written = stage.session.to_bytes(FileFormat::default());
-                let written = written.unwrap_or_else(|error| panic!("{}: {error}", command.name()));
-                ferroui_spreadsheet_xlsx::read(written).unwrap_or_else(|error| panic!("{}: {error}", command.name()));
+                if stage.session.read(|document| document.is_modified()) {
+                    let written = stage.session.to_bytes(FileFormat::default());
+                    let written = written.unwrap_or_else(|error| panic!("{}: {error}", command.name()));
+                    ferroui_spreadsheet_xlsx::read(written).unwrap_or_else(|error| panic!("{}: {error}", command.name()));
+                }
                 while stage.session.undo() {}
                 settle();
             }

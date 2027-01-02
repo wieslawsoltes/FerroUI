@@ -22,11 +22,13 @@ path = "lib.rs"
 [features]
 # The looks and the texts of shapes, which the applications of Office share.
 drawing = ["dep:ferroui-drawingml"]
+# The properties of documents in the packages of Office.
+packages = ["dep:ferroui-openxml"]
 # The charts that Excel, Word and PowerPoint have.
 charts = [
     "drawing",
+    "packages",
     "dep:ferroui-geometry",
-    "dep:ferroui-openxml",
     "dep:ferroui-openxml-charts",
     "dep:ferroui-spreadsheet-core",
 ]

@@ -44,6 +44,7 @@ macro_rules! commands {
 commands! {
     // File
     NewWorkbook, "New Workbook", "Ctrl+N";
+    CloseWorkbook, "Close", "Ctrl+W";
     Open, "Open…", "Ctrl+O";
     Save, "Save", "Ctrl+S";
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
@@ -55,6 +56,7 @@ commands! {
     Redo, "Redo", "Ctrl+Y|Ctrl+Shift+Z";
     Cut, "Cut", "";
     Copy, "Copy", "";
+    CopyAsPicture, "Copy as Picture", "";
     Paste, "Paste", "";
     PasteFormulas, "Formulas", "";
     PasteFormulasAndNumberFormats, "Formulas & Number Formatting", "";
@@ -260,6 +262,8 @@ commands! {
     RemoveDuplicates, "Remove Duplicates…", "";
     DataValidation, "Data Validation…", "";
     SelectInvalidCells, "Select Invalid Data", "";
+    CircleInvalidData, "Circle Invalid Data", "";
+    ClearValidationCircles, "Clear Validation Circles", "";
     Consolidate, "Consolidate…", "";
     ScenarioManager, "Scenario Manager…", "";
     GoalSeek, "Goal Seek…", "";
@@ -315,6 +319,15 @@ commands! {
     ZoomOut, "Zoom Out", "Ctrl+Alt+OemMinus";
     ZoomTo100, "100%", "";
     ZoomToSelection, "Zoom to Selection", "";
+
+    // Macros
+    ShowMacros, "Macros…", "Alt+F8";
+    RecordMacro, "Record Macro…", "";
+    StopRecording, "Stop Recording", "";
+    UseRelativeReferences, "Use Relative References", "";
+    AssignMacro, "Assign Macro…", "";
+    MacroSecurity, "Macro Security…", "";
+    EnableMacros, "Enable Content", "";
 
     // Tables
     TableHeaderRow, "Header Row", "";
@@ -403,6 +416,7 @@ commands! {
     UngroupDrawings, "Ungroup", "";
     EditDrawingText, "Edit Text…", "";
     FormatObject, "Format Object…", "";
+    SaveAsPicture, "Save as Picture…", "";
     SelectionPane, "Selection Pane", "Alt+F10";
     DeleteDrawings, "Delete", "";
     MoveAndSizeWithCells, "Move and size with cells", "";
@@ -461,6 +475,10 @@ impl EditorCommand {
         use EditorCommand as C;
         let name = match self {
             C::NewWorkbook => "New",
+            C::ShowMacros | C::EnableMacros => "Macros",
+            C::AssignMacro => "AssignMacro",
+            C::UseRelativeReferences => "RelativeReferences",
+            C::MacroSecurity => "MacroSecurity",
             C::PasteValues => "PasteText",
             C::PasteFormats => "PasteSource",
             C::FormatPainterLocked => "FormatPainter",
@@ -505,7 +523,7 @@ impl EditorCommand {
             C::GoToSpecial => "GoTo",
             C::SelectPrecedents => "TracePrecedents",
             C::SelectDependents => "TraceDependents",
-            C::SelectInvalidCells | C::ErrorChecking | C::TraceError => "ErrorCheck",
+            C::SelectInvalidCells | C::CircleInvalidData | C::ErrorChecking | C::TraceError => "ErrorCheck",
             C::ErrorCheckingOptions => "Settings",
             C::RemovePrecedentArrows | C::RemoveDependentArrows => "RemoveArrows",
             C::EvaluateFormula => "Evaluate",

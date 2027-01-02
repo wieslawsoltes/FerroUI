@@ -173,6 +173,13 @@ pub trait Book {
     /// document.
     fn with(&self, work: &mut dyn FnMut(&mut Document));
 
+    /// Ends the open step of the document, when a macro is over.
+    fn end_step(&self) {
+        self.with(&mut |document| {
+            document.end_step();
+        });
+    }
+
     /// The macros of the workbook.
     fn macros(&self) -> Option<Rc<Macros>> {
         None
@@ -258,11 +265,6 @@ pub trait Book {
     /// The number of `XlFileFormat` of its file.
     fn file_format(&self) -> i32 {
         51
-    }
-
-    /// The name of the module of the macros that belongs to the workbook.
-    fn code_name(&self) -> String {
-        "ThisWorkbook".into()
     }
 
     /// Prints worksheets or cells, or shows how they would be.

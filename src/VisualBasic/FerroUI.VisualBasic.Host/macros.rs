@@ -146,6 +146,8 @@ pub struct Macros {
     application: Rc<dyn MacroApplication>,
     libraries: Vec<Rc<Library>>,
     project: RefCell<Option<VisualBasicProject>>,
+    /// Another number after each change of the project.
+    revision: Cell<u64>,
     is_enabled: Cell<bool>,
     compilation: RefCell<Option<Rc<Compilation>>>,
     functions: RefCell<Option<Rc<Functions>>>,
@@ -171,6 +173,7 @@ impl Macros {
             application,
             libraries,
             project: RefCell::default(),
+            revision: Cell::new(0),
             is_enabled: Cell::new(false),
             compilation: RefCell::default(),
             functions: RefCell::default(),
@@ -200,8 +203,14 @@ impl Macros {
         result
     }
 
-    /// Changes what does not belong to the program, such as where its windows are.
+    /// A number that is another one after each change of the project, for who saves it.
+    pub fn revision(&self) -> u64 {
+        self.revision.get()
+    }
+
+    /// Changes what does not belong to the program, such as where its windows are. What runs goes on.
     pub fn change_settings<T>(&self, change: impl FnOnce(&mut VisualBasicProject) -> T) -> Option<T> {
+        self.revision.set(self.revision.get() + 1);
         self.project.borrow_mut().as_mut().map(change)
     }
 
@@ -227,6 +236,7 @@ impl Macros {
     }
 
     fn forget(&self) {
+        self.revision.set(self.revision.get() + 1);
         self.compilation.take();
         self.functions.take();
         self.is_ready.set(false);

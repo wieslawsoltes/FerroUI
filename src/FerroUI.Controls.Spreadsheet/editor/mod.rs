@@ -4,6 +4,8 @@ mod bar;
 pub(crate) mod dialogs;
 mod files;
 mod filter;
+#[cfg(feature = "macros")]
+mod macros;
 pub(crate) mod menus;
 mod numbers;
 pub(crate) mod objects;
@@ -34,7 +36,7 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     ScrollBar, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton,
 };
-use ferroui_controls::{Button, Control, ControlImpl, Decorator, Panel, RichEditBox, Slider, TextBlock, TextBox};
+use ferroui_controls::{Button, Control, ControlImpl, Decorator, Panel, RichEditBox, Slider, StackPanel, TextBlock, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color};
 use ferroui_spreadsheet_core::{RangeRef, SheetId};
@@ -133,6 +135,8 @@ pub struct SpreadsheetEditor {
     /// The open questions; the last one is shown.
     dialogs: RefCell<Vec<dialogs::Dialog>>,
     next_dialog: Cell<u32>,
+    /// A button of a question does its work.
+    is_accepted: Cell<bool>,
     /// The colors that were chosen last in the palettes of the flyouts.
     last_colors: RefCell<Vec<(EditorFlyout, PaletteColor)>>,
     /// The functions that were inserted last, the last one first.
@@ -147,6 +151,13 @@ pub struct SpreadsheetEditor {
     print_options: RefCell<SpreadsheetPrintOptions>,
     /// Lengths are in centimeters.
     is_metric: Cell<bool>,
+    /// What is above the cells: the bar for macros, and the search.
+    above: Ref<StackPanel>,
+    #[cfg(feature = "macros")]
+    macros: RefCell<Option<Rc<crate::macros::SpreadsheetMacros>>>,
+    /// Waits for the end of the open questions.
+    #[cfg(feature = "macros")]
+    closed: RefCell<Option<crate::macros::Closed>>,
 }
 
 ferro_class!(SpreadsheetEditor: TemplatedControl);
@@ -244,12 +255,14 @@ impl TemplatedControlImpl for SpreadsheetEditor {
         place(this.grid.clone().upcast(), parts.grid.as_ref());
         place(this.formula.clone().upcast(), parts.formula.as_ref());
         place(this.tabs.clone().upcast(), parts.tabs.as_ref());
-        place(this.search.clone().upcast(), parts.search.as_ref());
+        place(this.above.clone().upcast(), parts.search.as_ref());
         place(this.side_host.clone().upcast(), parts.pane.as_ref());
         let (horizontal, vertical) = (scope.find_as("PART_Horizontal"), scope.find_as("PART_Vertical"));
         this.grid.set_scroll_bars(horizontal.as_ref(), vertical.as_ref());
         *this.parts.borrow_mut() = parts;
         this.connect_bar();
+        #[cfg(feature = "macros")]
+        this.place_desk();
         this.arrange_chrome();
         this.update_bar();
         this.post_summary();
@@ -312,6 +325,7 @@ impl SpreadsheetEditor {
             requests: Rc::new(HandlerList::new()),
             dialogs: RefCell::default(),
             next_dialog: Cell::default(),
+            is_accepted: Cell::default(),
             last_colors: RefCell::default(),
             last_functions: RefCell::default(),
             line: Cell::new(Border { style: BorderStyle::Thin, color: Color::Automatic }),
@@ -321,6 +335,11 @@ impl SpreadsheetEditor {
             summary_handlers: Rc::default(),
             print_options: RefCell::default(),
             is_metric: Cell::new(false),
+            above: StackPanel::new(),
+            #[cfg(feature = "macros")]
+            macros: RefCell::default(),
+            #[cfg(feature = "macros")]
+            closed: RefCell::default(),
         }
     }
 
@@ -330,9 +349,21 @@ impl SpreadsheetEditor {
         this.grid.set_formula_bar(Some(&this.formula));
         this.search.set_is_visible(false);
         this.search.set_grid(&this.grid);
+        this.above.children().add(this.search.clone());
         this.fields.set_is_visible(false);
         this.fields.set_editor(&this);
         this.side_host.children().add(this.fields.clone());
+        #[cfg(feature = "macros")]
+        {
+            // A macro can have any key, also one of the cells.
+            let weak = this.downgrade();
+            let keys = move |_: &Interactive, e: &KeyEventArgs| {
+                if let Some(this) = weak.upgrade().filter(|_| !e.handled()) {
+                    this.take_key_of_macro(e);
+                }
+            };
+            this.add_handler_with(InputElement::key_down_event(), keys, RoutingStrategies::TUNNEL, false);
+        }
         // The boxes for text have keys of their own, such as for bold. The grid is asked before them.
         for text_box in [&this.formula, this.grid.cell_box()] {
             let weak = this.downgrade();
@@ -441,6 +472,15 @@ impl SpreadsheetEditor {
         self.update_bar();
         self.post_status();
         self.post_summary();
+        #[cfg(feature = "macros")]
+        if let (Some(macros), Some(session)) = (self.macros(), session) {
+            macros.follow(session);
+        }
+    }
+
+    /// Whether a session is the one that is edited.
+    pub(crate) fn shows(&self, session: &Rc<SpreadsheetSession>) -> bool {
+        self.session.borrow().as_ref().is_some_and(|own| Rc::ptr_eq(own, session))
     }
 
     /// What is shown around the cells.
@@ -469,7 +509,7 @@ impl SpreadsheetEditor {
     }
 
     /// Whether the keys go to the cells or to the text of one.
-    fn has_cells_focus(&self) -> bool {
+    pub(crate) fn has_cells_focus(&self) -> bool {
         self.grid.is_keyboard_focus_within() || self.formula.is_keyboard_focus_within()
     }
 
@@ -524,7 +564,7 @@ impl SpreadsheetEditor {
 
     fn answer(&self, request: &GridRequest) {
         match request {
-            GridRequest::Menu(menu, _) => self.show_grid_menu(*menu),
+            GridRequest::Menu(menu, _) => self.ask_for_menu(*menu),
             GridRequest::Filter(cell, place) => {
                 let session = self.session();
                 let is_pivot = session.is_some_and(|session| {
@@ -560,7 +600,12 @@ impl SpreadsheetEditor {
             GridRequest::Slice(cache, items) => {
                 self.slice(cache, items);
             }
-            GridRequest::RunMacro(name) => {
+            GridRequest::RunMacro(name, _drawing) => {
+                #[cfg(feature = "macros")]
+                if let Some(macros) = self.macros().filter(|_| !name.is_empty()) {
+                    macros.run_for_drawing(name, *_drawing);
+                    return;
+                }
                 if !name.is_empty() {
                     let name = name.trim_start_matches("[0]!");
                     self.tell("Run Macro", &format!("The macro {name} is kept in the file. It runs in Excel, not here."));

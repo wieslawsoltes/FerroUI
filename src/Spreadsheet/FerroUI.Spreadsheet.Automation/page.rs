@@ -21,9 +21,9 @@ impl HostObject for PageSetup {
 const POINTS: f64 = 72.0;
 const MANUAL_BREAK: i32 = -4135;
 
-const ERRORS: [(PrintErrors, i32); 4] =
+pub(crate) const ERRORS: [(PrintErrors, i32); 4] =
     [(PrintErrors::Displayed, 0), (PrintErrors::Blank, 1), (PrintErrors::Dash, 2), (PrintErrors::NotAvailable, 3)];
-const COMMENTS: [(PrintComments, i32); 3] =
+pub(crate) const COMMENTS: [(PrintComments, i32); 3] =
     [(PrintComments::None, -4142), (PrintComments::AtEnd, 1), (PrintComments::AsDisplayed, 16)];
 
 impl PageSetup {
@@ -80,7 +80,7 @@ enum Pages {
 }
 
 /// The left, the middle and the right part of a header.
-fn parts(text: &str) -> [String; 3] {
+pub(crate) fn parts(text: &str) -> [String; 3] {
     let mut parts = [String::new(), String::new(), String::new()];
     // Without a code the text is in the middle.
     let (mut part, mut signs) = (1, text.chars().peekable());
@@ -137,7 +137,7 @@ impl PageSetup {
     }
 }
 
-const PARTS: [(&str, (bool, usize)); 6] = [
+pub(crate) const PARTS: [(&str, (bool, usize)); 6] = [
     ("LeftHeader", (true, 0)),
     ("CenterHeader", (true, 1)),
     ("RightHeader", (true, 2)),
@@ -176,9 +176,9 @@ fn this<T: HostObject, R>(call: &Call<'_>, work: impl FnOnce(&T) -> Outcome<R>) 
     work(object.downcast::<T>().ok_or_else(|| Fault::error(438))?)
 }
 
-type Flag = (&'static str, fn(&mut Page) -> &mut bool);
+pub(crate) type Flag = (&'static str, fn(&mut Page) -> &mut bool);
 
-const FLAGS: [Flag; 10] = [
+pub(crate) const FLAGS: [Flag; 10] = [
     ("BlackAndWhite", |page| &mut page.is_black_and_white),
     ("Draft", |page| &mut page.is_draft),
     ("PrintGridlines", |page| &mut page.print_grid_lines),
@@ -191,7 +191,7 @@ const FLAGS: [Flag; 10] = [
     ("AlignMarginsHeaderFooter", |page| &mut page.header_footer.align_with_margins),
 ];
 
-const MARGINS: [&str; 6] = ["LeftMargin", "RightMargin", "TopMargin", "BottomMargin", "HeaderMargin", "FooterMargin"];
+pub(crate) const MARGINS: [&str; 6] = ["LeftMargin", "RightMargin", "TopMargin", "BottomMargin", "HeaderMargin", "FooterMargin"];
 
 fn add_setup(class: &mut ClassBuilder<'_, PageSetup>) {
     crate::common(class, |this| &this.0.excel, |this| this.0.excel.sheet_object(&this.0.book, this.0.id));

@@ -2,13 +2,15 @@
 
 use ferroui_base::input::KeyEventArgs;
 use ferroui_base::media::Color;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::Ref;
 use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::Control;
 use ferroui_controls_office::TileGroup;
 use ferroui_controls_spreadsheet::{
     EditorChrome, EditorCommand, EditorContext, EditorFlyout, EditorNumber, EditorStatus,
-    FlyoutChoices, SpreadsheetEditor, SpreadsheetSession, MAX_ZOOM, MIN_ZOOM,
+    FlyoutChoices, MacroOptions, SpreadsheetEditor, SpreadsheetMacros, SpreadsheetSession,
+    MAX_ZOOM, MIN_ZOOM,
 };
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
@@ -30,13 +32,16 @@ pub enum Switch {
 /// The editor in the window.
 pub struct Excel {
     editor: Ref<SpreadsheetEditor>,
-    session: Rc<SpreadsheetSession>,
+    /// The macros of the open workbooks.
+    macros: Rc<SpreadsheetMacros>,
+    /// Follows the workbook that is shown.
+    changes: RefCell<Option<Subscription>>,
     /// What is known about what is selected, until something changes.
     status: RefCell<Option<Rc<EditorStatus>>>,
 }
 
 impl Excel {
-    pub fn new(session: &Rc<SpreadsheetSession>) -> Rc<Self> {
+    pub fn new(session: &Rc<SpreadsheetSession>, macros: MacroOptions) -> Rc<Self> {
         let editor = SpreadsheetEditor::new();
         editor.set_session(Some(session));
         // The window has its own bar at the bottom.
@@ -44,9 +49,11 @@ impl Excel {
             status_bar: false,
             ..EditorChrome::default()
         });
+        let macros = editor.enable_macros(macros);
         let this = Rc::new(Self {
             editor,
-            session: Rc::clone(session),
+            macros,
+            changes: RefCell::default(),
             status: RefCell::default(),
         });
         // These handlers are the first ones, so the others find nothing old.
@@ -56,22 +63,48 @@ impl Excel {
                 *this.status.borrow_mut() = None;
             }
         };
-        this.editor.status_changed(forget.clone()).detach();
-        session.changed(move |_| forget()).detach();
+        this.editor.status_changed(forget).detach();
+        this.follow();
+        let weak = Rc::downgrade(&this);
+        let follow = move || {
+            if let Some(this) = weak.upgrade() {
+                this.follow();
+            }
+        };
+        this.macros.changed(follow).detach();
         this
+    }
+
+    /// Learns of the changes of the workbook that is shown now.
+    fn follow(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        let forget = move |_| {
+            if let Some(this) = weak.upgrade() {
+                *this.status.borrow_mut() = None;
+            }
+        };
+        *self.changes.borrow_mut() = Some(self.session().changed(forget));
+        *self.status.borrow_mut() = None;
+    }
+
+    pub fn macros(&self) -> &Rc<SpreadsheetMacros> {
+        &self.macros
     }
 
     pub fn editor(&self) -> &Ref<SpreadsheetEditor> {
         &self.editor
     }
 
-    pub fn session(&self) -> &Rc<SpreadsheetSession> {
-        &self.session
+    /// The workbook that is shown.
+    pub fn session(&self) -> Rc<SpreadsheetSession> {
+        self.editor
+            .session()
+            .unwrap_or_else(SpreadsheetSession::new)
     }
 
     /// Changes the pages of the worksheet that is shown, when that changes something.
     pub(crate) fn set_page(&self, page: &PageSetup) {
-        let known = self.session.read_sheet(|_, sheet| *sheet.page == *page);
+        let known = self.session().read_sheet(|_, sheet| *sheet.page == *page);
         if known == Some(false) {
             self.editor.set_page(|own| *own = page.clone());
         }
@@ -263,7 +296,7 @@ impl Host for Excel {
     /// The pictures of the galleries show the styles and the theme of the workbook, and those of
     /// drawings the selected one.
     fn gallery_key(&self, flyout: EditorFlyout) -> String {
-        self.session.read_workbook(|workbook| {
+        self.session().read_workbook(|workbook| {
             let styles = match flyout {
                 EditorFlyout::CellStyles => workbook.styles.named.len(),
                 EditorFlyout::TableStyles => workbook.table_styles.len(),
@@ -360,7 +393,7 @@ impl Host for Excel {
     }
 
     fn theme_fonts(&self) -> Vec<String> {
-        self.session.read_workbook(|workbook| {
+        self.session().read_workbook(|workbook| {
             let (heading, body) = &workbook.theme_fonts;
             let mut names = vec![heading.to_string(), body.to_string()];
             names.retain(|name| !name.is_empty());
@@ -416,15 +449,29 @@ impl File for Excel {
     }
 
     fn path(&self) -> Option<PathBuf> {
-        self.session.path()
+        self.session().path()
+    }
+
+    fn title(&self) -> String {
+        let title = self.session().title();
+        let stem = title.rsplit_once('.').map(|(stem, _)| stem.to_owned());
+        stem.filter(|_| self.path().is_some()).unwrap_or(title)
     }
 
     fn is_modified(&self) -> bool {
-        self.session.read(|document| document.is_modified())
+        self.session().read(|document| document.is_modified())
     }
 
+    /// Whether one of the open workbooks has changes that are in no file.
+    fn has_changes(&self) -> bool {
+        let is_modified =
+            |session: &Rc<SpreadsheetSession>| session.read(|document| document.is_modified());
+        self.macros.open_sessions().iter().any(is_modified)
+    }
+
+    /// The window closes: all workbooks are asked for.
     fn leave(&self, then: Box<dyn FnOnce()>) {
-        self.editor.leave(move |_| then());
+        self.macros.leave_all(then);
     }
 
     fn open_path(&self, path: &Path) {
@@ -453,15 +500,15 @@ impl File for Excel {
     }
 
     fn properties(&self) -> CoreProperties {
-        self.session.properties()
+        self.session().properties()
     }
 
     fn set_properties(&self, properties: CoreProperties) {
-        self.session.set_properties(&properties);
+        self.session().set_properties(&properties);
     }
 
     fn facts(&self) -> Vec<(String, String)> {
-        let facts = self.session.read_workbook(|workbook| {
+        let facts = self.session().read_workbook(|workbook| {
             let (mut cells, mut formulas, mut tables, mut drawings) = (0, 0, 0, 0);
             for sheet in workbook.sheets() {
                 if let Some(range) = sheet.cells.used_range() {

@@ -44,6 +44,8 @@ pub struct SpreadsheetPrintOptions {
     pub pages: Vec<Range<usize>>,
     /// Every page is as large as its worksheet says, whatever paper the printer has.
     pub keeps_paper: bool,
+    /// These worksheets and ranges in place of what `cells` says, where there are some.
+    pub sheets: Vec<PrintedSheet>,
 }
 
 /// A page with the scene that a printer can have of it.
@@ -166,16 +168,11 @@ impl IPrintDocumentSource for SpreadsheetPages {
 }
 
 impl SpreadsheetSession {
-    /// The name of the file, or the one that a new workbook has.
-    pub(crate) fn title(&self) -> String {
-        let name = self.path().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()));
-        name.unwrap_or_else(|| "Book1".to_owned())
-    }
-
     /// The pages of worksheets, for everybody who shows or prints them.
     pub fn pages(&self, options: &SpreadsheetPrintOptions) -> Pages {
         let active = self.active_sheet();
         let printed = match options.cells {
+            _ if !options.sheets.is_empty() => options.sheets.clone(),
             PrintedCells::ActiveSheet => self.grouped_sheets().into_iter().map(PrintedSheet::new).collect(),
             PrintedCells::Selection => vec![PrintedSheet { sheet: active, ranges: self.selection() }],
             PrintedCells::Workbook => self.read_workbook(|workbook| {

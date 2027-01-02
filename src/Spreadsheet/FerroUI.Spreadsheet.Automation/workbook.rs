@@ -131,8 +131,13 @@ pub(crate) fn close(call: &mut Call<'_>, excel: &Excel, book: &Rc<dyn Book>) -> 
             home.save(&SaveRequest { path: path.clone(), ..SaveRequest::default() }).map_err(failed)?;
         }
         own.raise_for_book(machine, &home, "Deactivate", &[]);
+        let has_this_macro = home.macros().is_some_and(|macros| macros.is_running());
         home.close().map_err(failed)?;
         own.forget(home.id());
+        // A macro ends with the workbook that it is in.
+        if has_this_macro {
+            return Err(Fault::end());
+        }
         Ok(Value::TRUE)
     };
     let (own, home) = (excel.clone(), book.clone());
@@ -290,7 +295,7 @@ fn add_file(class: &mut ClassBuilder<'_, WorkbookObject>) {
             let plain = folder.trim_end_matches(['/', '\\']);
             Ok(Value::text(if plain.is_empty() { &folder } else { plain }))
         })
-        .get("CodeName As String", |_, this| Ok(Value::text(this.book.code_name())))
+        .get("CodeName As String", |_, this| Ok(Value::text(crate::modules::name_of_book(&*this.book))))
         .get("ReadOnly As Boolean", |_, this| Ok(Value::Boolean(this.book.is_read_only())))
         .get("HasVBProject As Boolean", |_, this| Ok(Value::Boolean(this.book.macros().is_some_and(|macros| macros.has_code()))))
         .get("FileFormat As XlFileFormat", |_, this| Ok(Value::Long(this.book.file_format())))

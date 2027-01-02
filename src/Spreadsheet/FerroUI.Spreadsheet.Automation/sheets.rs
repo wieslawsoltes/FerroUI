@@ -640,6 +640,7 @@ fn add_cells(class: &mut ClassBuilder<'_, SheetObject>) {
         })
         .method("Paste([Destination], [Link])", |call, this| {
             let place = &this.place;
+            let selects = !call.has(0);
             let target = if call.has(0) {
                 range::range_argument(call, 0, &place.excel)?
             } else {
@@ -649,13 +650,13 @@ fn add_cells(class: &mut ClassBuilder<'_, SheetObject>) {
                 return Ok(());
             }
             let is_linked = call.flag_or(1, false)?;
-            range::paste_marked(call.machine, &target, is_linked)
+            range::paste_marked(call.machine, &target, is_linked, selects)
         })
         .method(PASTE_SPECIAL, |call, this| {
             let place = &this.place;
             let target = range::selection_of(&place.excel, &place.book, place.id)?;
             let is_linked = call.flag_or(1, false)?;
-            range::paste_marked(call.machine, &target, is_linked)
+            range::paste_marked(call.machine, &target, is_linked, true)
         })
         .get("StandardWidth As Double", |_, this| {
             let digit = this.place.book.digit_width();

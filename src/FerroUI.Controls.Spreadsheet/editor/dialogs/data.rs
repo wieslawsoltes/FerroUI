@@ -306,6 +306,11 @@ impl SpreadsheetEditor {
             if state.keys.is_empty() {
                 return true;
             }
+            #[cfg(feature = "macros")]
+            if let Some(session) = this.session() {
+                let details = ferroui_spreadsheet_automation::StepDetails::Sort(state.clone());
+                session.note(crate::session::Noted::Step(details));
+            }
             this.edit_rows("Sort", state.range, |workbook, sheet| workbook.sort(sheet, &state))
         }))
     }
@@ -614,6 +619,12 @@ impl SpreadsheetEditor {
                 };
                 session.preview(None);
                 let text = goal.value.to_string();
+                #[cfg(feature = "macros")]
+                session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::GoalSeek {
+                    formula: set,
+                    goal: target,
+                    changing,
+                }));
                 session
                     .edit("Goal Seek", None, |workbook| {
                         let entry = ferroui_spreadsheet_core::edit::Entry { text: &text, now: now() };

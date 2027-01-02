@@ -110,6 +110,29 @@ impl DrawingObject {
         }
     }
 
+    /// The macro that a click runs. In a group it is the first one that a member has.
+    pub fn macro_name(&self) -> Option<&str> {
+        fn find(element: &Element) -> Option<&str> {
+            let own = element.attr("macro").filter(|name| !name.is_empty());
+            own.or_else(|| element.elements().filter(|own| element.local == "grpSp" && own.ns == element.ns).find_map(find))
+        }
+        find(self.content())
+    }
+
+    /// The same drawing with another macro, or with none for an empty name.
+    #[must_use]
+    pub fn with_macro(&self, name: &str) -> Self {
+        self.with_changes(|element| {
+            if element.local == "grpSp" {
+                element.elements_mut().filter(|own| own.attr("macro").is_some()).for_each(|own| {
+                    own.set_attr(Ns::NONE, "macro", name);
+                });
+            } else {
+                element.set_attr(Ns::NONE, "macro", name);
+            }
+        })
+    }
+
     pub fn part(&self, id: &str) -> Option<&Arc<EmbeddedPart>> {
         self.related.iter().find(|related| related.id == id).and_then(|related| match &related.target {
             RelatedTarget::Part(part) => Some(part),

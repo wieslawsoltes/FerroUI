@@ -292,7 +292,7 @@ impl HostObject for Interior {
     }
 }
 
-const PATTERNS: [(PatternType, i32); 19] = [
+pub(crate) const PATTERNS: [(PatternType, i32); 19] = [
     (PatternType::None, NONE),
     (PatternType::Solid, 1),
     (PatternType::Gray125, 17),
@@ -694,7 +694,7 @@ const LINES: [(BorderStyle, i32, i32); 14] = [
     (BorderStyle::Double, -4119, 4),
 ];
 
-fn line_of(style: BorderStyle) -> (i32, i32) {
+pub(crate) fn line_of(style: BorderStyle) -> (i32, i32) {
     LINES.iter().find(|(own, ..)| *own == style).map_or((NONE, 2), |(_, line, weight)| (*line, *weight))
 }
 
@@ -840,7 +840,7 @@ pub(crate) const VERTICAL: [(VerticalAlignment, i32); 5] = [
     (VerticalAlignment::Distributed, -4117),
 ];
 
-const READING_ORDER: [(ReadingOrder, i32); 3] =
+pub(crate) const READING_ORDER: [(ReadingOrder, i32); 3] =
     [(ReadingOrder::Context, -5002), (ReadingOrder::LeftToRight, -5003), (ReadingOrder::RightToLeft, -5004)];
 
 /// An object whose cells have formats, such as a range or a style.

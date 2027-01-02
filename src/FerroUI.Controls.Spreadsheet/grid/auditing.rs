@@ -19,6 +19,8 @@ const ERROR: u32 = 0xFFE0_3131;
 const ELSEWHERE: u32 = 0xFF40_4040;
 /// How near a click has to be to an arrow.
 const REACH: f64 = 3.5;
+/// The most circles around invalid values, as in Excel.
+const MOST_CIRCLES: usize = 255;
 
 /// An arrow on the screen.
 struct Arrow {
@@ -36,14 +38,93 @@ impl SpreadsheetGrid {
         self.change_traces(|document, traces, sheet, cell| document.trace(traces, sheet, cell, is_back))
     }
 
+    /// The same for a cell that need not be the active one.
+    pub fn trace_from(&self, cell: CellRef, is_back: bool) -> bool {
+        self.change_traces(|document, traces, sheet, _| document.trace(traces, sheet, cell, is_back))
+    }
+
     /// Shows arrows from where the error of the active cell comes from.
     pub fn trace_error(&self) -> bool {
         self.change_traces(|document, traces, sheet, cell| document.trace_error(traces, sheet, cell))
     }
 
+    /// The same for a cell that need not be the active one.
+    pub fn trace_error_of(&self, cell: CellRef) -> bool {
+        self.change_traces(|document, traces, sheet, _| document.trace_error(traces, sheet, cell))
+    }
+
     /// Takes the level of the arrows away that is the farthest from the active cell.
     pub fn remove_traces(&self, is_back: bool) -> bool {
         self.change_traces(|document, traces, sheet, cell| document.untrace(traces, sheet, cell, is_back))
+    }
+
+    /// The same for a cell that need not be the active one.
+    pub fn untrace_from(&self, cell: CellRef, is_back: bool) -> bool {
+        self.change_traces(|document, traces, sheet, _| document.untrace(traces, sheet, cell, is_back))
+    }
+
+    /// Draws circles around the cells of the worksheet whose values its rules for data do not allow.
+    /// A circle goes away when its cell has a valid value. Says whether there are such cells.
+    pub fn circle_invalid_cells(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (sheet, environment) = (session.active_sheet(), session.environment());
+        let cells = session.read_workbook(|workbook| workbook.invalid_cells(sheet, &environment, MOST_CIRCLES));
+        let has_any = !cells.is_empty();
+        *self.circles.borrow_mut() = cells.into_iter().map(|cell| (sheet, cell)).collect();
+        self.overlay.invalidate_visual();
+        self.raise_state();
+        has_any
+    }
+
+    /// Takes the circles around invalid values away.
+    pub fn clear_circles(&self) -> bool {
+        let had_any = !self.circles.take().is_empty();
+        if had_any {
+            self.overlay.invalidate_visual();
+            self.raise_state();
+        }
+        had_any
+    }
+
+    /// The cells of the worksheet that is shown with circles around them.
+    pub fn circled_cells(&self) -> Vec<CellRef> {
+        let sheet = self.session().map(|session| session.active_sheet());
+        self.circles.borrow().iter().filter(|(own, _)| Some(*own) == sheet).map(|(_, cell)| *cell).collect()
+    }
+
+    /// The circles stay around the cells that are still not valid.
+    pub(super) fn update_circles(&self) {
+        if self.circles.borrow().is_empty() {
+            return;
+        }
+        let Some(session) = self.session() else { return };
+        let environment = session.environment();
+        let mut sheets: Vec<SheetId> = self.circles.borrow().iter().map(|(sheet, _)| *sheet).collect();
+        sheets.dedup();
+        let invalid = session.read_workbook(|workbook| {
+            let of_sheet = |sheet: &SheetId| workbook.invalid_cells(*sheet, &environment, usize::MAX).into_iter().collect();
+            sheets.iter().map(of_sheet).collect::<Vec<std::collections::BTreeSet<CellRef>>>()
+        });
+        let is_kept = |(sheet, cell): &(SheetId, CellRef)| {
+            sheets.iter().zip(&invalid).any(|(own, cells)| own == sheet && cells.contains(cell))
+        };
+        let count = self.circles.borrow().len();
+        self.circles.borrow_mut().retain(is_kept);
+        if self.circles.borrow().len() != count {
+            self.overlay.invalidate_visual();
+            self.raise_state();
+        }
+    }
+
+    pub(super) fn draw_circles(&self, context: &mut DrawingContext) {
+        let cells = self.circled_cells();
+        let Some(view) = self.layout().filter(|_| !cells.is_empty()) else { return };
+        let pen = dashed_pen(ERROR, 1.5, &[]);
+        for cell in cells {
+            let range = self.read(|_, sheet| sheet.merge_at(cell)).flatten().unwrap_or(RangeRef::cell(cell));
+            let place = view.place(range);
+            context.draw_ellipse_at(None, Some(&pen), place.center(), place.width / 2.0 + 3.0, place.height / 2.0 + 1.0);
+        }
     }
 
     /// Takes all arrows of the worksheet away.

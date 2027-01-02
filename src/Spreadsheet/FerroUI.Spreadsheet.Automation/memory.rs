@@ -1,6 +1,7 @@
 //! An application without a window, for programs that only run macros and for tests.
 
 use crate::{Appearance, Book, Excel, Host, OpenRequest, SaveRequest};
+use ferroui_spreadsheet_core::worksheet::DigitWidth;
 use ferroui_spreadsheet_core::{CalculationEnvironment, CellRef, Document, RangeRef, SheetId, Workbook};
 use ferroui_visualbasic_host::{FileRequest, Macros, Prompt, Question};
 use ferroui_visualbasic_runtime::{Environment, ErrorInfo, NoEnvironment, Progress, Request, Value};
@@ -50,6 +51,7 @@ pub struct MemoryBook {
     is_closed: Cell<bool>,
     drawings: RefCell<Vec<u32>>,
     part: Cell<Option<ferroui_openxml_charts::Part>>,
+    digit: Cell<DigitWidth>,
     /// Answers for the questions of macros; without one, OK is the answer.
     answers: RefCell<Vec<Value>>,
     questions: RefCell<Vec<String>>,
@@ -86,6 +88,7 @@ impl MemoryHost {
             is_closed: Cell::new(false),
             drawings: RefCell::default(),
             part: Cell::default(),
+            digit: Cell::default(),
             answers: RefCell::default(),
             questions: RefCell::default(),
         });
@@ -160,6 +163,16 @@ impl MemoryBook {
     /// The document with its workbook.
     pub fn document(&self) -> std::cell::Ref<'_, Document> {
         self.document.borrow()
+    }
+
+    /// Puts another workbook in the place of this one.
+    pub(crate) fn set_workbook(&self, workbook: Workbook) {
+        *self.document.borrow_mut() = Document::new(workbook, CalculationEnvironment::default());
+    }
+
+    /// Sets the width of a digit in the font of the workbook, which columns are measured by.
+    pub fn set_digit_width(&self, digit: DigitWidth) {
+        self.digit.set(digit);
     }
 
     /// The text that a cell of the active worksheet shows, such as that of `B2`.
@@ -282,6 +295,10 @@ impl Book for MemoryBook {
     fn close(&self) -> Result<(), String> {
         self.is_closed.set(true);
         Ok(())
+    }
+
+    fn digit_width(&self) -> DigitWidth {
+        self.digit.get()
     }
 
     fn fit(&self, _sheet: SheetId, _range: RangeRef, _is_columns: bool) {}

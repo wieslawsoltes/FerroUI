@@ -73,6 +73,16 @@ pub struct EditorStatus {
     pub has_print_area: bool,
     /// Arrows between formulas and the cells that they read are shown.
     pub has_traces: bool,
+    /// The macros of workbooks can run here.
+    pub has_macros: bool,
+    /// The macros of the workbook wait for the user to enable them.
+    pub has_blocked_macros: bool,
+    /// What the user does is recorded as a macro.
+    pub is_recording: bool,
+    /// Macros are recorded with cells by their distance from the active one.
+    pub has_relative_references: bool,
+    /// Circles around invalid values are shown.
+    pub has_circles: bool,
     /// The active cell has a formula, and its result is an error.
     pub has_formula: bool,
     pub has_error: bool,
@@ -237,6 +247,23 @@ impl EditorStatus {
                     .any(|sparkline| sheet.view.selection.iter().any(|range| range.contains(sparkline.cell))),
                 has_outline: has_outline(&sheet.rows) || has_outline(&sheet.columns),
                 has_traces: !grid.traces().is_empty(),
+                #[cfg(feature = "macros")]
+                has_macros: owner.macros().is_some_and(|macros| !macros.runner().is_running()),
+                #[cfg(not(feature = "macros"))]
+                has_macros: false,
+                #[cfg(feature = "macros")]
+                has_blocked_macros: owner.macros().is_some_and(|macros| macros.is_blocked()),
+                #[cfg(not(feature = "macros"))]
+                has_blocked_macros: false,
+                #[cfg(feature = "macros")]
+                is_recording: owner.macros().is_some_and(|macros| macros.is_recording()),
+                #[cfg(not(feature = "macros"))]
+                is_recording: false,
+                #[cfg(feature = "macros")]
+                has_relative_references: owner.macros().is_some_and(|macros| macros.uses_relative_references()),
+                #[cfg(not(feature = "macros"))]
+                has_relative_references: false,
+                has_circles: !grid.circled_cells().is_empty(),
                 has_formula: sheet.cells.formula(cell).is_some(),
                 has_error: matches!(sheet.cells.value(cell), ferroui_spreadsheet_core::CellValue::Error(_)),
                 has_print_area: workbook.name_at(PRINT_AREA, Some(sheet.id)).is_some(),
@@ -279,6 +306,7 @@ impl EditorStatus {
         matches!(
             command,
             C::FormatPainter
+                | C::UseRelativeReferences
                 | C::SetAsTotal
                 | C::Bold
                 | C::Italic
@@ -357,6 +385,7 @@ impl EditorStatus {
         let pivot = |has: fn(&PivotTable) -> bool| self.pivot.as_ref().is_some_and(|pivot| has(pivot.table()));
         match command {
             C::FormatPainter => self.has_format,
+            C::UseRelativeReferences => self.has_relative_references,
             C::SetAsTotal => self.chart_total == Some(true),
             C::Bold => font.bold,
             C::Italic => font.italic,
@@ -436,12 +465,21 @@ impl EditorStatus {
         matches!(
             command,
             C::NewWorkbook
+                | C::CloseWorkbook
                 | C::Open
                 | C::Save
                 | C::SaveAs
                 | C::Print
                 | C::ExportPdf
                 | C::Copy
+                | C::CopyAsPicture
+                | C::SaveAsPicture
+                | C::ShowMacros
+                | C::RecordMacro
+                | C::StopRecording
+                | C::UseRelativeReferences
+                | C::MacroSecurity
+                | C::EnableMacros
                 | C::NextSheet
                 | C::SelectAllSheets
                 | C::UngroupSheets
@@ -473,6 +511,8 @@ impl EditorStatus {
                 | C::SelectionPane
                 | C::SelectAll
                 | C::SelectInvalidCells
+                | C::CircleInvalidData
+                | C::ClearValidationCircles
                 | C::OpenLink
                 | C::ShowFormulas
                 | C::PreviousComment
@@ -568,6 +608,7 @@ impl EditorStatus {
         matches!(
             command,
             C::NewWorkbook
+                | C::CloseWorkbook
                 | C::Open
                 | C::Save
                 | C::SaveAs
@@ -576,6 +617,14 @@ impl EditorStatus {
                 | C::Undo
                 | C::Redo
                 | C::Copy
+                | C::CopyAsPicture
+                | C::SaveAsPicture
+                | C::ShowMacros
+                | C::RecordMacro
+                | C::StopRecording
+                | C::UseRelativeReferences
+                | C::MacroSecurity
+                | C::EnableMacros
                 | C::InsertSheet
                 | C::DeleteSheet
                 | C::RenameSheet
@@ -664,6 +713,14 @@ impl EditorStatus {
             | C::PasteLinks
             | C::InsertCopiedCells => self.has_copied,
             C::RemoveArrows | C::RemovePrecedentArrows | C::RemoveDependentArrows => self.has_traces,
+            C::ClearValidationCircles => self.has_circles,
+            C::ShowMacros | C::MacroSecurity => self.has_macros,
+            C::AssignMacro => self.has_macros && self.drawings.len() == 1 && self.slicer.is_none(),
+            C::EnableMacros => self.has_blocked_macros,
+            C::RecordMacro => self.has_macros && !self.is_recording,
+            C::StopRecording => self.has_macros && self.is_recording,
+            C::UseRelativeReferences => self.has_macros,
+            C::SaveAsPicture => self.drawings.len() == 1,
             C::TracePrecedents | C::EvaluateFormula => self.has_formula,
             C::TraceError => self.has_error,
             C::SplitWindow => self.view.mode != ViewMode::PageLayout,
@@ -850,7 +907,9 @@ impl EditorStatus {
     /// Whether the flyout has something that can be used.
     pub fn is_flyout_enabled(&self, flyout: EditorFlyout) -> bool {
         use EditorFlyout as F;
-        if self.is_read_only && !matches!(flyout, F::FindAndSelect | F::FreezePanes) {
+        if self.is_read_only
+            && !matches!(flyout, F::CopyOptions | F::FindAndSelect | F::FreezePanes | F::SwitchWindows | F::Macros)
+        {
             return false;
         }
         let is_for_typing = matches!(
@@ -920,7 +979,11 @@ impl EditorStatus {
                 self.pivot.is_some()
             }
             F::PivotSummaries | F::PivotShowAs => self.pivot.as_ref().is_some_and(|pivot| pivot.value().is_some()),
-            F::Themes | F::ThemeColors | F::ThemeFonts | F::Margins | F::PageOrientation | F::PaperSize => true,
+            F::Themes | F::ThemeColors | F::ThemeFonts | F::Margins | F::PageOrientation | F::PaperSize | F::SwitchWindows => {
+                true
+            }
+            F::Macros => self.has_macros,
+            F::CopyOptions => self.is_enabled(EditorCommand::Copy) || self.is_enabled(EditorCommand::CopyAsPicture),
             _ => self.is_worksheet,
         }
     }
@@ -928,6 +991,9 @@ impl EditorStatus {
     /// Whether the command ends typing first and is there for it.
     fn is_global(command: EditorCommand) -> bool {
         use EditorCommand as C;
-        matches!(command, C::NewWorkbook | C::Open | C::Save | C::SaveAs | C::Print | C::ExportPdf | C::InsertSheet)
+        matches!(
+            command,
+            C::NewWorkbook | C::CloseWorkbook | C::Open | C::Save | C::SaveAs | C::Print | C::ExportPdf | C::InsertSheet
+        )
     }
 }

@@ -69,6 +69,20 @@ fn border_menu(editor: &SpreadsheetEditor) -> Vec<Entry> {
     entries
 }
 
+/// The open workbooks.
+fn windows_menu(editor: &SpreadsheetEditor) -> Vec<Entry> {
+    #[cfg(feature = "macros")]
+    if let Some(macros) = editor.macros() {
+        let entry = |(at, session): (usize, std::rc::Rc<crate::SpreadsheetSession>)| {
+            let (is_shown, text) = (editor.shows(&session), format!("{} {}", at + 1, session.title()));
+            Entry::other(text, is_shown, move |editor| editor.macros().inspect(|macros| macros.show(&session)))
+        };
+        return macros.open_sessions().into_iter().enumerate().map(entry).collect();
+    }
+    let title = editor.session().map(|session| session.title()).unwrap_or_default();
+    vec![Entry::other(title, true, |_| ())]
+}
+
 fn paste_menu() -> Vec<Entry> {
     vec![
         C::Paste.into(),
@@ -129,6 +143,7 @@ fn align() -> Vec<Entry> {
 fn fixed(flyout: F) -> Option<Vec<Entry>> {
     Some(match flyout {
         F::PasteOptions => paste_menu(),
+        F::CopyOptions => commands(&[C::Copy, C::CopyAsPicture]),
         F::Underline => commands(&[C::Underline, C::DoubleUnderline]),
         F::Orientation => orientation_menu(),
         F::MergeCells => commands(&[C::MergeAndCenter, C::MergeAcross, C::MergeCells, C::UnmergeCells]),
@@ -173,7 +188,9 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::RemoveArrows => commands(&[C::RemoveArrows, C::RemovePrecedentArrows, C::RemoveDependentArrows]),
         F::ErrorChecking => commands(&[C::ErrorChecking, C::TraceError, C::ErrorCheckingOptions]),
         F::WhatIf => commands(&[C::ScenarioManager, C::GoalSeek, C::DataTable]),
-        F::DataValidation => commands(&[C::DataValidation, C::SelectInvalidCells]),
+        F::DataValidation => {
+            commands(&[C::DataValidation, C::CircleInvalidData, C::ClearValidationCircles, C::SelectInvalidCells])
+        }
         F::PivotSubtotals => commands(&[C::NoSubtotals, C::SubtotalsAtBottom, C::SubtotalsAtTop]),
         F::PivotGrandTotals => commands(&[C::NoGrandTotals, C::GrandTotals, C::GrandTotalsOfRows, C::GrandTotalsOfColumns]),
         F::PivotLayouts => {
@@ -186,6 +203,7 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         }
         F::GroupCells => commands(&[C::GroupCells, C::AutoOutline]),
         F::UngroupCells => commands(&[C::UngroupCells, C::ClearOutline]),
+        F::Macros => grouped(&[&[C::ShowMacros, C::RecordMacro, C::StopRecording], &[C::UseRelativeReferences]]),
         F::FreezePanes => commands(&[C::FreezePanes, C::FreezeTopRow, C::FreezeFirstColumn]),
         F::HighlightRules => cells::quick_rules(&crate::editor::dialogs::quick_rules::QuickRule::HIGHLIGHT),
         F::TopBottomRules => cells::quick_rules(&crate::editor::dialogs::quick_rules::QuickRule::TOP_BOTTOM),
@@ -198,6 +216,7 @@ impl SpreadsheetEditor {
     pub(super) fn flyout_menu(&self, flyout: F) -> Option<Vec<Entry>> {
         Some(match flyout {
             F::Borders => border_menu(self),
+            F::SwitchWindows => windows_menu(self),
             F::PaperSize => page::paper_menu(self),
             F::FitWidth => page::fit_menu(self, true),
             F::FitHeight => page::fit_menu(self, false),

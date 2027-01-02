@@ -28,13 +28,10 @@ impl NewPage {
         gallery
             .picked(move |index| {
                 own.leave(|excel| {
-                    excel.editor().leave(move |editor| {
-                        let template = Template::all().get(index);
-                        if let (Some(template), Some(session)) = (template, editor.session()) {
-                            session.open(template.workbook(), Source::default(), None);
-                        }
-                        editor.focus_cells();
-                    });
+                    if let Some(template) = Template::all().get(index) {
+                        let workbook = template.workbook();
+                        excel.editor().open_workbook(workbook, Source::default());
+                    }
                 });
             })
             .detach();
@@ -55,7 +52,7 @@ impl Page for NewPage {
         }
         let session = self.context.host.session();
         let tile = |template: &'static Template| {
-            workbook_tile(session, template.name, || template.workbook())
+            workbook_tile(&session, template.name, || template.workbook())
         };
         self.gallery
             .set_tiles(Template::all().iter().map(tile).collect());

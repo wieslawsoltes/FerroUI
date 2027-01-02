@@ -119,7 +119,7 @@ impl SpreadsheetEditor {
         }
     }
 
-    pub(super) fn post_bar(&self) {
+    pub(crate) fn post_bar(&self) {
         // Cheap enough for each change: the name of a cell and the mode.
         self.update_bar();
     }
@@ -184,6 +184,10 @@ impl SpreadsheetEditor {
         let Some(session) = self.session() else {
             return String::new();
         };
+        #[cfg(feature = "macros")]
+        if let Some(text) = self.macros().and_then(|macros| macros.appearance().status) {
+            return text;
+        }
         let mut text = match self.grid.edit_mode() {
             Some(CellEditMode::Enter) => "Enter",
             Some(CellEditMode::Edit) => "Edit",
@@ -200,6 +204,10 @@ impl SpreadsheetEditor {
         }
         if self.grid.is_end_mode() {
             text += "   End Mode";
+        }
+        #[cfg(feature = "macros")]
+        if self.macros().is_some_and(|macros| macros.is_recording()) {
+            text += "   Recording Macro";
         }
         if session.grouped_sheets().len() > 1 {
             text += "   Group";

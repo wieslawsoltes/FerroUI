@@ -9,7 +9,7 @@ use ferroui_base::Ref;
 use ferroui_controls::{Control, Grid, RowDefinitions, TextBox, Window};
 use ferroui_controls_office::icon_text;
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 /// Where an application keeps its settings.
@@ -109,7 +109,7 @@ impl<H: File> Shell<H> {
         self.window
             .closing(move |closing| {
                 let this = weak.upgrade().filter(|this| !this.is_leaving.get());
-                let Some(this) = this.filter(|this| this.host.is_modified()) else {
+                let Some(this) = this.filter(|this| this.host.has_changes()) else {
                     return;
                 };
                 closing.set_cancel(true);
@@ -149,11 +149,7 @@ impl<H: File> Shell<H> {
         if let Some(path) = path.clone() {
             self.backstage.remember(path);
         }
-        let name = path.as_deref().and_then(Path::file_stem);
-        let name = name.map_or_else(
-            || H::UNTITLED.to_owned(),
-            |name| name.to_string_lossy().into_owned(),
-        );
+        let name = self.host.title();
         let state = match (self.host.is_modified(), path.is_some()) {
             (true, _) => "Not saved",
             (false, true) => "Saved",

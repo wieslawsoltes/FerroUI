@@ -169,3 +169,36 @@ fn dialogs_are_asked_for() {
     let request: Rc<dyn std::any::Any> = Rc::new(request);
     assert_eq!(request.downcast_ref::<DialogRequest>().map(|own| own.number), Some(8));
 }
+
+#[test]
+fn panes_freeze_where_the_window_is_split() {
+    let shown = text(
+        "With ActiveWindow\n\
+         .SplitColumn = 1\n\
+         .SplitRow = 2\n\
+         .FreezePanes = True\n\
+         Main = .FreezePanes & \"|\" & .SplitColumn & \"|\" & .SplitRow\n\
+         .FreezePanes = False\n\
+         .Split = False\n\
+         Range(\"C4\").Select\n\
+         .FreezePanes = True\n\
+         Main = Main & \"|\" & .SplitColumn & \"|\" & .SplitRow\n\
+         End With\n",
+    );
+    assert_eq!(shown, "True|1|2|2|3");
+}
+
+#[test]
+fn pasted_cells_are_selected() {
+    let shown = with_table(
+        "Range(\"A1:B2\").Copy\n\
+         Range(\"F1\").Select\n\
+         ActiveSheet.Paste\n\
+         Main = Selection.Address\n\
+         Range(\"H3\").PasteSpecial xlPasteValues\n\
+         Main = Main & \"|\" & Selection.Address\n\
+         Range(\"A1:B2\").Copy Range(\"K1\")\n\
+         Main = Main & \"|\" & Selection.Address\n",
+    );
+    assert_eq!(shown, "$F$1:$G$2|$H$3:$I$4|$H$3:$I$4");
+}

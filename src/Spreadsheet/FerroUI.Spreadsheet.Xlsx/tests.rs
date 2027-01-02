@@ -657,6 +657,39 @@ fn another_format_is_another_type_of_the_main_part() {
 }
 
 #[test]
+fn macros_go_into_files_that_can_have_them() {
+    let mut workbook = sample();
+    let sheet = workbook.active_sheet;
+    workbook.code_name = Some("ThisWorkbook".into());
+    workbook.sheet_mut(sheet).unwrap().code_name = Some("Sheet1".into());
+    let mut source = Source::default();
+    source.set_macros(Some(b"project".as_slice().into()));
+    let (again, source) = read(write_as(&workbook, &source, FileFormat::MacroWorkbook).unwrap()).unwrap();
+    assert_eq!(source.macros().as_deref(), Some(&b"project"[..]));
+    assert_eq!(again.code_name.as_deref(), Some("ThisWorkbook"));
+    assert_eq!(again.sheet(again.active_sheet).unwrap().code_name.as_deref(), Some("Sheet1"));
+
+    // Others take their place, or none, and a file without macros has none.
+    let mut other = source.clone();
+    other.set_macros(Some(b"other".as_slice().into()));
+    let written = |source: &Source, format| read(write_as(&again, source, format).unwrap()).unwrap().1.macros();
+    assert_eq!(written(&source, FileFormat::MacroTemplate).as_deref(), Some(&b"project"[..]));
+    assert_eq!(written(&other, FileFormat::MacroWorkbook).as_deref(), Some(&b"other"[..]));
+    assert_eq!(written(&other, FileFormat::Workbook), None);
+    other.set_macros(None);
+    assert_eq!(written(&other, FileFormat::MacroWorkbook), None);
+
+    // A new name alone is written, too.
+    let mut renamed = again.clone();
+    let sheet = renamed.active_sheet;
+    renamed.sheet_mut(sheet).unwrap().code_name = Some("Data".into());
+    renamed.code_name = Some("Book".into());
+    let (renamed, _) = read(write(&renamed, &source).unwrap()).unwrap();
+    assert_eq!(renamed.code_name.as_deref(), Some("Book"));
+    assert_eq!(renamed.sheet(renamed.active_sheet).unwrap().code_name.as_deref(), Some("Data"));
+}
+
+#[test]
 fn damaged_files_are_errors() {
     let file = write(&sample(), &Source::default()).unwrap();
     let package = Package::open(file.clone()).unwrap();

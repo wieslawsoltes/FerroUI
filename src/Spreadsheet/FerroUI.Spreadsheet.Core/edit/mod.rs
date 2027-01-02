@@ -272,6 +272,11 @@ impl Document {
         self.open.is_some()
     }
 
+    /// The workbook as it was before the open step.
+    pub fn state_before_step(&self) -> Option<&Workbook> {
+        self.open.as_ref().map(|step| &step.state)
+    }
+
     /// Makes one of the changes of an open step. One that is not possible changes nothing.
     pub fn change<T>(&mut self, change: impl FnOnce(&mut Workbook) -> Result<T>) -> Result<T> {
         let before = self.workbook.clone();
@@ -364,6 +369,11 @@ impl Document {
         true
     }
 
+    /// Whether the workbook shows what a change would do; see [`Self::preview`].
+    pub fn has_preview(&self) -> bool {
+        self.preview.is_some()
+    }
+
     fn end_preview(&mut self) -> bool {
         let Some(mut step) = self.preview.take() else {
             return false;
@@ -389,6 +399,17 @@ impl Document {
     /// Selects worksheets together with the active one; see [`Workbook::group_sheets`].
     pub fn group_sheets(&mut self, sheets: &[SheetId]) {
         self.workbook.group_sheets(sheets);
+    }
+
+    /// Gives worksheets names for macros, and the workbook one that has none. Undo does not take
+    /// them back.
+    pub fn set_code_names(&mut self, workbook: &str, sheets: &[(SheetId, Arc<str>)]) {
+        self.workbook.code_name.get_or_insert_with(|| workbook.into());
+        for (id, name) in sheets {
+            if let Some(sheet) = self.workbook.sheet_mut(*id) {
+                sheet.code_name = Some(name.clone());
+            }
+        }
     }
 
     /// Shows another worksheet.
@@ -691,6 +712,7 @@ pub(crate) mod tests {
             move |workbook: &mut Workbook| workbook.enter(sheet, &[range("A1")], cell("A1"), Entry { text, now: 0.0 })
         };
         assert!(document.preview(Some(&change("5"))));
+        assert!(document.has_preview());
         assert_eq!(shown(&document, "B1"), "15");
         assert!(!document.is_modified());
         document.change_view(sheet, |view| view.active_cell = cell("C7"));

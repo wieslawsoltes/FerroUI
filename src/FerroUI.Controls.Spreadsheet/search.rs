@@ -436,6 +436,12 @@ impl SearchBar {
             let is_here =
                 session.read_workbook(|workbook| !workbook.find_all(sheet, Some(RangeRef::cell(cell)), &options).is_empty());
             if is_here {
+                #[cfg(feature = "macros")]
+                session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::Replace {
+                    range: Some(RangeRef::cell(cell)),
+                    options: options.clone(),
+                    new: new.as_str().into(),
+                }));
                 session.edit("Replace", Some(cell.row..=cell.row), |workbook| {
                     workbook.replace_in(sheet, cell, &options, &new, now())
                 });
@@ -444,6 +450,12 @@ impl SearchBar {
             return;
         }
         let (range, sheets) = (self.range(&session), self.sheets(&session));
+        #[cfg(feature = "macros")]
+        session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::Replace {
+            range,
+            options: options.clone(),
+            new: new.as_str().into(),
+        }));
         let count = session.try_edit("Replace", None, |workbook| {
             let mut count = 0;
             for sheet in sheets {

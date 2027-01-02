@@ -7,7 +7,7 @@ mod look;
 mod tools;
 
 pub(crate) use edit::paste_marked;
-pub(crate) use look::{characters_of, CharacterSource};
+pub(crate) use look::{borders_of, characters_of, CharacterSource};
 
 use crate::excel::failed;
 use crate::reference::{self, AddressStyle};

@@ -64,6 +64,21 @@ pub struct CopiedFormat {
 }
 
 type MessageHandlers = HandlerList<dyn Fn(&SessionMessage)>;
+/// Gives a file what belongs into it beside the workbook, in the format it is written in.
+#[cfg(feature = "macros")]
+type Completion = Rc<dyn Fn(&mut Workbook, &mut Source, FileFormat)>;
+
+/// What a macro that is recorded has to know beside the changes of the workbook.
+#[cfg(feature = "macros")]
+pub(crate) enum Noted {
+    /// What the user gave for the step that comes now.
+    Step(ferroui_spreadsheet_automation::StepDetails),
+    /// The selected cells were copied or cut; with `None` the user took the mark off.
+    Copy(Option<bool>),
+}
+
+#[cfg(feature = "macros")]
+type NoteHandler = Rc<dyn Fn(Noted)>;
 
 /// Why a file cannot be opened or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,11 +154,17 @@ pub struct SpreadsheetSession {
     copied: RefCell<Option<Rc<CopiedCells>>>,
     format: RefCell<Option<Rc<CopiedFormat>>>,
     path: RefCell<Option<PathBuf>>,
+    /// The name of a workbook without a file.
+    name: RefCell<Rc<str>>,
     author: RefCell<Rc<str>>,
     /// What the file is encrypted with.
     password: RefCell<Option<Rc<str>>>,
     /// The mistakes that cells are marked for.
     problem_rules: Cell<ProblemSet>,
+    #[cfg(feature = "macros")]
+    completion: RefCell<Option<Completion>>,
+    #[cfg(feature = "macros")]
+    noting: RefCell<Option<NoteHandler>>,
 }
 
 impl SpreadsheetSession {
@@ -168,9 +189,14 @@ impl SpreadsheetSession {
             copied: RefCell::default(),
             format: RefCell::default(),
             path: RefCell::default(),
+            name: RefCell::new("Book1".into()),
             author: RefCell::new("Author".into()),
             password: RefCell::default(),
             problem_rules: Cell::new(ProblemSet::usual()),
+            #[cfg(feature = "macros")]
+            completion: RefCell::default(),
+            #[cfg(feature = "macros")]
+            noting: RefCell::default(),
         })
     }
 
@@ -579,6 +605,10 @@ impl SpreadsheetSession {
         properties.created.get_or_insert_with(|| now.clone());
         properties.modified = Some(now);
         properties.write(source.package_mut());
+        #[cfg(feature = "macros")]
+        if let Some(complete) = &*self.completion.borrow() {
+            complete(&mut workbook, &mut source, format);
+        }
         let archive = ferroui_spreadsheet_xlsx::write_as(&workbook, &source, format)?;
         Ok(match &*self.password.borrow() {
             Some(password) => encrypt(&archive, password)?,
@@ -601,6 +631,18 @@ impl SpreadsheetSession {
         properties.write(source.package_mut());
         *self.source.borrow_mut() = Rc::new(source);
         self.document.borrow_mut().mark_changed();
+        self.raise_options();
+    }
+
+    /// The name of the file, or the one that a new workbook has.
+    pub fn title(&self) -> String {
+        let name = self.path.borrow().as_ref().and_then(|path| Some(path.file_name()?.to_string_lossy().into_owned()));
+        name.unwrap_or_else(|| self.name.borrow().to_string())
+    }
+
+    /// Sets the name of a workbook that has no file yet.
+    pub fn set_title(&self, name: &str) {
+        *self.name.borrow_mut() = name.into();
         self.raise_options();
     }
 
@@ -655,6 +697,80 @@ impl SpreadsheetSession {
     /// The style of the active cell.
     pub fn active_style(&self) -> StyleId {
         self.read_sheet(|_, sheet| sheet.style(sheet.view.active_cell)).unwrap_or_default()
+    }
+}
+
+/// What macros need.
+#[cfg(feature = "macros")]
+impl SpreadsheetSession {
+    /// Sets what a file gets beside the workbook.
+    pub(crate) fn set_completion(&self, complete: impl Fn(&mut Workbook, &mut Source, FileFormat) + 'static) {
+        *self.completion.borrow_mut() = Some(Rc::new(complete));
+    }
+
+    /// Sets who is told what [`Self::note`] gets.
+    pub(crate) fn set_noting(&self, handler: impl Fn(Noted) + 'static) {
+        *self.noting.borrow_mut() = Some(Rc::new(handler));
+    }
+
+    /// Tells something for a macro that may be recorded.
+    pub(crate) fn note(&self, what: Noted) {
+        let handler = self.noting.borrow().clone();
+        if let Some(handler) = handler {
+            handler(what);
+        }
+    }
+
+    /// Gives the document away. The controls do not learn of what is done with it until
+    /// [`Self::announce`]. The result is `None` while an edit has it, such as for a function that a formula calls.
+    pub(crate) fn with_document<T>(&self, work: impl FnOnce(&mut Document) -> T) -> Option<T> {
+        Some(work(&mut *self.document.try_borrow_mut().ok()?))
+    }
+
+    /// Ends the step of a macro as that of an edit: rows, pivot tables and drawings follow what was
+    /// changed.
+    pub(crate) fn end_step(&self) {
+        let mut document = self.document.borrow_mut();
+        document.environment.now = now();
+        document.settle();
+        let Some(before) = document.state_before_step().cloned() else { return };
+        let workbook = document.workbook();
+        let is_other = |sheet: &&Worksheet| !workbook.is_same_sheet(&before, sheet.id);
+        let changed: Vec<SheetId> = workbook.sheets().filter(is_other).map(|sheet| sheet.id).collect();
+        if !changed.is_empty() {
+            let environment = document.environment.clone();
+            let workbook = document.workbook_mut();
+            for id in changed {
+                self.fitter.fit_rows(workbook, &before, id, 0..=u32::MAX);
+            }
+            for (sheet, name) in changed_pivots(workbook, &before) {
+                self.fitter.fit_pivot(workbook, &environment, sheet, &name);
+            }
+            follow_pivot_tables(workbook, &before, &environment);
+            // Where the macro itself put drawings they stay.
+            self.fitter.keep_drawings_where(workbook, &before, |old, new| Arc::ptr_eq(&old.drawings, &new.drawings));
+            self.fitter.release_diagrams(workbook, &before);
+        }
+        document.end_step();
+    }
+
+    /// Tells the controls about a change.
+    pub(crate) fn announce(&self, change: SessionChange) {
+        self.raise(change);
+    }
+
+    /// Something of the file is different that undo does not take back.
+    pub(crate) fn mark_changed(&self) {
+        self.document.borrow_mut().mark_changed();
+        self.raise_options();
+    }
+
+    /// Changes the package of the file, such as its properties. Undo does not take it back.
+    pub(crate) fn change_package(&self, change: impl FnOnce(&mut ferroui_openxml::Package)) {
+        let mut source = Source::clone(&self.source());
+        change(source.package_mut());
+        *self.source.borrow_mut() = Rc::new(source);
+        self.document.borrow_mut().mark_changed();
     }
 }
 

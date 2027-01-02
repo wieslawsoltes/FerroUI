@@ -154,6 +154,8 @@ pub struct Workbook {
     pub dates: DateSystem,
     pub calculation: CalculationSettings,
     pub protection: WorkbookProtection,
+    /// The name that macros know the workbook by. Most programs leave it out.
+    pub code_name: Option<Arc<str>>,
     pub active_sheet: SheetId,
     /// The values of other workbooks that a file keeps for the formulas that refer to them.
     pub external: Arc<Vec<ExternalWorkbook>>,
@@ -205,6 +207,7 @@ impl Workbook {
             dates: DateSystem::Date1900,
             calculation: CalculationSettings::default(),
             protection: WorkbookProtection::default(),
+            code_name: None,
             active_sheet: SheetId(1),
             external: Arc::default(),
             pivot_caches: Arc::default(),

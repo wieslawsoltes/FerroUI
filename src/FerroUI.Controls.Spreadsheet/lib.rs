@@ -26,6 +26,8 @@ mod editor;
 mod flyouts;
 mod forms;
 mod grid;
+#[cfg(feature = "macros")]
+mod macros;
 mod objects;
 mod pictures;
 mod print;
@@ -33,6 +35,7 @@ mod register_types;
 mod rust_paths;
 mod search;
 mod session;
+mod snapshots;
 mod tabs;
 #[cfg(test)]
 mod tests;
@@ -47,11 +50,15 @@ pub use editor::{
     ActivePivot, DiagramStatus, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList,
     SpreadsheetEditor,
 };
+#[cfg(feature = "macros")]
+pub use ferroui_spreadsheet_automation::MacroDescription;
 pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{
     CellEditMode, Extends, GridAnswer, GridMenu, GridOverlay, GridQuestion, GridRequest, SheetSurface, SpreadsheetGrid, MAX_ZOOM,
     MIN_ZOOM,
 };
+#[cfg(feature = "macros")]
+pub use macros::{MacroOptions, SpreadsheetMacros};
 pub use print::{PrintedCells, SpreadsheetPrintOptions};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use search::SearchBar;

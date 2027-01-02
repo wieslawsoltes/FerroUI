@@ -5,6 +5,7 @@ use crate::charts::{chart_of, free_drawing_name, object_of};
 use crate::commands::EditorCommand;
 use crate::grid::{rows_of, CellEditMode, NewDrawing};
 use crate::session::{now, CopiedFormat, SpreadsheetSession};
+use crate::snapshots::Snapshot;
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml_charts::data::WorkbookData;
 use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesData, SeriesIn};
@@ -472,6 +473,8 @@ impl SpreadsheetEditor {
             custom_list: None,
         };
         let state = SortState { range, keys: vec![key], case_sensitive: false, by_columns: false };
+        #[cfg(feature = "macros")]
+        session.note(crate::session::Noted::Step(ferroui_spreadsheet_automation::StepDetails::Sort(state.clone())));
         session.edit("Sort", Some(rows_of(&[range])), |workbook| workbook.sort(sheet, &state)).is_some()
     }
 
@@ -569,6 +572,22 @@ impl SpreadsheetEditor {
         session.select(&ranges, first.start);
         self.grid().show_range(first);
         true
+    }
+
+    /// Puts the selected cells, or the selected drawing, on the clipboard as a picture.
+    fn copy_as_picture(&self) -> bool {
+        let Some((session, sheet, ranges)) = self.target() else { return false };
+        let picture = match self.grid().selected_drawings().first() {
+            Some(drawing) => Snapshot::of_drawing(&session, sheet, *drawing),
+            None => ranges.first().and_then(|range| Snapshot::of_cells(&session, sheet, *range)),
+        };
+        match picture {
+            Some(picture) => self.grid().put_picture(&picture),
+            None => {
+                self.tell("Copy as Picture", "The selected cells are too large for a picture.");
+                true
+            }
+        }
     }
 
     fn select_invalid(&self) -> bool {
@@ -1296,6 +1315,7 @@ impl SpreadsheetEditor {
         }
         match command {
             C::NewWorkbook => self.new_workbook(),
+            C::CloseWorkbook => self.close_workbook(),
             C::Open => self.open_file(),
             C::Save => self.save_file(false),
             C::SaveAs => self.save_file(true),
@@ -1580,6 +1600,31 @@ impl SpreadsheetEditor {
             C::RemoveDuplicates => self.show_remove_duplicates(),
             C::DataValidation => self.show_validation(),
             C::SelectInvalidCells => self.select_invalid(),
+            C::CircleInvalidData => {
+                if !grid.circle_invalid_cells() {
+                    self.tell(command.label(), "All cells have valid data.");
+                }
+                true
+            }
+            C::ClearValidationCircles => grid.clear_circles(),
+            C::CopyAsPicture => self.copy_as_picture(),
+            #[cfg(feature = "macros")]
+            C::ShowMacros
+            | C::RecordMacro
+            | C::StopRecording
+            | C::UseRelativeReferences
+            | C::AssignMacro
+            | C::MacroSecurity
+            | C::EnableMacros => self.run_for_macros(command),
+            #[cfg(not(feature = "macros"))]
+            C::ShowMacros
+            | C::RecordMacro
+            | C::StopRecording
+            | C::UseRelativeReferences
+            | C::AssignMacro
+            | C::MacroSecurity
+            | C::EnableMacros => false,
+            C::SaveAsPicture => self.save_as_picture(),
             C::Consolidate => self.show_consolidate(),
             C::ScenarioManager => self.show_scenario_manager(),
             C::GoalSeek => self.show_goal_seek(),

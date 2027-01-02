@@ -252,6 +252,8 @@ impl SpreadsheetGrid {
         }
         if session.copied_cells().is_some() {
             session.set_copied_cells(None);
+            #[cfg(feature = "macros")]
+            session.note(crate::session::Noted::Copy(None));
             self.update_overlay();
             return true;
         }

@@ -11,7 +11,7 @@ use ferroui_spreadsheet_core::drawing::Drawing;
 use ferroui_spreadsheet_core::edit::{Clip, Result as EditResult};
 use ferroui_spreadsheet_core::{Document, RangeRef, SheetId, StructureChange, Workbook};
 use ferroui_visualbasic_host::CommandBars;
-use ferroui_visualbasic_runtime::{Connections, Fault, Finished, Library, Machine, Object, Outcome, Value};
+use ferroui_visualbasic_runtime::{Connections, Continuation, Fault, Finished, Library, Machine, Object, Outcome, Value};
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -104,6 +104,8 @@ pub(crate) struct BookState {
     pub shifts: RefCell<Vec<Shifted>>,
     /// The pivot tables that macros have objects for.
     pub pivots: RefCell<Vec<Rc<PivotKey>>>,
+    /// The modules of the worksheets.
+    pub modules: RefCell<crate::modules::SheetModules>,
 }
 
 /// Cells that have moved.
@@ -125,6 +127,30 @@ struct Raised {
 /// Whether a procedure for an event set its last argument, `Cancel`.
 fn cancels(finished: &[Finished]) -> bool {
     finished.iter().any(|own| own.arguments.last().is_some_and(|cancel| cancel.to_bool().unwrap_or(false)))
+}
+
+/// A key as `Application.OnKey` has it, in the one way it is written here: the signs of Shift, Ctrl
+/// and Alt in this order, and the longer names of keys.
+pub(crate) fn normal_key(text: &str) -> String {
+    let key = text.trim_start_matches(['+', '^', '%']);
+    // A key can be one of the signs itself, in braces.
+    let signs = &text[..text.len() - key.len()];
+    let mut result: String = ['+', '^', '%'].into_iter().filter(|sign| signs.contains(*sign)).collect();
+    let name = key.strip_prefix('{').and_then(|rest| rest.strip_suffix('}')).unwrap_or(key).to_ascii_uppercase();
+    match &*name {
+        "~" | "RETURN" | "ENTER" => result.push_str("{ENTER}"),
+        "BS" | "BKSP" | "BACKSPACE" => result.push_str("{BACKSPACE}"),
+        "DEL" | "DELETE" => result.push_str("{DELETE}"),
+        "ESC" | "ESCAPE" => result.push_str("{ESCAPE}"),
+        "INS" | "INSERT" => result.push_str("{INSERT}"),
+        name if name.chars().count() == 1 => result.push_str(&name.to_lowercase()),
+        name => {
+            result.push('{');
+            result.push_str(name);
+            result.push('}');
+        }
+    }
+    result
 }
 
 /// The error of an application with a text.
@@ -187,7 +213,8 @@ impl Excel {
 
     /// The macro that `Application.OnKey` gave a key, as in `^{F5}`.
     pub fn macro_of_key(&self, key: &str) -> Option<KeyMacro> {
-        self.0.keys.borrow().iter().find(|own| own.key.eq_ignore_ascii_case(key)).cloned()
+        let key = normal_key(key);
+        self.0.keys.borrow().iter().find(|own| own.key == key).cloned()
     }
 
     /// How macros want the application to look.
@@ -215,9 +242,7 @@ impl Excel {
     /// host calls it when a macro is over.
     pub fn finish(&self) {
         for book in self.0.changed.take() {
-            book.with(&mut |document| {
-                document.end_step();
-            });
+            book.end_step();
         }
         self.0.raises_events.set(true);
         self.0.shows_alerts.set(true);
@@ -367,6 +392,15 @@ impl Excel {
         }
     }
 
+    /// The copied cells, to set them again later.
+    pub(crate) fn marked(&self) -> Option<Copied> {
+        self.0.clip.borrow().clone()
+    }
+
+    pub(crate) fn mark(&self, copied: Option<Copied>) {
+        *self.0.clip.borrow_mut() = copied;
+    }
+
     /// Notes that cells moved, for the ranges that macros have.
     pub(crate) fn note_shift(&self, book: u64, shifted: Shifted) {
         self.state_of(book).shifts.borrow_mut().push(shifted);
@@ -510,6 +544,39 @@ impl Excel {
         self.tell(&[Raised { connections, event: event.to_owned(), arguments: arguments.to_vec() }])
     }
 
+    /// Asks the macros whether the user may do something, such as `BeforeSave` of a workbook or
+    /// `BeforeDoubleClick` of a worksheet. The last argument of these events, `Cancel`, is added
+    /// here. The result says whether a macro cancels it. Without one, procedures of the workbook
+    /// itself run with the next [`Macros::step`], and the value that they give says it.
+    ///
+    /// [`Macros::step`]: ferroui_visualbasic_host::Macros::step
+    pub fn ask(&self, book: &Rc<dyn Book>, sheet: Option<SheetId>, event: &str, arguments: &[Value]) -> Option<bool> {
+        if self.is_silent() {
+            return Some(false);
+        }
+        let mut arguments = arguments.to_vec();
+        arguments.push(Value::FALSE);
+        let all = match sheet {
+            Some(sheet) => self.listeners_of_sheet(book, sheet, event, &arguments),
+            None => self.listeners_of_book(book, event, &arguments),
+        };
+        let (own, mut is_cancelled) = (book.macros(), false);
+        for raised in all.iter().filter(|raised| !raised.connections.is_empty()) {
+            let others = self.0.host.books().into_iter().filter(|other| other.id() != book.id());
+            for macros in others.filter_map(|other| other.macros()) {
+                is_cancelled |= cancels(&macros.handle(&raised.connections, &raised.event, &raised.arguments));
+            }
+        }
+        let Some(own) = own.filter(|own| own.is_enabled() && own.has_code()) else { return Some(is_cancelled) };
+        let is_started = own.with_machine(|machine| {
+            let handlers = |raised: &Raised| machine.handlers(&raised.connections, &raised.event, &raised.arguments);
+            let calls: Vec<_> = all.iter().flat_map(handlers).collect();
+            let then = move |_: &mut Machine, finished: Vec<Finished>| Ok(Value::Boolean(is_cancelled || cancels(&finished)));
+            !calls.is_empty() && machine.start(Continuation { calls, then: Some(Box::new(then)) }).is_ok()
+        });
+        (is_started != Some(true)).then_some(is_cancelled)
+    }
+
     fn tell(&self, all: &[Raised]) -> Vec<u64> {
         let mut listening = Vec::new();
         for raised in all.iter().filter(|raised| !raised.connections.is_empty()) {
@@ -534,6 +601,18 @@ impl Excel {
     /// The object of a workbook.
     pub fn book_object(&self, book: &Rc<dyn Book>) -> Object {
         Object::new(crate::workbook::WorkbookObject::new(self, book))
+    }
+
+    /// The object of the window of a workbook.
+    pub fn window_object(&self, book: &Rc<dyn Book>) -> Object {
+        crate::windows::window_object(self, book)
+    }
+
+    /// Says what the user shows around the cells, for the macros that ask for it.
+    pub fn follow_chrome(&self, formula_bar: bool, status_bar: bool) {
+        let mut appearance = self.0.appearance.borrow_mut();
+        appearance.shows_formula_bar = formula_bar;
+        appearance.shows_status_bar = status_bar;
     }
 
     /// The object of a worksheet or a chart sheet.

@@ -169,7 +169,11 @@ impl Window {
             let first = view.top_left;
             // A split counts, and otherwise the active cell.
             let cell = match view.split {
-                Some(split) => split.top_left,
+                Some(split) => {
+                    let (rows, columns) = split_of(view);
+                    let behind = |first: u32, count: u32| if count > 0 { first + count } else { 0 };
+                    CellRef::new(behind(split.top_left.row, rows), behind(split.top_left.column, columns))
+                }
                 None => view.active_cell,
             };
             view.split = None;
@@ -233,7 +237,7 @@ impl Window {
 }
 
 /// The rows and columns in front of the lines that split a window.
-fn split_of(view: &SheetView) -> (u32, u32) {
+pub(crate) fn split_of(view: &SheetView) -> (u32, u32) {
     if view.frozen != (0, 0) {
         return view.frozen;
     }
@@ -243,9 +247,9 @@ fn split_of(view: &SheetView) -> (u32, u32) {
 }
 
 /// A flag of the view of the active worksheet.
-type Flag = (&'static str, fn(&mut SheetView) -> &mut bool);
+pub(crate) type Flag = (&'static str, fn(&mut SheetView) -> &mut bool);
 
-const FLAGS: [Flag; 6] = [
+pub(crate) const FLAGS: [Flag; 6] = [
     ("DisplayGridlines", |view| &mut view.show_grid_lines),
     ("DisplayHeadings", |view| &mut view.show_headings),
     ("DisplayZeros", |view| &mut view.show_zeros),

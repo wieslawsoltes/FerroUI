@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 mod charts;
 mod members;
+mod modules;
 mod pivots;
 mod shapes;
 

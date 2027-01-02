@@ -58,7 +58,7 @@ const fn class_of(kind: &ConditionKind) -> &'static str {
 const TEXTS: [(TextCondition, i32); 4] =
     [(TextCondition::Contains, 0), (TextCondition::NotContains, 1), (TextCondition::BeginsWith, 2), (TextCondition::EndsWith, 3)];
 
-const PERIODS: [(TimePeriod, i32); 10] = [
+pub(crate) const PERIODS: [(TimePeriod, i32); 10] = [
     (TimePeriod::Today, 0),
     (TimePeriod::Yesterday, 1),
     (TimePeriod::Last7Days, 2),

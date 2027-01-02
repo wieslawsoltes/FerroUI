@@ -346,7 +346,7 @@ impl HostObject for ListRow {
     }
 }
 
-const TOTALS: [(TotalsFunction, i32); 9] = [
+pub(crate) const TOTALS: [(TotalsFunction, i32); 9] = [
     (TotalsFunction::None, 0),
     (TotalsFunction::Sum, 1),
     (TotalsFunction::Average, 2),

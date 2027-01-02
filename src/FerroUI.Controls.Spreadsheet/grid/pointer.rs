@@ -81,6 +81,8 @@ pub(super) enum Drag {
         copies: bool,
         inserts: bool,
     },
+    /// A drawing whose macro runs when the button is released over it.
+    Macro(u32),
     /// Cells are written into a formula.
     Point {
         line: Line,
@@ -389,7 +391,7 @@ impl SpreadsheetGrid {
                     return;
                 }
                 if clicks == 2 && !keys.shift && !keys.command {
-                    self.edit_at(at);
+                    self.ask_to_edit(cell, at);
                     return;
                 }
                 self.press_cells(Line::Cells, cell, cell, at, keys);
@@ -474,6 +476,15 @@ impl SpreadsheetGrid {
             None => ranges.push(range),
         }
         self.set_selection(ranges, active, None);
+    }
+
+    fn ask_to_edit(&self, _cell: CellRef, at: Point) {
+        #[cfg(feature = "macros")]
+        if let Some(gate) = self.edit_gate.borrow().clone() {
+            let this = self.to_ref();
+            return gate(_cell, Box::new(move || this.edit_at(at)));
+        }
+        self.edit_at(at);
     }
 
     /// Begins to type into a cell, with the caret where the pointer is.
@@ -1057,7 +1068,7 @@ impl SpreadsheetGrid {
             MoveReference(usize, RangeRef),
         }
         let then = match &mut *self.drag.borrow_mut() {
-            Drag::None | Drag::Touch(_) => Then::Nothing,
+            Drag::None | Drag::Touch(_) | Drag::Macro(_) => Then::Nothing,
             Drag::Select { line, link, start } => {
                 if Point::distance(at, *start) >= DRAG_DISTANCE {
                     *link = None;
@@ -1296,6 +1307,12 @@ impl SpreadsheetGrid {
                     self.move_drawings((now - start).into(), copies);
                 } else if let Some(id) = then {
                     self.select_drawings(&[id]);
+                }
+            }
+            Drag::Macro(id) => {
+                let is_over = self.drawing_under(at) == Some(id);
+                if let Some(name) = self.macro_of(id).filter(|_| is_over) {
+                    self.request(&GridRequest::RunMacro(name, id));
                 }
             }
             Drag::Drawing { handle, start, now, keeps_shape, is_centered } => {

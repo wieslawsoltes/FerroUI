@@ -182,6 +182,13 @@ impl Picker {
         input.set_text(Some(&format!("{}{}", if states_sheet { "=" } else { "" }, text.join(","))));
     }
 
+    /// Lets the names of the selected cells go to a text box, with their worksheet.
+    #[cfg(feature = "macros")]
+    pub fn follow(&self, input: &Ref<TextBox>) {
+        *self.input.borrow_mut() = Some(input.downgrade());
+        self.states_sheet.set(true);
+    }
+
     /// Lets what is selected now, and until the dialog is closed, stay selected after it.
     pub fn forget(&self) {
         *self.subscription.borrow_mut() = None;

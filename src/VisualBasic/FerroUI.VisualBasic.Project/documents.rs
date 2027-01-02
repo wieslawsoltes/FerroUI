@@ -1,6 +1,6 @@
 //! The modules that belong to a document: that of a workbook and its sheets, and that of a text.
 
-use crate::{ProjectError, ProjectModule, Reference, VisualBasicProject, CHART_BASE, DOCUMENT_BASE, SHEET_BASE, WORKBOOK_BASE};
+use crate::{ProjectError, VisualBasicProject, CHART_BASE, DOCUMENT_BASE, SHEET_BASE, WORKBOOK_BASE};
 use ferroui_openxml::{ct, Ns, Package, SmallStr};
 
 /// The name of the first element of a part with what is before its local name, such as `x:`, and the
@@ -107,74 +107,16 @@ impl VisualBasicProject {
         Ok(())
     }
 
-    fn add_document(&mut self, name: &str, base: &str) {
-        if self.module(name).is_none() {
-            let at = self.modules.iter().take_while(|module| module.kind == crate::ModuleKind::Document).count();
-            self.modules.insert(at, ProjectModule::document(name, base, ""));
-        }
-    }
-
-    /// The references that a new project of an application has: the language, the application itself,
-    /// and the types of the system and of Office.
+    /// The references that a new project of the application of a document has; see
+    /// [`Self::add_references`].
     pub fn add_usual_references(&mut self, package: &Package) {
-        const PATHS: &str = "C:\\Program Files\\Microsoft Office\\root\\Office16\\";
         let uri = package.main_document().unwrap_or_default();
-        let application = match uri.trim_start_matches('/').split('/').next() {
-            Some("xl") => Some((
-                "Excel",
-                "{00020813-0000-0000-C000-000000000046}",
-                (1, 9),
-                "EXCEL.EXE",
-                "Microsoft Excel 16.0 Object Library",
-            )),
-            Some("word") => Some((
-                "Word",
-                "{00020905-0000-0000-C000-000000000046}",
-                (8, 7),
-                "MSWORD.OLB",
-                "Microsoft Word 16.0 Object Library",
-            )),
-            Some("ppt") => Some((
-                "PowerPoint",
-                "{91493440-5A91-11CF-8700-00AA0060263B}",
-                (2, 12),
-                "MSPPT.OLB",
-                "Microsoft PowerPoint 16.0 Object Library",
-            )),
-            _ => None,
-        };
-        let shared = "C:\\Program Files\\Common Files\\Microsoft Shared\\";
-        let mut usual = vec![Reference::library(
-            "VBA",
-            "{000204EF-0000-0000-C000-000000000046}",
-            (4, 2),
-            &format!("{shared}VBA\\VBA7.1\\VBE7.DLL"),
-            "Visual Basic For Applications",
-        )];
-        usual.extend(
-            application.map(|(name, guid, version, file, text)| {
-                Reference::library(name, guid, version, &format!("{PATHS}{file}"), text)
-            }),
-        );
-        usual.push(Reference::library(
-            "stdole",
-            "{00020430-0000-0000-C000-000000000046}",
-            (2, 0),
-            "C:\\Windows\\System32\\stdole2.tlb",
-            "OLE Automation",
-        ));
-        usual.push(Reference::library(
-            "Office",
-            "{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}",
-            (2, 8),
-            &format!("{shared}OFFICE16\\MSO.DLL"),
-            "Microsoft Office 16.0 Object Library",
-        ));
-        for reference in usual {
-            if !self.references.iter().any(|own| own.name.eq_ignore_ascii_case(&reference.name)) {
-                self.references.push(reference);
-            }
-        }
+        self.add_references(match uri.trim_start_matches('/').split('/').next() {
+            Some("xl") => "Excel",
+            Some("word") => "Word",
+            Some("ppt") => "PowerPoint",
+            _ => "",
+        });
     }
 }
 

@@ -69,6 +69,7 @@ macro_rules! flyouts {
 flyouts! {
     // The clipboard
     PasteOptions, "Paste", "Paste";
+    CopyOptions, "Copy", "Copy";
     // Characters and cells
     Underline, "Underline", "Underline";
     Borders, "Borders", "Borders";
@@ -141,6 +142,8 @@ flyouts! {
     GroupCells, "Group", "GroupCells";
     UngroupCells, "Ungroup", "UngroupCells";
     FreezePanes, "Freeze Panes", "FreezePanes";
+    SwitchWindows, "Switch Windows", "SwitchWindows";
+    Macros, "Macros", "Macros";
     // Charts
     ChartKinds, "Change Chart Type", "ChartType";
     ChartElements, "Add Chart Element", "ChartElements";

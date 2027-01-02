@@ -18,8 +18,16 @@ use std::sync::Arc;
 
 pub(crate) use icons::Icon;
 
+/// What the recorder of macros writes the same statements with.
+pub(crate) mod recorded {
+    pub(crate) use super::conditions::PERIODS;
+    pub(crate) use super::icons::{number_of_icon, number_of_set};
+    pub(crate) use super::validation::{INPUT_METHODS, KINDS, STYLES};
+    pub(crate) use super::OPERATORS;
+}
+
 /// `XlFormatConditionOperator`, which validations use, too.
-const OPERATORS: [(ComparisonOperator, i32); 8] = [
+pub(crate) const OPERATORS: [(ComparisonOperator, i32); 8] = [
     (ComparisonOperator::Between, 1),
     (ComparisonOperator::NotBetween, 2),
     (ComparisonOperator::Equal, 3),
