@@ -1,0 +1,374 @@
+node target
+  vars chMax=7 dir levels exact
+  alg composite
+  shape
+  if cnt ch node = 1
+    - half1.h = h * 1
+    - half1.w = half1.h * 0.5
+    - half1.r = h * 0.5
+    - half1.ctrY = h * 0.5
+    - bar1.l = h * 0.5
+    - bar1.r = w
+    - bar1.t = h * 0
+    - bar1.h = h * 1
+    - title1.l = h * 0.5
+    - title1.r = w * 0.65
+    - title1.t = h * 0
+    - title1.h = h * 1
+    - list1.l = w * 0.65
+    - list1.r = w
+    - list1.t = h * 0
+    - list1.h = h * 1
+  elif cnt ch node = 2
+    - half1.h = h * 1
+    - half1.w = half1.h * 0.5
+    - half1.r = h * 0.5
+    - half1.ctrY = h * 0.5
+    - bar1.l = h * 0.5
+    - bar1.r = w
+    - bar1.t = h * 0
+    - bar1.h = h * 1
+    - title1.l = h * 0.5
+    - title1.r = w * 0.65
+    - title1.t = h * 0
+    - title1.h = h * 0.5
+    - list1.l = w * 0.65
+    - list1.r = w
+    - list1.t = h * 0
+    - list1.h = h * 0.5
+    - half2.h = h * 0.5
+    - half2.w = half2.h * 0.5
+    - half2.r = h * 0.5
+    - half2.ctrY = h * 0.75
+    - bar2.l = h * 0.5
+    - bar2.r = w
+    - bar2.t = h * 0.5
+    - bar2.h = h * 0.5
+    - title2.l = h * 0.5
+    - title2.r = w * 0.65
+    - title2.t = h * 0.5
+    - title2.h = h * 0.5
+    - list2.l = w * 0.65
+    - list2.r = w
+    - list2.t = h * 0.5
+    - list2.h = h * 0.5
+  elif cnt ch node = 3
+    - half1.h = h * 1
+    - half1.w = half1.h * 0.5
+    - half1.r = h * 0.5
+    - half1.ctrY = h * 0.5
+    - bar1.l = h * 0.5
+    - bar1.r = w
+    - bar1.t = h * 0
+    - bar1.h = h * 1
+    - title1.l = h * 0.5
+    - title1.r = w * 0.65
+    - title1.t = h * 0
+    - title1.h = h * 0.3333
+    - list1.l = w * 0.65
+    - list1.r = w
+    - list1.t = h * 0
+    - list1.h = h * 0.3333
+    - half2.h = h * 0.6667
+    - half2.w = half2.h * 0.5
+    - half2.r = h * 0.5
+    - half2.ctrY = h * 0.6667
+    - bar2.l = h * 0.5
+    - bar2.r = w
+    - bar2.t = h * 0.3333
+    - bar2.h = h * 0.6667
+    - title2.l = h * 0.5
+    - title2.r = w * 0.65
+    - title2.t = h * 0.3333
+    - title2.h = h * 0.3333
+    - list2.l = w * 0.65
+    - list2.r = w
+    - list2.t = h * 0.3333
+    - list2.h = h * 0.3333
+    - half3.h = h * 0.3333
+    - half3.w = half3.h * 0.5
+    - half3.r = h * 0.5
+    - half3.ctrY = h * 0.8333
+    - bar3.l = h * 0.5
+    - bar3.r = w
+    - bar3.t = h * 0.6667
+    - bar3.h = h * 0.3333
+    - title3.l = h * 0.5
+    - title3.r = w * 0.65
+    - title3.t = h * 0.6667
+    - title3.h = h * 0.3333
+    - list3.l = w * 0.65
+    - list3.r = w
+    - list3.t = h * 0.6667
+    - list3.h = h * 0.3333
+  elif cnt ch node = 4
+    - half1.h = h * 1
+    - half1.w = half1.h * 0.5
+    - half1.r = h * 0.5
+    - half1.ctrY = h * 0.5
+    - bar1.l = h * 0.5
+    - bar1.r = w
+    - bar1.t = h * 0
+    - bar1.h = h * 1
+    - title1.l = h * 0.5
+    - title1.r = w * 0.65
+    - title1.t = h * 0
+    - title1.h = h * 0.25
+    - list1.l = w * 0.65
+    - list1.r = w
+    - list1.t = h * 0
+    - list1.h = h * 0.25
+    - half2.h = h * 0.75
+    - half2.w = half2.h * 0.5
+    - half2.r = h * 0.5
+    - half2.ctrY = h * 0.625
+    - bar2.l = h * 0.5
+    - bar2.r = w
+    - bar2.t = h * 0.25
+    - bar2.h = h * 0.75
+    - title2.l = h * 0.5
+    - title2.r = w * 0.65
+    - title2.t = h * 0.25
+    - title2.h = h * 0.25
+    - list2.l = w * 0.65
+    - list2.r = w
+    - list2.t = h * 0.25
+    - list2.h = h * 0.25
+    - half3.h = h * 0.5
+    - half3.w = half3.h * 0.5
+    - half3.r = h * 0.5
+    - half3.ctrY = h * 0.75
+    - bar3.l = h * 0.5
+    - bar3.r = w
+    - bar3.t = h * 0.5
+    - bar3.h = h * 0.5
+    - title3.l = h * 0.5
+    - title3.r = w * 0.65
+    - title3.t = h * 0.5
+    - title3.h = h * 0.25
+    - list3.l = w * 0.65
+    - list3.r = w
+    - list3.t = h * 0.5
+    - list3.h = h * 0.25
+    - half4.h = h * 0.25
+    - half4.w = half4.h * 0.5
+    - half4.r = h * 0.5
+    - half4.ctrY = h * 0.875
+    - bar4.l = h * 0.5
+    - bar4.r = w
+    - bar4.t = h * 0.75
+    - bar4.h = h * 0.25
+    - title4.l = h * 0.5
+    - title4.r = w * 0.65
+    - title4.t = h * 0.75
+    - title4.h = h * 0.25
+    - list4.l = w * 0.65
+    - list4.r = w
+    - list4.t = h * 0.75
+    - list4.h = h * 0.25
+  else
+    - half1.h = h * 1
+    - half1.w = half1.h * 0.5
+    - half1.r = h * 0.5
+    - half1.ctrY = h * 0.5
+    - bar1.l = h * 0.5
+    - bar1.r = w
+    - bar1.t = h * 0
+    - bar1.h = h * 1
+    - title1.l = h * 0.5
+    - title1.r = w * 0.65
+    - title1.t = h * 0
+    - title1.h = h * 0.2
+    - list1.l = w * 0.65
+    - list1.r = w
+    - list1.t = h * 0
+    - list1.h = h * 0.2
+    - half2.h = h * 0.8
+    - half2.w = half2.h * 0.5
+    - half2.r = h * 0.5
+    - half2.ctrY = h * 0.6
+    - bar2.l = h * 0.5
+    - bar2.r = w
+    - bar2.t = h * 0.2
+    - bar2.h = h * 0.8
+    - title2.l = h * 0.5
+    - title2.r = w * 0.65
+    - title2.t = h * 0.2
+    - title2.h = h * 0.2
+    - list2.l = w * 0.65
+    - list2.r = w
+    - list2.t = h * 0.2
+    - list2.h = h * 0.2
+    - half3.h = h * 0.6
+    - half3.w = half3.h * 0.5
+    - half3.r = h * 0.5
+    - half3.ctrY = h * 0.7
+    - bar3.l = h * 0.5
+    - bar3.r = w
+    - bar3.t = h * 0.4
+    - bar3.h = h * 0.6
+    - title3.l = h * 0.5
+    - title3.r = w * 0.65
+    - title3.t = h * 0.4
+    - title3.h = h * 0.2
+    - list3.l = w * 0.65
+    - list3.r = w
+    - list3.t = h * 0.4
+    - list3.h = h * 0.2
+    - half4.h = h * 0.4
+    - half4.w = half4.h * 0.5
+    - half4.r = h * 0.5
+    - half4.ctrY = h * 0.8
+    - bar4.l = h * 0.5
+    - bar4.r = w
+    - bar4.t = h * 0.6
+    - bar4.h = h * 0.4
+    - title4.l = h * 0.5
+    - title4.r = w * 0.65
+    - title4.t = h * 0.6
+    - title4.h = h * 0.2
+    - list4.l = w * 0.65
+    - list4.r = w
+    - list4.t = h * 0.6
+    - list4.h = h * 0.2
+    - half5.h = h * 0.2
+    - half5.w = half5.h * 0.5
+    - half5.r = h * 0.5
+    - half5.ctrY = h * 0.9
+    - bar5.l = h * 0.5
+    - bar5.r = w
+    - bar5.t = h * 0.8
+    - bar5.h = h * 0.2
+    - title5.l = h * 0.5
+    - title5.r = w * 0.65
+    - title5.t = h * 0.8
+    - title5.h = h * 0.2
+    - list5.l = w * 0.65
+    - list5.r = w
+    - list5.t = h * 0.8
+    - list5.h = h * 0.2
+  - title1.primFontSz == 65
+  - title2.primFontSz == title1.primFontSz
+  - title3.primFontSz == title1.primFontSz
+  - title4.primFontSz == title1.primFontSz
+  - title5.primFontSz == title1.primFontSz
+  - list1.secFontSz == 65
+  - list2.secFontSz == list1.secFontSz
+  - list3.secFontSz == list1.secFontSz
+  - list4.secFontSz == list1.secFontSz
+  - list5.secFontSz == list1.secFontSz
+  each ch node st=1 cnt=1
+    node half1 style=node1
+      alg sp
+      shape flowChartDelay rot=180
+    node bar1 style=alignAcc1
+      alg sp
+      shape rect
+    node title1 style=alignAcc1
+      vars chMax=1 bullets
+      alg tx
+      shape rect hidden
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt ch node > 0
+      node list1 style=alignAcc1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect hidden
+        of des node
+        - primFontSz = secFontSz
+        - marg = secFontSz * 0.3
+        ! secFontSz 5
+  each ch node st=2 cnt=1
+    node half2 style=node1
+      alg sp
+      shape flowChartDelay rot=180
+    node bar2 style=alignAcc1
+      alg sp
+      shape rect
+    node title2 style=alignAcc1
+      vars chMax=1 bullets
+      alg tx
+      shape rect hidden
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt ch node > 0
+      node list2 style=alignAcc1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect hidden
+        of des node
+        - primFontSz = secFontSz
+        - marg = secFontSz * 0.3
+        ! secFontSz 5
+  each ch node st=3 cnt=1
+    node half3 style=node1
+      alg sp
+      shape flowChartDelay rot=180
+    node bar3 style=alignAcc1
+      alg sp
+      shape rect
+    node title3 style=alignAcc1
+      vars chMax=1 bullets
+      alg tx
+      shape rect hidden
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt ch node > 0
+      node list3 style=alignAcc1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect hidden
+        of des node
+        - primFontSz = secFontSz
+        - marg = secFontSz * 0.3
+        ! secFontSz 5
+  each ch node st=4 cnt=1
+    node half4 style=node1
+      alg sp
+      shape flowChartDelay rot=180
+    node bar4 style=alignAcc1
+      alg sp
+      shape rect
+    node title4 style=alignAcc1
+      vars chMax=1 bullets
+      alg tx
+      shape rect hidden
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt ch node > 0
+      node list4 style=alignAcc1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect hidden
+        of des node
+        - primFontSz = secFontSz
+        - marg = secFontSz * 0.3
+        ! secFontSz 5
+  each ch node st=5 cnt=1
+    node half5 style=node1
+      alg sp
+      shape flowChartDelay rot=180
+    node bar5 style=alignAcc1
+      alg sp
+      shape rect
+    node title5 style=alignAcc1
+      vars chMax=1 bullets
+      alg tx
+      shape rect hidden
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    if cnt ch node > 0
+      node list5 style=alignAcc1
+        vars bullets
+        alg tx stBulletLvl=1
+        shape rect hidden
+        of des node
+        - primFontSz = secFontSz
+        - marg = secFontSz * 0.3
+        ! secFontSz 5

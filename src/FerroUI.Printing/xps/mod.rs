@@ -10,7 +10,7 @@
 
 pub(crate) mod package;
 
-use crate::page_recording::{PageBrush, PageCommand, PageFont, PageGlyphRun, PageGroup, PageImageData, PagePen, RecordedPage};
+use crate::page_recording::{PageBrush, PageCommand, PageFont, PageGlyphRun, PageGroup, PageImageData, PageImageKey, PagePen, RecordedPage};
 use crate::pdf::num;
 use crate::pdf::sfnt::{FontMetrics, FontTables};
 use crate::print_ticket::PrintTicket;
@@ -140,7 +140,7 @@ struct XpsFont {
 struct Resources {
     fonts: Vec<XpsFont>,
     font_index: HashMap<usize, usize>,
-    images: Vec<(usize, Vec<u8>)>,
+    images: Vec<(PageImageKey, Vec<u8>)>,
 }
 
 impl Resources {
@@ -162,7 +162,7 @@ impl Resources {
     }
 
     fn image(&mut self, image: &PageImageData) -> usize {
-        let key = image.rgba.as_ptr() as usize;
+        let key = image.key();
         if let Some(index) = self.images.iter().position(|(k, _)| *k == key) {
             return index;
         }
@@ -215,6 +215,11 @@ impl Page<'_> {
             Some((PageBrush::Solid(c), _)) => opacity *= f64::from(c.a) / 255.0,
             Some(_) => self.note("gradient opacity mask"),
             None => {}
+        }
+        if group.blend_name().is_some() {
+            // XPS can only cover what is below: then that stays readable.
+            self.note("blending");
+            opacity *= 0.5;
         }
         if opacity <= 0.0 {
             return;

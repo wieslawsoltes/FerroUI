@@ -286,7 +286,8 @@ impl ServerDrawItem {
 
     /// The bounds of the item in the holder, as it is now: what its clip and those around it, of
     /// other items of `items`, leave of its drawing. An item that did not change since the dirty
-    /// region was told of it has the bounds that were told.
+    /// region was told of it has the bounds that were told. So has one whose drawing is disposed:
+    /// its visual and the holder left the tree together, and the list of the holder is not told.
     #[inline]
     fn bounds(&self, items: &[Rc<ServerDrawItem>]) -> Option<LtrbRect> {
         if self.dirty.get() {
@@ -294,7 +295,8 @@ impl ServerDrawItem {
         }
         let told = self.announced.get();
         debug_assert!(
-            [told, self.clipped_bounds(items)]
+            self.data.with(|data| data.is_some_and(|data| data.is_disposed()))
+                || [told, self.clipped_bounds(items)]
                 .map(|bounds| bounds.map(|b| [b.left, b.top, b.right, b.bottom].map(f64::to_bits)))
                 .windows(2)
                 .all(|two| two[0] == two[1]),

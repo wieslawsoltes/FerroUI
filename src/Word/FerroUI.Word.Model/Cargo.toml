@@ -1,0 +1,24 @@
+[package]
+name = "ferroui-word-model"
+description = "The document model of the FerroUI word processor: text, tables, styles, numbering, sections, notes, comments, revisions and fields, reading and writing of Word files (.docx) that keeps what it does not know, and editing with undo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-openxml.workspace = true
+ferroui-openxml-encryption.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true
+
+[package.metadata.release]
+group = "documents"

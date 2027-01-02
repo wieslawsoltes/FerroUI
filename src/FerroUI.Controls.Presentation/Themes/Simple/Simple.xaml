@@ -1,0 +1,89 @@
+<!-- The control themes of the presentation controls for an application with the Simple theme,
+     whose brushes they use for everything around the slides. The slides themselves have the colours
+     of their own theme in the light and the dark variant, as paper does. An application that uses
+     the controls includes this document; one that does not links none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="PresentationAroundSlideBrush" Color="#FFE4E4E4" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PresentationAroundSlideBrush" Color="#FF1E1E1E" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <ControlTheme x:Key="{x:Type PresentationEditor}" TargetType="PresentationEditor">
+        <Setter Property="Background" Value="{DynamicResource ThemeBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Panel Background="{TemplateBinding Background}">
+              <Grid Name="PART_Grid" ColumnDefinitions="210,5,*,0,0">
+                <Decorator Name="PART_List" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource ThemeBorderLowBrush}" />
+                <Grid Name="PART_Center" Grid.Column="2" RowDefinitions="Auto,*,5,90">
+                  <Decorator Name="PART_Search" />
+                  <Decorator Name="PART_Editor" Grid.Row="1" />
+                  <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="{DynamicResource ThemeBorderLowBrush}" />
+                  <Decorator Name="PART_Notes" Grid.Row="3" />
+                </Grid>
+                <GridSplitter Grid.Column="3" ResizeDirection="Columns" Background="{DynamicResource ThemeBorderLowBrush}" />
+                <Decorator Name="PART_Pane" Grid.Column="4" />
+              </Grid>
+              <Border Name="PART_DialogHost" Background="#60000000" IsVisible="False">
+                <Border Background="{DynamicResource ThemeBackgroundBrush}"
+                        BorderBrush="{DynamicResource ThemeBorderLowBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                  <Decorator Name="PART_Dialog" />
+                </Border>
+              </Border>
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type SlideEditor}" TargetType="SlideEditor">
+        <Setter Property="Background" Value="{DynamicResource PresentationAroundSlideBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}" ClipToBounds="True">
+              <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+                <SlideRuler Name="PART_HorizontalRuler" Grid.Column="1" />
+                <SlideRuler Name="PART_VerticalRuler" Grid.Row="1" />
+                <ScrollViewer Name="PART_ScrollViewer"
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto" />
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type SlideList}" TargetType="SlideList">
+        <Setter Property="Background" Value="{DynamicResource PresentationAroundSlideBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}" ClipToBounds="True">
+              <ScrollViewer Name="PART_ScrollViewer"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <!-- The cells with the data of a chart. -->
+  <StyleInclude Source="ferres://FerroUI.Controls.Spreadsheet/Themes/Simple/Simple.xaml" />
+</Styles>

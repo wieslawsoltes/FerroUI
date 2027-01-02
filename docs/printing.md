@@ -135,7 +135,14 @@ resources.
 
 - **PDF** (`PdfDocumentWriter`, `print_to_pdf`): PDF 1.7 with vector paths, linear and radial
   gradients, images, transparency and clips, and text with its fonts embedded as TrueType subsets
-  and ToUnicode maps, so the text of the file can be searched and copied.
+  and ToUnicode maps, so the text of the file can be searched and copied. `print_to_pdf_with` also
+  writes what a reader can follow (`PdfNavigation`: links on the pages and an outline of bookmarks)
+  and who wrote the document, its subject, its keywords and its language (`PdfOptions`). With a
+  `PdfStructure` the document is a tagged one: each part says what it is (a heading, a list, a cell
+  of a table, a picture with a description) and where it is on the pages, and the writer marks what
+  the pages draw there. `PdfOptions::is_archival` makes a document for archives: PDF/A-2, of level A
+  with a structure and a language, and of level B otherwise. Letters of fonts that PDF cannot embed,
+  such as emoji in color, are drawn as shapes or pictures, and their text stays in the file.
 - **XPS** (`XpsDocumentWriter`): fixed pages with paths, gradient brushes, `Glyphs` with embedded
   fonts, PNG images and the job's print ticket.
 - **Raster** (`PageRasterizer`): pages drawn by the active backend on the GPU, off screen, at the

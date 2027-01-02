@@ -32,6 +32,18 @@ pub(crate) enum SvgUnsupported {
     Image,
 }
 
+/// The name of a blend mode in style sheets: `color-dodge` for `ColorDodge`.
+fn css_name(name: &str) -> String {
+    let mut out = String::new();
+    for letter in name.chars() {
+        if letter.is_ascii_uppercase() && !out.is_empty() {
+            out.push('-');
+        }
+        out.push(letter.to_ascii_lowercase());
+    }
+    out
+}
+
 struct SvgWriter<'a> {
     resources: &'a SvgResources<'a>,
     defs: String,
@@ -128,6 +140,9 @@ impl SvgWriter<'_> {
         }
         if group.opacity < 1.0 {
             let _ = write!(attributes, " opacity=\"{}\"", number(group.opacity.clamp(0.0, 1.0)));
+        }
+        if let Some(blend) = group.blend_name() {
+            let _ = write!(attributes, " style=\"mix-blend-mode:{}\"", css_name(blend));
         }
         if let Some(clip) = &group.clip {
             let id = self.id("c");
@@ -399,6 +414,7 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
     use ferroui_base::Size;
     use ferroui_printing::{PageClip, PageGradientStop};
     use std::rc::Rc;
@@ -464,11 +480,12 @@ mod tests {
             transform: Matrix::create_translation(5.0, 6.0),
             clip: Some(PageClip { path: rect_path(0.0, 0.0, 100.0, 50.0) }),
             opacity: 0.5,
+            blend: BitmapBlendingMode::ColorDodge,
             opacity_mask: Some((PageBrush::Solid(Color::from_argb(255, 0, 0, 0)), Rect::new(0.0, 0.0, 100.0, 50.0))),
             children: vec![PageCommand::Fill { path: rect_path(0.0, 0.0, 1.0, 1.0), brush: PageBrush::Solid(Color::from_argb(255, 0, 0, 0)) }],
         };
         let svg = write(&page(vec![PageCommand::Group(group)])).unwrap();
-        assert!(svg.contains("<g transform=\"matrix(1 0 0 1 5 6)\" opacity=\"0.5\" clip-path=\"url(#c1)\" mask=\"url(#m2)\">"));
+        assert!(svg.contains("<g transform=\"matrix(1 0 0 1 5 6)\" opacity=\"0.5\" style=\"mix-blend-mode:color-dodge\" clip-path=\"url(#c1)\" mask=\"url(#m2)\">"));
         assert!(svg.contains("<clipPath id=\"c1\" clipPathUnits=\"userSpaceOnUse\"><path d=\"M0 0 L100 0 L100 50 L0 50 Z\" clip-rule=\"nonzero\"/></clipPath>"));
         assert!(svg.contains("<mask id=\"m2\" maskUnits=\"userSpaceOnUse\""));
         assert!(svg.contains("style=\"mask-type:alpha\""));

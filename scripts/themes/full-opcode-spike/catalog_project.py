@@ -34,7 +34,8 @@ def setup():
         head, tail = manifest.split("[dependencies]", 1)
         manifest = head + "[dependencies]" + manifests(tail, src)
         (dest / "Cargo.toml").write_text(manifest)
-    (DST / "samples/media_desktop.rs").write_bytes((ROOT / "samples/media_desktop.rs").read_bytes())
+    for name in ("media_desktop.rs", "media_desktop_video.rs"):
+        (DST / "samples" / name).write_bytes((ROOT / "samples" / name).read_bytes())
     if not (DST / "scripts").exists():
         (DST / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
     # Reuse the upstream native build script to supply its usual build-time metadata to the

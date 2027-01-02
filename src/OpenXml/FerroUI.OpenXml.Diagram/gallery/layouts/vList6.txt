@@ -1,0 +1,41 @@
+node list
+  vars dir levels
+  alg lin linDir=fromT
+  shape
+  - row.w = w
+  - row.h = h
+  - space.h = row.h * 0.1
+  - *title.primFontSz == 65
+  - *children.secFontSz == 65
+  - *children.secFontSz <= *title.primFontSz
+  each ch node
+    node row
+      alg lin linDir=fromL|fromR
+      shape
+      - title.w = w * 0.4
+      - title.h = h
+      - children.w = w * 0.6
+      - children.h = h
+      node title style=node1
+        vars bullets
+        alg tx
+        shape roundRect
+        of self node
+        - tMarg = primFontSz * 0.15
+        - bMarg = primFontSz * 0.15
+        - lMarg = primFontSz * 0.3
+        - rMarg = primFontSz * 0.3
+        ! primFontSz 5
+      node children style=alignAccFollowNode1
+        vars bullets
+        alg tx stBulletLvl=1 txAnchorVert=t
+        shape rightArrow|leftArrow adj=0.75,0.5
+        of des node
+        - secFontSz = 65
+        - primFontSz = secFontSz
+        - marg = primFontSz * 0.05
+        ! secFontSz 5
+    each followSib sibTrans cnt=1
+      node space
+        alg sp
+        shape

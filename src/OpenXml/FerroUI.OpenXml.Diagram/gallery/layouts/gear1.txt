@@ -1,0 +1,97 @@
+node gears
+  vars chMax=3 exact
+  alg composite ar=1
+  shape
+  if cnt ch node = 1
+    - gear1.w = h * 0.76
+    - gear1.h = h * 0.76
+    - gear1.ctrX = h * 0.5
+    - gear1.ctrY = h * 0.5
+    - arrow1.w = h * 0.9576
+    - arrow1.h = h * 0.9576
+    - arrow1.ctrX = h * 0.5
+    - arrow1.ctrY = h * 0.5
+  elif cnt ch node = 2
+    - gear1.w = h * 0.6
+    - gear1.h = h * 0.6
+    - gear1.ctrX = h * 0.6
+    - gear1.ctrY = h * 0.6
+    - arrow1.w = h * 0.756
+    - arrow1.h = h * 0.756
+    - arrow1.ctrX = h * 0.6
+    - arrow1.ctrY = h * 0.6
+    - gear2.w = h * 0.42
+    - gear2.h = h * 0.42
+    - gear2.ctrX = h * 0.27
+    - gear2.ctrY = h * 0.27
+    - arrow2.w = h * 0.5292
+    - arrow2.h = h * 0.5292
+    - arrow2.ctrX = h * 0.27
+    - arrow2.ctrY = h * 0.27
+  else
+    - gear1.w = h * 0.5
+    - gear1.h = h * 0.5
+    - gear1.ctrX = h * 0.66
+    - gear1.ctrY = h * 0.69
+    - arrow1.w = h * 0.63
+    - arrow1.h = h * 0.63
+    - arrow1.ctrX = h * 0.66
+    - arrow1.ctrY = h * 0.69
+    - gear2.w = h * 0.38
+    - gear2.h = h * 0.38
+    - gear2.ctrX = h * 0.285
+    - gear2.ctrY = h * 0.545
+    - arrow2.w = h * 0.4788
+    - arrow2.h = h * 0.4788
+    - arrow2.ctrX = h * 0.285
+    - arrow2.ctrY = h * 0.545
+    - gear3.w = h * 0.38
+    - gear3.h = h * 0.38
+    - gear3.ctrX = h * 0.46
+    - gear3.ctrY = h * 0.25
+    - arrow3.w = h * 0.4788
+    - arrow3.h = h * 0.4788
+    - arrow3.ctrX = h * 0.46
+    - arrow3.ctrY = h * 0.25
+  - gear1.primFontSz == 65
+  - gear2.primFontSz == gear1.primFontSz
+  - gear3.primFontSz == gear1.primFontSz
+  each ch node st=1 cnt=1
+    node gear1 style=node1
+      vars bullets
+      alg tx
+      shape gear9
+      of desOrSelf node
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=2 cnt=1
+    node gear2 style=node1
+      vars bullets
+      alg tx
+      shape gear6
+      of desOrSelf node
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch node st=3 cnt=1
+    node gear3 style=node1
+      vars bullets
+      alg tx
+      shape gear6
+      of desOrSelf node
+      - marg = primFontSz * 0.1
+      ! primFontSz 5
+  each ch sibTrans st=1 cnt=1 last
+    node arrow1 style=sibTrans2D1
+      alg sp
+      shape circularArrow adj=0.05,8,40,290,0.06
+      of self sibTrans
+  each ch sibTrans st=2 cnt=1 last
+    node arrow2 style=sibTrans2D1
+      alg sp
+      shape leftCircularArrow adj=0.05,-8,160,290,0.06
+      of self sibTrans
+  each ch sibTrans st=3 cnt=1 last
+    node arrow3 style=sibTrans2D1
+      alg sp
+      shape circularArrow adj=0.05,8,20,240,0.06
+      of self sibTrans

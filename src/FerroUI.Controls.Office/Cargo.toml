@@ -1,0 +1,52 @@
+[package]
+name = "ferroui-controls-office"
+description = "Controls that editors of Office documents share, for FerroUI: a palette with the colors of a theme, boxes for fonts and their sizes, galleries of shapes and styles, and a picker for the size of a table"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+links = "ferroui_controls_office_xaml"
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base = { workspace = true, features = ["markup-functions"] }
+ferroui-controls.workspace = true
+ferroui-controls-color-picker.workspace = true
+ferroui-drawingml.workspace = true
+# What the galleries for charts offer, and the pictures in them.
+ferroui-openxml.workspace = true
+ferroui-openxml-charts.workspace = true
+ferroui-spreadsheet-core.workspace = true
+# What the galleries for equations offer.
+ferroui-openxml-math.workspace = true
+# The galleries and the text pane for SmartArt.
+ferroui-openxml-diagram.workspace = true
+ferroui-rendering-contracts.workspace = true
+# SVG images in documents.
+ferroui-svg.workspace = true
+rustc-hash.workspace = true
+
+[build-dependencies]
+ferroui-build-scan.workspace = true
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+# The tests and the example draw with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-themes-fluent.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

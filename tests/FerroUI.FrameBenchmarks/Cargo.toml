@@ -52,6 +52,13 @@ ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-progpu-integration = { workspace = true, optional = true }
 # The scenes of the PDF control (the feature `pdf`).
 ferroui-controls-pdf = { workspace = true, optional = true, features = ["testing"] }
+# The scenes of the presentation controls (the feature `presentation`).
+ferroui-controls-presentation = { workspace = true, optional = true }
+ferroui-drawingml = { workspace = true, optional = true }
+ferroui-presentation = { workspace = true, optional = true }
+# The scenes of the Word editor (the feature `document`).
+ferroui-controls-word = { workspace = true, optional = true }
+ferroui-word-model = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
@@ -94,3 +101,9 @@ progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "fer
 # their `-vector` twins, for `scripts/perf/gate.py --only window --window-scenes pdf-...`. They
 # need a linked PDFium (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6).
 pdf = ["dep:ferroui-controls-pdf"]
+# The scenes of the presentation controls (`presentation_scenes.rs`), for the test `slides` of
+# `tests/frames.rs` and for `FRAMES_SCENE=slides-...` of the window program.
+presentation = ["dep:ferroui-controls-presentation", "dep:ferroui-drawingml", "dep:ferroui-presentation"]
+# The scenes of the Word editor (`document_scenes.rs`), for the test `documents` of `tests/frames.rs` and for
+# `FRAMES_SCENE=words-...` of the window program.
+document = ["dep:ferroui-controls-word", "dep:ferroui-word-model"]

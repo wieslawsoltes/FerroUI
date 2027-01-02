@@ -1,0 +1,96 @@
+[package]
+name = "presentation-studio"
+default-run = "presentation-studio"
+description = "A complete editor of PowerPoint presentations, made of the presentation controls of FerroUI and FerroRibbon"
+version.workspace = true
+edition.workspace = true
+# The ribbon is a component with a newer compiler than the framework.
+rust-version = "1.93"
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+autobins = false
+
+[lib]
+path = "lib.rs"
+
+[[bin]]
+name = "presentation-studio"
+path = "main.rs"
+test = false
+required-features = ["desktop"]
+
+# Pictures of the window without a screen: `-- FOLDER [PRESENTATION]`.
+[[bin]]
+name = "presentation-studio-preview"
+path = "preview.rs"
+test = false
+required-features = ["preview"]
+
+[features]
+default = ["skia", "media"]
+# The sounds and the videos of a show. On Linux they are played when the development files of
+# GStreamer are there when the application is built.
+media = [
+    "desktop",
+    "ferroui-controls-presentation/media",
+    "dep:ferroui-media",
+    "dep:ferroui-media-apple",
+    "dep:ferroui-media-controls",
+    "dep:ferroui-media-linux",
+    "dep:ferroui-media-video",
+    "dep:ferroui-media-video-apple",
+    "dep:ferroui-media-video-linux",
+    "dep:ferroui-media-video-windows",
+    "dep:ferroui-media-windows",
+]
+desktop = ["dep:ferroui-desktop"]
+skia = ["desktop", "ferroui-desktop/skia"]
+direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders"]
+quartz-metal = ["desktop", "ferroui-desktop/quartz-runtime-shaders"]
+preview = ["dep:ferroui-headless", "dep:ferroui-platform-integration"]
+
+[dependencies]
+ferroribbon.workspace = true
+ferroribbon-core.workspace = true
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-controls-office.workspace = true
+ferroui-controls-presentation.workspace = true
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
+ferroui-drawingml.workspace = true
+ferroui-headless = { workspace = true, optional = true }
+# The pictures are drawn with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, optional = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-media = { workspace = true, optional = true }
+ferroui-media-controls = { workspace = true, optional = true }
+ferroui-media-video = { workspace = true, optional = true }
+ferroui-openxml.workspace = true
+ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
+ferroui-presentation.workspace = true
+ferroui-printing.workspace = true
+ferroui-themes-winui.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-media-apple = { workspace = true, optional = true, features = ["controls"] }
+ferroui-media-video-apple = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-media-video-windows = { workspace = true, optional = true }
+ferroui-media-windows = { workspace = true, optional = true, features = ["controls"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The spell checker where the system has none. It uses the dictionaries that are installed.
+ferroui-spelling.workspace = true
+ferroui-media-linux = { workspace = true, optional = true, features = ["controls"] }
+ferroui-media-video-linux = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }

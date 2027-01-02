@@ -1,0 +1,31 @@
+[package]
+name = "ferroui-openxml"
+description = "Office Open XML core for FerroUI: ZIP and OPC packages, a fast namespace-aware XML reader, a lossless element tree, markup compatibility, document properties and the schema tables of WordprocessingML, SpreadsheetML, PresentationML and DrawingML"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["schema"]
+# The child order, attribute types and enumerations of every element (`schema`): what `validate`
+# and `schema::sort_children` read. About 200 kB of tables.
+schema = []
+
+[dependencies]
+flate2.workspace = true
+memchr = "2.7"
+rustc-hash.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+
+[package.metadata.release]
+group = "documents"
