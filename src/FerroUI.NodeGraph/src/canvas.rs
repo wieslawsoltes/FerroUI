@@ -807,67 +807,36 @@ fn frame_bounds(graph: &mut NodeGraph, bounds: [f64; 4], width: f64, height: f64
     let [x0, y0, x1, y1] = bounds;
     let content_width = (x1 - x0).max(120.0);
     let content_height = (y1 - y0).max(100.0);
+    let mut cam = ferroui_spatial_canvas::SpatialCamera::default();
+    cam.set_zoom_limits(0.25, 1.35);
+    let viewport = ferroui_spatial_canvas::ScreenSize::new(width, height);
     // Preserve the desktop's 48px margins while keeping a compact inspector's
     // shallow viewport useful: a fixed 96px allowance consumes most of 128px.
-    let horizontal_padding = 96.0_f64.min(width * 0.2);
-    let vertical_padding = 96.0_f64.min(height * 0.2);
-    let zoom = ((width - horizontal_padding) / content_width)
-        .min((height - vertical_padding) / content_height)
-        .clamp(0.25, 1.35);
-    graph.camera_zoom = zoom;
-    graph.camera_pan = [
-        (width - content_width * zoom) * 0.5 - x0 * zoom,
-        (height - content_height * zoom) * 0.5 - y0 * zoom,
-    ];
+    let pad = 48.0_f64.min(width * 0.1).min(height * 0.1);
+    let fitted = cam.compute_fit_pose(
+        ferroui_spatial_canvas::WorldRect::new(x0, y0, content_width, content_height),
+        viewport,
+        pad,
+        Some(1.35),
+    );
+    cam.set_pose(fitted);
+    graph.camera_zoom = cam.zoom;
+    graph.camera_pan = cam.pan_offset(viewport);
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SelectionMode {
-    Replace,
-    Add,
-    Remove,
-    Toggle,
-}
+use ferroui_spatial_canvas::{
+    GridConfig as SpatialGridConfig, MarqueeMode as SpatialMarqueeMode,
+    SelectionMode, SelectionModifierScheme,
+};
 
-impl SelectionMode {
-    fn from_modifiers(modifiers: KeyModifiers) -> Self {
-        let control =
-            modifiers.contains(KeyModifiers::CONTROL) || modifiers.contains(KeyModifiers::META);
-        match (modifiers.contains(KeyModifiers::SHIFT), control) {
-            (false, false) => Self::Replace,
-            (true, false) => Self::Add,
-            (false, true) => Self::Remove,
-            (true, true) => Self::Toggle,
-        }
-    }
-
-    fn apply<T: Copy + Eq + std::hash::Hash>(
-        self,
-        original: &FxHashSet<T>,
-        hits: impl IntoIterator<Item = T>,
-    ) -> FxHashSet<T> {
-        let mut result = if self == Self::Replace {
-            FxHashSet::default()
-        } else {
-            original.clone()
-        };
-        for id in hits {
-            match self {
-                Self::Replace | Self::Add => {
-                    result.insert(id);
-                }
-                Self::Remove => {
-                    result.remove(&id);
-                }
-                Self::Toggle => {
-                    if !result.remove(&id) {
-                        result.insert(id);
-                    }
-                }
-            }
-        }
-        result
-    }
+fn selection_mode_from_modifiers(modifiers: KeyModifiers) -> SelectionMode {
+    let control =
+        modifiers.contains(KeyModifiers::CONTROL) || modifiers.contains(KeyModifiers::META);
+    SelectionMode::from_modifier_flags(
+        modifiers.contains(KeyModifiers::SHIFT),
+        control,
+        SelectionModifierScheme::CadGrasshopper,
+    )
 }
 
 // =============================================================================
@@ -1078,7 +1047,7 @@ impl InputElementImpl for WireBackdropLayer {
             };
             return;
         }
-        let mode = SelectionMode::from_modifiers(e.key_modifiers());
+        let mode = selection_mode_from_modifiers(e.key_modifiers());
         if let Some(wid) = this.hit_test_wire_screen(&st, pt) {
             if e.click_count() >= 2 && mode == SelectionMode::Replace {
                 let c = st.screen_to_canvas(pt);
@@ -1099,7 +1068,7 @@ impl InputElementImpl for WireBackdropLayer {
                 if mode == SelectionMode::Replace {
                     graph.selected_nodes.clear();
                 }
-                graph.selected_wires = mode.apply(&graph.selected_wires, [wid]);
+                graph.selected_wires = mode.apply_to_set(&graph.selected_wires, [wid]);
             }
             st.notify_selection_changed();
             return;
@@ -1170,7 +1139,7 @@ impl InputElementImpl for WireBackdropLayer {
                 mode,
             } => {
                 *st.marquee.borrow_mut() = Some((start_screen, pt));
-                let crossing = pt.x < start_screen.x;
+                let crossing = SpatialMarqueeMode::Directional.is_crossing(start_screen.x, pt.x);
                 let c0 = st.screen_to_canvas(start_screen);
                 let c1 = st.screen_to_canvas(pt);
                 let rect = [
@@ -1187,7 +1156,7 @@ impl InputElementImpl for WireBackdropLayer {
                         .filter(|node| marquee_hits(node, rect, crossing))
                         .map(|node| node.id)
                         .collect();
-                    graph.selected_nodes = mode.apply(&original_nodes, hits);
+                    graph.selected_nodes = mode.apply_to_set(&original_nodes, hits);
                     graph.selected_wires = if mode == SelectionMode::Replace {
                         FxHashSet::default()
                     } else {
@@ -1318,15 +1287,17 @@ impl InputElementImpl for WireBackdropLayer {
 }
 
 fn marquee_hits(node: &NodeInstance, bounds: [f64; 4], crossing: bool) -> bool {
-    let [x0, y0, x1, y1] = bounds;
-    let nx0 = node.position[0];
-    let ny0 = node.position[1];
-    let nx1 = nx0 + node.size[0];
-    let ny1 = ny0 + node.size[1];
+    let marquee = ferroui_spatial_canvas::WorldRect::from_ltrb(bounds);
+    let node_rect = ferroui_spatial_canvas::WorldRect::new(
+        node.position[0],
+        node.position[1],
+        node.size[0],
+        node.size[1],
+    );
     if crossing {
-        nx1 >= x0 && nx0 <= x1 && ny1 >= y0 && ny0 <= y1
+        marquee.intersects(node_rect)
     } else {
-        nx0 >= x0 && nx1 <= x1 && ny0 >= y0 && ny1 <= y1
+        marquee.contains_rect(node_rect)
     }
 }
 
@@ -1362,13 +1333,13 @@ impl VisualImpl for WireBackdropLayer {
         }
         let pal = &palette.as_ref().unwrap().1;
 
-        // Drafting canvas and adaptive grid
+        // Drafting canvas and adaptive grid driven by shared `ferroui-spatial-canvas` metrics.
         dc.fill_rectangle(&pal.bg, Rect::new(0.0, 0.0, w, h), 0.0);
         let z = g.camera_zoom.clamp(0.25, 2.8);
-        // Match the model's 20-unit snapping interval at every zoom level.
-        let minor = 20.0 * z;
-        let major = minor * 5.0;
-        if minor >= 9.0 {
+        let metrics = SpatialGridConfig::node_graph().compute_metrics(z, 1.0);
+        let minor = metrics.minor_screen_px;
+        let major = metrics.major_screen_px;
+        if metrics.minor_alpha > 0.0 {
             let mut x = g.camera_pan[0].rem_euclid(minor);
             while x < w {
                 dc.draw_line(&pal.minor_grid, Point::new(x, 0.0), Point::new(x, h));
@@ -2332,37 +2303,37 @@ mod interaction_tests {
         let original: FxHashSet<_> = [NodeId(1), NodeId(2)].into_iter().collect();
         let hits = [NodeId(2), NodeId(3)];
         assert_eq!(
-            SelectionMode::Replace.apply(&original, hits),
+            SelectionMode::Replace.apply_to_set(&original, hits),
             [NodeId(2), NodeId(3)].into_iter().collect()
         );
         assert_eq!(
-            SelectionMode::Add.apply(&original, hits),
+            SelectionMode::Add.apply_to_set(&original, hits),
             [NodeId(1), NodeId(2), NodeId(3)].into_iter().collect()
         );
         assert_eq!(
-            SelectionMode::Remove.apply(&original, hits),
+            SelectionMode::Remove.apply_to_set(&original, hits),
             [NodeId(1)].into_iter().collect()
         );
         assert_eq!(
-            SelectionMode::Toggle.apply(&original, hits),
+            SelectionMode::Toggle.apply_to_set(&original, hits),
             [NodeId(1), NodeId(3)].into_iter().collect()
         );
         // Moving the rectangle away from a hit must restore that node's starting state.
         assert_eq!(
-            SelectionMode::Toggle.apply(&original, [NodeId(3)]),
+            SelectionMode::Toggle.apply_to_set(&original, [NodeId(3)]),
             [NodeId(1), NodeId(2), NodeId(3)].into_iter().collect()
         );
-        assert_eq!(SelectionMode::Remove.apply(&original, []), original);
+        assert_eq!(SelectionMode::Remove.apply_to_set(&original, []), original);
         assert_eq!(
-            SelectionMode::from_modifiers(KeyModifiers::SHIFT),
+            selection_mode_from_modifiers(KeyModifiers::SHIFT),
             SelectionMode::Add
         );
         assert_eq!(
-            SelectionMode::from_modifiers(KeyModifiers::CONTROL),
+            selection_mode_from_modifiers(KeyModifiers::CONTROL),
             SelectionMode::Remove
         );
         assert_eq!(
-            SelectionMode::from_modifiers(KeyModifiers::CONTROL | KeyModifiers::SHIFT),
+            selection_mode_from_modifiers(KeyModifiers::CONTROL | KeyModifiers::SHIFT),
             SelectionMode::Toggle
         );
     }

@@ -1858,6 +1858,7 @@ dependencies = [
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
  "ferroui-skia",
+ "ferroui-spatial-canvas",
  "ferroui-splat",
  "ferroui-system",
  "ferroui-themes-fluent",
@@ -4096,6 +4097,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-physics",
+ "ferroui-spatial-canvas",
  "ferroui-view",
  "indexmap",
  "rustc-hash 2.1.3",
@@ -4762,6 +4764,21 @@ dependencies = [
  "flate2",
  "roxmltree 0.20.0",
  "skia-safe",
+]
+
+[[package]]
+name = "ferroui-spatial-canvas"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-rendering-contracts",
+ "ferroui-view",
+ "indexmap",
+ "rustc-hash 2.1.3",
+ "smallvec",
 ]
 
 [[package]]
