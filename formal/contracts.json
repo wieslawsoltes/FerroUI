@@ -64083,6 +64083,18 @@
       "law": "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle"
     },
     {
+      "id": "menus.controls.platform_menu.icon",
+      "file": "src/FerroUI.Controls/platform_menu.rs",
+      "pattern": "compositor\\.request_composition_update\\(move \\|\\| \\{\\s*let task = snapshots\\.create_composition_visual_snapshot\\(",
+      "law": "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_icon_is_placed_before_its_snapshot"
+    },
+    {
+      "id": "menus.integration.macos.platform_menu",
+      "file": "src/FerroUI.Platform.Integration/macos.rs",
+      "pattern": "#\\[cfg\\(feature = \\\"platform-menu\\\"\\)\\]\\s*ferroui_controls::PlatformMenu::enable\\(\\);",
+      "law": "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.macos_enables_the_platform_menu"
+    },
+    {
       "id": "menus.native.mac_os_platform_menu",
       "file": "src/FerroUI.Native/mac_os_platform_menu.rs",
       "pattern": "pub\\(crate\\) const ROOT: i32 = -1;",
@@ -65640,6 +65652,12 @@
       "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.hlsl_sm50_slot_bindings_distinct_and_complete",
       "pattern": "pub mod hlsl \\{[\\s\\S]*?pub fn fragment_function\\(shader: BrushShader\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_desktop.platform_menu_parts",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_platform_menu_links_the_menu_and_what_enables_it",
+      "pattern": "platform-menu = \\[\"ferroui-native/platform-menu\", \"ferroui-platform-integration/platform-menu\"\\]"
     },
     {
       "id": "src.ferro_ui_desktop.media3d_opt_in_backends",

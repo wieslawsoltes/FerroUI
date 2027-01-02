@@ -2253,6 +2253,29 @@ fn create_composition_visual_snapshot_completes_after_the_next_batch() {
     assert!(matches!(task.take_result(), Some(Ok(_))));
 }
 
+/// A visual added together with its parent has no composition target before the renderer updates: a
+/// callback asked for afterwards runs after the update, in the same commit.
+#[test]
+fn a_composition_update_can_take_a_snapshot_of_a_visual_in_a_parent_that_was_just_added() {
+    let s = CompositorCanvas::new();
+    s.run_jobs();
+    let (host, control) = (TestBorder::new(), TestBorder::filled(30.0, 50.0, 20.0, 10.0));
+    s.canvas.add(&host);
+    host.add(&control);
+    let visual = control.composition_visual().expect("the control is attached");
+    assert!(s.compositor.create_composition_visual_snapshot(&visual, 2.0).is_faulted());
+
+    let task = Rc::new(RefCell::new(None));
+    let (asked, compositor) = (task.clone(), s.compositor.clone());
+    s.compositor.request_composition_update(move || {
+        *asked.borrow_mut() = Some(compositor.create_composition_visual_snapshot(&visual, 2.0));
+    });
+    s.run_jobs();
+
+    let task = task.borrow_mut().take().expect("the callback ran");
+    assert!(task.is_completed_successfully());
+}
+
 // --- the life cycle of server object ids ---------------------------------------------
 //
 // Not from upstream, where a UI-thread object holds its server object: here

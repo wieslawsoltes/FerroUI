@@ -51,4 +51,27 @@ theorem platform_menu_open_dismiss_lifecycle (id1 id2 : Nat) :
     s3.closedCount = 2 ∧ s4 = s3 := by
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- What a compositor commit does with an icon that was just added: the update of the renderer
+    gives it a composition target, and a snapshot asked for before that is refused. -/
+inductive IconStep
+  | place | snapshot
+  deriving DecidableEq, Repr
+
+/-- `platform_menu.rs` (`MenuIconState::draw`): whether the snapshots of a run of steps are all
+    taken of an icon that has its place. -/
+def iconDrawn (placed : Bool) : List IconStep → Bool
+  | [] => true
+  | .place :: rest => iconDrawn true rest
+  | .snapshot :: rest => placed && iconDrawn placed rest
+
+/-- Callbacks of `request_composition_update` run in the order in which they were asked for, and
+    the one of the renderer is asked for when the icon is added: the snapshot comes after it. -/
+theorem platform_menu_icon_is_placed_before_its_snapshot (asked : List IconStep) :
+    iconDrawn false (.place :: asked) = true ∧ iconDrawn false (.snapshot :: asked) = false := by
+  refine ⟨?_, rfl⟩
+  show iconDrawn true asked = true
+  induction asked with
+  | nil => rfl
+  | cons step rest ih => cases step <;> simpa [iconDrawn] using ih
+
 end FerroLean.Src.FerroUIControls.PlatformMenu

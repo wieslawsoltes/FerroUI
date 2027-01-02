@@ -101,7 +101,7 @@ passkeys = ["ferroui-native/passkeys", "ferroui-win32/passkeys"]
 # The menus of the platform for `MenuFlyout` and `ContextMenu`: the NSMenu of macOS
 # (`ferroui-native/platform-menu`, #1858). Opt-in on the desktop, as `text-menu`; without it the
 # menus are drawn by the framework. Android and iOS always link their platform menus.
-platform-menu = ["ferroui-native/platform-menu"]
+platform-menu = ["ferroui-native/platform-menu", "ferroui-platform-integration/platform-menu"]
 # The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
