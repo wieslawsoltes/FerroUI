@@ -253,13 +253,29 @@ impl ShaderPrograms {
                 None
             }
         });
-        let ready = entry.is_some();
-        if let Some((_, Some(old))) = self.programs.insert(type_id, (revision, entry)) {
-            gl.delete_program(Some(&old.program));
-            gl.delete_buffer(Some(&old.uniforms));
-            gl.delete_buffer(Some(&old.pass));
+        match entry {
+            Some(new_compiled) => {
+                if let Some((_, Some(old))) =
+                    self.programs.insert(type_id, (revision, Some(new_compiled)))
+                {
+                    gl.delete_program(Some(&old.program));
+                    gl.delete_buffer(Some(&old.uniforms));
+                    gl.delete_buffer(Some(&old.pass));
+                }
+                true
+            }
+            None => {
+                if let Some((cached_rev, existing)) = self.programs.get_mut(&type_id) {
+                    *cached_rev = revision;
+                    if existing.is_some() {
+                        return true;
+                    }
+                } else {
+                    self.programs.insert(type_id, (revision, None));
+                }
+                false
+            }
         }
-        ready
     }
 
     /// The transparent texture of one texel.

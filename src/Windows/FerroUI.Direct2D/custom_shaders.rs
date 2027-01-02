@@ -22,14 +22,6 @@ struct CachedModuleEntry {
 ferroui_rendering_contracts::ferro_thread_local! {
     static MODULES: RefCell<HashMap<(TypeId, u64), CachedModuleEntry>> = RefCell::new(HashMap::new());
 }
-fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
-    effect.check_shader_children()?;
-    let description = effect.shader().ok_or("No WGSL shader")?;
-    let source = description.wgsl_module();
-    let child_count = description.children.len() as u32;
-    compile_source(effect, &source, child_count)
-}
-
 fn compile_source(effect: &ImmutableCustomEffect, source: &str, child_count: u32) -> Result<Rc<Module>, String> {
     let module = naga::front::wgsl::parse_str(source).map_err(|e| e.emit_to_string(source))?;
     let info = naga::valid::Validator::new(
