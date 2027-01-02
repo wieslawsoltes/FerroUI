@@ -27,6 +27,7 @@ pub enum DifferenceKind {
     Transition,
     Animations,
     Notes,
+    Comments,
     /// Whether the slide is hidden.
     Visibility,
     ShapeAdded,
@@ -67,6 +68,7 @@ impl Difference {
             DifferenceKind::Transition => "Transition",
             DifferenceKind::Animations => "Animations",
             DifferenceKind::Notes => "Notes",
+            DifferenceKind::Comments => "Comments",
             DifferenceKind::Visibility => "Hidden or shown",
             DifferenceKind::ShapeAdded => "Inserted",
             DifferenceKind::ShapeDeleted => "Deleted",
@@ -283,6 +285,7 @@ impl Presentation {
             document.notes(slide).map(|notes| notes.text()).filter(|notes| !notes.is_empty())
         };
         add(notes(self, slide) != notes(other, theirs), DifferenceKind::Notes);
+        add(self.said_on(slide) != other.said_on(theirs), DifferenceKind::Comments);
         add(own.is_hidden() != new.is_hidden(), DifferenceKind::Visibility);
 
         let about =
@@ -342,6 +345,7 @@ impl Presentation {
                 if let (Some(id), None) = (difference.slide, own) {
                     self.set_slide_id(at, id);
                 }
+                self.take_comments(other, at, theirs);
             }
             (DifferenceKind::SlideDeleted, Some(own), _) => self.delete_slides(&[own]),
             (DifferenceKind::Layout, Some(own), Some(theirs)) => {
@@ -355,6 +359,7 @@ impl Presentation {
                 let notes = other.notes(theirs).unwrap_or_else(|| ferroui_drawingml::text::TextBody::new(""));
                 self.set_notes(own, &notes);
             }
+            (DifferenceKind::Comments, Some(own), Some(theirs)) => self.take_comments(other, own, theirs),
             (DifferenceKind::Visibility, Some(own), Some(theirs)) => {
                 let is_hidden = other.slide(theirs).is_hidden();
                 self.change_slide(own, |slide| slide.set_hidden(is_hidden));

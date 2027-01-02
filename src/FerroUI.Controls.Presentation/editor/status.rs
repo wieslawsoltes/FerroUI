@@ -335,7 +335,9 @@ impl EditorStatus {
             C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
             C::Notes => return has_slide && self.is_sheet_shown(),
             C::CloseMaster => return self.is_master(),
-            C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::RehearseTimings => return slides > 0,
+            C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::ReadingView | C::RehearseTimings => {
+                return slides > 0
+            }
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
             C::PreviewAnimations => return self.effects.0 > 0,
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),

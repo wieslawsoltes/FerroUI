@@ -145,12 +145,14 @@ history until it is taken.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
 - **Compare:** a pane lists what another version of the presentation has changed, slide by slide and
   shape by shape, with a picture of each slide as it is there. Every change is accepted or ignored,
-  and accepting is a step that can be undone. Comments are not compared. An application that has the
+  and accepting is a step that can be undone. An application that has the
   other version already calls `PresentationEditor::compare_with`.
 - **Accessibility:** a pane lists what makes the presentation hard to use for someone, such as pictures
   without a description, slides without a title and text with too little contrast, and helps to fix it.
 - **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
   the pointer comes over a shape.
+- **Shows:** on the whole screen, with a view for who presents, or in a window to read the slides
+  (*Reading View*). Timings are rehearsed, and custom shows have some of the slides.
 - **Zooms:** pictures of slides or of sections that the show goes into, and a summary slide with a
   picture of every section. The pictures follow their slides until one of your own takes their place.
 - **Protection:** a password to open the file, which encrypts it; a password to modify it; and the mark

@@ -158,6 +158,7 @@ fn commands_run_on_every_kind_of_shape() {
             C::ShowFromStart,
             C::ShowFromCurrent,
             C::PresenterView,
+            C::ReadingView,
             C::PreviewTransition,
             C::PreviewAnimations,
         ];

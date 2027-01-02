@@ -31,12 +31,12 @@ theorem edit_zoom_public_items : ([
     "Editor::reset_zoom_pictures", "Editor::update_zooms", "Editor::zooms_version", "Editor::update_zooms_on"] : List String).Nodup := by
   decide
 
-/-- `model/comments.rs`: its 12 public items have different names. -/
+/-- `model/comments.rs`: its 15 public items have different names. -/
 theorem model_comments_public_items : ([
-    "CommentStatus", "CommentAuthor", "Comment", "Comment::new", "new_guid",
+    "CommentStatus", "CommentAuthor", "Comment", "Comment::new", "Said", "new_guid",
     "Presentation::has_threaded_comments", "Presentation::comment_authors", "Presentation::comment_author",
     "Presentation::new_comment_id", "Presentation::comments", "Presentation::set_comments",
-    "Presentation::use_threaded_comments"] : List String).Nodup := by
+    "Presentation::said_on", "Presentation::take_comments", "Presentation::use_threaded_comments"] : List String).Nodup := by
   decide
 
 /-- `model/compare.rs`: its 6 public items have different names. -/

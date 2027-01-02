@@ -185,6 +185,52 @@ mod tests {
     }
 
     #[test]
+    fn comments_of_versions_are_compared() {
+        for is_threaded in [false, true] {
+            let (mut own, mut other, _) = two_versions();
+            for editor in [&mut own, &mut other] {
+                editor.select_slides(&[1], 1);
+                assert!(editor.add_comment("Ann", "A", "Is this right?"));
+            }
+            // The versions have been at the same place until now.
+            let first = other.comments()[0].clone();
+            own.change_document("Comment", |document| {
+                document.set_comments(1, std::slice::from_ref(&first));
+                true
+            });
+            assert_eq!(kinds(&own, &other), []);
+            if is_threaded {
+                other.change_document("Form", |document| {
+                    document.use_threaded_comments();
+                    true
+                });
+            }
+            let first = other.comments()[0].id.to_string();
+            assert!(other.reply_to_comment(&first, "Ben", "B", "Yes."));
+            assert!(other.add_comment("Ben", "B", "Another one"));
+            let found = own.differences(other.document());
+            assert_eq!(found.iter().map(Difference::label).collect::<Vec<_>>(), ["Comments"]);
+            let before = own.comments()[0].id.clone();
+            assert!(own.take_differences(other.document(), &found));
+            assert_eq!(kinds(&own, &other), []);
+            let now = own.comments();
+            let texts: Vec<String> = now.iter().map(|comment| comment.text.text()).collect();
+            assert_eq!(texts, ["Is this right?", "Another one"]);
+            assert_eq!((now[0].replies.len(), now[0].id == before), (1, !is_threaded));
+            let names: Vec<String> = own.document().comment_authors().into_iter().map(|author| author.name).collect();
+            assert_eq!(names, ["Ann", "Ben"]);
+            let back = check(&own);
+            assert_eq!((back.comments(1).len(), back.has_threaded_comments()), (2, is_threaded));
+            // Without any there, those here go too.
+            let (without, ..) = two_versions();
+            let found = own.differences(without.document());
+            assert_eq!(found.len(), 1);
+            assert!(own.take_differences(without.document(), &found) && own.comments().is_empty());
+            assert!(own.undo() && own.comments().len() == 2);
+        }
+    }
+
+    #[test]
     fn versions_with_another_design_are_compared() {
         let (mut own, mut other, _) = two_versions();
         let design = &crate::model::Design::all()[3];

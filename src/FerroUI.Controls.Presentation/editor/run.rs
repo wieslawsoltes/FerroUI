@@ -1,6 +1,7 @@
 //! What the commands do.
 
 use super::dialogs::ZoomKind;
+use super::preview::ShowWay;
 use super::status::FOOTERS;
 use super::{EditorPane, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
@@ -724,10 +725,11 @@ impl PresentationEditor {
             C::MoveAnimationEarlier => edit(&|editor| move_effects(editor, false)),
             C::MoveAnimationLater => edit(&|editor| move_effects(editor, true)),
             // Slide show
-            C::ShowFromStart => self.start_show(true, false),
-            C::ShowFromCurrent => self.start_show(false, false),
-            C::PresenterView => self.start_show(false, true),
-            C::RehearseTimings => self.rehearse(),
+            C::ShowFromStart => self.start_show(true, ShowWay::Screen),
+            C::ShowFromCurrent => self.start_show(false, ShowWay::Screen),
+            C::PresenterView => self.start_show(false, ShowWay::Presenter),
+            C::ReadingView => self.start_show(false, ShowWay::Window),
+            C::RehearseTimings => self.start_show(true, ShowWay::Rehearsal),
             C::CustomShows => self.ask_for_custom_shows(),
             C::ShowSettings => self.ask_for_show_settings(),
         }

@@ -88,11 +88,11 @@ theorem editor_mod_public_items : ([
 
 /-- `editor/preview.rs`: its 14 public items have different names. -/
 theorem editor_preview_public_items : ([
-    "Preview", "PresentationEditor::preview_transition", "PresentationEditor::preview_animations",
+    "Preview", "ShowWay", "PresentationEditor::preview_transition", "PresentationEditor::preview_animations",
     "PresentationEditor::can_play_media", "PresentationEditor::is_playing_media",
     "PresentationEditor::play_media", "PresentationEditor::play", "PresentationEditor::is_playing",
     "PresentationEditor::stop_preview", "PresentationEditor::show", "PresentationEditor::show_host",
-    "PresentationEditor::set_show_media", "PresentationEditor::start_show", "PresentationEditor::rehearse"] : List String).Nodup := by
+    "PresentationEditor::set_show_media", "PresentationEditor::start_show"] : List String).Nodup := by
   decide
 
 /-- `editor/protection.rs`: its 16 public items have different names. -/

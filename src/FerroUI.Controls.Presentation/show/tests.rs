@@ -16,7 +16,7 @@ use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::MediaStart;
 use ferroui_presentation::model::{MediaCut, Presentation, Shape};
-use ferroui_presentation::show::{Curtain, ShowLook, ShowSettings};
+use ferroui_presentation::show::{Curtain, ShowKind, ShowLook, ShowSettings};
 use ferroui_presentation::timing::{EffectClass, Preset, Target, Timing, Trigger};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::cell::{Cell, RefCell};
@@ -605,6 +605,26 @@ fn the_editor_starts_a_show_and_keeps_its_ink() {
         assert_eq!(sheet.shapes.len(), 2);
         assert!(stage.session.edit(|editor| editor.undo()));
         assert_eq!(stage.session.read(|editor| editor.sheet()).shapes.len(), 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn the_reading_view_is_a_show_in_a_window() {
+    run(|| {
+        let stage = editor(slides(3).0);
+        stage.session.edit(|editor| editor.select_slides(&[1], 1));
+        assert!(stage.control.execute(crate::EditorCommand::ReadingView));
+        let show = stage.control.show().unwrap();
+        assert_eq!((show.slide(), show.read(|show| show.settings().kind)), (Some(1), ShowKind::Browsed));
+        show.next();
+        show.end();
+        settle();
+        // What the presentation says about its show is as it was.
+        assert_eq!(stage.session.read(|editor| editor.slide()), Some(2));
+        assert!(
+            stage.session.document().show_properties().is_none() && !stage.session.read(|editor| editor.is_modified())
+        );
         stage.close();
     });
 }

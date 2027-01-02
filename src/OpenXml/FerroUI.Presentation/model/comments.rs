@@ -68,6 +68,34 @@ impl Comment {
     }
 }
 
+/// What a comment says.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Said {
+    author: String,
+    created: SmallStr,
+    text: String,
+    status: CommentStatus,
+    replies: Vec<Said>,
+}
+
+impl Said {
+    fn of(comment: &Comment, authors: &[CommentAuthor]) -> Self {
+        let author = authors.iter().find(|author| author.id == comment.author);
+        Self {
+            author: author.map(|author| author.name.clone()).unwrap_or_default(),
+            created: comment.created.clone(),
+            text: comment.text.text(),
+            status: comment.status,
+            replies: comment.replies.iter().map(|reply| Self::of(reply, authors)).collect(),
+        }
+    }
+
+    /// Whether it is the same comment, whose text and answers can have changed.
+    fn is_same_comment(&self, other: &Self) -> bool {
+        (&self.author, &self.created) == (&other.author, &other.created)
+    }
+}
+
 /// The unit of places in the standard form: 1/576 of an inch.
 const UNIT: f64 = 1_587.5;
 const THREADING: &str = "{C676402C-5697-4E1C-873F-D02D1690AC5C}";
@@ -364,6 +392,50 @@ impl Presentation {
         self.add_part(&uri, content, root.to_part(), Some(Relationships::default()));
         if known.is_none() {
             self.change_slide(slide, |sheet| sheet.relate(kind, &uri));
+        }
+    }
+
+    /// What is said in the comments on a slide and by whom, without the numbers that a file gives them.
+    pub(super) fn said_on(&self, slide: usize) -> Vec<Said> {
+        let authors = self.comment_authors();
+        self.comments(slide).iter().map(|comment| Said::of(comment, &authors)).collect()
+    }
+
+    /// Puts the comments of a slide of another version of the presentation in the place of those here.
+    pub(super) fn take_comments(&mut self, other: &Presentation, own: usize, theirs: usize) {
+        let mut comments = other.comments(theirs);
+        if other.has_threaded_comments() && !comments.is_empty() {
+            self.use_threaded_comments();
+        }
+        let (authors, people) = (self.comment_authors(), other.comment_authors());
+        let known: Vec<(Said, SmallStr)> = (self.comments(own).iter())
+            .flat_map(|comment| std::iter::once(comment).chain(&comment.replies))
+            .map(|comment| (Said::of(comment, &authors), comment.id.clone()))
+            .collect();
+        let is_same_form = other.has_threaded_comments() == self.has_threaded_comments();
+        for comment in &mut comments {
+            self.adopt(comment, &people, &known, is_same_form);
+            for reply in &mut comment.replies {
+                self.adopt(reply, &people, &known, is_same_form);
+            }
+        }
+        self.set_comments(own, &comments);
+    }
+
+    /// Gives a comment of another version the author and the number that it has here.
+    fn adopt(&mut self, comment: &mut Comment, people: &[CommentAuthor], known: &[(Said, SmallStr)], is_same: bool) {
+        let said = Said::of(comment, people);
+        let initials = people.iter().find(|author| author.id == comment.author).map(|author| author.initials.as_str());
+        comment.author = self.comment_author(&said.author, initials.unwrap_or_default());
+        let here = known.iter().find(|(known, _)| known.is_same_comment(&said)).map(|(_, id)| id.clone());
+        comment.id = match here {
+            Some(id) => id,
+            // A GUID is the same everywhere.
+            None if is_same && self.has_threaded_comments() => comment.id.clone(),
+            None => self.new_comment_id(&comment.author.clone()),
+        };
+        if !is_same {
+            comment.element = None;
         }
     }
 

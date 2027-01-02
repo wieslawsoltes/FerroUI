@@ -343,6 +343,7 @@ commands! {
     OutlineView, "Outline View", "";
     SorterView, "Slide Sorter", "";
     NotesPageView, "Notes Page", "";
+    ReadingView, "Reading View", "";
     MasterView, "Slide Master", "";
     NotesMasterView, "Notes Master", "";
     HandoutMasterView, "Handout Master", "";

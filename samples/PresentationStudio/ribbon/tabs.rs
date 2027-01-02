@@ -483,6 +483,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::OutlineView, Large),
                     Command(C::SorterView, Large),
                     Command(C::NotesPageView, Large),
+                    Command(C::ReadingView, Large),
                 ],
             ),
             group(
