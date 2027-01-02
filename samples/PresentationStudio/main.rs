@@ -17,6 +17,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
+/// How often a presentation with changes is copied, for when the application stops.
+const TIME_BETWEEN_COPIES: Duration = Duration::from_secs(600);
+
 /// Where the application keeps its settings.
 fn settings_folder() -> Option<PathBuf> {
     let variable = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
@@ -64,6 +67,7 @@ fn prepare(studio: &Studio) {
     studio.editor().set_show_media(Some(media::players()));
     if let Some(folder) = settings_folder() {
         studio.backstage().keep_recent_files(&folder.join("recent-files.txt"));
+        studio.editor().set_recovery(Some(&folder.join("recovery")), TIME_BETWEEN_COPIES);
     }
 }
 
@@ -82,6 +86,10 @@ fn main() {
             }
             if let Some(path) = &path {
                 studio.editor().open_path(path);
+            }
+            // The file can have a question of its own.
+            if !studio.editor().has_dialog() {
+                studio.editor().show_recovered();
             }
             // For a test that only sees whether the application starts.
             let time = std::env::var("FERROUI_SMOKE_EXIT_MS").ok().and_then(|time| time.parse().ok());

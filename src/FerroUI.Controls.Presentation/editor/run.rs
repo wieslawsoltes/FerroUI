@@ -238,6 +238,7 @@ impl PresentationEditor {
             C::ModifyPassword => self.ask_for_write_password(),
             C::MarkAsFinal => self.mark_as_final(!session.read(|editor| editor.document().is_final())),
             C::EditAnyway => self.edit_anyway(),
+            C::RecoverPresentations => self.recover(),
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(PictureFormat::Png),
             C::SaveTheme => self.save_theme(),

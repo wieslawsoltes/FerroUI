@@ -48,6 +48,48 @@ const SHARES: &[(&[&str], &[&str])] = &[
     (&["camera"], &["zoom"]),
 ];
 
+/// The attributes of slides and of diagrams that are shares, in thousandths of a percent.
+const SHARES_OF_SLIDES: &[(&[&str], &[&str])] = &[
+    (&["cTn"], &["spd", "accel", "decel"]),
+    (&["tmPct"], &["val"]),
+    (&["cMediaNode"], &["vol"]),
+    (&["by", "from", "to", "rCtr"], &["x", "y"]),
+    (&["rgb"], &["r", "g", "b"]),
+    (&["hsl"], &["s", "l"]),
+    (&["tav"], &["tm"]),
+    (&["restoredLeft", "restoredTop"], &["sz"]),
+];
+const SHARES_OF_DIAGRAMS: &[(&[&str], &[&str])] = &[(
+    &["prSet"],
+    &[
+        "custScaleX",
+        "custScaleY",
+        "custLinFactX",
+        "custLinFactY",
+        "custLinFactNeighborX",
+        "custLinFactNeighborY",
+        "custRadScaleRad",
+        "custRadScaleInc",
+    ],
+)];
+
+/// The attributes of charts that are shares, in percent.
+const SHARES_OF_CHARTS: &[(&[&str], &[&str])] = &[(
+    &[
+        "gapWidth",
+        "gapDepth",
+        "overlap",
+        "bubbleScale",
+        "holeSize",
+        "secondPieSize",
+        "lblOffset",
+        "hPercent",
+        "depthPercent",
+        "thickness",
+    ],
+    &["val"],
+)];
+
 /// The sides of indents and of the borders and margins of cells: as they are in Transitional
 /// files, and as the sides where a line starts and ends.
 const SIDES: [(&str, &str); 4] = [
@@ -153,6 +195,17 @@ fn change_share(element: &mut Element, name: &str, whole: i32, strict: bool) {
                 attribute.value = (share.round() as i64).to_string().into();
             }
         }
+    }
+}
+
+/// Writes the shares among the attributes of an element, as a table names them.
+fn change_shares(element: &mut Element, table: &[(&[&str], &[&str])], whole: i32, strict: bool) {
+    let local = element.local.clone();
+    let wanted = table
+        .iter()
+        .filter(|(elements, _)| elements.contains(&&*local));
+    for name in wanted.flat_map(|(_, attributes)| *attributes) {
+        change_share(element, name, whole, strict);
     }
 }
 
@@ -295,16 +348,10 @@ fn change(element: &mut Element, parent: Option<(Ns, &str)>, strict: bool) {
             let parent = parent.filter(|(ns, _)| *ns == Ns::W).map(|(_, name)| name);
             change_words(element, parent, strict);
         }
-        Ns::A => {
-            let local = element.local.clone();
-            for (elements, attributes) in SHARES {
-                if elements.contains(&&*local) {
-                    for name in *attributes {
-                        change_share(element, name, 1000, strict);
-                    }
-                }
-            }
-        }
+        Ns::A => change_shares(element, SHARES, 1000, strict),
+        Ns::P => change_shares(element, SHARES_OF_SLIDES, 1000, strict),
+        Ns::DGM => change_shares(element, SHARES_OF_DIAGRAMS, 1000, strict),
+        Ns::C => change_shares(element, SHARES_OF_CHARTS, 1, strict),
         _ => {}
     }
     let own = (element.ns, element.local.clone());
@@ -465,6 +512,40 @@ mod tests {
         assert_eq!(body(&package), before);
         assert!(!text(&package).contains("conformance"));
         assert!(!text(&package).contains(STRICT));
+    }
+
+    #[test]
+    fn slides_charts_and_diagrams_have_signs_behind_shares() {
+        let old = "<p:x xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" \
+                   xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" \
+                   xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\">\
+                   <p:cTn id=\"5\" spd=\"50000\" accel=\"12500\" dur=\"2000\"/><p:tav tm=\"100000\"/>\
+                   <p:tav tm=\"indefinite\"/><p:by x=\"150000\" y=\"-50000\"/>\
+                   <p:hsl h=\"7200000\" s=\"0\" l=\"10000\"/><p:cMediaNode vol=\"80000\"/>\
+                   <p:restoredTop sz=\"94660\"/><c:gapWidth val=\"150\"/><c:overlap val=\"-27\"/>\
+                   <c:firstSliceAng val=\"90\"/><dgm:prSet custAng=\"900000\" custScaleX=\"120000\"/></p:x>";
+        let new = [
+            "spd=\"50%\" accel=\"12.5%\" dur=\"2000\"",
+            "tm=\"100%\"",
+            "tm=\"indefinite\"",
+            "x=\"150%\" y=\"-50%\"",
+            "h=\"7200000\" s=\"0%\" l=\"10%\"",
+            "vol=\"80%\"",
+            "sz=\"94.66%\"",
+            "<c:gapWidth val=\"150%\"/>",
+            "<c:overlap val=\"-27%\"/>",
+            "<c:firstSliceAng val=\"90\"/>",
+            "custAng=\"900000\" custScaleX=\"120%\"",
+        ];
+        let mut package = package(old);
+        let before = body(&package);
+        package.set_strict(true).unwrap();
+        let strict = text(&package);
+        for piece in new {
+            assert!(strict.contains(piece), "{piece} in {strict}");
+        }
+        package.set_strict(false).unwrap();
+        assert_eq!(body(&package), before);
     }
 
     #[test]

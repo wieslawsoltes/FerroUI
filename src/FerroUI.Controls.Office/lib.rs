@@ -22,6 +22,8 @@
 //! - [`OfficeIcon`]: the icons of commands. A ribbon takes them as text from [`icon_text`].
 //! - [`PartsAutomationPeer`]: what screen readers find in a control that draws its parts itself.
 //! - [`SceneTarget`]: what draws a scene of DrawingML into a control.
+//! - [`RecoveryCopy`] and [`recovered_copies`]: copies of documents that are not saved, for when the
+//!   program or the computer stops.
 //!
 //! The controls have no themes of their own. They take the text color from around them, and are
 //! made of the standard controls, which have the look of the application.
@@ -41,6 +43,7 @@ mod languages;
 mod palette;
 mod palette_color;
 mod recorder;
+mod recovery;
 mod register_types;
 mod rust_paths;
 mod scene_target;
@@ -71,6 +74,7 @@ pub use icons::{draw_icon, icon_names, icon_text, OfficeIcon};
 pub use languages::{language_name, LANGUAGES};
 pub use palette::{flyout_row, recent_colors, remember_color, ColorButton, ColorPalette};
 pub use palette_color::{PaletteColor, STANDARD_COLORS, THEME_COLORS};
+pub use recovery::{recovered_copies, RecoveredCopy, RecoveryCopy};
 pub use register_types::{register_types, ASSEMBLY};
 pub use scene_target::SceneTarget;
 pub use shapes::{shape_icon, ShapeGallery};

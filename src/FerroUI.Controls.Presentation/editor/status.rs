@@ -78,6 +78,8 @@ pub struct EditorStatus {
     pub is_protected: bool,
     /// Whether macros can run here.
     pub can_run_macros: bool,
+    /// Whether copies are kept of what is not saved.
+    pub has_recovery: bool,
     /// Whether the macros of the presentation wait until the user enables them.
     pub are_macros_blocked: bool,
     /// What the selected text has in common.
@@ -200,6 +202,7 @@ impl EditorStatus {
                 is_final: document.is_final(),
                 is_protected: owner.protection().is_some() && !owner.is_read_only(),
                 can_run_macros,
+                has_recovery: owner.has_recovery(),
                 are_macros_blocked,
                 text: editor.text_format(),
                 text_color: editor.text_color(),
@@ -311,6 +314,7 @@ impl EditorStatus {
             // What changes nothing.
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
             C::EditAnyway => return self.is_protected,
+            C::RecoverPresentations => return self.has_recovery,
             C::MarkAsFinal if self.is_final => return self.is_protected,
             C::SaveTheme => return true,
             C::ExportPdf

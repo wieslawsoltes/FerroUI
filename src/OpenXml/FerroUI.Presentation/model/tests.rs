@@ -625,3 +625,40 @@ fn the_presentations_of_a_folder_stay_as_they_are() {
     println!("{opened} presentations are as they were");
     assert!(opened > 0);
 }
+
+/// Saves every presentation of a folder in the Strict form, and compares what is opened then:
+/// `FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored strict`. The files go
+/// into `FERROUI_OUT` when it is set.
+#[test]
+#[ignore = "needs a folder with presentations"]
+fn the_presentations_of_a_folder_have_a_strict_form() {
+    let folder = std::env::var("FERROUI_PRESENTATIONS").expect("the folder");
+    let out = std::env::var_os("FERROUI_OUT").map(std::path::PathBuf::from);
+    let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()).collect();
+    files.sort();
+    let mut count = 0;
+    for path in files {
+        let Ok(mut before) = Presentation::open(std::fs::read(&path).unwrap()) else { continue };
+        before.set_strict(true);
+        let file = match before.save() {
+            Ok(file) => file,
+            Err(error) => {
+                println!("{}: {error}", path.display());
+                continue;
+            }
+        };
+        if let Some(out) = &out {
+            std::fs::write(out.join(path.file_stem().unwrap()).with_extension("pptx"), &file).unwrap();
+        }
+        let after = Presentation::open(file).unwrap();
+        assert!(after.is_strict());
+        assert_eq!(after.slide_count(), before.slide_count(), "{}", path.display());
+        for index in 0..before.slide_count() {
+            if after.slide(index) != before.slide(index) {
+                println!("slide {} of {} is another one", index + 1, path.display());
+            }
+        }
+        count += 1;
+    }
+    println!("{count} presentations have a strict form");
+}

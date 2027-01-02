@@ -60,6 +60,8 @@ commands! {
     ModifyPassword, "Password to Modify…", "";
     MarkAsFinal, "Mark as Final", "";
     EditAnyway, "Edit Anyway", "";
+    /// Shows the copies of presentations that were not saved when the program stopped.
+    RecoverPresentations, "Recover Unsaved Presentations…", "";
 
     // Steps and the clipboard
     Undo, "Undo", "Ctrl+Z";
@@ -514,6 +516,7 @@ impl EditorCommand {
             C::CheckSpelling => "Spelling",
             C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
             C::MarkAsFinal => "Info",
+            C::RecoverPresentations => "Open",
             C::ShowMacros | C::EnableMacros => "Macros",
             _ => self.name(),
         };

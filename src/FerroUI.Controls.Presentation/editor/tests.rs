@@ -1632,6 +1632,118 @@ fn a_file_with_a_password_is_opened_with_it() {
 }
 
 #[test]
+fn a_strict_file_stays_one() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-strict-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("strict.pptx");
+        let stage = stage();
+        stage.add("One");
+        assert!(!stage.session.is_strict());
+        let is_strict = || {
+            let file = ferroui_openxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+            assert_eq!(Presentation::open(std::fs::read(&path).unwrap()).unwrap().is_strict(), file.is_strict());
+            file.is_strict()
+        };
+        stage.session.set_strict(true);
+        std::fs::write(&path, stage.session.document().save().unwrap()).unwrap();
+        assert!(is_strict());
+
+        stage.execute(C::NewPresentation);
+        stage.press("Don't Save");
+        assert!(!stage.session.is_strict() && stage.control.open_path(&path) && stage.session.is_strict());
+        stage.add("Two");
+        stage.execute(C::Save);
+        settle();
+        assert!(!stage.session.read(|editor| editor.is_modified()) && is_strict());
+        // A step back does not change the form of the file.
+        stage.execute(C::Undo);
+        stage.session.set_strict(false);
+        stage.execute(C::Save);
+        settle();
+        assert!(!is_strict());
+        std::fs::remove_dir_all(&folder).unwrap();
+    });
+}
+
+#[test]
+fn what_was_not_saved_is_recovered() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-recovery-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let (place, path) = (folder.join("copies"), folder.join("deck.pptx"));
+        let files = || std::fs::read_dir(&place).map_or(0, Iterator::count);
+        let hour = std::time::Duration::from_secs(3_600);
+        let stage = stage();
+        assert!(!stage.control.status().unwrap().is_enabled(C::RecoverPresentations));
+        stage.control.set_recovery(Some(&place), hour);
+        stage.control.write_recovery().unwrap();
+        assert_eq!(files(), 0, "nothing was changed");
+        std::fs::write(&path, stage.session.document().save().unwrap()).unwrap();
+        assert!(stage.control.open_path(&path));
+
+        // The copy goes when the changes are saved.
+        stage.add("One");
+        stage.control.write_recovery().unwrap();
+        stage.control.write_recovery().unwrap();
+        assert_eq!(files(), 3);
+        stage.execute(C::Save);
+        settle();
+        assert_eq!(files(), 1);
+
+        // Somebody else left copies behind: one of a file, and one of a presentation that is in none.
+        let count = || stage.session.read(|editor| editor.document().slide(0).shapes.len());
+        let shapes = count();
+        stage.add("Two");
+        for (name, path) in [("deck.pptx", Some(&*path)), ("Plans", None)] {
+            let mut copy = ferroui_controls_office::RecoveryCopy::new(&place).unwrap();
+            let document = stage.session.document();
+            copy.write(name, path, move || document.save().map_err(std::io::Error::other)).unwrap();
+            copy.keep();
+        }
+        stage.execute(C::Undo);
+        stage.execute(C::NewPresentation);
+        stage.execute(C::RecoverPresentations);
+        assert!(stage.control.has_dialog());
+        let list = stage.all::<ferroui_controls::ListBox>();
+        let list = list.iter().find(|list| list.item_count() == 2).expect("both are offered");
+        let own = (0..2).find(|index| {
+            let row = list.container_from_index(*index).unwrap();
+            let texts = row.get_visual_descendants().into_iter().filter_map(|it| it.cast::<TextBlock>());
+            texts.into_iter().any(|text| text.text().as_deref() == Some("Plans"))
+        });
+        list.set_selected_index(own.unwrap());
+        stage.press("Delete");
+        settle();
+        assert!(stage.control.has_dialog(), "one is left");
+        stage.press("Open");
+        settle();
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.session.path().as_deref(), Some(&*path));
+        assert_eq!((count(), stage.session.read(|editor| editor.is_modified())), (shapes + 1, true));
+        // It goes on with the same copy.
+        assert_eq!(files(), 3);
+        stage.execute(C::Save);
+        settle();
+        assert_eq!(files(), 1);
+        stage.execute(C::RecoverPresentations);
+        assert!(stage.control.has_dialog(), "says that there is nothing");
+        stage.control.close_dialog();
+
+        stage.add("Three");
+        stage.control.write_recovery().unwrap();
+        stage.execute(C::NewPresentation);
+        stage.press("Don't Save");
+        settle();
+        assert_eq!(files(), 1, "what nobody wants is not kept");
+        stage.control.set_recovery(None, hour);
+        assert_eq!(files(), 0);
+        std::fs::remove_dir_all(&folder).unwrap();
+    });
+}
+
+#[test]
 fn a_password_to_modify_is_asked_for() {
     run(|| {
         let stage = stage();

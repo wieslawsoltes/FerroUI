@@ -268,7 +268,7 @@ impl PresentationEditor {
 }
 
 /// A text of several lines above the questions.
-fn text(text: &str) -> Ref<TextBlock> {
+pub(super) fn text(text: &str) -> Ref<TextBlock> {
     let label = label(text);
     label.set_max_width(380.0);
     label.set_text_wrapping(TextWrapping::Wrap);

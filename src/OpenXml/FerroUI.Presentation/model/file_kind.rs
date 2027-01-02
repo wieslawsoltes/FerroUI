@@ -97,7 +97,7 @@ impl Presentation {
         if let Some(part) = package.part_mut(self.uri()) {
             part.set_content_type(kind.form(with_macros).1);
         }
-        self.file_of(&package)
+        self.file_of(package)
     }
 }
 
@@ -214,6 +214,36 @@ mod tests {
             assert_eq!(saved.slide_count(), document.slide_count());
         }
         assert_eq!(FileKind::of_extension("thmx"), None);
+    }
+
+    #[test]
+    fn a_strict_file_has_the_same_content() {
+        let mut document = Design::all()[2].build();
+        document.insert_slide(1, 0, 1);
+        assert!(!document.is_strict());
+        document.set_strict(true);
+        let file = document.save().unwrap();
+        let package = Package::open(file.clone()).unwrap();
+        assert!(package.is_strict());
+        let text = |uri: &str| String::from_utf8(package.part(uri).unwrap().data().unwrap().to_vec()).unwrap();
+        for part in package.parts().iter().filter(|part| part.content_type().contains("presentationml")) {
+            let text = text(part.uri());
+            assert!(text.contains("http://purl.oclc.org/ooxml/"), "{}", part.uri());
+            for other in ["presentationml", "drawingml", "officeDocument"] {
+                assert!(!text.contains(&format!("http://schemas.openxmlformats.org/{other}/")), "{}", part.uri());
+            }
+        }
+        assert!(text(document.uri()).contains("conformance=\"strict\""));
+
+        // It is opened in the usual form, and keeps its own one when it is saved.
+        let mut again = Presentation::open(file).unwrap();
+        assert!(again.is_strict() && !again.package().is_strict());
+        assert!(again.slide(1) == document.slide(1) && again.master(0) == document.master(0));
+        assert!(Package::open(again.save().unwrap()).unwrap().is_strict());
+        let theme = Package::open(again.save_theme(0).unwrap()).unwrap();
+        assert!(!theme.is_strict());
+        again.set_strict(false);
+        assert!(!Package::open(again.save().unwrap()).unwrap().is_strict());
     }
 
     #[test]

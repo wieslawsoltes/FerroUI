@@ -29,6 +29,7 @@ use std::sync::Arc;
 /// The question that is open.
 pub(super) struct Dialog {
     accept: Rc<dyn Fn(&PresentationEditor) -> bool>,
+    card: Ref<Control>,
     number: u32,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
@@ -334,12 +335,11 @@ impl PresentationEditor {
             e.set_handled(true);
         });
 
-        let parts = self.parts.borrow();
-        let Some(place) = &parts.dialog else { return false };
         let top_level = ferroui_controls::TopLevel::get_top_level(Some(self));
         let focused = top_level.and_then(|top_level| top_level.focus_manager().get_focused_element());
         *self.dialog.borrow_mut() = Some(Dialog {
             accept: Rc::new(move |this| accept(this, false)),
+            card: panel.upcast(),
             number,
             focused: focused.map(|focused| focused.downgrade()),
         });
@@ -356,12 +356,20 @@ impl PresentationEditor {
                 })
                 .detach();
         }
+        self.show_dialog();
+        true
+    }
+
+    /// Puts the open question in its place. Before the editor is shown there is none.
+    pub(super) fn show_dialog(&self) {
+        let card = self.dialog.borrow().as_ref().map(|dialog| dialog.card.clone());
+        let parts = self.parts.borrow();
+        let (Some(card), Some(place)) = (card, &parts.dialog) else { return };
         // What is hidden cannot have the focus.
         if let Some(host) = &parts.dialog_host {
             host.set_is_visible(true);
         }
-        place.set_child(Some(panel.clone().upcast::<Control>()));
-        true
+        place.set_child(Some(card));
     }
 
     /// Does what the open question asks for, as its button does.
@@ -412,6 +420,8 @@ impl PresentationEditor {
             this.ask_to_leave(move || {
                 if let Some(this) = weak.upgrade() {
                     this.tell_macros("PresentationClose");
+                    // What is not saved now is not wanted any more.
+                    this.follow_recovery(true);
                 }
                 then();
             });

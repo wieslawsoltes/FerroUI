@@ -116,6 +116,9 @@ pub struct PresentationSession {
     snap: Cell<SnapOptions>,
     view: Cell<ViewOptions>,
     path: RefCell<Option<PathBuf>>,
+    /// Whether the file has the Strict form of the format. It is kept beside the history: undo does not
+    /// change what was saved.
+    is_strict: Cell<bool>,
     author: RefCell<(String, String)>,
     /// Something is shown as it would be, and is taken back before the next edit.
     is_previewing: Cell<bool>,
@@ -138,9 +141,11 @@ impl PresentationSession {
     /// A session with a renderer that was made for it, such as one that draws charts of its own.
     pub fn with_renderer(renderer: Rc<SlideRenderer>, document: Presentation) -> Rc<Self> {
         renderer.images().add_vector_reader(ferroui_controls_office::svg_reader());
+        let is_strict = Cell::new(document.is_strict());
         let mut editor = Editor::new(renderer, document);
         editor.set_now(Some(now()));
         Rc::new_cyclic(|weak| Self {
+            is_strict,
             editor: RefCell::new(editor),
             handlers: Rc::new(HandlerList::new()),
             clip: RefCell::default(),
@@ -275,6 +280,7 @@ impl PresentationSession {
             *editor = Editor::new(renderer, document);
             editor.set_now(Some(now()));
             *self.path.borrow_mut() = path.map(Path::to_owned);
+            self.is_strict.set(editor.document().is_strict());
             self.held.take();
             self.completion.take();
         }
@@ -303,6 +309,16 @@ impl PresentationSession {
         self.raise_options();
     }
 
+    /// Whether the presentation is saved in the Strict form of the format (ISO/IEC 29500).
+    pub fn is_strict(&self) -> bool {
+        self.is_strict.get()
+    }
+
+    /// Chooses the form of the format that the presentation is saved in.
+    pub fn set_strict(&self, is_strict: bool) {
+        self.is_strict.set(is_strict);
+    }
+
     /// The presentation as it is now, to save it, to show it and so on. The pictures of its zooms are
     /// those of their slides as they are now.
     pub fn document(&self) -> Presentation {
@@ -313,7 +329,9 @@ impl PresentationSession {
                 complete(editor);
             }
         });
-        self.read(|editor| editor.document().clone())
+        let mut document = self.read(|editor| editor.document().clone());
+        document.set_strict(self.is_strict());
+        document
     }
 
     /// Lets something that is kept beside the presentation get into it when it is saved, such as its

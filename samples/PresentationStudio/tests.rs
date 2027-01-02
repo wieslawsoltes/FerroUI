@@ -423,6 +423,7 @@ const ELSEWHERE: &[EditorCommand] = {
         C::InspectDocument,
         C::MarkAsFinal,
         C::EditAnyway,
+        C::RecoverPresentations,
         C::PastePicture,
         C::EditObject,
         C::SaveObject,

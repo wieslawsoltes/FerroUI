@@ -42,12 +42,16 @@ const PROTECTION: [(EditorCommand, &str, &str); 5] = [
     ),
 ];
 
+/// What can be done for a presentation that is lost.
+const RECOVERY: (EditorCommand, &str, &str) =
+    (EditorCommand::RecoverPresentations, "Open", "Opens what was not saved when the program stopped.");
+
 pub(super) struct InfoPage {
     context: Context,
     name: Ref<TextBlock>,
     inputs: Vec<Ref<TextBox>>,
     facts: Ref<StackPanel>,
-    protection: Vec<(EditorCommand, Ref<Button>)>,
+    commands: Vec<(EditorCommand, Ref<Button>)>,
     /// The properties that the fields showed.
     shown: RefCell<CoreProperties>,
 }
@@ -64,13 +68,16 @@ impl InfoPage {
         let content = stack(Orientation::Vertical, 8.0);
         let name = heading("");
         content.children().add(name.clone());
-        content.children().add(heading("Protect and Inspect"));
-        let protection = PROTECTION.map(|(command, icon, about)| {
+        let add = |(command, icon, about): (EditorCommand, &str, &str)| {
             let run = context.clone();
             let button = action(icon, command.label(), about, move || run.run(command));
             content.children().add(button.clone());
             (command, button)
-        });
+        };
+        content.children().add(heading("Protect and Inspect"));
+        let mut commands = PROTECTION.map(add).to_vec();
+        content.children().add(heading("Manage Presentation"));
+        commands.push(add(RECOVERY));
         content.children().add(heading("Properties"));
         let mut inputs = Vec::new();
         for (field, _) in FIELDS {
@@ -81,8 +88,7 @@ impl InfoPage {
         let facts = stack(Orientation::Vertical, 6.0);
         content.children().add(facts.clone());
         let shown = RefCell::default();
-        let protection = protection.to_vec();
-        (Rc::new(Self { context: context.clone(), name, inputs, facts, protection, shown }), content.upcast())
+        (Rc::new(Self { context: context.clone(), name, inputs, facts, commands, shown }), content.upcast())
     }
 
     fn fact(&self, name: &str, value: &str) {
@@ -102,7 +108,7 @@ impl Page for InfoPage {
             input.set_text(Some(field(&mut properties).as_deref().unwrap_or_default()));
         }
         let status = self.context.editor.status();
-        for (command, button) in &self.protection {
+        for (command, button) in &self.commands {
             button.set_is_enabled(status.as_ref().is_some_and(|status| status.is_enabled(*command)));
         }
         self.facts.children().clear();

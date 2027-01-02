@@ -10,6 +10,7 @@ mod macros;
 pub(crate) mod menus;
 mod preview;
 mod protection;
+mod recovery;
 mod reuse;
 mod run;
 mod status;
@@ -212,6 +213,8 @@ pub struct PresentationEditor {
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
     #[cfg(feature = "macros")]
     macros: RefCell<std::rc::Weak<crate::PresentationMacros>>,
+    /// The copies for when the program stops.
+    recovery: RefCell<Option<Rc<recovery::Recovery>>>,
     /// Reads the sounds of an exported video that are in no file this crate can read.
     sound_decoder: RefCell<Option<SoundDecoder>>,
     protection: Cell<Option<Protection>>,
@@ -286,6 +289,7 @@ impl TemplatedControlImpl for PresentationEditor {
             search.set_child(Some(this.bars.clone().upcast::<Control>()));
         }
         *this.parts.borrow_mut() = parts;
+        this.show_dialog();
         this.arrange_parts();
     }
 }
@@ -357,6 +361,7 @@ impl PresentationEditor {
             show_media: RefCell::default(),
             #[cfg(feature = "macros")]
             macros: RefCell::default(),
+            recovery: RefCell::default(),
             sound_decoder: RefCell::default(),
             protection: Cell::default(),
             is_unlocked: Cell::default(),
@@ -579,6 +584,9 @@ impl PresentationEditor {
         }
         if change.options {
             self.follow_spelling();
+        }
+        if change.reset || change.options || change.document {
+            self.follow_recovery(change.reset);
         }
         self.follow_chart_data();
         if let Some(session) = self.session() {

@@ -87,8 +87,11 @@ impl Presentation {
         self.password = password.filter(|password| !password.is_empty()).map(|password| Password(password.into()));
     }
 
-    /// The bytes of a file, encrypted when the presentation has a password.
-    pub(super) fn file_of(&self, package: &Package) -> Result<Vec<u8>> {
+    /// The bytes of a file in the form of the presentation, encrypted when it has a password.
+    pub(super) fn file_of(&self, mut package: Package) -> Result<Vec<u8>> {
+        if package.is_strict() != self.is_strict {
+            package.set_strict(self.is_strict)?;
+        }
         let archive = package.save()?;
         match self.password() {
             Some(password) => encrypt(&archive, password).map_err(|error| Error::Io(error.to_string())),

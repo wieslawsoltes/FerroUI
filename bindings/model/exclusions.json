@@ -107,6 +107,34 @@
       "reason": "Editor and slide show of PowerPoint presentations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_presentation_automation",
+      "reason": "The objects of PowerPoint for Visual Basic, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_syntax",
+      "reason": "Lexer and parser of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_runtime",
+      "reason": "Values, library and machine of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_compiler",
+      "reason": "Compiler of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_project",
+      "reason": "Projects of Visual Basic in Office files, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_host",
+      "reason": "Hosting of the macros of documents, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_visualbasic",
+      "reason": "Runner and windows for macros in applications, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_openxml",
       "reason": "Package, XML and property layer of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },

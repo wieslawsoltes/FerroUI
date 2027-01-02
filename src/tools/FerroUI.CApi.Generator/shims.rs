@@ -5322,8 +5322,11 @@ fn is_plain_data<'a>(
                     [one] => Some(*one),
                     _ => None,
                 });
+                // The crate of decimal numbers is not read here. Its type has the name of the one around it.
+                let is_number = is_external_qualified && path.path.segments[0].ident == "rust_decimal";
                 inner
-                    && (PLAIN.contains(&name.as_str())
+                    && (is_number
+                        || PLAIN.contains(&name.as_str())
                         || resolved.is_some_and(|one| is_plain_data(one, declared, base_family, above)))
             }
             _ => false,

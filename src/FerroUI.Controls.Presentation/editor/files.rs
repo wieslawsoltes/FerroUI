@@ -37,14 +37,17 @@ fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType>
 }
 
 /// The names and the extensions of what can be saved.
-const SAVED_KINDS: [(&str, &str); 6] = [
+const SAVED_KINDS: [(&str, &str); 7] = [
     ("PowerPoint Presentation", "pptx"),
     ("PowerPoint Template", "potx"),
     ("PowerPoint Show", "ppsx"),
+    STRICT_KIND,
     ("PowerPoint Macro-Enabled Presentation", "pptm"),
     ("PowerPoint Macro-Enabled Template", "potm"),
     ("PowerPoint Macro-Enabled Show", "ppsm"),
 ];
+/// The one that has the form of the format that the standard ISO/IEC 29500 calls Strict.
+const STRICT_KIND: (&str, &str) = ("Strict Open XML Presentation", "pptx");
 /// How many of them keep macros, at the end.
 const MACRO_KINDS: usize = 3;
 
@@ -268,7 +271,11 @@ impl PresentationEditor {
     fn save_now(&self, elsewhere: bool, then: impl FnOnce() + 'static) -> bool {
         self.run_files("Save", move |this, session, storage| async move {
             let document = session.document();
-            let save = |kind, has_macros| document.save_as(kind, has_macros).map_err(|error| error.to_string());
+            let save = |kind, has_macros, is_strict| {
+                let mut document = document.clone();
+                document.set_strict(is_strict);
+                document.save_as(kind, has_macros).map_err(|error| error.to_string())
+            };
             // A template stays one: what was made from it is saved as a presentation.
             let own = session.path().filter(|_| !elsewhere).and_then(|path| {
                 let (kind, has_macros) = FileKind::of_extension(&extension_of(path.to_str()?))?;
@@ -276,7 +283,7 @@ impl PresentationEditor {
                     .then_some((path, kind, has_macros))
             });
             if let Some((path, kind, has_macros)) = own {
-                write_path(&path, &save(kind, has_macros)?).map_err(|error| error.to_string())?;
+                write_path(&path, &save(kind, has_macros, session.is_strict())?).map_err(|error| error.to_string())?;
                 session.saved_to(Some(&path));
                 this.tell_macros("PresentationSave");
                 then();
@@ -285,9 +292,11 @@ impl PresentationEditor {
             let name = session.path().and_then(|path| Some(path.file_stem()?.to_string_lossy().into_owned()));
             let name = name.or_else(|| session.read(|editor| editor.document().slides().next()?.title()));
             let mut kinds: Vec<_> = SAVED_KINDS.to_vec();
+            // The kind that keeps everything comes first.
             if document.has_macros() {
-                // The kind that keeps everything comes first.
                 kinds.rotate_right(MACRO_KINDS);
+            } else if session.is_strict() {
+                kinds.sort_by_key(|kind| *kind != STRICT_KIND);
             }
             let extension = kinds[0].1;
             let choices =
@@ -296,10 +305,13 @@ impl PresentationEditor {
                 .with_default_extension(extension)
                 .with_file_type_choices(choices.collect());
             options.set_suggested_file_name(Some(format!("{}.{extension}", file_name(&name.unwrap_or_default()))));
-            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
-            let Some(file) = file else { return Ok(()) };
-            let (kind, has_macros) = FileKind::of_extension(&extension_of(&file.name())).unwrap_or_default();
-            write(&file, save(kind, has_macros)?).await?;
+            let picked = storage.save_file_picker_with_result_async(options).await;
+            let picked = picked.map_err(|error| error.to_string())?;
+            let Some(file) = picked.file else { return Ok(()) };
+            let chosen = picked.selected_file_type.as_ref().map(|chosen| chosen.name());
+            let (kind, has_macros, is_strict) = form_of(&file.name(), chosen, session.is_strict());
+            write(&file, save(kind, has_macros, is_strict)?).await?;
+            session.set_strict(is_strict);
             session.saved_to(path_of(&file).as_deref());
             this.tell_macros("PresentationSave");
             then();
@@ -637,6 +649,15 @@ fn save_options(
     let mut options = FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
     options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
     options
+}
+
+/// The kind of a file to save by its name and the name of the kind that was chosen for it, whether it can
+/// have macros, and whether it has the Strict form.
+fn form_of(name: &str, chosen: Option<&str>, was_strict: bool) -> (FileKind, bool, bool) {
+    let (kind, has_macros) = FileKind::of_extension(&extension_of(name)).unwrap_or_default();
+    // Two kinds have the same extension, and not every system says which one was chosen.
+    let is_strict = chosen.map_or(was_strict, |chosen| chosen == STRICT_KIND.0);
+    (kind, has_macros, is_strict && !has_macros && kind == FileKind::Presentation)
 }
 
 /// A title as the name of a file.

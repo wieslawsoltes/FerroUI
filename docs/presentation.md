@@ -54,6 +54,11 @@ FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignor
 the kind of file has none. `Presentation::open_with_password` opens an encrypted file, and
 `set_password` encrypts a presentation from the next time it is saved.
 
+Both forms of ISO/IEC 29500 are read: the usual one, Transitional, and Strict, which has other names and
+writes some values in another way. A file is saved in the form that it had, and `set_strict` chooses the
+other one. In memory there is only the usual form, so a Strict file is converted as a whole when it is
+opened and when it is saved.
+
 | Part | Read and written |
 |------|------------------|
 | Slides, layouts, masters, notes, handouts | All of them, with sections, comments (both kinds), custom shows, guides, headers and footers. |
@@ -207,13 +212,23 @@ editor.add_object_editor(&["docx"], |host, file| {
 });
 ```
 
-### 3.3 Themes
+### 3.3 Copies for when the program stops
+
+`PresentationEditor::set_recovery` gives the editor a folder and a time, such as ten minutes. While the
+presentation has changes that are not saved, a copy of it is written into the folder that often, beside
+the user interface and with the password of the presentation. The copy is deleted when the presentation is
+saved or closed. Every program keeps a lock on its copies, which the system releases when the program ends
+in any way: `show_recovered` offers the copies without one, to open them or to delete them, and so does the
+command `RecoverPresentations`. The files are those of `RecoveryCopy` in `ferroui-controls-office`, which
+knows nothing of presentations.
+
+### 3.4 Themes
 
 Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 `PresentationWinUITheme`, `PresentationSimpleTheme`, `PresentationMaterialTheme` and
 `PresentationMacOSTheme`. Add the one that belongs to the theme of the application.
 
-### 3.4 Features
+### 3.5 Features
 
 | Feature | What it adds |
 |---------|--------------|

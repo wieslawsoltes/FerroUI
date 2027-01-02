@@ -131,6 +131,8 @@ pub struct Presentation {
     are_properties_changed: bool,
     /// Whether its author said that it is finished.
     pub(super) is_final: bool,
+    /// Whether it is written in the Strict form of the format.
+    pub(super) is_strict: bool,
     /// What the file is encrypted with.
     pub(super) password: Option<super::protection::Password>,
     /// The parts that were added since the file was opened.
@@ -186,6 +188,7 @@ impl Presentation {
     /// The presentation of a part that need not be the main one of its file.
     pub(super) fn from_part(package: Package, uri: &str) -> Result<Self> {
         let uri = uri.to_owned();
+        let (package, is_strict) = usual_form(package);
         let part = package.part(&uri).ok_or_else(|| Error::MissingPart(uri.clone()))?;
         let mut root = part.element()?;
         if root.local != "presentation" {
@@ -239,6 +242,7 @@ impl Presentation {
             properties: Arc::new(CoreProperties::read(&package).unwrap_or_default()),
             are_properties_changed: false,
             is_final: super::protection::is_final(&package),
+            is_strict,
             password: None,
             added: Vec::new(),
             root: Arc::new(root),
@@ -1258,9 +1262,20 @@ impl Presentation {
         }
     }
 
+    /// Whether the presentation is written in the Strict form of ISO/IEC 29500, which the file that
+    /// was opened decides.
+    pub fn is_strict(&self) -> bool {
+        self.is_strict
+    }
+
+    /// Chooses between the Strict form of the format and the usual one, which more programs can read.
+    pub fn set_strict(&mut self, is_strict: bool) {
+        self.is_strict = is_strict;
+    }
+
     /// The file, encrypted when it has a [password](Self::password).
     pub fn save(&self) -> Result<Vec<u8>> {
-        self.file_of(&self.to_package())
+        self.file_of(self.to_package())
     }
 
     /// Lets the presentation have the tags of a part, or none.
@@ -1419,6 +1434,19 @@ pub(super) fn free_name(name: &str, known: &[String]) -> String {
         _ => name,
     };
     (1u32..).map(|number| format!("{number}_{stem}")).find(|name| is_free(name)).unwrap_or_default()
+}
+
+/// A package in the usual form of the format, which everything here is written for, and whether it had
+/// the Strict one. One with damaged parts is taken as it is: both forms can be read.
+fn usual_form(package: Package) -> (Package, bool) {
+    if !package.is_strict() {
+        return (package, false);
+    }
+    let mut usual = package.clone();
+    match usual.set_strict(false) {
+        Ok(()) => (usual, true),
+        Err(_) => (package, true),
+    }
 }
 
 /// The parts that the package leads to, in lower case.
