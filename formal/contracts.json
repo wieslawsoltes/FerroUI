@@ -1313,6 +1313,24 @@
       "law": "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_frame_budget_encloses_plane"
     },
     {
+      "id": "src.ferro_ui_media_browser.stream_alpha_latch",
+      "file": "src/FerroUI.Media.Browser/lib.rs",
+      "pattern": "let alpha = self\\.alpha\\.get\\(\\)\\.unwrap_or_else\\(\\|\\| \\{\\s*let alpha = match native::has_alpha\\(&sample\\.image\\) \\{\\s*true => FrameAlpha::Premultiplied,\\s*false => FrameAlpha::Opaque,\\s*\\};\\s*self\\.alpha\\.set\\(Some\\(alpha\\)\\);",
+      "law": "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_stream_alpha_is_constant"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_media_has_alpha",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
+      "pattern": "public static hasAlpha\\(source: unknown\\): boolean \\{[\\s\\S]*?return \\(frame\\.format \\?\\? \\\"\\\"\\)\\.includes\\(\\\"A\\\"\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_media_premultiplied_upload",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
+      "pattern": "gl\\.pixelStorei\\(gl\\.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1\\);\\s*gl\\.pixelStorei\\(gl\\.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl\\.BROWSER_DEFAULT_WEBGL\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
+    },
+    {
       "id": "src.ferro_ui_media_camera.media_camera_active_finish",
       "file": "src/FerroUI.Media.Camera/lib.rs",
       "pattern": "if self\\.0\\.state\\.get\\(\\) != RecordingState::Active \\{",
