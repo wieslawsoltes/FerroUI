@@ -8,6 +8,12 @@ pub(super) struct RustRevision {
     projection: Option<(usize, Document)>,
 }
 
+impl RustRevision {
+    pub(super) fn source_len(&self) -> usize {
+        self.source.len()
+    }
+}
+
 pub(super) enum ProjectedIdentity<'a> {
     Edit {
         expected: &'a str,

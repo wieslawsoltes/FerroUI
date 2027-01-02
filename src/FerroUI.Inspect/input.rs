@@ -83,6 +83,72 @@ pub(super) fn execute(
     let root =
         TopLevel::get_top_level(Some(&control)).ok_or("Control is not attached to a top level")?;
     let platform = root.platform_impl().ok_or("Window is closed")?;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(headless) = ferroui_headless::headless_window_of(&*platform) {
+        if name == "type_text" || name == "press_key" {
+            if !control.focus() {
+                return Err("Control cannot receive keyboard focus".into());
+            }
+            if name == "type_text" {
+                headless.text_input(args["text"].as_str().unwrap());
+            } else {
+                let gesture =
+                    KeyGesture::parse(args["key"].as_str().unwrap()).map_err(|e| e.to_string())?;
+                if gesture.key() == Key::None {
+                    return Err("Gesture has no key".into());
+                }
+                let modifiers = RawInputModifiers::from_bits_truncate(gesture.key_modifiers().bits());
+                headless.key_press(gesture.key(), modifiers, PhysicalKey::None, None);
+                headless.key_release(gesture.key(), modifiers, PhysicalKey::None, None);
+            }
+            crate::bridge::RuntimeEvents::emit(
+                "input_injected",
+                "ferroui://events",
+                serde_json::json!({ "action": name, "backend": "ferroui-headless" }),
+            );
+            return Ok(());
+        }
+        let local = Point::new(
+            args["x"].as_f64().unwrap_or(control.bounds().width / 2.0),
+            args["y"].as_f64().unwrap_or(control.bounds().height / 2.0),
+        );
+        if !local.x.is_finite() || !local.y.is_finite() {
+            return Err("Coordinates must be finite numbers".into());
+        }
+        let transform = control
+            .transform_to_visual(&root.clone().upcast())
+            .ok_or("Cannot transform node to window")?;
+        let point = local * transform;
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return Err("Transformed coordinates must be finite".into());
+        }
+        if name == "scroll" {
+            let dx = args["delta_x"].as_f64().unwrap_or(0.0);
+            let dy = args["delta_y"].as_f64().ok_or("delta_y is required")?;
+            if !dx.is_finite() || !dy.is_finite() {
+                return Err("Scroll deltas must be finite numbers".into());
+            }
+            headless.mouse_wheel(point, Vector::new(dx, dy), RawInputModifiers::NONE);
+        } else {
+            let button = crate::headless_input::parse_mouse_button(args["button"].as_str())?;
+            let pressed = match button {
+                ferroui_base::input::MouseButton::Right => RawInputModifiers::RIGHT_MOUSE_BUTTON,
+                ferroui_base::input::MouseButton::Middle => RawInputModifiers::MIDDLE_MOUSE_BUTTON,
+                _ => RawInputModifiers::LEFT_MOUSE_BUTTON,
+            };
+            headless.mouse_move(point, RawInputModifiers::NONE);
+            headless.mouse_down(point, button, pressed);
+            headless.mouse_up(point, button, RawInputModifiers::NONE);
+        }
+        crate::bridge::RuntimeEvents::emit(
+            "input_injected",
+            "ferroui://events",
+            serde_json::json!({ "action": name, "backend": "ferroui-headless" }),
+        );
+        return Ok(());
+    }
+
     // Route through the same presentation source as native input so pointer
     // events receive hit-test results before dispatch.
     let dispatch = platform.input().ok_or("Window input is unavailable")?;
@@ -126,27 +192,40 @@ pub(super) fn execute(
                 ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
             }
         }
+        crate::bridge::RuntimeEvents::emit(
+            "input_injected",
+            "ferroui://events",
+            serde_json::json!({ "action": name, "backend": "platform-raw-input" }),
+        );
         return Ok(());
     }
     let local = Point::new(
         args["x"].as_f64().unwrap_or(control.bounds().width / 2.0),
         args["y"].as_f64().unwrap_or(control.bounds().height / 2.0),
     );
+    if !local.x.is_finite() || !local.y.is_finite() {
+        return Err("Coordinates must be finite numbers".into());
+    }
     let transform = control
         .transform_to_visual(&root.clone().upcast())
         .ok_or("Cannot transform node to window")?;
     let point = local * transform;
+    if !point.x.is_finite() || !point.y.is_finite() {
+        return Err("Transformed coordinates must be finite".into());
+    }
     let mouse = MouseDevice::primary();
     if name == "scroll" {
+        let dx = args["delta_x"].as_f64().unwrap_or(0.0);
+        let dy = args["delta_y"].as_f64().ok_or("delta_y is required")?;
+        if !dx.is_finite() || !dy.is_finite() {
+            return Err("Scroll deltas must be finite numbers".into());
+        }
         let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawMouseWheelEventArgs::new(
             mouse,
             timestamp,
             input_root,
             point,
-            Vector::new(
-                args["delta_x"].as_f64().unwrap_or(0.0),
-                args["delta_y"].as_f64().unwrap(),
-            ),
+            Vector::new(dx, dy),
             RawInputModifiers::NONE,
         ));
         ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
@@ -184,5 +263,10 @@ pub(super) fn execute(
             ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*dispatch, window_id, &args);
         }
     }
+    crate::bridge::RuntimeEvents::emit(
+        "input_injected",
+        "ferroui://events",
+        serde_json::json!({ "action": name, "backend": "platform-raw-input" }),
+    );
     Ok(())
 }

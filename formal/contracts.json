@@ -67193,6 +67193,160 @@
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
+    },
+    {
+      "id": "src.ferro_ui_base.render_interface_backend_name_reexport",
+      "file": "src/FerroUI.Base/platform/mod.rs",
+      "pattern": "\\brender_interface_backend_name\\b",
+      "law": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed",
+      "description": "FerroUI.Base re-exports render_interface_backend_name from rendering contracts."
+    },
+    {
+      "id": "src.ferro_ui_capi_base.render_interface_backend_name_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FerroStatus ferro_base_render_interface_backend_name\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+      "description": "FerroUI.CApi.Base exports ferro_base_render_interface_backend_name."
+    },
+    {
+      "id": "src.ferro_ui_capi_frameworks.inspect_tree_kind_combined_export",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_inspect.h",
+      "pattern": "#define FERRO_INSPECT_TREE_KIND_COMBINED 3",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
+      "description": "FerroUI.CApi.Frameworks exports FERRO_INSPECT_TREE_KIND_COMBINED discriminant 3."
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.designer_apply_unified_diff_export",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_designer.h",
+      "pattern": "FerroStatus ferro_designer_session_apply_unified_diff\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_designer_contract",
+      "description": "FerroUI.CApi.Platform exports ferro_designer_session_apply_unified_diff."
+    },
+    {
+      "id": "src.ferro_ui_designer.runtime_bridge_raii_suppress_guard",
+      "file": "src/FerroUI.Designer/runtime_bridge.rs",
+      "pattern": "struct SuppressBridgeEventGuard",
+      "law": "FerroLean.Src.FerroUIDesigner.RootFilesPart08.runtime_bridge_lifecycle_close_fail_closed",
+      "description": "Designer runtime bridge uses RAII SuppressBridgeEventGuard for panic-safe event suppression."
+    },
+    {
+      "id": "src.ferro_ui_designer_core.unified_diff_parse_and_format",
+      "file": "src/FerroUI.Designer.Core/document/unified_diff.rs",
+      "pattern": "pub fn parse_unified_diff\\(",
+      "law": "FerroLean.Src.FerroUIDesignerCore.DocumentFiles.document_unified_diff_subslice_safe",
+      "description": "Designer.Core parses unified diffs into bounds-checked line TextPatch edits."
+    },
+    {
+      "id": "src.ferro_ui_dev_tools.reentrant_capture_and_studio_dispatch",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "pattern": "PreparedCommand::CaptureFramebuffer",
+      "law": "FerroLean.Src.FerroUIDevTools.Root.devtools_reentrant_dispatch_and_snapshot_bounded",
+      "description": "DevTools dispatches framebuffer capture and studio commands outside the Browser RefCell borrow."
+    },
+    {
+      "id": "src.ferro_ui_inspect.bridge_tls_safe_detach",
+      "file": "src/FerroUI.Inspect/bridge.rs",
+      "pattern": "DOCUMENT_BRIDGE\\.try_with",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.bridge_lifecycle_close_fail_closed",
+      "description": "DocumentBridgeGuard detaches fail-closed via TLS-safe try_with."
+    },
+    {
+      "id": "src.ferro_ui_inspect.framebuffer_nonneg_capture",
+      "file": "src/FerroUI.Inspect/framebuffer.rs",
+      "pattern": "pub struct PreparedFramebufferCapture",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.framebuffer_rect_extents_nonneg",
+      "description": "Framebuffer capture prepares non-negative validated capture parameters before awaiting compositor."
+    },
+    {
+      "id": "src.ferro_ui_inspect.headless_input_sequence_cap",
+      "file": "src/FerroUI.Inspect/headless_input.rs",
+      "pattern": "steps\\.len\\(\\) > 64",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.headless_input_sequence_step_cap_bound",
+      "description": "Headless input sequence macro enforces a 64-step upper bound."
+    },
+    {
+      "id": "src.ferro_ui_inspect.style_origins_resolution",
+      "file": "src/FerroUI.Inspect/style_origins.rs",
+      "pattern": "pub fn style_origins\\(",
+      "law": "FerroLean.Src.FerroUIInspect.RootFiles.style_origins_property_slot_precedence",
+      "description": "Style origin inspection reports property values with value-priority origin precedence."
+    },
+    {
+      "id": "src.ferro_ui_mcp.resubscribe_cursor_reset",
+      "file": "src/FerroUI.Mcp/protocol.rs",
+      "pattern": "RuntimeEvents::latest_sequence\\(\\)",
+      "law": "FerroLean.Src.FerroUIMcp.Root.mcp_session_automaton_sound",
+      "description": "MCP session resets its runtime event cursor when transitioning from unsubscribed to subscribed."
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.platform_backend_name",
+      "file": "src/FerroUI.Rendering.Contracts/platform/i_platform_render_interface.rs",
+      "pattern": "pub fn render_interface_backend_name\\(\\) -> &'static str",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract",
+      "description": "Rendering contracts expose active render interface backend_name query."
+    },
+    {
+      "id": "src.ferro_ui_headless.backend_name_headless",
+      "file": "src/Headless/FerroUI.Headless/headless_platform_render_interface.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Headless\"\\s*\\}",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge",
+      "description": "Headless render interface identifies itself as Headless."
+    },
+    {
+      "id": "src.ferro_ui_progpu.pipelined_layer_non_affined_snapshot",
+      "file": "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs",
+      "pattern": "fn create_non_affined_snapshot\\(&self\\) -> Arc<SharedBitmapImpl>",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid",
+      "description": "ProGpuPipelinedLayer implements cross-thread non-affined snapshot readback."
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.pipelined_layer_non_affined_snapshot",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/pipelined_layer.rs",
+      "pattern": "fn create_non_affined_snapshot\\(&self\\) -> Arc<SharedBitmapImpl>",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds",
+      "description": "ProGPU.Rust ProGpuPipelinedLayer implements cross-thread non-affined snapshot readback."
+    },
+    {
+      "id": "src.ferro_ui_quartz.backend_name_quartz",
+      "file": "src/Quartz/FerroUI.Quartz/lib.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Quartz\"\\s*\\}",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan",
+      "description": "Quartz render interface identifies itself as Quartz."
+    },
+    {
+      "id": "src.ferro_ui_skia.backend_name_delegation",
+      "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*self\\.inner\\.backend_name\\(\\)\\s*\\}",
+      "law": "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract",
+      "description": "Skia PlatformRenderInterface delegates backend_name to inner Skia.Core."
+    },
+    {
+      "id": "src.ferro_ui_skia_core.backend_name_skia",
+      "file": "src/Skia/FerroUI.Skia.Core/platform_render_interface.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Skia\"\\s*\\}",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded",
+      "description": "Skia.Core render interface identifies itself as Skia."
+    },
+    {
+      "id": "src.ferro_ui_skia_svg.backend_name_skia_svg",
+      "file": "src/Skia/FerroUI.Skia.Svg/platform.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Skia\\.Svg\"\\s*\\}",
+      "law": "FerroLean.Src.Skia.FerroUISkiaSvg.CoreExport.svg_export_fidelity_route_and_exploded_offset_linear",
+      "description": "Skia.Svg render interface identifies itself as Skia.Svg."
+    },
+    {
+      "id": "src.ferro_ui_vello.backend_name_vello",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Vello\"\\s*\\}",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha",
+      "description": "Vello render interface identifies itself as Vello."
+    },
+    {
+      "id": "src.ferro_ui_direct2d.backend_name_direct2d",
+      "file": "src/Windows/FerroUI.Direct2D/lib.rs",
+      "pattern": "fn backend_name\\(&self\\) -> &'static str \\{\\s*\"Direct2D\"\\s*\\}",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
+      "description": "Direct2D render interface identifies itself as Direct2D."
     }
   ]
 }

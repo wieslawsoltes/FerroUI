@@ -140,6 +140,9 @@ fn resized(
     Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for QuartzRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        "Quartz"
+    }
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {
         Geometry::ellipse(r)
     }

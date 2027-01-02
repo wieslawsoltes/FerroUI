@@ -18,9 +18,11 @@ mod source_anchor;
 
 pub use ast::{Ast, Attribute, Node, NodeId, NodeKind, SourceSpan, XmlText};
 pub use document::{
-    ChangeSet, DesignerError, Diagnostic, Document, Edit, SourceUpdate, TextPatch, Transaction,
+    format_unified_diff, parse_unified_diff, ChangeSet, DesignerError, Diagnostic, Document,
+    DocumentHistorySnapshot, Edit, HistoryEntrySnapshot, SourceUpdate, TextPatch, Transaction,
+    TransactionPreview,
 };
-pub use history::SourceHistory;
+pub use history::{HistoryEntryInfo, SourceHistory};
 pub use markup::{MarkupArgument, MarkupExtension, MarkupValue};
 pub use source_anchor::{SourceAnchor, SourceSegment};
 

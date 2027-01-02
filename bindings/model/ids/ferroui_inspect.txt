@@ -73,3 +73,13 @@
 72	struct ferroui_inspect::target::SemanticSnapshot
 73	function ferroui_inspect::target::aria_role_for_peer
 74	static_method ferroui_inspect::Inspector::screenshot_clipped
+75	struct ferroui_inspect::RuntimeEvent
+76	struct ferroui_inspect::RuntimeEventGuard
+77	struct ferroui_inspect::RuntimeEvents
+78	trait ferroui_inspect::DocumentBridge
+79	struct ferroui_inspect::DocumentBridgeGuard
+80	function ferroui_inspect::register_document_bridge
+81	function ferroui_inspect::has_document_bridge
+82	struct ferroui_inspect::PreparedFramebufferCapture
+83	constructor ferroui_inspect::TreeKind::parse
+84	static_method ferroui_inspect::RuntimeEvents::latest_sequence

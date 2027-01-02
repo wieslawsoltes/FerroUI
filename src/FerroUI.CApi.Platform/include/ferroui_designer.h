@@ -2264,6 +2264,22 @@ FerroStatus ferro_designer_session_authored_is_valid(FerroHandle this, bool* out
 // ferro_last_error(). Any thread.
 FerroStatus ferro_designer_session_authored_is_dirty(FerroHandle this, bool* out);
 
+// Calls `ferroui_designer::DesignerSession::history_snapshot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_history_snapshot(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_designer::DesignerSession::undo_steps`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_undo_steps(FerroHandle this, int64_t steps, FerroHandle* out);
+
+// Calls `ferroui_designer::DesignerSession::redo_steps`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_redo_steps(FerroHandle this, int64_t steps, FerroHandle* out);
+
+// Calls `ferroui_designer::DesignerSession::apply_unified_diff`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_apply_unified_diff(FerroHandle this, bool has_expected_revision, uint64_t expected_revision, const char* label, int64_t label_length, const char* unified_diff, int64_t unified_diff_length, FerroHandle* out);
+
 // Calls `ferroui_designer::DesignerSession::runtime_outline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_designer_session_runtime_outline(FerroHandle this, int32_t mode, FerroHandle* buffer, int64_t capacity, int64_t* count);

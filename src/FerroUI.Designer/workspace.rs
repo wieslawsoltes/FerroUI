@@ -91,6 +91,7 @@ pub struct DesignerWorkspace {
     preview_stages: preview_stages::PreviewStagesUi,
     prototype: prototype::PrototypeUi,
     motion_studio: motion_studio::MotionStudioUi,
+    document_bridge: RefCell<Option<ferroui_inspect::DocumentBridgeGuard>>,
 }
 
 impl DesignerWorkspace {
@@ -178,6 +179,7 @@ impl DesignerWorkspace {
             preview_stages: preview_stages::PreviewStagesUi::default(),
             prototype: prototype::PrototypeUi::default(),
             motion_studio: motion_studio::MotionStudioUi::default(),
+            document_bridge: RefCell::new(None),
         });
         this.connect();
         this.connect_motion_studio();
@@ -198,6 +200,7 @@ impl DesignerWorkspace {
         this.connect_command_bindings();
         this.connect_design_time_commands();
         this.refresh(true);
+        *this.document_bridge.borrow_mut() = Some(this.register_document_bridge());
         Ok(this)
     }
 

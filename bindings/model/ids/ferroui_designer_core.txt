@@ -82,3 +82,17 @@
 81	method ferroui_designer_core::SourceAnchor::validate
 82	method ferroui_designer_core::SourceAnchor::text_size
 83	method ferroui_designer_core::DesignerError::to_string
+84	struct ferroui_designer_core::HistoryEntrySnapshot
+85	struct ferroui_designer_core::DocumentHistorySnapshot
+86	struct ferroui_designer_core::TransactionPreview
+87	function ferroui_designer_core::format_unified_diff
+88	function ferroui_designer_core::parse_unified_diff
+89	struct ferroui_designer_core::HistoryEntryInfo
+90	method ferroui_designer_core::Document::history_snapshot
+91	method ferroui_designer_core::Document::undo_steps
+92	method ferroui_designer_core::Document::redo_steps
+93	method ferroui_designer_core::Document::preview_transact
+94	method ferroui_designer_core::Document::preview_text_patches
+95	method ferroui_designer_core::Document::preview_unified_diff
+96	method ferroui_designer_core::Document::apply_unified_diff
+97	method ferroui_designer_core::Document::unified_diff_to

@@ -303,6 +303,10 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
         true
     }
 
+    fn backend_name(&self) -> &'static str {
+        "ProGPU"
+    }
+
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {
         Rc::new(ProGpuRegion::default())
     }

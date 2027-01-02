@@ -94,6 +94,40 @@ impl RustDocument {
         if redo { self.history.redo_label() } else { self.history.undo_label() }
     }
 
+    pub(crate) fn history_snapshot(
+        &self,
+        revision: u64,
+    ) -> ferroui_designer_core::DocumentHistorySnapshot {
+        let undo_stack = self
+            .history
+            .undo_items()
+            .map(|(sequence, label, before, after)| ferroui_designer_core::HistoryEntrySnapshot {
+                sequence,
+                label: label.to_owned(),
+                delta_bytes: after.source_len() as isize - before.source_len() as isize,
+            })
+            .collect();
+        let redo_stack = self
+            .history
+            .redo_items()
+            .map(|(sequence, label, before, after)| ferroui_designer_core::HistoryEntrySnapshot {
+                sequence,
+                label: label.to_owned(),
+                delta_bytes: after.source_len() as isize - before.source_len() as isize,
+            })
+            .collect();
+        ferroui_designer_core::DocumentHistorySnapshot {
+            revision,
+            can_undo: self.can_undo(),
+            can_redo: self.can_redo(),
+            undo_label: self.history.undo_label().map(str::to_owned),
+            redo_label: self.history.redo_label().map(str::to_owned),
+            limit: self.history.limit(),
+            undo_stack,
+            redo_stack,
+        }
+    }
+
     fn catalog(&self) -> &RsxCatalog {
         self.catalog
             .as_deref()

@@ -336,3 +336,177 @@ fn child_fragments_accept_multiple_nodes_trivia_and_inherited_namespaces() {
             |id| document.ast().node(*id).unwrap().namespace_uri.as_deref() == Some("urn:custom")
         ));
 }
+
+#[test]
+fn history_snapshot_and_atomic_multi_step_undo_redo() {
+    let initial = r#"<Canvas xmlns="https://github.com/ferroui"><Button Name="B" Width="100" Height="30" /></Canvas>"#;
+    let mut doc = Document::new(initial).unwrap();
+    let btn = doc.ast().find_name("B").unwrap();
+
+    let h0 = doc.history_snapshot();
+    assert_eq!(h0.revision, 0);
+    assert!(!h0.can_undo);
+    assert!(!h0.can_redo);
+    assert!(h0.undo_stack.is_empty());
+    assert!(h0.redo_stack.is_empty());
+    assert!(h0.limit > 0);
+
+    doc.apply(
+        "Resize width",
+        vec![Edit::SetAttribute {
+            node: btn,
+            name: "Width".into(),
+            value: "160".into(),
+        }],
+    )
+    .unwrap();
+    doc.apply(
+        "Resize height",
+        vec![Edit::SetAttribute {
+            node: btn,
+            name: "Height".into(),
+            value: "48".into(),
+        }],
+    )
+    .unwrap();
+    doc.apply(
+        "Set content",
+        vec![Edit::SetAttribute {
+            node: btn,
+            name: "Content".into(),
+            value: "Submit".into(),
+        }],
+    )
+    .unwrap();
+
+    let h3 = doc.history_snapshot();
+    assert_eq!(h3.revision, 3);
+    assert!(h3.can_undo);
+    assert!(!h3.can_redo);
+    assert_eq!(h3.undo_stack.len(), 3);
+    assert_eq!(h3.undo_stack[0].label, "Set content");
+    assert_eq!(h3.undo_stack[1].label, "Resize height");
+    assert_eq!(h3.undo_stack[2].label, "Resize width");
+    assert!(h3.undo_stack[0].sequence > h3.undo_stack[1].sequence);
+    assert!(h3.undo_stack[1].sequence > h3.undo_stack[2].sequence);
+
+    // Requesting more undo steps than exist fails atomically without mutating document or history.
+    let before_err_src = doc.source().to_owned();
+    assert!(matches!(doc.undo_steps(4), Err(DesignerError::NothingToUndo)));
+    assert_eq!(doc.revision(), 3);
+    assert_eq!(doc.source(), before_err_src);
+    assert_eq!(doc.history_snapshot().undo_stack.len(), 3);
+
+    // Zero steps is a clean no-op.
+    let noop = doc.undo_steps(0).unwrap();
+    assert!(noop.is_empty());
+    assert_eq!(doc.revision(), 3);
+
+    // Undo 2 steps atomically: restores state right after "Resize width".
+    let undone = doc.undo_steps(2).unwrap();
+    assert_eq!(undone.previous_revision, 3);
+    assert_eq!(doc.ast().node(btn).unwrap().attribute("Width"), Some("160"));
+    assert_eq!(doc.ast().node(btn).unwrap().attribute("Height"), Some("30"));
+    assert_eq!(doc.ast().node(btn).unwrap().attribute("Content"), None);
+
+    let h_after_undo = doc.history_snapshot();
+    assert_eq!(h_after_undo.undo_stack.len(), 1);
+    assert_eq!(h_after_undo.redo_stack.len(), 2);
+    assert_eq!(h_after_undo.redo_stack[0].label, "Resize height");
+    assert_eq!(h_after_undo.redo_stack[1].label, "Set content");
+
+    // Out-of-bounds redo fails atomically.
+    assert!(matches!(doc.redo_steps(3), Err(DesignerError::NothingToRedo)));
+    assert_eq!(doc.history_snapshot().redo_stack.len(), 2);
+
+    // Redo 2 steps atomically restores the exact post-3rd-edit state.
+    doc.redo_steps(2).unwrap();
+    assert_eq!(doc.source(), before_err_src);
+    assert_eq!(doc.history_snapshot().undo_stack.len(), 3);
+    assert_eq!(doc.history_snapshot().redo_stack.len(), 0);
+}
+
+#[test]
+fn preview_transact_and_unified_diff_round_trip_and_reject_mismatches() {
+    let source = "<StackPanel xmlns=\"https://github.com/ferroui\">\n  <TextBlock Name=\"Title\" Text=\"Hello\" />\n  <Button Name=\"Go\" Content=\"Start\" />\n</StackPanel>\n";
+    let mut doc = Document::new(source).unwrap();
+    let title = doc.ast().find_name("Title").unwrap();
+    let go = doc.ast().find_name("Go").unwrap();
+
+    // Dry-run transaction preview computes resulting source & unified diff without mutating doc.
+    let preview = doc
+        .preview_transact(Transaction {
+            expected_revision: Some(0),
+            label: "Update title and button".into(),
+            edits: vec![
+                Edit::SetAttribute {
+                    node: title,
+                    name: "Text".into(),
+                    value: "Updated ✨".into(),
+                },
+                Edit::SetAttribute {
+                    node: go,
+                    name: "Content".into(),
+                    value: "Launch".into(),
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(doc.revision(), 0);
+    assert_eq!(doc.source(), source);
+    assert!(!doc.can_undo());
+    assert!(preview.resulting_source.contains("Updated ✨"));
+    assert!(preview.resulting_source.contains("Launch"));
+    assert!(preview.unified_diff.contains("@@"));
+    assert!(preview.unified_diff.contains("-  <TextBlock Name=\"Title\" Text=\"Hello\" />"));
+    assert!(preview.unified_diff.contains("+  <TextBlock Name=\"Title\" Text=\"Updated ✨\" />"));
+
+    // Stale revision rejected in preview and apply.
+    assert!(matches!(
+        doc.preview_unified_diff(Some(99), "Stale", &preview.unified_diff),
+        Err(DesignerError::RevisionConflict { expected: 99, actual: 0 })
+    ));
+
+    // Previewing and applying the generated unified diff succeeds atomically.
+    let diff_preview = doc
+        .preview_unified_diff(Some(0), "Apply diff", &preview.unified_diff)
+        .unwrap();
+    assert_eq!(diff_preview.resulting_source, preview.resulting_source);
+    assert_eq!(doc.revision(), 0);
+
+    let applied = doc
+        .apply_unified_diff(Some(0), "Apply unified diff", &preview.unified_diff)
+        .unwrap();
+    assert_eq!(applied.revision, 1);
+    assert_eq!(doc.source(), preview.resulting_source);
+    assert_eq!(doc.history_snapshot().undo_label.as_deref(), Some("Apply unified diff"));
+
+    // Multi-hunk unified diff with pure insertion & pure deletion + no trailing newline.
+    let no_nl = "<Grid xmlns=\"https://github.com/ferroui\">\n  <Border Name=\"A\" />\n  <Border Name=\"B\" />\n  <Border Name=\"C\" />\n  <Border Name=\"D\" />\n  <Border Name=\"E\" />\n  <Border Name=\"F\" />\n</Grid>";
+    let target = "<Grid xmlns=\"https://github.com/ferroui\">\n  <Border Name=\"A\" Width=\"10\" />\n  <Border Name=\"B\" />\n  <Border Name=\"C\" />\n  <Border Name=\"D\" />\n  <Border Name=\"F\" />\n  <Border Name=\"G\" />\n</Grid>";
+    let udiff = crate::format_unified_diff(no_nl, target, "View.xaml");
+    assert!(udiff.contains("\\ No newline at end of file"));
+    let mut doc2 = Document::new(no_nl).unwrap();
+    doc2.apply_unified_diff(Some(0), "Multi-hunk", &udiff).unwrap();
+    assert_eq!(doc2.source(), target);
+
+    // Context mismatch in unified diff fails cleanly without mutation.
+    let bad_diff = "--- a/View.xaml\n+++ b/View.xaml\n@@ -1,2 +1,2 @@\n <Grid>\n-  <NonExistent />\n+  <Replaced />\n";
+    assert!(doc2.apply_unified_diff(None, "Bad diff", bad_diff).is_err());
+    assert_eq!(doc2.source(), target);
+    assert_eq!(doc2.revision(), 1);
+
+    // CRLF-encoded unified diff applies cleanly to an LF-encoded document.
+    let lf_source = "<Grid xmlns=\"https://github.com/ferroui\">\n  <TextBlock Text=\"Old\" />\n</Grid>\n";
+    let crlf_diff = "--- a/View.xaml\r\n+++ b/View.xaml\r\n@@ -1,3 +1,3 @@\r\n <Grid xmlns=\"https://github.com/ferroui\">\r\n-  <TextBlock Text=\"Old\" />\r\n+  <TextBlock Text=\"New\" />\r\n </Grid>\r\n";
+    let mut lf_doc = Document::new(lf_source).unwrap();
+    lf_doc
+        .apply_unified_diff(Some(0), "CRLF diff on LF doc", crlf_diff)
+        .unwrap();
+    assert_eq!(
+        lf_doc.source(),
+        "<Grid xmlns=\"https://github.com/ferroui\">\n  <TextBlock Text=\"New\" />\n</Grid>\n"
+    );
+}
+
+

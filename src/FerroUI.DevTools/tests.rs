@@ -960,5 +960,330 @@ fn browser_handle_reentrant_allows_nested_cdp_commands_during_action_and_pattern
     browser.borrow_mut().disconnect(conn);
 }
 
+#[test]
+fn semantic_runtime_cdp_commands_events_and_studio_bridge() {
+    use ferroui_inspect::{register_document_bridge, DocumentBridge, RuntimeEvents};
+    use std::cell::RefCell;
+
+    struct MockStudioBridge {
+        revision: RefCell<u64>,
+        source: RefCell<String>,
+        history: RefCell<Vec<String>>,
+    }
+    impl DocumentBridge for MockStudioBridge {
+        fn get_document(&self, _args: &Value) -> Result<Value, String> {
+            Ok(json!({
+                "uri": "ferres://Mock/Main.xaml",
+                "revision": *self.revision.borrow(),
+                "source": self.source.borrow().clone(),
+                "bindings": { "mapped_count": 1 }
+            }))
+        }
+        fn get_history(&self, _args: &Value) -> Result<Value, String> {
+            let stack = self.history.borrow();
+            Ok(json!({
+                "revision": *self.revision.borrow(),
+                "can_undo": !stack.is_empty(),
+                "can_redo": false,
+                "undo_count": stack.len(),
+                "redo_count": 0
+            }))
+        }
+        fn diff_runtime(&self, _args: &Value) -> Result<Value, String> {
+            Ok(json!({
+                "revision": *self.revision.borrow(),
+                "has_changes": true,
+                "diffs": [{ "property": "Width", "runtime_value": "200" }]
+            }))
+        }
+        fn apply_diff(&self, args: &Value) -> Result<Value, String> {
+            let dry_run = args["dry_run"].as_bool().unwrap_or(false);
+            let label = args["label"].as_str().unwrap_or("Edit").to_owned();
+            if dry_run {
+                return Ok(json!({
+                    "applied": false,
+                    "dry_run": true,
+                    "revision": *self.revision.borrow(),
+                    "proposed_revision": *self.revision.borrow() + 1,
+                    "label": label
+                }));
+            }
+            if let Some(expected) = args["expected_revision"].as_u64() {
+                if expected != *self.revision.borrow() {
+                    return Err("Revision conflict".into());
+                }
+            }
+            *self.revision.borrow_mut() += 1;
+            self.history.borrow_mut().push(label.clone());
+            *self.source.borrow_mut() = "<Canvas Width=\"200\" />".into();
+            RuntimeEvents::emit(
+                "document_changed",
+                "ferroui://studio/document",
+                json!({ "revision": *self.revision.borrow(), "label": label }),
+            );
+            Ok(json!({
+                "applied": true,
+                "dry_run": false,
+                "revision": *self.revision.borrow(),
+                "label": label
+            }))
+        }
+        fn undo(&self, args: &Value) -> Result<Value, String> {
+            let steps = args["steps"].as_u64().unwrap_or(1);
+            if self.history.borrow_mut().pop().is_none() {
+                return Err("Nothing to undo".into());
+            }
+            *self.revision.borrow_mut() += 1;
+            RuntimeEvents::emit(
+                "document_undone",
+                "ferroui://studio/document",
+                json!({ "revision": *self.revision.borrow(), "steps": steps }),
+            );
+            Ok(json!({ "steps": steps, "revision": *self.revision.borrow() }))
+        }
+        fn redo(&self, args: &Value) -> Result<Value, String> {
+            let steps = args["steps"].as_u64().unwrap_or(1);
+            *self.revision.borrow_mut() += 1;
+            RuntimeEvents::emit(
+                "document_redone",
+                "ferroui://studio/document",
+                json!({ "revision": *self.revision.borrow(), "steps": steps }),
+            );
+            Ok(json!({ "steps": steps, "revision": *self.revision.borrow() }))
+        }
+    }
+
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _panel, button, _text) = fixture();
+    let browser = Rc::new(RefCell::new(Browser::new()));
+    let target = browser.borrow_mut().register(&window.clone().upcast());
+    let conn = browser.borrow_mut().connect(Some(&target)).unwrap();
+
+    let send = |id: u64, method: &str, params: Value| -> Value {
+        let msgs = Browser::handle_reentrant(
+            &browser,
+            conn,
+            &json!({"id": id, "method": method, "params": params}).to_string(),
+        );
+        assert!(msgs[0].get("error").is_none(), "{method} failed: {msgs:?}");
+        msgs[0]["result"].clone()
+    };
+
+    // 1. Combined tree mode in DOM.getDocument and FerroUI.getSnapshot.
+    let doc = send(1, "DOM.getDocument", json!({ "depth": -1, "tree": "combined" }));
+    assert_eq!(doc["root"]["nodeType"], 9);
+    let btn_id = send(
+        2,
+        "DOM.querySelector",
+        json!({ "nodeId": 1, "selector": "#clickMe" }),
+    )["nodeId"]
+        .as_u64()
+        .unwrap();
+
+    let snap = send(
+        3,
+        "FerroUI.getSnapshot",
+        json!({ "tree": "combined", "includeSource": true }),
+    );
+    let snap_btn = snap["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["nodeId"] == btn_id)
+        .expect("button in combined snapshot");
+    assert_eq!(snap_btn["inVisualTree"], true);
+    assert_eq!(snap_btn["inLogicalTree"], true);
+    assert!(snap_btn["visualParentId"].is_u64());
+    assert!(snap_btn["logicalParentId"].is_u64());
+
+    // 2. CSS.getMatchedStylesForNode carries origin metadata and inherited list.
+    let css = send(4, "CSS.getMatchedStylesForNode", json!({ "nodeId": btn_id }));
+    assert!(css["matchedCSSRules"].is_array());
+    assert!(css["inherited"].is_array());
+
+    // 3. FerroUI.getComputedBounds & FerroUI.getStyleOrigins.
+    let bounds = send(5, "FerroUI.getComputedBounds", json!({ "nodeId": btn_id }));
+    assert_eq!(bounds["node_id"], btn_id);
+    assert_eq!(bounds["local"]["bounds"]["width"], 120.0);
+    assert_eq!(bounds["transform_to_window"].as_array().unwrap().len(), 6);
+
+    let origins = send(
+        6,
+        "FerroUI.getStyleOrigins",
+        json!({ "nodeId": btn_id, "properties": ["Width"], "includeInherited": true }),
+    );
+    assert_eq!(origins["node_id"], btn_id);
+    assert!(origins["frames"].as_array().unwrap().iter().any(|f| f["origin"] == "local"));
+
+    // 4. FerroUI.simulateInput runs reentrantly outside Browser borrow.
+    let sim = send(
+        7,
+        "FerroUI.simulateInput",
+        json!({ "nodeId": btn_id, "action": "pointer_move", "x": 10.0, "y": 10.0 }),
+    );
+    assert_eq!(sim["action"], "pointer_move");
+
+    // 5. Studio commands fail explicitly when no DocumentBridge is registered.
+    let no_bridge = Browser::handle_reentrant(
+        &browser,
+        conn,
+        &json!({"id": 8, "method": "FerroUI.getStudioDocument", "params": {}}).to_string(),
+    );
+    assert!(no_bridge[0].get("error").is_some());
+
+    // 6. Enable FerroUI events, register mock DocumentBridge, test all Studio CDP commands + push events.
+    send(9, "FerroUI.enable", json!({}));
+    let _bridge_guard = register_document_bridge(Rc::new(MockStudioBridge {
+        revision: RefCell::new(0),
+        source: RefCell::new("<Canvas Width=\"120\" />".into()),
+        history: RefCell::new(Vec::new()),
+    }));
+
+    let studio_doc = send(10, "FerroUI.getStudioDocument", json!({}));
+    assert_eq!(studio_doc["revision"], 0);
+
+    let runtime_diff = send(11, "FerroUI.diffRuntimeToDocument", json!({}));
+    assert_eq!(runtime_diff["has_changes"], true);
+
+    // camelCase args (dryRun, expectedRevision) are normalized to snake_case for DocumentBridge!
+    let preview = send(
+        12,
+        "FerroUI.applyDocumentDiff",
+        json!({ "dryRun": true, "expectedRevision": 0, "label": "CDP dry run" }),
+    );
+    assert_eq!(preview["applied"], false);
+    assert_eq!(preview["dry_run"], true);
+
+    let committed = send(
+        13,
+        "FerroUI.applyDocumentDiff",
+        json!({ "expectedRevision": 0, "label": "CDP commit" }),
+    );
+    assert_eq!(committed["applied"], true);
+    assert_eq!(committed["revision"], 1);
+
+    let hist = send(14, "FerroUI.getStudioHistory", json!({}));
+    assert_eq!(hist["can_undo"], true);
+    assert_eq!(hist["undo_count"], 1);
+
+    let undone = send(15, "FerroUI.undoDocument", json!({ "steps": 1 }));
+    assert_eq!(undone["revision"], 2);
+
+    let redone = send(16, "FerroUI.redoDocument", json!({ "steps": 1 }));
+    assert_eq!(redone["revision"], 3);
+
+    // Polling CDP emits FerroUI.runtimeEvent and FerroUI.documentChanged notifications.
+    let polled = browser.borrow_mut().poll(conn);
+    assert!(
+        polled.iter().any(|e| e["method"] == "FerroUI.runtimeEvent"),
+        "expected FerroUI.runtimeEvent in {polled:?}"
+    );
+    assert!(
+        polled
+            .iter()
+            .any(|e| e["method"] == "FerroUI.documentChanged"),
+        "expected FerroUI.documentChanged in {polled:?}"
+    );
+
+    let events_res = send(17, "FerroUI.getRuntimeEvents", json!({ "after": 0 }));
+    assert!(!events_res["events"].as_array().unwrap().is_empty());
+
+    let _ = button;
+    browser.borrow_mut().disconnect(conn);
+}
+
+#[test]
+fn cdp_reentrant_capture_sequence_camel_case_and_strict_validation() {
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let window = Window::new();
+    window.set_width(300.0);
+    window.set_height(200.0);
+    let btn = Button::new();
+    btn.set_name(Some("ReBtn".into()));
+    btn.set_width(100.0);
+    btn.set_height(32.0);
+    window.set_content(Some(Rc::new(btn.clone())));
+    window.show();
+    window.update_layout();
+
+    let browser = Rc::new(std::cell::RefCell::new(Browser::new()));
+    let target = browser.borrow_mut().register(&window.clone().upcast());
+    let conn = browser.borrow_mut().connect(Some(&target)).unwrap();
+
+    let call = |id: u64, method: &str, params: Value| -> Value {
+        let msgs = Browser::handle_reentrant(
+            &browser,
+            conn,
+            &json!({"id": id, "method": method, "params": params}).to_string(),
+        );
+        msgs[0].clone()
+    };
+
+    let _ = call(1, "DOM.getDocument", json!({ "depth": -1, "tree": "combined" }));
+    let btn_id = call(2, "DOM.querySelector", json!({ "nodeId": 1, "selector": "#ReBtn" }))["result"]
+        ["nodeId"]
+        .as_u64()
+        .unwrap();
+
+    // 1. Reentrant FerroUI.captureFramebuffer works outside Browser borrow.
+    let fb = call(
+        3,
+        "FerroUI.captureFramebuffer",
+        json!({ "nodeId": btn_id, "format": "rgba8", "pumpFrame": true }),
+    );
+    assert!(fb.get("error").is_none(), "captureFramebuffer failed: {fb:?}");
+    assert_eq!(fb["result"]["mimeType"], "application/octet-stream");
+    assert!(fb["result"]["width"].as_u64().unwrap() > 0);
+
+    // 2. FerroUI.simulateInput sequence normalizes nested camelCase step keys.
+    let seq = call(
+        4,
+        "FerroUI.simulateInput",
+        json!({
+            "action": "sequence",
+            "pumpFrame": true,
+            "sequence": [
+                { "nodeId": btn_id, "action": "pointer_move", "x": 5.0, "y": 5.0 },
+                { "action": "pointer_leave", "windowCoordinates": true }
+            ]
+        }),
+    );
+    assert!(seq.get("error").is_none(), "sequence failed: {seq:?}");
+    assert_eq!(seq["result"]["steps_executed"], 2);
+
+    // 3. DOM.setAttributeValue emits property_changed RuntimeEvent.
+    let mut cursor = ferroui_inspect::RuntimeEvents::latest_sequence();
+    let set_res = call(
+        5,
+        "DOM.setAttributeValue",
+        json!({ "nodeId": btn_id, "name": "Width", "value": "140" }),
+    );
+    assert!(set_res.get("error").is_none());
+    let events = ferroui_inspect::RuntimeEvents::since(&mut cursor);
+    assert!(events
+        .iter()
+        .any(|e| e.kind == "property_changed" && e.payload["property"] == "Width"));
+
+    // 4. Invalid parameter types are rejected with -32602 (never silently ignored).
+    let bad_node = call(
+        6,
+        "FerroUI.simulateInput",
+        json!({ "nodeId": "not-an-int", "action": "pointer_move" }),
+    );
+    assert_eq!(bad_node["error"]["code"], -32602);
+    let bad_props = call(
+        7,
+        "FerroUI.getStyleOrigins",
+        json!({ "nodeId": btn_id, "properties": [123] }),
+    );
+    assert_eq!(bad_props["error"]["code"], -32602);
+
+    browser.borrow_mut().disconnect(conn);
+    window.close();
+}
+
+
+
 
 

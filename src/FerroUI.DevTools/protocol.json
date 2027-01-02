@@ -1936,7 +1936,18 @@
         },
         {
           "name": "getSnapshot",
-          "parameters": [],
+          "parameters": [
+            {
+              "name": "tree",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "includeSource",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
           "returns": [
             {
               "name": "revision",
@@ -1973,6 +1984,532 @@
               "items": {
                 "type": "object"
               }
+            }
+          ]
+        },
+        {
+          "name": "getComputedBounds",
+          "parameters": [
+            {
+              "name": "nodeId",
+              "type": "integer"
+            }
+          ],
+          "returns": [
+            {
+              "name": "node_id",
+              "type": "integer"
+            },
+            {
+              "name": "dpi_scale",
+              "type": "number"
+            },
+            {
+              "name": "local",
+              "type": "object"
+            },
+            {
+              "name": "window",
+              "type": "object",
+              "optional": true
+            },
+            {
+              "name": "physical",
+              "type": "object",
+              "optional": true
+            },
+            {
+              "name": "thickness",
+              "type": "object"
+            },
+            {
+              "name": "transform_to_window",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "optional": true
+            },
+            {
+              "name": "layout",
+              "type": "object"
+            }
+          ]
+        },
+        {
+          "name": "getStyleOrigins",
+          "parameters": [
+            {
+              "name": "nodeId",
+              "type": "integer"
+            },
+            {
+              "name": "properties",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            {
+              "name": "includeInactive",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "includeInherited",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "node_id",
+              "type": "integer"
+            },
+            {
+              "name": "frames",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            {
+              "name": "properties",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            {
+              "name": "inherited",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          ]
+        },
+        {
+          "name": "simulateInput",
+          "parameters": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "nodeId",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "toX",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "toY",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "steps",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "button",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "deltaX",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "deltaY",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "modifiers",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            {
+              "name": "windowCoordinates",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "pumpFrame",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "frames",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "sequence",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "ok",
+              "type": "boolean"
+            },
+            {
+              "name": "backend",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "captureFramebuffer",
+          "parameters": [
+            {
+              "name": "nodeId",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "format",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "quality",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "clip",
+              "type": "object",
+              "optional": true
+            },
+            {
+              "name": "windowCoordinates",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "preferLive",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "allowFallback",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "pumpFrame",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "timeoutMs",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "mimeType",
+              "type": "string"
+            },
+            {
+              "name": "data",
+              "type": "string"
+            },
+            {
+              "name": "width",
+              "type": "integer"
+            },
+            {
+              "name": "height",
+              "type": "integer"
+            },
+            {
+              "name": "backend",
+              "type": "string"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "live_gpu",
+              "type": "boolean"
+            },
+            {
+              "name": "pixel_hash",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "getRuntimeEvents",
+          "parameters": [
+            {
+              "name": "after",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "limit",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "cursor",
+              "type": "integer"
+            },
+            {
+              "name": "events",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          ]
+        },
+        {
+          "name": "getStudioDocument",
+          "parameters": [
+            {
+              "name": "includeSource",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "includeAst",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "includeBindings",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "includeDiagnostics",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "revision",
+              "type": "integer"
+            },
+            {
+              "name": "language",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "getStudioHistory",
+          "parameters": [
+            {
+              "name": "limit",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "revision",
+              "type": "integer"
+            },
+            {
+              "name": "undo_stack",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            {
+              "name": "redo_stack",
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          ]
+        },
+        {
+          "name": "diffRuntimeToDocument",
+          "parameters": [
+            {
+              "name": "nodeId",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "sourceId",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "includeUnchanged",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "has_changes",
+              "type": "boolean"
+            },
+            {
+              "name": "unified_diff",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "applyDocumentDiff",
+          "parameters": [
+            {
+              "name": "label",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "expectedRevision",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "dryRun",
+              "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "operations",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "optional": true
+            },
+            {
+              "name": "edits",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "optional": true
+            },
+            {
+              "name": "patches",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "optional": true
+            },
+            {
+              "name": "unifiedDiff",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "fromRuntime",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "revision",
+              "type": "integer"
+            },
+            {
+              "name": "applied",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "undoDocument",
+          "parameters": [
+            {
+              "name": "steps",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "expectedRevision",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "revision",
+              "type": "integer"
+            }
+          ]
+        },
+        {
+          "name": "redoDocument",
+          "parameters": [
+            {
+              "name": "steps",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "expectedRevision",
+              "type": "integer",
+              "optional": true
+            }
+          ],
+          "returns": [
+            {
+              "name": "revision",
+              "type": "integer"
             }
           ]
         },
@@ -2125,7 +2662,48 @@
           ]
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "runtimeEvent",
+          "parameters": [
+            {
+              "name": "sequence",
+              "type": "integer"
+            },
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "resourceUri",
+              "type": "string"
+            },
+            {
+              "name": "timestampMs",
+              "type": "integer"
+            },
+            {
+              "name": "payload",
+              "type": "any"
+            }
+          ]
+        },
+        {
+          "name": "documentChanged",
+          "parameters": [
+            {
+              "name": "revision",
+              "type": "integer",
+              "optional": true
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "optional": true
+            }
+          ]
+        }
+      ],
       "types": []
     }
   ]

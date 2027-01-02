@@ -34,6 +34,7 @@ pub struct DesignerSession {
     layout_tools: ferroui_designer_tools::LayoutRegistry,
     property_tools: ferroui_designer_tools::PropertyRegistry,
     presence_started: std::time::Instant,
+    pub(crate) suppress_bridge_event: bool,
 }
 
 impl DesignerSession {
@@ -127,6 +128,7 @@ impl DesignerSession {
             layout_tools: crate::definition_manipulation::layout_registry(),
             property_tools: ferroui_designer_tools::PropertyRegistry::built_in(),
             presence_started: std::time::Instant::now(),
+            suppress_bridge_event: false,
         };
         result.import_animations();
         result.note_invalid_rust();
@@ -476,6 +478,50 @@ impl DesignerSession {
             || self.rust.as_ref().map_or_else(|| self.document.can_redo(), RustDocument::can_redo),
             |state| state.draft_base.is_none() && !state.redo.is_empty(),
         )
+    }
+
+    pub(crate) fn has_collaboration(&self) -> bool {
+        self.collaboration.is_some()
+    }
+
+    pub(crate) fn collaboration_history_snapshot(
+        &self,
+    ) -> Option<ferroui_designer_core::DocumentHistorySnapshot> {
+        let state = self.collaboration.as_ref()?;
+        let undo_stack: Vec<ferroui_designer_core::HistoryEntrySnapshot> = state
+            .undo
+            .iter()
+            .rev()
+            .enumerate()
+            .map(|(idx, entry)| ferroui_designer_core::HistoryEntrySnapshot {
+                sequence: (state.undo.len() - idx) as u64,
+                label: "Shared edit".into(),
+                delta_bytes: entry.after.len() as isize - entry.before.len() as isize,
+            })
+            .collect();
+        let redo_stack: Vec<ferroui_designer_core::HistoryEntrySnapshot> = state
+            .redo
+            .iter()
+            .rev()
+            .enumerate()
+            .map(|(idx, entry)| ferroui_designer_core::HistoryEntrySnapshot {
+                sequence: (state.undo.len() + state.redo.len() - idx) as u64,
+                label: "Shared edit".into(),
+                delta_bytes: entry.after.len() as isize - entry.before.len() as isize,
+            })
+            .collect();
+        let can_undo = self.can_undo();
+        let can_redo = self.can_redo();
+        Some(ferroui_designer_core::DocumentHistorySnapshot {
+            revision: self.document.revision(),
+            can_undo,
+            can_redo,
+            undo_label: can_undo.then(|| "Shared edit".into()),
+            redo_label: can_redo.then(|| "Shared edit".into()),
+            limit: usize::MAX,
+            undo_stack,
+            redo_stack,
+        })
     }
 
     pub(crate) fn commit_document(
@@ -1022,6 +1068,18 @@ impl DesignerSession {
         self.refresh_layer_visuals();
         self.restore_playback_after_reload();
         self.generation += 1;
+        if !self.suppress_bridge_event {
+            ferroui_inspect::RuntimeEvents::emit(
+                "document_changed",
+                "ferroui://studio/document",
+                serde_json::json!({
+                    "uri": self.document_uri(),
+                    "revision": self.document.revision(),
+                    "canUndo": self.can_undo(),
+                    "canRedo": self.can_redo(),
+                }),
+            );
+        }
     }
 
     /// A property edit records into the timeline when recording is enabled; ordinary edits

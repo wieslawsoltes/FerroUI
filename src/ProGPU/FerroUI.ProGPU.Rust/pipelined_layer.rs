@@ -1451,6 +1451,22 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
         }
         Arc::new(bitmap)
     }
+
+    fn as_layer_with_render_context_affinity(
+        &self,
+    ) -> Option<&dyn ferroui_rendering_contracts::platform::IDrawingContextLayerWithRenderContextAffinityImpl> {
+        Some(self)
+    }
+}
+
+impl ferroui_rendering_contracts::platform::IDrawingContextLayerWithRenderContextAffinityImpl for ProGpuPipelinedLayer {
+    fn has_render_context_affinity(&self) -> bool {
+        self.inner.gpu.is_some() && self.inner.texture.is_some()
+    }
+
+    fn create_non_affined_snapshot(&self) -> Arc<SharedBitmapImpl> {
+        self.create_shared_snapshot()
+    }
 }
 
 #[cfg(test)]

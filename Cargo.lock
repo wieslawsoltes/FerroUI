@@ -1094,6 +1094,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-designer",
  "ferroui-desktop",
+ "ferroui-devtools",
  "ferroui-headless",
  "ferroui-markup-xaml",
  "ferroui-platform-integration",

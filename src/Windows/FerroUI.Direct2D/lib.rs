@@ -132,6 +132,9 @@ fn resized(
     Bitmap::decode_to_size(stream, dimension, width, mode)
 }
 impl IPlatformRenderInterface for Direct2DRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        "Direct2D"
+    }
     fn create_ellipse_geometry(&self, r: Rect) -> Arc<dyn IGeometryImpl> {
         Geometry::ellipse(r)
     }

@@ -20,6 +20,7 @@ default = ["desktop", "mcp", "collaboration"]
 desktop = ["dep:ferroui-desktop"]
 headless = ["dep:ferroui-headless", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 mcp = ["ferroui-designer/mcp"]
+cdp = ["dep:ferroui-devtools", "ferroui-devtools/server"]
 # Sharing a document through the collaboration host; off for a browser host, whose target has no TLS
 # random source for the client (the feature `collaboration-client` of `ferroui-designer`).
 collaboration = ["ferroui-designer/collaboration-client"]
@@ -28,6 +29,7 @@ collaboration = ["ferroui-designer/collaboration-client"]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-designer = { workspace = true }
+ferroui-devtools = { workspace = true, optional = true }
 ferroui-markup-xaml.workspace = true
 ferroui-themes-winui = { workspace = true, features = ["designer-sources"] }
 ferroui-desktop = { workspace = true, optional = true }

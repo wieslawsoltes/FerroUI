@@ -38,6 +38,15 @@ pub fn render_interface_supports_dawn() -> bool {
         .is_none_or(|render_interface| render_interface.supports_dawn())
 }
 
+/// Human-readable name of the currently registered render interface
+/// ([`IPlatformRenderInterface::backend_name`]), or `"None"` if none is registered.
+pub fn render_interface_backend_name() -> &'static str {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .map_or("None", |render_interface| render_interface.backend_name())
+}
+
 /// Defines the main platform-specific interface for the rendering subsystem.
 ///
 /// This is the contract a rendering backend implements; it is registered in
@@ -227,6 +236,12 @@ pub trait IPlatformRenderInterface: 'static {
 
     /// Whether the backend supports regions.
     fn supports_regions(&self) -> bool;
+
+    /// Human-readable name of the rendering backend (for example `"ProGPU"`,
+    /// `"ProGPU.Rust"`, `"Skia"`, `"Vello"`, `"Headless"`).
+    fn backend_name(&self) -> &'static str {
+        "Unknown"
+    }
 
     /// Creates an empty region.
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion>;

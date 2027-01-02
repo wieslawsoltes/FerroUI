@@ -127,6 +127,9 @@ mod rsx_session;
 mod rsx_style_authoring;
 pub use rsx_style_authoring::rust_style_report;
 mod runtime;
+mod runtime_bridge;
+#[cfg(test)]
+mod runtime_bridge_tests;
 mod runtime_include_sources;
 mod runtime_outline;
 mod selection_layout;

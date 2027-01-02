@@ -155,6 +155,10 @@ impl Default for PlatformRenderInterface {
 }
 
 impl IPlatformRenderInterface for PlatformRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        "Skia"
+    }
+
     fn supports_compositing_layers(&self) -> bool {
         true
     }

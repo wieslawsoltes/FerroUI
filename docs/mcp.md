@@ -141,41 +141,58 @@ Hot Reload output.
 
 ## Tools and resources
 
+For the full bidirectional workflow across MCP, CDP, `ferroui-headless`, ProGPU framebuffers, and
+Designer Studio transactions, see [Bidirectional AI / MCP Runtime & Live Editing Protocol](bidirectional-mcp-runtime-protocol.md).
+
 | Tool | Behavior |
 | --- | --- |
 | `list_windows` | Current windows, node IDs, bounds and automation metadata |
-| `get_tree` | Visual, logical or automation snapshot; optional root, depth and property filters |
+| `get_tree` | Visual, logical, automation or unified `combined` snapshot; optional root, depth, `include_source`, `include_bounds` and property filters |
 | `find_elements` | Combined type, Name, automation ID, text substring and parsed FerroUI selector filters |
 | `get_properties` | Registered and attached properties, values, types, read-only flags, binding presence, effective priorities |
 | `get_template_sources` | The selected control’s effective control, item and cell templates, with source locations when the app records a source revision |
 | `get_property_trace` | The effective value of one property, its ordered contributors, and available authored source locations. Pass `node_id` and `property`. |
+| `get_computed_bounds` | Local, window and physical bounding boxes, DPI scale, margin/padding/border thickness, 6-element affine `transform_to_window`, layout validity and source location |
+| `get_style_origins` | All applied frames with classified `origin` (`local`, `style`, `theme`, `template`, `animation`, `inherited`, `default`), XAML/RSX source, per-property contributor cascades and inherited ancestor styles |
 | `set_property` | Validated local value or clear; booleans, numbers, null, and strings through framework converters |
-| `get_styles` | Applied style/theme/template/local value frames, selectors, active state, priority and setters |
+| `get_styles` | Applied style/theme/template/local value frames, selectors, active state, origin, source, priority and setters |
 | `get_resources` | Scoped lookup of specified string keys, or local dictionary keys including type keys |
-| `click` | Raw pointer move/down/up at node center or local x/y; left, right or middle button |
-| `type_text` | Focus the control, then deliver raw text input |
+| `click` | Raw pointer move/down/up at node center or local x/y; routes natively through `ferroui-headless` when headless |
+| `type_text` | Focus the control, then deliver raw text input (natively via `ferroui-headless` when headless) |
 | `press_key` | Focus and deliver key down/up for a framework key gesture such as `Ctrl+A` or `Return` |
 | `window_keyboard` | Focus or type in a window from `list_windows`. Pass `input` with `kind` set to `focus`, `key`, or `text`. Each call returns the focused control’s name and role or `null`. |
 | `scroll` | Raw wheel event at the node center with horizontal/vertical deltas |
+| `simulate_input` | Rich input injection (`pointer_move`, `pointer_down`, `pointer_up`, `click`, `double_click`, `drag`, `wheel`/`scroll`, `key_down`, `key_up`, `key_press`, `text`, `touch_*`, `pump_frame`) natively via `ferroui-headless` with fallback on non-headless windows |
 | `invoke_pattern` | Invoke, Toggle, Expand/Collapse, SelectionItem, or Value provider actions |
 | `screenshot` | PNG of a visual at an optional scale; first window when no ID is supplied |
+| `capture_framebuffer` | Capture live ProGPU/compositor or headless framebuffer (PNG, JPEG or raw RGBA8) with cropping, backend/pixel metadata, frame number and FNV-1a 64-bit `pixel_hash` |
 | `wait_for` | Exists, absent, visible, enabled, or property equality, with a bounded timeout |
 | `get_logs` | Up to 1024 recent diagnostics, including binding errors; incremental `after` cursor |
+| `get_runtime_events` | Sequenced runtime and Designer Studio mutation event stream (`after` cursor, up to 1024 entries) |
 | `get_frame_stats` | Observed rendered scene updates, update interval and last layout pass timing |
 | `start_ui_profile` | Record native layout and declarative component activity for one window |
 | `get_ui_profile` | Read the current or completed recording, with per-phase work and live node IDs |
 | `stop_ui_profile` | End the specified recording early and return its measurements |
+| `studio_document` | Active Designer Studio document source, revision, AST summary, preview status and bidirectional `runtime_to_source` / `source_to_runtime` bindings |
+| `studio_history` | Complete Designer Studio undo/redo stacks with sequence IDs, labels, byte deltas and revision |
+| `studio_diff_runtime` | Harvest live preview property differences against authored Designer Studio source as structured edits and a unified diff |
+| `studio_apply_diff` | Apply an atomic undoable transaction (`operations`, `edits`, `patches`, `unified_diff`, or `from_runtime: true`) with `expected_revision` and `dry_run` preview |
+| `studio_undo` | Atomically undo one or more Designer Studio transactions and reload the live preview |
+| `studio_redo` | Atomically redo one or more Designer Studio transactions and reload the live preview |
 
-`set_property` requires `allow_property_writes`. Input and automation actions require
-`allow_input`; the Value provider's `set_value` requires both. Disabled/hidden controls reject
-raw input. Unsupported automation patterns and invalid values return explicit tool errors.
-`click` uses hit testing, so another control covering the target receives the click as with a
-real pointer. Text input inserts at the selection/caret; it does not replace the entire value.
+`set_property`, committing `studio_apply_diff` (`dry_run != true`), `studio_undo`, and `studio_redo`
+require `allow_property_writes` (dry-run previews and read-only studio tools do not). Input and
+automation actions (including `simulate_input`) require `allow_input`; the Value provider's
+`set_value` requires both. Disabled/hidden controls reject raw input. Unsupported automation patterns
+and invalid values return explicit tool errors. `click` uses hit testing, so another control covering
+the target receives the click as with a real pointer. Text input inserts at the selection/caret; it
+does not replace the entire value.
 
 Property priority distinguishes local, style, template, inherited and default values; `get_styles`
-identifies theme frames. Binding presence is reported separately because a binding can occupy a
-local or style priority. Opaque values are represented as `{"opaque":true}` instead of pretending
-they are editable JSON. Attached properties use `Owner.Property` names.
+and `get_style_origins` identify theme frames and authored sources. Binding presence is reported
+separately because a binding can occupy a local or style priority. Opaque values are represented as
+`{"opaque":true}` instead of pretending they are editable JSON. Attached properties use
+`Owner.Property` names.
 
 The frame tracker observes composition scene updates after rendering, starting when a window is
 first inspected. It does not claim to count idle display refreshes or report GPU presentation
@@ -195,12 +212,16 @@ nested operations, and longest single self time. The report sorts rows by sum of
 The native inspector accepts one active capture per UI thread, for up to 30 seconds and
 1,024 rows. Captures observe UI work with the inspector’s ordinary read permissions.
 
-`ferroui://tree` and `ferroui://logs` are JSON resources that can be re-read. Use
-`logging/setLevel` to receive `notifications/message` on stdio or an HTTP GET SSE stream. The log
-capture is one per process, shared with the CDP endpoint: the first server installs a tee of the
-framework's log sink, which forwards to the previous sink, and the last one to stop restores it;
-thread-local log sinks still take precedence. Events from Information up are captured, and from
-Verbose up once a client sets the level `debug`. Messages preserve templates and values
+JSON resources exposed by `resources/list` and `resources/read`: `ferroui://tree`,
+`ferroui://tree/visual`, `ferroui://tree/logical`, `ferroui://tree/combined`, `ferroui://windows`,
+`ferroui://logs`, `ferroui://events`, `ferroui://studio/document`, and `ferroui://studio/history`.
+Clients may call `resources/subscribe` and `resources/unsubscribe` to receive live
+`notifications/resources/updated` pushes on stdio or an HTTP GET SSE stream whenever runtime or
+Designer Studio state mutates. Use `logging/setLevel` to receive `notifications/message` on the same
+stream. The log capture is one per process, shared with the CDP endpoint: the first server installs a
+tee of the framework's log sink, which forwards to the previous sink, and the last one to stop
+restores it; thread-local log sinks still take precedence. Events from Information up are captured,
+and from Verbose up once a client sets the level `debug`. Messages preserve templates and values
 separately. The ring keeps 1024 entries, so a slow reader can miss older ones.
 
 ## Protocol and execution
@@ -213,9 +234,9 @@ with `2025-06-18` and `2025-03-26` accepted; a session of `2025-03-26` also take
 `Mcp-Session-Id`; include it and `MCP-Protocol-Version` on subsequent POST/GET/DELETE requests.
 Sessions expire after 30 minutes without HTTP activity. Each HTTP connection carries one request
 (`Connection: close`); bodies need a `Content-Length` of at most 1 MiB, and a connection that
-stalls for 10 seconds is closed. DELETE ends a session. GET streams log
-notifications; POST returns JSON responses or 202 for accepted notifications. The service does
-not advertise resource subscriptions, resumable SSE, prompts, sampling, or tasks.
+stalls for 10 seconds is closed. DELETE ends a session. GET streams log and resource-update
+notifications; POST returns JSON responses or 202 for accepted notifications. The service advertises
+`resources.subscribe: true` and does not advertise resumable SSE, prompts, sampling, or tasks.
 
 Invalid tool arguments are a tool result with `isError: true`, which the model can correct; an
 unknown tool is a protocol error (`-32602`). Requests marshal JSON to the UI dispatcher, never

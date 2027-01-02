@@ -1,11 +1,11 @@
 use crate::Client;
 use ferroui_base::logging::LogEventLevel;
-use ferroui_inspect::LogCapture;
+use ferroui_inspect::{LogCapture, RuntimeEvents};
 use serde_json::{json, Value};
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     sync::{
-        atomic::{AtomicBool, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
         Arc, Mutex,
     },
 };
@@ -14,7 +14,31 @@ pub const VERSIONS: &[&str] = &[VERSION, "2025-06-18", "2025-03-26"];
 /// The one version that has JSON-RPC batches; later versions removed them.
 pub const BATCH_VERSION: &str = "2025-03-26";
 pub const TREE_URI: &str = "ferroui://tree";
+pub const TREE_VISUAL_URI: &str = "ferroui://tree/visual";
+pub const TREE_LOGICAL_URI: &str = "ferroui://tree/logical";
+pub const TREE_COMBINED_URI: &str = "ferroui://tree/combined";
+pub const WINDOWS_URI: &str = "ferroui://windows";
 pub const LOG_URI: &str = "ferroui://logs";
+pub const EVENTS_URI: &str = "ferroui://events";
+pub const STUDIO_DOCUMENT_URI: &str = "ferroui://studio/document";
+pub const STUDIO_HISTORY_URI: &str = "ferroui://studio/history";
+
+const KNOWN_RESOURCES: &[(&str, &str)] = &[
+    (TREE_URI, "Current visual tree"),
+    (TREE_VISUAL_URI, "Current visual tree"),
+    (TREE_LOGICAL_URI, "Current logical tree"),
+    (TREE_COMBINED_URI, "Combined visual and logical semantic tree"),
+    (WINDOWS_URI, "Live application windows"),
+    (LOG_URI, "Diagnostic log"),
+    (EVENTS_URI, "Sequenced runtime and Designer Studio events"),
+    (STUDIO_DOCUMENT_URI, "Active Designer Studio document and runtime mapping"),
+    (STUDIO_HISTORY_URI, "Active Designer Studio undo/redo history"),
+];
+
+fn is_known_resource(uri: &str) -> bool {
+    KNOWN_RESOURCES.iter().any(|(known, _)| *known == uri)
+}
+
 /// How many cancellations of requests that have not arrived yet a session remembers.
 const EARLY_CANCELLATIONS: usize = 64;
 #[derive(Default)]
@@ -27,6 +51,9 @@ pub struct Session {
     cancelled: Mutex<VecDeque<String>>,
     version: Mutex<Option<String>>,
     pub log_level: Mutex<Option<String>>,
+    subscriptions: Mutex<HashSet<String>>,
+    event_cursor: AtomicU64,
+    event_cursor_initialized: AtomicBool,
 }
 impl Session {
     pub fn close(&self) {
@@ -132,7 +159,7 @@ impl Session {
                         json!({"jsonrpc":"2.0","id":id,"result":{"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"ferroui-mcp-service","version":env!("CARGO_PKG_VERSION")},"instructions":"Application service. Only its advertised tools are available; each service validates its own identities and access policies."}}),
                     );
                 }
-                let mut result = json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{"subscribe":false,"listChanged":false},"logging":{}},"serverInfo":{"name":"ferroui-mcp","version":env!("CARGO_PKG_VERSION")},"instructions":"Inspect a running FerroUI application. Property writes and input require explicit application permissions. IDs expire when their objects are destroyed."});
+                let mut result = json!({"protocolVersion":version,"capabilities":{"tools":{},"resources":{"subscribe":true,"listChanged":false},"logging":{}},"serverInfo":{"name":"ferroui-mcp","version":env!("CARGO_PKG_VERSION")},"instructions":"Inspect and drive a running FerroUI application, capture live ProGPU/compositor framebuffers, and apply transactional diffs to Designer Studio documents with full undo history. Property/document writes and input require explicit application permissions. IDs expire when their objects are destroyed."});
                 if let Some(instance) = &client.inspector_instance {
                     result["_meta"] = json!({
                         "org.ferroui/inspector": { "pid": std::process::id(), "instance": instance }
@@ -146,10 +173,56 @@ impl Session {
                 if client.service.is_some() {
                     json!({"resources":[]})
                 } else {
-                    json!({"resources":[{"uri":TREE_URI,"name":"Current visual tree","mimeType":"application/json"},{"uri":LOG_URI,"name":"Diagnostic log","mimeType":"application/json"}]})
+                    let resources: Vec<Value> = KNOWN_RESOURCES
+                        .iter()
+                        .map(|(uri, name)| {
+                            json!({"uri":uri,"name":name,"mimeType":"application/json"})
+                        })
+                        .collect();
+                    json!({"resources":resources})
                 }
             }
             "resources/templates/list" => json!({"resourceTemplates":[]}),
+            "resources/subscribe" => {
+                if client.service.is_some() {
+                    return Some(error(
+                        id,
+                        -32601,
+                        "Resource subscriptions are not exposed by this application service",
+                    ));
+                }
+                let Some(uri) = params["uri"].as_str() else {
+                    return Some(error(id, -32602, "Resource uri required"));
+                };
+                if !is_known_resource(uri) {
+                    return Some(error(id, -32002, "Unknown resource"));
+                }
+                let mut subs = self.subscriptions.lock().unwrap();
+                let was_empty = subs.is_empty();
+                let first_init = !self
+                    .event_cursor_initialized
+                    .swap(true, Ordering::AcqRel);
+                if first_init || was_empty {
+                    self.event_cursor
+                        .store(RuntimeEvents::latest_sequence(), Ordering::Release);
+                }
+                subs.insert(uri.to_owned());
+                json!({})
+            }
+            "resources/unsubscribe" => {
+                if client.service.is_some() {
+                    return Some(error(
+                        id,
+                        -32601,
+                        "Resource subscriptions are not exposed by this application service",
+                    ));
+                }
+                let Some(uri) = params["uri"].as_str() else {
+                    return Some(error(id, -32602, "Resource uri required"));
+                };
+                self.subscriptions.lock().unwrap().remove(uri);
+                json!({})
+            }
             "logging/setLevel" => {
                 if client.service.is_some() {
                     return Some(error(
@@ -186,12 +259,21 @@ impl Session {
                         return Some(error(id, -32002, "Unknown resource"));
                     }
                     let uri = params["uri"].as_str().unwrap_or("");
-                    let tool = match uri {
-                        TREE_URI => "get_tree",
-                        LOG_URI => "get_logs",
+                    let (tool, read_args) = match uri {
+                        TREE_URI | TREE_VISUAL_URI => ("get_tree", json!({"tree":"visual"})),
+                        TREE_LOGICAL_URI => ("get_tree", json!({"tree":"logical"})),
+                        TREE_COMBINED_URI => ("get_tree", json!({"tree":"combined"})),
+                        WINDOWS_URI => ("list_windows", json!({})),
+                        LOG_URI => ("get_logs", json!({})),
+                        EVENTS_URI => ("get_runtime_events", json!({})),
+                        STUDIO_DOCUMENT_URI => (
+                            "studio_document",
+                            json!({"include_source":true,"include_ast":true,"include_bindings":true}),
+                        ),
+                        STUDIO_HISTORY_URI => ("studio_history", json!({})),
                         _ => return Some(error(id, -32002, "Unknown resource")),
                     };
-                    (tool, json!({}), Some(uri))
+                    (tool, read_args, Some(uri))
                 } else {
                     let Some(tool) = params["name"].as_str() else {
                         return Some(error(id, -32602, "Tool name required"));
@@ -237,7 +319,10 @@ impl Session {
                             json!({"contents":[{"uri":uri,"mimeType":"application/json","text":value.to_string()}]})
                         } else if tool == "screenshot" && client.service.is_none() {
                             json!({"content":[{"type":"image","mimeType":"image/png","data":value["data"]}],"isError":false})
-                        } else if value["mimeType"] == "image/png" && value["data"].is_string()
+                        } else if matches!(
+                            value["mimeType"].as_str(),
+                            Some("image/png" | "image/jpeg")
+                        ) && value["data"].is_string()
                         {
                             native_image_result(value)
                         } else {
@@ -288,15 +373,87 @@ impl Session {
             })
             .collect()
     }
+
+    /// Pending `notifications/resources/updated` JSON-RPC notifications for this session's
+    /// subscribed resource URIs since the previous drain.
+    pub fn drain_resource_updates(&self) -> Vec<Value> {
+        let subs = self.subscriptions.lock().unwrap().clone();
+        if subs.is_empty() {
+            return vec![];
+        }
+        let mut cursor = self.event_cursor.load(Ordering::Acquire);
+        let events = RuntimeEvents::since(&mut cursor);
+        self.event_cursor.store(cursor, Ordering::Release);
+        if events.is_empty() {
+            return vec![];
+        }
+        let mut notifications = Vec::new();
+        for event in events {
+            let mut matched_uris: Vec<&str> = Vec::new();
+            if subs.contains(event.resource_uri.as_str()) {
+                matched_uris.push(event.resource_uri.as_str());
+            }
+            if subs.contains(EVENTS_URI) && !matched_uris.contains(&EVENTS_URI) {
+                matched_uris.push(EVENTS_URI);
+            }
+            if event.resource_uri == TREE_COMBINED_URI {
+                for alias in [TREE_URI, TREE_VISUAL_URI, TREE_LOGICAL_URI] {
+                    if subs.contains(alias) && !matched_uris.contains(&alias) {
+                        matched_uris.push(alias);
+                    }
+                }
+            }
+            if event.kind.starts_with("document_") {
+                for studio_uri in [
+                    STUDIO_DOCUMENT_URI,
+                    STUDIO_HISTORY_URI,
+                    TREE_COMBINED_URI,
+                    TREE_URI,
+                    TREE_VISUAL_URI,
+                    TREE_LOGICAL_URI,
+                ] {
+                    if subs.contains(studio_uri) && !matched_uris.contains(&studio_uri) {
+                        matched_uris.push(studio_uri);
+                    }
+                }
+            } else if event.kind.starts_with("studio_bridge_") {
+                for studio_uri in [STUDIO_DOCUMENT_URI, STUDIO_HISTORY_URI] {
+                    if subs.contains(studio_uri) && !matched_uris.contains(&studio_uri) {
+                        matched_uris.push(studio_uri);
+                    }
+                }
+            }
+            for uri in matched_uris {
+                notifications.push(json!({
+                    "jsonrpc": "2.0",
+                    "method": "notifications/resources/updated",
+                    "params": {
+                        "uri": uri,
+                        "_meta": {
+                            "sequence": event.sequence,
+                            "kind": event.kind,
+                            "timestampMs": event.timestamp_ms,
+                            "payload": event.payload,
+                        }
+                    }
+                }));
+            }
+        }
+        notifications
+    }
 }
 
-/// Native extension screenshots share the inspector's byte envelope while
-/// retaining source and layout metadata beside the MCP image content block.
+/// Native extension and framebuffer captures share the inspector's byte envelope while
+/// retaining source, backend, and layout metadata beside the MCP image content block.
 fn native_image_result(mut value: Value) -> Value {
+    let mime = value["mimeType"]
+        .as_str()
+        .unwrap_or("image/png")
+        .to_owned();
     let data = value.as_object_mut().unwrap().remove("data").unwrap();
     json!({
         "content":[
-            {"type":"image","mimeType":"image/png","data":data},
+            {"type":"image","mimeType":mime,"data":data},
             {"type":"text","text":value.to_string()}
         ],
         "structuredContent":value,
@@ -317,11 +474,23 @@ mod image_result_tests {
             json!({"mimeType":"image/png","data":"cG5n","stage":3,"width":390,"height":844,"source_uri":"memory://image/View.xaml"}),
         );
         assert_eq!(result["content"][0]["type"], "image");
+        assert_eq!(result["content"][0]["mimeType"], "image/png");
         assert_eq!(result["content"][0]["data"], "cG5n");
         assert_eq!(result["structuredContent"]["stage"], 3);
         assert!(result["structuredContent"].get("data").is_none());
         let text: Value =
             serde_json::from_str(result["content"][1]["text"].as_str().unwrap()).unwrap();
         assert_eq!(text, result["structuredContent"]);
+    }
+
+    #[test]
+    fn native_image_result_preserves_jpeg_mime_type() {
+        let result = native_image_result(
+            json!({"mimeType":"image/jpeg","data":"anBn","backend":"ProGPU","live_gpu":true}),
+        );
+        assert_eq!(result["content"][0]["mimeType"], "image/jpeg");
+        assert_eq!(result["content"][0]["data"], "anBn");
+        assert_eq!(result["structuredContent"]["backend"], "ProGPU");
+        assert_eq!(result["structuredContent"]["live_gpu"], true);
     }
 }

@@ -107,6 +107,38 @@ pub unsafe extern "C" fn ferro_designer_core_validate_name(name: *const c_char, 
     })
 }
 
+/// Calls `ferroui_designer_core::format_unified_diff` (generated; see `include/ferroui_designer_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_core_format_unified_diff(before: *const c_char, before_length: i64, after: *const c_char, after_length: i64, label: *const c_char, label_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let before = unsafe { shim::text(before, before_length) }?;
+        let after = unsafe { shim::text(after, after_length) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let result = ::ferroui_designer_core::format_unified_diff(before, after, label);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::parse_unified_diff` (generated; see `include/ferroui_designer_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_core_parse_unified_diff(source: *const c_char, source_length: i64, diff: *const c_char, diff_length: i64, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let source = unsafe { shim::text(source, source_length) }?;
+        let diff = unsafe { shim::text(diff, diff_length) }?;
+        let result = match ::ferroui_designer_core::parse_unified_diff(source, diff) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_core::SourceSpan::new` (generated; see `include/ferroui_designer_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_source_span_new(start: i64, end: i64, out: *mut crate::designer_core::FerroDesignerCoreSourceSpan) -> FerroStatus {
@@ -917,6 +949,145 @@ pub unsafe extern "C" fn ferro_document_redo(this: FerroHandle, out: *mut FerroH
             Err(error) => return Err(shim::failed_display(&error)),
         };
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::history_snapshot` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_history_snapshot(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = ::ferroui_designer_core::Document::history_snapshot(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::DocumentHistorySnapshot>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::undo_steps` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_undo_steps(this: FerroHandle, steps: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::undo_steps(receiver, shim::index(steps)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::redo_steps` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_redo_steps(this: FerroHandle, steps: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::redo_steps(receiver, shim::index(steps)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::preview_transact` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_preview_transact(this: FerroHandle, transaction: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let transaction = ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_core::Transaction>(transaction)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::preview_transact(receiver, transaction) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::TransactionPreview>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::preview_text_patches` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_preview_text_patches(this: FerroHandle, has_expected_revision: bool, expected_revision: u64, label: *const c_char, label_length: i64, patches: *const FerroHandle, patches_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let patches = unsafe { shim::slice(patches, patches_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_designer_core::TextPatch>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::preview_text_patches(receiver, has_expected_revision.then_some(expected_revision), label, patches) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::TransactionPreview>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::preview_unified_diff` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_preview_unified_diff(this: FerroHandle, has_expected_revision: bool, expected_revision: u64, label: *const c_char, label_length: i64, unified_diff: *const c_char, unified_diff_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let unified_diff = unsafe { shim::text(unified_diff, unified_diff_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::preview_unified_diff(receiver, has_expected_revision.then_some(expected_revision), label, unified_diff) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::TransactionPreview>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::apply_unified_diff` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_apply_unified_diff(this: FerroHandle, has_expected_revision: bool, expected_revision: u64, label: *const c_char, label_length: i64, unified_diff: *const c_char, unified_diff_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        let unified_diff = unsafe { shim::text(unified_diff, unified_diff_length) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = match ::ferroui_designer_core::Document::apply_unified_diff(receiver, has_expected_revision.then_some(expected_revision), label, unified_diff) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_core::ChangeSet>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_core::Document::unified_diff_to` (generated; see `include/ferroui_designer_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_document_unified_diff_to(this: FerroHandle, other_source: *const c_char, other_source_length: i64, label: *const c_char, label_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let other_source = unsafe { shim::text(other_source, other_source_length) }?;
+        let label = unsafe { shim::text(label, label_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_core::Document, _>(this, |receiver| {
+            let result = ::ferroui_designer_core::Document::unified_diff_to(receiver, other_source, label);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

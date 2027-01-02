@@ -21,6 +21,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_core_fixtures_attribute(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_core_fixtures_attribute");
     assert!(unsafe { ferro_designer_core_is_fixtures(0, std::ptr::null_mut()) } < 0, "ferro_designer_core_is_fixtures");
     assert!(unsafe { ferro_designer_core_validate_name(std::ptr::null(), 1) } < 0, "ferro_designer_core_validate_name");
+    assert!(unsafe { ferro_designer_core_format_unified_diff(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_core_format_unified_diff");
+    assert!(unsafe { ferro_designer_core_parse_unified_diff(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_core_parse_unified_diff");
     assert!(unsafe { ferro_source_span_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_span_new");
     assert!(unsafe { ferro_source_span_len(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_source_span_len");
     assert!(unsafe { ferro_source_span_is_empty(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_source_span_is_empty");
@@ -77,14 +79,22 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_document_update_source_at(0, 0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_document_update_source_at");
     assert!(unsafe { ferro_document_undo(0, std::ptr::null_mut()) } < 0, "ferro_document_undo");
     assert!(unsafe { ferro_document_redo(0, std::ptr::null_mut()) } < 0, "ferro_document_redo");
-    assert!(unsafe { ferro_markup_value_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_markup_value_parse");
-    assert!(unsafe { ferro_source_anchor_capture(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_capture");
-    assert!(unsafe { ferro_source_anchor_resolve(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_resolve");
-    assert!(ferro_source_anchor_validate(0) < 0, "ferro_source_anchor_validate");
+    assert!(unsafe { ferro_document_history_snapshot(0, std::ptr::null_mut()) } < 0, "ferro_document_history_snapshot");
+    assert!(unsafe { ferro_document_undo_steps(0, 0, std::ptr::null_mut()) } < 0, "ferro_document_undo_steps");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_document_redo_steps(0, 0, std::ptr::null_mut()) } < 0, "ferro_document_redo_steps");
+    assert!(unsafe { ferro_document_preview_transact(0, 0, std::ptr::null_mut()) } < 0, "ferro_document_preview_transact");
+    assert!(unsafe { ferro_document_preview_text_patches(0, false, 0, std::ptr::null(), 1, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_document_preview_text_patches");
+    assert!(unsafe { ferro_document_preview_unified_diff(0, false, 0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_document_preview_unified_diff");
+    assert!(unsafe { ferro_document_apply_unified_diff(0, false, 0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_document_apply_unified_diff");
+    assert!(unsafe { ferro_document_unified_diff_to(0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_document_unified_diff_to");
+    assert!(unsafe { ferro_markup_value_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_markup_value_parse");
+    assert!(unsafe { ferro_source_anchor_capture(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_capture");
+    assert!(unsafe { ferro_source_anchor_resolve(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_resolve");
+    assert!(ferro_source_anchor_validate(0) < 0, "ferro_source_anchor_validate");
     assert!(unsafe { ferro_source_anchor_text_size(0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_text_size");
 }
 

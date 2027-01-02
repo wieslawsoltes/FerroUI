@@ -4,7 +4,7 @@ use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
 use ferroui_base::input::InputElement;
 use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{FerroPropertyRegistry, Point, Rect, Ref, StyledElement, Visual};
+use ferroui_base::{FerroObject, FerroPropertyRegistry, Point, Rect, Ref, StyledElement, Visual};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::provider::{
     IExpandCollapseProvider, IRangeValueProvider, ISelectionItemProvider, ITextProvider,
@@ -16,7 +16,7 @@ use ferroui_controls::automation::{
 use ferroui_controls::presenters::TextPresenter;
 use ferroui_controls::{Control, ProgressBar, ProgressRing, TextBox, TopLevel, Window};
 use ferroui_inspect::target::{aria_role_for_peer, Node, Target};
-use ferroui_inspect::{NodeId, TreeKind};
+use ferroui_inspect::{with_document_bridge, NodeId, RuntimeEvents, TreeKind};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -157,6 +157,28 @@ pub(crate) fn invoke_optional_page_action(action: &str, args: &Value) -> Result<
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum StudioCommandKind {
+    GetDocument,
+    GetHistory,
+    DiffRuntime,
+    ApplyDiff,
+    Undo,
+    Redo,
+}
+
+pub(crate) fn execute_studio_command(kind: StudioCommandKind, args: &Value) -> Result<Value> {
+    let result = match kind {
+        StudioCommandKind::GetDocument => with_document_bridge(|bridge| bridge.get_document(args)),
+        StudioCommandKind::GetHistory => with_document_bridge(|bridge| bridge.get_history(args)),
+        StudioCommandKind::DiffRuntime => with_document_bridge(|bridge| bridge.diff_runtime(args)),
+        StudioCommandKind::ApplyDiff => with_document_bridge(|bridge| bridge.apply_diff(args)),
+        StudioCommandKind::Undo => with_document_bridge(|bridge| bridge.undo(args)),
+        StudioCommandKind::Redo => with_document_bridge(|bridge| bridge.redo(args)),
+    };
+    Ok(result?)
+}
+
 pub(crate) enum PreparedCommand {
     Done(Value),
     Input(PreparedInput),
@@ -168,6 +190,15 @@ pub(crate) enum PreparedCommand {
     },
     InvokeAction {
         name: String,
+        args: Value,
+    },
+    SimulateInput {
+        target: Ref<FerroObject>,
+        args: Value,
+    },
+    CaptureFramebuffer(ferroui_inspect::PreparedFramebufferCapture),
+    StudioTool {
+        kind: StudioCommandKind,
         args: Value,
     },
     PageAction {
@@ -313,6 +344,7 @@ pub struct CdpSession {
     search_order: VecDeque<String>,
     next_search: u64,
     pub(crate) log_cursor: u64,
+    pub(crate) event_cursor: u64,
 }
 impl CdpSession {
     pub fn new(root: &Ref<TopLevel>, target_id: impl Into<String>) -> Self {
@@ -335,6 +367,7 @@ impl CdpSession {
             search_order: VecDeque::new(),
             next_search: 1,
             log_cursor: 0,
+            event_cursor: RuntimeEvents::latest_sequence(),
         }
     }
     /// Drains protocol events queued synchronously by `command` without running a full tree poll.
@@ -400,6 +433,13 @@ impl CdpSession {
                 let result = ferroui_inspect::invoke_action(&name, &args)?;
                 Ok(json!({"result": result}))
             }
+            PreparedCommand::SimulateInput { target, args } => {
+                Ok(Target::run_simulate_input(&target, &args)?)
+            }
+            PreparedCommand::CaptureFramebuffer(prepared) => {
+                Ok(Target::run_capture_framebuffer(prepared)?)
+            }
+            PreparedCommand::StudioTool { kind, args } => execute_studio_command(kind, &args),
             PreparedCommand::PageAction {
                 action,
                 args,
@@ -448,6 +488,9 @@ impl CdpSession {
             let newly_enabled = self.enabled.insert(domain.into());
             if domain == "Runtime" && newly_enabled {
                 self.events.push(json!({"method":"Runtime.executionContextCreated","params":{"context":{"id":1,"origin":"ferroui://","name":"FerroUI (no JavaScript engine)","uniqueId":format!("ferroui-{}",self.target_id),"auxData":{"isDefault":true,"frameId":self.target_id}}}}));
+            }
+            if domain == "FerroUI" && newly_enabled {
+                self.event_cursor = RuntimeEvents::latest_sequence();
             }
             return Ok(PreparedCommand::Done(json!({})));
         }
@@ -561,6 +604,64 @@ impl CdpSession {
                 let args = p.get("args").cloned().unwrap_or(Value::Null);
                 return Ok(PreparedCommand::InvokeAction { name, args });
             }
+            "FerroUI.simulateInput" => {
+                let _ = string(p, "action")?;
+                let normalized = normalize_snake_args(p);
+                let target_id = match normalized.get("node_id") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => Some(
+                        v.as_u64()
+                            .filter(|n| *n > 0)
+                            .ok_or_else(|| Error::params("nodeId must be a positive integer"))?,
+                    ),
+                };
+                let target = self.inspector.prepare_simulate_input(target_id)?;
+                return Ok(PreparedCommand::SimulateInput {
+                    target,
+                    args: normalized,
+                });
+            }
+            "FerroUI.captureFramebuffer" => {
+                let normalized = normalize_snake_args(p);
+                let prepared = self.inspector.prepare_capture_framebuffer(&normalized)?;
+                return Ok(PreparedCommand::CaptureFramebuffer(prepared));
+            }
+            "FerroUI.getStudioDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::GetDocument,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.getStudioHistory" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::GetHistory,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.diffRuntimeToDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::DiffRuntime,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.applyDocumentDiff" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::ApplyDiff,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.undoDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::Undo,
+                    args: normalize_snake_args(p),
+                });
+            }
+            "FerroUI.redoDocument" => {
+                return Ok(PreparedCommand::StudioTool {
+                    kind: StudioCommandKind::Redo,
+                    args: normalize_snake_args(p),
+                });
+            }
             method if method.starts_with("Input.") => {
                 let root = self.inspector.root()?;
                 return Ok(PreparedCommand::Input(self.input.prepare(&root, method, p)?));
@@ -580,7 +681,12 @@ impl CdpSession {
                     Some(v) => match v.as_str() {
                         Some("visual") => TreeKind::Visual,
                         Some("logical") => TreeKind::Logical,
-                        _ => return Err(Error::params("tree must be visual or logical")),
+                        Some("combined") => TreeKind::Combined,
+                        _ => {
+                            return Err(Error::params(
+                                "tree must be visual, logical, or combined",
+                            ))
+                        }
                     },
                 };
                 self.inspector.tree_kind = tree;
@@ -875,11 +981,15 @@ impl CdpSession {
                 })
             }
             "DOM.setAttributeValue" => {
-                self.inspector.set_attribute(
-                    node_id(p)?,
-                    string(p, "name")?,
-                    string(p, "value")?,
-                )?;
+                let id = node_id(p)?;
+                let name = string(p, "name")?;
+                let value = string(p, "value")?;
+                self.inspector.set_attribute(id, name, value)?;
+                RuntimeEvents::emit(
+                    "property_changed",
+                    "ferroui://tree/combined",
+                    json!({ "nodeId": id, "property": name, "cleared": false }),
+                );
                 Ok(json!({}))
             }
             "DOM.getBoxModel" => {
@@ -916,10 +1026,78 @@ impl CdpSession {
             }
             "CSS.getMatchedStylesForNode" => {
                 let id = node_id(p)?;
-                let rules: Vec<_> = self.inspector.matched_styles(id)?.into_iter().map(|s| json!({"rule":{"selectorList":{"selectors":[{"text":s.selector}],"text":s.selector},"origin":"regular","style":style(s.properties.into_iter().map(|(name,value)|json!({"name":name,"value":value})).collect())},"matchingSelectors":[0]})).collect();
-                Ok(
-                    json!({"matchedCSSRules":rules,"inherited":[],"pseudoElements":[],"inlineStyle":style(self.inspector.properties(id)?.into_iter().filter(|p|p.local).map(|p|json!({"name":p.name,"value":p.value})).collect())}),
-                )
+                let rules: Vec<_> = self
+                    .inspector
+                    .matched_styles(id)?
+                    .into_iter()
+                    .map(|s| {
+                        let cdp_origin = match s.origin.as_str() {
+                            "theme" | "template" | "user-agent" => "user-agent",
+                            "local" => "inspector",
+                            _ => "regular",
+                        };
+                        let mut rule = json!({
+                            "selectorList": {
+                                "selectors": [{ "text": s.selector }],
+                                "text": s.selector
+                            },
+                            "origin": cdp_origin,
+                            "ferrouiOrigin": s.origin,
+                            "style": style(
+                                s.properties
+                                    .into_iter()
+                                    .map(|(name, value)| json!({"name": name, "value": value}))
+                                    .collect()
+                            )
+                        });
+                        if let Some(src) = s.source {
+                            rule["source"] = src;
+                        }
+                        json!({
+                            "rule": rule,
+                            "matchingSelectors": [0]
+                        })
+                    })
+                    .collect();
+                let inherited: Vec<Value> = self
+                    .inspector
+                    .style_origins(id, None, false, true)
+                    .ok()
+                    .and_then(|v| v.get("inherited").and_then(Value::as_array).cloned())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|anc| {
+                        let props: Vec<Value> = anc["properties"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|prop| {
+                                let value = match &prop["value"] {
+                                    Value::String(s) => s.clone(),
+                                    other => other.to_string(),
+                                };
+                                json!({ "name": prop["property"], "value": value })
+                            })
+                            .collect();
+                        json!({
+                            "inlineStyle": style(props),
+                            "matchedCSSRules": []
+                        })
+                    })
+                    .collect();
+                Ok(json!({
+                    "matchedCSSRules": rules,
+                    "inherited": inherited,
+                    "pseudoElements": [],
+                    "inlineStyle": style(
+                        self.inspector
+                            .properties(id)?
+                            .into_iter()
+                            .filter(|p| p.local)
+                            .map(|p| json!({"name": p.name, "value": p.value}))
+                            .collect()
+                    )
+                }))
             }
             "Overlay.highlightNode" => {
                 self.inspector.highlight(node_id(p)?)?;
@@ -1150,8 +1328,68 @@ impl CdpSession {
                 self.accessibility(&json!({"nodeId": id, "depth": 1}), true)
             }
             "FerroUI.getSnapshot" => {
-                let snap = self.inspector.semantic_snapshot()?;
+                let tree_override = match p.get("tree") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => match v.as_str() {
+                        Some("visual") => Some(TreeKind::Visual),
+                        Some("logical") => Some(TreeKind::Logical),
+                        Some("combined") => Some(TreeKind::Combined),
+                        _ => {
+                            return Err(Error::params(
+                                "tree must be visual, logical, or combined",
+                            ))
+                        }
+                    },
+                };
+                let include_source = p["includeSource"]
+                    .as_bool()
+                    .or_else(|| p["include_source"].as_bool())
+                    .unwrap_or(false);
+                let snap = self
+                    .inspector
+                    .semantic_snapshot_with_options(tree_override, include_source)?;
                 serde_json::to_value(snap).map_err(|e| Error::server(e.to_string()))
+            }
+            "FerroUI.getComputedBounds" => {
+                let id = node_id(p)?;
+                Ok(self.inspector.computed_bounds(id)?)
+            }
+            "FerroUI.getStyleOrigins" => {
+                let id = node_id(p)?;
+                let filter: Option<Vec<String>> = match p.get("properties") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::Array(arr)) => {
+                        let mut out = Vec::with_capacity(arr.len());
+                        for item in arr {
+                            out.push(
+                                item.as_str()
+                                    .ok_or_else(|| Error::params("properties entries must be strings"))?
+                                    .to_owned(),
+                            );
+                        }
+                        Some(out)
+                    }
+                    Some(_) => return Err(Error::params("properties must be an array of strings")),
+                };
+                let include_inactive = p["includeInactive"]
+                    .as_bool()
+                    .or_else(|| p["include_inactive"].as_bool())
+                    .unwrap_or(true);
+                let include_inherited = p["includeInherited"]
+                    .as_bool()
+                    .or_else(|| p["include_inherited"].as_bool())
+                    .unwrap_or(true);
+                Ok(self.inspector.style_origins(
+                    id,
+                    filter.as_deref(),
+                    include_inactive,
+                    include_inherited,
+                )?)
+            }
+            "FerroUI.getRuntimeEvents" => {
+                let after = p["after"].as_u64().unwrap_or(0);
+                let limit = p["limit"].as_u64().unwrap_or(256).clamp(1, 1024) as usize;
+                Ok(RuntimeEvents::snapshot(after, limit))
             }
             "FerroUI.getProperties" => {
                 let id = node_id(p)?;
@@ -1191,6 +1429,11 @@ impl CdpSession {
                     };
                     self.inspector.set_attribute(id, name, &value)?;
                 }
+                RuntimeEvents::emit(
+                    "property_changed",
+                    "ferroui://tree/combined",
+                    json!({ "nodeId": id, "property": name, "cleared": clear }),
+                );
                 Ok(json!({}))
             }
             "FerroUI.listActions" => Ok(json!({"actions": ferroui_inspect::list_actions()})),
@@ -1411,6 +1654,20 @@ impl CdpSession {
                     }
                 }
                 self.last_tree = Some(nodes);
+            }
+        }
+        if self.enabled.contains("FerroUI") {
+            for event in RuntimeEvents::since(&mut self.event_cursor) {
+                if event.kind.starts_with("document_") {
+                    self.events.push(json!({
+                        "method": "FerroUI.documentChanged",
+                        "params": event.payload.clone(),
+                    }));
+                }
+                self.events.push(json!({
+                    "method": "FerroUI.runtimeEvent",
+                    "params": event.to_json(),
+                }));
             }
         }
         std::mem::take(&mut self.events)
@@ -1715,5 +1972,57 @@ pub(crate) fn response(id: Value, result: Result<Value>) -> Value {
     match result {
         Ok(result) => json!({"id":id,"result":result}),
         Err(e) => json!({"id":id,"error":{"code":e.code,"message":e.message}}),
+    }
+}
+
+fn camel_to_snake(key: &str) -> String {
+    let mut out = String::with_capacity(key.len() + 4);
+    for (idx, ch) in key.chars().enumerate() {
+        if ch.is_ascii_uppercase() {
+            if idx > 0 {
+                out.push('_');
+            }
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn normalize_snake_object(map: &serde_json::Map<String, Value>) -> Value {
+    let mut out = serde_json::Map::with_capacity(map.len());
+    for (k, v) in map {
+        let snake = camel_to_snake(k);
+        let normalized_val = match (snake.as_str(), v) {
+            ("sequence" | "operations" | "patches", Value::Array(items)) => Value::Array(
+                items
+                    .iter()
+                    .map(|item| match item.as_object() {
+                        Some(obj) => normalize_snake_object(obj),
+                        None => item.clone(),
+                    })
+                    .collect(),
+            ),
+            ("clip", Value::Object(obj)) => normalize_snake_object(obj),
+            _ => v.clone(),
+        };
+        if snake != *k {
+            out.entry(snake).or_insert(normalized_val);
+        } else {
+            out.insert(k.clone(), normalized_val);
+        }
+    }
+    Value::Object(out)
+}
+
+/// Normalizes camelCase CDP parameter keys (e.g. `nodeId`, `expectedRevision`, `dryRun`,
+/// `unifiedDiff`, `preferLive`, and nested `sequence`/`operations`/`patches`/`clip` keys)
+/// into the snake_case keys expected by `ferroui-inspect` and [`DocumentBridge`], while
+/// preserving any already-snake_case keys and literal values verbatim.
+fn normalize_snake_args(p: &Value) -> Value {
+    match p.as_object() {
+        Some(map) => normalize_snake_object(map),
+        None => json!({}),
     }
 }

@@ -25121,6 +25121,10 @@ FerroStatus ferro_base_render_interface_supports_vulkan(bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_render_interface_supports_dawn(bool* out);
 
+// Calls `ferroui_base::platform::render_interface_backend_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_render_interface_backend_name(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::IPlatformRenderInterface::create_ellipse_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_create_ellipse_geometry(FerroHandle this, FerroBaseRect rect, FerroHandle* out);
@@ -25212,6 +25216,10 @@ FerroStatus ferro_i_platform_render_interface_is_supported_bitmap_pixel_format_b
 // Calls `ferroui_base::platform::IPlatformRenderInterface::supports_regions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_platform_render_interface_supports_regions(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformRenderInterface::backend_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_render_interface_backend_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::IPlatformRenderInterface::create_region`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

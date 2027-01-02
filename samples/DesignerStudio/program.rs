@@ -11,7 +11,7 @@ fn main() -> std::process::ExitCode {
     }
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         eprintln!(
-            "FerroUI Designer Studio\n  --file PATH        Open a XAML or Rust view\n  --project PATH     Open a solution or project folder\n  --mcp              Enable authenticated loopback MCP (read only)\n  --mcp-port PORT    Choose the MCP HTTP port (0 chooses a free port)\n  --mcp-stdio        Use the existing MCP stdio transport\n  --mcp-write        Allow document editing through MCP\n  --mcp-input        Allow input simulation; with --mcp-write, allow behavior and process execution\n  --headless         Use the headless host (requires feature headless)"
+            "FerroUI Designer Studio\n  --file PATH        Open a XAML or Rust view\n  --project PATH     Open a solution or project folder\n  --mcp              Enable authenticated loopback MCP (read only)\n  --mcp-port PORT    Choose the MCP HTTP port (0 chooses a free port)\n  --mcp-stdio        Use the existing MCP stdio transport\n  --mcp-write        Allow document editing through MCP\n  --mcp-input        Allow input simulation; with --mcp-write, allow behavior and process execution\n  --cdp-port PORT    Enable loopback Chrome DevTools Protocol server (requires feature cdp; 0 chooses a free port)\n  --headless         Use the headless host (requires feature headless)"
         );
         return std::process::ExitCode::SUCCESS;
     }
@@ -23,6 +23,16 @@ fn main() -> std::process::ExitCode {
     #[cfg(not(feature = "mcp"))]
     if args.iter().any(|arg| arg.starts_with("--mcp")) {
         eprintln!("Build with feature mcp to use MCP options");
+        return std::process::ExitCode::FAILURE;
+    }
+    #[cfg(feature = "cdp")]
+    if let Err(error) = configure_cdp(&args) {
+        eprintln!("{error}");
+        return std::process::ExitCode::FAILURE;
+    }
+    #[cfg(not(feature = "cdp"))]
+    if args.iter().any(|arg| arg == "--cdp-port") {
+        eprintln!("Build with feature cdp to use --cdp-port");
         return std::process::ExitCode::FAILURE;
     }
     if let Some(index) = args.iter().position(|arg| arg == "--file") {
@@ -167,6 +177,27 @@ fn mcp_options(args: &[String]) -> Result<Option<ferroui_designer::mcp::Options>
     Ok(Some(options))
 }
 
+#[cfg(feature = "cdp")]
+fn configure_cdp(args: &[String]) -> Result<(), String> {
+    if let Some(port) = cdp_port(args)? {
+        designer_studio::set_cdp_port(port);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "cdp")]
+fn cdp_port(args: &[String]) -> Result<Option<u16>, String> {
+    let Some(index) = args.iter().position(|arg| arg == "--cdp-port") else {
+        return Ok(None);
+    };
+    let port = args
+        .get(index + 1)
+        .ok_or("--cdp-port requires a port number")?
+        .parse::<u16>()
+        .map_err(|_| "CDP port must be an integer from 0 to 65535")?;
+    Ok(Some(port))
+}
+
 #[cfg(test)]
 mod tests {
     use super::file_uri;
@@ -281,5 +312,19 @@ mod tests {
         assert!(options(&["--mcp-stdio", "--mcp-port", "0", "--mcp-input"]).is_err());
         assert!(options(&["--mcp-port", "--mcp-input"]).is_err());
         assert!(options(&["--mcp-port", "65536", "--mcp-input"]).is_err());
+    }
+
+    #[cfg(feature = "cdp")]
+    #[test]
+    fn cdp_port_cli_parsing_validates_bounds() {
+        let parse = |args: &[&str]| {
+            super::cdp_port(&args.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>())
+        };
+        assert_eq!(parse(&[]).unwrap(), None);
+        assert_eq!(parse(&["--cdp-port", "0"]).unwrap(), Some(0));
+        assert_eq!(parse(&["--cdp-port", "9222"]).unwrap(), Some(9222));
+        assert!(parse(&["--cdp-port"]).is_err());
+        assert!(parse(&["--cdp-port", "70000"]).is_err());
+        assert!(parse(&["--cdp-port", "abc"]).is_err());
     }
 }
