@@ -23,6 +23,7 @@ use ferroui_compositor::{
 };
 use ferroui_geometry::{Matrix, Point, Rect, Size, Vector, Vector3D};
 use ferroui_graphics_contracts::color::Color;
+use ferroui_openxml_charts::figure::FigureText;
 use ferroui_spreadsheet_core::address::RangeRef;
 use ferroui_spreadsheet_core::conditional::{Looks, Prepared};
 use ferroui_spreadsheet_core::problems::{ProblemFinder, ProblemSet};
@@ -783,6 +784,17 @@ impl SheetScene {
         let drawing = shown.worksheet()?.drawings.get(place.index)?;
         let input = DrawingInput { workbook: &shown.workbook, environment: &shown.environment, sheet: shown.sheet };
         Some(self.drawings.paint(&self.cache, input, drawing, place.size))
+    }
+
+    /// Says which shape of the worksheet is typed into: one that bends its text does not, while it is.
+    pub fn set_edited_drawing(&mut self, id: Option<u32>) {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        self.drawings.set_edited(sheet.zip(id));
+    }
+
+    /// The color of a paragraph of a shape, `0xAARRGGBB`.
+    pub fn text_color(&self, text: &FigureText, paragraph: usize) -> Option<u32> {
+        self.drawings.text_color(text, paragraph)
     }
 
     /// Records tiles around the visible ones, the nearest first, so that scrolling finds them ready.

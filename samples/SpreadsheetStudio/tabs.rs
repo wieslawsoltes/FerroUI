@@ -344,6 +344,15 @@ const DATA: Groups = &[
 
 const REVIEW: Groups = &[
     group(
+        "Proofing",
+        "Spelling",
+        60,
+        &[
+            Command(C::Spelling, Large),
+            Command(C::WorkbookStatistics, Large),
+        ],
+    ),
+    group(
         "Notes",
         "NewComment",
         50,

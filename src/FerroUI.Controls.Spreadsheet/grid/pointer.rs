@@ -107,6 +107,10 @@ pub(super) enum Drag {
     Chart(ChartDrag),
     /// A node of the selected SmartArt graphic.
     Node(NodeDrag),
+    /// The end of the selection in the text of a shape.
+    Text {
+        now: Point,
+    },
     /// A rectangle that selects drawings.
     Marquee {
         start: Point,
@@ -1006,6 +1010,7 @@ impl SpreadsheetGrid {
         // What needs the grid is done after the drag is not borrowed any more.
         enum Then {
             Nothing,
+            SelectText,
             Draw,
             Extend(Line),
             Point(Line, CellRef),
@@ -1095,6 +1100,15 @@ impl SpreadsheetGrid {
                 drag.follow(at, keys.shift);
                 Then::Draw
             }
+            Drag::Text { now } => {
+                let is_moved = Point::distance(at, *now) >= 1.0;
+                *now = at;
+                if is_moved {
+                    Then::SelectText
+                } else {
+                    Then::Nothing
+                }
+            }
             Drag::Marquee { now, .. } => {
                 *now = at;
                 Then::Draw
@@ -1107,6 +1121,7 @@ impl SpreadsheetGrid {
         match then {
             Then::Nothing => {}
             Then::Draw => self.update_overlay(),
+            Then::SelectText => self.put_caret(at, true),
             Then::Extend(line) => {
                 let end = self.anchor.get();
                 if line != Line::Cells || end != Some(cell) {

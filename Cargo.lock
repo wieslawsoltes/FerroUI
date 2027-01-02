@@ -9742,6 +9742,7 @@ dependencies = [
  "ferroui-openxml-diagram",
  "ferroui-platform-integration",
  "ferroui-printing",
+ "ferroui-spelling",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-xlsx",
  "studio-support",

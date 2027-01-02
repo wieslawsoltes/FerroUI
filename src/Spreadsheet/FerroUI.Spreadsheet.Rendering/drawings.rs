@@ -10,7 +10,7 @@ use crate::layout::SheetLayout;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::diagram::read_drawing;
 use ferroui_drawingml::drawing::{Image, ImageSource, Painter, Scene};
-use ferroui_drawingml::fill::RelativeInsets;
+use ferroui_drawingml::fill::{Fill, RelativeInsets};
 use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_drawingml::properties::ThemeContext;
 use ferroui_drawingml::text::{Field, ListStyle};
@@ -20,7 +20,7 @@ use ferroui_geometry::{Matrix, Point, Rect, Size};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_openxml::{rel, Element, SmallStr};
 use ferroui_openxml_charts::data::{formulas, refresh, DataSource, WorkbookData};
-use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter};
+use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter, FigureText};
 use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
 use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
@@ -203,6 +203,8 @@ pub struct Painted {
     pub chart: Option<Rc<PaintedChart>>,
     /// The diagram of a SmartArt graphic.
     pub diagram: Option<Rc<PaintedDiagram>>,
+    /// The text of a shape, for a caret in it.
+    pub text: Option<Rc<FigureText>>,
 }
 
 /// The cells that a drawing shows.
@@ -287,6 +289,8 @@ pub struct DrawingLayer {
     styles: ListStyle,
     /// Whether the shapes of a diagram without a text ask for one, as on the screen of an editor.
     pub shows_prompts: bool,
+    /// The shape whose text is typed into. It is not bent while it is.
+    edited: Option<(SheetId, u32)>,
     entries: FxHashMap<(SheetId, u32), Entry>,
 }
 
@@ -299,6 +303,7 @@ impl Default for DrawingLayer {
             map: ColorMap::default(),
             styles: plain_styles(TEXT_SIZE),
             shows_prompts: false,
+            edited: None,
             entries: FxHashMap::default(),
         }
     }
@@ -363,8 +368,11 @@ impl DrawingLayer {
         let id = (input.sheet, drawing.id);
         let is_known = self.entries.get(&id).is_some_and(|entry| is_same_content(&entry.content, &drawing.content));
         if !is_known {
-            let (content, figure) = (drawing.content.clone(), Rc::new(read_figure(&drawing.content)));
-            self.entries.insert(id, Entry { content, figure, painted: None });
+            let mut figure = read_figure(&drawing.content);
+            if let Some(text) = figure.text.as_mut().filter(|text| self.edited == Some(id) && text.properties.warp.is_some()) {
+                Arc::make_mut(&mut text.properties).warp = None;
+            }
+            self.entries.insert(id, Entry { content: drawing.content.clone(), figure: Rc::new(figure), painted: None });
         }
         if let Some((_, painted, _)) = self.entries[&id].painted.as_ref().filter(|(known, ..)| *known == key) {
             return painted.clone();
@@ -376,6 +384,25 @@ impl DrawingLayer {
             entry.painted = Some((key, painted.clone(), sources));
         }
         painted
+    }
+
+    /// Says which shape is typed into.
+    pub fn set_edited(&mut self, edited: Option<(SheetId, u32)>) {
+        let before = std::mem::replace(&mut self.edited, edited);
+        if before != edited {
+            for id in [before, edited].into_iter().flatten() {
+                self.entries.remove(&id);
+            }
+        }
+    }
+
+    /// The color of a paragraph of a shape, `0xAARRGGBB`, for a caret in it.
+    pub fn text_color(&self, text: &FigureText, paragraph: usize) -> Option<u32> {
+        let laid = text.layout.paragraphs.get(paragraph)?;
+        let characters = laid.runs.first().or(laid.properties.characters.as_ref())?;
+        let Some(Fill::Solid(color)) = &characters.fill else { return None };
+        let context = ThemeContext { theme: &self.theme, map: &self.map };
+        Some(color.resolve(&context.colors(None)).to_color().to_uint32())
     }
 
     fn paint_figure(
@@ -409,12 +436,13 @@ impl DrawingLayer {
             source,
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
-        let scene = job.with_painter(painter, related, |painter| painter.scene(figure, size, turn, None));
+        let (scene, text) = job.with_painter(painter, related, |painter| painter.scene_with_text(figure, size, turn, None));
         let is_graphic = matches!(figure.kind, FigureKind::Graphic(_));
         let painted = Painted {
             scene: Rc::new(scene),
             chart: chart.into_inner().filter(|_| is_graphic),
             diagram: diagram.into_inner().filter(|_| is_graphic),
+            text: text.map(Rc::new),
         };
         (painted, sources.into_inner())
     }

@@ -427,6 +427,7 @@ impl EditorStatus {
                 | C::RemovePrecedentArrows
                 | C::RemoveDependentArrows
                 | C::EvaluateFormula
+                | C::WorkbookStatistics
                 | C::SelectDependents
                 | C::SelectObjects
                 | C::SelectionPane

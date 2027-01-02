@@ -16,6 +16,8 @@ mod overlay;
 mod placing;
 mod pointer;
 mod selection;
+mod shape_text;
+mod shape_view;
 mod surface;
 #[cfg(test)]
 mod tests;
@@ -28,6 +30,8 @@ pub use editing::{CellEditMode, GridAnswer, GridQuestion};
 pub(crate) use keyboard::{platform_keys, rows_of};
 pub use overlay::GridOverlay;
 pub(crate) use placing::NewDrawing;
+pub(crate) use shape_text::ShapeCaret;
+pub use shape_view::ShapeTextView;
 pub use surface::SheetSurface;
 #[cfg(test)]
 pub(crate) use typing::text_of;
@@ -48,8 +52,10 @@ use ferroui_base::{
     FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl,
     VisualImplExt, VisualTreeAttachmentEventArgs,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::primitives::{RangeBase, ScrollBar, ScrollEventType};
 use ferroui_controls::{Border, ControlImpl, Panel, PanelImpl, RichEditBox, TopLevel};
+use ferroui_controls_office::PartsAutomationPeer;
 use ferroui_openxml_charts::Part;
 use ferroui_openxml_diagram::Diagram;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
@@ -121,6 +127,9 @@ pub struct SpreadsheetGrid {
     base: Panel,
     surface: Ref<SheetSurface>,
     overlay: Ref<GridOverlay>,
+    /// What has the focus while a shape is typed into.
+    shape_view: Ref<ShapeTextView>,
+    shape_caret: RefCell<Option<ShapeCaret>>,
     cell_box: Ref<RichEditBox>,
     /// The room around the text in the box, with the color of the cell.
     cell_back: Ref<Border>,
@@ -210,7 +219,14 @@ ferroui_base::ferro_class_info!(SpreadsheetGrid {
     new: SpreadsheetGrid::new,
     markup: { namespace: "FerroUI.Controls" },
 });
-ferro_impl_classes!(SpreadsheetGrid: StyledElementImpl, InteractiveImpl, PanelImpl, ControlImpl);
+ferro_impl_classes!(SpreadsheetGrid: StyledElementImpl, InteractiveImpl, PanelImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SpreadsheetGrid {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::grid_peer(this)
+    }
+}
 
 ferro_properties! {
     impl SpreadsheetGrid {
@@ -288,6 +304,7 @@ impl LayoutableImpl for SpreadsheetGrid {
     fn measure_override(this: &Self, available: Size) -> Size {
         this.surface.measure(available);
         this.overlay.measure(available);
+        this.shape_view.measure(available);
         this.measure_cell_box();
         let usual = |length: f64, usual: f64| if length.is_finite() { length } else { usual };
         Size::new(usual(available.width, 600.0), usual(available.height, 400.0))
@@ -296,6 +313,7 @@ impl LayoutableImpl for SpreadsheetGrid {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         this.surface.arrange(Rect::from_size(final_size));
         this.overlay.arrange(Rect::from_size(final_size));
+        this.shape_view.arrange(Rect::from_size(final_size));
         let size = this.scene.borrow().as_ref().map(|scene| scene.settings().size);
         if size != Some(final_size) {
             this.refresh_sized(final_size);
@@ -321,6 +339,8 @@ impl SpreadsheetGrid {
             base: Panel::construct(),
             surface: SheetSurface::new(),
             overlay: GridOverlay::new(),
+            shape_view: ShapeTextView::new(),
+            shape_caret: RefCell::default(),
             cell_box: RichEditBox::new(),
             cell_back: Border::new(),
             bar: RefCell::default(),
@@ -374,10 +394,12 @@ impl SpreadsheetGrid {
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         this.overlay.set_grid(&this);
+        this.shape_view.set_grid(&this);
         this.set_up_cell_box();
         let children = this.children();
         children.add(this.surface.clone());
         children.add(this.overlay.clone());
+        children.add(this.shape_view.clone());
         children.add(this.cell_back.clone());
         children.add(this.cell_box.clone());
         let scroll = ScrollGestureRecognizer::new();
@@ -426,6 +448,7 @@ impl SpreadsheetGrid {
             self.cancel_drag();
             self.anchor.set(None);
             self.tab_start.set(None);
+            self.end_shape_text();
             self.selected_drawings.borrow_mut().clear();
             self.chart_part.set(None);
             self.diagram_node.take();
@@ -439,6 +462,7 @@ impl SpreadsheetGrid {
             self.update_traces();
         }
         self.refresh();
+        self.keep_shape_caret();
         if change.view || change.sheet || change.workbook {
             self.place_cell_box();
             self.show_cell_in_bar();
@@ -454,6 +478,11 @@ impl SpreadsheetGrid {
         &self.cell_box
     }
 
+    /// What has the focus while a shape is typed into.
+    pub fn shape_view(&self) -> &Ref<ShapeTextView> {
+        &self.shape_view
+    }
+
     pub fn overlay(&self) -> &Ref<GridOverlay> {
         &self.overlay
     }
@@ -466,6 +495,7 @@ impl SpreadsheetGrid {
     pub fn set_is_read_only(&self, value: bool) {
         if self.is_read_only.replace(value) != value {
             self.cancel_edit();
+            self.end_shape_text();
             self.cell_box.set_is_read_only(value);
             self.refresh();
         }
@@ -616,6 +646,7 @@ impl SpreadsheetGrid {
                     this.fetch_later();
                 } else {
                     this.keep_place();
+                    PartsAutomationPeer::refresh(&this);
                 }
             },
             DispatcherPriority::BACKGROUND,

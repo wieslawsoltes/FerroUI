@@ -168,7 +168,7 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::DefineName => commands(&[C::DefineName, C::CreateNames]),
         F::RemoveArrows => commands(&[C::RemoveArrows, C::RemovePrecedentArrows, C::RemoveDependentArrows]),
         F::ErrorChecking => commands(&[C::ErrorChecking, C::TraceError, C::ErrorCheckingOptions]),
-        F::WhatIf => commands(&[C::GoalSeek, C::DataTable]),
+        F::WhatIf => commands(&[C::ScenarioManager, C::GoalSeek, C::DataTable]),
         F::DataValidation => commands(&[C::DataValidation, C::SelectInvalidCells]),
         F::PivotSubtotals => commands(&[C::NoSubtotals, C::SubtotalsAtBottom, C::SubtotalsAtTop]),
         F::PivotGrandTotals => commands(&[C::NoGrandTotals, C::GrandTotals, C::GrandTotalsOfRows, C::GrandTotalsOfColumns]),

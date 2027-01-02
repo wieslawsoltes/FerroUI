@@ -10,6 +10,7 @@ use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::layout::VerticalAlignment as BoxAlignment;
 use ferroui_base::media::{FontStyle, FontWeight, TextAlignment, TextDecorationLocation, TextWrapping};
 use ferroui_base::{Point, Rect, Ref, Size, Thickness};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::documents::{CharacterFormat, TextHighlightRange, TextHighlighter};
 use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions};
 use ferroui_controls::{Decorator, RichEditBox, ScrollViewer};
@@ -146,7 +147,10 @@ pub(super) fn register() {
             |grid, e| {
                 let is_typed = e.text.as_ref().is_some_and(|text| !text.is_empty());
                 if !e.handled() && is_typed && grid.editing.borrow().is_none() {
-                    if !grid.selected_drawings().is_empty() {
+                    if let Some(text) = e.text.as_ref().filter(|_| grid.takes_shape_text()) {
+                        grid.type_shape_text(text);
+                        e.set_handled(true);
+                    } else if !grid.selected_drawings().is_empty() {
                         e.set_handled(true);
                     } else if let Err(error) = grid.can_edit() {
                         if let Some(session) = grid.session().filter(|_| !grid.is_read_only()) {
@@ -584,6 +588,7 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
+        self.name_cell_box(&session);
         let is_editing = self.editing.borrow().is_some();
         let Some(place) = self.box_place() else {
             return;
@@ -641,6 +646,14 @@ impl SpreadsheetGrid {
     }
 
     /// Shows the text of the active cell in the formula bar.
+    /// Tells screen readers which cell the box stands for: it has the focus.
+    fn name_cell_box(&self, session: &SpreadsheetSession) {
+        let name = crate::automation::name_of_selection(session);
+        if AutomationProperties::get_name(&self.cell_box) != name {
+            AutomationProperties::set_name(&self.cell_box, name.as_deref());
+        }
+    }
+
     pub(super) fn show_cell_in_bar(&self) {
         if self.editing.borrow().is_some() {
             return;

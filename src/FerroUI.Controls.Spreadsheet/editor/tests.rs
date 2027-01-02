@@ -1,6 +1,7 @@
 //! Tests of the whole editor with the pointer and the keys of a window.
 
 use super::SpreadsheetEditor;
+use crate::charts::object_of;
 use crate::commands::EditorCommand as C;
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, CONTROL, NONE, SHIFT};
 use ferroui_base::input::Key;
@@ -15,6 +16,7 @@ use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::problems::{Problem, ProblemSet};
 use ferroui_spreadsheet_core::{CellRef, CellValue, ErrorKind, Workbook};
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
+use std::rc::Rc;
 
 const LIST: [(&str, &str); 12] = [
     ("A1", "Fruit"),
@@ -520,11 +522,10 @@ fn shapes_are_drawn_grouped_and_written() {
         assert_eq!(stage.drawings(), 1);
         stage.execute(C::UngroupDrawings);
         assert_eq!(stage.drawings(), 3);
-        stage.control.grid().select_drawings(&ids[..1]);
+        let first = stage.session.read_sheet(|_, sheet| sheet.drawings[0].id).unwrap();
+        stage.control.grid().select_drawings(&[first]);
         stage.execute(C::EditDrawingText);
-        if stage.control.has_dialog() {
-            stage.accept();
-        }
+        assert!(stage.control.grid().is_typing_in_shape() && !stage.control.has_dialog());
         stage.close();
     });
 }
@@ -1079,6 +1080,224 @@ fn error_checking_goes_through_the_worksheet() {
         stage.select("D4");
         assert_eq!(stage.control.grid().problem(), Some(Problem::Error(ErrorKind::DivisionByZero)));
         assert!(!stage.session.problem_rules().contains(Problem::OmittedCells));
+        stage.close();
+    });
+}
+
+#[test]
+fn scenarios_are_managed_in_dialogs() {
+    run(|| {
+        let stage = stage(&[("B1", "100"), ("B2", "3"), ("B3", "=B1*B2")]);
+        stage.select("B1:B2");
+        stage.execute(C::ScenarioManager);
+        for (name, values) in [("Best", ["200", "4"]), ("Worst", ["50", "2"])] {
+            stage.press_named("Add…");
+            stage.type_in("Scenario name", name);
+            assert_eq!(stage.field::<TextBox>("Changing cells").text().as_deref(), Some("B1:B2"));
+            stage.accept();
+            assert_eq!(stage.title(), "Scenario Values");
+            stage.type_in("B1", values[0]);
+            stage.type_in("B2", values[1]);
+            stage.accept();
+            assert_eq!(stage.title(), "Scenario Manager");
+        }
+        // The new one is chosen.
+        stage.accept();
+        assert_eq!((stage.shown("B3").as_str(), stage.title().as_str()), ("100", "Scenario Manager"));
+        stage.press_named("Summary…");
+        assert_eq!(stage.field::<TextBox>("Result cells").text().as_deref(), Some("B3"));
+        stage.accept();
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.grid_of("C3:F3"), ["|Current Values:|Best|Worst"]);
+        let table = stage.grid_of("C4:F9").join("\n");
+        assert!(table.contains("$B$1|50|200|50") && table.contains("$B$3|100|800|100"), "{table}");
+        stage.close();
+    });
+}
+
+#[test]
+fn texts_are_typed_into_shapes() {
+    run(|| {
+        let stage = stage(&LIST);
+        stage.control.insert_shape("rect");
+        settle();
+        let grid = stage.control.grid().clone();
+        let text = || {
+            let text = stage.session.read_sheet(|_, sheet| object_of(&sheet.drawings[0]).and_then(|object| object.text()));
+            text.flatten().unwrap()
+        };
+        let looks = || {
+            let body = text();
+            let runs = body.paragraphs.iter().flat_map(|paragraph| &paragraph.runs);
+            runs.map(|run| format!("{}{}", run.text, if run.properties.bold == Some(true) { "*" } else { "" }))
+                .collect::<Vec<_>>()
+        };
+        // What is typed goes into the selected shape.
+        stage.text("One two");
+        assert!(grid.is_typing_in_shape() && grid.shape_view().is_focused());
+        assert_eq!((text().text().as_str(), stage.input("A1").as_str()), ("One two", LIST[0].1));
+        stage.key(Key::Left, CONTROL | SHIFT);
+        assert!(stage.execute(C::Bold) && stage.control.status().unwrap().is_checked(C::Bold));
+        assert_eq!(looks(), ["One ", "two*"]);
+        // Without a selection a format is for what is typed next.
+        stage.key(Key::Home, NONE);
+        assert!(!stage.control.status().unwrap().is_checked(C::Bold));
+        stage.key(Key::B, CONTROL);
+        stage.text("x");
+        assert_eq!(looks(), ["x*", "One ", "two*"]);
+        stage.key(Key::Back, NONE);
+        stage.key(Key::End, NONE);
+        stage.key(Key::Enter, NONE);
+        stage.text("end");
+        assert_eq!(text().text(), "One two\nend");
+        // All that was typed in one place is one step.
+        stage.key(Key::Z, CONTROL);
+        assert_eq!(text().text(), "One two");
+        stage.key(Key::Y, CONTROL);
+        assert_eq!(text().text(), "One two\nend");
+
+        // A copied text keeps its look.
+        stage.key(Key::Home, CONTROL);
+        stage.key(Key::Right, CONTROL);
+        stage.key(Key::End, SHIFT);
+        stage.key(Key::C, CONTROL);
+        stage.key(Key::End, CONTROL);
+        stage.key(Key::V, CONTROL);
+        settle();
+        assert_eq!(looks(), ["One ", "two*", "endtwo*"]);
+        assert_eq!(text().text(), "One two\nendtwo");
+
+        // What an input method has is seen, and it is in the workbook when it is finished.
+        let client = grid.shape_view().text_client().unwrap();
+        client.set_preedit_text(Some("に"));
+        client.set_preedit_text(Some("にほ"));
+        assert_eq!(client.surrounding_text(), "endtwoにほ");
+        client.set_preedit_text(None);
+        assert_eq!(text().text(), "One two\nendtwo");
+        stage.text("日");
+        assert_eq!(text().text(), "One two\nendtwo日");
+        assert!(client.cursor_rectangle().height > 10.0);
+
+        stage.key(Key::Escape, NONE);
+        assert!(!grid.is_typing_in_shape() && !grid.selected_drawings().is_empty());
+        stage.key(Key::Escape, NONE);
+        assert!(grid.selected_drawings().is_empty());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_click_puts_the_caret_into_a_text() {
+    run(|| {
+        let stage = stage(&[]);
+        stage.control.insert_shape("rect");
+        stage.text("Plums and pears");
+        let grid = stage.control.grid().clone();
+        let id = grid.selected_drawings()[0];
+        let (first, last) = grid.caret_line().unwrap();
+        let at = stage.at_grid(ferroui_base::Point::new(first.x - 4.0, (first.y + last.y) / 2.0));
+        stage.key(Key::Escape, NONE);
+        stage.key(Key::Escape, NONE);
+        // On the text it is a caret, and beside it the shape is moved.
+        stage.click_at(at, NONE);
+        assert!(grid.is_typing_in_shape() && grid.selected_drawings() == [id]);
+        stage.click_at(at, NONE);
+        let caret = grid.shape_caret().unwrap();
+        assert_eq!(caret.range().end.offset - caret.range().start.offset, 5);
+        let before = grid.bounds_of_drawing(id).unwrap();
+        let edge = stage.at_grid(ferroui_base::Point::new(before.x + 20.0, before.y + 1.0));
+        stage.drag_plain(edge, ferroui_base::Point::new(edge.x + 50.0, edge.y + 30.0));
+        let after = grid.bounds_of_drawing(id).unwrap();
+        assert!(!grid.is_typing_in_shape() && (after.x - before.x - 50.0).abs() < 1.0, "{before:?} {after:?}");
+        stage.click_at(stage.at_grid(ferroui_base::Point::new(before.right() + 200.0, before.y)), NONE);
+        assert!(grid.selected_drawings().is_empty());
+        stage.close();
+    });
+}
+
+/// Knows two wrong words.
+#[derive(Default)]
+struct TestChecker(std::cell::RefCell<Vec<String>>);
+
+impl ferroui_base::platform::ISpellChecker for TestChecker {
+    fn check_spelling(&self, text: Rc<[u16]>, _: Option<&str>, completion: ferroui_base::platform::SpellCheckCompletion) {
+        let text = String::from_utf16_lossy(&text);
+        let words = ["teh", "recieved"].into_iter().filter(|word| !self.0.borrow().iter().any(|known| known == word));
+        let mut errors = Vec::new();
+        for word in words {
+            for (at, _) in text.match_indices(word) {
+                let start = text[..at].encode_utf16().count();
+                errors.push(ferroui_base::platform::SpellingError::new(start, word.len()));
+            }
+        }
+        completion(errors);
+    }
+
+    fn suggestions(&self, word: &str, _: Option<&str>) -> Vec<String> {
+        vec![if word == "teh" { "the" } else { "received" }.to_owned(), "other".to_owned()]
+    }
+
+    fn ignore_word(&self, word: &str) {
+        self.0.borrow_mut().push(word.to_owned());
+    }
+
+    fn add_to_dictionary(&self, word: &str) {
+        self.ignore_word(word);
+    }
+}
+
+#[test]
+fn the_spelling_is_checked_in_cells_notes_and_shapes() {
+    run(|| {
+        let cells = [("A1", "Zażółć teh teh"), ("B2", "fine"), ("C3", "I recieved it it"), ("D4", "=\"teh\""), ("A5", "teh end")];
+        let stage = stage(&cells);
+        stage.execute(C::Spelling);
+        let has_checker = ferroui_base::platform::spell_checker().is_some();
+        assert_eq!((stage.title().as_str(), has_checker), ("Spelling", false));
+        stage.press_named("OK");
+        ferroui_base::platform::register_spell_checker(Rc::new(TestChecker::default()));
+        stage.control.insert_shape("rect");
+        stage.text("teh plan");
+        stage.key(Key::Enter, NONE);
+        stage.text("we recieved");
+        stage.session.edit("Note", None, |workbook| {
+            let sheet = workbook.active_sheet;
+            let note = ferroui_spreadsheet_core::worksheet::Comment { text: "see teh note".into(), ..Default::default() };
+            workbook.set_comment(sheet, cell("B2"), Some(note))
+        });
+        stage.control.grid().select_drawings(&[]);
+        stage.select("B1");
+        stage.execute(C::Spelling);
+        let word = || stage.field::<TextBox>("Change to").text().unwrap_or_default();
+
+        // It begins at the active cell, and a formula is not looked at.
+        assert_eq!((stage.selection().as_str(), word().as_str()), ("B2 in B2", "the"));
+        stage.press_named("Change");
+        assert_eq!((stage.selection().as_str(), word().as_str()), ("C3 in C3", "received"));
+        stage.press_named("Ignore Once");
+        // A word that is there twice goes with the space before it.
+        assert_eq!((word().as_str(), stage.input("C3").as_str()), ("", "I recieved it it"));
+        stage.press_named("Change");
+        assert_eq!((stage.input("C3").as_str(), stage.selection().as_str()), ("I recieved it", "A5 in A5"));
+        stage.type_in("Change to", "THE");
+        stage.press_named("Change All");
+        // The next wrong word is in the shape. All others have been changed.
+        assert_eq!((stage.input("A5").as_str(), stage.input("A1").as_str()), ("THE end", "Zażółć THE THE"));
+        assert_eq!(stage.control.grid().selected_drawings().len(), 1);
+        stage.press_named("Ignore All");
+        assert!(stage.title() == "Spelling" && stage.control.has_dialog());
+        stage.press_named("OK");
+        assert!(!stage.control.has_dialog());
+        let (note, text) = stage
+            .session
+            .read_sheet(|_, sheet| {
+                let text = object_of(&sheet.drawings[0]).and_then(|object| object.text()).unwrap();
+                (sheet.comments[&cell("B2")].text.text.to_string(), text.text())
+            })
+            .unwrap();
+        assert_eq!((note.as_str(), text.as_str()), ("see the note", "THE plan\nwe recieved"));
+
+        assert!(stage.execute(C::WorkbookStatistics) && stage.title() == "Workbook Statistics");
         stage.close();
     });
 }

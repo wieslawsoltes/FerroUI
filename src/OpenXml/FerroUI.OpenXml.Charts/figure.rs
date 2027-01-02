@@ -213,6 +213,17 @@ impl FigurePainter<'_> {
     /// A figure from 0, 0 to a size in device-independent pixels. `to_page` is how it is turned
     /// then, for what does not turn with it, and `group` the fill of the group it is in.
     pub fn scene(&self, figure: &Figure, size: Size, to_page: Matrix, group: Option<&Styled<Fill>>) -> Scene {
+        self.scene_with_text(figure, size, to_page, group).0
+    }
+
+    /// The same with the text of a shape as it was laid out, for a caret in it.
+    pub fn scene_with_text(
+        &self,
+        figure: &Figure,
+        size: Size,
+        to_page: Matrix,
+        group: Option<&Styled<Fill>>,
+    ) -> (Scene, Option<FigureText>) {
         let painter = &self.painter;
         let appearance = Appearance::resolve(&[&figure.properties], figure.style.as_ref(), group, painter.context);
         let geometry = match (&figure.kind, &figure.properties.geometry) {
@@ -224,15 +235,16 @@ impl FigurePainter<'_> {
         let shape = |appearance: &Appearance, content: Option<Rc<Scene>>| {
             painter.shape(&ShapeInput { size, geometry: &geometry, appearance, content, transform: to_page })
         };
-        match &figure.kind {
+        let scene = match &figure.kind {
             FigureKind::Shape => {
-                let text = self.text_of(figure, &geometry, size, to_page).map(|text| Rc::new(self.text_scene(&text, to_page)));
-                shape(&appearance, text.filter(|text| !text.is_empty()))
+                let text = self.text_of(figure, &geometry, size, to_page);
+                let content = text.as_ref().map(|text| Rc::new(self.text_scene(text, to_page)));
+                return (shape(&appearance, content.filter(|content| !content.is_empty())), text);
             }
             FigureKind::Connector => shape(&Appearance { fill: None, ..appearance }, None),
             FigureKind::Picture(picture) => {
                 if painter.picture(&picture.blip).is_none() {
-                    return self.unavailable(size);
+                    return (self.unavailable(size), None);
                 }
                 let mut scene = Scene::new();
                 // A picture with transparent parts can have a fill behind it.
@@ -251,7 +263,8 @@ impl FigurePainter<'_> {
                 shape(&appearance, Some(Rc::new(content)))
             }
             FigureKind::Graphic(data) => (self.graphic)(data, size).unwrap_or_else(|| self.unavailable(size)),
-        }
+        };
+        (scene, None)
     }
 
     /// Figures in the coordinates `inner`, which are stretched to a size.

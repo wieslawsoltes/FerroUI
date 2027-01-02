@@ -33,6 +33,39 @@ pub struct RichText {
     pub runs: Option<Arc<[TextRun]>>,
 }
 
+impl RichText {
+    /// Puts a text in the place of a part, which is in bytes. It takes the font of the first
+    /// character that was there.
+    pub fn replace(&mut self, range: std::ops::Range<usize>, new: &str) {
+        let (Some(before), Some(after)) = (self.text.get(..range.start), self.text.get(range.end.max(range.start)..)) else {
+            return;
+        };
+        let text = format!("{before}{new}{after}");
+        if let Some(runs) = &self.runs {
+            let (mut at, mut is_written) = (0, false);
+            let mut changed = Vec::new();
+            for run in runs.iter() {
+                let end = at + run.length as usize;
+                let inside = end.min(range.end).saturating_sub(at.max(range.start));
+                let mut length = end - at - inside;
+                if !is_written && (at..end).contains(&range.start) {
+                    length += new.len();
+                    is_written = true;
+                }
+                if length > 0 {
+                    changed.push(TextRun { length: length as u32, font: run.font.clone() });
+                }
+                at = end;
+            }
+            if let Some(last) = changed.last_mut().filter(|_| !is_written) {
+                last.length += new.len() as u32;
+            }
+            self.runs = Some(changed.into());
+        }
+        self.text = text.into();
+    }
+}
+
 impl From<&str> for RichText {
     fn from(text: &str) -> Self {
         Self { text: text.into(), runs: None }
@@ -689,6 +722,24 @@ mod tests {
 
     fn range(text: &str) -> RangeRef {
         text.parse().unwrap()
+    }
+
+    #[test]
+    fn a_part_of_a_rich_text_is_replaced() {
+        let font = Some(Arc::new(Font::default()));
+        let run = |length, font: &Option<Arc<Font>>| TextRun { length, font: font.clone() };
+        let text = || RichText { text: "one two".into(), runs: Some([run(4, &None), run(3, &font)].into()) };
+        let replaced = |range: std::ops::Range<usize>, new: &str| {
+            let mut text = text();
+            text.replace(range, new);
+            let lengths: Vec<(u32, bool)> =
+                text.runs.iter().flat_map(|runs| runs.iter()).map(|run| (run.length, run.font.is_some())).collect();
+            (text.text.to_string(), lengths)
+        };
+        assert_eq!(replaced(4..7, "three"), ("one three".into(), vec![(4, false), (5, true)]));
+        assert_eq!(replaced(2..5, "X"), ("onXwo".into(), vec![(3, false), (2, true)]));
+        assert_eq!(replaced(7..7, "!"), ("one two!".into(), vec![(4, false), (4, true)]));
+        assert_eq!(replaced(3..7, ""), ("one".into(), vec![(3, false)]));
     }
 
     fn sized(size: f64) -> AxisEntry {

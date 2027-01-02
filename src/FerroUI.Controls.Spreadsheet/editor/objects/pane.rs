@@ -3,6 +3,7 @@
 use super::{ObjectSession, Objects};
 use crate::commands::EditorCommand;
 use crate::editor::{EditorNumber, SpreadsheetEditor};
+use crate::grid::ShapeCaret;
 use crate::objects::first_shape;
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::{FontWeight, IBrush};
@@ -167,7 +168,10 @@ impl Objects {
         if self.chart().is_some() {
             self.change_chart(name, |chart, space, part| chart.change_characters(space, part, &|own, _| change(own)));
         } else {
-            self.change_texts(name, &|body| body.change_characters(body.all(), |own| change(own)));
+            let chosen = self.chosen.caret.as_ref().map(ShapeCaret::range).filter(|range| !range.is_empty());
+            self.change_texts(name, &|body| {
+                body.change_characters(chosen.unwrap_or_else(|| body.all()), |own| change(own));
+            });
         }
     }
 }

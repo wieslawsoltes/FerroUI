@@ -236,6 +236,8 @@ commands! {
     ErrorChecking, "Error Checking…", "";
     ErrorCheckingOptions, "Error Checking Options…", "";
     EvaluateFormula, "Evaluate Formula…", "";
+    Spelling, "Spelling…", "F7";
+    WorkbookStatistics, "Workbook Statistics…", "Ctrl+Shift+G";
     CalculateNow, "Calculate Now", "F9";
     CalculateAll, "Calculate All Formulas", "Ctrl+Alt+F9";
     CalculateAutomatically, "Automatic", "";
@@ -248,6 +250,7 @@ commands! {
     DataValidation, "Data Validation…", "";
     SelectInvalidCells, "Select Invalid Data", "";
     Consolidate, "Consolidate…", "";
+    ScenarioManager, "Scenario Manager…", "";
     GoalSeek, "Goal Seek…", "";
     DataTable, "Data Table…", "";
     GroupCells, "Group…", "Alt+Shift+Right";
@@ -502,8 +505,9 @@ impl EditorCommand {
             C::OpenLink => "InsertLink",
             C::CreateNames => "DefineName",
             C::CalculateNow | C::CalculateAll => "Calculate",
-            C::GoalSeek | C::DataTable => "WhatIf",
+            C::GoalSeek | C::DataTable | C::ScenarioManager => "WhatIf",
             C::NewFormatRule | C::ManageFormatRules => "ConditionalFormats",
+            C::WorkbookStatistics => "Info",
             C::EditComment => "NewComment",
             C::ShowComment | C::ShowAllComments => "Comments",
             C::PageSetup => "Settings",

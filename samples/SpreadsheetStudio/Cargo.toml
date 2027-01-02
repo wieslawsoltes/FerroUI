@@ -55,6 +55,10 @@ ferroui-spreadsheet-core.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true
 studio-support = { path = "../StudioSupport" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The spell checker where the system has none. It uses the dictionaries that are installed.
+ferroui-spelling.workspace = true
+
 [dev-dependencies]
 ferroribbon.workspace = true
 ferroui-base = { workspace = true, features = ["testing"] }

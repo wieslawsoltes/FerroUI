@@ -2,6 +2,7 @@
 
 use super::Objects;
 use crate::colors::{from_palette, to_palette};
+use crate::grid::ShapeCaret;
 use crate::objects::{first_shape, markup_of};
 use ferroui_controls_office::PaletteColor;
 use ferroui_drawingml::color::DrawingColor;
@@ -41,6 +42,17 @@ fn drawing_color(color: ferroui_spreadsheet_core::style::Color, workbook: &Workb
     let dark = ferroui_drawingml::color::SchemeColor::Slot(ferroui_drawingml::color::SchemeSlot::Dark1);
     let color = to_palette(color, |color| workbook.palette.resolve(color));
     color.to_drawing().unwrap_or_else(|| DrawingColor::scheme(dark))
+}
+
+/// The characters that are selected in a text, or the look of what is typed next.
+fn characters_at(body: &TextBody, caret: &ShapeCaret) -> Arc<CharacterProperties> {
+    let range = caret.range();
+    let place = match range.is_empty() {
+        true => range.start,
+        false => body.next_caret(range.start, true),
+    };
+    let own = || body.paragraphs.get(place.paragraph).map(|paragraph| paragraph.properties_at(place.offset));
+    caret.typed.clone().or_else(own).unwrap_or_default()
 }
 
 /// What a change of the format of cells changes of characters.
@@ -145,9 +157,10 @@ impl Objects {
         }
         let body = self.text()?;
         let paragraph = body.paragraphs.first()?;
-        let mut characters = match (paragraph.runs.first(), &paragraph.end) {
-            (Some(run), _) => CharacterProperties::clone(&run.properties),
-            (None, Some(end)) => CharacterProperties::clone(end),
+        let mut characters = match (&self.chosen.caret, paragraph.runs.first(), &paragraph.end) {
+            (Some(caret), ..) => CharacterProperties::clone(&characters_at(&body, caret)),
+            (None, Some(run), _) => CharacterProperties::clone(&run.properties),
+            (None, None, Some(end)) => CharacterProperties::clone(end),
             _ => CharacterProperties::default(),
         };
         let style = match self.has_diagram() {
@@ -202,8 +215,9 @@ impl Objects {
         style.alignment.indent = 0;
         (style.alignment.rotation, style.alignment.is_stacked) = (0, false);
         if let Some(body) = self.text() {
+            let at = self.chosen.caret.as_ref().map_or(0, |caret| caret.range().start.paragraph);
             let side =
-                body.paragraphs.first().and_then(|paragraph| paragraph.properties.alignment).unwrap_or(TextAlignment::Left);
+                body.paragraphs.get(at).and_then(|paragraph| paragraph.properties.alignment).unwrap_or(TextAlignment::Left);
             let side = ALIGNMENTS.iter().find(|known| known.1 == side).map_or(HorizontalAlignment::Justify, |known| known.0);
             let anchor = body.properties.anchor();
             let anchor = ANCHORS.iter().find(|known| known.1 == anchor).map_or(VerticalAlignment::Top, |known| known.0);
@@ -240,12 +254,26 @@ impl Objects {
         if characters.is_empty() && side.is_none() && anchor.is_none() && change.wrap.is_none() {
             return;
         }
+        let range = self.chosen.caret.as_ref().map(ShapeCaret::range);
+        let is_caret = range.is_some_and(|range| range.is_empty());
+        if let Some(caret) = self.chosen.caret.clone().filter(|_| is_caret && !characters.is_empty()) {
+            // Nothing is selected in the text, so it is for what is typed next.
+            if let Some(body) = self.text() {
+                let mut typed = characters_at(&body, &caret);
+                characters.apply(Arc::make_mut(&mut typed));
+                self.then.push(Box::new(move |editor| editor.grid().set_typed_characters(Arc::clone(&typed))));
+            }
+            if side.is_none() && anchor.is_none() && change.wrap.is_none() {
+                return;
+            }
+        }
         let change_body = |body: &mut TextBody| {
-            if !characters.is_empty() {
-                body.change_characters(body.all(), |own| characters.apply(own));
+            let range = range.unwrap_or_else(|| body.all());
+            if !characters.is_empty() && !is_caret {
+                body.change_characters(range, |own| characters.apply(own));
             }
             if side.is_some() {
-                body.change_paragraphs(body.all(), |paragraph| paragraph.alignment = side);
+                body.change_paragraphs(range, |paragraph| paragraph.alignment = side);
             }
             if anchor.is_some() || change.wrap.is_some() {
                 let properties = Arc::make_mut(&mut body.properties);

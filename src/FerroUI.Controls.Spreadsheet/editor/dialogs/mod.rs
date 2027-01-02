@@ -15,7 +15,9 @@ pub(crate) mod page;
 mod pivots;
 pub(crate) mod quick_rules;
 mod review;
+mod scenarios;
 mod sheets;
+mod spelling;
 mod tables;
 mod validation;
 

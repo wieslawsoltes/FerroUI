@@ -28,17 +28,23 @@ fn own_format() -> DataFormatOf<Rc<[u8]>> {
 }
 
 impl SpreadsheetGrid {
-    fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+    pub(super) fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
         TopLevel::get_top_level(Some(self)).and_then(|top_level| top_level.clipboard())
     }
 
-    /// Copies the selected cells or drawings.
+    /// Copies the selected cells, drawings or text of a shape.
     pub fn copy(&self) -> bool {
+        if self.is_typing_in_shape() {
+            return self.copy_shape_text(false);
+        }
         self.keep(false)
     }
 
     /// Copies what is selected, and takes it away where it is pasted.
     pub fn cut(&self) -> bool {
+        if self.is_typing_in_shape() {
+            return self.copy_shape_text(true);
+        }
         !self.is_read_only() && self.keep(true)
     }
 
@@ -87,6 +93,16 @@ impl SpreadsheetGrid {
         }
     }
 
+    /// Puts only a text on the clipboard.
+    pub(super) fn put_text(&self, text: String) {
+        let number = DRAWINGS.with_borrow_mut(|(number, known)| {
+            *number += 1;
+            known.clear();
+            *number
+        });
+        self.put(number, Some(text));
+    }
+
     /// Puts a copy on the clipboard, for other programs and for other windows of this one.
     fn put(&self, number: u64, text: Option<String>) {
         let Some(clipboard) = self.clipboard() else {
@@ -109,6 +125,10 @@ impl SpreadsheetGrid {
     /// Pastes what was copied last, here or in another program.
     pub fn paste(&self, options: PasteOptions) {
         if self.is_read_only() {
+            return;
+        }
+        if self.is_typing_in_shape() {
+            self.paste_in_shape();
             return;
         }
         let Some(clipboard) = self.clipboard() else {

@@ -17,7 +17,9 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty, Thickness, VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl, TextBox};
+use ferroui_controls_office::PartsAutomationPeer;
 use ferroui_spreadsheet_core::{SheetId, Visibility};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -82,7 +84,14 @@ pub struct SheetTabs {
 
 ferro_class!(SheetTabs: Panel);
 ferroui_base::ferro_class_info!(SheetTabs { new: SheetTabs::new, markup: { namespace: "FerroUI.Controls" } });
-ferro_impl_classes!(SheetTabs: StyledElementImpl, InteractiveImpl, ControlImpl, PanelImpl);
+ferro_impl_classes!(SheetTabs: StyledElementImpl, InteractiveImpl, PanelImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SheetTabs {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::tabs_peer(this)
+    }
+}
 
 ferro_properties! {
     impl SheetTabs {
@@ -326,8 +335,20 @@ impl SheetTabs {
         }
     }
 
+    /// The worksheets that have a tab.
+    pub(crate) fn sheets(&self) -> Vec<SheetId> {
+        self.tabs.borrow().iter().map(|tab| tab.sheet).collect()
+    }
+
+    /// The name of a tab, whether its worksheet is shown, and where it is.
+    pub(crate) fn sheet_state(&self, sheet: SheetId) -> Option<(String, bool, Rect)> {
+        let place = self.place_of(sheet)?;
+        self.tabs.borrow().iter().find(|tab| tab.sheet == sheet).map(|tab| (tab.name.clone(), tab.is_active, place))
+    }
+
     fn update(&self) {
         self.measure_tabs();
+        PartsAutomationPeer::refresh(self);
         self.invalidate_measure();
         self.invalidate_visual();
     }

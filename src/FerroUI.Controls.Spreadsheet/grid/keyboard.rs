@@ -56,7 +56,7 @@ impl InputElementImpl for SpreadsheetGrid {
         Self::parent_on_got_focus(this, e);
         if this.is_focused() && !this.is_touched.get() {
             // The keys are for the box above the active cell, so an input method knows where to be.
-            this.cell_box.focus();
+            this.focus_cells();
         }
     }
 }
@@ -64,7 +64,9 @@ impl InputElementImpl for SpreadsheetGrid {
 impl SpreadsheetGrid {
     /// Gives the cells the focus of the keyboard.
     pub fn focus_cells(&self) {
-        if self.is_touched.get() && self.editing.borrow().is_none() {
+        if self.is_typing_in_shape() {
+            self.shape_view.focus();
+        } else if self.is_touched.get() && self.editing.borrow().is_none() {
             // A tap does not open the keyboard on the screen.
             self.focus();
         } else {
@@ -79,6 +81,9 @@ impl SpreadsheetGrid {
         if self.cell_box.editor().is_composing() {
             // The input method has the keys.
             return false;
+        }
+        if self.is_typing_in_shape() {
+            return self.shape_key(e);
         }
         if self.assist_key(e) {
             return true;

@@ -188,6 +188,9 @@ impl SpreadsheetGrid {
 
     /// Selects the data around the active cell, or everything when that is selected already.
     pub fn select_all(&self) {
+        if self.select_all_in_shape() {
+            return;
+        }
         let Some(session) = self.session() else {
             return;
         };

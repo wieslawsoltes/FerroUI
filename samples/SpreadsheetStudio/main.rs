@@ -13,6 +13,19 @@ use std::rc::Rc;
 use std::time::Duration;
 use studio_support::settings_folder;
 
+/// Checks the spelling with the dictionaries of the system and those in the folder of the
+/// application, which also has the words that the user adds.
+#[cfg(target_os = "linux")]
+fn register_spell_checker() {
+    let mut checker = ferroui_spelling::DictionaryChecker::new();
+    if let Some(folder) = settings_folder(NAME) {
+        checker = checker
+            .with_folder(folder.join("dictionaries"))
+            .with_user_dictionary(folder);
+    }
+    ferroui_base::platform::register_spell_checker(Rc::new(checker));
+}
+
 /// The name of the folder with the settings.
 const NAME: &str = "Spreadsheet Studio";
 
@@ -20,9 +33,12 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let path = arguments.first().map(PathBuf::from);
     let builder = AppBuilder::configure::<Application>().with(Rc::new(theme::font_options()));
-    builder.use_platform_detect().start(
+    let builder = builder.use_platform_detect().use_platform_spell_checker();
+    builder.start(
         move |application, _| {
             theme::install(application);
+            #[cfg(target_os = "linux")]
+            register_spell_checker();
             let studio = Studio::new();
             let window = studio.shell().window().clone();
             if let Some(folder) = settings_folder(NAME) {

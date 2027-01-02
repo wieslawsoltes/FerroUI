@@ -12,7 +12,7 @@ mod tests;
 
 use super::SpreadsheetEditor;
 use crate::charts::{chart_of, object_of, with_chart_changed};
-use crate::grid::SpreadsheetGrid;
+use crate::grid::{ShapeCaret, SpreadsheetGrid};
 use crate::objects::{change_drawing, change_look, each_shape, first_shape, markup_of};
 use diagram_pane::DiagramPane;
 use ferroui_base::media::Color;
@@ -60,12 +60,14 @@ pub(crate) struct Chosen {
     node: Option<SmallStr>,
     /// The SmartArt graphic as it is on the screen.
     diagram: Option<Rc<PaintedDiagram>>,
+    /// The place in the text of the shape that is typed into.
+    caret: Option<ShapeCaret>,
 }
 
 impl Chosen {
     fn of(grid: &SpreadsheetGrid) -> Self {
         let diagram = grid.shown_diagram().map(|shown| shown.painted);
-        Self { part: grid.chart_part(), node: grid.diagram_node(), diagram }
+        Self { part: grid.chart_part(), node: grid.diagram_node(), diagram, caret: grid.shape_caret() }
     }
 }
 
