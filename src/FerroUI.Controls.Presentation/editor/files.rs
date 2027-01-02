@@ -13,7 +13,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
 use ferroui_presentation::edit::{Editor, MediaFile};
-use ferroui_presentation::model::{FileKind, Presentation, ThemeFile};
+use ferroui_presentation::model::{FileKind, ObjectFile, Outline, Presentation, ThemeFile};
 use ferroui_presentation::show::LinkAction;
 use ferroui_printing::{
     PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket, TopLevelPrintExtensions as _,
@@ -55,6 +55,13 @@ fn presentations() -> Rc<FilePickerFileType> {
 fn themes() -> Rc<FilePickerFileType> {
     let patterns = ["*.thmx", "*.potx", "*.potm", "*.pptx", "*.pptm", "*.ppsx", "*.ppsm"];
     kind("Themes and Presentations", &patterns, &["application/vnd.ms-officetheme", PRESENTATION])
+}
+
+/// Texts that slides can be made of.
+fn outlines() -> Rc<FilePickerFileType> {
+    let word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    let patterns = ["*.docx", "*.docm", "*.dotx", "*.rtf", "*.txt"];
+    kind("Outlines", &patterns, &[word, "application/rtf", "text/plain"])
 }
 
 fn pictures() -> Rc<FilePickerFileType> {
@@ -214,6 +221,35 @@ impl PresentationEditor {
     /// Asks for another version of the presentation, to show what it has changed.
     pub(crate) fn browse_for_version(&self) -> bool {
         self.with_presentation("Compare", |this, name, document| this.compare_with(name, document))
+    }
+
+    /// Asks for a file with an outline, and makes a slide of each title in it.
+    pub(super) fn browse_for_outline(&self) -> bool {
+        self.run_files("Slides from Outline", |this, _, storage| async move {
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![outlines()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            this.insert_outline(&file.name(), &data)
+        })
+    }
+
+    pub(super) fn insert_outline(&self, name: &str, data: &[u8]) -> Result<(), String> {
+        let outline = Outline::read(data).map_err(|error| error.to_string())?;
+        if outline.slides.is_empty() {
+            return Err(format!("There is no text in {name}."));
+        }
+        if let Some(session) = self.session().filter(|_| !self.is_locked()) {
+            session.edit(|editor| editor.insert_outline(&outline));
+        }
+        Ok(())
+    }
+
+    /// Saves the titles and the points of the slides as a text with headings.
+    pub(super) fn export_outline(&self) -> bool {
+        self.export("Outline", kind("Outline", &["*.rtf"], &["application/rtf", "text/rtf"]), "rtf", |session| {
+            Ok(session.read(|editor| Outline::of(editor.document())).to_rtf().into_bytes())
+        })
     }
 
     /// Asks for a presentation and does something with it.
@@ -507,6 +543,41 @@ impl PresentationEditor {
             let media = MediaFile { data, extension, content_type: content_type.to_owned(), is_video, size, poster };
             session.edit(|editor| editor.insert_media(&media, &stem_of(file), None));
             Ok(())
+        })
+    }
+
+    /// Asks for a file of any kind, and embeds it in the slide or puts it into the selected object.
+    pub(super) fn choose_object(&self, is_new_version: bool) -> bool {
+        let title = if is_new_version { "Replace Object" } else { "Insert Object" };
+        self.run_files(title, move |_, session, storage| async move {
+            let files = storage.open_file_picker_async(FilePickerOpenOptions::new()).await;
+            let files = files.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            let object = ObjectFile::new(&file.name(), data);
+            let is_done = session.edit(|editor| match is_new_version {
+                true => editor.replace_object(&object),
+                false => editor.insert_object(&object, None).is_some(),
+            });
+            is_done.then_some(()).ok_or_else(|| format!("{} cannot be embedded.", object.name))
+        })
+    }
+
+    /// Saves the file that is in the selected object.
+    pub(super) fn save_object(&self) -> bool {
+        self.run_files("Save Object", |_, session, storage| async move {
+            let Some(object) = session.read(|editor| editor.object_file()) else {
+                return Err("The file of this object is not in the presentation.".to_owned());
+            };
+            let extension = object.extension();
+            let mut options = FilePickerSaveOptions::new();
+            if !extension.is_empty() {
+                options = options.with_default_extension(extension.as_str());
+            }
+            options.set_suggested_file_name(Some(object.name.clone()));
+            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            write(&file, object.data.to_vec()).await
         })
     }
 

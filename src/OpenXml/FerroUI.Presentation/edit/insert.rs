@@ -159,7 +159,7 @@ impl Editor {
     }
 
     /// The place for something of a size: as large as it is, but not larger than the slide.
-    fn free_place(&self, size: (i64, i64), at: Option<Point>) -> EmuRect {
+    pub(super) fn free_place(&self, size: (i64, i64), at: Option<Point>) -> EmuRect {
         let sheet = self.document().sheet_size(self.view());
         let scale = (sheet.0 as f64 / size.0 as f64).min(sheet.1 as f64 / size.1 as f64).min(1.0);
         let length = |length: i64| (length as f64 * scale).round() as i64;

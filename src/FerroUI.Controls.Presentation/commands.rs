@@ -53,6 +53,7 @@ commands! {
     ExportVideo, "Create a Video…", "";
     SaveTheme, "Save Current Theme…", "";
     ExportSvg, "Export Slides as SVG…", "";
+    ExportOutline, "Export Outline…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
     EncryptWithPassword, "Encrypt with Password…", "";
@@ -88,6 +89,7 @@ commands! {
     HideSlide, "Hide Slide", "";
     ResetSlide, "Reset Slide", "";
     ReuseSlides, "Reuse Slides", "";
+    SlidesFromOutline, "Slides from Outline…", "";
     CopySlide, "Copy Slide", "";
     CutSlide, "Cut Slide", "";
     MoveSlideUp, "Move Slide Up", "";
@@ -160,6 +162,9 @@ commands! {
     // Insert
     InsertPicture, "Pictures…", "";
     PhotoAlbum, "Photo Album…", "";
+    InsertObject, "Object…", "";
+    SaveObject, "Save Object As…", "";
+    ReplaceObject, "Replace Object…", "";
     InsertVideo, "Video…", "";
     InsertAudio, "Audio…", "";
     /// A slide with a picture of each section that is chosen, which the show goes into.
@@ -432,7 +437,9 @@ impl EditorCommand {
             C::ExportPdf => "Export",
             C::ExportSelection | C::ExportSvg | C::ExportGif => "ExportPictures",
             C::ExportVideo => "InsertVideo",
-            C::SaveTheme => "SaveAs",
+            C::SaveTheme | C::SaveObject => "SaveAs",
+            C::ReplaceObject => "InsertObject",
+            C::SlidesFromOutline | C::ExportOutline => "OutlineView",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
             C::AnimationPainterLocked => "AnimationPainter",
             C::Regroup => "Group",

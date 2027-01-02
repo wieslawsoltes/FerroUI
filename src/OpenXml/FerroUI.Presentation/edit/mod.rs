@@ -29,6 +29,7 @@ mod inspect;
 mod lists;
 mod media;
 mod merge;
+mod object;
 mod outline;
 mod points;
 mod proof;

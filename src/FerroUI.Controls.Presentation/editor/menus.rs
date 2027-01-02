@@ -213,6 +213,9 @@ impl PresentationEditor {
                 menu.extend(commands(&[C::ReturnToZoom, C::ZoomTransition, C::ZoomBackground, C::ResetZoomPicture]));
                 menu.push(Entry::Line);
             }
+            if status.object.is_some() {
+                menu.extend([C::SaveObject.into(), C::ReplaceObject.into(), Entry::Line]);
+            }
             if status.media.is_some() {
                 menu.extend([C::PlayMedia.into(), Entry::Menu("Start", crate::flyouts::media_starts(self))]);
                 menu.extend([C::TrimMedia.into(), Entry::Line]);

@@ -45,18 +45,21 @@ theorem editor_dialogs_public_items : ([
     "PresentationEditor::ask_for_custom_shows", "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
   decide
 
-/-- `editor/files.rs`: its 24 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `editor/files.rs`: its 29 public items have different names. -/
 theorem editor_files_public_items : ([
     "PresentationEditor::new_presentation", "PresentationEditor::open_path", "PresentationEditor::open_file",
     "PresentationEditor::browse_for_theme", "PresentationEditor::save_theme",
     "PresentationEditor::browse_for_slides", "PresentationEditor::browse_for_version",
-    "PresentationEditor::save_file", "PresentationEditor::save_then", "PresentationEditor::export_film",
-    "PresentationEditor::make_film", "PresentationEditor::export_pdf", "PresentationEditor::export_selection",
-    "PresentationEditor::print_options", "PresentationEditor::set_print_options", "PresentationEditor::print",
-    "PresentationEditor::export_pictures", "PresentationEditor::insert_picture_files",
-    "PresentationEditor::choose_album_pictures", "PresentationEditor::ask_for_diagram_picture",
-    "PresentationEditor::change_picture_file", "PresentationEditor::fill_with_picture_file",
-    "PresentationEditor::insert_media_file", "PresentationEditor::open_link"] : List String).Nodup := by
+    "PresentationEditor::browse_for_outline", "PresentationEditor::insert_outline",
+    "PresentationEditor::export_outline", "PresentationEditor::save_file", "PresentationEditor::save_then",
+    "PresentationEditor::export_film", "PresentationEditor::make_film", "PresentationEditor::export_pdf",
+    "PresentationEditor::export_selection", "PresentationEditor::print_options",
+    "PresentationEditor::set_print_options", "PresentationEditor::print", "PresentationEditor::export_pictures",
+    "PresentationEditor::insert_picture_files", "PresentationEditor::choose_album_pictures",
+    "PresentationEditor::ask_for_diagram_picture", "PresentationEditor::change_picture_file",
+    "PresentationEditor::fill_with_picture_file", "PresentationEditor::insert_media_file",
+    "PresentationEditor::choose_object", "PresentationEditor::save_object", "PresentationEditor::open_link"] : List String).Nodup := by
   decide
 
 /-- `editor/menus.rs`: its 9 public items have different names. -/

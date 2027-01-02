@@ -136,13 +136,14 @@ theorem edit_fit_public_items : ([
     "resized", "Editor::fit"] : List String).Nodup := by
   decide
 
-/-- `edit/insert.rs`: its 20 public items have different names. -/
+/-- `edit/insert.rs`: its 21 public items have different names. -/
 theorem edit_insert_public_items : ([
     "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::picture_blip",
-    "Editor::insert_picture", "Editor::paste_picture", "Editor::free_placeholder", "Editor::replace_picture",
-    "Editor::change_pictures", "Editor::correct_pictures", "Editor::crop_picture", "Editor::fill_with_picture",
-    "Editor::set_background_picture", "Editor::insert_media", "Editor::insert_action_button", "Editor::link",
-    "Editor::hover_link", "Editor::set_link", "Editor::hyperlink"] : List String).Nodup := by
+    "Editor::insert_picture", "Editor::paste_picture", "Editor::free_place", "Editor::free_placeholder",
+    "Editor::replace_picture", "Editor::change_pictures", "Editor::correct_pictures", "Editor::crop_picture",
+    "Editor::fill_with_picture", "Editor::set_background_picture", "Editor::insert_media",
+    "Editor::insert_action_button", "Editor::link", "Editor::hover_link", "Editor::set_link",
+    "Editor::hyperlink"] : List String).Nodup := by
   decide
 
 /-- `edit/inspect.rs`: its 3 public items have different names. -/
@@ -169,9 +170,15 @@ theorem edit_merge_public_items : ([
     "reshape", "Editor::can_merge_shapes", "Editor::merge_shapes"] : List String).Nodup := by
   decide
 
-/-- `edit/outline.rs`: its 5 public items have different names. -/
+/-- `edit/object.rs`: its 5 public items have different names. -/
+theorem edit_object_public_items : ([
+    "slide_picture", "Editor::object", "Editor::object_file", "Editor::insert_object", "Editor::replace_object"] : List String).Nodup := by
+  decide
+
+/-- `edit/outline.rs`: its 6 public items have different names. -/
 theorem edit_outline_public_items : ([
-    "OutlineText", "Editor::notes_text", "Editor::set_notes_text", "Editor::outline", "Editor::set_outline_text"] : List String).Nodup := by
+    "OutlineText", "Editor::notes_text", "Editor::set_notes_text", "Editor::outline",
+    "Editor::set_outline_text", "Editor::insert_outline"] : List String).Nodup := by
   decide
 
 /-- `edit/points.rs`: its 3 public items have different names. -/
@@ -215,22 +222,23 @@ theorem edit_shapes_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/slides.rs`: its 54 public items have different names. -/
+/-- `edit/slides.rs`: its 56 public items have different names. -/
 theorem edit_slides_public_items : ([
     "Footers", "FooterDate", "PaperFooters", "BackgroundTone", "BackgroundTone::background",
-    "Editor::keep_selection", "Editor::chosen_slides", "Editor::new_slide", "Editor::duplicate_slides",
-    "Editor::copy_slides_to", "Editor::delete_slides", "Editor::move_slides", "Editor::toggle_slides_hidden",
-    "Editor::set_layout", "Editor::reset_slides", "Editor::set_background", "Editor::set_background_style",
-    "Editor::set_shows_master_shapes", "Editor::transition", "Editor::change_transition", "Editor::timing",
-    "Editor::change_timing", "Editor::set_slide_size", "Editor::set_first_number", "Editor::master",
-    "Editor::set_theme_colors", "Editor::set_theme_fonts", "Editor::apply_design", "Editor::apply_theme_file",
-    "Editor::insert_slides", "Editor::change_document", "Editor::set_guides", "Editor::set_custom_shows",
-    "Editor::add_section", "Editor::rename_section", "Editor::remove_section", "Editor::move_section",
-    "Editor::footers", "Editor::set_footers", "Editor::paper_footers", "Editor::set_paper_footers",
-    "Editor::show_masters", "Editor::duplicate_layout", "Editor::insert_layout", "Editor::insert_master",
-    "Editor::can_delete_layout", "Editor::delete_layout", "Editor::rename_layout", "Editor::layout_name",
-    "Editor::has_placeholders", "Editor::set_placeholders", "Editor::insert_placeholder",
-    "Editor::preserves_master", "Editor::set_preserves_master"] : List String).Nodup := by
+    "insert_in_section", "Editor::run_slides", "Editor::keep_selection", "Editor::chosen_slides",
+    "Editor::new_slide", "Editor::duplicate_slides", "Editor::copy_slides_to", "Editor::delete_slides",
+    "Editor::move_slides", "Editor::toggle_slides_hidden", "Editor::set_layout", "Editor::reset_slides",
+    "Editor::set_background", "Editor::set_background_style", "Editor::set_shows_master_shapes",
+    "Editor::transition", "Editor::change_transition", "Editor::timing", "Editor::change_timing",
+    "Editor::set_slide_size", "Editor::set_first_number", "Editor::master", "Editor::set_theme_colors",
+    "Editor::set_theme_fonts", "Editor::apply_design", "Editor::apply_theme_file", "Editor::insert_slides",
+    "Editor::change_document", "Editor::set_guides", "Editor::set_custom_shows", "Editor::add_section",
+    "Editor::rename_section", "Editor::remove_section", "Editor::move_section", "Editor::footers",
+    "Editor::set_footers", "Editor::paper_footers", "Editor::set_paper_footers", "Editor::show_masters",
+    "Editor::duplicate_layout", "Editor::insert_layout", "Editor::insert_master", "Editor::can_delete_layout",
+    "Editor::delete_layout", "Editor::rename_layout", "Editor::layout_name", "Editor::has_placeholders",
+    "Editor::set_placeholders", "Editor::insert_placeholder", "Editor::preserves_master",
+    "Editor::set_preserves_master"] : List String).Nodup := by
   decide
 
 /-- `edit/snap.rs`: its 1 public item has a name. -/

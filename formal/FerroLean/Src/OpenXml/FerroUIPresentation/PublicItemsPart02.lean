@@ -97,10 +97,23 @@ theorem model_lists_public_items : ([
     "Guide", "Guide::read", "Guide::write"] : List String).Nodup := by
   decide
 
-/-- `model/mod.rs`: its 20 items have different names. -/
+/-- `model/mod.rs`: its 22 items have different names. -/
 theorem model_mod_items : ([
     "comments", "compare", "context", "design", "diagram", "equation", "file_kind", "import", "legacy", "lists",
-    "paper", "placeholder", "presentation", "protection", "scale", "shape", "sheet", "template", "tests", "zoom"] : List String).Nodup := by
+    "object", "outline", "paper", "placeholder", "presentation", "protection", "scale", "shape", "sheet",
+    "template", "tests", "zoom"] : List String).Nodup := by
+  decide
+
+/-- `model/object.rs`: its 8 public items have different names. -/
+theorem model_object_public_items : ([
+    "ObjectFile", "ObjectInfo", "ObjectFile::new", "ObjectFile::extension", "Shape::object",
+    "Shape::set_object", "Presentation::object_file", "Presentation::add_object"] : List String).Nodup := by
+  decide
+
+/-- `model/outline.rs`: its 7 public items have different names. -/
+theorem model_outline_public_items : ([
+    "OutlineSlide", "Outline", "outline_of", "Outline::read", "Outline::of", "Outline::to_text",
+    "Outline::to_rtf"] : List String).Nodup := by
   decide
 
 /-- `model/paper.rs`: its 8 public items have different names. -/
@@ -127,20 +140,20 @@ theorem model_protection_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `model/shape.rs`: its 54 public items have different names. -/
+/-- `model/shape.rs`: its 55 public items have different names. -/
 theorem model_shape_public_items : ([
     "ShapeContent", "Alternate", "ShapeLock", "Connection", "MediaCut", "Media", "Shape", "Shape::new",
     "Shape::text_box", "Shape::placeholder", "Shape::picture", "Shape::connector", "Shape::group",
-    "Shape::table", "Shape::chart", "Shape::become_content", "Shape::set_chart", "Shape::read",
-    "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram", "Shape::has_relationship",
-    "Shape::diagram_point", "Shape::read_all", "Shape::write", "Shape::write_alternate",
-    "Shape::move_other_form", "Shape::write_plain", "Shape::transform", "Shape::set_transform",
-    "Shape::properties_mut", "Shape::text_mut", "Shape::children", "Shape::children_mut", "Shape::parts",
-    "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions", "Shape::is_text_box",
-    "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative", "Shape::is_locked",
-    "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media", "Shape::set_media_cut",
-    "Shape::set_media", "Shape::application_properties", "Shape::picture_fill", "Shape::visit",
-    "Shape::map_relationships", "Shape::has_relationships"] : List String).Nodup := by
+    "Shape::table", "Shape::chart", "Shape::object_frame", "Shape::become_content", "Shape::set_chart",
+    "Shape::read", "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram",
+    "Shape::has_relationship", "Shape::diagram_point", "Shape::read_all", "Shape::write",
+    "Shape::write_alternate", "Shape::move_other_form", "Shape::write_plain", "Shape::transform",
+    "Shape::set_transform", "Shape::properties_mut", "Shape::text_mut", "Shape::children",
+    "Shape::children_mut", "Shape::parts", "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions",
+    "Shape::is_text_box", "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative",
+    "Shape::is_locked", "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media",
+    "Shape::set_media_cut", "Shape::set_media", "Shape::application_properties", "Shape::picture_fill",
+    "Shape::visit", "Shape::map_relationships", "Shape::has_relationships"] : List String).Nodup := by
   decide
 
 /-- `model/template.rs`: its 9 public items have different names. -/
@@ -229,28 +242,6 @@ theorem show_action_public_items : ([
 /-- `show/film.rs`: its 7 public items have different names. -/
 theorem show_film_public_items : ([
     "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::progress", "Film::next_frame"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `show/mod.rs`: its 52 public items have different names. -/
-theorem show_mod_public_items : ([
-    "ShowEvent", "MediaRequest", "Curtain", "ShowLook", "SlideShow", "SlideShow::new",
-    "SlideShow::presentation", "SlideShow::settings", "SlideShow::order", "SlideShow::slide",
-    "SlideShow::next_slide", "SlideShow::is_over", "SlideShow::steps_left", "SlideShow::sheet",
-    "SlideShow::transition", "SlideShow::set_scale", "SlideShow::set_fields", "SlideShow::curtain",
-    "SlideShow::set_curtain", "SlideShow::is_paused", "SlideShow::set_paused", "SlideShow::take_events",
-    "SlideShow::start", "SlideShow::start_without_transition", "SlideShow::advance", "SlideShow::is_moving",
-    "SlideShow::is_passing", "SlideShow::is_busy", "SlideShow::time_to_next", "SlideShow::next",
-    "SlideShow::go_on", "SlideShow::previous", "SlideShow::go_to", "SlideShow::end", "SlideShow::link_at",
-    "SlideShow::is_hover_new", "SlideShow::hover", "SlideShow::shapes_with_links", "SlideShow::activate",
-    "SlideShow::play", "SlideShow::viewed", "SlideShow::go_to_last_viewed", "SlideShow::go_to_custom_show",
-    "SlideShow::click", "SlideShow::media", "SlideShow::set_playing", "SlideShow::size",
-    "SlideShow::animated_shapes", "SlideShow::look_after_next", "SlideShow::scene", "SlideShow::look", "preview"] : List String).Nodup := by
-  decide
-
-/-- `show/settings.rs`: its 5 public items have different names. -/
-theorem show_settings_public_items : ([
-    "ShowKind", "ShowSlides", "ShowSettings", "ShowSettings::read", "ShowSettings::write"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

@@ -7,7 +7,8 @@ use crate::transition::{Frame, TransitionKind};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::color::{DrawingColor, Rgba};
 use ferroui_drawingml::drawing::{
-    solid_brush, DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput,
+    solid_brush, with_smooth_pictures, DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene,
+    ShapeInput,
 };
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{build_geometry, ShapeGeometry};
@@ -16,8 +17,8 @@ use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Size, Vector};
 use ferroui_openxml::Package;
-use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapInterpolationMode};
-use ferroui_rendering_contracts::media::{Color, RenderOptions as MediaOptions};
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_rendering_contracts::media::Color;
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -345,7 +346,7 @@ impl SlideRenderer {
 
     /// Draws a sheet into a context of the render backend.
     pub fn draw_to(&self, sheet: &LaidSheet, context: &mut dyn IDrawingContextImpl) {
-        self.draw(sheet, &mut ImmediateTarget::new(context));
+        with_smooth_pictures(context, |context| self.draw(sheet, &mut ImmediateTarget::new(context)));
     }
 
     /// The painter of a theme without pictures, for what an editor draws itself.
@@ -390,10 +391,7 @@ impl SlideRenderer {
             f64::from(pixel_size.width) / size.width,
             f64::from(pixel_size.height) / size.height,
         ));
-        let smooth = BitmapInterpolationMode::MediumQuality;
-        context.push_render_options(MediaOptions { bitmap_interpolation_mode: smooth, ..MediaOptions::default() });
         scene.draw_to(&mut *context);
-        context.pop_render_options();
         // The bitmap has its pixels only when the context is finished.
         context.dispose();
         Bitmap::from_impl(target)

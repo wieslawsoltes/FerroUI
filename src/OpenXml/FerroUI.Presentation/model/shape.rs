@@ -285,6 +285,15 @@ impl Shape {
         shape
     }
 
+    /// A frame for an object of another program, which `set_object` fills.
+    pub(crate) fn object_frame() -> Self {
+        let content = ShapeContent::Object { element: Arc::default(), picture: None };
+        let mut shape = Self::empty(content, "cNvGraphicFramePr");
+        shape.set_lock(ShapeLock::Group, true);
+        shape.set_lock(ShapeLock::ChangeAspect, true);
+        shape
+    }
+
     /// Makes an empty placeholder the one of something else, such as a table or a chart.
     pub(crate) fn become_content(&mut self, mut content: Shape) {
         (content.id, content.name) = (self.id, self.name.clone());

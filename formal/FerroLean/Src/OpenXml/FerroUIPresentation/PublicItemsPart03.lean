@@ -8,6 +8,28 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+set_option maxRecDepth 4000 in
+/-- `show/mod.rs`: its 52 public items have different names. -/
+theorem show_mod_public_items : ([
+    "ShowEvent", "MediaRequest", "Curtain", "ShowLook", "SlideShow", "SlideShow::new",
+    "SlideShow::presentation", "SlideShow::settings", "SlideShow::order", "SlideShow::slide",
+    "SlideShow::next_slide", "SlideShow::is_over", "SlideShow::steps_left", "SlideShow::sheet",
+    "SlideShow::transition", "SlideShow::set_scale", "SlideShow::set_fields", "SlideShow::curtain",
+    "SlideShow::set_curtain", "SlideShow::is_paused", "SlideShow::set_paused", "SlideShow::take_events",
+    "SlideShow::start", "SlideShow::start_without_transition", "SlideShow::advance", "SlideShow::is_moving",
+    "SlideShow::is_passing", "SlideShow::is_busy", "SlideShow::time_to_next", "SlideShow::next",
+    "SlideShow::go_on", "SlideShow::previous", "SlideShow::go_to", "SlideShow::end", "SlideShow::link_at",
+    "SlideShow::is_hover_new", "SlideShow::hover", "SlideShow::shapes_with_links", "SlideShow::activate",
+    "SlideShow::play", "SlideShow::viewed", "SlideShow::go_to_last_viewed", "SlideShow::go_to_custom_show",
+    "SlideShow::click", "SlideShow::media", "SlideShow::set_playing", "SlideShow::size",
+    "SlideShow::animated_shapes", "SlideShow::look_after_next", "SlideShow::scene", "SlideShow::look", "preview"] : List String).Nodup := by
+  decide
+
+/-- `show/settings.rs`: its 5 public items have different names. -/
+theorem show_settings_public_items : ([
+    "ShowKind", "ShowSlides", "ShowSettings", "ShowSettings::read", "ShowSettings::write"] : List String).Nodup := by
+  decide
+
 /-- `timing/animate.rs`: its 15 public items have different names. -/
 theorem timing_animate_public_items : ([
     "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",

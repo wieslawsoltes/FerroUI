@@ -240,6 +240,8 @@ impl PresentationEditor {
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(PictureFormat::Png),
             C::SaveTheme => self.save_theme(),
+            C::ExportOutline => self.export_outline(),
+            C::SlidesFromOutline => self.browse_for_outline(),
             C::ExportGif => self.ask_for_film(FilmFormat::Gif),
             C::ExportVideo => self.ask_for_film(FilmFormat::Avi),
             C::ExportSvg => self.export_pictures(PictureFormat::Svg),
@@ -397,6 +399,9 @@ impl PresentationEditor {
             // Insert
             C::InsertPicture => self.insert_picture_files(),
             C::PhotoAlbum => self.choose_album_pictures(),
+            C::InsertObject => self.choose_object(false),
+            C::ReplaceObject => self.choose_object(true),
+            C::SaveObject => self.save_object(),
             C::InsertVideo => self.insert_media_file(true),
             C::InsertAudio => self.insert_media_file(false),
             C::InsertSummaryZoom => self.ask_for_zooms(ZoomKind::Summary),

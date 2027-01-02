@@ -143,10 +143,24 @@ impl BackgroundTone {
     }
 }
 
+/// Inserts a slide, which comes into the section of the slide before it.
+pub(super) fn insert_in_section(document: &mut Presentation, at: usize, master: usize, layout: usize) -> bool {
+    let has_sections = !document.sections().is_empty();
+    let section = at.checked_sub(1).and_then(|index| document.section_of(index));
+    if !document.insert_slide(at, master, layout) {
+        return false;
+    }
+    if let Some(id) = document.slide_id(at).filter(|_| has_sections) {
+        let before = at.checked_sub(1).and_then(|index| document.slide_id(index));
+        document.put_in_section(id, section.unwrap_or(0), before);
+    }
+    true
+}
+
 impl Editor {
     /// Runs a command on the document as a whole. `edit` gives the slides that are selected after
     /// it, or `None` when it changed nothing.
-    fn run_slides(
+    pub(super) fn run_slides(
         &mut self,
         name: &'static str,
         edit: impl FnOnce(&mut Self, &mut Presentation) -> Option<Vec<usize>>,
@@ -210,16 +224,7 @@ impl Editor {
                     (master, if is_title { usize::from(document.layout_count(master) > 1) } else { layout })
                 }))
                 .unwrap_or((0, 0));
-            let sections = document.sections();
-            let section = at.checked_sub(1).and_then(|index| document.section_of(index));
-            if !document.insert_slide(at, master, layout) {
-                return None;
-            }
-            if let (false, Some(id)) = (sections.is_empty(), document.slide_id(at)) {
-                let before = at.checked_sub(1).and_then(|index| document.slide_id(index));
-                document.put_in_section(id, section.unwrap_or(0), before);
-            }
-            Some(vec![at])
+            insert_in_section(document, at, master, layout).then(|| vec![at])
         })
     }
 

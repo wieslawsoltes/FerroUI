@@ -31,7 +31,7 @@ use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
-use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape, SheetRef};
+use ferroui_presentation::model::{ObjectFile, PlaceholderKind, Presentation, Shape, SheetRef};
 use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
@@ -142,6 +142,11 @@ fn commands_run_on_every_kind_of_shape() {
             C::SaveTheme,
             C::ExportVideo,
             C::ExportSvg,
+            C::ExportOutline,
+            C::SlidesFromOutline,
+            C::InsertObject,
+            C::SaveObject,
+            C::ReplaceObject,
             C::ExportSelection,
             C::Print,
             C::InsertPicture,
@@ -1957,6 +1962,44 @@ fn a_slide_is_seen_without_its_colors() {
         assert_eq!(colors(), Some(SheetColors::BlackAndWhite));
         stage.execute(C::ColorView);
         assert_eq!(colors(), Some(SheetColors::Own));
+        stage.close();
+    });
+}
+
+#[test]
+fn slides_are_made_from_an_outline() {
+    run(|| {
+        let stage = stage();
+        assert!(stage.control.insert_outline("Empty.txt", b" ").unwrap_err().contains("Empty.txt"));
+        stage.control.insert_outline("Plan.txt", b"Plan\n\tFirst\n\tSecond\nEnd").unwrap();
+        settle();
+        assert_eq!(stage.control.status().unwrap().slide_count, 3);
+        assert_eq!(stage.session.read(|editor| editor.outline(1)[1].text.clone()), "First\nSecond");
+        stage.execute(C::Undo);
+        assert_eq!(stage.control.status().unwrap().slide_count, 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn an_object_of_another_program_has_its_file() {
+    run(|| {
+        let stage = stage();
+        let is_on = |command| stage.control.status().unwrap().is_enabled(command);
+        assert!(is_on(C::InsertObject) && !is_on(C::SaveObject) && !is_on(C::ReplaceObject));
+        let file = ObjectFile::new("Notes.txt", b"Some text".to_vec());
+        stage.session.edit(|editor| editor.insert_object(&file, None)).unwrap();
+        settle();
+        assert!(is_on(C::SaveObject) && is_on(C::ReplaceObject));
+        let has = |command: C| {
+            stage.control.canvas_menu().iter().any(|entry| matches!(entry, Entry::Command(known) if *known == command))
+        };
+        assert!(has(C::SaveObject) && has(C::ReplaceObject));
+        // It is kept when it is copied to another slide.
+        stage.execute(C::Copy);
+        stage.execute(C::NewSlide);
+        stage.execute(C::Paste);
+        assert_eq!(stage.session.read(|editor| editor.object_file()), Some(file));
         stage.close();
     });
 }

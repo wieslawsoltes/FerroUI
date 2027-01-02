@@ -72,7 +72,7 @@ pub(super) fn new_slide_gallery(editor: &PresentationEditor) -> Option<Gallery> 
         editor.new_slide(Some((master, layout)));
     };
     let gallery = editor.session()?.read(|editor| layouts(editor, add));
-    Some(gallery.without_preview().rows(&[C::DuplicateSlide]))
+    Some(gallery.without_preview().rows(&[C::DuplicateSlide, C::SlidesFromOutline]))
 }
 
 /// Draws a text that starts at a point.

@@ -1564,3 +1564,67 @@ fn what_shapes_look_like_without_colors_is_saved() {
     editor.select(Selection::shape(table));
     assert!(!editor.set_tones(M::Black));
 }
+
+#[test]
+fn an_outline_makes_slides() {
+    use crate::model::Outline;
+    let mut editor = editor();
+    assert!(editor.new_slide(None));
+    editor.select_slides(&[0], 0);
+    assert!(editor.add_section(0, "All"));
+    let outline = Outline::read(b"One\n\tPoint\n\t\tdeeper\nTwo\n").unwrap();
+    assert!(editor.insert_outline(&outline));
+    check(&editor);
+    assert_eq!((editor.document().slide_count(), editor.selected_slides()), (4, &[1, 2][..]));
+    let texts: Vec<_> = editor.outline(1).into_iter().map(|text| (text.is_title, text.text)).collect();
+    assert_eq!(texts, [(true, "One".to_owned()), (false, "Point\n\tdeeper".to_owned())]);
+    assert_eq!(editor.document().sections()[0].slides.len(), 4);
+    let own = Outline::of(editor.document());
+    assert_eq!(own.slides[1..3], outline.slides[..]);
+    assert!(editor.undo());
+    assert_eq!(editor.document().slide_count(), 2);
+    assert!(!editor.insert_outline(&Outline::default()));
+}
+
+#[test]
+fn files_are_embedded_and_taken_out_again() {
+    use crate::model::ObjectFile;
+    let mut editor = editor();
+    let text = ObjectFile::new("Notes about a long and very long name of a file.txt", b"Some text".to_vec());
+    let id = editor.insert_object(&text, None).unwrap();
+    check(&editor);
+    let about = editor.object().unwrap();
+    assert_eq!((about.program.as_str(), about.is_icon, about.link), ("Package", true, None));
+    assert_eq!(editor.object_file().unwrap(), text);
+
+    // A presentation is seen with its first slide.
+    let show = ObjectFile::new("Show.pptx", Presentation::new().save().unwrap());
+    let other = editor.insert_object(&show, Some(Point::new(100.0, 100.0))).unwrap();
+    check(&editor);
+    let about = editor.object().unwrap();
+    assert_eq!((about.program.as_str(), about.is_icon), ("PowerPoint.Show.12", false));
+    let bounds = editor.sheet().shape(other).unwrap().transform().unwrap().bounds;
+    let middle = ferroui_openxml::units::pixels_to_emu(100.0);
+    assert!((bounds.x + bounds.width / 2 - middle).abs() < 3 && bounds.width == editor.document().slide_size().0 / 2);
+
+    let back = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let sheet = back.slide(0);
+    let files: Vec<_> = sheet.shapes.iter().map(|shape| back.object_file(&sheet, shape).unwrap()).collect();
+    assert_eq!(files, [text, show]);
+
+    // Another version stays in the same place, and the old one is not in the file any more.
+    editor.select(Selection::shape(id));
+    let before = editor.sheet().shape(id).unwrap().transform().unwrap().bounds;
+    let newer = ObjectFile::new("Notes.txt", b"Other text".to_vec());
+    assert!(editor.replace_object(&newer));
+    check(&editor);
+    assert_eq!(editor.object_file().unwrap(), newer);
+    assert_eq!(editor.sheet().shape(id).unwrap().transform().unwrap().bounds, before);
+    let saved = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let parts = saved.package().parts().iter().filter(|part| part.uri().contains("/embeddings/"));
+    assert_eq!(parts.count(), 2);
+    assert!(editor.undo());
+    assert_ne!(editor.object_file().unwrap(), newer);
+    editor.select(Selection::default());
+    assert!(editor.object().is_none() && !editor.replace_object(&newer));
+}

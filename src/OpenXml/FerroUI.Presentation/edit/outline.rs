@@ -1,7 +1,8 @@
 //! Writing outside of the sheet: the notes below it, and the texts of all slides as an outline.
 
+use super::slides::insert_in_section;
 use super::{Editor, Merge};
-use crate::model::{Sheet, SheetRef};
+use crate::model::{outline_of, Outline, PlaceholderKind, Presentation, Sheet, SheetRef};
 use ferroui_drawingml::text::TextBody;
 use std::sync::Arc;
 
@@ -14,12 +15,36 @@ pub struct OutlineText {
     pub text: String,
 }
 
-fn outline_of(body: &TextBody) -> String {
-    let lines = body.paragraphs.iter().map(|paragraph| {
-        let level = usize::from(paragraph.properties.level.unwrap_or(0));
-        format!("{}{}", "\t".repeat(level), paragraph.text())
-    });
-    lines.collect::<Vec<_>>().join("\n")
+/// Writes a text of an outline into a body. Tabs at the start of a paragraph say its level.
+fn write_outline(body: &mut TextBody, text: &str) {
+    let of_line = |line| {
+        let rest = str::trim_start_matches(line, '\t');
+        ((line.len() - rest.len()).min(8), rest)
+    };
+    let lines: Vec<(usize, &str)> = text.split('\n').map(of_line).collect();
+    body.set_text(&lines.iter().map(|(_, line)| *line).collect::<Vec<_>>().join("\n"));
+    for (paragraph, (level, _)) in body.paragraphs.iter_mut().zip(&lines) {
+        if usize::from(paragraph.properties.level.unwrap_or(0)) != *level {
+            let properties = &mut Arc::make_mut(paragraph).properties;
+            Arc::make_mut(properties).level = (*level > 0).then_some(*level as u8);
+        }
+    }
+}
+
+/// The layout for slides with a title and points: the one for content, or any that has both.
+fn content_layout(document: &Presentation, master: usize) -> usize {
+    let find = |is_it: &dyn Fn(&Sheet) -> bool| {
+        (0..document.layout_count(master))
+            .find(|index| document.layout(master, *index).is_some_and(|sheet| is_it(&sheet)))
+    };
+    let of_type = |name: &'static str| find(&move |sheet| sheet.attribute("type") == Some(name));
+    let has_both = |sheet: &Sheet| {
+        let has = |is_it: fn(PlaceholderKind) -> bool| {
+            sheet.shapes.iter().any(|shape| shape.placeholder.as_ref().is_some_and(|it| is_it(it.kind)))
+        };
+        has(PlaceholderKind::is_title) && has(PlaceholderKind::is_body)
+    };
+    of_type("obj").or_else(|| of_type("tx")).or_else(|| find(&has_both)).unwrap_or(0)
 }
 
 impl Editor {
@@ -64,20 +89,7 @@ impl Editor {
             if outline_of(&body) == text {
                 return false;
             }
-            let lines: Vec<(usize, &str)> = text
-                .split('\n')
-                .map(|line| {
-                    let rest = line.trim_start_matches('\t');
-                    ((line.len() - rest.len()).min(8), rest)
-                })
-                .collect();
-            body.set_text(&lines.iter().map(|(_, line)| *line).collect::<Vec<_>>().join("\n"));
-            for (paragraph, (level, _)) in body.paragraphs.iter_mut().zip(&lines) {
-                if usize::from(paragraph.properties.level.unwrap_or(0)) != *level {
-                    let properties = &mut Arc::make_mut(paragraph).properties;
-                    Arc::make_mut(properties).level = (*level > 0).then_some(*level as u8);
-                }
-            }
+            write_outline(&mut body, text);
             editor.state.document.change_slide(slide, |sheet| {
                 sheet.change_shape(shape, |shape| shape.text = Some(Arc::new(body)));
             });
@@ -87,6 +99,40 @@ impl Editor {
             }
             editor.touch();
             true
+        })
+    }
+
+    /// Inserts a slide for each title of an outline behind the selected slides.
+    pub fn insert_outline(&mut self, outline: &Outline) -> bool {
+        let at = self.chosen_slides().last().map_or(self.document().slide_count(), |last| last + 1);
+        self.run_slides("Slides from Outline", |_, document| {
+            let before = at.checked_sub(1).and_then(|index| document.layout_of(&document.slide(index)));
+            let master = before.map_or(0, |(master, _)| master);
+            let layout = content_layout(document, master);
+            for (index, slide) in outline.slides.iter().enumerate() {
+                insert_in_section(document, at + index, master, layout).then_some(())?;
+                document.change_slide(at + index, |sheet| {
+                    let id_of = |is_it: fn(PlaceholderKind) -> bool| {
+                        let shape = sheet
+                            .shapes
+                            .iter()
+                            .find(|shape| shape.placeholder.as_ref().is_some_and(|it| is_it(it.kind)));
+                        shape.map(|shape| shape.id)
+                    };
+                    let (title, points) = (id_of(PlaceholderKind::is_title), id_of(PlaceholderKind::is_body));
+                    let mut write = |shape: Option<u32>, text: &str| {
+                        let Some(shape) = shape.filter(|_| !text.is_empty()) else { return };
+                        sheet.change_shape(shape, |shape| {
+                            let mut body = shape.text.as_deref().cloned().unwrap_or_default();
+                            write_outline(&mut body, text);
+                            shape.text = Some(Arc::new(body));
+                        });
+                    };
+                    write(title, &slide.title);
+                    write(points, &slide.points.join("\n"));
+                });
+            }
+            (!outline.slides.is_empty()).then(|| (at..at + outline.slides.len()).collect())
         })
     }
 }

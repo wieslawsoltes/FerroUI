@@ -1,5 +1,6 @@
 //! Zooms: pictures of slides and sections that a show goes into.
 
+use super::object::slide_picture;
 use super::shapes::union;
 use super::{Editor, Selection};
 use crate::model::{Presentation, Shape, ShapeContent, SheetRef, SlideLook, Zoom, ZoomTarget};
@@ -11,7 +12,6 @@ use ferroui_drawingml::line::Line;
 use ferroui_drawingml::picture::Blip;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::{ct, rel};
-use ferroui_rendering_contracts::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use std::sync::Arc;
 
 /// The width of the pictures of slides in pixels. They are seen much smaller than a slide.
@@ -156,19 +156,13 @@ impl Editor {
             return Some(known.uri.clone());
         }
         let (document, renderer) = (&self.state.document, &self.renderer);
-        let sheet = document.slide(slide);
         let number = Some(document.first_number() + slide as i32);
         let options = RenderOptions {
             fields: FieldValues { number, now: self.now },
             shows_prompts: false,
             colors: SheetColors::Own,
         };
-        let laid = renderer.lay_out(document.context(&sheet), document.slide_size(), options, None);
-        let frame = renderer.frame(&laid);
-        let scene = if shows_background { frame.whole } else { frame.content };
-        let mut png = Vec::new();
-        let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
-        renderer.bitmap_of(&scene, laid.size, PIXELS / laid.size.width.max(1.0)).save(&mut png, &options).ok()?;
+        let png = slide_picture(renderer, document, slide, options, shows_background, PIXELS)?;
         let uri = self.state.document.add_media(png, "png", ct::PNG);
         if self.drawn.len() >= KNOWN {
             self.drawn.remove(0);

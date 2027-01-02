@@ -7,16 +7,17 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
+use ferroui_base::media::imaging::BitmapInterpolationMode;
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::{
     Color, DrawingContext, FlowDirection, FontFamily, FontStretch, FontStyle, FontWeight, FormattedText, IBrush,
-    IImmutableBrush, IPen, PenLineCap, PenLineJoin, TextAlignment, TextTrimming, Typeface,
+    IImmutableBrush, IPen, PenLineCap, PenLineJoin, RenderOptions, TextAlignment, TextTrimming, Typeface,
 };
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::{HandlerList, Locale};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl, FerroProperty, Point, Rect, Ref,
-    Size, StyledElementImpl, StyledProperty, VisualImpl, WeakRef,
+    Size, StyledElementImpl, StyledProperty, Visual, VisualImpl, WeakRef,
 };
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
 use ferroui_controls::documents::TextElement;
@@ -655,7 +656,10 @@ impl TileView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate!(Self::construct())
+        let this = instantiate!(Self::construct());
+        // The pictures of documents are mostly larger than a tile.
+        RenderOptions::set_bitmap_interpolation_mode::<Visual>(&this, BitmapInterpolationMode::MediumQuality);
+        this
     }
 
     /// The picture of a tile in this size.

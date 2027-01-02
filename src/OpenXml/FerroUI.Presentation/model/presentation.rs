@@ -928,6 +928,14 @@ impl Presentation {
         uri
     }
 
+    /// Adds a part with an embedded file. Returns its URI.
+    pub(super) fn add_embedding(&mut self, stem: &str, extension: &str, content_type: &str, data: Arc<[u8]>) -> String {
+        let uri = self.package.free_uri(&format!("/ppt/embeddings/{stem}"), extension);
+        Arc::make_mut(&mut self.package).add_part(&uri, content_type, data);
+        self.added.push(uri.as_str().into());
+        uri
+    }
+
     /// How many relationships of sheets and of other parts lead to a part.
     pub fn uses_of_part(&self, uri: &str) -> usize {
         let count = |source: &str, relationships: &Relationships| {

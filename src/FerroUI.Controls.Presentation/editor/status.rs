@@ -12,7 +12,7 @@ use ferroui_drawingml::text::{
 };
 use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, MediaPlayback, SnapOptions, TextFormat};
-use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef, Zoom};
+use ferroui_presentation::model::{ObjectInfo, PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef, Zoom};
 use ferroui_presentation::render::SheetColors;
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
@@ -90,6 +90,8 @@ pub struct EditorStatus {
     pub media: Option<MediaStatus>,
     /// The first zoom among the selected shapes.
     pub slide_zoom: Option<Zoom>,
+    /// The object of another program that is selected alone.
+    pub object: Option<ObjectInfo>,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
     /// What new shapes of a kind can look like the selected one.
@@ -211,6 +213,7 @@ impl EditorStatus {
                     is_playing: owner.is_playing_media(),
                 }),
                 slide_zoom: editor.zoom(),
+                object: editor.object(),
                 default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
@@ -298,9 +301,13 @@ impl EditorStatus {
             C::EditAnyway => return self.is_protected,
             C::MarkAsFinal if self.is_final => return self.is_protected,
             C::SaveTheme => return true,
-            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::ExportGif | C::ExportVideo | C::Print => {
-                return slides > 0
-            }
+            C::ExportPdf
+            | C::ExportPictures
+            | C::ExportSvg
+            | C::ExportGif
+            | C::ExportVideo
+            | C::ExportOutline
+            | C::Print => return slides > 0,
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
             C::CopySlide => return has_slide,
@@ -354,7 +361,9 @@ impl EditorStatus {
             | C::ReplaceFonts => true,
             C::FormatPainter | C::FormatPainterLocked => has_shapes,
             C::PasteFormat => has_shapes && self.has_format,
-            C::NewSlide => !self.is_master(),
+            C::NewSlide | C::SlidesFromOutline => !self.is_master(),
+            C::SaveObject => return self.object.as_ref().is_some_and(|object| object.link.is_none()),
+            C::ReplaceObject => self.object.is_some(),
             C::DuplicateSlide | C::HideSlide | C::ResetSlide | C::CutSlide | C::DeleteSlide => has_slide,
             C::MoveSlideUp => self.selected_slides.first().is_some_and(|slide| *slide > 0),
             C::MoveSlideDown => self.selected_slides.last().is_some_and(|slide| slide + 1 < slides),
@@ -377,7 +386,7 @@ impl EditorStatus {
             C::OneColumn | C::TwoColumns | C::ThreeColumns | C::WrapText => has_text && self.table.is_none(),
             C::AutofitNone | C::AutofitText | C::AutofitShape => has_text && self.table.is_none(),
             C::PhotoAlbum => !self.is_master(),
-            C::InsertPicture | C::InsertVideo | C::InsertAudio => self.is_sheet_shown(),
+            C::InsertPicture | C::InsertVideo | C::InsertAudio | C::InsertObject => self.is_sheet_shown(),
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
             C::InsertLink | C::HoverAction => has_shapes,

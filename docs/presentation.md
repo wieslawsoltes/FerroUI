@@ -62,7 +62,21 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
 | Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not. Bookmarks are kept. |
 | Zooms | Zooms of slides, of sections and of summaries, with their time, their background and the way back. Programs that do not know them get pictures with a link. |
-| What is kept only | Macros, and ActiveX controls, embedded OLE objects and 3-D models, whose picture is shown. |
+| Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. |
+| What is kept only | Macros, and ActiveX controls and 3-D models, whose picture is shown. |
+
+### 2.1 Outlines
+
+`Outline::read` reads the titles and points of slides from a file, and `Editor::insert_outline` makes
+slides of them, as one step:
+
+- **Plain text** (UTF-8, UTF-16 or Windows-1252): a line is a title, and lines that start with tabs are
+  points, a level deeper for each tab.
+- **Rich text** and **Word documents**: *Heading 1* is a title, and the headings below it are points. A
+  document without headings gives a slide for each paragraph.
+
+`Outline::of` takes the outline of a presentation, which `to_text` and `to_rtf` write for other programs:
+*File > Export > Export Outline…*.
 
 ## 3. Controls
 
@@ -100,8 +114,8 @@ history until it is taken.
 ### 3.2 What can be edited
 
 - **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
-  slides from other presentations, and themes from other files (`.thmx` too), which the theme of a
-  presentation can be saved to. New masters and layouts are made in the view of the masters, with
+  slides from other presentations, slides from an outline (section 2.1), and themes from other files
+  (`.thmx` too), which the theme of a presentation can be saved to. New masters and layouts are made in the view of the masters, with
   placeholders for text, pictures, charts and all else. Notes and handouts have a master each, with
   their own headers and footers.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
@@ -111,6 +125,10 @@ history until it is taken.
 - **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
   files. Shapes, text and slides can be pasted as a picture. A photo album makes slides from picture
   files, with one, two or four on each.
+- **Objects:** a file of any kind is embedded in a slide with *Insert > Object…*. A presentation shows its
+  first slide, and other files show an icon with their name, because drawing them needs their own
+  program. *Save Object As…* takes the file out again, and *Replace Object…* puts a newer version in its
+  place. An embedded file is never opened or run by the editor.
 - **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
   that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
   Numbering…* and *Paragraph…* open all of their properties in the format pane.

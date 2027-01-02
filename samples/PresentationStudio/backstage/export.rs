@@ -32,6 +32,7 @@ impl ExportPage {
         let pictures = [
             ("Pictures", "A PNG picture of each slide, in a folder.", EditorCommand::ExportPictures),
             ("SVG Pictures", "Pictures that stay sharp at every size, in a folder.", EditorCommand::ExportSvg),
+            ("Outline", "The titles and the points as a text with headings.", EditorCommand::ExportOutline),
             ("Animated GIF", "The show with its transitions and animations, as a picture.", EditorCommand::ExportGif),
             ("Video", "The show as an AVI video without sound.", EditorCommand::ExportVideo),
         ];

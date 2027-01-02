@@ -6,7 +6,7 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::media::Color;
 use ferroui_base::platform::PixelFormats;
 use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
-use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, SceneRecorder};
+use ferroui_drawingml::drawing::{with_smooth_pictures, DrawTarget, ImmediateTarget, SceneRecorder};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::emu_to_pixels;
 use ferroui_presentation::edit::{Clip, ClipKind, Editor};
@@ -67,7 +67,7 @@ fn bitmap_of(area: Rect, scale: f64, back: Color, draw: impl FnOnce(&mut dyn Dra
         let mut context = bitmap.create_platform_drawing_context(true);
         context.clear(back);
         context.set_transform(Matrix::create_translation(-area.x, -area.y) * Matrix::create_scale(scale, scale));
-        draw(&mut ImmediateTarget::new(&mut *context));
+        with_smooth_pictures(&mut *context, |context| draw(&mut ImmediateTarget::new(context)));
         context.dispose();
     }
     bitmap

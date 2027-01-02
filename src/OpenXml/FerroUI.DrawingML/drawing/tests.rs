@@ -3,7 +3,7 @@ use crate::color::ColorMap;
 use crate::properties::{Appearance, Geometry, ShapeProperties, ThemeContext};
 use crate::theme::Theme;
 use crate::xml::parse;
-use ferroui_geometry::{Matrix, Size};
+use ferroui_geometry::{Matrix, Rect, Size};
 use ferroui_render::{Color, Renderer};
 use std::rc::Rc;
 
@@ -281,4 +281,25 @@ fn a_recorded_scene_is_the_one_that_was_drawn() {
         recorded
     };
     assert!(draw(&markup, 10.0).0 == draw_as(&markup, 10.0, record).0);
+}
+
+#[test]
+fn a_picture_that_is_made_much_smaller_is_even() {
+    // Two of eight pixels are white: those that are in the middle of a pixel of the small picture.
+    let renderer = Renderer::new().unwrap();
+    let pixels: Vec<u8> = (0..512 * 512)
+        .flat_map(|i| [if matches!(i % 8, 3 | 4) { 255 } else { 0 }; 3].into_iter().chain([255]))
+        .collect();
+    let png = renderer.create_bitmap_from_rgba(512, 512, 512 * 4, &pixels).unwrap().encode_png().unwrap();
+    let image = Image { data: png.into(), content_type: "image/png".into() };
+    let (images, mut scene) = (ImageCache::default(), Scene::new());
+    let Some(ImageContent::Bitmap(bitmap)) = images.decode(&image, &**renderer.render_interface()) else {
+        panic!("the picture is not read");
+    };
+    scene.image(&bitmap, Rect::new(0.0, 0.0, 512.0, 512.0), Rect::new(0.0, 0.0, 64.0, 64.0));
+    let target = renderer.create_offscreen(64, 64);
+    target.draw(|canvas| scene.draw_to(canvas.raw_context()));
+    let drawn = target.read_pixels();
+    let row = &drawn.pixels[32 * drawn.stride..][..64 * 4];
+    assert!(row.as_chunks::<4>().0.iter().all(|pixel| (50..=80).contains(&pixel[0])), "{row:?}");
 }

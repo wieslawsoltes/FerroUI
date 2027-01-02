@@ -161,13 +161,13 @@ theorem drawing_print_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `drawing/scene.rs`: its 25 public items have different names. -/
+/-- `drawing/scene.rs`: its 26 public items have different names. -/
 theorem drawing_scene_public_items : ([
     "DrawCommand", "Layer", "Group", "Scene", "Scene::new", "Scene::is_empty", "Scene::commands",
     "Scene::bounds", "Scene::count", "Scene::push", "Scene::geometry", "Scene::image", "Scene::glyphs",
     "Scene::glyph_run", "Scene::group", "Scene::transformed", "Scene::append", "Scene::silhouette",
-    "Scene::draw", "Scene::draw_to", "Group::bounds", "DrawTarget", "ImmediateTarget", "ImmediateTarget::new",
-    "rectangle_path"] : List String).Nodup := by
+    "Scene::draw", "Scene::draw_to", "Group::bounds", "DrawTarget", "with_smooth_pictures", "ImmediateTarget",
+    "ImmediateTarget::new", "rectangle_path"] : List String).Nodup := by
   decide
 
 /-- `drawing/shape.rs`: its 6 public items have different names. -/

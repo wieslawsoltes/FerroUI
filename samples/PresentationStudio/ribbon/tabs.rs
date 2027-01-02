@@ -299,6 +299,7 @@ pub const TABS: &[Tab] = &[
                     Command(C::VerticalTextBox, Medium),
                     Command(C::InsertDate, Medium),
                     Command(C::InsertSlideNumber, Medium),
+                    Command(C::InsertObject, Medium),
                 ],
             ),
             group("Symbols", "Symbol", 30, &[Split(C::InsertEquation, F::Equations, Large), Flyout(F::Symbols, Large)]),
