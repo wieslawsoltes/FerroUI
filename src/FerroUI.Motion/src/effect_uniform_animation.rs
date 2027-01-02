@@ -195,6 +195,55 @@ impl EffectUniformBufferSet {
         }
     }
 
+    /// Constructs an [`EffectUniformBufferSet`] from a compiled WGSL effect graph's
+    /// `structural_hash`, per-pass initial uniform float slices, and raw `(name, pass_index,
+    /// float_offset, float_count)` uniform slot descriptors (bridging
+    /// `CompiledWgslEffectGraph::passes` / `uniform_bindings` with zero circular crate
+    /// dependencies).
+    ///
+    /// Out-of-bounds or zero-length slot descriptors are safely filtered out so subsequent
+    /// animated writes can never panic or overrun a pass buffer.
+    pub fn from_slot_descriptors<'a, P, S>(
+        structural_hash: u64,
+        initial_pass_uniforms: P,
+        slot_descriptors: S,
+    ) -> Self
+    where
+        P: IntoIterator<Item = &'a [f32]>,
+        S: IntoIterator<Item = (&'a str, usize, usize, usize)>,
+    {
+        let pass_buffers: Vec<Vec<f32>> = initial_pass_uniforms
+            .into_iter()
+            .map(|slice| slice.to_vec())
+            .collect();
+        let slots: Vec<EffectUniformSlotRef> = slot_descriptors
+            .into_iter()
+            .filter_map(|(name, pass_index, float_offset, float_count)| {
+                let buf = pass_buffers.get(pass_index)?;
+                if name.is_empty()
+                    || float_count == 0
+                    || float_offset.saturating_add(float_count) > buf.len()
+                {
+                    return None;
+                }
+                Some(EffectUniformSlotRef::new(name, pass_index, float_offset, float_count))
+            })
+            .collect();
+        Self::new(structural_hash, pass_buffers, slots)
+    }
+
+    /// Returns all compiled uniform slot descriptors registered on this buffer set.
+    #[inline]
+    pub fn slots(&self) -> &[EffectUniformSlotRef] {
+        &self.slots
+    }
+
+    /// Returns borrowed per-pass `&[f32]` slices ready to pass directly into
+    /// `IDrawingContextImplWithEffectGraph::draw_compiled_effect_graph`.
+    pub fn pass_slices(&self) -> Vec<&[f32]> {
+        self.pass_buffers.iter().map(Vec::as_slice).collect()
+    }
+
     /// Returns the structural pipeline cache hash (never changes when uniforms are updated).
     #[inline]
     pub const fn structural_hash(&self) -> u64 {
@@ -1001,5 +1050,36 @@ mod tests {
         assert!(!buffers.write_named_floats("nonexistent", &[1.0]));
         assert_eq!(buffers.update_count(), 0);
         assert_eq!(buffers.dirty_pass_mask(), 0);
+    }
+
+    #[test]
+    fn from_slot_descriptors_constructs_buffer_set_and_filters_invalid_bindings() {
+        let pass0 = [1.0_f32, 0.0, 0.0, 0.0, 0.5, 0.25, 0.0, 1.0];
+        let pass1 = [0.0_f32; 12];
+        let mut buffers = EffectUniformBufferSet::from_slot_descriptors(
+            0xDEAD_BEEF_1234_5678,
+            [pass0.as_slice(), pass1.as_slice()],
+            [
+                ("Blur.Amount", 0, 4, 1),
+                ("Tint.Color", 1, 4, 4),
+                ("Bad.OutOfRangePass", 9, 0, 1),
+                ("Bad.OutOfRangeOffset", 0, 6, 4),
+                ("Bad.ZeroCount", 0, 0, 0),
+                ("", 0, 0, 1),
+            ],
+        );
+        assert_eq!(buffers.structural_hash(), 0xDEAD_BEEF_1234_5678);
+        assert_eq!(buffers.pass_count(), 2);
+        assert_eq!(buffers.slots().len(), 2);
+        assert_eq!(buffers.read_named("Blur.Amount"), Some(EffectUniformValue::Float(0.5)));
+
+        let track = EffectUniformTrack::scalar("Blur.Amount", 0.5, 12.5, 200.0)
+            .with_ease(MotionEase::LinearSimple());
+        let mut binding = AnimatedEffectUniformBinding::bind([track], &buffers);
+        binding.seek_into(100.0, &mut buffers);
+        let slices = buffers.pass_slices();
+        assert_eq!(slices.len(), 2);
+        assert!((slices[0][4] - 6.5).abs() < 1e-4);
+        assert_eq!(buffers.take_dirty_pass_mask(), 0b01);
     }
 }

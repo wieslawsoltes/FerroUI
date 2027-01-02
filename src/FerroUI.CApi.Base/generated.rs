@@ -2934,6 +2934,48 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::media::LiquidGlassRole` with the value `value`.
+    pub fn liquid_glass_role_from(value: i32) -> Outcome<::ferroui_base::media::LiquidGlassRole> {
+        match value {
+            0 => Ok(::ferroui_base::media::LiquidGlassRole::Regular),
+            1 => Ok(::ferroui_base::media::LiquidGlassRole::Sidebar),
+            2 => Ok(::ferroui_base::media::LiquidGlassRole::Menu),
+            3 => Ok(::ferroui_base::media::LiquidGlassRole::Toolbar),
+            4 => Ok(::ferroui_base::media::LiquidGlassRole::Clear),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::LiquidGlassRole`.
+    pub fn liquid_glass_role_to(value: ::ferroui_base::media::LiquidGlassRole) -> i32 {
+        match value {
+            ::ferroui_base::media::LiquidGlassRole::Regular => 0,
+            ::ferroui_base::media::LiquidGlassRole::Sidebar => 1,
+            ::ferroui_base::media::LiquidGlassRole::Menu => 2,
+            ::ferroui_base::media::LiquidGlassRole::Toolbar => 3,
+            ::ferroui_base::media::LiquidGlassRole::Clear => 4,
+        }
+    }
+
+    /// The member of `ferroui_base::media::LiquidGlassShape` with the value `value`.
+    pub fn liquid_glass_shape_from(value: i32) -> Outcome<::ferroui_base::media::LiquidGlassShape> {
+        match value {
+            0 => Ok(::ferroui_base::media::LiquidGlassShape::RoundedRect),
+            1 => Ok(::ferroui_base::media::LiquidGlassShape::Capsule),
+            2 => Ok(::ferroui_base::media::LiquidGlassShape::MergedSdf),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::LiquidGlassShape`.
+    pub fn liquid_glass_shape_to(value: ::ferroui_base::media::LiquidGlassShape) -> i32 {
+        match value {
+            ::ferroui_base::media::LiquidGlassShape::RoundedRect => 0,
+            ::ferroui_base::media::LiquidGlassShape::Capsule => 1,
+            ::ferroui_base::media::LiquidGlassShape::MergedSdf => 2,
+        }
+    }
+
     /// The member of `ferroui_base::media::PenLineCap` with the value `value`.
     pub fn pen_line_cap_from(value: i32) -> Outcome<::ferroui_base::media::PenLineCap> {
         match value {
@@ -70808,6 +70850,28 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_typ
     })
 }
 
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SAME_DEVICE_WEBGPU_TEXTURE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_same_device_webgpu_texture(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SAME_DEVICE_WEBGPU_TEXTURE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DAWN_SHARED_TEXTURE_MEMORY` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_image_handle_types_dawn_shared_texture_memory(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DAWN_SHARED_TEXTURE_MEMORY;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle_types_vulkan_opaque_posix_file_descriptor(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -70869,6 +70933,17 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::DAWN_SHARED_FENCE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle_types_dawn_shared_fence(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::DAWN_SHARED_FENCE;
         buffer.set(result)?;
         Ok(())
     })
@@ -76945,6 +77020,18 @@ pub unsafe extern "C" fn ferro_shader_effect_description_with_content_mask(this:
     })
 }
 
+/// Calls `ferroui_base::media::effects::ShaderEffectDescription::with_linear_sampler` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_effect_description_with_linear_sampler(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::effects::ShaderEffectDescription>(this)?;
+        let result = ::ferroui_base::media::effects::ShaderEffectDescription::with_linear_sampler(receiver, enabled);
+        out.set(crate::opaque::insert::<::ferroui_base::media::effects::ShaderEffectDescription>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::effects::ShaderEffectDescription::with_glsl` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_shader_effect_description_with_glsl(this: FerroHandle, stages: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -76966,6 +77053,48 @@ pub unsafe extern "C" fn ferro_shader_effect_description_samples_content(this: F
         crate::opaque::with::<::ferroui_base::media::effects::ShaderEffectDescription, _>(this, |receiver| {
             let result = ::ferroui_base::media::effects::ShaderEffectDescription::samples_content(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::ShaderEffectDescription::has_sksl` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_effect_description_has_sksl(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::effects::ShaderEffectDescription, _>(this, |receiver| {
+            let result = ::ferroui_base::media::effects::ShaderEffectDescription::has_sksl(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::ShaderEffectDescription::linear_sampler_binding` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_effect_description_linear_sampler_binding(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::effects::ShaderEffectDescription::linear_sampler_binding();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::ShaderEffectDescription::check_wgsl_children` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_shader_effect_description_check_wgsl_children(this: FerroHandle, effect: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::media::effects::ShaderEffectDescription, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::ImmutableCustomEffect, _>(effect, |effect| {
+                if let Err(error) = ::ferroui_base::media::effects::ShaderEffectDescription::check_wgsl_children(receiver, effect) {
+            return Err(shim::failed_display(&error));
+        }
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())
@@ -84330,6 +84459,311 @@ pub unsafe extern "C" fn ferro_immutable_tile_brush_relative_transform(this: Fer
         crate::opaque::with::<::ferroui_base::media::immutable::ImmutableTileBrush, _>(this, |receiver| {
             let result = ::ferroui_base::media::immutable::ImmutableTileBrush::relative_transform(receiver);
             out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::ITransform>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::for_role` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_for_role(role: i32, dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::for_role(crate::enums::liquid_glass_role_from(role)?, dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::regular` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_regular(dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::regular(dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::sidebar` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_sidebar(dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::sidebar(dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::menu` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_menu(dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::menu(dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::toolbar` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_toolbar(dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::toolbar(dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::clear` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_clear(dark_mode: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::clear(dark_mode);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::uses_opaque_fallback` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_uses_opaque_fallback(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = ::ferroui_base::media::LiquidGlassMaterial::uses_opaque_fallback(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_shape` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_shape(this: FerroHandle, shape: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_shape(receiver, crate::enums::liquid_glass_shape_from(shape)?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_corner_radii` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_corner_radii(this: FerroHandle, corner_radii: *const [f32; 4], out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let corner_radii = *unsafe { shim::value(corner_radii) }?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_corner_radii(receiver, corner_radii);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_uniform_corner_radius` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_uniform_corner_radius(this: FerroHandle, radius: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_uniform_corner_radius(receiver, radius);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_accessibility` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_accessibility(this: FerroHandle, reduce_transparency: bool, increase_contrast: bool, window_active: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_accessibility(receiver, reduce_transparency, increase_contrast, window_active);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_reduce_transparency` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_reduce_transparency(this: FerroHandle, reduce_transparency: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_reduce_transparency(receiver, reduce_transparency);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_increase_contrast` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_increase_contrast(this: FerroHandle, increase_contrast: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_increase_contrast(receiver, increase_contrast);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_window_active` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_window_active(this: FerroHandle, window_active: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_window_active(receiver, window_active);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_specular_angle` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_specular_angle(this: FerroHandle, angle_rad: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_specular_angle(receiver, angle_rad);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_specular_angle_rad` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_specular_angle_rad(this: FerroHandle, angle_rad: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_specular_angle_rad(receiver, angle_rad);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_refraction_strength` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_refraction_strength(this: FerroHandle, strength: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_refraction_strength(receiver, strength);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_blur_iterations` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_blur_iterations(this: FerroHandle, iterations: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_blur_iterations(receiver, iterations);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_tint_color` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_tint_color(this: FerroHandle, tint_color: crate::FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_tint_color(receiver, tint_color.into_rust()?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_fallback_color` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_fallback_color(this: FerroHandle, fallback_color: crate::FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_fallback_color(receiver, fallback_color.into_rust()?);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::with_opacity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_with_opacity(this: FerroHandle, opacity: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::media::LiquidGlassMaterial>(this)?;
+        let result = ::ferroui_base::media::LiquidGlassMaterial::with_opacity(receiver, opacity);
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_tint_rgba_f32(this: FerroHandle, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = ::ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32(receiver);
+            buffer.copy(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_tint_rgba_f32_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = ::ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32(receiver);
+            crate::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_fallback_rgba_f32(this: FerroHandle, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = ::ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32(receiver);
+            buffer.copy(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_fallback_rgba_f32_view(this: FerroHandle, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = ::ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32(receiver);
+            crate::memory::view(result.to_vec(), out)?;
             Ok(())
         })?;
         Ok(())
@@ -99806,6 +100240,48 @@ pub unsafe extern "C" fn ferro_immutable_solid_color_brush_value_equals(this: Fe
             })?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::value_equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::value_hash` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::LiquidGlassMaterial, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::LiquidGlassMaterial::value_default` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_liquid_glass_material_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::opaque::insert_value::<::ferroui_base::media::LiquidGlassMaterial>(result));
         Ok(())
     })
 }
@@ -150548,6 +151024,78 @@ pub unsafe extern "C" fn ferro_composition_hit_test_aabb_tree_bucket_count(this:
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::invalidate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_gpu_spatial_hit_tester_invalidate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::invalidate(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_count` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_spatial_hit_tester_sync_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::synced_generation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_spatial_hit_tester_synced_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::synced_generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::resolve_visual` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_spatial_hit_tester_resolve_visual(this: FerroHandle, entity_id: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::resolve_visual(receiver, entity_id);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::rendering::composition::CompositionVisual>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_composition_tree` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_gpu_spatial_hit_tester_sync_composition_tree(this: FerroHandle, root: FerroHandle, generation: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let root = crate::opaque::get_rc::<::ferroui_base::rendering::composition::CompositionVisual>(root)?;
+        crate::opaque::with_mut::<::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester, _>(this, |receiver| {
+            let result = match ::ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_composition_tree(receiver, &root, generation) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::interactions::CompositionInteractionSourceCollection::add` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_composition_interaction_source_collection_add(this: FerroHandle, source: FerroHandle) -> FerroStatus {
@@ -152750,6 +153298,23 @@ pub extern "C" fn ferro_server_composition_target_set_debug_events(this: FerroHa
         let value = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionTargetDebugEvents>(value)?;
         crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::server::ServerCompositionTarget::set_debug_events(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::ServerCompositionTarget::sync_spatial_hit_tester` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_server_composition_target_sync_spatial_hit_tester(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::server::ServerCompositionTarget, _>(this, |receiver| {
+            let result = match ::ferroui_base::rendering::composition::server::ServerCompositionTarget::sync_spatial_hit_tester(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(result);
             Ok(())
         })?;
         Ok(())
@@ -157045,6 +157610,17 @@ pub unsafe extern "C" fn ferro_mica_controller_is_supported(out: *mut bool) -> F
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::system_backdrops::MicaController::is_portable_wgsl_supported` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mica_controller_is_portable_wgsl_supported(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::system_backdrops::MicaController::is_portable_wgsl_supported();
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::system_backdrops::MicaController::kind` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_mica_controller_kind(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -157102,6 +157678,17 @@ pub unsafe extern "C" fn ferro_desktop_acrylic_controller_is_supported(out: *mut
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_supported();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_portable_wgsl_supported` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_desktop_acrylic_controller_is_portable_wgsl_supported(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_portable_wgsl_supported();
         out.set(result);
         Ok(())
     })
@@ -161291,6 +161878,23 @@ pub extern "C" fn ferro_composition_target_set_debug_events(this: FerroHandle, e
         let events = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::rendering::composition::ICompositionTargetDebugEvents>(events)?;
         crate::opaque::with::<::ferroui_base::rendering::composition::CompositionTarget, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::CompositionTarget::set_debug_events(receiver, events);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::CompositionTarget::sync_spatial_hit_tester` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composition_target_sync_spatial_hit_tester(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::CompositionTarget, _>(this, |receiver| {
+            let result = match ::ferroui_base::rendering::composition::CompositionTarget::sync_spatial_hit_tester(receiver) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(result);
             Ok(())
         })?;
         Ok(())

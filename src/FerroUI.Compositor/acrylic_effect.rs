@@ -262,3 +262,93 @@ pub fn compile_liquid_glass_wgsl_graph(
     material.compile_wgsl_effect_graph(output_format)
 }
 
+/// Creates a [`CompositionEffectBrush`](crate::CompositionEffectBrush) configured for WinUI
+/// Acrylic that executes the compiled [`CompiledWgslEffectGraph`] on GPU backends supporting
+/// `IDrawingContextImplWithEffectGraph` and falls back cleanly to the legacy [`acrylic_effect`]
+/// graph elsewhere.
+pub fn create_acrylic_effect_brush(
+    compositor: &std::rc::Rc<crate::Compositor>,
+    should_brush_be_opaque: bool,
+    tint_color: Color,
+    luminosity_color_value: Color,
+    fallback_color: Color,
+    corner_radii: [f32; 4],
+) -> crate::CompositionEffectBrush {
+    let (effect, animatable) = acrylic_effect(
+        should_brush_be_opaque,
+        false,
+        tint_color,
+        luminosity_color_value,
+        fallback_color,
+    );
+    let brush = compositor
+        .create_effect_factory_with_properties(effect, &animatable)
+        .create_brush();
+    brush.set_source_parameter("Noise", Some((*crate::MaterialPolicy::noise_brush(compositor)).clone()));
+    if !should_brush_be_opaque {
+        brush.set_source_parameter("Backdrop", Some((*compositor.create_backdrop_brush()).clone()));
+    }
+    if let Ok(compiled) = compile_acrylic_wgsl_graph(
+        should_brush_be_opaque,
+        tint_color,
+        luminosity_color_value,
+        fallback_color,
+        corner_radii,
+        WgslPixelFormat::Rgba8Unorm,
+    ) {
+        brush.set_portable_wgsl_graph(Some(std::sync::Arc::new(compiled)));
+    }
+    brush
+}
+
+/// Creates a [`CompositionEffectBrush`](crate::CompositionEffectBrush) for a macOS 26
+/// [`LiquidGlassMaterial`] backed by its compiled [`CompiledWgslEffectGraph`] on GPU backends
+/// supporting `IDrawingContextImplWithEffectGraph`, falling back to a tinted frosted blur
+/// [`EffectGraph`](crate::effects::EffectGraph) on non-WGSL backends.
+pub fn create_liquid_glass_effect_brush(
+    compositor: &std::rc::Rc<crate::Compositor>,
+    material: &LiquidGlassMaterial,
+) -> crate::CompositionEffectBrush {
+    let tint = material.tint_color;
+    let fallback_color = Color::from_argb(
+        (material.opacity.clamp(0.0, 1.0) * 255.0).round() as u8,
+        tint.r,
+        tint.g,
+        tint.b,
+    );
+    let fallback_effect: GraphicsEffect = if material.uses_opaque_fallback() {
+        ColorSourceEffect {
+            name: "TintColor".into(),
+            color: Color { a: 255, ..tint },
+        }
+        .into()
+    } else {
+        let blur = GaussianBlurEffect {
+            name: "Blur".into(),
+            blur_amount: material.blur_radius as f32,
+            border_mode: EffectBorderMode::Hard,
+            source: parameter("Backdrop"),
+            ..Default::default()
+        };
+        CompositeEffect {
+            name: String::new(),
+            mode: CanvasComposite::SourceOver,
+            sources: vec![
+                blur.into(),
+                ColorSourceEffect { name: "TintColor".into(), color: fallback_color }.into(),
+            ],
+        }
+        .into()
+    };
+    let brush = compositor
+        .create_effect_factory_with_properties(fallback_effect, &[TINT_COLOR_COLOR])
+        .create_brush();
+    if !material.uses_opaque_fallback() {
+        brush.set_source_parameter("Backdrop", Some((*compositor.create_backdrop_brush()).clone()));
+    }
+    if let Ok(compiled) = compile_liquid_glass_wgsl_graph(material, WgslPixelFormat::Rgba8Unorm) {
+        brush.set_portable_wgsl_graph(Some(std::sync::Arc::new(compiled)));
+    }
+    brush
+}
+

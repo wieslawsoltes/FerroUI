@@ -229,9 +229,40 @@ pub(crate) fn resolve(theme: &MacOSTheme, key: &ResourceKey, variant: Option<&Th
             };
             return Some(into_markup_value(resolve_liquid_glass_material(theme, role, variant)));
         }
+        "MacOSRegularLiquidGlassBrush"
+        | "MacOSSidebarLiquidGlassBrush"
+        | "MacOSMenuLiquidGlassBrush"
+        | "MacOSToolbarLiquidGlassBrush"
+        | "MacOSClearLiquidGlassBrush" => {
+            let role = match name {
+                "MacOSSidebarLiquidGlassBrush" => LiquidGlassRole::Sidebar,
+                "MacOSMenuLiquidGlassBrush" => LiquidGlassRole::Menu,
+                "MacOSToolbarLiquidGlassBrush" => LiquidGlassRole::Toolbar,
+                "MacOSClearLiquidGlassBrush" => LiquidGlassRole::Clear,
+                _ => LiquidGlassRole::Regular,
+            };
+            let lg = resolve_liquid_glass_material(theme, role, variant);
+            if lg.uses_opaque_fallback() {
+                return Some(solid(lg.fallback_color));
+            }
+            let brush = AcrylicBrush::new();
+            brush.set_fallback_color(lg.fallback_color);
+            brush.set_tint_color(lg.tint_color);
+            brush.set_tint_opacity(f64::from(lg.tint_color.a) / 255.0);
+            brush.set_tint_luminosity_opacity(Some(f64::from(lg.opacity.clamp(0.0, 1.0))));
+            return Some(into_markup_value(brush));
+        }
         "MacOSRegularGlassMaterial" | "MacOSSidebarGlassMaterial" | "MacOSMenuGlassMaterial" | "MacOSToolbarGlassMaterial" | "MacOSClearGlassMaterial"
         | "MacOSMenuBackdropBrush" | "MacOSToolbarBackdropBrush" => {
-            let opaque = theme.effective_reduce_transparency() || contrast || !active;
+            let role = match name {
+                "MacOSSidebarGlassMaterial" => LiquidGlassRole::Sidebar,
+                "MacOSMenuGlassMaterial" | "MacOSMenuBackdropBrush" => LiquidGlassRole::Menu,
+                "MacOSToolbarGlassMaterial" | "MacOSToolbarBackdropBrush" => LiquidGlassRole::Toolbar,
+                "MacOSClearGlassMaterial" => LiquidGlassRole::Clear,
+                _ => LiquidGlassRole::Regular,
+            };
+            let lg = resolve_liquid_glass_material(theme, role, variant);
+            let opaque = lg.uses_opaque_fallback();
             let (light_tint, dark_tint, material_opacity) = match name {
                 "MacOSSidebarGlassMaterial" => (0.72, 0.78, 0.70),
                 "MacOSMenuGlassMaterial" | "MacOSMenuBackdropBrush" => (0.86, 0.88, 0.72),
@@ -239,7 +270,7 @@ pub(crate) fn resolve(theme: &MacOSTheme, key: &ResourceKey, variant: Option<&Th
                 "MacOSClearGlassMaterial" => (0.10, 0.10, 0.18),
                 _ => (0.68, 0.74, 0.62),
             };
-            let tint = Color::from_uint32(if dark { 0xFF2C2C2E } else { 0xFFF5F5F7 });
+            let tint = lg.fallback_color;
             // Ordinary Borders in a shared composition scene can sample actual pixels behind
             // them. Detached windows use the host material above their platform backdrop.
             if matches!(name, "MacOSMenuBackdropBrush" | "MacOSToolbarBackdropBrush") {

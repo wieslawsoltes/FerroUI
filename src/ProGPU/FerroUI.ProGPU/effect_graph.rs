@@ -25,7 +25,8 @@ use progpu_native_sys::effect_graph::{
     PROGPU_NATIVE_EFFECT_GRAPH_GLASS_CAPSULE, PROGPU_NATIVE_EFFECT_GRAPH_GLASS_MERGED_SDF,
     PROGPU_NATIVE_EFFECT_GRAPH_GLASS_ROUNDED_RECT, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_BACKDROP,
     PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CHILD_IMAGE, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CONTENT,
-    PROGPU_NATIVE_EFFECT_GRAPH_INPUT_INTERMEDIATE_SLOT, PROGPU_NATIVE_EFFECT_GRAPH_MAX_PASS_INPUTS,
+    PROGPU_NATIVE_EFFECT_GRAPH_INPUT_INTERMEDIATE_SLOT, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_CHROMA,
+    PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_LUMA, PROGPU_NATIVE_EFFECT_GRAPH_MAX_PASS_INPUTS,
     PROGPU_NATIVE_EFFECT_GRAPH_OUTPUT_FINAL, PROGPU_NATIVE_EFFECT_GRAPH_SAMPLER_LINEAR_CLAMP,
     PROGPU_NATIVE_EFFECT_GRAPH_SAMPLER_LINEAR_MIRROR,
     PROGPU_NATIVE_EFFECT_GRAPH_SAMPLER_LINEAR_REPEAT,
@@ -632,6 +633,32 @@ impl ProGpuCompiledEffectGraph {
         output_view: WGPUTextureView,
         child_views_in: &[WGPUTextureView],
     ) -> Result<(), progpu_native_status> {
+        self.execute_views_with_planar(
+            width,
+            height,
+            content_view,
+            backdrop_view,
+            None,
+            None,
+            output_view,
+            child_views_in,
+        )
+    }
+
+    /// Executes all compiled passes in a SINGLE `WGPUCommandEncoder` submission with explicit
+    /// content, backdrop, planar Y/UV, and child-image WebGPU texture views.
+    #[allow(clippy::too_many_arguments)]
+    pub fn execute_views_with_planar(
+        &mut self,
+        width: u32,
+        height: u32,
+        content_view: Option<WGPUTextureView>,
+        backdrop_view: Option<WGPUTextureView>,
+        planar_luma_view: Option<WGPUTextureView>,
+        planar_chroma_view: Option<WGPUTextureView>,
+        output_view: WGPUTextureView,
+        child_views_in: &[WGPUTextureView],
+    ) -> Result<(), progpu_native_status> {
         let mut child_views = [0usize; 8];
         let child_count = child_views_in.len().min(child_views.len());
         for (slot, &view) in child_views.iter_mut().zip(child_views_in.iter().take(child_count)) {
@@ -646,6 +673,8 @@ impl ProGpuCompiledEffectGraph {
             backdrop_view: backdrop_view.map_or(0, |v| v as usize),
             output_view: output_view as usize,
             child_views: if child_count > 0 { child_views.as_ptr() } else { ptr::null() },
+            planar_luma_view: planar_luma_view.map_or(0, |v| v as usize),
+            planar_chroma_view: planar_chroma_view.map_or(0, |v| v as usize),
         };
         // SAFETY: All texture views are live on the same WebGPU device for this call.
         let status = unsafe { effect_graph::progpu_native_effect_graph_execute(self.raw, &params) };
@@ -822,33 +851,105 @@ impl ProGpuEffectGraphCache {
         output_view: WGPUTextureView,
         child_views: &[WGPUTextureView],
     ) -> Result<(), progpu_native_status> {
+        self.execute_compiled_with_planar(
+            engine,
+            compiled,
+            pass_uniform_overrides,
+            width,
+            height,
+            content_view,
+            backdrop_view,
+            None,
+            None,
+            output_view,
+            child_views,
+        )
+    }
+
+    /// Executes `compiled` in a single command encoder with explicit content, backdrop, planar
+    /// Y/UV, and child-image views, stamping physical `(pass_w, pass_h, 1/pass_w, 1/pass_h)` into
+    /// `u_pass.viewport` (`p[0..4]`) on every pass so resolution-dependent passes always run at
+    /// exact physical dimensions.
+    #[allow(clippy::too_many_arguments)]
+    pub fn execute_compiled_with_planar(
+        &mut self,
+        engine: &ProGpuEngine,
+        compiled: &CompiledWgslEffectGraph,
+        pass_uniform_overrides: &[&[f32]],
+        width: u32,
+        height: u32,
+        content_view: Option<WGPUTextureView>,
+        backdrop_view: Option<WGPUTextureView>,
+        planar_luma_view: Option<WGPUTextureView>,
+        planar_chroma_view: Option<WGPUTextureView>,
+        output_view: WGPUTextureView,
+        child_views: &[WGPUTextureView],
+    ) -> Result<(), progpu_native_status> {
         let _ = engine.enter();
         let graph = self.get_or_create_compiled(engine, compiled)?;
         let mut scratch = Vec::new();
         for (pass_idx, pass) in compiled.passes.iter().enumerate() {
-            let override_slice = pass_uniform_overrides.get(pass_idx).copied().unwrap_or(&[]);
-            if !override_slice.is_empty() {
-                let target_floats = pass.uniform_byte_size / 4;
-                if override_slice.len() == target_floats {
-                    graph.update_pass_uniforms_f32(pass_idx as u32, override_slice)?;
-                } else {
-                    scratch.clear();
-                    scratch.resize(target_floats, 0.0);
-                    let copy_len = override_slice.len().min(target_floats);
-                    scratch[..copy_len].copy_from_slice(&override_slice[..copy_len]);
-                    if target_floats >= 4 && scratch[0] == 0.0 && scratch[1] == 0.0 {
-                        let pw = (width >> pass.downsample_shift.min(6)).max(1) as f32;
-                        let ph = (height >> pass.downsample_shift.min(6)).max(1) as f32;
-                        scratch[0] = pw;
-                        scratch[1] = ph;
-                        scratch[2] = 1.0 / pw;
-                        scratch[3] = 1.0 / ph;
-                    }
-                    graph.update_pass_uniforms_f32(pass_idx as u32, &scratch)?;
-                }
+            let target_floats = pass.uniform_byte_size / 4;
+            if target_floats == 0 {
+                continue;
             }
+            let override_slice = pass_uniform_overrides.get(pass_idx).copied().unwrap_or(&[]);
+            scratch.clear();
+            scratch.resize(target_floats, 0.0);
+            let source = if !override_slice.is_empty() {
+                override_slice
+            } else {
+                &pass.initial_uniform_data
+            };
+            let copy_len = source.len().min(target_floats);
+            if copy_len > 0 {
+                scratch[..copy_len].copy_from_slice(&source[..copy_len]);
+            }
+            if target_floats >= 4 {
+                let pw = (width >> pass.downsample_shift.min(6)).max(1) as f32;
+                let ph = (height >> pass.downsample_shift.min(6)).max(1) as f32;
+                scratch[0] = pw;
+                scratch[1] = ph;
+                scratch[2] = 1.0 / pw;
+                scratch[3] = 1.0 / ph;
+            }
+            graph.update_pass_uniforms_f32(pass_idx as u32, &scratch)?;
         }
-        graph.execute_views(width, height, content_view, backdrop_view, output_view, child_views)
+        graph.execute_views_with_planar(
+            width,
+            height,
+            content_view,
+            backdrop_view,
+            planar_luma_view,
+            planar_chroma_view,
+            output_view,
+            child_views,
+        )
+    }
+
+    /// Executes WinUI Acrylic in a single command encoder using a live backdrop texture view,
+    /// dynamically updating the final material pass uniforms without rebuilding pipelines.
+    #[allow(clippy::too_many_arguments)]
+    pub fn execute_acrylic(
+        &mut self,
+        engine: &ProGpuEngine,
+        params: &AcrylicEffectParams,
+        width: u32,
+        height: u32,
+        backdrop_view: WGPUTextureView,
+        output_view: WGPUTextureView,
+    ) -> Result<(), progpu_native_status> {
+        let _ = engine.enter();
+        let packed = pack_acrylic_uniforms(params, width, height)?;
+        let graph = self.get_or_create_acrylic(engine, params)?;
+        let final_pass = graph.pass_count().saturating_sub(1);
+        graph.update_pass_uniforms_f32(final_pass, &packed)?;
+        let backdrop = if backdrop_view.is_null() {
+            None
+        } else {
+            Some(backdrop_view)
+        };
+        graph.execute_views(width, height, None, backdrop, output_view, &[])
     }
 
     /// Executes macOS 26 Liquid Glass in a single command encoder, dynamically packing and
@@ -911,12 +1012,10 @@ const fn pixel_format_to_native(format: WgslPixelFormat) -> u32 {
 #[inline]
 const fn pass_input_to_native(input: WgslPassInput) -> progpu_native_effect_graph_input_binding {
     match input {
-        WgslPassInput::Content | WgslPassInput::PlanarLuma => {
-            progpu_native_effect_graph_input_binding {
-                source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CONTENT,
-                slot_index: 0,
-            }
-        }
+        WgslPassInput::Content => progpu_native_effect_graph_input_binding {
+            source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CONTENT,
+            slot_index: 0,
+        },
         WgslPassInput::Backdrop => progpu_native_effect_graph_input_binding {
             source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_BACKDROP,
             slot_index: 0,
@@ -929,8 +1028,12 @@ const fn pass_input_to_native(input: WgslPassInput) -> progpu_native_effect_grap
             source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_INTERMEDIATE_SLOT,
             slot_index: slot,
         },
+        WgslPassInput::PlanarLuma => progpu_native_effect_graph_input_binding {
+            source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_LUMA,
+            slot_index: 0,
+        },
         WgslPassInput::PlanarChroma => progpu_native_effect_graph_input_binding {
-            source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CHILD_IMAGE,
+            source_kind: PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_CHROMA,
             slot_index: 0,
         },
     }
@@ -1139,5 +1242,113 @@ mod tests {
         let fb_px = fallback_layer.texture().expect("rendered fallback").read();
         let fb_center = &fb_px[((16 * 32 + 16) * 4) as usize..((16 * 32 + 16) * 4 + 4) as usize];
         assert_eq!(fb_center, &[44, 66, 88, 255], "opaque fallback color must match");
+
+        // 3. Liquid Glass with opacity == 0.0 renders transparently (never overwritten to 1.0)
+        //    and with opacity == 0.5 does NOT square opacity (alpha stays near 0.5, not 0.25).
+        let zero_layer =
+            ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(32, 32), Vector::new(96.0, 96.0));
+        let mut zero_glass = LiquidGlassMaterial::regular(false);
+        zero_glass.opacity = 0.0;
+        {
+            let mut dc = zero_layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let eg = dc
+                .as_drawing_context_impl_with_effect_graph()
+                .expect("effect graph");
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_rect(Rect::new(0.0, 0.0, 32.0, 32.0)),
+                &zero_glass,
+            ));
+            dc.dispose();
+        }
+        let zero_px = zero_layer.texture().expect("zero opacity layer").read();
+        assert_eq!(
+            &zero_px[((16 * 32 + 16) * 4) as usize..][..4],
+            &[0, 0, 0, 0],
+            "opacity == 0.0 Liquid Glass must draw transparent"
+        );
+
+        // Verify opacity is applied ONCE (not squared to `opacity^2`) by comparing alpha at
+        // `opacity = 1.0` vs `opacity = 0.5` over an identical transparent backdrop.
+        let mut full_glass = LiquidGlassMaterial::regular(false);
+        full_glass.opacity = 1.0;
+        let full_layer =
+            ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(32, 32), Vector::new(96.0, 96.0));
+        {
+            let mut dc = full_layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let eg = dc.as_drawing_context_impl_with_effect_graph().expect("effect graph");
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_rect(Rect::new(0.0, 0.0, 32.0, 32.0)),
+                &full_glass,
+            ));
+            dc.dispose();
+        }
+        let mut half_only = full_glass.clone();
+        half_only.opacity = 0.5;
+        let half_layer =
+            ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(32, 32), Vector::new(96.0, 96.0));
+        {
+            let mut dc = half_layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let eg = dc.as_drawing_context_impl_with_effect_graph().expect("effect graph");
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_rect(Rect::new(0.0, 0.0, 32.0, 32.0)),
+                &half_only,
+            ));
+            dc.dispose();
+        }
+        let full_a = f32::from(full_layer.texture().expect("full glass").read()[((16 * 32 + 16) * 4 + 3) as usize]);
+        let half_a = f32::from(half_layer.texture().expect("half glass").read()[((16 * 32 + 16) * 4 + 3) as usize]);
+        assert!(full_a > 20.0, "full opacity Liquid Glass alpha must be positive: {full_a}");
+        let ratio = half_a / full_a;
+        assert!(
+            ratio > 0.38 && ratio < 0.62,
+            "opacity=0.5 alpha ratio must be ~0.5 (not squared ~0.25): half_a={half_a}, full_a={full_a}, ratio={ratio}"
+        );
+
+        // Live backdrop capture: draw solid blue backdrop, then Liquid Glass over it and verify
+        // the glass actually refracts/blurs the blue backdrop rather than transparent black!
+        let backdrop_layer =
+            ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+        let mut half_glass = LiquidGlassMaterial::regular(false);
+        half_glass.opacity = 0.5;
+        half_glass.tint_color = Color::from_argb(255, 255, 255, 255);
+        {
+            let mut dc = backdrop_layer.create_drawing_context();
+            dc.clear(Color::from_argb(255, 20, 80, 240));
+            let eg = dc
+                .as_drawing_context_impl_with_effect_graph()
+                .expect("effect graph");
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_radius(Rect::new(8.0, 8.0, 48.0, 48.0), 8.0),
+                &half_glass,
+            ));
+            dc.dispose();
+        }
+        let bd_px = backdrop_layer.texture().expect("backdrop glass layer").read();
+        let bd_center = &bd_px[((32 * 64 + 32) * 4) as usize..][..4];
+        assert!(
+            bd_center[2] > 100 && bd_center[3] > 200,
+            "Liquid Glass over blue backdrop must preserve live backdrop color: {bd_center:?}"
+        );
+    }
+
+    #[test]
+    fn planar_luma_and_chroma_inputs_map_to_distinct_native_slots_without_child0_collision() {
+        let content = pass_input_to_native(WgslPassInput::Content);
+        let backdrop = pass_input_to_native(WgslPassInput::Backdrop);
+        let child0 = pass_input_to_native(WgslPassInput::ChildImage(0));
+        let luma = pass_input_to_native(WgslPassInput::PlanarLuma);
+        let chroma = pass_input_to_native(WgslPassInput::PlanarChroma);
+
+        assert_eq!(content.source_kind, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CONTENT);
+        assert_eq!(backdrop.source_kind, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_BACKDROP);
+        assert_eq!(child0.source_kind, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_CHILD_IMAGE);
+        assert_eq!(child0.slot_index, 0);
+        assert_eq!(luma.source_kind, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_LUMA);
+        assert_eq!(chroma.source_kind, PROGPU_NATIVE_EFFECT_GRAPH_INPUT_PLANAR_CHROMA);
+        assert_ne!(luma.source_kind, content.source_kind);
+        assert_ne!(chroma.source_kind, child0.source_kind);
     }
 }

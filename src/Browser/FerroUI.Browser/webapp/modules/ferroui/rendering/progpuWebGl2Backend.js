@@ -560,8 +560,20 @@ class GlTexture {
         this.dimension = d.dimension || "2d";
         this.mipLevelCount = Math.max(1, d.mipLevelCount ?? 1);
         this.sampleCount = Math.max(1, d.sampleCount ?? 1);
-        this.format = d.format || "rgba8unorm";
+        const requestedFormat = d.format || "rgba8unorm";
         this.usage = d.usage || 0;
+        const RENDER_ATTACHMENT_BIT = 0x10;
+        const isRenderable = (this.usage & RENDER_ATTACHMENT_BIT) !== 0;
+        const supportsHalfFloatRender = Boolean(device._extColorBufferFloat || device._extColorBufferHalfFloat);
+        const supportsFullFloatRender = Boolean(device._extColorBufferFloat);
+        let effectiveFormat = requestedFormat;
+        if (isRenderable && requestedFormat === "rgba16float" && !supportsHalfFloatRender) {
+            effectiveFormat = "rgba8unorm";
+        } else if (isRenderable && requestedFormat === "rgba32float" && !supportsFullFloatRender) {
+            effectiveFormat = supportsHalfFloatRender ? "rgba16float" : "rgba8unorm";
+        }
+        this.requestedFormat = requestedFormat;
+        this.format = effectiveFormat;
         this.surfaceEntry = surfaceEntry;
         this.destroyed = false;
         this._refCount = 1;

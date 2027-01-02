@@ -124,6 +124,7 @@ pub enum WgslBlendMode {
     Subtract = 23,
     Division = 24,
     Dissolve = 25,
+    LinearDodge = 26,
 }
 
 /// Porter-Duff and mask-invert compositing modes for [`WgslEffectNodeKind::Composite`].
@@ -275,6 +276,19 @@ pub struct UniformSlotBinding {
     pub float_offset: usize,
     /// Number of writable `f32` components for this binding.
     pub float_count: usize,
+    /// Whether RGBA color updates written into this slot must be premultiplied by alpha
+    /// (`true` for `ColorSource` nodes; `false` for straight-alpha `Tint`/`DropShadow` slots).
+    pub premultiplied_color: bool,
+}
+
+impl UniformSlotBinding {
+    /// Returns `true` when RGBA color writes into this uniform slot must be premultiplied by
+    /// alpha (e.g. `ColorSource`), or `false` when the shader expects straight RGBA (`Tint`,
+    /// `DropShadow`, `LiquidGlassRefraction`, etc.).
+    #[inline]
+    pub const fn expects_premultiplied_color(&self) -> bool {
+        self.premultiplied_color
+    }
 }
 
 /// Canonical 128-bit structural pipeline cache key, strictly invariant across
@@ -1027,31 +1041,31 @@ impl CompiledWgslEffectGraph {
         values: &[f32],
         float_offset_within_node: usize,
     ) -> bool {
-        if pass_buffers.len() != self.passes.len() {
+        if pass_buffers.len() != self.passes.len() || values.is_empty() {
+            return false;
+        }
+        if !values.iter().all(|v| v.is_finite()) {
             return false;
         }
         let mut updated = false;
         for (p_idx, pass) in self.passes.iter().enumerate() {
-            for binding in &pass.uniform_bindings {
-                if binding.node_id != node_id {
-                    continue;
-                }
-                if float_offset_within_node >= binding.float_count {
-                    continue;
-                }
-                let dest = binding.float_offset + float_offset_within_node;
-                let avail = binding.float_count - float_offset_within_node;
-                let count = values.len().min(avail);
-                if dest + count > pass_buffers[p_idx].len() {
-                    return false;
-                }
-                if !values.iter().take(count).all(|v| v.is_finite()) {
-                    return false;
-                }
-                pass_buffers[p_idx][dest..dest + count].copy_from_slice(&values[..count]);
-                updated = true;
-                break;
+            // Only the primary binding for `node_id` (pushed first in `push_node_bindings`)
+            // defines the node's writable parameter range; alias bindings share `node_id` and
+            // must not be treated as separate base offsets.
+            let Some(binding) = pass.uniform_bindings.iter().find(|b| b.node_id == node_id) else {
+                continue;
+            };
+            if float_offset_within_node >= binding.float_count {
+                continue;
             }
+            let dest = binding.float_offset + float_offset_within_node;
+            let avail = binding.float_count - float_offset_within_node;
+            let count = values.len().min(avail);
+            if dest + count > pass_buffers[p_idx].len() {
+                return false;
+            }
+            pass_buffers[p_idx][dest..dest + count].copy_from_slice(&values[..count]);
+            updated = true;
         }
         updated
     }
@@ -1145,6 +1159,27 @@ pub trait IDrawingContextImplWithEffectGraph {
         let _ = (bounds, material);
         false
     }
+
+    /// Pushes a layer scope whose captured children will be supplied as `Content` into `compiled`
+    /// when [`pop_effect_graph_layer`](Self::pop_effect_graph_layer) executes.
+    ///
+    /// Returns `true` when the backend accepted the GPU effect-graph layer; returns `false`
+    /// without mutating context state so callers fall back cleanly to the legacy layer path.
+    fn push_effect_graph_layer(
+        &mut self,
+        bounds: Rect,
+        compiled: &CompiledWgslEffectGraph,
+        pass_uniform_overrides: &[&[f32]],
+        child_bitmaps: &[&dyn IBitmapImpl],
+        opacity: f64,
+    ) -> bool {
+        let _ = (bounds, compiled, pass_uniform_overrides, child_bitmaps, opacity);
+        false
+    }
+
+    /// Pops and executes the innermost layer pushed by
+    /// [`push_effect_graph_layer`](Self::push_effect_graph_layer).
+    fn pop_effect_graph_layer(&mut self) {}
 }
 
 // ============================================================================
@@ -1405,13 +1440,14 @@ fn build_winui_acrylic_graph(opts: &WinUiAcrylicPreset) -> WgslEffectGraph {
 
     let sat = b.add(|id| WgslEffectNode::saturation(id, blurred, opts.saturation));
     let lum_src = b.add(|id| {
+        let a = (opts.luminosity_color[3] * opts.luminosity_opacity).clamp(0.0, 1.0);
         WgslEffectNode::color_source(
             id,
             [
-                opts.luminosity_color[0],
-                opts.luminosity_color[1],
-                opts.luminosity_color[2],
-                (opts.luminosity_color[3] * opts.luminosity_opacity).clamp(0.0, 1.0),
+                opts.luminosity_color[0] * a,
+                opts.luminosity_color[1] * a,
+                opts.luminosity_color[2] * a,
+                a,
             ],
         )
         .with_name("LuminosityColor")
@@ -1419,13 +1455,14 @@ fn build_winui_acrylic_graph(opts: &WinUiAcrylicPreset) -> WgslEffectGraph {
     });
     let lum_blend = b.add(|id| WgslEffectNode::blend(id, sat, lum_src, WgslBlendMode::Luminosity, 1.0));
     let tint_src = b.add(|id| {
+        let a = (opts.tint_color[3] * opts.tint_opacity).clamp(0.0, 1.0);
         WgslEffectNode::color_source(
             id,
             [
-                opts.tint_color[0],
-                opts.tint_color[1],
-                opts.tint_color[2],
-                (opts.tint_color[3] * opts.tint_opacity).clamp(0.0, 1.0),
+                opts.tint_color[0] * a,
+                opts.tint_color[1] * a,
+                opts.tint_color[2] * a,
+                a,
             ],
         )
         .with_name("TintColor")
@@ -1508,21 +1545,17 @@ fn build_winui_mica_graph(opts: &WinUiMicaPreset, force_alt: bool) -> WgslEffect
     });
     let sat = b.add(|id| WgslEffectNode::saturation(id, blurred, opts.saturation));
     let lum_src = b.add(|id| {
-        WgslEffectNode::color_source(
-            id,
-            [lum[0], lum[1], lum[2], (lum[3] * opts.luminosity_opacity).clamp(0.0, 1.0)],
-        )
-        .with_name("LuminosityColor")
-        .with_named_uniform("LuminosityColor.Color", 0, 4)
+        let a = (lum[3] * opts.luminosity_opacity).clamp(0.0, 1.0);
+        WgslEffectNode::color_source(id, [lum[0] * a, lum[1] * a, lum[2] * a, a])
+            .with_name("LuminosityColor")
+            .with_named_uniform("LuminosityColor.Color", 0, 4)
     });
     let lum_blend = b.add(|id| WgslEffectNode::blend(id, sat, lum_src, WgslBlendMode::Luminosity, 1.0));
     let tint_src = b.add(|id| {
-        WgslEffectNode::color_source(
-            id,
-            [tint[0], tint[1], tint[2], (tint[3] * opts.tint_opacity).clamp(0.0, 1.0)],
-        )
-        .with_name("TintColor")
-        .with_named_uniform("TintColor.Color", 0, 4)
+        let a = (tint[3] * opts.tint_opacity).clamp(0.0, 1.0);
+        WgslEffectNode::color_source(id, [tint[0] * a, tint[1] * a, tint[2] * a, a])
+            .with_name("TintColor")
+            .with_named_uniform("TintColor.Color", 0, 4)
     });
     let tint_blend = b.add(|id| WgslEffectNode::blend(id, lum_blend, tint_src, WgslBlendMode::Color, 1.0));
     let fb_src = b.add(|id| {
@@ -1622,7 +1655,11 @@ fn build_planar_yuv_video_graph(opts: &PlanarYuvVideoFilterPreset) -> WgslEffect
         n.sampler_mode = opts.sampler_mode;
         n
     });
-    let mut cur = b.add(|id| WgslEffectNode::yuv_to_rgb(id, yuv, opts.color_space, opts.full_range));
+    let mut cur = b.add(|id| {
+        let mut n = WgslEffectNode::yuv_to_rgb(id, yuv, opts.color_space, opts.full_range);
+        n.flag0 = opts.is_p010;
+        n
+    });
     if opts.apply_pq_tonemap || opts.transfer_function == WgslTransferFunction::Pq {
         let prev = cur;
         cur = b.add(|id| {
@@ -1681,28 +1718,38 @@ pub fn lower_effect_graph_to_wgsl(
         });
     };
 
-    struct LowerCtx<'a> {
+    struct LowerCtx {
         builder: WgslEffectGraphBuilder,
         param_slots: HashMap<String, (WgslEffectNodeKind, u32)>,
+        has_content: bool,
         next_image_slot: u32,
-        source_parameters: &'a [String],
     }
 
-    impl<'a> LowerCtx<'a> {
+    impl LowerCtx {
+        fn new(output_format: WgslPixelFormat, source_parameters: &[String]) -> Self {
+            let mut ctx = Self {
+                builder: WgslEffectGraphBuilder::new("LoweredEffectGraph", output_format),
+                param_slots: HashMap::new(),
+                has_content: false,
+                next_image_slot: 0,
+            };
+            // Pre-assign slots deterministically in `source_parameters` order so
+            // `ServerCompositionEffectBrush` and `IDrawingContextImplWithEffectGraph` always
+            // bind `Content` + `ChildImage(0..7)` identically regardless of AST traversal order.
+            for param in source_parameters {
+                ctx.resolve_param(param);
+            }
+            ctx
+        }
+
         fn resolve_param(&mut self, name: &str) -> (WgslEffectNodeKind, u32) {
             if let Some(&mapped) = self.param_slots.get(name) {
                 return mapped;
             }
             let mapped = if name.eq_ignore_ascii_case("Backdrop") {
                 (WgslEffectNodeKind::Backdrop, 0)
-            } else if !self
-                .param_slots
-                .values()
-                .any(|(k, _)| *k == WgslEffectNodeKind::Content)
-                && (name.eq_ignore_ascii_case("content")
-                    || name.eq_ignore_ascii_case("source")
-                    || self.source_parameters.first().is_some_and(|first| first == name))
-            {
+            } else if !self.has_content {
+                self.has_content = true;
                 (WgslEffectNodeKind::Content, 0)
             } else {
                 let slot = self.next_image_slot.min((WGSL_EFFECT_MAX_EXTRA_INPUTS - 1) as u32);
@@ -1713,13 +1760,17 @@ pub fn lower_effect_graph_to_wgsl(
             mapped
         }
 
-        fn lower_node(&mut self, node: &EffectNode, force_repeat: bool) -> u32 {
+        fn lower_node(
+            &mut self,
+            node: &EffectNode,
+            force_repeat: bool,
+        ) -> Result<u32, WgslEffectValidationError> {
             let sampler = if force_repeat {
                 WgslSamplerMode::LinearRepeat
             } else {
                 WgslSamplerMode::LinearClamp
             };
-            match &node.kind {
+            let id = match &node.kind {
                 EffectNodeKind::Parameter(name) => {
                     let (kind, slot) = self.resolve_param(name);
                     let node_name = name.clone();
@@ -1734,7 +1785,7 @@ pub fn lower_effect_graph_to_wgsl(
                     })
                 }
                 EffectNodeKind::Border { tile, source } => {
-                    self.lower_node(source, force_repeat || *tile)
+                    self.lower_node(source, force_repeat || *tile)?
                 }
                 EffectNodeKind::ColorSource(color) => {
                     let rgba = color_premultiplied_f32(color.value);
@@ -1752,7 +1803,7 @@ pub fn lower_effect_graph_to_wgsl(
                     })
                 }
                 EffectNodeKind::GaussianBlur { amount, hard, source } => {
-                    let src = self.lower_node(source, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
                     let sigma = amount.value.max(0.0);
                     let key = amount.key.clone();
                     let name = node.name.clone();
@@ -1769,7 +1820,7 @@ pub fn lower_effect_graph_to_wgsl(
                     })
                 }
                 EffectNodeKind::Opacity { opacity, source } => {
-                    let src = self.lower_node(source, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
                     let key = opacity.key.clone();
                     let name = node.name.clone();
                     self.builder.add(|id| {
@@ -1784,8 +1835,8 @@ pub fn lower_effect_graph_to_wgsl(
                     })
                 }
                 EffectNodeKind::CrossFade { weight, source1, source2 } => {
-                    let a = self.lower_node(source1, force_repeat);
-                    let b = self.lower_node(source2, force_repeat);
+                    let a = self.lower_node(source1, force_repeat)?;
+                    let b = self.lower_node(source2, force_repeat)?;
                     let key = weight.key.clone();
                     let name = node.name.clone();
                     self.builder.add(|id| {
@@ -1801,19 +1852,19 @@ pub fn lower_effect_graph_to_wgsl(
                 }
                 EffectNodeKind::Composite { mode, sources } => {
                     if sources.is_empty() {
-                        return self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4]));
+                        return Ok(self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
                     }
                     let op = bitmap_blending_to_composite_op(*mode);
-                    let mut acc = self.lower_node(&sources[0], force_repeat);
+                    let mut acc = self.lower_node(&sources[0], force_repeat)?;
                     for next_node in &sources[1..] {
-                        let next = self.lower_node(next_node, force_repeat);
+                        let next = self.lower_node(next_node, force_repeat)?;
                         acc = self.builder.add(|id| WgslEffectNode::composite(id, acc, next, op));
                     }
                     acc
                 }
                 EffectNodeKind::Blend { mode, background, foreground } => {
-                    let dst = self.lower_node(background, force_repeat);
-                    let src = self.lower_node(foreground, force_repeat);
+                    let dst = self.lower_node(background, force_repeat)?;
+                    let src = self.lower_node(foreground, force_repeat)?;
                     let wgsl_mode = bitmap_blending_to_wgsl(*mode);
                     let name = node.name.clone();
                     self.builder.add(|id| {
@@ -1825,7 +1876,7 @@ pub fn lower_effect_graph_to_wgsl(
                     })
                 }
                 EffectNodeKind::ColorMatrix { matrix, alpha_mode, source } => {
-                    let src = self.lower_node(source, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
                     let name = node.name.clone();
                     let premul = *alpha_mode == ColorMatrixAlphaMode::Premultiplied;
                     match matrix {
@@ -1912,8 +1963,8 @@ pub fn lower_effect_graph_to_wgsl(
                     }
                 }
                 EffectNodeKind::AlphaMask { source, mask } => {
-                    let src = self.lower_node(source, force_repeat);
-                    let m = self.lower_node(mask, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
+                    let m = self.lower_node(mask, force_repeat)?;
                     self.builder.add(|id| WgslEffectNode::alpha_mask(id, src, m, false))
                 }
                 EffectNodeKind::ArithmeticWithColor {
@@ -1925,42 +1976,24 @@ pub fn lower_effect_graph_to_wgsl(
                     image,
                     color,
                 } => {
-                    let img_id = self.lower_node(image, force_repeat);
-                    let col_id = self.lower_node(color, force_repeat);
+                    let img_id = self.lower_node(image, force_repeat)?;
+                    let col_id = self.lower_node(color, force_repeat)?;
                     let (a, b) = if *image_is_source1 { (img_id, col_id) } else { (col_id, img_id) };
                     self.add_arithmetic(node, a, b, multiply, source1, source2, offset)
                 }
-                EffectNodeKind::SceneLighting { ambient, diffuse, specular, shine } => {
-                    let base = self.builder.add(|id| WgslEffectNode::color_source(id, [1.0, 1.0, 1.0, 1.0]));
-                    let coeffs = [ambient.value, diffuse.value, specular.value, shine.value];
-                    let keys = [
-                        ambient.key.clone(),
-                        diffuse.key.clone(),
-                        specular.key.clone(),
-                        shine.key.clone(),
-                    ];
-                    let name = node.name.clone();
-                    self.builder.add(|id| {
-                        let mut n = WgslEffectNode::scene_lighting(
-                            id,
-                            base,
-                            [0.0, 0.0, 1.0],
-                            [1.0, 1.0, 1.0, 1.0],
-                            coeffs,
-                        );
-                        if !name.is_empty() {
-                            n.name = name;
-                        }
-                        for (idx, maybe_key) in keys.into_iter().enumerate() {
-                            if let Some(k) = maybe_key {
-                                n = n.with_named_uniform(k, 8 + idx, 1);
-                            }
-                        }
-                        n
-                    })
+                EffectNodeKind::SceneLighting { .. } => {
+                    // SceneLightingEffect requires live compositor scene lights (ambient/point/
+                    // directional/spot light lists evaluated per visual). Reject lowering so
+                    // ServerCompositionEffectBrush falls back to EffectGraphPainter instead of
+                    // rendering flat white lighting.
+                    return Err(WgslEffectValidationError {
+                        code: "UNSUPPORTED_SCENE_LIGHTING",
+                        node_id: None,
+                        message: "SceneLightingEffect requires live compositor scene lights; fall back to EffectGraphPainter.".to_owned(),
+                    });
                 }
                 EffectNodeKind::Shadow { amount, color, source } => {
-                    let src = self.lower_node(source, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
                     let rgba = color_straight_f32(color.value);
                     let amt_key = amount.key.clone();
                     let col_key = color.key.clone();
@@ -1988,35 +2021,35 @@ pub fn lower_effect_graph_to_wgsl(
                 }
                 EffectNodeKind::Pixels { op, sources } => match op {
                     PixelOp::Blend(mode) => {
-                        let dst = sources
-                            .first()
-                            .map(|s| self.lower_node(s, force_repeat))
-                            .unwrap_or_else(|| self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
-                        let src = sources
-                            .get(1)
-                            .map(|s| self.lower_node(s, force_repeat))
-                            .unwrap_or_else(|| self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
+                        let dst = match sources.first() {
+                            Some(s) => self.lower_node(s, force_repeat)?,
+                            None => self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])),
+                        };
+                        let src = match sources.get(1) {
+                            Some(s) => self.lower_node(s, force_repeat)?,
+                            None => self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])),
+                        };
                         let wgsl_mode = blend_effect_mode_to_wgsl(*mode);
                         self.builder.add(|id| WgslEffectNode::blend(id, dst, src, wgsl_mode, 1.0))
                     }
                     PixelOp::Arithmetic { multiply, source1, source2, offset } => {
-                        let a = sources
-                            .first()
-                            .map(|s| self.lower_node(s, force_repeat))
-                            .unwrap_or_else(|| self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
-                        let b = sources
-                            .get(1)
-                            .map(|s| self.lower_node(s, force_repeat))
-                            .unwrap_or_else(|| self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
+                        let a = match sources.first() {
+                            Some(s) => self.lower_node(s, force_repeat)?,
+                            None => self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])),
+                        };
+                        let b = match sources.get(1) {
+                            Some(s) => self.lower_node(s, force_repeat)?,
+                            None => self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])),
+                        };
                         self.add_arithmetic(node, a, b, multiply, source1, source2, offset)
                     }
                     PixelOp::MaskInvert => {
                         if sources.is_empty() {
-                            return self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4]));
+                            return Ok(self.builder.add(|id| WgslEffectNode::color_source(id, [0.0; 4])));
                         }
-                        let mut acc = self.lower_node(&sources[0], force_repeat);
+                        let mut acc = self.lower_node(&sources[0], force_repeat)?;
                         for next_node in &sources[1..] {
-                            let next = self.lower_node(next_node, force_repeat);
+                            let next = self.lower_node(next_node, force_repeat)?;
                             acc = self.builder.add(|id| {
                                 WgslEffectNode::composite(id, acc, next, WgslCompositeOp::MaskInvert)
                             });
@@ -2034,7 +2067,7 @@ pub fn lower_effect_graph_to_wgsl(
                     preserve_alpha,
                     source,
                 } => {
-                    let src = self.lower_node(source, force_repeat);
+                    let src = self.lower_node(source, force_repeat)?;
                     let w = (*kernel_width as usize).clamp(1, 5);
                     let h = (*kernel_height as usize).clamp(1, 5);
                     let ox = (5 - w) / 2;
@@ -2061,7 +2094,8 @@ pub fn lower_effect_graph_to_wgsl(
                         n
                     })
                 }
-            }
+            };
+            Ok(id)
         }
 
         #[allow(clippy::too_many_arguments)]
@@ -2098,13 +2132,8 @@ pub fn lower_effect_graph_to_wgsl(
         }
     }
 
-    let mut ctx = LowerCtx {
-        builder: WgslEffectGraphBuilder::new("LoweredEffectGraph", output_format),
-        param_slots: HashMap::new(),
-        next_image_slot: 0,
-        source_parameters: &graph.parameters,
-    };
-    let out_id = ctx.lower_node(root, false);
+    let mut ctx = LowerCtx::new(output_format, &graph.parameters);
+    let out_id = ctx.lower_node(root, false)?;
     let mut wgsl_graph = ctx.builder.build(out_id);
     wgsl_graph.source_parameters = graph.parameters.clone();
     Ok(wgsl_graph)
@@ -2164,7 +2193,7 @@ fn bitmap_blending_to_wgsl(mode: BitmapBlendingMode) -> WgslBlendMode {
         BitmapBlendingMode::Saturation => WgslBlendMode::Saturation,
         BitmapBlendingMode::Color => WgslBlendMode::Color,
         BitmapBlendingMode::Luminosity => WgslBlendMode::Luminosity,
-        BitmapBlendingMode::Plus => WgslBlendMode::LinearLight,
+        BitmapBlendingMode::Plus => WgslBlendMode::LinearDodge,
         _ => WgslBlendMode::Normal,
     }
 }
@@ -2181,7 +2210,7 @@ fn blend_effect_mode_to_wgsl(mode: BlendEffectMode) -> WgslBlendMode {
         BlendEffectMode::DarkerColor => WgslBlendMode::DarkerColor,
         BlendEffectMode::LighterColor => WgslBlendMode::LighterColor,
         BlendEffectMode::ColorDodge => WgslBlendMode::ColorDodge,
-        BlendEffectMode::LinearDodge => WgslBlendMode::LinearLight,
+        BlendEffectMode::LinearDodge => WgslBlendMode::LinearDodge,
         BlendEffectMode::Overlay => WgslBlendMode::Overlay,
         BlendEffectMode::SoftLight => WgslBlendMode::SoftLight,
         BlendEffectMode::HardLight => WgslBlendMode::HardLight,
@@ -2678,6 +2707,16 @@ fn determine_materialized_nodes(
     by_id: &HashMap<u32, &WgslEffectNode>,
     topo: &[u32],
 ) -> HashSet<u32> {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    enum TexInputKey {
+        Content,
+        Backdrop,
+        Image(u32),
+        PlanarLuma,
+        PlanarChroma,
+        Materialized(u32),
+    }
+
     let mut materialized = HashSet::new();
     materialized.insert(output_node_id);
     for &id in topo {
@@ -2691,6 +2730,82 @@ fn determine_materialized_nodes(
             }
         }
     }
+
+    // Split fused pointwise trees whenever unique texture bindings would exceed
+    // `WGSL_EFFECT_MAX_PASS_INPUTS` (9: `u_tex0..u_tex8`), guaranteeing `u_tex9` is never emitted.
+    let mut subtree_textures: HashMap<u32, HashSet<TexInputKey>> = HashMap::with_capacity(topo.len());
+    for &id in topo {
+        let node = by_id[&id];
+        if node.kind.is_spatial_barrier() {
+            let mut single = HashSet::with_capacity(1);
+            single.insert(TexInputKey::Materialized(id));
+            subtree_textures.insert(id, single);
+            continue;
+        }
+
+        let compute_union = |mat: &HashSet<u32>,
+                             sub: &HashMap<u32, HashSet<TexInputKey>>|
+         -> HashSet<TexInputKey> {
+            let mut set = HashSet::new();
+            match node.kind {
+                WgslEffectNodeKind::Content => {
+                    set.insert(TexInputKey::Content);
+                }
+                WgslEffectNodeKind::Backdrop => {
+                    set.insert(TexInputKey::Backdrop);
+                }
+                WgslEffectNodeKind::Image => {
+                    set.insert(TexInputKey::Image(node.image_slot));
+                }
+                WgslEffectNodeKind::PlanarYuv => {
+                    set.insert(TexInputKey::PlanarLuma);
+                    set.insert(TexInputKey::PlanarChroma);
+                }
+                _ => {}
+            }
+            for &inp in &node.inputs {
+                if mat.contains(&inp) {
+                    set.insert(TexInputKey::Materialized(inp));
+                } else if let Some(child_set) = sub.get(&inp) {
+                    set.extend(child_set.iter().copied());
+                }
+            }
+            set
+        };
+
+        let mut union = compute_union(&materialized, &subtree_textures);
+        while union.len() > WGSL_EFFECT_MAX_PASS_INPUTS {
+            // Materialize the non-materialized input carrying the largest set of unique textures
+            // (> 1), replacing its subtree with 1 intermediate texture slot.
+            let best = node
+                .inputs
+                .iter()
+                .copied()
+                .filter(|inp| !materialized.contains(inp))
+                .filter_map(|inp| {
+                    let count = subtree_textures.get(&inp).map_or(0, HashSet::len);
+                    (count > 1).then_some((inp, count))
+                })
+                .max_by_key(|&(_, count)| count);
+            let Some((split_inp, _)) = best else {
+                break;
+            };
+            materialized.insert(split_inp);
+            let mut single = HashSet::with_capacity(1);
+            single.insert(TexInputKey::Materialized(split_inp));
+            subtree_textures.insert(split_inp, single);
+            union = compute_union(&materialized, &subtree_textures);
+        }
+
+        if materialized.contains(&id) {
+            let mut single = HashSet::with_capacity(1);
+            single.insert(TexInputKey::Materialized(id));
+            subtree_textures.insert(id, single);
+        } else {
+            subtree_textures.insert(id, union);
+        }
+    }
+
     materialized
 }
 
@@ -2755,6 +2870,51 @@ fn pack_uniforms(vecs: &[[f32; 4]]) -> Vec<f32> {
     out
 }
 
+fn push_node_bindings_range(
+    bindings: &mut Vec<UniformSlotBinding>,
+    node: &WgslEffectNode,
+    pass_index: usize,
+    vec_off: usize,
+    vec_count: usize,
+    writable_float_start: usize,
+    writable_float_count: usize,
+) {
+    let total_floats = vec_count * 4;
+    let clamped_start = writable_float_start.min(total_floats);
+    let clamped_count = writable_float_count.min(total_floats.saturating_sub(clamped_start));
+    let base_float = 4 + vec_off * 4 + clamped_start;
+    let premultiplied_color = node.kind == WgslEffectNodeKind::ColorSource;
+    if clamped_count > 0 {
+        bindings.push(UniformSlotBinding {
+            name: node.name.clone(),
+            node_id: node.id,
+            pass_index,
+            vec4_offset: vec_off + (clamped_start / 4),
+            vec4_count: clamped_count.div_ceil(4).max(1),
+            float_offset: base_float,
+            float_count: clamped_count,
+            premultiplied_color,
+        });
+    }
+    for alias in &node.named_uniforms {
+        if alias.local_float_offset < clamped_count {
+            let avail = clamped_count - alias.local_float_offset;
+            let count = alias.float_count.min(avail).max(1);
+            let rel_float = clamped_start + alias.local_float_offset;
+            bindings.push(UniformSlotBinding {
+                name: alias.name.clone(),
+                node_id: node.id,
+                pass_index,
+                vec4_offset: vec_off + (rel_float / 4),
+                vec4_count: count.div_ceil(4).max(1),
+                float_offset: base_float + alias.local_float_offset,
+                float_count: count,
+                premultiplied_color,
+            });
+        }
+    }
+}
+
 fn push_node_bindings(
     bindings: &mut Vec<UniformSlotBinding>,
     node: &WgslEffectNode,
@@ -2762,32 +2922,7 @@ fn push_node_bindings(
     vec_off: usize,
     vec_count: usize,
 ) {
-    let base_float = 4 + vec_off * 4;
-    let total_floats = vec_count * 4;
-    bindings.push(UniformSlotBinding {
-        name: node.name.clone(),
-        node_id: node.id,
-        pass_index,
-        vec4_offset: vec_off,
-        vec4_count: vec_count,
-        float_offset: base_float,
-        float_count: total_floats,
-    });
-    for alias in &node.named_uniforms {
-        if alias.local_float_offset < total_floats {
-            let avail = total_floats - alias.local_float_offset;
-            let count = alias.float_count.min(avail).max(1);
-            bindings.push(UniformSlotBinding {
-                name: alias.name.clone(),
-                node_id: node.id,
-                pass_index,
-                vec4_offset: vec_off + (alias.local_float_offset / 4),
-                vec4_count: count.div_ceil(4),
-                float_offset: base_float + alias.local_float_offset,
-                float_count: count,
-            });
-        }
-    }
+    push_node_bindings_range(bindings, node, pass_index, vec_off, vec_count, 0, vec_count * 4);
 }
 
 fn emit_standard_header(wgsl: &mut String, param_vec4_count: usize, texture_count: usize) {
@@ -2957,7 +3092,7 @@ fn emit_fused_pointwise_pass(
                     let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(y_raw_{id}, uv_raw_{id}.x, uv_raw_{id}.y, 1.0);");
                 } else {
                     helpers.insert("yuv");
-                    let _ = writeln!(body, "    let rgb_{id}: vec3<f32> = eg_ycbcr_to_rgb(y_raw_{id}, uv_raw_{id}.x, uv_raw_{id}.y, u32(u_pass.p[{u}].x + 0.5), u32(u_pass.p[{u}].z + 0.5));");
+                    let _ = writeln!(body, "    let rgb_{id}: vec3<f32> = eg_ycbcr_to_rgb(y_raw_{id}, uv_raw_{id}.x, uv_raw_{id}.y, u32(u_pass.p[{u}].x + 0.5), u32(u_pass.p[{u}].z + 0.5), u32(u_pass.p[{u}].w + 0.5));");
                     let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(rgb_{id}, 1.0);");
                 }
             }
@@ -3002,16 +3137,18 @@ fn emit_fused_pointwise_pass(
                 let sat = n.parameters.first().copied().unwrap_or(1.0);
                 let u = alloc_u(n, &[[sat, 0.0, 0.0, 0.0]]);
                 let _ = writeln!(body, "    let sat_in_{id}: vec4<f32> = {src};");
+                let _ = writeln!(body, "    let sat_a_{id}: f32 = clamp(sat_in_{id}.a, 0.0, 1.0);");
                 let _ = writeln!(body, "    let sat_l_{id}: f32 = dot(sat_in_{id}.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));");
-                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(clamp(mix(vec3<f32>(sat_l_{id}), sat_in_{id}.rgb, max(u_pass.p[{u}].x, 0.0)), vec3<f32>(0.0), vec3<f32>(1.0)), sat_in_{id}.a);");
+                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(clamp(mix(vec3<f32>(sat_l_{id}), sat_in_{id}.rgb, max(u_pass.p[{u}].x, 0.0)), vec3<f32>(0.0), vec3<f32>(sat_a_{id})), sat_a_{id});");
             }
             WgslEffectNodeKind::Sepia => {
                 let src = resolve_in(n.inputs[0]);
                 let amt = n.parameters.first().copied().unwrap_or(1.0);
                 let u = alloc_u(n, &[[amt, 0.0, 0.0, 0.0]]);
                 let _ = writeln!(body, "    let sep_in_{id}: vec4<f32> = {src};");
+                let _ = writeln!(body, "    let sep_a_{id}: f32 = clamp(sep_in_{id}.a, 0.0, 1.0);");
                 let _ = writeln!(body, "    let sep_c_{id}: vec3<f32> = vec3<f32>(dot(sep_in_{id}.rgb, vec3<f32>(0.393, 0.769, 0.189)), dot(sep_in_{id}.rgb, vec3<f32>(0.349, 0.686, 0.168)), dot(sep_in_{id}.rgb, vec3<f32>(0.272, 0.534, 0.131)));");
-                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(clamp(mix(sep_in_{id}.rgb, sep_c_{id}, clamp(u_pass.p[{u}].x, 0.0, 1.0)), vec3<f32>(0.0), vec3<f32>(1.0)), sep_in_{id}.a);");
+                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(clamp(mix(sep_in_{id}.rgb, sep_c_{id}, clamp(u_pass.p[{u}].x, 0.0, 1.0)), vec3<f32>(0.0), vec3<f32>(sep_a_{id})), sep_a_{id});");
             }
             WgslEffectNodeKind::BrightnessContrast => {
                 let src = resolve_in(n.inputs[0]);
@@ -3019,20 +3156,27 @@ fn emit_fused_pointwise_pass(
                 let ct = n.parameters.get(1).copied().unwrap_or(1.0);
                 let u = alloc_u(n, &[[br, ct, 0.0, 0.0]]);
                 let _ = writeln!(body, "    let bc_in_{id}: vec4<f32> = {src};");
-                let _ = writeln!(body, "    let bc_rgb_{id}: vec3<f32> = clamp((bc_in_{id}.rgb + vec3<f32>(u_pass.p[{u}].x) - vec3<f32>(0.5)) * u_pass.p[{u}].y + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));");
-                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(bc_rgb_{id}, bc_in_{id}.a);");
+                let _ = writeln!(body, "    let bc_a_{id}: f32 = clamp(bc_in_{id}.a, 0.0, 1.0);");
+                let _ = writeln!(body, "    let bc_straight_{id}: vec3<f32> = select(vec3<f32>(0.0), bc_in_{id}.rgb / max(bc_a_{id}, 0.00001), bc_a_{id} > 0.00001);");
+                let _ = writeln!(body, "    let bc_rgb_{id}: vec3<f32> = clamp((bc_straight_{id} + vec3<f32>(u_pass.p[{u}].x) - vec3<f32>(0.5)) * u_pass.p[{u}].y + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));");
+                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(bc_rgb_{id} * bc_a_{id}, bc_a_{id});");
             }
             WgslEffectNodeKind::Invert => {
                 let src = resolve_in(n.inputs[0]);
                 let amt = n.parameters.first().copied().unwrap_or(1.0);
                 let u = alloc_u(n, &[[amt, 0.0, 0.0, 0.0]]);
                 let _ = writeln!(body, "    let inv_in_{id}: vec4<f32> = {src};");
-                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(mix(inv_in_{id}.rgb, vec3<f32>(1.0) - inv_in_{id}.rgb, clamp(u_pass.p[{u}].x, 0.0, 1.0)), inv_in_{id}.a);");
+                let _ = writeln!(body, "    let inv_rgb_{id}: vec3<f32> = max(vec3<f32>(inv_in_{id}.a) - inv_in_{id}.rgb, vec3<f32>(0.0));");
+                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(mix(inv_in_{id}.rgb, inv_rgb_{id}, clamp(u_pass.p[{u}].x, 0.0, 1.0)), inv_in_{id}.a);");
             }
             WgslEffectNodeKind::LinearTransfer => {
                 let src = resolve_in(n.inputs[0]);
                 let u = alloc_u(n, &[n.color, n.secondary_color]);
-                let _ = writeln!(body, "    let v_{id}: vec4<f32> = clamp({src} * u_pass.p[{u}] + u_pass.p[{}], vec4<f32>(0.0), vec4<f32>(1.0));", u + 1);
+                let _ = writeln!(body, "    let lt_in_{id}: vec4<f32> = {src};");
+                let _ = writeln!(body, "    let lt_a_{id}: f32 = clamp(lt_in_{id}.a, 0.0, 1.0);");
+                let _ = writeln!(body, "    let lt_straight_{id}: vec4<f32> = vec4<f32>(select(vec3<f32>(0.0), lt_in_{id}.rgb / max(lt_a_{id}, 0.00001), lt_a_{id} > 0.00001), lt_a_{id});");
+                let _ = writeln!(body, "    let lt_out_{id}: vec4<f32> = clamp(lt_straight_{id} * u_pass.p[{u}] + u_pass.p[{}], vec4<f32>(0.0), vec4<f32>(1.0));", u + 1);
+                let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(lt_out_{id}.rgb * lt_out_{id}.a, lt_out_{id}.a);");
             }
             WgslEffectNodeKind::LuminanceToAlpha => {
                 let src = resolve_in(n.inputs[0]);
@@ -3151,18 +3295,25 @@ fn emit_fused_pointwise_pass(
             }
             WgslEffectNodeKind::YuvToRgb => {
                 let src = resolve_in(n.inputs[0]);
+                let is_p010 = n.flag0
+                    || n.inputs
+                        .first()
+                        .and_then(|inp| by_id.get(inp))
+                        .is_some_and(|src_n| {
+                            src_n.kind == WgslEffectNodeKind::PlanarYuv && src_n.flag0
+                        });
                 let u = alloc_u(
                     n,
                     &[[
                         (n.yuv_color_space as u32) as f32,
                         if n.yuv_full_range { 1.0 } else { 0.0 },
-                        0.0,
+                        if is_p010 { 1.0 } else { 0.0 },
                         0.0,
                     ]],
                 );
                 helpers.insert("yuv");
                 let _ = writeln!(body, "    let yuv_in_{id}: vec4<f32> = {src};");
-                let _ = writeln!(body, "    let yuv_rgb_{id}: vec3<f32> = eg_ycbcr_to_rgb(yuv_in_{id}.x, yuv_in_{id}.y, yuv_in_{id}.z, u32(u_pass.p[{u}].x + 0.5), u32(u_pass.p[{u}].y + 0.5));");
+                let _ = writeln!(body, "    let yuv_rgb_{id}: vec3<f32> = eg_ycbcr_to_rgb(yuv_in_{id}.x, yuv_in_{id}.y, yuv_in_{id}.z, u32(u_pass.p[{u}].x + 0.5), u32(u_pass.p[{u}].y + 0.5), u32(u_pass.p[{u}].z + 0.5));");
                 let _ = writeln!(body, "    let v_{id}: vec4<f32> = vec4<f32>(yuv_rgb_{id}, yuv_in_{id}.a);");
             }
             WgslEffectNodeKind::PqTonemap => {
@@ -3263,13 +3414,14 @@ fn emit_spatial_barrier_passes(
         WgslEffectNodeKind::GaussianBlur => {
             let inp = resolve_materialized_input(node.inputs[0], by_id, node_to_pass);
             let sigma = node.parameters.first().copied().unwrap_or(2.0).max(0.0);
+            let hard_border = if node.flag0 { 1.0 } else { 0.0 };
             let h_idx = logical_passes.len();
             let mut h_bindings = Vec::new();
-            push_node_bindings(&mut h_bindings, node, h_idx, 0, 1);
+            push_node_bindings_range(&mut h_bindings, node, h_idx, 0, 1, 0, 1);
             logical_passes.push(LogicalPass {
                 label: format!("GaussianBlurH_{}", node.id),
                 wgsl_source: gaussian_blur_wgsl(),
-                uniform_floats: pack_uniforms(&[[sigma, 1.0, 0.0, 0.0]]),
+                uniform_floats: pack_uniforms(&[[sigma, 1.0, 0.0, hard_border]]),
                 uniform_bindings: h_bindings,
                 sampler_mode: WgslSamplerMode::LinearClamp,
                 inputs: vec![inp],
@@ -3281,11 +3433,11 @@ fn emit_spatial_barrier_passes(
             });
             let v_idx = logical_passes.len();
             let mut v_bindings = Vec::new();
-            push_node_bindings(&mut v_bindings, node, v_idx, 0, 1);
+            push_node_bindings_range(&mut v_bindings, node, v_idx, 0, 1, 0, 1);
             logical_passes.push(LogicalPass {
                 label: format!("GaussianBlurV_{}", node.id),
                 wgsl_source: gaussian_blur_wgsl(),
-                uniform_floats: pack_uniforms(&[[sigma, 0.0, 1.0, 0.0]]),
+                uniform_floats: pack_uniforms(&[[sigma, 0.0, 1.0, hard_border]]),
                 uniform_bindings: v_bindings,
                 sampler_mode: WgslSamplerMode::LinearClamp,
                 inputs: vec![PassInputRef {
@@ -3308,7 +3460,8 @@ fn emit_spatial_barrier_passes(
             for step in 0..iters {
                 let idx = logical_passes.len();
                 let mut b = Vec::new();
-                push_node_bindings(&mut b, node, idx, 0, 1);
+                // `p[0].x` holds the immutable down(0)/up(1) mode; `p[0].y` holds mutable radius.
+                push_node_bindings_range(&mut b, node, idx, 0, 1, 1, 1);
                 logical_passes.push(LogicalPass {
                     label: format!("DualKawaseDown_{}_{step}", node.id),
                     wgsl_source: dual_kawase_wgsl(),
@@ -3331,7 +3484,7 @@ fn emit_spatial_barrier_passes(
             for step in (0..iters).rev() {
                 let idx = logical_passes.len();
                 let mut b = Vec::new();
-                push_node_bindings(&mut b, node, idx, 0, 1);
+                push_node_bindings_range(&mut b, node, idx, 0, 1, 1, 1);
                 logical_passes.push(LogicalPass {
                     label: format!("DualKawaseUp_{}_{step}", node.id),
                     wgsl_source: dual_kawase_wgsl(),
@@ -3358,7 +3511,7 @@ fn emit_spatial_barrier_passes(
             let radius = node.parameters.first().copied().unwrap_or(2.0).max(0.0);
             let h_idx = logical_passes.len();
             let mut hb = Vec::new();
-            push_node_bindings(&mut hb, node, h_idx, 0, 1);
+            push_node_bindings_range(&mut hb, node, h_idx, 0, 1, 0, 1);
             logical_passes.push(LogicalPass {
                 label: format!("BoxBlurH_{}", node.id),
                 wgsl_source: box_blur_wgsl(),
@@ -3374,7 +3527,7 @@ fn emit_spatial_barrier_passes(
             });
             let v_idx = logical_passes.len();
             let mut vb = Vec::new();
-            push_node_bindings(&mut vb, node, v_idx, 0, 1);
+            push_node_bindings_range(&mut vb, node, v_idx, 0, 1, 0, 1);
             logical_passes.push(LogicalPass {
                 label: format!("BoxBlurV_{}", node.id),
                 wgsl_source: box_blur_wgsl(),
@@ -3402,7 +3555,8 @@ fn emit_spatial_barrier_passes(
 
             let h_idx = logical_passes.len();
             let mut hb = Vec::new();
-            push_node_bindings(&mut hb, node, h_idx, 0, 1);
+            // Horizontal blur pass exposes only `sigma` (`p[0].x`), protecting `[1.0, 0.0]` dir.
+            push_node_bindings_range(&mut hb, node, h_idx, 0, 1, 0, 1);
             logical_passes.push(LogicalPass {
                 label: format!("DropShadowBlurH_{}", node.id),
                 wgsl_source: gaussian_blur_wgsl(),
@@ -3623,7 +3777,8 @@ fn emit_spatial_barrier_passes(
 }
 
 /// Interval-coloring intermediate slot allocator: reuses pooled textures across passes
-/// while strictly guaranteeing no pass ever reads and writes the same intermediate slot.
+/// partitioned by `(downsample_shift, target_format)` while strictly guaranteeing no pass
+/// ever reads and writes the same intermediate slot or aliases incompatible resolutions/formats.
 fn assign_pooled_slots(passes: &mut [LogicalPass]) -> u32 {
     if passes.len() <= 1 {
         return 0;
@@ -3641,6 +3796,7 @@ fn assign_pooled_slots(passes: &mut [LogicalPass]) -> u32 {
     }
 
     let mut active: Vec<(u32, usize)> = Vec::new();
+    let mut slot_specs: Vec<(u32, WgslPixelFormat)> = Vec::new();
     let mut next_slot: u32 = 0;
 
     for p_idx in 0..last_pass {
@@ -3654,11 +3810,17 @@ fn assign_pooled_slots(passes: &mut [LogicalPass]) -> u32 {
             }
         }
         let in_use: HashSet<u32> = active.iter().map(|&(s, _)| s).collect();
+        let spec = (passes[p_idx].downsample_shift, passes[p_idx].target_format);
         let chosen = (0..next_slot)
-            .find(|s| !in_use.contains(s) && !forbidden.contains(s))
+            .find(|&s| {
+                !in_use.contains(&s)
+                    && !forbidden.contains(&s)
+                    && slot_specs[s as usize] == spec
+            })
             .unwrap_or_else(|| {
                 let s = next_slot;
                 next_slot += 1;
+                slot_specs.push(spec);
                 s
             });
         passes[p_idx].assigned_slot = Some(chosen);
@@ -3694,6 +3856,12 @@ fn compute_structural_cache_key(
         h2 = h2.wrapping_mul(0x9e37_79b9_7f4a_7c15);
     };
 
+    let topo_pos: HashMap<u32, u32> = topo
+        .iter()
+        .enumerate()
+        .map(|(idx, &id)| (id, idx as u32))
+        .collect();
+
     mix(&(graph.output_format as u32).to_le_bytes());
     mix(&intermediate_slots.to_le_bytes());
     mix(&(topo.len() as u32).to_le_bytes());
@@ -3701,6 +3869,9 @@ fn compute_structural_cache_key(
         let n = by_id[&id];
         mix(&(n.kind as u32).to_le_bytes());
         mix(&(n.inputs.len() as u32).to_le_bytes());
+        for &inp in &n.inputs {
+            mix(&topo_pos[&inp].to_le_bytes());
+        }
         mix(&n.image_slot.to_le_bytes());
         mix(&(n.sampler_mode as u32).to_le_bytes());
         mix(&(n.yuv_color_space as u32).to_le_bytes());
@@ -3728,6 +3899,37 @@ fn compute_structural_cache_key(
         mix(&(lp.target_format as u32).to_le_bytes());
         mix(&(lp.uniform_floats.len() as u32).to_le_bytes());
         mix(&(lp.inputs.len() as u32).to_le_bytes());
+        for inp in &lp.inputs {
+            let resolved = if let Some(prod_idx) = inp.producer_pass {
+                mix(&[1u8]);
+                mix(&(prod_idx as u32).to_le_bytes());
+                WgslPassInput::IntermediateSlot(passes[prod_idx].assigned_slot.unwrap_or(0))
+            } else {
+                mix(&[0u8]);
+                inp.external_input
+            };
+            match resolved {
+                WgslPassInput::Content => mix(&[0u8]),
+                WgslPassInput::Backdrop => mix(&[1u8]),
+                WgslPassInput::IntermediateSlot(slot) => {
+                    mix(&[2u8]);
+                    mix(&slot.to_le_bytes());
+                }
+                WgslPassInput::ChildImage(slot) => {
+                    mix(&[3u8]);
+                    mix(&slot.to_le_bytes());
+                }
+                WgslPassInput::PlanarLuma => mix(&[4u8]),
+                WgslPassInput::PlanarChroma => mix(&[5u8]),
+            }
+        }
+        match lp.assigned_slot {
+            Some(slot) => {
+                mix(&[1u8]);
+                mix(&slot.to_le_bytes());
+            }
+            None => mix(&[0u8]),
+        }
     }
     PipelineCacheKey { hi: h1, lo: h2 }
 }
@@ -3901,6 +4103,7 @@ fn eg_blend(dst: vec4<f32>, src_in: vec4<f32>, mode: u32, op: f32, frag_pos: vec
             let h = fract(sin(dot(floor(frag_pos), vec2<f32>(12.9898, 78.233))) * 43758.5453);
             return select(dst, vec4<f32>(s, 1.0), h < sa);
         }
+        case 26u: { m = min(b + s, vec3<f32>(1.0)); }
         default: { return src + dst * (1.0 - sa); }
     }
     let out_rgb = src.rgb * (1.0 - da) + dst.rgb * (1.0 - sa) + clamp(m, vec3<f32>(0.0), vec3<f32>(1.0)) * sa * da;
@@ -3909,14 +4112,23 @@ fn eg_blend(dst: vec4<f32>, src_in: vec4<f32>, mode: u32, op: f32, frag_pos: vec
 "#;
 
 const WGSL_HELPER_YUV: &str = r#"
-fn eg_ycbcr_to_rgb(y_in: f32, u_in: f32, v_in: f32, cs: u32, full_range: u32) -> vec3<f32> {
+fn eg_ycbcr_to_rgb(y_in: f32, u_in: f32, v_in: f32, cs: u32, full_range: u32, is_p010: u32) -> vec3<f32> {
     var y = y_in;
     var u = u_in - 0.5;
     var v = v_in - 0.5;
     if (full_range == 0u) {
-        y = (y - 16.0 / 255.0) * (255.0 / 219.0);
-        u = u * (255.0 / 224.0);
-        v = v * (255.0 / 224.0);
+        if (is_p010 != 0u) {
+            y = (y - 4096.0 / 65535.0) * (65535.0 / 56064.0);
+            u = (u_in - 32768.0 / 65535.0) * (65535.0 / 57344.0);
+            v = (v_in - 32768.0 / 65535.0) * (65535.0 / 57344.0);
+        } else {
+            y = (y - 16.0 / 255.0) * (255.0 / 219.0);
+            u = u * (255.0 / 224.0);
+            v = v * (255.0 / 224.0);
+        }
+    } else if (is_p010 != 0u) {
+        u = u_in - 32768.0 / 65535.0;
+        v = v_in - 32768.0 / 65535.0;
     }
     if (cs == 0u) {
         return clamp(vec3<f32>(y + 1.402 * v, y - 0.344136 * u - 0.714136 * v, y + 1.772 * u), vec3<f32>(0.0), vec3<f32>(1.0));
@@ -3984,13 +4196,19 @@ fn eg_glass_sdf(uv: vec2<f32>, dims: vec2<f32>, r4: vec4<f32>, shape_kind: f32) 
 
 #[inline(never)]
 fn gaussian_blur_wgsl() -> String {
-    let mut wgsl = String::with_capacity(1400);
+    let mut wgsl = String::with_capacity(1700);
     emit_standard_header(&mut wgsl, 1, 1);
     wgsl.push_str(
-        r#"@fragment
+        r#"fn gb_sample(raw_uv: vec2<f32>, hard_border: bool) -> vec4<f32> {
+    let in_bounds = raw_uv.x >= 0.0 && raw_uv.x <= 1.0 && raw_uv.y >= 0.0 && raw_uv.y <= 1.0;
+    let s = textureSampleLevel(u_tex0, u_sampler, clamp(raw_uv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
+    return select(vec4<f32>(0.0), s, hard_border || in_bounds);
+}
+@fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let dims = max(select(vec2<f32>(textureDimensions(u_tex0)), u_pass.viewport.xy, u_pass.viewport.x > 0.0 && u_pass.viewport.y > 0.0), vec2<f32>(1.0));
     let sigma = max(u_pass.p[0].x, 0.0);
+    let hard_border = u_pass.p[0].w > 0.5;
     let uv = clamp(in.uv, vec2<f32>(0.0), vec2<f32>(1.0));
     if (sigma <= 0.05) {
         return textureSampleLevel(u_tex0, u_sampler, uv, 0.0);
@@ -4002,14 +4220,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let w2 = 0.1216216;
     let w3 = 0.054054;
     let w4 = 0.016216;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv + dir * (1.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w1;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv - dir * (1.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w1;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv + dir * (2.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w2;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv - dir * (2.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w2;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv + dir * (3.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w3;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv - dir * (3.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w3;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv + dir * (4.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w4;
-    acc += textureSampleLevel(u_tex0, u_sampler, clamp(uv - dir * (4.0 * step), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0) * w4;
+    acc += gb_sample(uv + dir * (1.0 * step), hard_border) * w1;
+    acc += gb_sample(uv - dir * (1.0 * step), hard_border) * w1;
+    acc += gb_sample(uv + dir * (2.0 * step), hard_border) * w2;
+    acc += gb_sample(uv - dir * (2.0 * step), hard_border) * w2;
+    acc += gb_sample(uv + dir * (3.0 * step), hard_border) * w3;
+    acc += gb_sample(uv - dir * (3.0 * step), hard_border) * w3;
+    acc += gb_sample(uv + dir * (4.0 * step), hard_border) * w4;
+    acc += gb_sample(uv - dir * (4.0 * step), hard_border) * w4;
     return acc;
 }
 "#,
@@ -4080,28 +4298,39 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
 #[inline(never)]
 fn drop_shadow_composite_wgsl() -> String {
-    let mut wgsl = String::with_capacity(1600);
+    let mut wgsl = String::with_capacity(1900);
     emit_standard_header(&mut wgsl, 2, 2);
     wgsl.push_str(
-        r#"@fragment
+        r#"fn ds_sample_alpha(raw_uv: vec2<f32>) -> f32 {
+    let in_bounds = raw_uv.x >= 0.0 && raw_uv.x <= 1.0 && raw_uv.y >= 0.0 && raw_uv.y <= 1.0;
+    let a = textureSampleLevel(u_tex0, u_sampler, clamp(raw_uv, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a;
+    return select(0.0, a, in_bounds);
+}
+@fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let dims = max(select(vec2<f32>(textureDimensions(u_tex0)), u_pass.viewport.xy, u_pass.viewport.x > 0.0 && u_pass.viewport.y > 0.0), vec2<f32>(1.0));
     let sigma = max(u_pass.p[0].x, 0.0);
     let offset_uv = u_pass.p[0].yz / dims;
     let shadow_only = u_pass.p[0].w > 0.5;
     let uv = clamp(in.uv, vec2<f32>(0.0), vec2<f32>(1.0));
-    let base_uv = clamp(uv - offset_uv, vec2<f32>(0.0), vec2<f32>(1.0));
+    let base_uv = uv - offset_uv;
     let dir = vec2<f32>(0.0, 1.0 / dims.y) * max(sigma * 0.5, 0.5);
-    var blur_a = textureSampleLevel(u_tex0, u_sampler, base_uv, 0.0).a * 0.227027;
+    let w1 = 0.1945946;
+    let w2 = 0.1216216;
+    let w3 = 0.054054;
+    let w4 = 0.016216;
+    var blur_a = ds_sample_alpha(base_uv) * 0.227027;
     if (sigma > 0.05) {
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv + dir, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.1945946;
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv - dir, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.1945946;
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv + dir * 2.0, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.1216216;
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv - dir * 2.0, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.1216216;
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv + dir * 3.0, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.07027;
-        blur_a += textureSampleLevel(u_tex0, u_sampler, clamp(base_uv - dir * 3.0, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).a * 0.07027;
+        blur_a += ds_sample_alpha(base_uv + dir * 1.0) * w1;
+        blur_a += ds_sample_alpha(base_uv - dir * 1.0) * w1;
+        blur_a += ds_sample_alpha(base_uv + dir * 2.0) * w2;
+        blur_a += ds_sample_alpha(base_uv - dir * 2.0) * w2;
+        blur_a += ds_sample_alpha(base_uv + dir * 3.0) * w3;
+        blur_a += ds_sample_alpha(base_uv - dir * 3.0) * w3;
+        blur_a += ds_sample_alpha(base_uv + dir * 4.0) * w4;
+        blur_a += ds_sample_alpha(base_uv - dir * 4.0) * w4;
     } else {
-        blur_a = textureSampleLevel(u_tex0, u_sampler, base_uv, 0.0).a;
+        blur_a = ds_sample_alpha(base_uv);
     }
     let sh_col = u_pass.p[1];
     let sh_a = clamp(blur_a * sh_col.a, 0.0, 1.0);
@@ -4119,7 +4348,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 
 #[inline(never)]
 fn convolve_5x5_wgsl() -> String {
-    let mut wgsl = String::with_capacity(1800);
+    let mut wgsl = String::with_capacity(2000);
     emit_standard_header(&mut wgsl, 8, 1);
     wgsl.push_str(
         r#"fn kernel_weight(idx: u32) -> f32 {
@@ -4139,13 +4368,17 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let gain = u_pass.p[6].y;
     let bias = u_pass.p[6].z;
     let keep_alpha = u_pass.p[6].w > 0.5;
+    let clamp_edges = u_pass.p[7].x > 0.5;
     let center = textureSampleLevel(u_tex0, u_sampler, uv, 0.0);
     var acc = vec4<f32>(0.0);
     for (var ky: i32 = -2; ky <= 2; ky = ky + 1) {
         for (var kx: i32 = -2; kx <= 2; kx = kx + 1) {
             let w = kernel_weight(u32((ky + 2) * 5 + (kx + 2)));
-            let s_uv = clamp(uv + vec2<f32>(f32(kx), f32(ky)) * texel, vec2<f32>(0.0), vec2<f32>(1.0));
-            acc += textureSampleLevel(u_tex0, u_sampler, s_uv, 0.0) * w;
+            let raw_uv = uv + vec2<f32>(f32(kx), f32(ky)) * texel;
+            let in_bounds = raw_uv.x >= 0.0 && raw_uv.x <= 1.0 && raw_uv.y >= 0.0 && raw_uv.y <= 1.0;
+            let s_uv = clamp(raw_uv, vec2<f32>(0.0), vec2<f32>(1.0));
+            let sample_c = textureSampleLevel(u_tex0, u_sampler, s_uv, 0.0);
+            acc += select(vec4<f32>(0.0), sample_c, clamp_edges || in_bounds) * w;
         }
     }
     let res = clamp(acc * gain + vec4<f32>(bias), vec4<f32>(0.0), vec4<f32>(1.0));
@@ -4226,7 +4459,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let p_px = in.uv * dims;
     let d = lg_eval_sdf(p_px, dims);
     let coverage = clamp(0.5 - d, 0.0, 1.0);
-    let opacity = clamp(select(1.0, u_pass.p[9].y, u_pass.p[9].y > 0.0), 0.0, 1.0);
+    let opacity = clamp(select(1.0, u_pass.p[9].y, u_pass.p[9].y >= 0.0), 0.0, 1.0);
     let reduce_t = clamp(u_pass.p[5].x, 0.0, 1.0);
     let contrast_t = clamp(u_pass.p[5].y, 0.0, 1.0);
     let dark_mode = clamp(u_pass.p[5].z, 0.0, 1.0);
@@ -4512,7 +4745,6 @@ mod tests {
             ("ArithmeticComposite", ArithmeticCompositeEffect { name: "Ar".into(), source1: p("a"), source2: p("b"), ..Default::default() }.into(), &["Ar.Offset"]),
             ("AlphaMask", AlphaMaskEffect { source: p("a"), alpha_mask: p("b"), ..Default::default() }.into(), &[]),
             ("Border", BorderEffect { extend_x: CanvasEdgeBehavior::Wrap, extend_y: CanvasEdgeBehavior::Wrap, source: p("content"), ..Default::default() }.into(), &[]),
-            ("SceneLighting", SceneLightingEffect { name: "L".into(), ..Default::default() }.into(), &["L.DiffuseAmount"]),
             ("Shadow", ShadowEffect { name: "Sh".into(), blur_amount: 3.0, source: p("content"), ..Default::default() }.into(), &["Sh.BlurAmount", "Sh.ShadowColor"]),
             ("Sepia", SepiaEffect { name: "Sep".into(), intensity: 0.6, source: p("content"), ..Default::default() }.into(), &["Sep.Intensity"]),
             ("LinearTransfer", LinearTransferEffect { name: "LT".into(), red_slope: 1.5, source: p("content"), ..Default::default() }.into(), &["LT.RedSlope"]),
@@ -4532,5 +4764,228 @@ mod tests {
                 );
             }
         }
+
+        let lighting: GraphicsEffect = SceneLightingEffect { name: "L".into(), ..Default::default() }.into();
+        let err = lower_graphics_effect_to_wgsl(&lighting, &["L.DiffuseAmount"], WgslPixelFormat::Rgba8Unorm)
+            .expect_err("SceneLightingEffect must decline WGSL lowering for multi-light compositor fallback");
+        assert_eq!(err.code, "UNSUPPORTED_SCENE_LIGHTING");
+    }
+
+    #[test]
+    fn pooled_slots_partition_by_downsample_shift_and_format() {
+        let mut b = WgslEffectGraphBuilder::new("DualKawase3", WgslPixelFormat::Rgba8Unorm);
+        let src = b.add(|id| WgslEffectNode::backdrop(id, WgslSamplerMode::LinearClamp));
+        let blur = b.add(|id| WgslEffectNode::dual_kawase_blur(id, src, 2.0, 3));
+        let compiled = compile_wgsl_effect_graph(&b.build(blur)).expect("compiles");
+
+        // Every pooled slot must only ever be written by passes with identical (downsample_shift, target_format).
+        let mut slot_specs: HashMap<u32, (u32, WgslPixelFormat)> = HashMap::new();
+        for pass in &compiled.passes {
+            if let Some(slot) = pass.output_slot {
+                let spec = (pass.downsample_shift, pass.target_format);
+                if let Some(&prev) = slot_specs.get(&slot) {
+                    assert_eq!(
+                        prev, spec,
+                        "slot {slot} aliased incompatible pass specs: {prev:?} vs {spec:?}"
+                    );
+                } else {
+                    slot_specs.insert(slot, spec);
+                }
+            }
+        }
+        assert!(slot_specs.len() >= 3, "3-level pyramid needs distinct slots per mip level");
+    }
+
+    #[test]
+    fn acrylic_and_mica_premultiply_luminosity_and_tint_colors_and_mark_binding_mode() {
+        let acrylic = MaterialEffectPreset::WinUiAcrylic(WinUiAcrylicPreset {
+            luminosity_color: [0.8, 0.4, 0.2, 0.5],
+            luminosity_opacity: 0.5,
+            tint_color: [0.2, 0.6, 1.0, 1.0],
+            tint_opacity: 0.4,
+            ..WinUiAcrylicPreset::default()
+        })
+        .compile()
+        .expect("acrylic compiles");
+
+        let lum = acrylic.find_uniform_slot("LuminosityColor.Color").expect("lum slot");
+        assert!(lum.expects_premultiplied_color());
+        let lum_vals = &acrylic.passes[lum.pass_index].initial_uniform_data
+            [lum.float_offset..lum.float_offset + 4];
+        assert!((lum_vals[3] - 0.25).abs() < 1e-5);
+        assert!((lum_vals[0] - 0.2).abs() < 1e-5);
+        assert!((lum_vals[1] - 0.1).abs() < 1e-5);
+        assert!((lum_vals[2] - 0.05).abs() < 1e-5);
+
+        let tint = acrylic.find_uniform_slot("TintColor.Color").expect("tint slot");
+        assert!(tint.expects_premultiplied_color());
+        let tint_vals = &acrylic.passes[tint.pass_index].initial_uniform_data
+            [tint.float_offset..tint.float_offset + 4];
+        assert!((tint_vals[3] - 0.4).abs() < 1e-5);
+        assert!((tint_vals[0] - 0.08).abs() < 1e-5);
+        assert!((tint_vals[1] - 0.24).abs() < 1e-5);
+        assert!((tint_vals[2] - 0.40).abs() < 1e-5);
+
+        let mica = MaterialEffectPreset::WinUiMica(WinUiMicaPreset {
+            luminosity_color_override: Some([0.5, 0.5, 0.5, 0.8]),
+            luminosity_opacity: 0.5,
+            tint_color_override: Some([1.0, 0.5, 0.0, 0.5]),
+            tint_opacity: 0.5,
+            ..WinUiMicaPreset::default()
+        })
+        .compile()
+        .expect("mica compiles");
+        let m_lum = mica.find_uniform_slot("LuminosityColor.Color").expect("mica lum");
+        let m_lum_vals = &mica.passes[m_lum.pass_index].initial_uniform_data
+            [m_lum.float_offset..m_lum.float_offset + 4];
+        assert!((m_lum_vals[3] - 0.4).abs() < 1e-5);
+        assert!((m_lum_vals[0] - 0.2).abs() < 1e-5);
+
+        // Straight-alpha consumers (`Tint`, `Shadow`) must NOT request premultiplication.
+        let tint_fx: GraphicsEffect = TintEffect {
+            name: "T".into(),
+            color: Colors::BLUE,
+            source: Some(CompositionEffectSourceParameter::new("content").into()),
+            ..Default::default()
+        }
+        .into();
+        let tint_compiled = compile_wgsl_effect_graph(
+            &lower_graphics_effect_to_wgsl(&tint_fx, &["T.Color"], WgslPixelFormat::Rgba8Unorm)
+                .expect("lower"),
+        )
+        .expect("compile");
+        assert!(!tint_compiled.find_uniform_slot("T.Color").unwrap().expects_premultiplied_color());
+    }
+
+    #[test]
+    fn blur_and_shadow_uniform_updates_preserve_directions_and_kawase_mode() {
+        // DualKawaseBlur: updating radius must update p[0].y without clobbering p[0].x (down/up mode).
+        let mut b = WgslEffectGraphBuilder::new("DK", WgslPixelFormat::Rgba8Unorm);
+        let src = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let dk = b.add(|id| WgslEffectNode::dual_kawase_blur(id, src, 1.5, 2));
+        let compiled = compile_wgsl_effect_graph(&b.build(dk)).expect("compiles");
+        let mut bufs = compiled.create_mutable_uniform_buffers();
+        assert!(compiled.update_node_uniforms(&mut bufs, dk, &[3.25], 0));
+        assert_eq!(bufs[0][4], 0.0, "down pass mode preserved");
+        assert!((bufs[0][5] - 3.25).abs() < 1e-6, "down pass radius updated");
+        assert_eq!(bufs[2][4], 1.0, "up pass mode preserved");
+        assert!((bufs[2][5] - 3.25).abs() < 1e-6, "up pass radius updated");
+
+        // GaussianBlur: updating sigma must preserve H/V direction vectors and hard_border flag.
+        let mut gb = WgslEffectGraphBuilder::new("GB", WgslPixelFormat::Rgba8Unorm);
+        let gsrc = gb.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let gblur = gb.add(|id| {
+            let mut n = WgslEffectNode::gaussian_blur(id, gsrc, 2.0);
+            n.flag0 = true;
+            n
+        });
+        let gcomp = compile_wgsl_effect_graph(&gb.build(gblur)).expect("compiles");
+        let mut gbufs = gcomp.create_mutable_uniform_buffers();
+        assert!(gcomp.update_node_uniforms(&mut gbufs, gblur, &[6.0, 99.0, 99.0, 0.0], 0));
+        assert!((gbufs[0][4] - 6.0).abs() < 1e-6);
+        assert_eq!(&gbufs[0][5..8], &[1.0, 0.0, 1.0]);
+        assert!((gbufs[1][4] - 6.0).abs() < 1e-6);
+        assert_eq!(&gbufs[1][5..8], &[0.0, 1.0, 1.0]);
+
+        // DropShadow: updating [sigma, dx, dy] must not clobber H-blur direction `[1.0, 0.0]`.
+        let mut sb = WgslEffectGraphBuilder::new("DS", WgslPixelFormat::Rgba8Unorm);
+        let ssrc = sb.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let sh = sb.add(|id| {
+            WgslEffectNode::drop_shadow(id, ssrc, 4.0, [2.0, 3.0], [0.0, 0.0, 0.0, 0.5], false)
+        });
+        let scomp = compile_wgsl_effect_graph(&sb.build(sh)).expect("compiles");
+        let mut sbufs = scomp.create_mutable_uniform_buffers();
+        assert!(scomp.update_node_uniforms(&mut sbufs, sh, &[8.0, 5.0, -7.0], 0));
+        assert!((sbufs[0][4] - 8.0).abs() < 1e-6);
+        assert_eq!(&sbufs[0][5..7], &[1.0, 0.0], "DropShadowBlurH dir preserved");
+        assert_eq!(&sbufs[1][4..7], &[8.0, 5.0, -7.0], "DropShadowComposite sigma/dx/dy updated");
+    }
+
+    #[test]
+    fn structural_cache_key_distinguishes_rewired_dag_inputs() {
+        let mut b1 = WgslEffectGraphBuilder::new("WireA", WgslPixelFormat::Rgba8Unorm);
+        let a1 = b1.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let c1 = b1.add(|id| WgslEffectNode::image(id, 0, WgslSamplerMode::LinearClamp));
+        let out1 = b1.add(|id| WgslEffectNode::blend(id, a1, c1, WgslBlendMode::Subtract, 1.0));
+        let g1 = compile_wgsl_effect_graph(&b1.build(out1)).expect("compiles");
+
+        let mut b2 = WgslEffectGraphBuilder::new("WireB", WgslPixelFormat::Rgba8Unorm);
+        let a2 = b2.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let c2 = b2.add(|id| WgslEffectNode::image(id, 0, WgslSamplerMode::LinearClamp));
+        let out2 = b2.add(|id| WgslEffectNode::blend(id, c2, a2, WgslBlendMode::Subtract, 1.0));
+        let g2 = compile_wgsl_effect_graph(&b2.build(out2)).expect("compiles");
+
+        assert_ne!(g1.pipeline_cache_key, g2.pipeline_cache_key);
+    }
+
+    #[test]
+    fn lowers_parameters_deterministically_and_splits_over_nine_textures() {
+        let fx: GraphicsEffect = BlendEffect {
+            name: "B".into(),
+            mode: BlendEffectMode::LinearDodge,
+            background: Some(CompositionEffectSourceParameter::new("bg").into()),
+            foreground: Some(CompositionEffectSourceParameter::new("content").into()),
+        }
+        .into();
+        let lowered =
+            lower_graphics_effect_to_wgsl(&fx, &[], WgslPixelFormat::Rgba8Unorm).expect("lower");
+        assert_eq!(lowered.source_parameters, vec!["bg".to_owned(), "content".to_owned()]);
+        let bg_node = lowered.nodes.iter().find(|n| n.name == "bg").expect("bg node");
+        let content_node = lowered.nodes.iter().find(|n| n.name == "content").expect("content node");
+        assert_eq!(bg_node.kind, WgslEffectNodeKind::Content);
+        assert_eq!(content_node.kind, WgslEffectNodeKind::Image);
+        assert_eq!(content_node.image_slot, 0);
+        let compiled = compile_wgsl_effect_graph(&lowered).expect("compile");
+        assert!(compiled.passes[0].wgsl_source.contains("case 26u:"));
+
+        // Combining > 9 unique textures must split passes so `u_tex9` is never emitted.
+        let mut b = WgslEffectGraphBuilder::new("TenTextures", WgslPixelFormat::Rgba8Unorm);
+        let mut acc = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let bd = b.add(|id| WgslEffectNode::backdrop(id, WgslSamplerMode::LinearClamp));
+        acc = b.add(|id| WgslEffectNode::cross_fade(id, acc, bd, 0.5));
+        for slot in 0..8u32 {
+            let img = b.add(|id| WgslEffectNode::image(id, slot, WgslSamplerMode::LinearClamp));
+            let prev = acc;
+            acc = b.add(|id| WgslEffectNode::cross_fade(id, prev, img, 0.5));
+        }
+        let multi = compile_wgsl_effect_graph(&b.build(acc)).expect("compiles");
+        assert!(multi.passes.len() >= 2, "must split into >= 2 passes for 10 unique textures");
+        for pass in &multi.passes {
+            assert!(pass.inputs.len() <= WGSL_EFFECT_MAX_PASS_INPUTS);
+            assert!(!pass.wgsl_source.contains("u_tex9"));
+        }
+    }
+
+    #[test]
+    fn wgsl_shaders_honor_liquid_glass_zero_opacity_p010_borders_and_9tap_shadow() {
+        let glass = MaterialEffectPreset::MacOs26LiquidGlass(LiquidGlassPreset {
+            opacity: 0.0,
+            ..LiquidGlassPreset::default()
+        })
+        .compile()
+        .expect("glass compiles");
+        assert!(glass.passes.last().unwrap().wgsl_source.contains("u_pass.p[9].y >= 0.0"));
+
+        let p010 = MaterialEffectPreset::PlanarYuvVideoFilter(PlanarYuvVideoFilterPreset {
+            is_p010: true,
+            full_range: false,
+            ..PlanarYuvVideoFilterPreset::default()
+        })
+        .compile()
+        .expect("p010 compiles");
+        assert!(p010.passes[0].wgsl_source.contains("4096.0 / 65535.0"));
+        assert!(p010.passes[0].wgsl_source.contains("65535.0 / 56064.0"));
+        assert!(p010.passes[0].wgsl_source.contains("32768.0 / 65535.0"));
+        assert!(p010.passes[0].wgsl_source.contains("65535.0 / 57344.0"));
+
+        let mut sb = WgslEffectGraphBuilder::new("Shadow9Tap", WgslPixelFormat::Rgba8Unorm);
+        let ssrc = sb.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+        let sh = sb.add(|id| {
+            WgslEffectNode::drop_shadow(id, ssrc, 4.0, [0.0, 4.0], [0.0, 0.0, 0.0, 0.5], false)
+        });
+        let scomp = compile_wgsl_effect_graph(&sb.build(sh)).expect("shadow compiles");
+        let comp_src = &scomp.passes[1].wgsl_source;
+        assert!(comp_src.contains("let w4 = 0.016216;"));
+        assert!(comp_src.contains("dir * 4.0"));
     }
 }

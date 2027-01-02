@@ -284,7 +284,7 @@ mod platform {
     use crate::error::Result;
 
     /// The platform of the operating system, with the options of an embedded application.
-    #[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
+    #[cfg(all(feature = "desktop-base", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
     pub(super) fn set_up(flags: i64) -> Result<()> {
         use crate::error::Error;
         use ferroui_controls::{AppBuilder, Application};
@@ -388,7 +388,7 @@ mod platform {
 
     /// No platform: the managed loop of the framework, which the dispatcher of `ferro_init` runs.
     #[cfg(not(any(
-        all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))),
+        all(feature = "desktop-base", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))),
         all(feature = "android", target_os = "android"),
         all(feature = "ios", target_os = "ios"),
         all(feature = "browser", target_family = "wasm")
@@ -436,10 +436,10 @@ mod views {
 
     enum Kind {
         /// The embeddable top level of the platform (macOS, Windows).
-        #[cfg(all(feature = "desktop", any(target_os = "macos", windows)))]
+        #[cfg(all(feature = "desktop-base", any(target_os = "macos", windows)))]
         Embedded(Ref<ferroui_controls::embedding::EmbeddableControlRoot>),
         /// An XEmbed plug (Linux).
-        #[cfg(all(feature = "desktop", target_os = "linux"))]
+        #[cfg(all(feature = "desktop-base", target_os = "linux"))]
         Plug(ferroui_desktop::XEmbedPlug),
         /// A view the host created (Android).
         #[cfg(all(feature = "android", target_os = "android"))]
@@ -463,13 +463,13 @@ mod views {
 
         pub(super) fn set_bounds(&self, x: f64, y: f64, width: f64, height: f64) -> Result<()> {
             match &self.kind {
-                #[cfg(all(feature = "desktop", target_os = "macos"))]
+                #[cfg(all(feature = "desktop-base", target_os = "macos"))]
                 Kind::Embedded(_) => {
                     // SAFETY: the native view of an open view, on the main thread.
                     unsafe { appkit::set_frame(self.native as *mut c_void, appkit::Rect { x, y, width, height }) };
                     Ok(())
                 }
-                #[cfg(all(feature = "desktop", windows))]
+                #[cfg(all(feature = "desktop-base", windows))]
                 Kind::Embedded(_) => {
                     // SAFETY: the window of an open view, on the thread that owns it.
                     let placed = unsafe {
@@ -488,7 +488,7 @@ mod views {
                     }
                     Ok(())
                 }
-                #[cfg(all(feature = "desktop", target_os = "linux"))]
+                #[cfg(all(feature = "desktop-base", target_os = "linux"))]
                 Kind::Plug(plug) => {
                     let size = ferroui_base::PixelSize { width: width.round() as i32, height: height.round() as i32 };
                     plug.place(x.round() as i32, y.round() as i32, size);
@@ -521,7 +521,7 @@ mod views {
 
         pub(super) fn close(self) {
             match self.kind {
-                #[cfg(all(feature = "desktop", any(target_os = "macos", windows)))]
+                #[cfg(all(feature = "desktop-base", any(target_os = "macos", windows)))]
                 Kind::Embedded(root) => {
                     #[cfg(target_os = "macos")]
                     // SAFETY: the native view of an open view, on the main thread.
@@ -531,7 +531,7 @@ mod views {
                     root.stop_rendering();
                     root.dispose();
                 }
-                #[cfg(all(feature = "desktop", target_os = "linux"))]
+                #[cfg(all(feature = "desktop-base", target_os = "linux"))]
                 Kind::Plug(plug) => plug.dispose(),
                 // The Java view is the host's: the library lets go of it.
                 #[cfg(all(feature = "android", target_os = "android"))]
@@ -559,7 +559,7 @@ mod views {
     /// Creates the view of `kind` in `parent` (checked by the caller: `NULL` only when detached).
     #[allow(unused_variables)]
     pub(super) fn create(parent: *mut c_void, kind: i64) -> Result<HostView> {
-        #[cfg(all(feature = "desktop", target_os = "macos"))]
+        #[cfg(all(feature = "desktop-base", target_os = "macos"))]
         if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_NSVIEW {
             let (root, native) = embedded()?;
             if !parent.is_null() {
@@ -568,7 +568,7 @@ mod views {
             }
             return Ok(HostView { root: root.clone().upcast(), native, kind: Kind::Embedded(root) });
         }
-        #[cfg(all(feature = "desktop", windows))]
+        #[cfg(all(feature = "desktop-base", windows))]
         if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_HWND {
             let (root, native) = embedded()?;
             if !parent.is_null() {
@@ -583,7 +583,7 @@ mod views {
             }
             return Ok(HostView { root: root.clone().upcast(), native, kind: Kind::Embedded(root) });
         }
-        #[cfg(all(feature = "desktop", target_os = "linux"))]
+        #[cfg(all(feature = "desktop-base", target_os = "linux"))]
         if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_X11 {
             let plug = if parent.is_null() {
                 ferroui_desktop::XEmbedPlug::create()
@@ -636,7 +636,7 @@ mod views {
     }
 
     /// An embeddable top level of the platform under a root, rendering.
-    #[cfg(all(feature = "desktop", any(target_os = "macos", windows)))]
+    #[cfg(all(feature = "desktop-base", any(target_os = "macos", windows)))]
     fn embedded() -> Result<(Ref<ferroui_controls::embedding::EmbeddableControlRoot>, usize)> {
         use ferroui_controls::embedding::EmbeddableControlRoot;
         use ferroui_controls::platform::PlatformManager;
@@ -653,7 +653,7 @@ mod views {
 
     /// The few messages of AppKit (and of UIKit, which has the same three) a view needs, through
     /// the runtime of Objective-C.
-    #[cfg(all(feature = "desktop", any(target_os = "macos", all(feature = "ios", target_os = "ios"))))]
+    #[cfg(all(feature = "desktop-base", any(target_os = "macos", all(feature = "ios", target_os = "ios"))))]
     mod appkit {
         use std::ffi::{c_char, c_void};
 
@@ -707,7 +707,7 @@ mod views {
     }
 
     /// The functions of the window manager a view needs.
-    #[cfg(all(feature = "desktop", windows))]
+    #[cfg(all(feature = "desktop-base", windows))]
     mod user32 {
         #[link(name = "user32")]
         extern "system" {

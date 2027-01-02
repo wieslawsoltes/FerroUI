@@ -28,6 +28,9 @@ media3d = []
 frame-capture = ["ferroui-rendering-contracts/frame-capture"]
 # Simulated bold/oblique typeface support (`ProGpuFontManager::typeface_simulator_of`).
 simulated-typefaces = []
+# Opt-in OpenGL/GLES texture import (`wgpuDeviceCreateTextureFromGlesTexture`). Enabled by default
+# on Android via `progpu-native-sys`; opt-in on Linux so default Vulkan builds need no EGL/GLES.
+gles = ["progpu-native-sys/gles"]
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.

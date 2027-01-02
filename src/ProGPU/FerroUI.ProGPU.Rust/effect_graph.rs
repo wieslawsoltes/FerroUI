@@ -147,6 +147,7 @@ pub const fn to_progpu_blend_mode(mode: WgslBlendMode) -> EffectBlendMode {
         WgslBlendMode::Subtract => EffectBlendMode::Subtract,
         WgslBlendMode::Division => EffectBlendMode::Division,
         WgslBlendMode::Dissolve => EffectBlendMode::Dissolve,
+        WgslBlendMode::LinearDodge => EffectBlendMode::LinearDodge,
     }
 }
 
@@ -392,13 +393,14 @@ impl ProGpuRustEffectGraphCompiler {
                 material.corner_radii
             };
             let border = if material.increase_contrast { 1.0 } else { 0.0 };
+            let dark_mode = if material.dark_mode { 1.0 } else { 0.0 };
             let shaped = b.add(|id| {
                 EffectNode::custom_wgsl_expr(
                     id,
                     solid,
-                    "src * eg_rounded_rect_coverage(uv, dims, p0)",
+                    "mix(src, vec4<f32>(mix(vec3<f32>(0.11), vec3<f32>(1.0), clamp(p1.y, 0.0, 1.0)) * src.a, src.a), clamp(eg_rounded_rect_coverage(uv, dims, p0) - eg_rounded_rect_coverage((uv * dims - vec2<f32>(1.0)) / max(dims - vec2<f32>(2.0), vec2<f32>(1.0)), max(dims - vec2<f32>(2.0), vec2<f32>(1.0)), max(p0 - vec4<f32>(1.0), vec4<f32>(0.0))), 0.0, 1.0) * 0.8 * clamp(p1.x, 0.0, 1.0)) * eg_rounded_rect_coverage(uv, dims, p0)",
                     radii,
-                    [border, 0.0, 0.0, 0.0],
+                    [border, dark_mode, 0.0, 0.0],
                 )
             });
             let def = b.build(shaped);
@@ -408,6 +410,82 @@ impl ProGpuRustEffectGraphCompiler {
         let opts = Self::liquid_glass_options(material, output_format);
         let def = effect_graph::create_macos26_liquid_glass(&opts);
         Ok(effect_graph::compile(&def)?)
+    }
+
+    /// Packs per-pass uniform float slices matching [`compile_liquid_glass`](Self::compile_liquid_glass)
+    /// so cached Liquid Glass plans can update all dynamic uniforms without recompiling the graph.
+    pub fn pack_liquid_glass_uniform_overrides(material: &LiquidGlassMaterial) -> Vec<Vec<f32>> {
+        if material.uses_opaque_fallback() {
+            let fb = color_to_rgba_f32(material.fallback_color);
+            let a = (fb[3] * material.opacity).clamp(0.0, 1.0);
+            let radii = if material.shape == LiquidGlassShape::Capsule {
+                [1.0e5, 1.0e5, 1.0e5, 1.0e5]
+            } else {
+                material.corner_radii
+            };
+            let border = if material.increase_contrast { 1.0 } else { 0.0 };
+            let dark_mode = if material.dark_mode { 1.0 } else { 0.0 };
+            return vec![vec![
+                0.0, 0.0, 0.0, 0.0,
+                fb[0] * a, fb[1] * a, fb[2] * a, a,
+                radii[0], radii[1], radii[2], radii[3],
+                border, dark_mode, 0.0, 0.0,
+            ]];
+        }
+
+        let opts = Self::liquid_glass_options(material, WgslPixelFormat::Rgba8Unorm);
+        let iters = opts
+            .blur_iterations
+            .clamp(1, WGSL_EFFECT_MAX_DUAL_KAWASE_ITERATIONS);
+        let radius = (opts.blur_radius * 0.14).max(0.5);
+        let mut passes = Vec::with_capacity((iters as usize) * 2 + 1);
+        for level in 1..=iters {
+            passes.push(vec![0.0, 0.0, 0.0, 0.0, radius, 0.0, level as f32, 0.0]);
+        }
+        for step in 0..iters {
+            let dst_shift = iters - 1 - step;
+            passes.push(vec![0.0, 0.0, 0.0, 0.0, radius, 1.0, dst_shift as f32, 0.0]);
+        }
+
+        let mut sec = [[0.0f32; 4]; 3];
+        let sec_count = opts.secondary_glass_rects.len().min(3);
+        for (slot, rect) in sec.iter_mut().zip(opts.secondary_glass_rects.iter().take(3)) {
+            *slot = *rect;
+        }
+        let mut glass_u = Vec::with_capacity(4 + 10 * 4);
+        glass_u.extend_from_slice(&[0.0, 0.0, 0.0, 0.0]);
+        glass_u.extend_from_slice(&opts.tint_color);
+        glass_u.extend_from_slice(&opts.fallback_color);
+        glass_u.extend_from_slice(&opts.corner_radii);
+        glass_u.extend_from_slice(&[
+            opts.refraction_strength,
+            opts.chromatic_dispersion,
+            opts.fresnel_intensity,
+            opts.specular_intensity,
+        ]);
+        glass_u.extend_from_slice(&[
+            opts.specular_angle_radians,
+            opts.vibrancy,
+            opts.merge_smoothness,
+            (opts.shape_kind as u32) as f32,
+        ]);
+        glass_u.extend_from_slice(&[
+            if opts.reduce_transparency { 1.0 } else { 0.0 },
+            if opts.increase_contrast { 1.0 } else { 0.0 },
+            if opts.dark_mode { 1.0 } else { 0.0 },
+            sec_count as f32,
+        ]);
+        glass_u.extend_from_slice(&sec[0]);
+        glass_u.extend_from_slice(&sec[1]);
+        glass_u.extend_from_slice(&sec[2]);
+        glass_u.extend_from_slice(&[
+            opts.secondary_corner_radius,
+            opts.opacity,
+            opts.rim_thickness,
+            opts.index_of_refraction,
+        ]);
+        passes.push(glass_u);
+        passes
     }
 
     /// Compiles an animated shader transition preset using `progpu::effect_graph::create_transition`.
@@ -617,22 +695,49 @@ fn lower_single_node(node: &WgslEffectNode) -> Result<EffectNode, ProGpuRustEffe
                 WgslCompositeOp::SourceIn => EffectNode::alpha_mask(id, src, dst, false),
                 WgslCompositeOp::DestinationIn => EffectNode::alpha_mask(id, dst, src, false),
                 WgslCompositeOp::SourceOut => EffectNode::alpha_mask(id, src, dst, true),
-                WgslCompositeOp::DestinationOut | WgslCompositeOp::MaskInvert => {
-                    EffectNode::alpha_mask(id, dst, src, true)
-                }
+                WgslCompositeOp::DestinationOut => EffectNode::alpha_mask(id, dst, src, true),
+                WgslCompositeOp::MaskInvert => EffectNode::custom_wgsl_pass(
+                    id,
+                    dst,
+                    &[src],
+                    "fn effect_main(uv: vec2<f32>) -> vec4<f32> {\n    let dst = textureSample(u_tex0, u_sampler, uv);\n    let src = textureSample(u_tex1, u_sampler, uv);\n    let inv_rgb = vec3<f32>(dst.a) - dst.rgb;\n    return vec4<f32>(mix(dst.rgb, inv_rgb, clamp(src.a, 0.0, 1.0)), dst.a);\n}\n",
+                    Vec::new(),
+                    to_progpu_sampler_mode(node.sampler_mode),
+                    false,
+                ),
                 WgslCompositeOp::Plus => {
                     EffectNode::arithmetic_composite(id, dst, src, [0.0, 1.0, 1.0, 0.0], true)
                 }
                 WgslCompositeOp::Copy => {
                     EffectNode::arithmetic_composite(id, dst, src, [0.0, 0.0, 1.0, 0.0], true)
                 }
-                WgslCompositeOp::SourceAtop
-                | WgslCompositeOp::DestinationAtop
-                | WgslCompositeOp::Xor => {
-                    // Preserve exact Porter-Duff semantics when compiled via FerroUI's own compiler;
-                    // for progpu's IR map onto closest arithmetic/normal composition.
-                    EffectNode::blend(id, dst, src, EffectBlendMode::Normal, 1.0)
-                }
+                WgslCompositeOp::SourceAtop => EffectNode::custom_wgsl_pass(
+                    id,
+                    dst,
+                    &[src],
+                    "fn effect_main(uv: vec2<f32>) -> vec4<f32> {\n    let dst = textureSample(u_tex0, u_sampler, uv);\n    let src = textureSample(u_tex1, u_sampler, uv);\n    return clamp(src * dst.a + dst * (1.0 - src.a), vec4<f32>(0.0), vec4<f32>(1.0));\n}\n",
+                    Vec::new(),
+                    to_progpu_sampler_mode(node.sampler_mode),
+                    false,
+                ),
+                WgslCompositeOp::DestinationAtop => EffectNode::custom_wgsl_pass(
+                    id,
+                    dst,
+                    &[src],
+                    "fn effect_main(uv: vec2<f32>) -> vec4<f32> {\n    let dst = textureSample(u_tex0, u_sampler, uv);\n    let src = textureSample(u_tex1, u_sampler, uv);\n    return clamp(dst * src.a + src * (1.0 - dst.a), vec4<f32>(0.0), vec4<f32>(1.0));\n}\n",
+                    Vec::new(),
+                    to_progpu_sampler_mode(node.sampler_mode),
+                    false,
+                ),
+                WgslCompositeOp::Xor => EffectNode::custom_wgsl_pass(
+                    id,
+                    dst,
+                    &[src],
+                    "fn effect_main(uv: vec2<f32>) -> vec4<f32> {\n    let dst = textureSample(u_tex0, u_sampler, uv);\n    let src = textureSample(u_tex1, u_sampler, uv);\n    return clamp(src * (1.0 - dst.a) + dst * (1.0 - src.a), vec4<f32>(0.0), vec4<f32>(1.0));\n}\n",
+                    Vec::new(),
+                    to_progpu_sampler_mode(node.sampler_mode),
+                    false,
+                ),
             }
         }
         WgslEffectNodeKind::ArithmeticComposite => {
@@ -839,6 +944,22 @@ pub struct ProGpuRustExecutablePlan<'a> {
     pub passes: Vec<ExecutablePassPlan<'a>>,
 }
 
+/// Normalizes output render-target formats to match platform attachment capabilities.
+/// On Emscripten, offscreen output textures are allocated as `Rgba8Unorm`, so final pass
+/// target formats must match `Rgba8Unorm` to pass `wgpu` color attachment validation.
+#[inline]
+pub const fn normalize_output_format(format: wgpu::TextureFormat) -> wgpu::TextureFormat {
+    #[cfg(target_os = "emscripten")]
+    {
+        let _ = format;
+        wgpu::TextureFormat::Rgba8Unorm
+    }
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        format
+    }
+}
+
 impl<'a> ProGpuRustExecutablePlan<'a> {
     /// Adapts a FerroUI [`CompiledWgslEffectGraph`] for execution on `wgpu 31`.
     pub fn from_contracts(compiled: &'a CompiledWgslEffectGraph) -> Self {
@@ -850,7 +971,7 @@ impl<'a> ProGpuRustExecutablePlan<'a> {
         Self {
             structural_hash: compiled.structural_hash,
             intermediate_slot_count: compiled.intermediate_slot_count,
-            output_format: wgsl_format_to_wgpu(compiled.output_format),
+            output_format: normalize_output_format(wgsl_format_to_wgpu(compiled.output_format)),
             passes,
         }
     }
@@ -866,12 +987,18 @@ impl<'a> ProGpuRustExecutablePlan<'a> {
             // Mix a domain tag so cache keys from progpu::effect_graph and contracts never collide.
             structural_hash: compiled.structural_hash ^ 0x5052_4F47_5055_5253,
             intermediate_slot_count: compiled.intermediate_slot_count,
-            output_format: progpu_format_to_wgpu(compiled.output_format),
+            output_format: normalize_output_format(progpu_format_to_wgpu(compiled.output_format)),
             passes,
         }
     }
 
     fn adapt_contracts_pass(pass: &'a CompiledWgslPass) -> ExecutablePassPlan<'a> {
+        let raw_format = wgsl_format_to_wgpu(pass.target_format);
+        let target_format = if pass.output_slot.is_none() {
+            normalize_output_format(raw_format)
+        } else {
+            raw_format
+        };
         ExecutablePassPlan {
             label: &pass.label,
             wgsl_source: &pass.wgsl_source,
@@ -890,11 +1017,17 @@ impl<'a> ProGpuRustExecutablePlan<'a> {
                 .collect(),
             output_slot: pass.output_slot,
             downsample_shift: pass.downsample_shift,
-            target_format: wgsl_format_to_wgpu(pass.target_format),
+            target_format,
         }
     }
 
     fn adapt_progpu_pass(pass: &'a CompiledEffectPass) -> ExecutablePassPlan<'a> {
+        let raw_format = progpu_format_to_wgpu(pass.target_format);
+        let target_format = if pass.output_slot.is_none() {
+            normalize_output_format(raw_format)
+        } else {
+            raw_format
+        };
         ExecutablePassPlan {
             label: &pass.label,
             wgsl_source: &pass.wgsl_source,
@@ -916,7 +1049,7 @@ impl<'a> ProGpuRustExecutablePlan<'a> {
                 .collect(),
             output_slot: pass.output_slot,
             downsample_shift: pass.downsample_shift,
-            target_format: progpu_format_to_wgpu(pass.target_format),
+            target_format,
         }
     }
 }
@@ -976,13 +1109,144 @@ struct CachedGpuGraph {
     last_used_tick: u64,
 }
 
+type IntermediatePoolKey = (u32, u32, u32, wgpu::TextureFormat);
+const MAX_POOLED_INTERMEDIATE_SLOTS: usize = 64;
+
 struct PooledIntermediateSlot {
-    width: u32,
-    height: u32,
-    format: wgpu::TextureFormat,
     _texture: wgpu::Texture,
     view: wgpu::TextureView,
+    last_used_tick: u64,
 }
+
+struct SharedFramePresenter {
+    bind_group_layout: wgpu::BindGroupLayout,
+    pipeline: wgpu::RenderPipeline,
+    uniform_buffer: wgpu::Buffer,
+}
+
+/// WGSL shader converting zero-copy same-device external frames (packed RGB/RGBA16F or dual-plane
+/// NV12/P010 YCbCr + optional PQ HDR tonemapping, rotation, horizontal mirror, bottom-left origin,
+/// and `visible` crop region) into premultiplied `RGBA8Unorm` on the GPU with zero CPU readback.
+pub(crate) const SHARED_FRAME_WGSL: &str = r#"
+struct SharedFrameUniforms {
+    uv_row0: vec4<f32>,
+    uv_row1: vec4<f32>,
+    visible_crop: vec4<f32>,
+    visible_clamp: vec4<f32>,
+    flags0: vec4<f32>,
+    yuv_range: vec4<f32>,
+    yuv_red: vec4<f32>,
+    yuv_green: vec4<f32>,
+    yuv_blue: vec4<f32>,
+};
+
+@group(0) @binding(0) var<uniform> u_frame: SharedFrameUniforms;
+@group(0) @binding(1) var u_sampler: sampler;
+@group(0) @binding(2) var u_primary: texture_2d<f32>;
+@group(0) @binding(3) var u_chroma: texture_2d<f32>;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var positions = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>(3.0, -1.0),
+        vec2<f32>(-1.0, 3.0),
+    );
+    var uvs = array<vec2<f32>, 3>(
+        vec2<f32>(0.0, 1.0),
+        vec2<f32>(2.0, 1.0),
+        vec2<f32>(0.0, -1.0),
+    );
+    var out: VsOut;
+    out.pos = vec4<f32>(positions[vid], 0.0, 1.0);
+    out.uv = uvs[vid];
+    return out;
+}
+
+fn pq_to_linear_nits(pq: vec3<f32>) -> vec3<f32> {
+    let v = clamp(pq, vec3<f32>(0.0), vec3<f32>(1.0));
+    let vp = pow(v, vec3<f32>(1.0 / 78.84375));
+    let num = max(vp - vec3<f32>(0.8359375), vec3<f32>(0.0));
+    let den = max(vec3<f32>(18.851562) - vec3<f32>(18.6875) * vp, vec3<f32>(1e-6));
+    return pow(num / den, vec3<f32>(1.0 / 0.15930176)) * 10000.0;
+}
+
+fn linear_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let clamped = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+    let low = clamped * 12.92;
+    let high = 1.055 * pow(clamped, vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055);
+    return select(high, low, clamped <= vec3<f32>(0.0031308));
+}
+
+fn tonemap_pq_bt2020_to_srgb(pq_rgb: vec3<f32>, max_cll_nits: f32) -> vec3<f32> {
+    let nits = pq_to_linear_nits(pq_rgb);
+    let bt709 = vec3<f32>(
+        1.660491 * nits.r - 0.587641 * nits.g - 0.072850 * nits.b,
+        -0.124550 * nits.r + 1.132900 * nits.g - 0.008349 * nits.b,
+        -0.018151 * nits.r - 0.100579 * nits.g + 1.118730 * nits.b,
+    );
+    let scaled = max(bt709, vec3<f32>(0.0)) / max(max_cll_nits, 203.0);
+    let mapped = scaled / (vec3<f32>(1.0) + scaled);
+    return linear_to_srgb(mapped);
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let out_uv = clamp(in.uv, vec2<f32>(0.0), vec2<f32>(1.0));
+    let sx = out_uv.x * u_frame.uv_row0.x + out_uv.y * u_frame.uv_row0.y + u_frame.uv_row0.z;
+    let sy = out_uv.x * u_frame.uv_row1.x + out_uv.y * u_frame.uv_row1.y + u_frame.uv_row1.z;
+    var raw_uv = vec2<f32>(
+        u_frame.visible_crop.x + sx * u_frame.visible_crop.z,
+        u_frame.visible_crop.y + sy * u_frame.visible_crop.w,
+    );
+    raw_uv = clamp(raw_uv, u_frame.visible_clamp.xy, u_frame.visible_clamp.zw);
+    if (u_frame.yuv_blue.w > 0.5) {
+        raw_uv.y = 1.0 - raw_uv.y;
+    }
+
+    let is_planar = u_frame.flags0.x > 0.5;
+    let is_opaque = u_frame.flags0.y > 0.5;
+    let is_premul = u_frame.flags0.z > 0.5;
+    let is_hdr_pq = u_frame.flags0.w > 0.5;
+
+    if (is_planar) {
+        let y_raw = textureSampleLevel(u_primary, u_sampler, raw_uv, 0.0).r;
+        let uv_raw = textureSampleLevel(u_chroma, u_sampler, raw_uv, 0.0).rg;
+        let y = (y_raw - u_frame.yuv_range.x) * u_frame.yuv_range.y;
+        let cb = (uv_raw.x - u_frame.yuv_range.z) * u_frame.yuv_range.w;
+        let cr = (uv_raw.y - u_frame.yuv_range.z) * u_frame.yuv_range.w;
+        var rgb = clamp(
+            vec3<f32>(
+                y + u_frame.yuv_red.z * cr,
+                y + u_frame.yuv_green.y * cb + u_frame.yuv_green.z * cr,
+                y + u_frame.yuv_blue.y * cb,
+            ),
+            vec3<f32>(0.0),
+            vec3<f32>(1.0),
+        );
+        if (is_hdr_pq) {
+            rgb = tonemap_pq_bt2020_to_srgb(rgb, u_frame.yuv_red.w);
+        }
+        return vec4<f32>(rgb, 1.0);
+    }
+
+    var c = textureSampleLevel(u_primary, u_sampler, raw_uv, 0.0);
+    if (is_hdr_pq) {
+        c = vec4<f32>(tonemap_pq_bt2020_to_srgb(c.rgb, u_frame.yuv_red.w), c.a);
+    }
+    if (is_opaque) {
+        c.a = 1.0;
+    } else if (!is_premul) {
+        c = vec4<f32>(c.rgb * c.a, c.a);
+    }
+    return clamp(c, vec4<f32>(0.0), vec4<f32>(1.0));
+}
+"#;
 
 /// Pure-Rust `wgpu 31` single-command-encoder executor for compiled multi-pass WGSL effect
 /// graphs, WinUI Acrylic/Mica, macOS 26 Liquid Glass, transitions, and planar YUV filters.
@@ -995,7 +1259,10 @@ pub struct ProGpuRustMaterialExecutor {
     _fallback_texture: wgpu::Texture,
     fallback_view: wgpu::TextureView,
     cache: HashMap<(u64, wgpu::TextureFormat), CachedGpuGraph>,
-    intermediate_pool: Vec<Option<PooledIntermediateSlot>>,
+    intermediate_pool: HashMap<IntermediatePoolKey, PooledIntermediateSlot>,
+    liquid_glass_plans: HashMap<(bool, u32, WgslPixelFormat), CompiledEffectGraph>,
+    liquid_glass_compiles: u64,
+    shared_frame_presenter: Option<SharedFramePresenter>,
     capacity: usize,
     tick: u64,
     cache_hits: u64,
@@ -1067,7 +1334,10 @@ impl ProGpuRustMaterialExecutor {
             _fallback_texture: fallback_texture,
             fallback_view,
             cache: HashMap::new(),
-            intermediate_pool: Vec::new(),
+            intermediate_pool: HashMap::new(),
+            liquid_glass_plans: HashMap::new(),
+            liquid_glass_compiles: 0,
+            shared_frame_presenter: None,
             capacity: capacity.max(1),
             tick: 0,
             cache_hits: 0,
@@ -1094,14 +1364,22 @@ impl ProGpuRustMaterialExecutor {
         self.cache_misses
     }
 
+    /// Number of times `compile_liquid_glass` ran inside this executor (cached per
+    /// `(uses_opaque_fallback, blur_iterations, output_format)`).
+    #[inline]
+    pub fn liquid_glass_compile_count(&self) -> u64 {
+        self.liquid_glass_compiles
+    }
+
     /// Releases all cached pipelines and pooled intermediate textures.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
         self.intermediate_pool.clear();
+        self.liquid_glass_plans.clear();
     }
 
     /// Ensures all render pipelines for `plan` are compiled and cached under
-    /// `(plan.structural_hash, plan.output_format)`.
+    /// `(plan.structural_hash, normalize_output_format(plan.output_format))`.
     #[inline(never)]
     pub fn prepare_plan(
         &mut self,
@@ -1114,7 +1392,7 @@ impl ProGpuRustMaterialExecutor {
             ));
         }
         self.tick = self.tick.wrapping_add(1);
-        let key = (plan.structural_hash, plan.output_format);
+        let key = (plan.structural_hash, normalize_output_format(plan.output_format));
         if let Some(entry) = self.cache.get_mut(&key) {
             entry.last_used_tick = self.tick;
             self.cache_hits = self.cache_hits.saturating_add(1);
@@ -1168,14 +1446,13 @@ impl ProGpuRustMaterialExecutor {
         let base_w = width.max(1);
         let base_h = height.max(1);
         self.prepare_plan(device, plan)?;
-        let key = (plan.structural_hash, plan.output_format);
+        let key = (plan.structural_hash, normalize_output_format(plan.output_format));
+        let current_tick = self.tick;
 
-        // Pre-allocate/resize any pooled intermediate texture slots needed by this graph.
-        let slot_count = self.cache[&key].intermediate_slot_count as usize;
-        if self.intermediate_pool.len() < slot_count {
-            self.intermediate_pool.resize_with(slot_count, || None);
-        }
-
+        // Pre-allocate pooled intermediate textures keyed strictly by `(slot_idx, pass_w, pass_h, fmt)`
+        // so Dual-Kawase down/up passes at distinct mip resolutions or formats NEVER alias onto
+        // the wrong intermediate texture.
+        let mut max_slot = self.cache[&key].intermediate_slot_count as usize;
         let pass_count = self.cache[&key].passes.len();
         for pass_idx in 0..pass_count {
             let (out_slot, shift, fmt) = {
@@ -1183,21 +1460,27 @@ impl ProGpuRustMaterialExecutor {
                 (p.output_slot, p.downsample_shift, p.target_format)
             };
             if let Some(slot_idx) = out_slot {
-                let s = slot_idx as usize;
-                if s >= self.intermediate_pool.len() {
-                    self.intermediate_pool.resize_with(s + 1, || None);
-                }
+                max_slot = max_slot.max(slot_idx as usize + 1);
                 let pass_w = (base_w >> shift.min(6)).max(1);
                 let pass_h = (base_h >> shift.min(6)).max(1);
-                let needs_alloc = match &self.intermediate_pool[s] {
-                    Some(existing) => {
-                        existing.width != pass_w
-                            || existing.height != pass_h
-                            || existing.format != fmt
+                let pool_key: IntermediatePoolKey = (slot_idx, pass_w, pass_h, fmt);
+                if let Some(existing) = self.intermediate_pool.get_mut(&pool_key) {
+                    existing.last_used_tick = current_tick;
+                } else {
+                    while self.intermediate_pool.len() >= MAX_POOLED_INTERMEDIATE_SLOTS {
+                        let victim = self
+                            .intermediate_pool
+                            .iter()
+                            .filter(|(_, entry)| entry.last_used_tick != current_tick)
+                            .min_by_key(|(_, entry)| entry.last_used_tick)
+                            .map(|(&k, _)| k);
+                        match victim {
+                            Some(k) => {
+                                self.intermediate_pool.remove(&k);
+                            }
+                            None => break,
+                        }
                     }
-                    None => true,
-                };
-                if needs_alloc {
                     let texture = device.create_texture(&wgpu::TextureDescriptor {
                         label: Some("FerroUI EffectGraph Intermediate Slot"),
                         size: wgpu::Extent3d {
@@ -1215,17 +1498,19 @@ impl ProGpuRustMaterialExecutor {
                         texture_binding_view_dimension: None,
                     });
                     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-                    self.intermediate_pool[s] = Some(PooledIntermediateSlot {
-                        width: pass_w,
-                        height: pass_h,
-                        format: fmt,
-                        _texture: texture,
-                        view,
-                    });
+                    self.intermediate_pool.insert(
+                        pool_key,
+                        PooledIntermediateSlot {
+                            _texture: texture,
+                            view,
+                            last_used_tick: current_tick,
+                        },
+                    );
                 }
             }
         }
 
+        let mut active_slot_key: Vec<Option<IntermediatePoolKey>> = vec![None; max_slot];
         let cached = &self.cache[&key];
         for (pass_idx, gpu_pass) in cached.passes.iter().enumerate() {
             let pass_w = (base_w >> gpu_pass.downsample_shift.min(6)).max(1);
@@ -1267,10 +1552,10 @@ impl ProGpuRustMaterialExecutor {
                         .get(slot as usize)
                         .and_then(|opt| *opt)
                         .unwrap_or(&self.fallback_view),
-                    WgslPassInput::IntermediateSlot(slot) => self
-                        .intermediate_pool
+                    WgslPassInput::IntermediateSlot(slot) => active_slot_key
                         .get(slot as usize)
-                        .and_then(|opt| opt.as_ref())
+                        .and_then(|opt| *opt)
+                        .and_then(|pool_key| self.intermediate_pool.get(&pool_key))
                         .map(|s| &s.view)
                         .unwrap_or(&self.fallback_view),
                     WgslPassInput::PlanarLuma => {
@@ -1293,16 +1578,24 @@ impl ProGpuRustMaterialExecutor {
             });
 
             let target_view: &wgpu::TextureView = match gpu_pass.output_slot {
-                Some(slot) => self
-                    .intermediate_pool
-                    .get(slot as usize)
-                    .and_then(|opt| opt.as_ref())
-                    .map(|s| &s.view)
-                    .ok_or_else(|| {
-                        ProGpuRustEffectGraphError::Execution(format!(
-                            "missing intermediate slot {slot}"
-                        ))
-                    })?,
+                Some(slot) => {
+                    let dst_key: IntermediatePoolKey =
+                        (slot, pass_w, pass_h, gpu_pass.target_format);
+                    let view = self
+                        .intermediate_pool
+                        .get(&dst_key)
+                        .map(|s| &s.view)
+                        .ok_or_else(|| {
+                            ProGpuRustEffectGraphError::Execution(format!(
+                                "missing intermediate slot {slot} ({pass_w}x{pass_h} {:?})",
+                                gpu_pass.target_format
+                            ))
+                        })?;
+                    if let Some(active) = active_slot_key.get_mut(slot as usize) {
+                        *active = Some(dst_key);
+                    }
+                    view
+                }
                 None => output,
             };
 
@@ -1390,7 +1683,31 @@ impl ProGpuRustMaterialExecutor {
         )
     }
 
-    /// Compiles (cached) and executes a macOS 26 [`LiquidGlassMaterial`] via `progpu::effect_graph`.
+    fn ensure_liquid_glass_plan(
+        &mut self,
+        material: &LiquidGlassMaterial,
+        output_format: WgslPixelFormat,
+    ) -> Result<(bool, u32, WgslPixelFormat), ProGpuRustEffectGraphError> {
+        let opaque = material.uses_opaque_fallback();
+        let iters = if opaque {
+            0
+        } else {
+            material
+                .blur_iterations
+                .clamp(1, WGSL_EFFECT_MAX_DUAL_KAWASE_ITERATIONS)
+        };
+        let plan_key = (opaque, iters, output_format);
+        if !self.liquid_glass_plans.contains_key(&plan_key) {
+            let compiled =
+                ProGpuRustEffectGraphCompiler::compile_liquid_glass(material, output_format)?;
+            self.liquid_glass_compiles = self.liquid_glass_compiles.saturating_add(1);
+            self.liquid_glass_plans.insert(plan_key, compiled);
+        }
+        Ok(plan_key)
+    }
+
+    /// Executes a macOS 26 [`LiquidGlassMaterial`] via a cached compiled graph plan and direct
+    /// uniform-override packing, avoiding graph recompilation on subsequent frames.
     #[allow(clippy::too_many_arguments)]
     pub fn execute_liquid_glass(
         &mut self,
@@ -1404,14 +1721,31 @@ impl ProGpuRustMaterialExecutor {
         width: u32,
         height: u32,
     ) -> Result<(), ProGpuRustEffectGraphError> {
-        let compiled = ProGpuRustEffectGraphCompiler::compile_liquid_glass(material, output_format)?;
+        let plan_key = self.ensure_liquid_glass_plan(material, output_format)?;
+        let overrides_vec =
+            ProGpuRustEffectGraphCompiler::pack_liquid_glass_uniform_overrides(material);
+        let override_slices: Vec<&[f32]> = overrides_vec.iter().map(Vec::as_slice).collect();
+        let compiled = self
+            .liquid_glass_plans
+            .remove(&plan_key)
+            .expect("liquid glass plan just ensured");
         let inputs = ProGpuRustPassInputs {
             backdrop: Some(backdrop),
             ..Default::default()
         };
-        self.execute_progpu_graph(
-            device, queue, encoder, &compiled, None, &inputs, output, width, height,
-        )
+        let result = self.execute_progpu_graph(
+            device,
+            queue,
+            encoder,
+            &compiled,
+            Some(&override_slices),
+            &inputs,
+            output,
+            width,
+            height,
+        );
+        self.liquid_glass_plans.insert(plan_key, compiled);
+        result
     }
 
     /// Convenience helper executing a macOS 26 [`LiquidGlassMaterial`] on a [`ProGpuDevice`]
@@ -1428,7 +1762,14 @@ impl ProGpuRustMaterialExecutor {
         width: u32,
         height: u32,
     ) -> Result<(), ProGpuRustEffectGraphError> {
-        let compiled = ProGpuRustEffectGraphCompiler::compile_liquid_glass(material, output_format)?;
+        let plan_key = self.ensure_liquid_glass_plan(material, output_format)?;
+        let overrides_vec =
+            ProGpuRustEffectGraphCompiler::pack_liquid_glass_uniform_overrides(material);
+        let override_slices: Vec<&[f32]> = overrides_vec.iter().map(Vec::as_slice).collect();
+        let compiled = self
+            .liquid_glass_plans
+            .remove(&plan_key)
+            .expect("liquid glass plan just ensured");
         let device = progpu_device.device();
         let queue = progpu_device.queue();
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -1438,11 +1779,251 @@ impl ProGpuRustMaterialExecutor {
             backdrop,
             ..Default::default()
         };
-        self.execute_progpu_graph(
-            device, queue, &mut encoder, &compiled, None, &inputs, output, width, height,
-        )?;
+        let result = self.execute_progpu_graph(
+            device,
+            queue,
+            &mut encoder,
+            &compiled,
+            Some(&override_slices),
+            &inputs,
+            output,
+            width,
+            height,
+        );
+        self.liquid_glass_plans.insert(plan_key, compiled);
+        result?;
         queue.submit(Some(encoder.finish()));
         Ok(())
+    }
+
+    /// Presents a zero-copy [`crate::external_objects::ProGpuRustSharedFrameBitmap`] into an
+    /// `Rgba8Unorm` GPU output texture on `progpu_device`, applying `FrameRotation`, `mirrored`,
+    /// `origin_bottom_left`, `visible` crop rect, planar NV12/P010 YCbCr->RGB conversion, HDR PQ
+    /// tonemapping, and alpha premultiplication strictly on the GPU with zero CPU readback.
+    pub(crate) fn render_shared_frame_on_device(
+        &mut self,
+        progpu_device: &ProGpuDevice,
+        frame: &crate::external_objects::ProGpuRustSharedFrameBitmap,
+        output: &wgpu::TextureView,
+    ) -> Result<(), ProGpuRustEffectGraphError> {
+        use ferroui_rendering_contracts::rendering::composition::frames::FrameRotation;
+
+        let views = frame.same_device_views().ok_or_else(|| {
+            ProGpuRustEffectGraphError::Execution(
+                "shared frame bitmap has no same-device wgpu TextureView".to_owned(),
+            )
+        })?;
+        let device = progpu_device.device();
+        let queue = progpu_device.queue();
+        let presenter = self
+            .shared_frame_presenter
+            .get_or_insert_with(|| compile_shared_frame_presenter(device));
+
+        // Inverse of `FrameMetadata::orient`: un-mirror X first, then un-rotate CW rotation.
+        let (uv_row0, uv_row1): ([f32; 4], [f32; 4]) = match (frame.rotation(), frame.mirrored()) {
+            (FrameRotation::None, false) => ([1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]),
+            (FrameRotation::None, true) => ([-1.0, 0.0, 1.0, 0.0], [0.0, 1.0, 0.0, 0.0]),
+            (FrameRotation::Clockwise90, false) => ([0.0, 1.0, 0.0, 0.0], [-1.0, 0.0, 1.0, 0.0]),
+            (FrameRotation::Clockwise90, true) => ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]),
+            (FrameRotation::Clockwise180, false) => ([-1.0, 0.0, 1.0, 0.0], [0.0, -1.0, 1.0, 0.0]),
+            (FrameRotation::Clockwise180, true) => ([1.0, 0.0, 0.0, 0.0], [0.0, -1.0, 1.0, 0.0]),
+            (FrameRotation::Clockwise270, false) => ([0.0, -1.0, 1.0, 0.0], [1.0, 0.0, 0.0, 0.0]),
+            (FrameRotation::Clockwise270, true) => ([0.0, -1.0, 1.0, 0.0], [-1.0, 0.0, 1.0, 0.0]),
+        };
+
+        let full_w = views.width.max(1) as f32;
+        let full_h = views.height.max(1) as f32;
+        let vis = frame.visible_region();
+        let vis_x = (vis.x.min(views.width.saturating_sub(1))) as f32;
+        let vis_y = (vis.y.min(views.height.saturating_sub(1))) as f32;
+        let vis_w = vis.width.max(1).min(views.width.saturating_sub(vis.x)) as f32;
+        let vis_h = vis.height.max(1).min(views.height.saturating_sub(vis.y)) as f32;
+        let visible_crop = [vis_x / full_w, vis_y / full_h, vis_w / full_w, vis_h / full_h];
+        let clamp_u_min = (vis_x + 0.5).min(vis_x + vis_w - 0.5) / full_w;
+        let clamp_v_min = (vis_y + 0.5).min(vis_y + vis_h - 0.5) / full_h;
+        let clamp_u_max = (vis_x + vis_w - 0.5).max(vis_x + 0.5) / full_w;
+        let clamp_v_max = (vis_y + vis_h - 0.5).max(vis_y + 0.5) / full_h;
+        let visible_clamp = [clamp_u_min, clamp_v_min, clamp_u_max, clamp_v_max];
+
+        let desc = frame.descriptor();
+        let su = frame.shader_uniforms();
+        let is_planar = desc.pixel_format.is_planar();
+        let is_hdr_pq = desc.color_space.is_hdr_pq();
+        let flags0 = [
+            if is_planar { 1.0 } else { 0.0 },
+            if frame.is_opaque() { 1.0 } else { 0.0 },
+            if desc.premultiplied_alpha { 1.0 } else { 0.0 },
+            if is_hdr_pq { 1.0 } else { 0.0 },
+        ];
+        let yuv_blue = [
+            su.yuv_blue[0],
+            su.yuv_blue[1],
+            su.yuv_blue[2],
+            if desc.origin_bottom_left { 1.0 } else { 0.0 },
+        ];
+
+        let uniform_floats: [f32; 36] = [
+            uv_row0[0], uv_row0[1], uv_row0[2], uv_row0[3],
+            uv_row1[0], uv_row1[1], uv_row1[2], uv_row1[3],
+            visible_crop[0], visible_crop[1], visible_crop[2], visible_crop[3],
+            visible_clamp[0], visible_clamp[1], visible_clamp[2], visible_clamp[3],
+            flags0[0], flags0[1], flags0[2], flags0[3],
+            su.yuv_range[0], su.yuv_range[1], su.yuv_range[2], su.yuv_range[3],
+            su.yuv_red[0], su.yuv_red[1], su.yuv_red[2], su.yuv_red[3],
+            su.yuv_green[0], su.yuv_green[1], su.yuv_green[2], su.yuv_green[3],
+            yuv_blue[0], yuv_blue[1], yuv_blue[2], yuv_blue[3],
+        ];
+        let mut uniform_bytes = [0u8; 36 * 4];
+        for (idx, val) in uniform_floats.iter().enumerate() {
+            uniform_bytes[idx * 4..(idx + 1) * 4].copy_from_slice(&val.to_le_bytes());
+        }
+        queue.write_buffer(&presenter.uniform_buffer, 0, &uniform_bytes);
+
+        let chroma_view = views.chroma.as_ref().unwrap_or(&self.fallback_view);
+        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("FerroUI SharedFrame Presenter BindGroup"),
+            layout: &presenter.bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: presenter.uniform_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.samplers[0]),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&views.primary),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(chroma_view),
+                },
+            ],
+        });
+
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("FerroUI SharedFrame Presentation"),
+        });
+        {
+            let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("FerroUI SharedFrame Presentation Pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: output,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            rp.set_pipeline(&presenter.pipeline);
+            rp.set_bind_group(0, &bind_group, &[]);
+            rp.draw(0..3, 0..1);
+        }
+        queue.submit(Some(encoder.finish()));
+        Ok(())
+    }
+}
+
+#[inline(never)]
+fn compile_shared_frame_presenter(device: &wgpu::Device) -> SharedFramePresenter {
+    let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("FerroUI SharedFrame Presenter BGL"),
+        entries: &[
+            wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 1,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 2,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 3,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+        ],
+    });
+    let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some("FerroUI SharedFrame Presenter PL"),
+        bind_group_layouts: &[Some(&bind_group_layout)],
+        immediate_size: 0,
+    });
+    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("FerroUI SharedFrame Presenter Shader"),
+        source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(SHARED_FRAME_WGSL)),
+    });
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some("FerroUI SharedFrame Presenter Pipeline"),
+        layout: Some(&pipeline_layout),
+        vertex: wgpu::VertexState {
+            module: &shader,
+            entry_point: Some("vs_main"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            buffers: &[],
+        },
+        fragment: Some(wgpu::FragmentState {
+            module: &shader,
+            entry_point: Some("fs_main"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            targets: &[Some(wgpu::ColorTargetState {
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                blend: None,
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+        }),
+        primitive: wgpu::PrimitiveState {
+            topology: wgpu::PrimitiveTopology::TriangleList,
+            strip_index_format: None,
+            front_face: wgpu::FrontFace::Ccw,
+            cull_mode: None,
+            unclipped_depth: false,
+            polygon_mode: wgpu::PolygonMode::Fill,
+            conservative: false,
+        },
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        multiview_mask: None,
+        cache: None,
+    });
+    let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("FerroUI SharedFrame Presenter Uniforms"),
+        size: (36 * 4) as u64,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    SharedFramePresenter {
+        bind_group_layout,
+        pipeline,
+        uniform_buffer,
     }
 }
 
@@ -1889,5 +2470,644 @@ mod tests {
         let fb_px = fallback_layer.texture().expect("rendered fallback").read();
         let fb_center = &fb_px[((16 * 32 + 16) * 4) as usize..((16 * 32 + 16) * 4 + 4) as usize];
         assert_eq!(fb_center, &[44, 66, 88, 255], "opaque fallback color must match");
+    }
+
+    #[test]
+    fn shared_frame_wgsl_passes_strict_naga_validation() {
+        assert_strict_naga_valid("SharedFramePresenter", SHARED_FRAME_WGSL);
+    }
+
+    #[test]
+    fn liquid_glass_uniform_override_packing_matches_compile_initial_data() {
+        let mut translucent = LiquidGlassMaterial::regular(true);
+        translucent.corner_radii = [10.0, 12.0, 14.0, 16.0];
+        translucent.blur_radius = 18.0;
+        translucent.blur_iterations = 2;
+        translucent.opacity = 0.72;
+        translucent.increase_contrast = true;
+        translucent.secondary_rects = vec![[0.25, 0.5, 0.2, 0.2]];
+        translucent.secondary_corner_radius = 9.0;
+
+        let compiled = ProGpuRustEffectGraphCompiler::compile_liquid_glass(
+            &translucent,
+            WgslPixelFormat::Rgba8Unorm,
+        )
+        .expect("compile translucent liquid glass");
+        let packed =
+            ProGpuRustEffectGraphCompiler::pack_liquid_glass_uniform_overrides(&translucent);
+        assert_eq!(packed.len(), compiled.passes.len());
+        for (idx, (got, pass)) in packed.iter().zip(compiled.passes.iter()).enumerate() {
+            assert_eq!(
+                got, &pass.initial_uniform_data,
+                "translucent Liquid Glass uniform override mismatch at pass {idx}"
+            );
+        }
+
+        let mut fallback = translucent.clone();
+        fallback.reduce_transparency = true;
+        fallback.fallback_color = Color::from_argb(255, 30, 50, 70);
+        fallback.opacity = 0.85;
+        let compiled_fb = ProGpuRustEffectGraphCompiler::compile_liquid_glass(
+            &fallback,
+            WgslPixelFormat::Rgba8Unorm,
+        )
+        .expect("compile opaque fallback liquid glass");
+        let packed_fb =
+            ProGpuRustEffectGraphCompiler::pack_liquid_glass_uniform_overrides(&fallback);
+        assert_eq!(packed_fb.len(), compiled_fb.passes.len());
+        assert_eq!(packed_fb[0], compiled_fb.passes[0].initial_uniform_data);
+    }
+
+    #[test]
+    fn composite_xor_source_atop_destination_atop_and_mask_invert_lower_and_execute_on_gpu() {
+        use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::WgslCompositeOp;
+
+        // 1. Validate WGSL lowering for every non-trivial Porter-Duff mode.
+        for op in [
+            WgslCompositeOp::SourceAtop,
+            WgslCompositeOp::DestinationAtop,
+            WgslCompositeOp::Xor,
+            WgslCompositeOp::MaskInvert,
+        ] {
+            let mut b = WgslEffectGraphBuilder::new("CompositeCheck", WgslPixelFormat::Rgba8Unorm);
+            let dst = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+            let src = b.add(|id| WgslEffectNode::image(id, 0, WgslSamplerMode::LinearClamp));
+            let comp = b.add(|id| WgslEffectNode::composite(id, dst, src, op));
+            let def = b.build(comp);
+            let compiled = ProGpuRustEffectGraphCompiler::compile_wgsl_graph(&def)
+                .unwrap_or_else(|e| panic!("compile {op:?} failed: {e}"));
+            for pass in &compiled.passes {
+                assert_strict_naga_valid(&pass.label, &pass.wgsl_source);
+            }
+        }
+
+        // 2. Verify live GPU pixel output distinguishes Xor and SourceAtop from SourceOver.
+        let Ok(device) = ProGpuDevice::new() else {
+            crate::skip_or_fail_gpu_test("no wgpu adapter available");
+            return;
+        };
+        let gpu = crate::gpu::Gpu::new(device);
+
+        let make_solid = |rgba: [u8; 4]| {
+            let tex = gpu.texture_of_size(8, 8);
+            tex.write(&rgba.repeat(8 * 8));
+            tex
+        };
+        let green = make_solid([0, 255, 0, 255]);
+        let red = make_solid([255, 0, 0, 255]);
+        let clear = make_solid([0, 0, 0, 0]);
+
+        let run_op = |op: WgslCompositeOp, src: &crate::gpu::GpuTexture, dst: &crate::gpu::GpuTexture| -> [u8; 4] {
+            let mut b = WgslEffectGraphBuilder::new("CompositeLive", WgslPixelFormat::Rgba8Unorm);
+            let dst_id = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::NearestClamp));
+            let src_id = b.add(|id| WgslEffectNode::image(id, 0, WgslSamplerMode::NearestClamp));
+            let comp = b.add(|id| WgslEffectNode::composite(id, dst_id, src_id, op));
+            let def = b.build(comp);
+            let compiled = ProGpuRustEffectGraphCompiler::compile_wgsl_graph(&def).expect("compile");
+            let out = gpu.texture_of_size(8, 8);
+            let child_slice = [Some(src.view())];
+            let inputs = ProGpuRustPassInputs {
+                content: Some(dst.view()),
+                child_images: &child_slice,
+                ..Default::default()
+            };
+            with_device_material_executor(gpu.device(), |ex| {
+                let device = gpu.device().device();
+                let queue = gpu.device().queue();
+                let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("CompositeLiveTest"),
+                });
+                ex.execute_progpu_graph(
+                    device,
+                    queue,
+                    &mut encoder,
+                    &compiled,
+                    None,
+                    &inputs,
+                    out.view(),
+                    8,
+                    8,
+                )?;
+                queue.submit(Some(encoder.finish()));
+                Ok::<(), ProGpuRustEffectGraphError>(())
+            })
+            .expect("execute composite");
+            let px = out.read();
+            let off = (4 * 8 + 4) * 4;
+            [px[off], px[off + 1], px[off + 2], px[off + 3]]
+        };
+
+        // Xor: opaque green XOR opaque red => transparent (0,0,0,0), NOT green (SourceOver).
+        let xor_overlap = run_op(WgslCompositeOp::Xor, &green, &red);
+        assert!(
+            xor_overlap[3] <= 2,
+            "Xor of two opaque inputs must produce transparent output, got {xor_overlap:?}"
+        );
+        // Xor: opaque green XOR transparent => opaque green.
+        let xor_clear = run_op(WgslCompositeOp::Xor, &green, &clear);
+        assert!(
+            xor_clear[1] >= 250 && xor_clear[3] >= 250,
+            "Xor of opaque green over transparent must remain green, got {xor_clear:?}"
+        );
+
+        // SourceAtop: opaque green atop transparent dst => transparent (0,0,0,0), NOT green (SourceOver).
+        let atop_clear = run_op(WgslCompositeOp::SourceAtop, &green, &clear);
+        assert!(
+            atop_clear[3] <= 2,
+            "SourceAtop over transparent destination must produce transparent output, got {atop_clear:?}"
+        );
+        // SourceAtop: opaque green atop opaque red => opaque green.
+        let atop_red = run_op(WgslCompositeOp::SourceAtop, &green, &red);
+        assert!(
+            atop_red[1] >= 250 && atop_red[0] <= 2 && atop_red[3] >= 250,
+            "SourceAtop of opaque green atop opaque red must produce green, got {atop_red:?}"
+        );
+    }
+
+    #[test]
+    fn liquid_glass_caches_plan_honors_increase_contrast_live_backdrop_single_opacity_and_bounds_radii() {
+        use crate::gpu::Gpu;
+        use crate::layer::ProGpuLayer;
+        use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+        use ferroui_rendering_contracts::media::Colors;
+        use ferroui_rendering_contracts::platform::IDrawingContextLayerImpl;
+        use ferroui_rendering_contracts::{PixelSize, Rect, RoundedRect, Vector};
+
+        let Ok(device) = ProGpuDevice::new() else {
+            crate::skip_or_fail_gpu_test("no wgpu adapter available");
+            return;
+        };
+        let gpu = Gpu::new(device);
+
+        // 1. Verify cached Liquid Glass plan does NOT recompile across frames with varying uniforms.
+        let mut executor = ProGpuRustMaterialExecutor::new(gpu.device().device());
+        let out = gpu.texture_of_size(32, 32);
+        let backdrop = gpu.texture_of_size(32, 32);
+        backdrop.write(&[240u8, 40, 40, 255].repeat(32 * 32));
+
+        let mut m1 = LiquidGlassMaterial::regular(false);
+        m1.opacity = 0.9;
+        executor
+            .execute_liquid_glass_on_device(
+                gpu.device(),
+                &m1,
+                WgslPixelFormat::Rgba8Unorm,
+                Some(backdrop.view()),
+                out.view(),
+                32,
+                32,
+            )
+            .expect("first liquid glass draw");
+        assert_eq!(executor.liquid_glass_compile_count(), 1);
+
+        let mut m2 = m1.clone();
+        m2.opacity = 0.6;
+        m2.corner_radii = [4.0; 4];
+        m2.tint_color = Color::from_argb(80, 10, 200, 30);
+        executor
+            .execute_liquid_glass_on_device(
+                gpu.device(),
+                &m2,
+                WgslPixelFormat::Rgba8Unorm,
+                Some(backdrop.view()),
+                out.view(),
+                32,
+                32,
+            )
+            .expect("second liquid glass draw");
+        assert_eq!(
+            executor.liquid_glass_compile_count(),
+            1,
+            "second Liquid Glass draw with same topology must reuse cached compiled plan"
+        );
+
+        // 2. Verify opaque fallback shader honors increase_contrast border (`p1.x`).
+        let mut fb_plain = LiquidGlassMaterial::regular(true);
+        fb_plain.reduce_transparency = true;
+        fb_plain.increase_contrast = false;
+        fb_plain.corner_radii = [0.0; 4];
+        fb_plain.fallback_color = Color::from_argb(255, 20, 30, 40);
+        let out_plain = gpu.texture_of_size(32, 32);
+        executor
+            .execute_liquid_glass_on_device(
+                gpu.device(),
+                &fb_plain,
+                WgslPixelFormat::Rgba8Unorm,
+                None,
+                out_plain.view(),
+                32,
+                32,
+            )
+            .expect("opaque fallback without contrast border");
+        let px_plain = out_plain.read();
+        let edge_plain = &px_plain[(16 * 4)..(16 * 4 + 4)];
+
+        let mut fb_contrast = fb_plain.clone();
+        fb_contrast.increase_contrast = true;
+        let out_contrast = gpu.texture_of_size(32, 32);
+        executor
+            .execute_liquid_glass_on_device(
+                gpu.device(),
+                &fb_contrast,
+                WgslPixelFormat::Rgba8Unorm,
+                None,
+                out_contrast.view(),
+                32,
+                32,
+            )
+            .expect("opaque fallback with contrast border");
+        let px_contrast = out_contrast.read();
+        let edge_contrast = &px_contrast[(16 * 4)..(16 * 4 + 4)];
+        let center_contrast = &px_contrast[((16 * 32 + 16) * 4)..((16 * 32 + 16) * 4 + 4)];
+        assert!(
+            edge_contrast[0] > edge_plain[0].saturating_add(40)
+                && edge_contrast[0] > center_contrast[0].saturating_add(40),
+            "increase_contrast dark-mode opaque fallback must render crisp light edge border: edge={edge_contrast:?}, plain_edge={edge_plain:?}, center={center_contrast:?}"
+        );
+
+        // 3. Live backdrop capture in draw_liquid_glass: red vs blue canvas bleeds through glass.
+        let render_over = |bg: Color| -> [u8; 4] {
+            let layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+            let mut dc = layer.create_drawing_context();
+            dc.clear(bg);
+            let mut glass = LiquidGlassMaterial::clear(false);
+            glass.tint_color = Color::from_argb(20, 255, 255, 255);
+            let eg = dc.as_drawing_context_impl_with_effect_graph().unwrap();
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_radius(Rect::new(8.0, 8.0, 48.0, 48.0), 8.0),
+                &glass,
+            ));
+            dc.dispose();
+            let px = layer.texture().unwrap().read();
+            let off = (32 * 64 + 32) * 4;
+            [px[off], px[off + 1], px[off + 2], px[off + 3]]
+        };
+        let over_red = render_over(Color::from_rgb(240, 10, 10));
+        let over_blue = render_over(Color::from_rgb(10, 10, 240));
+        assert!(
+            over_red[0] > over_red[2].saturating_add(60),
+            "Liquid Glass over red backdrop must preserve red backdrop color: {over_red:?}"
+        );
+        assert!(
+            over_blue[2] > over_blue[0].saturating_add(60),
+            "Liquid Glass over blue backdrop must preserve blue backdrop color: {over_blue:?}"
+        );
+
+        // 4. Single opacity application (no opacity²): opacity = 0.5 yields ~128 alpha, not ~64.
+        let half_layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+        {
+            let mut dc = half_layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let mut glass = LiquidGlassMaterial::regular(false);
+            glass.opacity = 0.5;
+            let eg = dc.as_drawing_context_impl_with_effect_graph().unwrap();
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_radius(Rect::new(4.0, 4.0, 56.0, 56.0), 8.0),
+                &glass,
+            ));
+            dc.dispose();
+        }
+        let half_px = half_layer.texture().unwrap().read();
+        let half_alpha = half_px[(32 * 64 + 32) * 4 + 3];
+        assert!(
+            (95..=150).contains(&half_alpha),
+            "Liquid Glass at opacity=0.5 must apply opacity once (~110..128 alpha, not ~64 from opacity²), got alpha={half_alpha}"
+        );
+
+        // 5. Explicit bounds.is_rounded() radii override preset corner_radii.
+        let render_corner_alpha = |radius: f64| -> u8 {
+            let layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+            let mut dc = layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let glass = LiquidGlassMaterial::regular(false); // preset corner_radii = [16.0; 4]
+            let eg = dc.as_drawing_context_impl_with_effect_graph().unwrap();
+            assert!(eg.draw_liquid_glass(
+                RoundedRect::from_radius(Rect::new(0.0, 0.0, 64.0, 64.0), radius),
+                &glass,
+            ));
+            dc.dispose();
+            let px = layer.texture().unwrap().read();
+            px[(4 * 64 + 4) * 4 + 3]
+        };
+        let sharp_corner_a = render_corner_alpha(2.0);
+        let round_corner_a = render_corner_alpha(24.0);
+        assert!(
+            sharp_corner_a > 180 && round_corner_a < 30,
+            "bounds.is_rounded() must override preset corner_radii (r=2 alpha={sharp_corner_a}, r=24 alpha={round_corner_a})"
+        );
+
+        // 6. Backdrop effect graphs are supported and capture live backdrop pixels.
+        let mut bd_builder = WgslEffectGraphBuilder::new("LiveBackdropTint", WgslPixelFormat::Rgba8Unorm);
+        let bd_src = bd_builder.add(|id| WgslEffectNode::backdrop(id, WgslSamplerMode::LinearClamp));
+        let bd_tint = bd_builder.add(|id| WgslEffectNode::tint(id, bd_src, [1.0, 1.0, 1.0, 1.0], 0.1));
+        let bd_graph = bd_builder.build(bd_tint);
+        let bd_compiled = compile_wgsl_effect_graph(&bd_graph).expect("compile backdrop graph");
+        let bd_layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(48, 48), Vector::new(96.0, 96.0));
+        {
+            let mut dc = bd_layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            let green_brush = ImmutableSolidColorBrush::new(Color::from_rgb(20, 220, 30));
+            dc.draw_rectangle(
+                Some(&green_brush),
+                None,
+                RoundedRect::from_rect(Rect::new(0.0, 0.0, 48.0, 48.0)),
+                &Default::default(),
+            );
+            let eg = dc.as_drawing_context_impl_with_effect_graph().unwrap();
+            assert!(
+                eg.supports_compiled_effect_graph(&bd_compiled),
+                "Backdrop graphs must be supported"
+            );
+            assert!(eg.draw_compiled_effect_graph(
+                Rect::new(8.0, 8.0, 32.0, 32.0),
+                &bd_compiled,
+                &[],
+                &[],
+                1.0,
+            ));
+            dc.dispose();
+        }
+        let bd_px = bd_layer.texture().unwrap().read();
+        let bd_center = &bd_px[(24 * 48 + 24) * 4..(24 * 48 + 24) * 4 + 4];
+        assert!(
+            bd_center[1] > 180 && bd_center[3] > 230,
+            "Backdrop effect graph must sample live green canvas underneath: {bd_center:?}"
+        );
+    }
+
+    #[test]
+    fn shared_frame_bitmap_renders_direct_oriented_cropped_and_nv12_live_on_gpu() {
+        use crate::external_objects::{
+            ExternalColorSpace, ExternalPixelFormat, ProGpuRustSameDeviceTexture,
+            ProGpuRustSharedFrameBitmap,
+        };
+        use crate::gpu::Gpu;
+        use crate::layer::ProGpuLayer;
+        use ferroui_rendering_contracts::media::Colors;
+        use ferroui_rendering_contracts::platform::{IBitmapImpl, IDrawingContextLayerImpl};
+        use ferroui_rendering_contracts::rendering::composition::frames::{
+            FrameAlpha, FrameBudget, FrameBudgetLimits, FrameColor, FrameFormat, FrameIdentity,
+            FrameMetadata, FramePlane, FrameRegion, FrameRotation,
+        };
+        use ferroui_rendering_contracts::{PixelSize, Rect, Vector};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        let Ok(device) = ProGpuDevice::new() else {
+            crate::skip_or_fail_gpu_test("no wgpu adapter available");
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+
+        let make_lease = |w: u32,
+                          h: u32,
+                          visible: FrameRegion,
+                          format: FrameFormat,
+                          color: FrameColor,
+                          alpha: FrameAlpha,
+                          rotation: FrameRotation,
+                          mirrored: bool| {
+            let (planes, bytes) = if format == FrameFormat::Nv12 {
+                let y_bytes = u64::from(w) * u64::from(h);
+                let uv_bytes = u64::from(w) * u64::from(h / 2);
+                (
+                    vec![
+                        FramePlane { offset: 0, stride: u64::from(w), length: y_bytes },
+                        FramePlane { offset: y_bytes, stride: u64::from(w), length: uv_bytes },
+                    ],
+                    y_bytes + uv_bytes,
+                )
+            } else {
+                let bytes = u64::from(w) * u64::from(h) * 4;
+                (
+                    vec![FramePlane { offset: 0, stride: u64::from(w) * 4, length: bytes }],
+                    bytes,
+                )
+            };
+            budget
+                .lease(
+                    FrameMetadata {
+                        identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+                        width: w,
+                        height: h,
+                        visible,
+                        format,
+                        color,
+                        alpha,
+                        rotation,
+                        mirrored,
+                        top_left_origin: true,
+                        timestamp: Duration::ZERO,
+                        device: None,
+                        device_generation: 1,
+                        planes,
+                        retained_bytes: bytes,
+                    },
+                    (),
+                )
+                .expect("frame lease")
+        };
+
+        // 1. Direct packed RGBA8 zero-copy passthrough.
+        let direct_tex = gpu.texture_of_size(16, 16);
+        direct_tex.write(&[220u8, 40, 200, 255].repeat(16 * 16));
+        let direct_views = Arc::new(ProGpuRustSameDeviceTexture::new_packed(
+            direct_tex.view().clone(),
+            16,
+            16,
+            ExternalPixelFormat::Rgba8,
+            ExternalColorSpace::Srgb,
+        ));
+        let direct_desc = direct_views.to_lease_descriptor(101, 1).expect("desc");
+        let direct_lease = make_lease(
+            16,
+            16,
+            FrameRegion { x: 0, y: 0, width: 16, height: 16 },
+            FrameFormat::Rgba8,
+            FrameColor::Srgb,
+            FrameAlpha::Premultiplied,
+            FrameRotation::None,
+            false,
+        );
+        let direct_bmp = ProGpuRustSharedFrameBitmap::new(
+            direct_desc,
+            Some(direct_views),
+            Some(direct_lease),
+        )
+        .expect("direct shared frame bitmap");
+        assert!(direct_bmp.is_direct_passthrough_rgb());
+
+        let layer1 = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(16, 16), Vector::new(96.0, 96.0));
+        {
+            let mut dc = layer1.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            dc.draw_bitmap(
+                &direct_bmp,
+                1.0,
+                Rect::new(0.0, 0.0, 16.0, 16.0),
+                Rect::new(0.0, 0.0, 16.0, 16.0),
+            );
+            dc.dispose();
+        }
+        let px1 = layer1.texture().unwrap().read();
+        let c1 = &px1[(8 * 16 + 8) * 4..(8 * 16 + 8) * 4 + 4];
+        assert_eq!(c1, &[220, 40, 200, 255], "direct shared frame passthrough pixels must match");
+
+        // 2. Rotated (Clockwise90) + mirrored + cropped visible region.
+        // Source 16x8 texture; visible region is [4..12, 2..6] (8x4).
+        // Inside visible region: left half [4..8] is RED (255,0,0,255), right half [8..12] is BLUE (0,0,255,255).
+        // Outside visible region: BLACK (0,0,0,255).
+        // Under CW90 + mirror X, displayed size is 4x8:
+        // Original left half (u < 0.5) maps to top half (v_dst < 0.5) of the 4x8 output!
+        let mut src_rgba = vec![0u8; 16 * 8 * 4];
+        for y in 0..8usize {
+            for x in 0..16usize {
+                let off = (y * 16 + x) * 4;
+                if (2..6).contains(&y) && (4..8).contains(&x) {
+                    src_rgba[off..off + 4].copy_from_slice(&[255, 0, 0, 255]);
+                } else if (2..6).contains(&y) && (8..12).contains(&x) {
+                    src_rgba[off..off + 4].copy_from_slice(&[0, 0, 255, 255]);
+                } else {
+                    src_rgba[off..off + 4].copy_from_slice(&[0, 0, 0, 255]);
+                }
+            }
+        }
+        let orient_tex = gpu.texture_of_size(16, 8);
+        orient_tex.write(&src_rgba);
+        let orient_views = Arc::new(ProGpuRustSameDeviceTexture::new_packed(
+            orient_tex.view().clone(),
+            16,
+            8,
+            ExternalPixelFormat::Rgba8,
+            ExternalColorSpace::Srgb,
+        ));
+        let orient_desc = orient_views.to_lease_descriptor(102, 1).expect("orient desc");
+        let orient_lease = make_lease(
+            16,
+            8,
+            FrameRegion { x: 4, y: 2, width: 8, height: 4 },
+            FrameFormat::Rgba8,
+            FrameColor::Srgb,
+            FrameAlpha::Premultiplied,
+            FrameRotation::Clockwise90,
+            true,
+        );
+        let orient_bmp = ProGpuRustSharedFrameBitmap::new(
+            orient_desc,
+            Some(orient_views),
+            Some(orient_lease),
+        )
+        .expect("oriented shared frame bitmap");
+        assert!(!orient_bmp.is_direct_passthrough_rgb());
+        assert_eq!(orient_bmp.pixel_size(), PixelSize::new(4, 8));
+
+        let layer2 = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(4, 8), Vector::new(96.0, 96.0));
+        {
+            let mut dc = layer2.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            dc.draw_bitmap(
+                &orient_bmp,
+                1.0,
+                Rect::new(0.0, 0.0, 4.0, 8.0),
+                Rect::new(0.0, 0.0, 4.0, 8.0),
+            );
+            dc.dispose();
+        }
+        let px2 = layer2.texture().unwrap().read();
+        let top_px = &px2[(1 * 4 + 2) * 4..(1 * 4 + 2) * 4 + 4];
+        let bot_px = &px2[(6 * 4 + 2) * 4..(6 * 4 + 2) * 4 + 4];
+        assert!(
+            top_px[0] > 200 && top_px[2] < 30 && top_px[3] > 240,
+            "rotated+mirrored+cropped top half must be red: {top_px:?}"
+        );
+        assert!(
+            bot_px[2] > 200 && bot_px[0] < 30 && bot_px[3] > 240,
+            "rotated+mirrored+cropped bottom half must be blue: {bot_px:?}"
+        );
+
+        // 3. Dual-plane NV12 (R8Unorm luma + RG8Unorm chroma) BT.709 limited-range green.
+        let wgpu_dev = gpu.device().device();
+        let wgpu_q = gpu.device().queue();
+        let y_tex = wgpu_dev.create_texture(&wgpu::TextureDescriptor {
+            label: Some("NV12 Y test"),
+            size: wgpu::Extent3d { width: 16, height: 16, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        let uv_tex = wgpu_dev.create_texture(&wgpu::TextureDescriptor {
+            label: Some("NV12 UV test"),
+            size: wgpu::Extent3d { width: 8, height: 8, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rg8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        });
+        // BT.709 limited-range pure green (0, 1, 0): Y ≈ 173, Cb ≈ 42, Cr ≈ 26.
+        wgpu_q.write_texture(
+            y_tex.as_image_copy(),
+            &vec![173u8; 16 * 16],
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16), rows_per_image: Some(16) },
+            wgpu::Extent3d { width: 16, height: 16, depth_or_array_layers: 1 },
+        );
+        let uv_data: Vec<u8> = [42u8, 26u8].repeat(8 * 8);
+        wgpu_q.write_texture(
+            uv_tex.as_image_copy(),
+            &uv_data,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16), rows_per_image: Some(8) },
+            wgpu::Extent3d { width: 8, height: 8, depth_or_array_layers: 1 },
+        );
+        let nv12_views = Arc::new(ProGpuRustSameDeviceTexture::new_planar(
+            y_tex.create_view(&Default::default()),
+            uv_tex.create_view(&Default::default()),
+            16,
+            16,
+            ExternalPixelFormat::Nv12,
+            ExternalColorSpace::Bt709Limited,
+        ));
+        let nv12_desc = nv12_views.to_lease_descriptor(103, 1).expect("nv12 desc");
+        let nv12_lease = make_lease(
+            16,
+            16,
+            FrameRegion { x: 0, y: 0, width: 16, height: 16 },
+            FrameFormat::Nv12,
+            FrameColor::Rec709Limited,
+            FrameAlpha::Opaque,
+            FrameRotation::None,
+            false,
+        );
+        let nv12_bmp = ProGpuRustSharedFrameBitmap::new(
+            nv12_desc,
+            Some(nv12_views),
+            Some(nv12_lease),
+        )
+        .expect("nv12 shared frame bitmap");
+
+        let layer3 = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(16, 16), Vector::new(96.0, 96.0));
+        {
+            let mut dc = layer3.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            dc.draw_bitmap(
+                &nv12_bmp,
+                1.0,
+                Rect::new(0.0, 0.0, 16.0, 16.0),
+                Rect::new(0.0, 0.0, 16.0, 16.0),
+            );
+            dc.dispose();
+        }
+        let px3 = layer3.texture().unwrap().read();
+        let c3 = &px3[(8 * 16 + 8) * 4..(8 * 16 + 8) * 4 + 4];
+        assert!(
+            c3[1] > 200 && c3[0] < 35 && c3[2] < 35 && c3[3] == 255,
+            "NV12 BT.709 GPU conversion must produce opaque bright green: {c3:?}"
+        );
     }
 }

@@ -10,7 +10,7 @@ build = "build.rs"
 links = "ferrodock_reactiveui_sample_metadata"
 [features]
 default = ["desktop"]
-desktop = ["dep:ferroui-desktop"]
+desktop = ["dep:ferroui-desktop", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 [[bin]]
 name = "ferrodock-reactiveui-sample"
 path = "program.rs"
@@ -20,7 +20,7 @@ path = "lib.rs"
 [dependencies]
 ferrodock-serializer-json = { workspace = true, features = ["reactiveui"] }
 ferrodock = { workspace = true, features = ["fluent", "browser", "diagnostics", "reactiveui"] }
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../../src/FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-themes-fluent.workspace = true
 ferroui-reactiveui-controls.workspace = true
 ferrodock-model.workspace = true

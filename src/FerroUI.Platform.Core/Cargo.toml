@@ -48,10 +48,9 @@ libc.workspace = true
 
 [target.'cfg(not(target_os = "emscripten"))'.dependencies]
 bitflags = { workspace = true, features = ["std"] }
-# Unify native-only leaf features enabled by default `ferroui-progpu` (`wgpu-hal` -> `smallvec/union`,
-# `naga` -> `half` -> `num-traits/libm`) so `ferroui-base` compiles once across app/headless/desktop
-# without leaking them into `wasm32-unknown-emscripten`.
-num-traits = { version = "0.2", default-features = false, features = ["libm"] }
+# Unify native-only leaf feature enabled by default `ferroui-progpu` (`wgpu-hal` -> `smallvec/union`)
+# so `ferroui-base` compiles once across app/headless/desktop without leaking it into
+# `wasm32-unknown-emscripten` or pulling `libm` into headless C ABI builds.
 smallvec = { workspace = true, features = ["union"] }
 
 [lints.rust]

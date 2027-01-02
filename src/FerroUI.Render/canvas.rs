@@ -273,7 +273,9 @@ impl<'a> Canvas<'a> {
     }
 
     /// Draws a sub-rectangle `src_rect` (in texture pixels) of a zero-copy
-    /// [`ExternalTextureLease`](crate::ExternalTextureLease) into `dest` with `opacity` (`0.0..=1.0`).
+    /// [`ExternalTextureLease`](crate::ExternalTextureLease) into `dest` with `opacity` (`0.0..=1.0`),
+    /// honoring descriptor orientation (`rotation`, `mirrored`, `top_left_origin`), color-space,
+    /// and HDR mastering metadata.
     pub fn draw_external_texture_rect(
         &mut self,
         lease: &crate::external_texture::ExternalTextureLease,
@@ -292,8 +294,66 @@ impl<'a> Canvas<'a> {
             return;
         }
         let clamped_opacity = opacity.clamp(0.0, 1.0);
-        self.ctx
-            .draw_bitmap(&**lease.shared_bitmap(), clamped_opacity, src_rect, dest);
+        let desc = lease.descriptor();
+        let orient = desc.orientation_transform(dest);
+        let prev_transform = orient.map(|(matrix, _)| {
+            let prev = self.ctx.transform();
+            self.ctx.set_transform(matrix * prev);
+            prev
+        });
+        let draw_dest = orient.map(|(_, rect)| rect).unwrap_or(dest);
+
+        // When a raw shared bitmap (without an attached FrameLease carrying backend-native
+        // HDR/PQ metadata) specifies PQ HDR10 colorimetry and the backend supports compiled WGSL
+        // effect graphs, forward the explicit HDR mastering luminance through the GPU graph
+        // before falling back to direct `draw_bitmap`.
+        let mut drew_via_hdr_graph = false;
+        if lease.frame_lease().is_none()
+            && matches!(
+                desc.color,
+                ferroui_graphics_contracts::frames::FrameColor::Bt2020PqLimited
+                    | ferroui_graphics_contracts::frames::FrameColor::Bt2020PqFull
+            )
+            && src_rect == Rect::new(0.0, 0.0, desc.width as f64, desc.height as f64)
+        {
+            if let Some(wgsl_ctx) = self.ctx.as_drawing_context_impl_with_effect_graph() {
+                use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+                    compile_wgsl_effect_graph, WgslEffectGraphBuilder, WgslEffectNode,
+                    WgslPixelFormat, WgslSamplerMode,
+                };
+                let max_nits = desc
+                    .hdr_mastering
+                    .map(|m| m.max_cll_nits.max(200.0))
+                    .unwrap_or(1000.0);
+                let mut b = WgslEffectGraphBuilder::new(
+                    "ExternalTextureHdrTonemap",
+                    WgslPixelFormat::Rgba8Unorm,
+                );
+                let src = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+                let tonemapped =
+                    b.add(|id| WgslEffectNode::pq_tonemap(id, src, 200.0, max_nits, false));
+                if let Ok(compiled) = compile_wgsl_effect_graph(&b.build(tonemapped)) {
+                    if wgsl_ctx.supports_compiled_effect_graph(&compiled) {
+                        drew_via_hdr_graph = wgsl_ctx.draw_compiled_effect_graph(
+                            draw_dest,
+                            &compiled,
+                            &[],
+                            &[&**lease.shared_bitmap()],
+                            clamped_opacity,
+                        );
+                    }
+                }
+            }
+        }
+
+        if !drew_via_hdr_graph {
+            self.ctx
+                .draw_bitmap(&**lease.shared_bitmap(), clamped_opacity, src_rect, draw_dest);
+        }
+
+        if let Some(prev) = prev_transform {
+            self.ctx.set_transform(prev);
+        }
     }
 
     /// Draws a pre-shaped backend [`IGlyphRunImpl`] or [`ShapedRun`] using `paint`'s fill brush.

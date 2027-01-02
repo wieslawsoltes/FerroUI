@@ -64,7 +64,7 @@ pub use external_objects::{
     ProGpuRustSameDeviceTexture, ProGpuRustSameDeviceTextureHandle, ProGpuRustSharedFrameBitmap,
     MAX_EXTERNAL_FRAME_SIDE,
 };
-pub use font_manager::ProGpuFontManager;
+pub use font_manager::{typeface_simulator_of, ProGpuFontManager};
 pub use gaming::{
     AcoShaderAudit, ColorVisionMode, ColorVisionOptions, CookedShaderFormat, FrameAllocStats,
     FsrUpscaleMode, HdrColorSpace, HdrCompositeMode, HdrOptions, MemoryBudgetOptions,

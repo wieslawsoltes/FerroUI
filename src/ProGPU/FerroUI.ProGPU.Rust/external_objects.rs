@@ -21,7 +21,7 @@ use ferroui_rendering_contracts::platform::{
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
 use ferroui_rendering_contracts::rendering::composition::frames::{
-    FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
+    FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease, FrameRegion, FrameRotation,
 };
 use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities,
@@ -44,9 +44,40 @@ use std::sync::{Arc, Mutex};
 pub const MAX_EXTERNAL_FRAME_SIDE: u32 = 8192;
 
 static NEXT_EXTERNAL_RESOURCE_ID: AtomicU64 = AtomicU64::new(0x0100_0000_0000_0001);
+static NEXT_EXTERNAL_SUBMISSION: AtomicU64 = AtomicU64::new(0);
 
 fn next_resource_id() -> u64 {
     NEXT_EXTERNAL_RESOURCE_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Allocates the next monotonic GPU queue submission index for external-texture retirement.
+pub(crate) fn next_external_submission() -> u64 {
+    NEXT_EXTERNAL_SUBMISSION.fetch_add(1, Ordering::AcqRel) + 1
+}
+
+/// Returns the highest GPU queue submission index allocated so far.
+pub(crate) fn current_external_submission() -> u64 {
+    NEXT_EXTERNAL_SUBMISSION.load(Ordering::Acquire)
+}
+
+#[inline]
+const fn rotation_to_quarter_turns(rotation: FrameRotation) -> u8 {
+    match rotation {
+        FrameRotation::None => 0,
+        FrameRotation::Clockwise90 => 1,
+        FrameRotation::Clockwise180 => 2,
+        FrameRotation::Clockwise270 => 3,
+    }
+}
+
+#[inline]
+const fn quarter_turns_to_rotation(turns: u8) -> FrameRotation {
+    match turns & 0x3 {
+        1 => FrameRotation::Clockwise90,
+        2 => FrameRotation::Clockwise180,
+        3 => FrameRotation::Clockwise270,
+        _ => FrameRotation::None,
+    }
 }
 
 /// Same-device `wgpu::TextureView` lease carrier for zero-copy `ProGPU.SameDevice.WebGPUTexture`
@@ -355,6 +386,10 @@ pub struct ProGpuRustSharedFrameBitmap {
     resource_id: u64,
     generation: u64,
     pixel_size: PixelSize,
+    visible: FrameRegion,
+    rotation: FrameRotation,
+    mirrored: bool,
+    opaque: bool,
     descriptor: ExternalTextureLeaseDescriptor,
     shader_uniforms: ExternalTextureShaderUniforms,
     same_device_views: Option<Arc<ProGpuRustSameDeviceTexture>>,
@@ -366,16 +401,48 @@ pub struct ProGpuRustSharedFrameBitmap {
 impl ProGpuRustSharedFrameBitmap {
     /// Constructs a validated zero-copy shared frame bitmap retaining an optional [`FrameLease`].
     pub fn new(
-        descriptor: ExternalTextureLeaseDescriptor,
+        mut descriptor: ExternalTextureLeaseDescriptor,
         same_device_views: Option<Arc<ProGpuRustSameDeviceTexture>>,
         frame: Option<FrameLease>,
     ) -> Result<Self, ExternalTextureValidationError> {
+        let (visible, rotation, mirrored, opaque) = if let Some(lease) = &frame {
+            let m = lease.metadata();
+            descriptor.rotation_quarter_turns = rotation_to_quarter_turns(m.rotation);
+            descriptor.flip_x = m.mirrored;
+            descriptor.origin_bottom_left = !m.top_left_origin;
+            descriptor.premultiplied_alpha = m.alpha != FrameAlpha::Straight;
+            (m.visible, m.rotation, m.mirrored, m.alpha == FrameAlpha::Opaque)
+        } else {
+            (
+                FrameRegion {
+                    x: 0,
+                    y: 0,
+                    width: descriptor.width,
+                    height: descriptor.height,
+                },
+                quarter_turns_to_rotation(descriptor.rotation_quarter_turns),
+                descriptor.flip_x,
+                descriptor.pixel_format.is_planar(),
+            )
+        };
         let shader_uniforms = descriptor.compute_shader_uniforms()?;
-        let pixel_size = PixelSize::new(descriptor.width as i32, descriptor.height as i32);
+        let (disp_w, disp_h) = match rotation {
+            FrameRotation::Clockwise90 | FrameRotation::Clockwise270 => {
+                (visible.height.max(1), visible.width.max(1))
+            }
+            FrameRotation::None | FrameRotation::Clockwise180 => {
+                (visible.width.max(1), visible.height.max(1))
+            }
+        };
+        let pixel_size = PixelSize::new(disp_w as i32, disp_h as i32);
         Ok(Self {
             resource_id: descriptor.resource_id,
             generation: descriptor.generation,
             pixel_size,
+            visible,
+            rotation,
+            mirrored,
+            opaque,
             descriptor,
             shader_uniforms,
             same_device_views,
@@ -393,6 +460,51 @@ impl ProGpuRustSharedFrameBitmap {
     /// Monotonic context/frame generation.
     pub const fn generation(&self) -> u64 {
         self.generation
+    }
+
+    /// Visible crop sub-region within the raw texture storage.
+    pub const fn visible_region(&self) -> FrameRegion {
+        self.visible
+    }
+
+    /// Clockwise display rotation carried from `FrameMetadata`.
+    pub const fn rotation(&self) -> FrameRotation {
+        self.rotation
+    }
+
+    /// Horizontal mirror flag carried from `FrameMetadata`.
+    pub const fn mirrored(&self) -> bool {
+        self.mirrored
+    }
+
+    /// Whether the frame alpha channel is guaranteed opaque (`FrameAlpha::Opaque`).
+    pub const fn is_opaque(&self) -> bool {
+        self.opaque
+    }
+
+    /// Whether `IBitmapImpl::dispose` has been called on this bitmap.
+    pub fn is_disposed(&self) -> bool {
+        self.disposed.load(Ordering::Acquire)
+    }
+
+    /// Returns `true` when this frame can be sampled directly as a zero-copy packed RGB texture
+    /// without running a GPU orientation/crop/YUV/HDR conversion pass.
+    pub fn is_direct_passthrough_rgb(&self) -> bool {
+        let Some(views) = self.same_device_views.as_ref() else {
+            return false;
+        };
+        !self.descriptor.pixel_format.is_planar()
+            && self.descriptor.pixel_format != ExternalPixelFormat::Rgba16F
+            && self.descriptor.color_space == ExternalColorSpace::Srgb
+            && !self.descriptor.origin_bottom_left
+            && self.descriptor.premultiplied_alpha
+            && !self.opaque
+            && self.rotation == FrameRotation::None
+            && !self.mirrored
+            && self.visible.x == 0
+            && self.visible.y == 0
+            && self.visible.width == views.width
+            && self.visible.height == views.height
     }
 
     /// Immutable external texture lease descriptor validated by ProGPU.Rust.
@@ -500,7 +612,13 @@ impl IBitmapImpl for ProGpuRustSharedFrameBitmap {
 
     fn dispose(&self) {
         self.disposed.store(true, Ordering::Release);
-        self.frame.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let can_release_now = {
+            let tracker = self.tracker.lock().unwrap_or_else(|e| e.into_inner());
+            !tracker.is_access_active() && tracker.last_submission_index() == 0
+        };
+        if can_release_now {
+            self.frame.lock().unwrap_or_else(|e| e.into_inner()).take();
+        }
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -636,13 +754,18 @@ impl IPlatformRenderInterfaceImportedSemaphore for ProGpuRustImportedSemaphore {
     }
 }
 
+struct TrackedLease {
+    bitmap: Arc<ProGpuRustSharedFrameBitmap>,
+    retire_when_idle: bool,
+}
+
 /// Imported external GPU image managed by [`ProGpuRustExternalObjectsFeature`].
 pub struct ProGpuRustImportedImage {
     generation: u64,
     descriptor: Result<ExternalTextureLeaseDescriptor, ExternalTextureValidationError>,
     properties: PlatformGraphicsExternalImageProperties,
     same_device_views: Option<Arc<ProGpuRustSameDeviceTexture>>,
-    submission_counter: AtomicU64,
+    active_leases: Arc<Mutex<Vec<TrackedLease>>>,
     bitmap: Mutex<Option<Arc<ProGpuRustSharedFrameBitmap>>>,
     disposed: AtomicBool,
 }
@@ -652,6 +775,7 @@ impl ProGpuRustImportedImage {
         generation: u64,
         handle: Rc<dyn IPlatformHandle>,
         properties: PlatformGraphicsExternalImageProperties,
+        active_leases: Arc<Mutex<Vec<TrackedLease>>>,
     ) -> Self {
         let resource_id = next_resource_id();
         let same_device_views = handle
@@ -665,19 +789,19 @@ impl ProGpuRustImportedImage {
             descriptor,
             properties,
             same_device_views,
-            submission_counter: AtomicU64::new(0),
+            active_leases,
             bitmap: Mutex::new(None),
             disposed: AtomicBool::new(false),
         }
     }
 
-    fn unavailable(generation: u64) -> Self {
+    fn unavailable(generation: u64, active_leases: Arc<Mutex<Vec<TrackedLease>>>) -> Self {
         Self {
             generation,
             descriptor: Err(ExternalTextureValidationError::UnsupportedHandleKind),
             properties: PlatformGraphicsExternalImageProperties::default(),
             same_device_views: None,
-            submission_counter: AtomicU64::new(0),
+            active_leases,
             bitmap: Mutex::new(None),
             disposed: AtomicBool::new(false),
         }
@@ -690,8 +814,14 @@ impl ProGpuRustImportedImage {
         self.descriptor
     }
 
-    fn next_submission(&self) -> u64 {
-        self.submission_counter.fetch_add(1, Ordering::AcqRel) + 1
+    fn track_bitmap(&self, bitmap: &Arc<ProGpuRustSharedFrameBitmap>) {
+        self.active_leases
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(TrackedLease {
+                bitmap: bitmap.clone(),
+                retire_when_idle: false,
+            });
     }
 }
 
@@ -745,8 +875,10 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuRustImportedImage {
             return Err(FrameError::UnsupportedFormat);
         }
         desc.color_space = external_color_space_from_frame(m.color);
-        desc.premultiplied_alpha = m.alpha == FrameAlpha::Premultiplied;
+        desc.premultiplied_alpha = m.alpha != FrameAlpha::Straight;
         desc.origin_bottom_left = !m.top_left_origin;
+        desc.rotation_quarter_turns = rotation_to_quarter_turns(m.rotation);
+        desc.flip_x = m.mirrored;
         desc.validate().map_err(|_| FrameError::UnsupportedFormat)?;
 
         if let Some(existing) = self.bitmap.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
@@ -758,6 +890,7 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuRustImportedImage {
             ProGpuRustSharedFrameBitmap::new(desc, self.same_device_views.clone(), Some(frame))
                 .map_err(|_| FrameError::MissingImporter)?,
         );
+        self.track_bitmap(&bitmap);
         *self.bitmap.lock().unwrap_or_else(|e| e.into_inner()) = Some(bitmap.clone());
         Ok(bitmap as Arc<SharedBitmapImpl>)
     }
@@ -790,7 +923,8 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuRustImportedImage {
                 .expect("validated DXGI keyed-mutex descriptor"),
         );
         let _ = bitmap.begin_gpu_access(fence);
-        let _ = bitmap.end_gpu_access(self.next_submission());
+        let _ = bitmap.end_gpu_access(next_external_submission());
+        self.track_bitmap(&bitmap);
         bitmap
     }
 
@@ -853,13 +987,14 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuRustImportedImage {
         bitmap
             .begin_gpu_access(wait_fence)
             .map_err(|_| PlatformGraphicsContextLostError)?;
-        let submission = self.next_submission();
+        let submission = next_external_submission();
         bitmap
             .end_gpu_access(submission)
             .map_err(|_| PlatformGraphicsContextLostError)?;
         signal_sem
             .record_signal(signal_value)
             .map_err(|_| PlatformGraphicsContextLostError)?;
+        self.track_bitmap(&bitmap);
         Ok(bitmap)
     }
 
@@ -872,7 +1007,8 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuRustImportedImage {
                 .expect("validated external texture descriptor"),
         );
         let _ = bitmap.begin_gpu_access(ExternalFenceDescriptor::default());
-        let _ = bitmap.end_gpu_access(self.next_submission());
+        let _ = bitmap.end_gpu_access(next_external_submission());
+        self.track_bitmap(&bitmap);
         bitmap
     }
 }
@@ -883,7 +1019,7 @@ pub struct ProGpuRustExternalObjectsFeature {
     gpu: Option<Rc<Gpu>>,
     generation: u64,
     completed_submission: AtomicU64,
-    active_leases: Mutex<Vec<Arc<ProGpuRustSharedFrameBitmap>>>,
+    active_leases: Arc<Mutex<Vec<TrackedLease>>>,
 }
 
 impl ProGpuRustExternalObjectsFeature {
@@ -893,7 +1029,7 @@ impl ProGpuRustExternalObjectsFeature {
             gpu: Some(gpu),
             generation,
             completed_submission: AtomicU64::new(0),
-            active_leases: Mutex::new(Vec::new()),
+            active_leases: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -904,7 +1040,7 @@ impl ProGpuRustExternalObjectsFeature {
             gpu: None,
             generation,
             completed_submission: AtomicU64::new(0),
-            active_leases: Mutex::new(Vec::new()),
+            active_leases: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -913,7 +1049,29 @@ impl ProGpuRustExternalObjectsFeature {
         self.active_leases
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .push(bitmap);
+            .push(TrackedLease {
+                bitmap,
+                retire_when_idle: true,
+            });
+    }
+
+    /// Returns whether any tracked leases are currently registered.
+    pub(crate) fn has_tracked_leases(&self) -> bool {
+        !self
+            .active_leases
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_empty()
+    }
+
+    /// Returns whether any tracked lease is disposed/dropped and still awaiting GPU retirement.
+    pub(crate) fn has_pending_retirements(&self) -> bool {
+        let leases = self.active_leases.lock().unwrap_or_else(|e| e.into_inner());
+        leases.iter().any(|entry| {
+            entry.retire_when_idle
+                || entry.bitmap.is_disposed()
+                || Arc::strong_count(&entry.bitmap) == 1
+        })
     }
 
     /// Advances the completed queue submission counter and releases retired [`FrameLease`] owners.
@@ -926,7 +1084,16 @@ impl ProGpuRustExternalObjectsFeature {
             .fetch_max(completed_submission_index, Ordering::AcqRel);
         let completed = self.completed_submission.load(Ordering::Acquire);
         let mut leases = self.active_leases.lock().unwrap_or_else(|e| e.into_inner());
-        leases.retain(|lease| !lease.try_retire(completed));
+        leases.retain(|entry| {
+            let ready_to_retire = entry.retire_when_idle
+                || entry.bitmap.is_disposed()
+                || Arc::strong_count(&entry.bitmap) == 1;
+            if ready_to_retire {
+                !entry.bitmap.try_retire(completed)
+            } else {
+                true
+            }
+        });
         !leases.is_empty()
     }
 }
@@ -941,29 +1108,8 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuRustExternalObjects
     }
 
     fn supported_image_handle_types(&self) -> Vec<String> {
-        let mut types = vec![
-            HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string(),
-            HandleTypes::DAWN_SHARED_TEXTURE_MEMORY.to_string(),
-        ];
-        #[cfg(any(target_os = "macos", target_os = "ios"))]
-        {
-            types.push(HandleTypes::IO_SURFACE_REF.to_string());
-        }
-        #[cfg(target_os = "linux")]
-        {
-            types.push(HandleTypes::DMA_BUF_FILE_DESCRIPTOR.to_string());
-        }
-        #[cfg(target_os = "android")]
-        {
-            types.push(HandleTypes::ANDROID_HARDWARE_BUFFER.to_string());
-            types.push(HandleTypes::DMA_BUF_FILE_DESCRIPTOR.to_string());
-        }
-        #[cfg(windows)]
-        {
-            types.push(HandleTypes::D3D11_TEXTURE_NT_HANDLE.to_string());
-            types.push(HandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE.to_string());
-        }
-        types
+        // Advertise strictly the image handle types backed by an implemented GPU importer.
+        vec![HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string()]
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
@@ -984,21 +1130,9 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuRustExternalObjects
     }
 
     fn supported_dma_buf_formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> {
-        #[cfg(any(target_os = "linux", target_os = "android"))]
-        {
-            Some(vec![
-                PlatformGraphicsDrmFormat::new(drm_fourcc::XRGB8888, 0),
-                PlatformGraphicsDrmFormat::new(drm_fourcc::ARGB8888, 0),
-                PlatformGraphicsDrmFormat::new(drm_fourcc::XBGR8888, 0),
-                PlatformGraphicsDrmFormat::new(drm_fourcc::ABGR8888, 0),
-                PlatformGraphicsDrmFormat::new(drm_fourcc::NV12, 0),
-                PlatformGraphicsDrmFormat::new(drm_fourcc::P010, 0),
-            ])
-        }
-        #[cfg(not(any(target_os = "linux", target_os = "android")))]
-        {
-            None
-        }
+        // Raw DMA-BUF fd -> wgpu::Texture import is not yet implemented on pure-Rust wgpu;
+        // do not advertise unimplemented DRM formats.
+        None
     }
 
     fn import_image(
@@ -1010,6 +1144,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuRustExternalObjects
             self.generation,
             handle,
             properties,
+            self.active_leases.clone(),
         ))
     }
 
@@ -1017,7 +1152,10 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuRustExternalObjects
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        Rc::new(ProGpuRustImportedImage::unavailable(self.generation))
+        Rc::new(ProGpuRustImportedImage::unavailable(
+            self.generation,
+            self.active_leases.clone(),
+        ))
     }
 
     fn import_semaphore(
@@ -1045,26 +1183,6 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuRustExternalObjects
         match image_handle_type {
             HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE => {
                 CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-            }
-            HandleTypes::DAWN_SHARED_TEXTURE_MEMORY => {
-                CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-            }
-            HandleTypes::IO_SURFACE_REF => {
-                CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-            }
-            HandleTypes::DMA_BUF_FILE_DESCRIPTOR | HandleTypes::ANDROID_HARDWARE_BUFFER => {
-                CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-            }
-            HandleTypes::D3D11_TEXTURE_NT_HANDLE
-            | HandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE => {
-                CompositionGpuImportedImageSynchronizationCapabilities::KEYED_MUTEX
-                    | CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
-                    | CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES
             }
             _ => CompositionGpuImportedImageSynchronizationCapabilities::empty(),
         }
@@ -1317,5 +1435,63 @@ mod tests {
         assert!(img
             .try_snapshot_with_timeline_semaphores(&wait_sem, 13, &signal_sem, 14)
             .is_err());
+    }
+
+    #[test]
+    fn supported_handle_types_and_capabilities_match_implemented_importers() {
+        let feature = ProGpuRustExternalObjectsFeature::new_headless(11);
+        assert_eq!(
+            feature.supported_image_handle_types(),
+            vec![HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string()],
+            "only actually implemented image importers may be advertised"
+        );
+        assert!(
+            feature.supported_dma_buf_formats().is_none(),
+            "unimplemented DMA-BUF importer must not advertise DRM formats"
+        );
+        assert_eq!(
+            feature.get_synchronization_capabilities(HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE),
+            CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
+        );
+        assert!(feature
+            .get_synchronization_capabilities(HandleTypes::DMA_BUF_FILE_DESCRIPTOR)
+            .is_empty());
+        assert!(feature
+            .get_synchronization_capabilities(HandleTypes::IO_SURFACE_REF)
+            .is_empty());
+
+        // Verify poll_retired retires disposed leases once their GPU submission completes.
+        let img = feature.import_image(
+            Rc::new(PlatformHandle::new(
+                0xBEEF,
+                Some(HandleTypes::DAWN_SHARED_TEXTURE_MEMORY),
+            )),
+            PlatformGraphicsExternalImageProperties {
+                width: 64,
+                height: 64,
+                format: PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+                top_left_origin: true,
+                ..Default::default()
+            },
+        );
+        let frame = test_frame(64, 64, FrameFormat::Rgba8, FrameColor::Srgb, 11);
+        let bmp = img.acquire_shared_bitmap(frame).expect("acquire");
+        let concrete = bmp
+            .as_any()
+            .downcast_ref::<ProGpuRustSharedFrameBitmap>()
+            .unwrap();
+        concrete
+            .begin_gpu_access(ExternalFenceDescriptor::default())
+            .expect("begin");
+        concrete.end_gpu_access(42).expect("end");
+        bmp.dispose();
+        assert!(
+            concrete.has_retained_frame(),
+            "disposing while GPU submission 42 is in flight must retain FrameLease"
+        );
+        assert!(feature.poll_retired(41), "submission 42 is still pending at 41");
+        assert!(concrete.has_retained_frame());
+        assert!(!feature.poll_retired(42), "submission 42 should retire and drain active leases");
+        assert!(!concrete.has_retained_frame());
     }
 }

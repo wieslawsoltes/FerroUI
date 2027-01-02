@@ -1449,6 +1449,37 @@ impl SceneBuilder {
         Ok(&self.stream)
     }
 
+    /// Builds a snapshot of the commands recorded so far without disturbing the builder state,
+    /// temporarily balancing any open compositing layers (`stack_depth > 0`) in the emitted stream
+    /// so offscreen backdrop capture can render the scene recorded up to this point.
+    pub(crate) fn build_snapshot(&mut self) -> Result<&[u8], SceneBuildError> {
+        let open_layers = self.stack_depth;
+        if open_layers == 0 {
+            return self.build();
+        }
+        let base_cmds = self.commands.len();
+        let saved_depth = self.stack_depth;
+        for _ in 0..open_layers {
+            if let Err(err) = self.push_command(
+                "pop_layer",
+                PROGPU_NATIVE_SCENE_COMMAND_POP_LAYER,
+                PROGPU_NATIVE_SCENE_RECORD_REQUIRED,
+                (NO_INDEX, NO_INDEX),
+                (0, 0),
+                progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
+            ) {
+                self.commands.truncate(base_cmds);
+                self.stack_depth = saved_depth;
+                return Err(err);
+            }
+        }
+        self.stack_depth = 0;
+        let built = self.build().map(|_| ());
+        self.commands.truncate(base_cmds);
+        self.stack_depth = saved_depth;
+        built.map(|()| self.stream.as_slice())
+    }
+
     /// Returns the encoded byte length of the last built scene stream.
     pub fn built_byte_len(&self) -> usize {
         self.stream.len()

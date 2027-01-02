@@ -321,12 +321,12 @@ pub extern "C" fn ferro_notifications_register() -> FerroStatus {
     })
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn register_platform_notifications() {
     ferroui_desktop::register_platform_app_notifications();
 }
 
-#[cfg(not(feature = "desktop"))]
+#[cfg(not(feature = "desktop-base"))]
 fn register_platform_notifications() {}
 
 /// The arguments of a notification: `key=value` pairs separated by `;` (a key without `=` has an

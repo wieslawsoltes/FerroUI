@@ -188,17 +188,34 @@ fn a_frame_of_groups_draws_the_pixels_of_its_commands() {
     let reordered = frames.draw(true, |context| assert_eq!(3, scene(context, &mut kept, [2, 0, 1])));
     assert!(reordered == reordered_whole, "the groups moved draw in their new order");
 
-    // A fragment is not drawn under another transform: it is made again.
-    let moved = frames.draw(true, |context| {
-        context.set_transform(Matrix::create_translation(7.0, 6.0));
-        assert!(!context.draw_fragment(kept[0].as_ref().unwrap()), "refused at another transform");
+    // Stage 2: a pure 2D translation (and an added target-space clip rect) reuses the fragment
+    // via GROUP_PROPERTIES without re-encoding its content, while a non-axis-aligned rotation is
+    // refused.
+    let translated = frames.draw(true, |context| {
+        context.set_transform(Matrix::create_translation(18.0, 22.0));
+        context.push_clip(Rect::new(0.0, 0.0, 20.0, 14.0));
+        assert!(
+            context.draw_fragment(kept[0].as_ref().unwrap()),
+            "Stage 2 admits pure 2D translation with outer clip rect via GROUP_PROPERTIES"
+        );
+        context.pop_clip();
+        context.set_transform(Matrix::create_rotation(0.25));
+        assert!(
+            !context.draw_fragment(kept[0].as_ref().unwrap()),
+            "non-axis-aligned rotation is refused"
+        );
         context.set_transform(Matrix::IDENTITY);
         assert_eq!(3, scene(context, &mut kept, [1, 2, 0]), "drawn from the fragments at their own transforms");
     });
-    let moved_whole = frames.draw(false, |context| {
+    let translated_whole = frames.draw(false, |context| {
+        context.set_transform(Matrix::create_translation(18.0, 22.0));
+        context.push_clip(Rect::new(0.0, 0.0, 20.0, 14.0));
+        content(context, &red);
+        context.pop_clip();
+        context.set_transform(Matrix::IDENTITY);
         scene(context, &mut [None, None, None], [1, 2, 0]);
     });
-    assert!(moved == moved_whole, "the frame after a refusal draws the pixels of its commands");
+    assert!(translated == translated_whole, "Stage 2 translated and clipped group matches whole-frame pixels");
 }
 
 #[test]

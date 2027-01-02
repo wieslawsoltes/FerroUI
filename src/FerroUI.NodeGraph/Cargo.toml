@@ -26,6 +26,7 @@ rustc-hash.workspace = true
 smallvec.workspace = true
 ferroui-base = { workspace = true, optional = true }
 ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts = { workspace = true, optional = true }
 ferroui-view = { workspace = true, optional = true }
 ferroui-physics = { workspace = true, optional = true }
 
@@ -39,7 +40,13 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 [features]
 default = ["ferroui"]
 # Interactive hardware-rendered Grasshopper-style FerroUI canvas control & editor view.
-ferroui = ["dep:ferroui-base", "dep:ferroui-controls", "dep:ferroui-view", "dep:ferroui-build"]
+ferroui = [
+    "dep:ferroui-base",
+    "dep:ferroui-controls",
+    "dep:ferroui-rendering-contracts",
+    "dep:ferroui-view",
+    "dep:ferroui-build",
+]
 # Built-in parametric physics node library targeting ferroui-physics worlds.
 physics = ["dep:ferroui-physics"]
 

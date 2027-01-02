@@ -155,7 +155,7 @@ pub extern "C" fn ferro_theme_set_accent(argb: i64) -> FerroStatus {
     })
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn set_accent(application: &Application, color: Option<Color>) -> Result<()> {
     use ferroui_themes_fluent::{ColorPaletteResources, FluentTheme};
     let theme = application
@@ -180,7 +180,7 @@ fn set_accent(application: &Application, color: Option<Color>) -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(feature = "desktop"))]
+#[cfg(not(feature = "desktop-base"))]
 fn set_accent(_application: &Application, _color: Option<Color>) -> Result<()> {
     Err(Error::new(FERRO_NOT_SUPPORTED, "the library has no Fluent theme (the feature `desktop` of ferroui-capi)"))
 }

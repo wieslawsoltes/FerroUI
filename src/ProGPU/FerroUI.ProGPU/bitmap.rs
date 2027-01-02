@@ -1050,13 +1050,17 @@ impl IRenderTargetBitmapImpl for ProGpuBitmap {
         let (width, height) = (self.size.width.max(1) as u32, self.size.height.max(1) as u32);
         let (pixels, size, row_bytes, format, alpha_format) = (self.pixels.clone(), self.size, self.row_bytes, self.format, self.alpha_format);
         let target = gpu.clone();
+        let backdrop_info = gpu
+            .as_ref()
+            .and_then(|g| g.offscreen().cloned().map(|engine| (engine, GpuTexture::new(g.device(), width, height))));
+        let target_texture = backdrop_info.as_ref().map(|(_, tex)| tex.clone());
         let mut context = ProGpuDrawingContext::with_gpu(
             SceneBuilder::new(),
             gpu,
             Some(Box::new(move |mut recording| {
                 let Some(gpu) = target else { return };
                 let Some(engine) = gpu.offscreen() else { return };
-                let texture = GpuTexture::new(gpu.device(), width, height);
+                let texture = target_texture.unwrap_or_else(|| GpuTexture::new(gpu.device(), width, height));
                 match recording.render(engine, texture.view(), width, height, false) {
                     Ok(()) => {
                         let frame = texture.read();
@@ -1071,6 +1075,9 @@ impl IRenderTargetBitmapImpl for ProGpuBitmap {
             })),
         )
         .with_viewport(self.size);
+        if let Some((engine, tex)) = backdrop_info {
+            context = context.with_backdrop_target(tex, engine, false);
+        }
         // What was drawn before stays under what is drawn now.
         if self.version() != 0 {
             let all = Rect::new(0.0, 0.0, self.size.width as f64, self.size.height as f64);

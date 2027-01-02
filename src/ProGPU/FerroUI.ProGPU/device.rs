@@ -85,6 +85,8 @@ pub struct ProGpuDevice {
     adapter: WGPUAdapter,
     device: WGPUDevice,
     queue: WGPUQueue,
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    mtl_device: *mut c_void,
     lost: AtomicBool,
     /// Completions retaining producer media frames until their GPU conversion pass finishes.
     frame_reads: Mutex<Vec<GpuCompletion>>,
@@ -327,11 +329,20 @@ impl ProGpuDevice {
             adapter,
             device,
             queue,
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            mtl_device: ptr::null_mut(),
             lost: AtomicBool::new(false),
             frame_reads: Mutex::new(Vec::new()),
             #[cfg(not(target_os = "emscripten"))]
             readback_staging: Mutex::new(None),
         }
+    }
+
+    /// Returns the host `id<MTLDevice>` this device was created on (`from_metal`), or null if
+    /// created on the default WebGPU adapter without a host Metal device.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub(crate) fn metal_device(&self) -> *mut c_void {
+        self.mtl_device
     }
 
     /// Unique identifier of this device instance for cross-thread shared frame ownership checks.
@@ -622,6 +633,23 @@ impl ProGpuDevice {
             if has_passthrough {
                 required_features.push(WGPUNativeFeature_PassthroughShaders as WGPUFeatureName);
             }
+            #[cfg(windows)]
+            {
+                if wgpuAdapterHasFeature(
+                    adapter,
+                    WGPUNativeFeature_TextureFormatNv12 as WGPUFeatureName,
+                ) != 0
+                {
+                    required_features.push(WGPUNativeFeature_TextureFormatNv12 as WGPUFeatureName);
+                }
+                if wgpuAdapterHasFeature(
+                    adapter,
+                    WGPUNativeFeature_TextureFormatP010 as WGPUFeatureName,
+                ) != 0
+                {
+                    required_features.push(WGPUNativeFeature_TextureFormatP010 as WGPUFeatureName);
+                }
+            }
             if wgpuAdapterHasFeature(
                 adapter,
                 WGPUNativeFeature_TextureFormat16bitNorm as WGPUFeatureName,
@@ -741,7 +769,8 @@ impl ProGpuDevice {
                 return Err(ProGpuDeviceError::NoDevice);
             }
             let queue = wgpuDeviceGetQueue(device);
-            let device = Self::from_handles(instance, ptr::null_mut(), device, queue);
+            let mut device = Self::from_handles(instance, ptr::null_mut(), device, queue);
+            device.mtl_device = mtl_device;
             device.enter();
             Ok(device)
         }
@@ -877,6 +906,21 @@ impl ProGpuDevice {
         }
     }
 
+    /// Releases only a `WGPUTextureView` whose underlying `WGPUTexture` is owned elsewhere (for
+    /// example a per-plane view of a single opened planar NV12/P010 texture).
+    ///
+    /// # Safety
+    /// `view` is null or a live `WGPUTextureView` of this device that the caller owns and gives up.
+    pub unsafe fn release_texture_view_only(&self, view: WGPUTextureView) {
+        if thread_is_ending() || view.is_null() {
+            return;
+        }
+        // SAFETY: `view` is owned by the caller, which gives it up here.
+        unsafe {
+            wgpuTextureViewRelease(view);
+        }
+    }
+
     /// Destroys an owned GPU texture allocation and releases its WebGPU handles immediately so
     /// Browser WebGPU and native backends reclaim VRAM deterministically without waiting on GC.
     ///
@@ -999,6 +1043,96 @@ impl ProGpuDevice {
         }
     }
 
+    /// Opens a single-handle planar (`NV12` or `P010`) Direct3D 11/12 shared NT handle ONCE and
+    /// creates separate `Plane0Only` (Y) and `Plane1Only` (UV) texture views on the single opened
+    /// texture so the NT handle is never opened twice with mismatched single-plane descriptors.
+    ///
+    /// # Safety
+    /// `nt_handle` must be a valid NT handle of a planar 2D texture on the same adapter matching
+    /// `(width, height, planar_format)` whose producer copy has completed.
+    #[cfg(windows)]
+    pub(crate) unsafe fn create_planar_textures_from_dx12_shared_handle(
+        &self,
+        nt_handle: *mut c_void,
+        width: u32,
+        height: u32,
+        planar_format: WGPUTextureFormat,
+        luma_format: WGPUTextureFormat,
+        chroma_format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView, WGPUTextureView)> {
+        // WebGPU C ABI plane aspect ordinals (`Plane0Only = 4`, `Plane1Only = 5`).
+        const WGPU_TEXTURE_ASPECT_PLANE0_ONLY: WGPUTextureAspect = 4;
+        const WGPU_TEXTURE_ASPECT_PLANE1_ONLY: WGPUTextureAspect = 5;
+        if nt_handle.is_null() || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let view_formats = [luma_format, chroma_format];
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format: planar_format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: view_formats.len(),
+            viewFormats: view_formats.as_ptr(),
+        };
+        // SAFETY: caller guarantees `nt_handle` and dimensions; descriptors are borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromDx12SharedHandle(self.device, nt_handle, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let luma_desc = WGPUTextureViewDescriptor {
+                nextInChain: ptr::null_mut(),
+                label: no_label(),
+                format: luma_format,
+                dimension: WGPUTextureViewDimension_2D,
+                baseMipLevel: 0,
+                mipLevelCount: 1,
+                baseArrayLayer: 0,
+                arrayLayerCount: 1,
+                aspect: WGPU_TEXTURE_ASPECT_PLANE0_ONLY,
+                usage: WGPUTextureUsage_TextureBinding,
+            };
+            let chroma_desc = WGPUTextureViewDescriptor {
+                nextInChain: ptr::null_mut(),
+                label: no_label(),
+                format: chroma_format,
+                dimension: WGPUTextureViewDimension_2D,
+                baseMipLevel: 0,
+                mipLevelCount: 1,
+                baseArrayLayer: 0,
+                arrayLayerCount: 1,
+                aspect: WGPU_TEXTURE_ASPECT_PLANE1_ONLY,
+                usage: WGPUTextureUsage_TextureBinding,
+            };
+            // Guard against WebGPU C providers whose aspect mapper rejects Plane0Only/Plane1Only.
+            let views = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let luma_view = wgpuTextureCreateView(texture, &luma_desc);
+                if luma_view.is_null() {
+                    return None;
+                }
+                let chroma_view = wgpuTextureCreateView(texture, &chroma_desc);
+                if chroma_view.is_null() {
+                    wgpuTextureViewRelease(luma_view);
+                    return None;
+                }
+                Some((luma_view, chroma_view))
+            }));
+            match views {
+                Ok(Some((luma_view, chroma_view))) => Some((texture, luma_view, chroma_view)),
+                _ => {
+                    wgpuTextureRelease(texture);
+                    None
+                }
+            }
+        }
+    }
+
     /// Returns the 16-byte Vulkan physical device UUID when backed by Vulkan.
     #[cfg(any(target_os = "linux", target_os = "android"))]
     pub(crate) fn vulkan_device_uuid(&self) -> Option<[u8; 16]> {
@@ -1007,6 +1141,244 @@ impl ProGpuDevice {
         // SAFETY: `self.device` is live and `uuid` has room for 16 bytes.
         let ok = unsafe { wgpuDeviceGetVulkanDeviceUuid(self.device, uuid.as_mut_ptr()) };
         (ok != 0).then_some(uuid)
+    }
+
+    /// Enumerates Vulkan device extensions advertised by the physical device matching this
+    /// `ProGpuDevice`'s Vulkan UUID (used to probe Android `AHardwareBuffer` interop capabilities).
+    #[cfg(any(target_os = "android", all(target_os = "linux", test)))]
+    pub(crate) fn vulkan_enabled_extensions(&self) -> Vec<String> {
+        if self.backend_type() != WGPUBackendType_Vulkan {
+            return Vec::new();
+        }
+        let Some(target_uuid) = self.vulkan_device_uuid() else {
+            return Vec::new();
+        };
+
+        const RTLD_NOW: i32 = 2;
+        const VK_SUCCESS: i32 = 0;
+        const VK_INCOMPLETE: i32 = 5;
+        const VK_API_VERSION_1_1: u32 = (1 << 22) | (1 << 12);
+        const VK_STRUCTURE_TYPE_APPLICATION_INFO: u32 = 0;
+        const VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO: u32 = 1;
+        const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2: u32 = 1_000_059_001;
+        const VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES: u32 = 1_000_071_004;
+
+        #[repr(C)]
+        struct VkApplicationInfo {
+            s_type: u32,
+            p_next: *const c_void,
+            p_application_name: *const c_char,
+            application_version: u32,
+            p_engine_name: *const c_char,
+            engine_version: u32,
+            api_version: u32,
+        }
+
+        #[repr(C)]
+        struct VkInstanceCreateInfo {
+            s_type: u32,
+            p_next: *const c_void,
+            flags: u32,
+            p_application_info: *const VkApplicationInfo,
+            enabled_layer_count: u32,
+            pp_enabled_layer_names: *const *const c_char,
+            enabled_extension_count: u32,
+            pp_enabled_extension_names: *const *const c_char,
+        }
+
+        #[repr(C)]
+        struct VkPhysicalDeviceIDProperties {
+            s_type: u32,
+            p_next: *mut c_void,
+            device_uuid: [u8; 16],
+            driver_uuid: [u8; 16],
+            device_luid: [u8; 8],
+            device_node_mask: u32,
+            device_luid_valid: u32,
+        }
+
+        #[repr(C)]
+        struct VkPhysicalDeviceProperties2 {
+            s_type: u32,
+            p_next: *mut c_void,
+            // Actual `VkPhysicalDeviceProperties` is 824 bytes on 64-bit; 1024 bytes of 8-byte
+            // aligned storage safely accommodates any platform padding.
+            _properties_storage: [u64; 128],
+        }
+
+        #[repr(C)]
+        #[derive(Clone, Copy)]
+        struct VkExtensionProperties {
+            extension_name: [c_char; 256],
+            spec_version: u32,
+        }
+
+        type PfnVkGetInstanceProcAddr =
+            unsafe extern "C" fn(*mut c_void, *const c_char) -> *const c_void;
+        type PfnVkCreateInstance =
+            unsafe extern "C" fn(*const VkInstanceCreateInfo, *const c_void, *mut *mut c_void) -> i32;
+        type PfnVkDestroyInstance = unsafe extern "C" fn(*mut c_void, *const c_void);
+        type PfnVkEnumeratePhysicalDevices =
+            unsafe extern "C" fn(*mut c_void, *mut u32, *mut *mut c_void) -> i32;
+        type PfnVkGetPhysicalDeviceProperties2 =
+            unsafe extern "C" fn(*mut c_void, *mut VkPhysicalDeviceProperties2);
+        type PfnVkEnumerateDeviceExtensionProperties =
+            unsafe extern "C" fn(*mut c_void, *const c_char, *mut u32, *mut VkExtensionProperties) -> i32;
+
+        unsafe extern "C" {
+            fn dlopen(filename: *const c_char, flags: i32) -> *mut c_void;
+            fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+            fn dlclose(handle: *mut c_void) -> i32;
+        }
+
+        #[cfg(target_os = "android")]
+        let lib_names: &[&[u8]] = &[b"libvulkan.so\0"];
+        #[cfg(not(target_os = "android"))]
+        let lib_names: &[&[u8]] = &[b"libvulkan.so.1\0", b"libvulkan.so\0"];
+
+        // SAFETY: dynamically opens the Vulkan loader, creates a temporary Vulkan 1.1 instance
+        // strictly for read-only physical-device UUID matching and extension enumeration, and
+        // releases both instance and loader handle before returning.
+        unsafe {
+            let mut lib = ptr::null_mut();
+            for name in lib_names {
+                lib = dlopen(name.as_ptr().cast(), RTLD_NOW);
+                if !lib.is_null() {
+                    break;
+                }
+            }
+            if lib.is_null() {
+                return Vec::new();
+            }
+            let mut result = Vec::new();
+            let get_proc_ptr = dlsym(lib, b"vkGetInstanceProcAddr\0".as_ptr().cast());
+            if !get_proc_ptr.is_null() {
+                let get_proc: PfnVkGetInstanceProcAddr = std::mem::transmute(get_proc_ptr);
+                let create_ptr = get_proc(ptr::null_mut(), b"vkCreateInstance\0".as_ptr().cast());
+                if !create_ptr.is_null() {
+                    let create_instance: PfnVkCreateInstance = std::mem::transmute(create_ptr);
+                    let app_info = VkApplicationInfo {
+                        s_type: VK_STRUCTURE_TYPE_APPLICATION_INFO,
+                        p_next: ptr::null(),
+                        p_application_name: ptr::null(),
+                        application_version: 0,
+                        p_engine_name: ptr::null(),
+                        engine_version: 0,
+                        api_version: VK_API_VERSION_1_1,
+                    };
+                    let create_info = VkInstanceCreateInfo {
+                        s_type: VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+                        p_next: ptr::null(),
+                        flags: 0,
+                        p_application_info: &app_info,
+                        enabled_layer_count: 0,
+                        pp_enabled_layer_names: ptr::null(),
+                        enabled_extension_count: 0,
+                        pp_enabled_extension_names: ptr::null(),
+                    };
+                    let mut vk_instance = ptr::null_mut();
+                    if create_instance(&create_info, ptr::null(), &mut vk_instance) == VK_SUCCESS
+                        && !vk_instance.is_null()
+                    {
+                        let destroy_ptr = get_proc(vk_instance, b"vkDestroyInstance\0".as_ptr().cast());
+                        let enum_devs_ptr =
+                            get_proc(vk_instance, b"vkEnumeratePhysicalDevices\0".as_ptr().cast());
+                        let get_props2_ptr =
+                            get_proc(vk_instance, b"vkGetPhysicalDeviceProperties2\0".as_ptr().cast());
+                        let enum_exts_ptr = get_proc(
+                            vk_instance,
+                            b"vkEnumerateDeviceExtensionProperties\0".as_ptr().cast(),
+                        );
+
+                        if !enum_devs_ptr.is_null()
+                            && !get_props2_ptr.is_null()
+                            && !enum_exts_ptr.is_null()
+                        {
+                            let enum_devs: PfnVkEnumeratePhysicalDevices =
+                                std::mem::transmute(enum_devs_ptr);
+                            let get_props2: PfnVkGetPhysicalDeviceProperties2 =
+                                std::mem::transmute(get_props2_ptr);
+                            let enum_exts: PfnVkEnumerateDeviceExtensionProperties =
+                                std::mem::transmute(enum_exts_ptr);
+
+                            let mut dev_count = 0u32;
+                            if enum_devs(vk_instance, &mut dev_count, ptr::null_mut()) == VK_SUCCESS
+                                && dev_count > 0
+                            {
+                                let mut devs = vec![ptr::null_mut(); dev_count as usize];
+                                let status = enum_devs(vk_instance, &mut dev_count, devs.as_mut_ptr());
+                                if status == VK_SUCCESS || status == VK_INCOMPLETE {
+                                    devs.truncate(dev_count as usize);
+                                    for dev in devs {
+                                        if dev.is_null() {
+                                            continue;
+                                        }
+                                        let mut id_props = VkPhysicalDeviceIDProperties {
+                                            s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES,
+                                            p_next: ptr::null_mut(),
+                                            device_uuid: [0; 16],
+                                            driver_uuid: [0; 16],
+                                            device_luid: [0; 8],
+                                            device_node_mask: 0,
+                                            device_luid_valid: 0,
+                                        };
+                                        let mut props2 = VkPhysicalDeviceProperties2 {
+                                            s_type: VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                                            p_next: (&mut id_props as *mut VkPhysicalDeviceIDProperties).cast(),
+                                            _properties_storage: [0; 128],
+                                        };
+                                        get_props2(dev, &mut props2);
+                                        if id_props.device_uuid != target_uuid {
+                                            continue;
+                                        }
+                                        let mut ext_count = 0u32;
+                                        if enum_exts(dev, ptr::null(), &mut ext_count, ptr::null_mut())
+                                            == VK_SUCCESS
+                                            && ext_count > 0
+                                        {
+                                            let mut exts = vec![
+                                                VkExtensionProperties {
+                                                    extension_name: [0; 256],
+                                                    spec_version: 0,
+                                                };
+                                                ext_count as usize
+                                            ];
+                                            let ext_status = enum_exts(
+                                                dev,
+                                                ptr::null(),
+                                                &mut ext_count,
+                                                exts.as_mut_ptr(),
+                                            );
+                                            if ext_status == VK_SUCCESS || ext_status == VK_INCOMPLETE {
+                                                exts.truncate(ext_count as usize);
+                                                result = exts
+                                                    .into_iter()
+                                                    .filter_map(|e| {
+                                                        CStr::from_ptr(e.extension_name.as_ptr())
+                                                            .to_str()
+                                                            .ok()
+                                                            .map(str::to_owned)
+                                                    })
+                                                    .collect();
+                                            }
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if !destroy_ptr.is_null() {
+                            let destroy_instance: PfnVkDestroyInstance =
+                                std::mem::transmute(destroy_ptr);
+                            destroy_instance(vk_instance, ptr::null());
+                        }
+                    }
+                }
+            }
+            dlclose(lib);
+            result
+        }
     }
 
     /// Enumerates `(drm_fourcc, drm_modifier)` pairs supported for explicit single-plane DMA-BUF
@@ -1099,14 +1471,15 @@ impl ProGpuDevice {
         height: u32,
         format: WGPUTextureFormat,
     ) -> Option<(WGPUTexture, WGPUTextureView)> {
-        #[cfg(windows)]
+        #[cfg(not(any(feature = "gles", target_os = "android")))]
         {
             let _ = (gl_name, width, height, format);
-            // `progpu-native-sys` enables wgpu-native's `gles` feature on Linux and Android only
-            // (Windows uses DX12), so `wgpuDeviceCreateTextureFromGlesTexture` is not linked here.
+            // `progpu-native-sys` enables wgpu-native's `gles` feature by default on Android only
+            // and opt-in via `--features gles` on desktop targets, so default Linux/Windows builds
+            // link no EGL/GLES symbols.
             return None;
         }
-        #[cfg(not(windows))]
+        #[cfg(any(feature = "gles", target_os = "android"))]
         {
             if gl_name == 0 || width == 0 || height == 0 {
                 return None;
@@ -1287,11 +1660,28 @@ impl ProGpuDevice {
     /// Copies the top-left `width` by `height` texels from `src` to `dst` on the device queue.
     #[allow(dead_code)]
     pub fn copy_texture(&self, src: WGPUTexture, dst: WGPUTexture, width: u32, height: u32) {
+        self.copy_texture_region(src, 0, 0, dst, 0, 0, width, height);
+    }
+
+    /// Copies a `width` by `height` sub-rectangle at `(src_x, src_y)` in `src` into `(dst_x, dst_y)`
+    /// in `dst` on the device queue.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn copy_texture_region(
+        &self,
+        src: WGPUTexture,
+        src_x: u32,
+        src_y: u32,
+        dst: WGPUTexture,
+        dst_x: u32,
+        dst_y: u32,
+        width: u32,
+        height: u32,
+    ) {
         self.enter();
         if width == 0 || height == 0 || src.is_null() || dst.is_null() {
             return;
         }
-        // SAFETY: both textures belong to `self.device` with matching format and dimensions.
+        // SAFETY: both textures belong to `self.device` with matching format and valid sub-rect bounds.
         unsafe {
             let encoder = wgpuDeviceCreateCommandEncoder(
                 self.device,
@@ -1300,13 +1690,13 @@ impl ProGpuDevice {
             let source = WGPUTexelCopyTextureInfo {
                 texture: src,
                 mipLevel: 0,
-                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                origin: WGPUOrigin3D { x: src_x, y: src_y, z: 0 },
                 aspect: WGPUTextureAspect_All,
             };
             let destination = WGPUTexelCopyTextureInfo {
                 texture: dst,
                 mipLevel: 0,
-                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                origin: WGPUOrigin3D { x: dst_x, y: dst_y, z: 0 },
                 aspect: WGPUTextureAspect_All,
             };
             let extent = WGPUExtent3D { width, height, depthOrArrayLayers: 1 };
@@ -1333,6 +1723,24 @@ impl ProGpuDevice {
         src: WGPUTexture,
         dst: WGPUTexture,
         dst_view: WGPUTextureView,
+        copy_w: u32,
+        copy_h: u32,
+    ) {
+        self.copy_texture_region_cleared(src, 0, 0, dst, dst_view, 0, 0, copy_w, copy_h);
+    }
+
+    /// Clears `dst_view` to transparent black `(0, 0, 0, 0)` and copies `copy_w` by `copy_h` texels
+    /// from `(src_x, src_y)` of `src` to `(dst_x, dst_y)` of `dst` within one command encoder.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn copy_texture_region_cleared(
+        &self,
+        src: WGPUTexture,
+        src_x: u32,
+        src_y: u32,
+        dst: WGPUTexture,
+        dst_view: WGPUTextureView,
+        dst_x: u32,
+        dst_y: u32,
         copy_w: u32,
         copy_h: u32,
     ) {
@@ -1374,13 +1782,13 @@ impl ProGpuDevice {
                 let source = WGPUTexelCopyTextureInfo {
                     texture: src,
                     mipLevel: 0,
-                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    origin: WGPUOrigin3D { x: src_x, y: src_y, z: 0 },
                     aspect: WGPUTextureAspect_All,
                 };
                 let destination = WGPUTexelCopyTextureInfo {
                     texture: dst,
                     mipLevel: 0,
-                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    origin: WGPUOrigin3D { x: dst_x, y: dst_y, z: 0 },
                     aspect: WGPUTextureAspect_All,
                 };
                 let extent = WGPUExtent3D { width: copy_w, height: copy_h, depthOrArrayLayers: 1 };
@@ -2191,9 +2599,24 @@ impl ProGpuEngine {
         height: u32,
         clear: progpu_native_color,
     ) -> Result<(), String> {
+        self.submit_scene_stream_preserved(stream, target_view, width, height, false, clear)
+    }
+
+    /// Sends a scene or group-delta stream and renders it in one call, optionally preserving the
+    /// existing target contents (`PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET`).
+    #[cfg(any(not(target_os = "emscripten"), test))]
+    pub(crate) fn submit_scene_stream_preserved(
+        &self,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<(), String> {
         let engine = self.enter();
         self.register_outlines(engine);
-        let frame = Self::frame(target_view, width, height, false, clear);
+        let frame = Self::frame(target_view, width, height, preserve, clear);
         // SAFETY: the engine is alive; the stream and the view are borrowed for the call.
         unsafe {
             let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
@@ -2370,5 +2793,21 @@ mod tests {
             flags & (WGPUInstanceFlag_Default | WGPUInstanceFlag_Debugging | WGPUInstanceFlag_AdvancedDebugging),
             0
         );
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[test]
+    fn vulkan_enabled_extensions_queries_live_vulkan_device() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        if device.backend_type() == WGPUBackendType_Vulkan {
+            let exts = device.vulkan_enabled_extensions();
+            // Any conformant Vulkan physical device reports multiple device extensions.
+            assert!(
+                !exts.is_empty(),
+                "expected non-empty Vulkan device extension list for live Vulkan device"
+            );
+        }
     }
 }

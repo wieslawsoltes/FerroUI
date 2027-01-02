@@ -33,7 +33,7 @@ linux-thin-dbus = ["ferroui-x11/thin-dbus", "ferroui-freedesktop/thin-dbus"]
 # desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
 image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
-# `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
+# `--no-default-features --features direct2d`; it does not build beside `progpu` or `skia` on Windows.
 direct2d = ["dep:ferroui-direct2d", "ferroui-platform-integration/direct2d", "ferroui-win32/native-d3d11"]
 # Custom effects whose programs are compiled at run time (naga and the system's D3DCompiler).
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]

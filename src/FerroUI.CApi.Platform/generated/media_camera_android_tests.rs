@@ -17,9 +17,22 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_new");
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_has_binder(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_has_binder");
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_with_budget(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_with_budget");
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_budget(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_budget");
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_device(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_device");
+    assert!(unsafe { ferro_android_hardware_buffer_camera_producer_device_generation(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_camera_producer_device_generation");
+    assert!(unsafe { ferro_android_camera_frame_source_is_hardware_buffer(0, std::ptr::null_mut()) } < 0, "ferro_android_camera_frame_source_is_hardware_buffer");
+    assert!(unsafe { ferro_android_camera_frame_source_with_budget(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_camera_frame_source_with_budget");
     assert!(unsafe { ferro_android_camera_context_source(0, std::ptr::null_mut()) } < 0, "ferro_android_camera_context_source");
     assert!(unsafe { ferro_android_camera_context_generation(0, std::ptr::null_mut()) } < 0, "ferro_android_camera_context_generation");
     assert!(unsafe { ferro_android_camera_context_declared_untagged_color(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_android_camera_context_declared_untagged_color");
     assert!(unsafe { ferro_android_camera_context_counters(0, std::ptr::null_mut()) } < 0, "ferro_android_camera_context_counters");
+    assert!(unsafe { ferro_android_ahb_camera_context_hardware_buffer_source(0, std::ptr::null_mut()) } < 0, "ferro_android_ahb_camera_context_hardware_buffer_source");
+    assert!(unsafe { ferro_android_ahb_camera_context_source(0, std::ptr::null_mut()) } < 0, "ferro_android_ahb_camera_context_source");
+    assert!(unsafe { ferro_android_ahb_camera_context_generation(0, std::ptr::null_mut()) } < 0, "ferro_android_ahb_camera_context_generation");
+    assert!(unsafe { ferro_android_ahb_camera_context_declared_untagged_color(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_android_ahb_camera_context_declared_untagged_color");
+    assert!(unsafe { ferro_android_ahb_camera_context_counters(0, std::ptr::null_mut()) } < 0, "ferro_android_ahb_camera_context_counters");
 }
 

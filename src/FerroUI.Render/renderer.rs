@@ -3,13 +3,20 @@
 
 use crate::bitmap::Bitmap;
 use crate::error::{RenderError, Result};
+use crate::external_texture::{
+    ExternalTextureDescriptor, ExternalTextureHandleKind, ExternalTextureLease,
+};
 use crate::geom::Geometry;
 use crate::paint::PathBuilder;
 use crate::target::{OffscreenTarget, Surface};
 use crate::text::ShapedRun;
 use ferroui_geometry::{PixelSize, Point, Rect, Vector};
+use ferroui_graphics_contracts::frames::FrameLease;
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
-use ferroui_graphics_contracts::platform::IPlatformGraphics;
+use ferroui_graphics_contracts::platform::{
+    IExternalObjectsRenderInterfaceContextFeature, IPlatformGraphics, IPlatformHandle,
+    PlatformGraphicsExternalImageProperties,
+};
 use ferroui_platform_core::utilities::ReadOnlyMemory;
 use ferroui_rendering_contracts::media::text_formatting::TextShaperOptions;
 use ferroui_rendering_contracts::media::{
@@ -19,6 +26,7 @@ use ferroui_rendering_contracts::{
     IFontManagerImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
     ITextShaperImpl,
 };
+use std::any::TypeId;
 use std::cell::RefCell;
 use std::io::Cursor;
 use std::rc::Rc;
@@ -337,6 +345,77 @@ impl Renderer {
     /// Decodes an encoded image (PNG/JPEG/WebP/etc.) into a [`Bitmap`].
     pub fn decode_bitmap(&self, bytes: &[u8]) -> Result<Bitmap> {
         Bitmap::decode(self, bytes)
+    }
+
+    /// Returns `true` when this renderer's active backend context exposes
+    /// [`IExternalObjectsRenderInterfaceContextFeature`] and advertises `handle_kind`.
+    pub fn supports_external_texture_handle(&self, handle_kind: ExternalTextureHandleKind) -> bool {
+        let ctx = self.backend_context();
+        let Some(feature_any) =
+            ctx.try_get_feature(TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+        else {
+            return false;
+        };
+        let Some(feature) = feature_any
+            .as_ref()
+            .downcast_ref::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>()
+        else {
+            return false;
+        };
+        let wanted = handle_kind.handle_type();
+        feature
+            .supported_image_handle_types()
+            .iter()
+            .any(|supported| supported == wanted)
+    }
+
+    /// Imports an external native GPU texture handle directly on the active backend context via
+    /// [`IExternalObjectsRenderInterfaceContextFeature::import_image`] and acquires a zero-copy
+    /// [`ExternalTextureLease`] preserving orientation, color space, and HDR mastering metadata.
+    pub fn import_external_texture(
+        &self,
+        handle: Rc<dyn IPlatformHandle>,
+        descriptor: ExternalTextureDescriptor,
+        properties: PlatformGraphicsExternalImageProperties,
+        frame: FrameLease,
+    ) -> Result<ExternalTextureLease> {
+        descriptor.validate()?;
+        if !frame.is_current() {
+            return Err(RenderError::InvalidArgument(
+                "external texture frame lease is stale".to_string(),
+            ));
+        }
+        let ctx = self.backend_context();
+        let feature_any = ctx
+            .try_get_feature(TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+            .ok_or_else(|| {
+                RenderError::SurfaceCreationFailed(
+                    "active rendering backend does not support external GPU texture import"
+                        .to_string(),
+                )
+            })?;
+        let feature = feature_any
+            .as_ref()
+            .downcast_ref::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>()
+            .ok_or_else(|| {
+                RenderError::SurfaceCreationFailed(
+                    "external GPU texture feature downcast failed".to_string(),
+                )
+            })?;
+        let wanted = descriptor.handle_kind.handle_type();
+        if !feature
+            .supported_image_handle_types()
+            .iter()
+            .any(|supported| supported == wanted)
+        {
+            return Err(RenderError::InvalidArgument(format!(
+                "external texture handle kind '{wanted}' is not supported by active backend"
+            )));
+        }
+        let imported = feature.import_image(handle, properties);
+        let lease =
+            ExternalTextureLease::from_imported_image(&*imported, frame, descriptor.handle_kind)?;
+        lease.with_hdr_mastering(descriptor.hdr_mastering)
     }
 
     /// Resolves font, shapes `text`, and returns typographic metrics + [`IGlyphRunImpl`] via [`ShapedRun`].

@@ -340,15 +340,24 @@ impl SystemBackdropController {
         let targets: Vec<Rc<dyn ICompositionSupportsSystemBackdrop>> =
             self.core.targets.borrow().iter().map(|entry| entry.target.clone()).collect();
         let mut states = Vec::with_capacity(targets.len());
+        let mut cached_portable: Option<Option<Arc<CompiledWgslEffectGraph>>> = None;
         let mut needs_portable_wgsl = false;
         for target in &targets {
-            let (state, used_portable) = apply(target, decision);
+            let (state, used_portable) = apply(target, decision, || {
+                cached_portable
+                    .get_or_insert_with(|| {
+                        self.portable_wgsl_graph_for_decision(decision, WgslPixelFormat::Rgba8Unorm)
+                    })
+                    .clone()
+            });
             needs_portable_wgsl |= used_portable;
             states.push(state);
         }
         if needs_portable_wgsl {
-            *self.core.portable_wgsl_graph.borrow_mut() =
-                self.portable_wgsl_graph_for_decision(decision, WgslPixelFormat::Rgba8Unorm);
+            let portable = cached_portable.unwrap_or_else(|| {
+                self.portable_wgsl_graph_for_decision(decision, WgslPixelFormat::Rgba8Unorm)
+            });
+            *self.core.portable_wgsl_graph.borrow_mut() = portable;
         } else {
             *self.core.portable_wgsl_graph.borrow_mut() = None;
         }
@@ -641,6 +650,7 @@ fn clear(target: &Rc<dyn ICompositionSupportsSystemBackdrop>) {
 fn apply(
     target: &Rc<dyn ICompositionSupportsSystemBackdrop>,
     decision: Decision,
+    mut portable_wgsl: impl FnMut() -> Option<Arc<CompiledWgslEffectGraph>>,
 ) -> (SystemBackdropState, bool) {
     let Some(compositor) = target.compositor() else {
         return (SystemBackdropState::Hidden, false);
@@ -662,7 +672,12 @@ fn apply(
                 (SystemBackdropState::Active, false)
             }
             SystemBackdropSupport::InApp => {
-                target.set_system_backdrop(Some(in_app_brush(&compositor, &backdrop)));
+                let wgsl = portable_wgsl();
+                target.set_system_backdrop(Some(in_app_brush_with_portable_wgsl(
+                    &compositor,
+                    &backdrop,
+                    wgsl,
+                )));
                 (SystemBackdropState::Active, true)
             }
             SystemBackdropSupport::None => fallback(backdrop.fallback_color),
@@ -707,10 +722,20 @@ pub fn blur_behind_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemB
     brush.brush().clone()
 }
 
-/// The in-app acrylic of a material: the recipe of `AcrylicBrush` over what
-/// is behind the target in its window (a backdrop brush), with the colours
-/// of the material.
+/// The in-app material brush: attaches the compiled portable WGSL material graph
+/// (Mica / MicaAlt / DesktopAcrylic) for GPU backends supporting
+/// `IDrawingContextImplWithEffectGraph` while retaining the legacy `AcrylicBrush` recipe
+/// as an automatic fallback when effect graphs are unavailable.
 pub fn in_app_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemBackdrop) -> Rc<CompositionBrush> {
+    let wgsl = portable_backdrop_wgsl_graph(backdrop, false, WgslPixelFormat::Rgba8Unorm);
+    in_app_brush_with_portable_wgsl(compositor, backdrop, wgsl)
+}
+
+fn in_app_brush_with_portable_wgsl(
+    compositor: &Rc<Compositor>,
+    backdrop: &PlatformSystemBackdrop,
+    portable_wgsl: Option<Arc<CompiledWgslEffectGraph>>,
+) -> Rc<CompositionBrush> {
     let tint = Color { a: (backdrop.tint_opacity.clamp(0.0, 1.0) * 255.0).round() as u8, ..backdrop.tint_color };
     let luminosity = luminosity_color(Color { a: 255, ..backdrop.tint_color }, Some(backdrop.luminosity_opacity as f64));
     let opaque = tint.a == 255;
@@ -719,6 +744,9 @@ pub fn in_app_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemBackdr
     brush.set_source_parameter("Noise", Some((*MaterialPolicy::noise_brush(compositor)).clone()));
     if !opaque {
         brush.set_source_parameter("Backdrop", Some((*compositor.create_backdrop_brush()).clone()));
+    }
+    if portable_wgsl.is_some() {
+        brush.set_portable_wgsl_graph(portable_wgsl);
     }
     brush.brush().clone()
 }

@@ -1253,9 +1253,9 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                         .iter()
                         .map(|img| RawExternalImage {
                             resource_id: img.resource_id,
-                            view: img.texture.view().clone(),
-                            width: img.texture.width(),
-                            height: img.texture.height(),
+                            view: img.view().clone(),
+                            width: img.width(),
+                            height: img.height(),
                         })
                         .collect();
                     raw_images.sort_by_key(|img| img.resource_id);
@@ -1377,9 +1377,9 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                                     .iter()
                                     .map(|img| RawExternalImage {
                                         resource_id: img.resource_id,
-                                        view: img.texture.view().clone(),
-                                        width: img.texture.width(),
-                                        height: img.texture.height(),
+                                        view: img.view().clone(),
+                                        width: img.width(),
+                                        height: img.height(),
                                     })
                                     .collect();
                                 raw_images.sort_by_key(|img| img.resource_id);

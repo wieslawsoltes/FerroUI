@@ -35,11 +35,24 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// The changes of an effect brush that one batch carries: the property set
-/// of the brush (with the first batch) and the brushes bound to its source
-/// parameters (when they changed).
+/// of the brush (with the first batch), the brushes bound to its source
+/// parameters (when they changed), and any portable WGSL graph override.
 pub(crate) struct EffectBrushChanges {
     pub(crate) properties: Option<ServerObjectId>,
     pub(crate) sources: Option<Vec<(String, Option<ServerObjectId>)>>,
+    pub(crate) portable_wgsl_graph: Option<Option<Arc<CompiledWgslEffectGraph>>>,
+}
+
+/// Tracks which execution path [`ServerCompositionEffectBrush::push_for_layer`] took so
+/// [`ServerCompositionEffectBrush::pop_for_layer`] pops the exact matching GPU/canvas state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WgslLayerPushKind {
+    /// Whole graph rendered via `draw_compiled_effect_graph` and children clipped away.
+    WgslWholeGraph,
+    /// Layer scope pushed via `IDrawingContextImplWithEffectGraph::push_effect_graph_layer`.
+    WgslLayerEffect,
+    /// Legacy `EffectGraphPainter::push_around_layer` fallback.
+    Legacy { pushed_opacity: bool },
 }
 
 /// Result of evaluating an effect graph into a bounded temporary layer.
@@ -86,10 +99,16 @@ pub struct ServerCompositionEffectBrush {
     /// of the GPU programs ([`paint_effect_graph_for_prewarm`]); `None` for
     /// a brush of a visual, whose unbound sources draw nothing.
     stand_in: RefCell<Option<Arc<SharedBitmapImpl>>>,
+    /// Explicit precompiled portable WGSL effect graph override (e.g. from
+    /// `SystemBackdropController` / `MaterialEffectPreset::compile`), prioritized over
+    /// lazy lowering of `graph` on backends supporting `IDrawingContextImplWithEffectGraph`.
+    portable_wgsl_override: RefCell<Option<Arc<CompiledWgslEffectGraph>>>,
     /// Lazily lowered & pass-fused compiled WGSL effect graph for GPU backends supporting
     /// `IDrawingContextImplWithEffectGraph`. Cached once per brush; animated property changes
     /// update uniform slices in place without recompiling pipelines.
     compiled_wgsl: RefCell<Option<Option<Arc<CompiledWgslEffectGraph>>>>,
+    /// Active layer-push stack pairing `push_for_layer` with `pop_for_layer`.
+    wgsl_layer_stack: RefCell<Vec<WgslLayerPushKind>>,
 }
 
 impl ServerCompositionEffectBrush {
@@ -110,7 +129,9 @@ impl ServerCompositionEffectBrush {
             sources: RefCell::new(Vec::new()),
             painting: Cell::new(false),
             stand_in: RefCell::new(None),
+            portable_wgsl_override: RefCell::new(None),
             compiled_wgsl: RefCell::new(None),
+            wgsl_layer_stack: RefCell::new(Vec::new()),
         });
         brush.base.object().activate();
         brush
@@ -128,7 +149,7 @@ impl ServerCompositionEffectBrush {
     /// Whether the factory of the brush loaded its effect (otherwise the
     /// brush draws nothing).
     pub fn is_loaded(&self) -> bool {
-        self.graph.is_loaded()
+        self.graph.is_loaded() || self.portable_wgsl_override.borrow().is_some()
     }
 
     /// The property set of the brush, once the first batch arrived.
@@ -136,9 +157,18 @@ impl ServerCompositionEffectBrush {
         self.properties.borrow().clone()
     }
 
+    /// Sets or clears an explicit precompiled portable WGSL effect graph override.
+    pub fn set_portable_wgsl_graph(&self, graph: Option<Arc<CompiledWgslEffectGraph>>) {
+        *self.portable_wgsl_override.borrow_mut() = graph;
+        self.base.core().invalidated(self);
+    }
+
     /// Returns (lazily compiling and caching) the pass-fused [`CompiledWgslEffectGraph`]
-    /// lowered from this brush's [`EffectGraph`].
+    /// lowered from this brush's [`EffectGraph`], or its explicit portable WGSL override if set.
     pub fn compiled_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        if let Some(override_graph) = self.portable_wgsl_override.borrow().as_ref() {
+            return Some(override_graph.clone());
+        }
         if let Some(cached) = self.compiled_wgsl.borrow().as_ref() {
             return cached.clone();
         }
@@ -150,6 +180,10 @@ impl ServerCompositionEffectBrush {
 
     /// Evaluates dynamic per-pass uniform float slices for `compiled` from this brush's live
     /// [`ServerCompositionPropertySet`] and target `rect`, without triggering shader rebuilds.
+    ///
+    /// Color properties are packed premultiplied for bindings where
+    /// [`UniformSlotBinding::expects_premultiplied_color`] is `true` (e.g. `ColorSource`) and
+    /// straight RGBA for bindings expecting unpremultiplied channels (e.g. `Tint`, `DropShadow`).
     #[inline(never)]
     pub fn evaluate_wgsl_pass_uniforms(
         &self,
@@ -161,26 +195,97 @@ impl ServerCompositionEffectBrush {
         let Some(properties) = self.properties.borrow().clone() else {
             return buffers;
         };
-        for pass in &compiled.passes {
+        for (p_idx, pass) in compiled.passes.iter().enumerate() {
             for binding in &pass.uniform_bindings {
                 let value = properties.get_value(&binding.name);
                 if let Some(scalar) = value.try_cast::<f64>() {
                     let s = scalar as f32;
                     if s.is_finite() {
-                        let _ = compiled.update_named_uniform(&mut buffers, &binding.name, &[s]);
+                        let dest = binding.float_offset;
+                        let count = 1usize.min(binding.float_count);
+                        if count > 0 && dest + count <= buffers[p_idx].len() {
+                            buffers[p_idx][dest] = s;
+                        }
                     }
                 } else if let Some(color) = value.try_cast::<Color>() {
-                    let rgba = [
-                        f32::from(color.r) / 255.0,
-                        f32::from(color.g) / 255.0,
-                        f32::from(color.b) / 255.0,
-                        f32::from(color.a) / 255.0,
-                    ];
-                    let _ = compiled.update_named_uniform(&mut buffers, &binding.name, &rgba);
+                    let a = f32::from(color.a) / 255.0;
+                    let rgba = if binding.expects_premultiplied_color() {
+                        [
+                            f32::from(color.r) / 255.0 * a,
+                            f32::from(color.g) / 255.0 * a,
+                            f32::from(color.b) / 255.0 * a,
+                            a,
+                        ]
+                    } else {
+                        [
+                            f32::from(color.r) / 255.0,
+                            f32::from(color.g) / 255.0,
+                            f32::from(color.b) / 255.0,
+                            a,
+                        ]
+                    };
+                    let dest = binding.float_offset;
+                    let count = rgba.len().min(binding.float_count);
+                    if count > 0 && dest + count <= buffers[p_idx].len() {
+                        buffers[p_idx][dest..dest + count].copy_from_slice(&rgba[..count]);
+                    }
                 }
             }
         }
         buffers
+    }
+
+    /// Collects bitmap inputs deterministically matching `lower_effect_graph_to_wgsl` slot
+    /// assignments (`Content`, `ChildImage(0..7)`).
+    ///
+    /// When `skip_first_content` is `true` (layer visual effect mode), the first non-backdrop
+    /// parameter is satisfied by the captured layer children (`Content`), so only subsequent
+    /// non-backdrop parameters are collected for `ChildImage(0..7)`.
+    ///
+    /// Returns `None` whenever any required non-backdrop slot cannot be deterministically bound
+    /// (preventing silent index shifting of subsequent `ChildImage` slots) so the caller falls
+    /// back cleanly to `EffectGraphPainter`.
+    fn collect_wgsl_source_bitmaps(
+        &self,
+        compiled: &CompiledWgslEffectGraph,
+        skip_first_content: bool,
+    ) -> Option<Vec<Arc<SharedBitmapImpl>>> {
+        let mut owned_bitmaps: Vec<Arc<SharedBitmapImpl>> = Vec::new();
+        let mut skipped_content = false;
+        for param in &compiled.source_parameters {
+            if param.eq_ignore_ascii_case("Backdrop") {
+                if let Some(source) = self.source(param) {
+                    if self.is_self(&source)
+                        || !source.as_any().is::<ServerCompositionBackdropBrush>()
+                    {
+                        return None;
+                    }
+                }
+                continue;
+            }
+            if skip_first_content && !skipped_content {
+                skipped_content = true;
+                continue;
+            }
+            let Some(source) = self.source(param) else {
+                let stand_in = self.stand_in.borrow().clone()?;
+                owned_bitmaps.push(stand_in);
+                continue;
+            };
+            if self.is_self(&source) {
+                return None;
+            }
+            // Non-backdrop parameters occupy fixed `Content`/`ChildImage(i)` slots in the
+            // lowered WGSL graph; skipping a backdrop-bound non-"Backdrop" parameter would
+            // shift every subsequent slot, so fall back to `EffectGraphPainter`.
+            if source.as_any().is::<ServerCompositionBackdropBrush>() {
+                return None;
+            }
+            let surface_brush = source.as_any().downcast_ref::<ServerCompositionSurfaceBrush>()?;
+            let bitmap = surface_brush.surface().and_then(|s| s.bitmap())?;
+            owned_bitmaps.push(bitmap);
+        }
+        Some(owned_bitmaps)
     }
 
     /// Attempts to execute this brush's cached [`CompiledWgslEffectGraph`] in a single GPU
@@ -206,31 +311,9 @@ impl ServerCompositionEffectBrush {
             return false;
         }
 
-        // Collect child bitmap handles for surface-bound parameters; fall back to the recursive
-        // painter whenever a source parameter is bound to a complex non-bitmap visual brush.
-        let mut owned_bitmaps: Vec<Arc<SharedBitmapImpl>> = Vec::new();
-        for param in &compiled.source_parameters {
-            let Some(source) = self.source(param) else {
-                if let Some(stand_in) = self.stand_in.borrow().clone() {
-                    owned_bitmaps.push(stand_in);
-                }
-                continue;
-            };
-            if self.is_self(&source) {
-                return false;
-            }
-            if source.as_any().is::<ServerCompositionBackdropBrush>() {
-                continue;
-            }
-            if let Some(surface_brush) = source.as_any().downcast_ref::<ServerCompositionSurfaceBrush>() {
-                let Some(bitmap) = surface_brush.surface().and_then(|s| s.bitmap()) else {
-                    return false;
-                };
-                owned_bitmaps.push(bitmap);
-            } else {
-                return false;
-            }
-        }
+        let Some(owned_bitmaps) = self.collect_wgsl_source_bitmaps(&compiled, false) else {
+            return false;
+        };
 
         let pass_uniforms = self.evaluate_wgsl_pass_uniforms(&compiled, rect);
         let override_slices: Vec<&[f32]> = pass_uniforms.iter().map(Vec::as_slice).collect();
@@ -324,7 +407,6 @@ impl ServerCompositionEffectBrush {
     /// [`ServerXamlCompositionBrush`](super::ServerXamlCompositionBrush) can
     /// substitute its fallback colour instead of leaving a transparent cutout.
     pub(crate) fn try_paint(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) -> bool {
-        let Some(root) = self.graph.root.as_ref() else { return true };
         let opacity = self.props.opacity();
         if opacity <= 0.0 || is_empty(&rect) || self.painting.replace(true) {
             return true;
@@ -333,6 +415,10 @@ impl ServerCompositionEffectBrush {
             self.painting.set(false);
             return true;
         }
+        let Some(root) = self.graph.root.as_ref() else {
+            self.painting.set(false);
+            return true;
+        };
         // Pointwise graphs never need pixels outside the brush. On a backend whose pushed
         // layers have the size of its target (`prefers_bounded_effect_targets`) the complete
         // graph is evaluated in one bounded target, so every nested blend/matrix layer stays
@@ -503,18 +589,91 @@ impl ServerCompositionEffectBrush {
     /// nothing.
     pub fn push_for_layer(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
         let opacity = self.props.opacity();
-        if opacity != 1.0 {
+        if opacity > 0.0
+            && !is_empty(&rect)
+            && canvas.as_drawing_context_impl_with_effect_graph().is_some()
+        {
+            if self.graph.layer_path.is_none() {
+                if self.try_paint_wgsl_effect_graph(canvas, rect, opacity) {
+                    canvas.push_clip(Rect::new(rect.x, rect.y, 0.0, 0.0));
+                    self.wgsl_layer_stack.borrow_mut().push(WgslLayerPushKind::WgslWholeGraph);
+                    return;
+                }
+            } else if self
+                .graph
+                .parameters
+                .first()
+                .is_some_and(|first| !first.eq_ignore_ascii_case("Backdrop"))
+            {
+                if let Some(compiled) = self.compiled_wgsl_graph() {
+                    let supported = canvas
+                        .as_drawing_context_impl_with_effect_graph()
+                        .is_some_and(|ctx| ctx.supports_compiled_effect_graph(&compiled));
+                    if supported {
+                        if let Some(owned_bitmaps) = self.collect_wgsl_source_bitmaps(&compiled, true) {
+                            let pass_uniforms = self.evaluate_wgsl_pass_uniforms(&compiled, rect);
+                            let override_slices: Vec<&[f32]> =
+                                pass_uniforms.iter().map(Vec::as_slice).collect();
+                            let bitmap_refs: Vec<&dyn IBitmapImpl> = owned_bitmaps
+                                .iter()
+                                .map(|b| -> &dyn IBitmapImpl { &**b })
+                                .collect();
+                            let pushed = canvas
+                                .as_drawing_context_impl_with_effect_graph()
+                                .is_some_and(|wgsl_ctx| {
+                                    wgsl_ctx.push_effect_graph_layer(
+                                        rect,
+                                        &compiled,
+                                        &override_slices,
+                                        &bitmap_refs,
+                                        opacity,
+                                    )
+                                });
+                            if pushed {
+                                self.wgsl_layer_stack
+                                    .borrow_mut()
+                                    .push(WgslLayerPushKind::WgslLayerEffect);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let pushed_opacity = opacity != 1.0;
+        if pushed_opacity {
             canvas.push_opacity(opacity.max(0.0), Some(rect));
         }
         self.painter().push_around_layer(&self.graph, canvas, rect);
+        self.wgsl_layer_stack
+            .borrow_mut()
+            .push(WgslLayerPushKind::Legacy { pushed_opacity });
     }
 
     /// What a layer visual whose effect is the brush draws after its
     /// children: see [`push_for_layer`](Self::push_for_layer).
     pub fn pop_for_layer(&self, canvas: &mut dyn IDrawingContextImpl, rect: Rect) {
-        self.painter().pop_around_layer(&self.graph, canvas, rect);
-        if self.props.opacity() != 1.0 {
-            canvas.pop_opacity();
+        match self.wgsl_layer_stack.borrow_mut().pop() {
+            Some(WgslLayerPushKind::WgslWholeGraph) => {
+                canvas.pop_clip();
+            }
+            Some(WgslLayerPushKind::WgslLayerEffect) => {
+                if let Some(wgsl_ctx) = canvas.as_drawing_context_impl_with_effect_graph() {
+                    wgsl_ctx.pop_effect_graph_layer();
+                }
+            }
+            Some(WgslLayerPushKind::Legacy { pushed_opacity }) => {
+                self.painter().pop_around_layer(&self.graph, canvas, rect);
+                if pushed_opacity {
+                    canvas.pop_opacity();
+                }
+            }
+            None => {
+                self.painter().pop_around_layer(&self.graph, canvas, rect);
+                if self.props.opacity() != 1.0 {
+                    canvas.pop_opacity();
+                }
+            }
         }
     }
 
@@ -1529,6 +1688,9 @@ impl IServerObject for ServerCompositionEffectBrush {
         if let Some(sources) = changes.sources {
             self.set_sources(sources.into_iter().map(|(name, id)| (name, id.and_then(resolve))).collect());
         }
+        if let Some(portable_wgsl_graph) = changes.portable_wgsl_graph {
+            *self.portable_wgsl_override.borrow_mut() = portable_wgsl_graph;
+        }
     }
 
     fn values_invalidated(&self) {
@@ -1538,6 +1700,8 @@ impl IServerObject for ServerCompositionEffectBrush {
     fn dispose(&self) {
         self.set_properties(None);
         self.set_sources(Vec::new());
+        *self.portable_wgsl_override.borrow_mut() = None;
+        self.wgsl_layer_stack.borrow_mut().clear();
         self.base.core().dispose();
     }
 
@@ -1929,5 +2093,130 @@ mod pixel_tests {
         let mut destination = vec![255, 0, 64, 255, 255, 0, 64, 255];
         mask_invert_pixels(&mut destination, &[0, 0, 0, 255, 0, 0, 0, 0]);
         assert_eq!(vec![0, 255, 191, 255, 255, 0, 64, 255], destination);
+    }
+
+    #[test]
+    fn evaluate_wgsl_uniforms_packs_premultiplied_color_source_vs_straight_tint() {
+        use crate::effects::{ColorSourceEffect, CompositionEffectSourceParameter, GraphicsEffect, TintEffect};
+        use crate::test_compositor::TestCompositor;
+
+        let host = TestCompositor::new();
+        let half_red = Color::from_argb(128, 255, 0, 0);
+        let expected_a = 128.0_f32 / 255.0;
+
+        // 1. ColorSource expects premultiplied RGBA
+        let cs_effect: GraphicsEffect =
+            ColorSourceEffect { name: "Fill".into(), color: half_red }.into();
+        let cs_brush = host
+            .compositor
+            .create_effect_factory_with_properties(cs_effect, &["Fill.Color"])
+            .create_brush();
+        cs_brush.properties().insert_color("Fill.Color", half_red);
+        host.run_jobs();
+        let cs_server = host.server::<ServerCompositionEffectBrush>(cs_brush.server());
+        let cs_compiled = cs_server.compiled_wgsl_graph().expect("compiled color source");
+        let cs_uniforms = cs_server.evaluate_wgsl_pass_uniforms(&cs_compiled, Rect::new(0.0, 0.0, 100.0, 50.0));
+        let binding = cs_compiled
+            .passes
+            .iter()
+            .enumerate()
+            .find_map(|(i, p)| {
+                p.uniform_bindings
+                    .iter()
+                    .find(|b| b.name == "Fill.Color")
+                    .map(|b| (i, b))
+            })
+            .expect("Fill.Color binding");
+        assert!(binding.1.expects_premultiplied_color());
+        let slice = &cs_uniforms[binding.0][binding.1.float_offset..binding.1.float_offset + 4];
+        assert!((slice[0] - expected_a).abs() < 1e-4, "ColorSource R must be premultiplied: {slice:?}");
+        assert!((slice[3] - expected_a).abs() < 1e-4, "ColorSource A mismatch: {slice:?}");
+
+        // 2. Tint expects straight RGBA
+        let tint_effect: GraphicsEffect = TintEffect {
+            name: "Tint".into(),
+            color: half_red,
+            source: Some(CompositionEffectSourceParameter::new("Source").into()),
+            ..Default::default()
+        }
+        .into();
+        let tint_brush = host
+            .compositor
+            .create_effect_factory_with_properties(tint_effect, &["Tint.Color"])
+            .create_brush();
+        tint_brush.properties().insert_color("Tint.Color", half_red);
+        host.run_jobs();
+        let tint_server = host.server::<ServerCompositionEffectBrush>(tint_brush.server());
+        let tint_compiled = tint_server.compiled_wgsl_graph().expect("compiled tint");
+        let tint_uniforms = tint_server.evaluate_wgsl_pass_uniforms(&tint_compiled, Rect::new(0.0, 0.0, 100.0, 50.0));
+        let t_binding = tint_compiled
+            .passes
+            .iter()
+            .enumerate()
+            .find_map(|(i, p)| {
+                p.uniform_bindings
+                    .iter()
+                    .find(|b| b.name == "Tint.Color")
+                    .map(|b| (i, b))
+            })
+            .expect("Tint.Color binding");
+        assert!(!t_binding.1.expects_premultiplied_color());
+        let t_slice = &tint_uniforms[t_binding.0][t_binding.1.float_offset..t_binding.1.float_offset + 4];
+        assert!((t_slice[0] - 1.0).abs() < 1e-4, "Tint R must stay straight 1.0: {t_slice:?}");
+        assert!((t_slice[3] - expected_a).abs() < 1e-4, "Tint A mismatch: {t_slice:?}");
+    }
+
+    #[test]
+    fn collect_wgsl_source_bitmaps_never_shifts_slots_on_unbound_first_source() {
+        use crate::effects::{CanvasComposite, CompositeEffect, CompositionEffectSourceParameter, GraphicsEffect};
+        use crate::test_compositor::TestCompositor;
+
+        let host = TestCompositor::new();
+        let effect: GraphicsEffect = CompositeEffect {
+            name: String::new(),
+            mode: CanvasComposite::SourceOver,
+            sources: vec![
+                CompositionEffectSourceParameter::new("A").into(),
+                CompositionEffectSourceParameter::new("B").into(),
+            ],
+        }
+        .into();
+        let brush = host.compositor.create_effect_factory(effect).create_brush();
+        // Leave "A" unbound; bind only "B" to a backdrop brush.
+        brush.set_source_parameter("B", Some((*host.compositor.create_backdrop_brush()).clone()));
+        host.run_jobs();
+        let server = host.server::<ServerCompositionEffectBrush>(brush.server());
+        let compiled = server.compiled_wgsl_graph().expect("compiled");
+        // Must return None (triggering EffectGraphPainter fallback) instead of silently shifting "B" into slot 0.
+        assert!(server.collect_wgsl_source_bitmaps(&compiled, false).is_none());
+    }
+
+    #[test]
+    fn system_backdrop_in_app_brush_wires_portable_wgsl_graph_to_server_brush() {
+        use crate::system_backdrops::{
+            in_app_brush, MicaKind, PlatformSystemBackdrop, PlatformSystemBackdropKind,
+            SystemBackdropTheme,
+        };
+        use crate::test_compositor::TestCompositor;
+        use crate::CompositionEffectBrush;
+
+        let host = TestCompositor::new();
+        let backdrop = PlatformSystemBackdrop {
+            kind: PlatformSystemBackdropKind::Mica(MicaKind::Base),
+            theme: SystemBackdropTheme::Dark,
+            tint_color: Color::from_argb(255, 32, 32, 32),
+            tint_opacity: 0.8,
+            luminosity_opacity: 1.0,
+            fallback_color: Color::from_argb(255, 32, 32, 32),
+        };
+        let brush = in_app_brush(&host.compositor, &backdrop);
+        let effect_brush = CompositionEffectBrush::from_brush(&brush).expect("effect brush");
+        let portable = effect_brush.portable_wgsl_graph().expect("portable wgsl attached");
+        assert!(!portable.passes.is_empty());
+
+        host.run_jobs();
+        let server = host.server::<ServerCompositionEffectBrush>(effect_brush.server());
+        let server_compiled = server.compiled_wgsl_graph().expect("server portable wgsl");
+        assert_eq!(server_compiled.structural_hash, portable.structural_hash);
     }
 }

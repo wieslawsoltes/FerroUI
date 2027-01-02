@@ -104,7 +104,12 @@ impl IRenderTarget for FramebufferRenderTarget {
         };
 
         let (gpu, frame) = (self.gpu.clone(), self.frame.clone());
-        let context = ProGpuDrawingContext::with_gpu(
+        let backdrop_info = self
+            .gpu
+            .offscreen()
+            .cloned()
+            .zip(texture.clone());
+        let mut context = ProGpuDrawingContext::with_gpu(
             scene,
             Some(self.gpu.clone()),
             Some(Box::new(move |mut recording| {
@@ -142,6 +147,9 @@ impl IRenderTarget for FramebufferRenderTarget {
         .with_viewport(PixelSize::new(width as i32, height as i32))
         .with_scene_info(scene_info)
         .with_frame_target_scaling(self.frame_target_scaling.clone());
+        if let Some((engine, tex)) = backdrop_info {
+            context = context.with_backdrop_target(tex, engine, retained);
+        }
         (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: retained })
     }
 

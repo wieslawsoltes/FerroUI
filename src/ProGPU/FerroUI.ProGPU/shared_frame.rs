@@ -21,8 +21,8 @@ use crate::gpu::{Gpu, GpuTexture};
 use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
 use ferroui_rendering_contracts::platform::IBitmapImpl;
 use ferroui_rendering_contracts::rendering::composition::frames::{
-    FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease, FrameRotation, GpuCompletion,
-    GpuTransferReason, HdrMasteringMetadata,
+    FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease, FrameRegion, FrameRotation,
+    GpuCompletion, GpuTransferReason, HdrMasteringMetadata,
 };
 use ferroui_rendering_contracts::{PixelSize, Vector};
 use progpu_native_sys::external_texture::*;
@@ -110,6 +110,8 @@ pub struct DirectExternalFrameBinding {
     pub chroma_view: Option<WGPUTextureView>,
     pub width: u32,
     pub height: u32,
+    /// Visible crop rectangle in unrotated, top-left-origin source pixels.
+    pub visible: FrameRegion,
     pub chroma_width: u32,
     pub chroma_height: u32,
     pub pixel_format: FrameFormat,
@@ -163,6 +165,36 @@ const fn rotation_to_quarter_turns(rotation: FrameRotation) -> u8 {
         FrameRotation::Clockwise90 => 1,
         FrameRotation::Clockwise180 => 2,
         FrameRotation::Clockwise270 => 3,
+    }
+}
+
+pub(crate) const fn orient_packed(rotation: FrameRotation, mirrored: bool) -> u32 {
+    (rotation_to_quarter_turns(rotation) as u32) | ((mirrored as u32) << 2)
+}
+
+pub(crate) const fn effective_visible(
+    visible: FrameRegion,
+    width: u32,
+    height: u32,
+) -> FrameRegion {
+    if visible.width == 0 || visible.height == 0 || visible.x >= width || visible.y >= height {
+        FrameRegion { x: 0, y: 0, width, height }
+    } else {
+        let max_w = width - visible.x;
+        let max_h = height - visible.y;
+        FrameRegion {
+            x: visible.x,
+            y: visible.y,
+            width: if visible.width < max_w { visible.width } else { max_w },
+            height: if visible.height < max_h { visible.height } else { max_h },
+        }
+    }
+}
+
+pub(crate) const fn oriented_size(visible: FrameRegion, rotation: FrameRotation) -> (u32, u32) {
+    match rotation {
+        FrameRotation::Clockwise90 | FrameRotation::Clockwise270 => (visible.height, visible.width),
+        FrameRotation::None | FrameRotation::Clockwise180 => (visible.width, visible.height),
     }
 }
 
@@ -291,6 +323,7 @@ pub struct ProGpuSharedFrameBitmap {
     retired: AtomicBool,
     device_id: u64,
     pixel_size: PixelSize,
+    visible: FrameRegion,
     format: FrameFormat,
     color: FrameColor,
     alpha: FrameAlpha,
@@ -335,7 +368,9 @@ impl ProGpuSharedFrameBitmap {
         };
         let id = NEXT_FRAME_BITMAP_ID.fetch_add(1, Ordering::Relaxed);
         let device_id = source.device().id();
-        let pixel_size = PixelSize::new(metadata.width as i32, metadata.height as i32);
+        let visible = effective_visible(metadata.visible, metadata.width, metadata.height);
+        let (out_w, out_h) = oriented_size(visible, metadata.rotation);
+        let pixel_size = PixelSize::new(out_w as i32, out_h as i32);
         let bottom_up = !metadata.top_left_origin;
         let opaque = metadata.alpha == FrameAlpha::Opaque;
         let format = metadata.format;
@@ -360,6 +395,7 @@ impl ProGpuSharedFrameBitmap {
             retired: AtomicBool::new(false),
             device_id,
             pixel_size,
+            visible,
             format,
             color,
             alpha,
@@ -411,7 +447,9 @@ impl ProGpuSharedFrameBitmap {
         let metadata = frame.metadata();
         let id = NEXT_FRAME_BITMAP_ID.fetch_add(1, Ordering::Relaxed);
         let device_id = luma.device().id();
-        let pixel_size = PixelSize::new(metadata.width as i32, metadata.height as i32);
+        let visible = effective_visible(metadata.visible, metadata.width, metadata.height);
+        let (out_w, out_h) = oriented_size(visible, metadata.rotation);
+        let pixel_size = PixelSize::new(out_w as i32, out_h as i32);
         let bottom_up = !metadata.top_left_origin;
         let limited_range = matches!(
             metadata.color,
@@ -440,6 +478,7 @@ impl ProGpuSharedFrameBitmap {
             retired: AtomicBool::new(false),
             device_id,
             pixel_size,
+            visible,
             format,
             color,
             alpha,
@@ -479,6 +518,12 @@ impl ProGpuSharedFrameBitmap {
             retired: AtomicBool::new(false),
             device_id,
             pixel_size,
+            visible: FrameRegion {
+                x: 0,
+                y: 0,
+                width: pixel_size.width.max(0) as u32,
+                height: pixel_size.height.max(0) as u32,
+            },
             format: FrameFormat::Rgba8,
             color: FrameColor::Srgb,
             alpha: if opaque {
@@ -546,7 +591,7 @@ impl ProGpuSharedFrameBitmap {
     /// sampled directly inside `DRAW_IMAGE` without running an intermediate `frame_conversion` or
     /// `nv12_conversion` GPU pass:
     /// - Top-left (or UV-transformed) sRGB `RGBA8`/`BGRA8` (`is_direct_passthrough_rgb = true`
-    ///   when top-left, unrotated, unmirrored), OR
+    ///   when top-left, unrotated, unmirrored, uncropped), OR
     /// - Dual-plane `NV12` / `P010` (`PRIMARY` luma + `CHROMA` UV) with precomputed
     ///   `progpu_native_scene_image_effect` (`is_direct_planar_yuv = true`), OR
     /// - Already-converted `RGBA8Unorm` snapshot (`new_converted`).
@@ -610,6 +655,7 @@ impl ProGpuSharedFrameBitmap {
                         chroma_view: None,
                         width,
                         height,
+                        visible: FrameRegion { x: 0, y: 0, width, height },
                         chroma_width: 0,
                         chroma_height: 0,
                         pixel_format: FrameFormat::Rgba8,
@@ -656,6 +702,7 @@ impl ProGpuSharedFrameBitmap {
 
                 let width = primary.width();
                 let height = primary.height();
+                let visible = effective_visible(self.visible, width, height);
                 let (chroma_width, chroma_height) = chroma
                     .as_ref()
                     .map_or((0, 0), |c| (c.width(), c.height()));
@@ -680,10 +727,15 @@ impl ProGpuSharedFrameBitmap {
                     chroma_view,
                 )?;
 
+                let uncropped = visible.x == 0
+                    && visible.y == 0
+                    && visible.width == width
+                    && visible.height == height;
                 let is_direct_passthrough_rgb = !is_planar
                     && !self.bottom_up
                     && self.rotation == FrameRotation::None
-                    && !self.mirrored;
+                    && !self.mirrored
+                    && uncropped;
 
                 Some(DirectExternalFrameBinding {
                     primary_texture: primary,
@@ -692,6 +744,7 @@ impl ProGpuSharedFrameBitmap {
                     chroma_view,
                     width,
                     height,
+                    visible,
                     chroma_width,
                     chroma_height,
                     pixel_format: self.format,
@@ -742,13 +795,58 @@ impl ProGpuSharedFrameBitmap {
                     return None;
                 }
                 let source = slot.source.clone()?;
-                let converted = match &slot.chroma {
-                    Some(chroma) => {
-                        gpu.convert_nv12_texture(&source, chroma, self.limited_range, self.bottom_up)?
+                let visible = effective_visible(self.visible, source.width(), source.height());
+                let (out_w, out_h) = oriented_size(visible, self.rotation);
+                let vis = [
+                    visible.x as f32,
+                    visible.y as f32,
+                    visible.width as f32,
+                    visible.height as f32,
+                ];
+                let orient = orient_packed(self.rotation, self.mirrored);
+                let converted = match (&slot.chroma, self.format) {
+                    (Some(chroma), FrameFormat::P010) => {
+                        let is_bt2020_pq = matches!(
+                            self.color,
+                            FrameColor::Bt2020PqLimited | FrameColor::Bt2020PqFull
+                        );
+                        let max_cll = self
+                            .hdr_mastering
+                            .filter(|m| m.is_valid())
+                            .map_or(0.0, |m| m.max_cll_nits);
+                        gpu.convert_p010_texture_oriented(
+                            &source,
+                            chroma,
+                            out_w,
+                            out_h,
+                            vis,
+                            self.limited_range,
+                            is_bt2020_pq,
+                            self.bottom_up,
+                            orient,
+                            max_cll,
+                        )?
                     }
-                    None => {
-                        gpu.convert_frame_texture(&source, self.rec709, self.bottom_up, self.opaque)?
-                    }
+                    (Some(chroma), _) => gpu.convert_nv12_texture_oriented(
+                        &source,
+                        chroma,
+                        out_w,
+                        out_h,
+                        vis,
+                        self.limited_range,
+                        self.bottom_up,
+                        orient,
+                    )?,
+                    (None, _) => gpu.convert_frame_texture_oriented(
+                        &source,
+                        out_w,
+                        out_h,
+                        vis,
+                        self.rec709,
+                        self.bottom_up,
+                        self.opaque,
+                        orient,
+                    )?,
                 };
                 frame.counters().gpu_conversion(self.conversion);
                 let completion = GpuCompletion::new();
@@ -959,7 +1057,7 @@ mod tests {
             assert_eq!(binding.scene_bindings[0].flags, PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY);
             assert_eq!(binding.scene_bindings[1].flags, PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA);
             assert_eq!(binding.image_effect.flags0[0], 1.0, "planar YUV flag");
-            assert_eq!(binding.image_effect.flags0[1], 0.0, "SDR non-PQ");
+            assert_eq!(binding.image_effect.flags0[1], 0.0, "flags0[1] reserved for mask");
             assert!((binding.image_effect.yuv_range[0] - 16.0 / 255.0).abs() < 1e-5);
             assert!((binding.image_effect.yuv_red[2] - 1.5748).abs() < 1e-4, "BT.709 Cr->R");
             assert!(!bitmap.has_converted_texture(), "NV12 must not run intermediate nv12_conversion");
@@ -992,7 +1090,15 @@ mod tests {
             assert_eq!(binding.color_space, FrameColor::Bt2020PqLimited);
             assert_eq!(binding.scene_bindings.len(), 2);
             assert_eq!(binding.image_effect.flags0[0], 1.0, "planar YUV flag");
-            assert_eq!(binding.image_effect.flags0[1], 1.0, "ST.2084 PQ HDR flag");
+            assert_eq!(
+                binding.image_effect.flags0[1], 0.0,
+                "flags0[1] is reserved for requires_effect_mask (PQ travels in yuv_blue[3])"
+            );
+            assert_ne!(
+                (binding.image_effect.yuv_blue[3] as u32) & (1u32 << 5),
+                0,
+                "ST.2084 PQ HDR flag must be set in yuv_blue[3] bit 5"
+            );
             assert!((binding.hdr_max_nits - 1000.0).abs() < 1e-3);
             assert!((binding.hdr_max_fall_nits - 400.0).abs() < 1e-3);
             let expected_y_scale = 65535.0 / (876.0 * 64.0);
@@ -1118,5 +1224,165 @@ mod tests {
         }
         assert_eq!(drops.load(Ordering::SeqCst), 1, "direct NV12 lease retired once after GPU completion");
         assert_eq!(budget.usage().frames, 0, "frame budget released");
+    }
+
+    #[test]
+    fn p010_fallback_conversion_uses_10bit_shader_and_tone_maps_hdr10() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let (w, h) = (16u32, 16u32);
+        let luma = GpuTexture::new_with_format(gpu.device(), w, h, WGPUTextureFormat_R16Unorm);
+        let chroma = GpuTexture::new_with_format(gpu.device(), w / 2, h / 2, WGPUTextureFormat_RG16Unorm);
+
+        // 10-bit P010 limited-range neutral gray at ST.2084 PQ ~203 nits (PQ code ~0.58 ->
+        // 10-bit limited code = 64 + round(0.58 * 876) = 572, MSB-aligned << 6 = 36608) and
+        // neutral chroma = 512 << 6 = 32768. An 8-bit NV12 shader would misread chroma offset
+        // 128/255 vs 32768/65535 and ignore PQ tone mapping.
+        let y_u16: u16 = 572u16 << 6;
+        let uv_u16: u16 = 512u16 << 6;
+        let mut y_bytes = Vec::with_capacity((w * h * 2) as usize);
+        for _ in 0..(w * h) {
+            y_bytes.extend_from_slice(&y_u16.to_le_bytes());
+        }
+        let mut uv_bytes = Vec::with_capacity(((w / 2) * (h / 2) * 4) as usize);
+        for _ in 0..((w / 2) * (h / 2)) {
+            uv_bytes.extend_from_slice(&uv_u16.to_le_bytes());
+            uv_bytes.extend_from_slice(&uv_u16.to_le_bytes());
+        }
+        gpu.device().enter();
+        unsafe {
+            use progpu_native_sys::webgpu::*;
+            let upload = |tex: WGPUTexture, pw: u32, ph: u32, bpp: u32, data: &[u8]| {
+                let dst = WGPUTexelCopyTextureInfo {
+                    texture: tex,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                };
+                let layout = WGPUTexelCopyBufferLayout {
+                    offset: 0,
+                    bytesPerRow: pw * bpp,
+                    rowsPerImage: ph,
+                };
+                let size = WGPUExtent3D { width: pw, height: ph, depthOrArrayLayers: 1 };
+                wgpuQueueWriteTexture(
+                    gpu.device().queue(),
+                    &dst,
+                    data.as_ptr().cast(),
+                    data.len(),
+                    &layout,
+                    &size,
+                );
+            };
+            upload(luma.raw(), w, h, 2, &y_bytes);
+            upload(chroma.raw(), w / 2, h / 2, 4, &uv_bytes);
+        }
+
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let lease = budget
+            .lease(make_meta(w, h, FrameFormat::P010, FrameColor::Bt2020PqLimited, true), ())
+            .unwrap();
+        let bitmap = ProGpuSharedFrameBitmap::new_p010(
+            luma,
+            chroma,
+            None,
+            lease,
+            Some(HdrMasteringMetadata { max_cll_nits: 1000.0, max_fall_nits: 400.0 }),
+        );
+        let converted = bitmap.texture(&gpu).expect("P010 fallback texture must convert");
+        let px = converted.read();
+        let center = &px[((8 * 16 + 8) * 4) as usize..][..4];
+        assert_eq!(center[3], 255, "P010 fallback must be opaque: {center:?}");
+        assert!(
+            (i16::from(center[0]) - i16::from(center[1])).abs() <= 2
+                && (i16::from(center[1]) - i16::from(center[2])).abs() <= 2,
+            "P010 neutral chroma must produce neutral gray (no 8-bit chroma offset tint): {center:?}"
+        );
+        // 203 nits PQ -> hdrLinear ~1.0 -> Reinhard(1.0) ~0.52 -> sRGB ~188 (whereas an 8-bit NV12
+        // path without PQ EOTF would output ~142). Verify tone-mapped mid-bright sRGB range.
+        assert!(
+            (170..=215).contains(&center[0]),
+            "expected PQ-tonemapped ~188 gray for 203-nit P010 luma, got {center:?}"
+        );
+    }
+
+    #[test]
+    fn oriented_and_cropped_frame_matches_between_direct_and_fallback_paths() {
+        use crate::layer::ProGpuLayer;
+        use ferroui_rendering_contracts::media::Colors;
+        use ferroui_rendering_contracts::platform::IDrawingContextLayerImpl;
+        use ferroui_rendering_contracts::Rect;
+
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        // 16x16 texture with visible sub-rect [4, 2, 8, 4] (4 quadrants inside visible rect):
+        //   TL=[255,0,0,255], TR=[0,255,0,255], BL=[0,0,255,255], BR=[255,255,0,255].
+        // Outside visible rect is dark gray [20,20,20,255].
+        let (w, h) = (16u32, 16u32);
+        let mut pixels = vec![20u8; (w * h * 4) as usize];
+        for p in pixels.chunks_exact_mut(4) {
+            p[3] = 255;
+        }
+        for y in 2..6u32 {
+            for x in 4..12u32 {
+                let color = match (x >= 8, y >= 4) {
+                    (false, false) => [255u8, 0, 0, 255],     // TL: Red
+                    (true, false) => [0u8, 255, 0, 255],      // TR: Green
+                    (false, true) => [0u8, 0, 255, 255],      // BL: Blue
+                    (true, true) => [255u8, 255, 0, 255],     // BR: Yellow
+                };
+                let idx = ((y * w + x) * 4) as usize;
+                pixels[idx..idx + 4].copy_from_slice(&color);
+            }
+        }
+
+        let make_frame = || {
+            let tex = GpuTexture::new_with_format(gpu.device(), w, h, WGPUTextureFormat_RGBA8Unorm);
+            tex.write(&pixels);
+            let mut meta = make_meta(w, h, FrameFormat::Rgba8, FrameColor::Srgb, true);
+            meta.visible = FrameRegion { x: 4, y: 2, width: 8, height: 4 };
+            meta.rotation = FrameRotation::Clockwise90;
+            let budget = FrameBudget::new(FrameBudgetLimits::default());
+            let lease = budget.lease(meta, ()).unwrap();
+            ProGpuSharedFrameBitmap::new(tex, None, lease)
+        };
+
+        // 90 deg CW on 8x4 visible rect -> oriented size is 4x8:
+        //   TL becomes Blue (was BL), TR becomes Red (was TL),
+        //   BL becomes Yellow (was BR), BR becomes Green (was TR).
+        let direct_bmp = make_frame();
+        assert_eq!(direct_bmp.pixel_size(), PixelSize::new(4, 8));
+        let layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(4, 8), Vector::new(96.0, 96.0));
+        {
+            let mut dc = layer.create_drawing_context();
+            dc.clear(Colors::TRANSPARENT);
+            dc.draw_bitmap(&direct_bmp, 1.0, Rect::new(0.0, 0.0, 4.0, 8.0), Rect::new(0.0, 0.0, 4.0, 8.0));
+            dc.dispose();
+        }
+        assert!(!direct_bmp.has_converted_texture(), "direct path must stay single-pass");
+        let direct_px = layer.texture().expect("direct layer").read();
+
+        let fallback_bmp = make_frame();
+        let fallback_px = fallback_bmp.texture(&gpu).expect("fallback texture").read();
+
+        let sample = |buf: &[u8], x: usize, y: usize| -> [u8; 4] {
+            let i = (y * 4 + x) * 4;
+            [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
+        };
+        for &(x, y, expected, label) in &[
+            (0, 1, [0, 0, 255, 255], "TL=Blue"),
+            (3, 1, [255, 0, 0, 255], "TR=Red"),
+            (0, 6, [255, 255, 0, 255], "BL=Yellow"),
+            (3, 6, [0, 255, 0, 255], "BR=Green"),
+        ] {
+            let fb = sample(&fallback_px, x, y);
+            let dr = sample(&direct_px, x, y);
+            assert_eq!(fb, expected, "fallback {label} mismatch: got {fb:?}");
+            assert_eq!(dr, expected, "direct {label} mismatch: got {dr:?}");
+        }
     }
 }

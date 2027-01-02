@@ -69,7 +69,8 @@ headless-vnc = ["headless", "dep:ferroui-headless-vnc", "dep:bitflags"]
 browser = ["dep:ferroui-browser"]
 browser-skia = ["browser", "skia", "harfbuzz"]
 browser-vello = ["browser", "vello", "ferroui-vello/hybrid-webgl", "harfbuzz"]
-browser-progpu = ["browser", "ferroui-browser/progpu"]
+browser-progpu = ["browser", "ferroui-browser/progpu", "dep:ferroui-progpu", "ferroui-progpu/browser-wasm-bindgen"]
+simulated-typefaces = ["ferroui-progpu?/simulated-typefaces"]
 browser-autofill = ["browser", "ferroui-browser/autofill", "ferroui-controls/autofill"]
 browser-printing = ["browser", "ferroui-browser/printing", "dep:ferroui-printing"]
 browser-live-inspector = ["browser", "dep:ferroui-inspect", "dep:serde_json", "dep:wasm-bindgen"]
@@ -89,6 +90,7 @@ bitflags = { workspace = true, optional = true }
 ferroui-android = { workspace = true, optional = true }
 ferroui-browser = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-skia-core = { workspace = true, optional = true }
 ferroui-skia-ganesh = { workspace = true, optional = true }
 ferroui-skia-graphite = { workspace = true, optional = true }

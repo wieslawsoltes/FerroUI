@@ -2105,4 +2105,403 @@ mod tests {
             vec![a]
         );
     }
+
+    #[cfg(feature = "ferroui")]
+    #[test]
+    fn spatial_hit_test_target_adapter_bridges_node_graph_spatial_index() {
+        use ferroui_rendering_contracts::platform::{
+            ISpatialHitTestTarget, SpatialEntityRecord, SpatialGroupInstanceRecord,
+            SpatialHitMatch, SpatialIndexStats, SpatialMarqueeMode, SpatialMarqueeShape,
+            SpatialSegmentRecord,
+        };
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Mutex;
+
+        struct MockSpatialTarget {
+            entities: Mutex<Vec<SpatialEntityRecord>>,
+            segments: Mutex<Vec<SpatialSegmentRecord>>,
+            clear_calls: AtomicUsize,
+            build_calls: AtomicUsize,
+        }
+
+        impl ISpatialHitTestTarget for MockSpatialTarget {
+            fn upload_entities(
+                &self,
+                entities: &[SpatialEntityRecord],
+                segments: &[SpatialSegmentRecord],
+            ) -> Result<(), String> {
+                *self.entities.lock().unwrap() = entities.to_vec();
+                *self.segments.lock().unwrap() = segments.to_vec();
+                Ok(())
+            }
+
+            fn upsert_group_tlas(&self, _group: SpatialGroupInstanceRecord) -> Result<(), String> {
+                Ok(())
+            }
+
+            fn clear_groups(&self) -> Result<(), String> {
+                self.clear_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            }
+
+            fn build_or_refit(&self, _refit_only: bool, _enable_tiled_grid: bool) -> Result<(), String> {
+                self.build_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            }
+
+            fn query_point(
+                &self,
+                x: f32,
+                y: f32,
+                tolerance: f32,
+                filter_mask: u32,
+                _inv_camera: Option<[f32; 6]>,
+                max_results: usize,
+            ) -> Vec<SpatialHitMatch> {
+                let entities = self.entities.lock().unwrap();
+                let mut hits: Vec<SpatialHitMatch> = entities
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| {
+                        e.visible
+                            && e.pickable
+                            && (filter_mask == 0 || (e.category_flags & filter_mask) != 0)
+                            && x >= e.min_x - tolerance
+                            && x <= e.max_x + tolerance
+                            && y >= e.min_y - tolerance
+                            && y <= e.max_y + tolerance
+                    })
+                    .map(|(idx, e)| SpatialHitMatch {
+                        entity_id: e.entity_id,
+                        owner_id: e.owner_id,
+                        entity_index: idx as u32,
+                        z_order: e.z_order,
+                        distance: 0.0,
+                        hit_x: x,
+                        hit_y: y,
+                    })
+                    .collect();
+                hits.sort_by(|a, b| b.z_order.cmp(&a.z_order));
+                hits.truncate(max_results);
+                hits
+            }
+
+            fn query_hover_batch(
+                &self,
+                points: &[(f32, f32)],
+                tolerance: f32,
+                filter_mask: u32,
+                inv_camera: Option<[f32; 6]>,
+            ) -> Vec<Option<SpatialHitMatch>> {
+                points
+                    .iter()
+                    .map(|&(x, y)| {
+                        self.query_point(x, y, tolerance, filter_mask, inv_camera, 1)
+                            .into_iter()
+                            .next()
+                    })
+                    .collect()
+            }
+
+            fn query_marquee(
+                &self,
+                min_x: f32,
+                min_y: f32,
+                max_x: f32,
+                max_y: f32,
+                mode: SpatialMarqueeMode,
+                _shape: SpatialMarqueeShape,
+                filter_mask: u32,
+                _inv_camera: Option<[f32; 6]>,
+                max_results: usize,
+            ) -> (Vec<SpatialHitMatch>, u32) {
+                let entities = self.entities.lock().unwrap();
+                let mut hits: Vec<SpatialHitMatch> = entities
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| {
+                        if !e.visible
+                            || !e.pickable
+                            || (filter_mask != 0 && (e.category_flags & filter_mask) == 0)
+                        {
+                            return false;
+                        }
+                        match mode {
+                            SpatialMarqueeMode::Window => {
+                                e.min_x >= min_x
+                                    && e.max_x <= max_x
+                                    && e.min_y >= min_y
+                                    && e.max_y <= max_y
+                            }
+                            SpatialMarqueeMode::Crossing => {
+                                e.max_x >= min_x
+                                    && e.min_x <= max_x
+                                    && e.max_y >= min_y
+                                    && e.min_y <= max_y
+                            }
+                        }
+                    })
+                    .map(|(idx, e)| SpatialHitMatch {
+                        entity_id: e.entity_id,
+                        owner_id: e.owner_id,
+                        entity_index: idx as u32,
+                        z_order: e.z_order,
+                        distance: 0.0,
+                        hit_x: 0.5 * (e.min_x + e.max_x),
+                        hit_y: 0.5 * (e.min_y + e.max_y),
+                    })
+                    .collect();
+                let total = hits.len() as u32;
+                hits.truncate(max_results);
+                (hits, total)
+            }
+
+            fn query_radius(
+                &self,
+                x: f32,
+                y: f32,
+                radius: f32,
+                filter_mask: u32,
+                inv_camera: Option<[f32; 6]>,
+            ) -> Option<SpatialHitMatch> {
+                self.query_point(x, y, radius, filter_mask, inv_camera, 1)
+                    .into_iter()
+                    .next()
+            }
+
+            fn stats(&self) -> SpatialIndexStats {
+                SpatialIndexStats {
+                    entity_count: self.entities.lock().unwrap().len() as u32,
+                    segment_count: self.segments.lock().unwrap().len() as u32,
+                    bvh_node_count: 4,
+                    group_count: 0,
+                    grid_width: 8,
+                    grid_height: 8,
+                    blas_generation: self.build_calls.load(Ordering::SeqCst) as u64,
+                    tlas_generation: 0,
+                    gpu_accelerated: true,
+                }
+            }
+        }
+
+        let target = Arc::new(MockSpatialTarget {
+            entities: Mutex::new(Vec::new()),
+            segments: Mutex::new(Vec::new()),
+            clear_calls: AtomicUsize::new(0),
+            build_calls: AtomicUsize::new(0),
+        });
+        let adapter = Arc::new(SpatialHitTestTargetNodeGraphAdapter::new(target.clone()));
+        let mut index = NodeGraphSpatialIndex::with_backend(Some(adapter));
+
+        let reg = NodeRegistry::with_standard_library();
+        let mut graph = NodeGraph::new("Adapter Graph");
+        let a = graph.add_node(&reg, "params.panel", 10.0, 20.0).unwrap();
+        let b = graph.add_node(&reg, "params.panel", 300.0, 20.0).unwrap();
+        graph.nodes.get_mut(&a).unwrap().size = [100.0, 50.0];
+        graph.nodes.get_mut(&b).unwrap().size = [100.0, 50.0];
+        let _wid = graph.connect(a, 0, b, 0, false).unwrap();
+
+        assert!(index.sync(&graph, &reg, 1).unwrap());
+        assert_eq!(target.clear_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(target.build_calls.load(Ordering::SeqCst), 1);
+        assert!(index.stats().gpu_accelerated);
+        assert_eq!(target.segments.lock().unwrap().len(), 1);
+        let hits = index
+            .active_backend()
+            .query_point(50.0, 40.0, 0.0, CATEGORY_NODE, None, 4);
+        assert_eq!(hits.first().map(|h| NodeId(h.entity_id)), Some(a));
+        assert_eq!(
+            index.query_marquee_nodes(0.0, 0.0, 150.0, 100.0, GraphMarqueeMode::Window, None),
+            vec![a]
+        );
+    }
+}
+
+/// Bridges any [`ferroui_rendering_contracts::platform::ISpatialHitTestTarget`] (such as
+/// `ProGpuSpatialIndex` or `ProGpuRustSpatialIndex`) directly into [`NodeGraphSpatialIndex`] via
+/// [`INodeGraphSpatialBackend`].
+#[cfg(feature = "ferroui")]
+pub struct SpatialHitTestTargetNodeGraphAdapter<
+    T: ferroui_rendering_contracts::platform::ISpatialHitTestTarget,
+> {
+    target: T,
+}
+
+#[cfg(feature = "ferroui")]
+impl<T: ferroui_rendering_contracts::platform::ISpatialHitTestTarget>
+    SpatialHitTestTargetNodeGraphAdapter<T>
+{
+    /// Wraps `target` as an [`INodeGraphSpatialBackend`].
+    pub const fn new(target: T) -> Self {
+        Self { target }
+    }
+
+    /// Borrows the underlying [`ISpatialHitTestTarget`].
+    pub const fn inner(&self) -> &T {
+        &self.target
+    }
+
+    /// Unwraps and returns the underlying [`ISpatialHitTestTarget`].
+    pub fn into_inner(self) -> T {
+        self.target
+    }
+}
+
+#[cfg(feature = "ferroui")]
+fn map_spatial_hit(hit: ferroui_rendering_contracts::platform::SpatialHitMatch) -> GraphSpatialHit {
+    GraphSpatialHit {
+        entity_id: hit.entity_id,
+        owner_id: hit.owner_id,
+        entity_index: hit.entity_index,
+        z_order: hit.z_order,
+        distance: hit.distance,
+        hit_x: hit.hit_x,
+        hit_y: hit.hit_y,
+    }
+}
+
+#[cfg(feature = "ferroui")]
+impl<T: ferroui_rendering_contracts::platform::ISpatialHitTestTarget> INodeGraphSpatialBackend
+    for SpatialHitTestTargetNodeGraphAdapter<T>
+{
+    fn upload_entities(
+        &self,
+        entities: &[GraphSpatialEntity],
+        segments: &[GraphSpatialSegment],
+    ) -> Result<(), String> {
+        use ferroui_rendering_contracts::platform::{
+            SpatialEntityKind, SpatialEntityRecord, SpatialSegmentRecord, SPATIAL_CATEGORY_MASK,
+        };
+
+        let mapped_entities: Vec<SpatialEntityRecord> = entities
+            .iter()
+            .map(|e| {
+                let kind = match e.kind {
+                    GraphSpatialEntityKind::Rect => SpatialEntityKind::Rect,
+                    GraphSpatialEntityKind::CubicBezier => SpatialEntityKind::CubicBezier,
+                    GraphSpatialEntityKind::Point => SpatialEntityKind::Point,
+                };
+                SpatialEntityRecord {
+                    min_x: e.min_x.min(e.max_x),
+                    min_y: e.min_y.min(e.max_y),
+                    max_x: e.min_x.max(e.max_x),
+                    max_y: e.min_y.max(e.max_y),
+                    entity_id: e.entity_id,
+                    owner_id: e.owner_id,
+                    z_order: e.z_order,
+                    category_flags: e.category_flags & SPATIAL_CATEGORY_MASK,
+                    kind,
+                    visible: e.visible,
+                    pickable: e.pickable,
+                }
+            })
+            .collect();
+
+        let mapped_segments: Vec<SpatialSegmentRecord> = segments
+            .iter()
+            .map(|s| {
+                SpatialSegmentRecord::cubic_bezier(
+                    s.p0,
+                    s.p1,
+                    s.p2,
+                    s.p3,
+                    s.half_width,
+                    s.entity_index,
+                )
+            })
+            .collect();
+
+        self.target.clear_groups()?;
+        self.target.upload_entities(&mapped_entities, &mapped_segments)
+    }
+
+    fn build_or_refit(&self, refit_only: bool, enable_tiled_grid: bool) -> Result<(), String> {
+        self.target.build_or_refit(refit_only, enable_tiled_grid)
+    }
+
+    fn query_point(
+        &self,
+        x: f32,
+        y: f32,
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+        max_results: usize,
+    ) -> Vec<GraphSpatialHit> {
+        self.target
+            .query_point(x, y, tolerance, filter_mask, inv_camera, max_results)
+            .into_iter()
+            .map(map_spatial_hit)
+            .collect()
+    }
+
+    fn query_hover_batch(
+        &self,
+        points: &[(f32, f32)],
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+    ) -> Vec<Option<GraphSpatialHit>> {
+        self.target
+            .query_hover_batch(points, tolerance, filter_mask, inv_camera)
+            .into_iter()
+            .map(|opt| opt.map(map_spatial_hit))
+            .collect()
+    }
+
+    fn query_marquee(
+        &self,
+        min_x: f32,
+        min_y: f32,
+        max_x: f32,
+        max_y: f32,
+        mode: GraphMarqueeMode,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+        max_results: usize,
+    ) -> (Vec<GraphSpatialHit>, u32) {
+        use ferroui_rendering_contracts::platform::{SpatialMarqueeMode, SpatialMarqueeShape};
+        let mapped_mode = match mode {
+            GraphMarqueeMode::Window => SpatialMarqueeMode::Window,
+            GraphMarqueeMode::Crossing => SpatialMarqueeMode::Crossing,
+        };
+        let (hits, total) = self.target.query_marquee(
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+            mapped_mode,
+            SpatialMarqueeShape::Rect,
+            filter_mask,
+            inv_camera,
+            max_results,
+        );
+        (hits.into_iter().map(map_spatial_hit).collect(), total)
+    }
+
+    fn query_radius(
+        &self,
+        x: f32,
+        y: f32,
+        radius: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+    ) -> Option<GraphSpatialHit> {
+        self.target
+            .query_radius(x, y, radius, filter_mask, inv_camera)
+            .map(map_spatial_hit)
+    }
+
+    fn stats(&self) -> GraphSpatialBackendStats {
+        let s = self.target.stats();
+        GraphSpatialBackendStats {
+            entity_count: s.entity_count,
+            segment_count: s.segment_count,
+            bvh_node_count: s.bvh_node_count,
+            grid_width: s.grid_width,
+            grid_height: s.grid_height,
+            blas_generation: s.blas_generation,
+            gpu_accelerated: s.gpu_accelerated,
+        }
+    }
 }

@@ -17005,7 +17005,7 @@
       "id": "src.ferro_ui_desktop.frame_capture_feature_opt_in",
       "file": "src/FerroUI.Desktop/Cargo.toml",
       "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
-      "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
+      "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-progpu\\?/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
     },
     {
       "id": "src.ferro_ui_desktop.graphite_vulkan_feature_opt_in",
@@ -65603,13 +65603,13 @@
       "id": "src.ferro_ui_desktop.media3d_opt_in_backends",
       "file": "src/FerroUI.Desktop/Cargo.toml",
       "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_media3d_opt_in_propagates_to_enabled_backends",
-      "pattern": "media3d = \\[\"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-quartz\\?/media3d\", \"ferroui-direct2d\\?/media3d\"\\]"
+      "pattern": "media3d = \\[\"ferroui-progpu\\?/media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-quartz\\?/media3d\", \"ferroui-direct2d\\?/media3d\"\\]"
     },
     {
       "id": "src.ferro_ui.media3d_facade_propagation",
       "file": "src/FerroUI/Cargo.toml",
       "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation",
-      "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
+      "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-progpu\\?/media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
     },
     {
       "id": "src.ferro_ui_base.animation_lazy_animator_registry_precedence_and_cache_equiv",
@@ -65760,7 +65760,7 @@
       "id": "src.ferro_ui_media_camera_android.ahb_zero_copy_reexport",
       "file": "src/FerroUI.Media.Camera.Android/lib.rs",
       "law": "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames",
-      "pattern": "pub use ferroui_media_android::\\{\\s*AndroidHardwareBufferFrameDescriptor,\\s*ANDROID_HARDWARE_BUFFER_HANDLE_TYPE,\\s*ANDROID_SYNC_FD_HANDLE_TYPE",
+      "pattern": "pub use ferroui_media_android::\\{\\s*AndroidHardwareBufferFrame,\\s*AndroidHardwareBufferFrameDescriptor,\\s*AndroidHardwareBufferSource,\\s*ANDROID_HARDWARE_BUFFER_HANDLE_TYPE,\\s*ANDROID_SYNC_FD_HANDLE_TYPE",
       "dotall": true
     },
     {

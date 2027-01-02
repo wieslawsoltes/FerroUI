@@ -29,15 +29,17 @@ pub(crate) const NOISE_TILE_SIDE: u32 = 256;
 const NOISE_OPACITY: f32 = 0.0225;
 
 /// Single-plane shared media frame conversion shader (BGRA8/RGBA8 -> premultiplied RGBA8,
-/// optional bottom-up flip, opaque alpha forcing, and BT.1886 Rec.709 -> sRGB matching Skia and
-/// Vello). Uses the LayerEffects host program binding convention (`@binding(0)` uniforms,
-/// `@binding(1)` pass block, `@binding(2)` input texture).
+/// optional visible crop, rotation, horizontal mirror, bottom-up flip, opaque alpha forcing, and
+/// BT.1886 Rec.709 -> sRGB matching Skia and Vello). Uses the LayerEffects host program binding
+/// convention (`@binding(0)` uniforms, `@binding(1)` pass block, `@binding(2)` input texture).
 const FRAME_CONVERSION_WGSL: &str = r#"
 struct Params {
-    // x: 1 for full-range Rec.709, y: 1 for bottom-up, z: 1 for opaque alpha.
+    // x: 1 for full-range Rec.709, y: 1 for bottom-up, z: 1 for opaque alpha, w: packed orient (rot | mirror<<2).
     mode: vec4<f32>,
-    // x, y: frame dimensions in pixels.
+    // x, y: output dimensions in pixels; z, w: full source texture dimensions in pixels.
     size: vec4<f32>,
+    // x, y, z, w: visible crop rectangle (x, y, width, height) in unrotated source pixels.
+    visible: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -49,6 +51,28 @@ fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
     let low = 12.92 * v;
     let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
     return select(high, low, v < vec3<f32>(0.0031308));
+}
+
+fn map_oriented_source_pixel(pixel: vec2<i32>, out_size: vec2<f32>, src_size: vec2<f32>, vis: vec4<f32>, orient_packed: u32, bottom_up: bool) -> vec2<f32> {
+    let ou = (f32(pixel.x) + 0.5) / max(out_size.x, 1.0);
+    let ov = (f32(pixel.y) + 0.5) / max(out_size.y, 1.0);
+    let rot = orient_packed & 3u;
+    var uv = vec2<f32>(ou, ov);
+    if (rot == 1u) {
+        uv = vec2<f32>(ov, 1.0 - ou);
+    } else if (rot == 2u) {
+        uv = vec2<f32>(1.0 - ou, 1.0 - ov);
+    } else if (rot == 3u) {
+        uv = vec2<f32>(1.0 - ov, ou);
+    }
+    if ((orient_packed & 4u) != 0u) {
+        uv.x = 1.0 - uv.x;
+    }
+    var pos = vis.xy + uv * vis.zw;
+    if (bottom_up) {
+        pos.y = src_size.y - pos.y;
+    }
+    return clamp(pos, vec2<f32>(0.0), src_size - vec2<f32>(0.001));
 }
 
 @vertex
@@ -64,10 +88,9 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
     if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
         return vec4<f32>(0.0);
     }
-    var source = pixel;
-    if (params.mode.y > 0.5) {
-        source.y = i32(params.size.y) - 1 - pixel.y;
-    }
+    let orient = u32(max(params.mode.w, 0.0) + 0.5);
+    let pos = map_oriented_source_pixel(pixel, params.size.xy, params.size.zw, params.visible, orient, params.mode.y > 0.5);
+    let source = clamp(vec2<i32>(floor(pos)), vec2<i32>(0), vec2<i32>(params.size.zw) - vec2<i32>(1));
     var c = textureLoad(frame, source, 0);
     if (params.mode.z > 0.5) {
         c.a = 1.0;
@@ -80,13 +103,18 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
 "#;
 
 /// Two-plane NV12 shared media frame conversion shader (`@binding(2)` R8 luma, `@binding(3)` RG8
-/// chroma at half resolution, BT.709 full or limited range, BT.1886 Rec.709 -> sRGB, opaque).
+/// chroma at half resolution, BT.709 full or limited range, visible crop, rotation, mirror,
+/// bottom-up flip, BT.1886 Rec.709 -> sRGB, opaque).
 const NV12_CONVERSION_WGSL: &str = r#"
 struct Params {
-    // x: 1 for limited range, y: 1 for bottom-up.
+    // x: 1 for limited range, y: 1 for bottom-up, z: reserved, w: packed orient (rot | mirror<<2).
     mode: vec4<f32>,
-    // x, y: luma size; z, w: chroma size.
+    // x, y: output size; z, w: chroma size.
     size: vec4<f32>,
+    // x, y, z, w: visible crop rectangle (x, y, width, height) in unrotated luma pixels.
+    visible: vec4<f32>,
+    // x, y: full luma texture dimensions; z, w: reserved.
+    luma_size: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -116,6 +144,28 @@ fn chroma_at(pixel: vec2<i32>) -> vec2<f32> {
     return mix(top, bottom, t.y);
 }
 
+fn map_oriented_source_pixel(pixel: vec2<i32>, out_size: vec2<f32>, src_size: vec2<f32>, vis: vec4<f32>, orient_packed: u32, bottom_up: bool) -> vec2<f32> {
+    let ou = (f32(pixel.x) + 0.5) / max(out_size.x, 1.0);
+    let ov = (f32(pixel.y) + 0.5) / max(out_size.y, 1.0);
+    let rot = orient_packed & 3u;
+    var uv = vec2<f32>(ou, ov);
+    if (rot == 1u) {
+        uv = vec2<f32>(ov, 1.0 - ou);
+    } else if (rot == 2u) {
+        uv = vec2<f32>(1.0 - ou, 1.0 - ov);
+    } else if (rot == 3u) {
+        uv = vec2<f32>(1.0 - ov, ou);
+    }
+    if ((orient_packed & 4u) != 0u) {
+        uv.x = 1.0 - uv.x;
+    }
+    var pos = vis.xy + uv * vis.zw;
+    if (bottom_up) {
+        pos.y = src_size.y - pos.y;
+    }
+    return clamp(pos, vec2<f32>(0.0), src_size - vec2<f32>(0.001));
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
     let uv = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
@@ -129,10 +179,9 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
     if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
         return vec4<f32>(0.0);
     }
-    var source = pixel;
-    if (params.mode.y > 0.5) {
-        source.y = i32(params.size.y) - 1 - pixel.y;
-    }
+    let orient = u32(max(params.mode.w, 0.0) + 0.5);
+    let pos = map_oriented_source_pixel(pixel, params.size.xy, params.luma_size.xy, params.visible, orient, params.mode.y > 0.5);
+    let source = clamp(vec2<i32>(floor(pos)), vec2<i32>(0), vec2<i32>(params.luma_size.xy) - vec2<i32>(1));
     var y = textureLoad(luma, source, 0).r;
     var c = chroma_at(source) - vec2<f32>(128.0 / 255.0);
     if (params.mode.x > 0.5) {
@@ -141,6 +190,177 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
     }
     let rgb = vec3<f32>(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x);
     return vec4<f32>(rec709_to_srgb(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0))), 1.0);
+}
+"#;
+
+/// Two-plane 10-bit P010 shared media frame conversion shader (`@binding(2)` R16Unorm luma,
+/// `@binding(3)` RG16Unorm half-res chroma, MSB-aligned 10-bit quantization, BT.2020 + ST.2084 PQ
+/// tone mapping or BT.709, visible crop, rotation, mirror, bottom-up flip).
+const P010_CONVERSION_WGSL: &str = r#"
+struct Params {
+    // x: 1 for limited range, y: 1 for bottom-up, z: 1 for BT.2020 PQ HDR (0 for BT.709), w: packed orient.
+    mode: vec4<f32>,
+    // x, y: output size; z, w: chroma size.
+    size: vec4<f32>,
+    // x, y, z, w: visible crop rectangle (x, y, width, height) in unrotated luma pixels.
+    visible: vec4<f32>,
+    // x, y: full luma texture dimensions; z: max_cll_nits (0 -> 1000.0 default); w: reserved.
+    luma_size: vec4<f32>,
+}
+
+@group(0) @binding(0) var<uniform> params: Params;
+@group(0) @binding(1) var<uniform> pass_block: vec4<f32>;
+@group(0) @binding(2) var luma: texture_2d<f32>;
+@group(0) @binding(3) var chroma: texture_2d<f32>;
+
+fn rec709_to_srgb(c: vec3<f32>) -> vec3<f32> {
+    let v = pow(max(c, vec3<f32>(0.0)), vec3<f32>(2.4));
+    let low = 12.92 * v;
+    let high = 1.055 * pow(v, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return select(high, low, v < vec3<f32>(0.0031308));
+}
+
+fn st2084_pq_to_linear_nits(pq: vec3<f32>) -> vec3<f32> {
+    let v = clamp(pq, vec3<f32>(0.0), vec3<f32>(1.0));
+    let invM1 = 1.0 / 0.1593017578125;
+    let invM2 = 1.0 / 78.84375;
+    let c1 = 0.8359375;
+    let c2 = 18.8515625;
+    let c3 = 18.6875;
+    let vp = select(
+        vec3<f32>(0.0),
+        pow(max(v, vec3<f32>(0.000001)), vec3<f32>(invM2)),
+        v > vec3<f32>(0.0));
+    let num = max(vp - vec3<f32>(c1), vec3<f32>(0.0));
+    let den = max(vec3<f32>(c2) - c3 * vp, vec3<f32>(0.000001));
+    let ratio = num / den;
+    let linearNorm = select(
+        vec3<f32>(0.0),
+        pow(max(ratio, vec3<f32>(0.000001)), vec3<f32>(invM1)),
+        ratio > vec3<f32>(0.0));
+    return linearNorm * 10000.0;
+}
+
+fn bt2020_to_linear_srgb(rgb2020: vec3<f32>) -> vec3<f32> {
+    return max(
+        vec3<f32>(
+            1.6604910 * rgb2020.r - 0.5876411 * rgb2020.g - 0.0728499 * rgb2020.b,
+            -0.1245505 * rgb2020.r + 1.1328999 * rgb2020.g - 0.0083494 * rgb2020.b,
+            -0.0181508 * rgb2020.r - 0.1005789 * rgb2020.g + 1.1187297 * rgb2020.b),
+        vec3<f32>(0.0));
+}
+
+fn linear_to_srgb_channel(c: f32) -> f32 {
+    let v = clamp(c, 0.0, 1.0);
+    if (v <= 0.0031308) {
+        return v * 12.92;
+    }
+    return 1.055 * pow(v, 1.0 / 2.4) - 0.055;
+}
+
+fn hdr10_pq_bt2020_to_srgb(pqRgb: vec3<f32>, maxCllNits: f32) -> vec3<f32> {
+    let nits2020 = st2084_pq_to_linear_nits(pqRgb);
+    let linearNits709 = bt2020_to_linear_srgb(nits2020);
+    let hdrLinear = linearNits709 / 203.0;
+    let effectiveMaxCll = select(1000.0, maxCllNits, maxCllNits > 0.0);
+    let peak = max(effectiveMaxCll / 203.0, 1.0);
+    let lum = dot(hdrLinear, vec3<f32>(0.2126, 0.7152, 0.0722));
+    var mapped = vec3<f32>(0.0);
+    if (lum > 0.000001) {
+        let mappedLum = (lum * (1.0 + lum / (peak * peak))) / (1.0 + lum);
+        mapped = hdrLinear * (mappedLum / lum);
+    }
+    let clamped = clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec3<f32>(
+        linear_to_srgb_channel(clamped.r),
+        linear_to_srgb_channel(clamped.g),
+        linear_to_srgb_channel(clamped.b));
+}
+
+fn chroma_texel(texel: vec2<i32>) -> vec2<f32> {
+    let last = vec2<i32>(params.size.zw) - vec2<i32>(1);
+    return textureLoad(chroma, clamp(texel, vec2<i32>(0), last), 0).rg;
+}
+
+fn chroma_at(pixel: vec2<i32>) -> vec2<f32> {
+    let place = vec2<f32>(f32(pixel.x) * 0.5, (f32(pixel.y) + 0.5) * 0.5 - 0.5);
+    let base = floor(place);
+    let t = place - base;
+    let texel = vec2<i32>(base);
+    let top = mix(chroma_texel(texel), chroma_texel(texel + vec2<i32>(1, 0)), t.x);
+    let bottom = mix(chroma_texel(texel + vec2<i32>(0, 1)), chroma_texel(texel + vec2<i32>(1, 1)), t.x);
+    return mix(top, bottom, t.y);
+}
+
+fn map_oriented_source_pixel(pixel: vec2<i32>, out_size: vec2<f32>, src_size: vec2<f32>, vis: vec4<f32>, orient_packed: u32, bottom_up: bool) -> vec2<f32> {
+    let ou = (f32(pixel.x) + 0.5) / max(out_size.x, 1.0);
+    let ov = (f32(pixel.y) + 0.5) / max(out_size.y, 1.0);
+    let rot = orient_packed & 3u;
+    var uv = vec2<f32>(ou, ov);
+    if (rot == 1u) {
+        uv = vec2<f32>(ov, 1.0 - ou);
+    } else if (rot == 2u) {
+        uv = vec2<f32>(1.0 - ou, 1.0 - ov);
+    } else if (rot == 3u) {
+        uv = vec2<f32>(1.0 - ov, ou);
+    }
+    if ((orient_packed & 4u) != 0u) {
+        uv.x = 1.0 - uv.x;
+    }
+    var pos = vis.xy + uv * vis.zw;
+    if (bottom_up) {
+        pos.y = src_size.y - pos.y;
+    }
+    return clamp(pos, vec2<f32>(0.0), src_size - vec2<f32>(0.001));
+}
+
+@vertex
+fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
+    let uv = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
+    return vec4<f32>(uv * 2.0 - 1.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
+    let _p = pass_block;
+    let pixel = vec2<i32>(floor(fragment.xy));
+    if (f32(pixel.x) >= params.size.x || f32(pixel.y) >= params.size.y) {
+        return vec4<f32>(0.0);
+    }
+    let orient = u32(max(params.mode.w, 0.0) + 0.5);
+    let pos = map_oriented_source_pixel(pixel, params.size.xy, params.luma_size.xy, params.visible, orient, params.mode.y > 0.5);
+    let source = clamp(vec2<i32>(floor(pos)), vec2<i32>(0), vec2<i32>(params.luma_size.xy) - vec2<i32>(1));
+    // P010 stores 10-bit code words in the upper 10 bits of 16-bit UNORM channels (`v << 6`).
+    var y = textureLoad(luma, source, 0).r;
+    var c = chroma_at(source) - vec2<f32>(32768.0 / 65535.0);
+    if (params.mode.x > 0.5) {
+        // 10-bit limited range: Y in [64, 940] (span 876), CbCr in [64, 960] (span 896).
+        y = (y - (4096.0 / 65535.0)) * (65535.0 / 56064.0);
+        c = c * (65535.0 / 57344.0);
+    } else {
+        // 10-bit full range: [0, 1023] << 6 = [0, 65472].
+        y = y * (65535.0 / 65472.0);
+        c = c * (65535.0 / 65472.0);
+    }
+    if (params.mode.z > 0.5) {
+        // ITU-R BT.2020 YCbCr -> R'G'B' (ST.2084 PQ) -> tone-mapped sRGB.
+        let pq_rgb = clamp(
+            vec3<f32>(
+                y + 1.4746 * c.y,
+                y - 0.1645531268 * c.x - 0.5713531268 * c.y,
+                y + 1.8814 * c.x,
+            ),
+            vec3<f32>(0.0),
+            vec3<f32>(1.0),
+        );
+        return vec4<f32>(hdr10_pq_bt2020_to_srgb(pq_rgb, params.luma_size.z), 1.0);
+    }
+    let rgb = clamp(
+        vec3<f32>(y + 1.5748 * c.y, y - 0.1873 * c.x - 0.4681 * c.y, y + 1.8556 * c.x),
+        vec3<f32>(0.0),
+        vec3<f32>(1.0),
+    );
+    return vec4<f32>(rec709_to_srgb(rgb), 1.0);
 }
 "#;
 
@@ -245,6 +465,8 @@ pub(crate) struct LayerEffects {
     frame_conversion_program: RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
     /// Cached host program for two-plane NV12 media frame conversion.
     nv12_conversion_program: RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
+    /// Cached host program for two-plane 10-bit P010 media frame conversion.
+    p010_conversion_program: RefCell<Option<Option<*mut progpu_native_layer_effect_program>>>,
 }
 
 /// The offsets of the uniforms of `layout` in a WGSL uniform block that declares them in that
@@ -287,6 +509,7 @@ impl LayerEffects {
             noise_tile: RefCell::new(None),
             frame_conversion_program: RefCell::new(None),
             nv12_conversion_program: RefCell::new(None),
+            p010_conversion_program: RefCell::new(None),
         })
     }
 
@@ -323,31 +546,47 @@ impl LayerEffects {
         compiled
     }
 
-    /// Converts a single-plane external media frame texture into premultiplied `RGBA8Unorm`.
+    /// Converts a single-plane external media frame texture into premultiplied `RGBA8Unorm`,
+    /// honoring visible crop rectangle, rotation (`0..=3`), horizontal mirror, and bottom-up flip.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn frame_conversion(
+    pub(crate) fn frame_conversion_oriented(
         &self,
         output: &GpuTexture,
         input: &GpuTexture,
-        width: u32,
-        height: u32,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
         rec709: bool,
         bottom_up: bool,
         opaque: bool,
+        orient_packed: u32,
     ) -> bool {
         let Some(program) = self.ensure_builtin_program(
             &self.frame_conversion_program,
             FRAME_CONVERSION_WGSL,
-            32,
+            48,
             0,
             "media frame conversion",
         ) else {
             return false;
         };
         let flag = |v: bool| if v { 1.0f32 } else { 0.0f32 };
-        let uniforms: [f32; 8] = [flag(rec709), flag(bottom_up), flag(opaque), 0.0, width as f32, height as f32, 0.0, 0.0];
-        let pass = [0.0f32, 0.0, width as f32, height as f32];
-        let target = Self::target(output, Some(input), None, width, height);
+        let uniforms: [f32; 12] = [
+            flag(rec709),
+            flag(bottom_up),
+            flag(opaque),
+            orient_packed as f32,
+            out_width as f32,
+            out_height as f32,
+            input.width() as f32,
+            input.height() as f32,
+            visible[0],
+            visible[1],
+            visible[2],
+            visible[3],
+        ];
+        let pass = [0.0f32, 0.0, out_width as f32, out_height as f32];
+        let target = Self::target(output, Some(input), None, out_width, out_height);
         // SAFETY: `program`, `target`, `uniforms`, and `pass` are valid for the call.
         let status = unsafe {
             progpu_native_layer_effects_run_program(
@@ -364,41 +603,52 @@ impl LayerEffects {
         self.check("media frame conversion", status)
     }
 
-    /// Converts a two-plane NV12 media frame (`luma` + `chroma`) into opaque `RGBA8Unorm`.
+    /// Converts a two-plane NV12 media frame (`luma` + `chroma`) into opaque `RGBA8Unorm`,
+    /// honoring visible crop rectangle, rotation (`0..=3`), horizontal mirror, and bottom-up flip.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn nv12_conversion(
+    pub(crate) fn nv12_conversion_oriented(
         &self,
         output: &GpuTexture,
         luma: &GpuTexture,
         chroma: &GpuTexture,
-        width: u32,
-        height: u32,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
         limited_range: bool,
         bottom_up: bool,
+        orient_packed: u32,
     ) -> bool {
         let Some(program) = self.ensure_builtin_program(
             &self.nv12_conversion_program,
             NV12_CONVERSION_WGSL,
-            32,
+            64,
             1,
             "NV12 media frame conversion",
         ) else {
             return false;
         };
         let flag = |v: bool| if v { 1.0f32 } else { 0.0f32 };
-        let uniforms: [f32; 8] = [
+        let uniforms: [f32; 16] = [
             flag(limited_range),
             flag(bottom_up),
             0.0,
-            0.0,
-            width as f32,
-            height as f32,
+            orient_packed as f32,
+            out_width as f32,
+            out_height as f32,
             chroma.width() as f32,
             chroma.height() as f32,
+            visible[0],
+            visible[1],
+            visible[2],
+            visible[3],
+            luma.width() as f32,
+            luma.height() as f32,
+            0.0,
+            0.0,
         ];
-        let pass = [0.0f32, 0.0, width as f32, height as f32];
+        let pass = [0.0f32, 0.0, out_width as f32, out_height as f32];
         let views = [chroma.view() as usize];
-        let target = Self::target(output, Some(luma), None, width, height);
+        let target = Self::target(output, Some(luma), None, out_width, out_height);
         // SAFETY: `program`, `target`, `uniforms`, `pass`, and `views` are valid for the call.
         let status = unsafe {
             progpu_native_layer_effects_run_program(
@@ -413,6 +663,71 @@ impl LayerEffects {
             )
         };
         self.check("NV12 media frame conversion", status)
+    }
+
+    /// Converts a two-plane 10-bit P010 media frame (`R16Unorm` luma + `RG16Unorm` chroma) into
+    /// opaque `RGBA8Unorm` using true 10-bit MSB-aligned quantization and BT.2020 PQ tone mapping
+    /// (or BT.709), honoring visible crop rectangle, rotation, mirror, and bottom-up flip.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn p010_conversion_oriented(
+        &self,
+        output: &GpuTexture,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
+        limited_range: bool,
+        bt2020_pq: bool,
+        bottom_up: bool,
+        orient_packed: u32,
+        max_cll_nits: f32,
+    ) -> bool {
+        let Some(program) = self.ensure_builtin_program(
+            &self.p010_conversion_program,
+            P010_CONVERSION_WGSL,
+            64,
+            1,
+            "P010 10-bit media frame conversion",
+        ) else {
+            return false;
+        };
+        let flag = |v: bool| if v { 1.0f32 } else { 0.0f32 };
+        let uniforms: [f32; 16] = [
+            flag(limited_range),
+            flag(bottom_up),
+            flag(bt2020_pq),
+            orient_packed as f32,
+            out_width as f32,
+            out_height as f32,
+            chroma.width() as f32,
+            chroma.height() as f32,
+            visible[0],
+            visible[1],
+            visible[2],
+            visible[3],
+            luma.width() as f32,
+            luma.height() as f32,
+            max_cll_nits,
+            0.0,
+        ];
+        let pass = [0.0f32, 0.0, out_width as f32, out_height as f32];
+        let views = [chroma.view() as usize];
+        let target = Self::target(output, Some(luma), None, out_width, out_height);
+        // SAFETY: `program`, `target`, `uniforms`, `pass`, and `views` are valid for the call.
+        let status = unsafe {
+            progpu_native_layer_effects_run_program(
+                self.enter(),
+                program,
+                &target,
+                uniforms.as_ptr() as *const c_void,
+                std::mem::size_of_val(&uniforms),
+                pass.as_ptr(),
+                views.as_ptr(),
+                views.len() as u32,
+            )
+        };
+        self.check("P010 10-bit media frame conversion", status)
     }
 
     /// Cached tile of Acrylic material noise rendered once by the engine's material noise shader.
@@ -650,22 +965,28 @@ impl LayerEffects {
 
     fn make_program(&self, effect: &ImmutableCustomEffect) -> Option<Program> {
         let description = effect.shader()?;
-        if let Err(reason) = effect.check_shader_children() {
+        if let Err(reason) = description.check_wgsl_children(effect) {
             notes::note_once(&format!("shader-{}", effect.name()), &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()));
             return None;
         }
         let source = description.wgsl_module();
         let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
         let children = description.children.len();
+        let flags = if description.uses_linear_sampler {
+            PROGPU_NATIVE_LAYER_EFFECT_PROGRAM_FLAG_LINEAR_SAMPLER
+        } else {
+            PROGPU_NATIVE_LAYER_EFFECT_PROGRAM_FLAG_NONE
+        };
         let mut raw = std::ptr::null_mut();
         // SAFETY: the source is borrowed for the call, which compiles it; `raw` is written by it.
         let status = unsafe {
-            progpu_native_layer_effects_create_program(
+            progpu_native_layer_effects_create_program_ex(
                 self.enter(),
                 source.as_ptr() as *const std::ffi::c_char,
                 source.len(),
                 size as u32,
                 children as u32,
+                flags,
                 &mut raw,
             )
         };
@@ -868,6 +1189,7 @@ impl Drop for LayerEffects {
         for builtin in [
             self.frame_conversion_program.borrow_mut().take().flatten(),
             self.nv12_conversion_program.borrow_mut().take().flatten(),
+            self.p010_conversion_program.borrow_mut().take().flatten(),
         ]
         .into_iter()
         .flatten()

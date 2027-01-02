@@ -182,7 +182,7 @@ fn enter_host_setup() -> Option<HostSetupGuard> {
 }
 
 /// Wraps platform setup when the host has installed a render timer or clock.
-#[cfg_attr(not(any(feature = "desktop", feature = "android", feature = "ios", feature = "browser")), allow(dead_code))]
+#[cfg_attr(not(any(feature = "desktop-base", feature = "android", feature = "ios", feature = "browser")), allow(dead_code))]
 #[inline]
 pub(crate) fn begin_platform_setup() -> Option<HostSetupGuard> {
     // Through `black_box`: prevents devirtualising `enter_host_setup` into builds that never call

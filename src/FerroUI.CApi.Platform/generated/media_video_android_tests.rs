@@ -19,5 +19,13 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_media_video_android_native_diagnostics(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_media_video_android_native_diagnostics");
     assert!(unsafe { ferro_media_video_android_live_native_players(std::ptr::null_mut()) } < 0, "ferro_media_video_android_live_native_players");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_new");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_with_initial_size(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_with_initial_size");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_with_budget(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_with_budget");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_budget(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_budget");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_device(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_device");
+    assert!(unsafe { ferro_android_hardware_buffer_video_producer_device_generation(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_video_producer_device_generation");
+    assert!(unsafe { ferro_android_video_frame_source_is_hardware_buffer(0, std::ptr::null_mut()) } < 0, "ferro_android_video_frame_source_is_hardware_buffer");
+    assert!(unsafe { ferro_android_video_frame_source_with_budget(0, 0, std::ptr::null_mut()) } < 0, "ferro_android_video_frame_source_with_budget");
 }
 

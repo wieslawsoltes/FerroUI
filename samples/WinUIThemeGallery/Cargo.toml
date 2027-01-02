@@ -37,9 +37,10 @@ name = "winui-theme-compare"
 path = "compare/main.rs"
 
 [features]
-default = ["skia"]
+default = ["progpu"]
+progpu = ["ferroui-desktop/progpu"]
 skia = ["ferroui-desktop/skia"]
-# Vello instead of Skia, which is then not linked: `--no-default-features --features vello-gpu`
+# Vello instead of ProGPU/Skia, which are then not linked: `--no-default-features --features vello-gpu`
 # (or `vello`, its CPU mode, and `vello-hybrid`), the features of `ferroui-desktop`.
 vello = ["ferroui-desktop/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]

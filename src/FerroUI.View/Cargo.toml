@@ -50,9 +50,9 @@ desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
 vello = ["desktop-platform", "ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
-# Optional Quartz backend beside Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
-quartz = ["dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
-quartz-metal = ["quartz", "ferroui-quartz/metal"]
+# Optional Quartz backend beside ProGPU/Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
+quartz = ["desktop-platform", "ferroui-desktop/quartz", "dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
@@ -83,7 +83,7 @@ ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 ferroui-view-syntax = { workspace = true, optional = true }
 ferroui-reload-protocol = { workspace = true, optional = true, features = ["editor-events"] }
-# Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
+# Without its default backend, so that `vello`/`skia`/`quartz` leave ProGPU out; `desktop` adds ProGPU.
 ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-platform-integration = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }

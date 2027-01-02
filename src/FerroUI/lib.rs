@@ -158,15 +158,15 @@ pub use ferroui_base as base;
 pub use ferroui_controls as controls;
 pub use ferroui_markup as markup;
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 pub use ferroui_desktop as desktop;
-#[cfg(all(feature = "desktop", target_os = "macos"))]
+#[cfg(all(feature = "desktop-base", target_os = "macos"))]
 pub use ferroui_native as native;
-#[cfg(all(feature = "desktop", windows))]
+#[cfg(all(feature = "desktop-base", windows))]
 pub use ferroui_win32 as win32;
-#[cfg(all(feature = "desktop", target_os = "linux"))]
+#[cfg(all(feature = "desktop-base", target_os = "linux"))]
 pub use ferroui_x11 as x11;
-#[cfg(any(feature = "progpu", feature = "desktop", feature = "browser"))]
+#[cfg(any(feature = "progpu", feature = "desktop-progpu", feature = "browser"))]
 pub use ferroui_progpu as progpu;
 #[cfg(any(feature = "skia", feature = "desktop-skia", feature = "browser-skia", feature = "browser-vello"))]
 pub use ferroui_harfbuzz as harfbuzz;
@@ -300,7 +300,7 @@ pub mod prelude {
         NewApplication, StackPanel, TextBlock, TextBox, Window,
     };
 
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "desktop-base")]
     pub use ferroui_desktop::AppBuilderDesktopExtensions;
     #[cfg(feature = "fluent")]
     pub use ferroui_themes_fluent::FluentTheme;

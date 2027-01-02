@@ -1,12 +1,16 @@
-//! Windows Direct3D 12 shared media frame interop (`D3D11_TEXTURE_NT_HANDLE`,
-//! `D3D11_TEXTURE_GLOBAL_SHARED_HANDLE`, `DXGIKeyedMutex`, and `DIRECT3D12_FENCE_NT_HANDLE`) for
-//! ProGPU.
+//! Windows Direct3D 12 shared media frame interop (`D3D11_TEXTURE_NT_HANDLE` and
+//! `D3D11_TEXTURE_GLOBAL_SHARED_HANDLE`) for ProGPU.
 //!
 //! Opens each D3D11/D3D12 shared handle directly on ProGPU's DX12 WebGPU device via
 //! `wgpuDeviceCreateTextureFromDx12SharedHandle` (`ID3D12Device::OpenSharedHandle`, common/PRESENT
-//! initial state), supporting packed `BGRA8`/`RGBA8` and dual-plane `NV12`/`P010` surfaces,
-//! `IDXGIKeyedMutex` acquire/release key tracking, and `ID3D12Fence` shared NT-handle timeline
-//! semaphore wait/signal synchronization — with zero CPU copies.
+//! initial state), supporting packed `BGRA8`/`RGBA8` and single-handle or dual-handle planar
+//! `NV12`/`P010` surfaces with zero CPU copies.
+//!
+//! Note on explicit synchronization: `wgpu-native` does not expose raw D3D12 COM
+//! `ID3D12CommandQueue` or `IDXGIKeyedMutex` interfaces on its internal device/queue, so this
+//! backend honestly advertises `AUTOMATIC` synchronization only (requiring producers to retire
+//! copies prior to handoff) and rejects unbacked keyed-mutex or fence snapshot requests instead of
+//! pretending synchronization occurred.
 
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
@@ -35,7 +39,7 @@ use progpu_native_sys::external_texture::{
 };
 use progpu_native_sys::webgpu::*;
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -67,20 +71,12 @@ impl DxgiPlaneFormat {
     }
 }
 
-/// Acquire/release state tracked for DXGI `IDXGIKeyedMutex` synchronization on a shared surface.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct DxgiKeyedMutexState {
-    pub active: bool,
-    pub last_acquire_key: u64,
-    pub last_release_key: u64,
-    pub acquisitions: u64,
-}
-
 /// Imported Windows `ID3D12Fence` / `ID3D11Fence` shared NT handle (`DIRECT3D12_FENCE_NT_HANDLE`).
+///
+/// Retained for ABI descriptor translation; `wgpu-native` does not expose its internal
+/// `ID3D12CommandQueue` COM handle, so timeline fence waits/signals are not executed directly.
 pub struct ProGpuD3d12ImportedSemaphore {
     nt_handle: Cell<isize>,
-    last_wait_value: Cell<u64>,
-    last_signal_value: Cell<u64>,
     disposed: Cell<bool>,
 }
 
@@ -91,8 +87,6 @@ impl ProGpuD3d12ImportedSemaphore {
         }
         Ok(Self {
             nt_handle: Cell::new(nt_handle),
-            last_wait_value: Cell::new(0),
-            last_signal_value: Cell::new(0),
             disposed: Cell::new(false),
         })
     }
@@ -111,26 +105,6 @@ impl ProGpuD3d12ImportedSemaphore {
             signal_value: value,
             timeout_ns: 0,
         })
-    }
-
-    fn record_wait(&self, wait_value: u64) -> Result<(), PlatformGraphicsContextLostError> {
-        if self.disposed.get() || self.nt_handle.get() == 0 {
-            return Err(PlatformGraphicsContextLostError);
-        }
-        if wait_value >= self.last_wait_value.get() {
-            self.last_wait_value.set(wait_value);
-        }
-        Ok(())
-    }
-
-    fn record_signal(&self, signal_value: u64) -> Result<(), PlatformGraphicsContextLostError> {
-        if self.disposed.get() || self.nt_handle.get() == 0 {
-            return Err(PlatformGraphicsContextLostError);
-        }
-        if signal_value >= self.last_signal_value.get() {
-            self.last_signal_value.set(signal_value);
-        }
-        Ok(())
     }
 }
 
@@ -192,17 +166,56 @@ impl ProGpuD3d12ExternalObjectsFeature {
         height: u32,
         plane_format: DxgiPlaneFormat,
     ) -> Option<(Rc<GpuTexture>, Rc<GpuTexture>)> {
-        if width < 2 || height < 2 || (width & 1) != 0 || (height & 1) != 0 {
+        if primary_handle == 0
+            || width < 2
+            || height < 2
+            || width > MAX_FRAME_SIDE
+            || height > MAX_FRAME_SIDE
+            || (width & 1) != 0
+            || (height & 1) != 0
+        {
             return None;
         }
-        let (y_fmt, uv_fmt) = match plane_format {
-            DxgiPlaneFormat::Nv12 => (WGPUTextureFormat_R8Unorm, WGPUTextureFormat_RG8Unorm),
-            DxgiPlaneFormat::P010 => (WGPUTextureFormat_R16Unorm, WGPUTextureFormat_RG16Unorm),
+        let (planar_fmt, y_fmt, uv_fmt) = match plane_format {
+            DxgiPlaneFormat::Nv12 => (
+                WGPUNativeTextureFormat_NV12 as WGPUTextureFormat,
+                WGPUTextureFormat_R8Unorm,
+                WGPUTextureFormat_RG8Unorm,
+            ),
+            DxgiPlaneFormat::P010 => (
+                WGPUNativeTextureFormat_P010 as WGPUTextureFormat,
+                WGPUTextureFormat_R16Unorm,
+                WGPUTextureFormat_RG16Unorm,
+            ),
             _ => return None,
         };
+        if secondary_handle == 0 {
+            // Single shared planar DXGI surface (`DXGI_FORMAT_NV12` / `DXGI_FORMAT_P010`): open
+            // the NT handle ONCE and create `Plane0Only` (luma) + `Plane1Only` (chroma) views on
+            // the single opened `WGPUTexture` so the chroma plane never aliases plane 0.
+            // SAFETY: `primary_handle` is a shared planar 2D handle on the same DX12 adapter.
+            let (raw, luma_view, chroma_view) = unsafe {
+                self.gpu.device().create_planar_textures_from_dx12_shared_handle(
+                    primary_handle as *mut c_void,
+                    width,
+                    height,
+                    planar_fmt,
+                    y_fmt,
+                    uv_fmt,
+                )?
+            };
+            let luma = GpuTexture::from_external(self.gpu.device(), raw, luma_view, width, height);
+            let chroma = GpuTexture::from_external_plane_view(
+                luma.clone(),
+                chroma_view,
+                width / 2,
+                height / 2,
+            );
+            return Some((luma, chroma));
+        }
+        // Distinct per-plane handles (separate luma and chroma shared textures).
         let luma = self.open_plane(primary_handle, width, height, y_fmt)?;
-        let uv_handle = if secondary_handle != 0 { secondary_handle } else { primary_handle };
-        let chroma = self.open_plane(uv_handle, width / 2, height / 2, uv_fmt)?;
+        let chroma = self.open_plane(secondary_handle, width / 2, height / 2, uv_fmt)?;
         Some((luma, chroma))
     }
 }
@@ -217,17 +230,10 @@ pub struct ProGpuD3d12ImportedImage {
     chroma: Option<Rc<GpuTexture>>,
     plane_format: DxgiPlaneFormat,
     top_left_origin: bool,
-    keyed_mutex: RefCell<DxgiKeyedMutexState>,
     disposed: Cell<bool>,
 }
 
 impl ProGpuD3d12ImportedImage {
-    /// Snapshot of the DXGI keyed mutex acquire/release tracking state.
-    #[allow(dead_code)]
-    pub(crate) fn keyed_mutex_state(&self) -> DxgiKeyedMutexState {
-        *self.keyed_mutex.borrow()
-    }
-
     /// Builds a native ProGPU keyed-mutex fence descriptor for `key`.
     #[allow(dead_code)]
     pub(crate) fn keyed_mutex_fence(&self, key: u64) -> progpu_native_external_fence {
@@ -245,12 +251,16 @@ impl ProGpuD3d12ImportedImage {
             return Err(PlatformGraphicsContextLostError);
         }
         let source = self.texture.as_ref().ok_or(PlatformGraphicsContextLostError)?;
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.plane_format) {
+            (Some(chroma), DxgiPlaneFormat::P010) => self
+                .gpu
+                .convert_p010_texture(source, chroma, true, true, !self.top_left_origin)
+                .ok_or(PlatformGraphicsContextLostError)?,
+            (Some(chroma), _) => self
                 .gpu
                 .convert_nv12_texture(source, chroma, true, !self.top_left_origin)
                 .ok_or(PlatformGraphicsContextLostError)?,
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(source, false, !self.top_left_origin, false)
                 .ok_or(PlatformGraphicsContextLostError)?,
@@ -347,72 +357,46 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuD3d12ImportedImage {
 
     fn snapshot_with_keyed_mutex(
         &self,
-        acquire_index: u32,
-        release_index: u32,
+        _acquire_index: u32,
+        _release_index: u32,
     ) -> Arc<SharedBitmapImpl> {
-        {
-            let mut state = self.keyed_mutex.borrow_mut();
-            assert!(!state.active, "DXGI keyed mutex is already acquired");
-            state.active = true;
-            state.last_acquire_key = u64::from(acquire_index);
-            state.acquisitions += 1;
-        }
-        let result = self.convert_snapshot();
-        {
-            let mut state = self.keyed_mutex.borrow_mut();
-            state.active = false;
-            state.last_release_key = u64::from(release_index);
-        }
-        result.expect("DX12 keyed-mutex snapshot failed")
+        panic!(
+            "DXGI keyed-mutex synchronization is not supported on wgpu-native DX12 (no raw IDXGIKeyedMutex COM access); use AUTOMATIC sync."
+        );
     }
 
     fn snapshot_with_semaphores(
         &self,
-        wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-        signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        self.try_snapshot_with_timeline_semaphores(wait_for_semaphore, 1, signal_semaphore, 1)
-            .expect("DX12 binary fence snapshot failed")
+        panic!(
+            "DX12 binary fence synchronization is not supported on wgpu-native DX12 (no raw ID3D12CommandQueue COM access); use AUTOMATIC sync."
+        );
     }
 
     fn snapshot_with_timeline_semaphores(
         &self,
-        wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-        wait_for_value: u64,
-        signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-        signal_value: u64,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_value: u64,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        self.try_snapshot_with_timeline_semaphores(
-            wait_for_semaphore,
-            wait_for_value,
-            signal_semaphore,
-            signal_value,
-        )
-        .expect("DX12 timeline fence snapshot failed")
+        panic!(
+            "DX12 timeline fence synchronization is not supported on wgpu-native DX12 (no raw ID3D12CommandQueue COM access); use AUTOMATIC sync."
+        );
     }
 
     fn try_snapshot_with_timeline_semaphores(
         &self,
-        wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-        wait_for_value: u64,
-        signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-        signal_value: u64,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_value: u64,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_value: u64,
     ) -> Result<Arc<SharedBitmapImpl>, PlatformGraphicsContextLostError> {
-        if self.disposed.get() || self.gpu.device().is_lost() {
-            return Err(PlatformGraphicsContextLostError);
-        }
-        let wait = wait_for_semaphore
-            .as_any()
-            .downcast_ref::<ProGpuD3d12ImportedSemaphore>()
-            .expect("Expected ProGpuD3d12ImportedSemaphore wait fence");
-        let signal = signal_semaphore
-            .as_any()
-            .downcast_ref::<ProGpuD3d12ImportedSemaphore>()
-            .expect("Expected ProGpuD3d12ImportedSemaphore signal fence");
-        wait.record_wait(wait_for_value)?;
-        let bitmap = self.convert_snapshot()?;
-        signal.record_signal(signal_value)?;
-        Ok(bitmap)
+        // Honest failure: wgpu-native does not expose ID3D12CommandQueue::Wait/Signal, so we must
+        // not silently return a frame without synchronizing on the producer's timeline fence.
+        Err(PlatformGraphicsContextLostError)
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
@@ -434,7 +418,8 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuD3d12ExternalObject
     }
 
     fn supported_semaphore_types(&self) -> Vec<String> {
-        vec![SemaphoreTypes::DIRECT3D12_FENCE_NT_HANDLE.into()]
+        // Honest capability: wgpu-native does not expose raw ID3D12CommandQueue COM wait/signal.
+        Vec::new()
     }
 
     fn import_image(
@@ -489,7 +474,6 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuD3d12ExternalObject
             chroma,
             plane_format,
             top_left_origin: properties.top_left_origin,
-            keyed_mutex: RefCell::new(DxgiKeyedMutexState::default()),
             disposed: Cell::new(false),
         })
     }
@@ -518,14 +502,12 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuD3d12ExternalObject
         &self,
         image_handle_type: &str,
     ) -> CompositionGpuImportedImageSynchronizationCapabilities {
-        if image_handle_type == HandleTypes::D3D11_TEXTURE_NT_HANDLE {
-            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-                | CompositionGpuImportedImageSynchronizationCapabilities::KEYED_MUTEX
-                | CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES;
-        }
-        if image_handle_type == HandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE {
-            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
-                | CompositionGpuImportedImageSynchronizationCapabilities::KEYED_MUTEX;
+        // Report AUTOMATIC only: wgpu-native does not expose COM IDXGIKeyedMutex or
+        // ID3D12CommandQueue fence wait/signal handles.
+        if image_handle_type == HandleTypes::D3D11_TEXTURE_NT_HANDLE
+            || image_handle_type == HandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE
+        {
+            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
         }
         CompositionGpuImportedImageSynchronizationCapabilities::default()
     }

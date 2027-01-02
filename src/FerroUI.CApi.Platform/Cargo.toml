@@ -90,7 +90,7 @@ harfbuzz = ["dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui
 opengl = ["dep:ferroui-opengl", "dep:ferroui-controls-opengl", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
 metal = ["dep:ferroui-metal", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
 vulkan = ["dep:ferroui-vulkan", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
-progpu = ["dep:ferroui-progpu", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
+progpu = ["dep:ferroui-progpu", "ferroui-desktop?/progpu", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
 skia = ["dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/skia", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d", "opengl", "vulkan"]
 android = ["dep:ferroui-android", "dep:ferroui-platform-integration", "ferroui-platform-integration/android-skia", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "opengl", "skia", "vulkan"]
 ferroboard-controls = ["dep:ferroboard-controls", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroboard-core", "ferroboard-core-ferro"]
@@ -117,7 +117,7 @@ media-opengl = ["dep:ferroui-media-opengl", "dep:ferroui-capi-controls-extra", "
 media-apple = ["dep:ferroui-media-apple", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/media-controls", "dep:ferroui-media-controls", "media", "media-opengl", "opengl"]
 quartz = ["dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz", "dep:ferroui-capi-controls", "dep:ferroui-controls", "media-apple", "metal"]
 x11 = ["dep:ferroui-x11", "dep:ferroui-platform-integration", "ferroui-platform-integration/x11", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs", "dep:ferroui-dialogs", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "freedesktop", "harfbuzz", "opengl", "skia", "vulkan"]
-desktop = ["dep:ferroui-desktop", "dep:ferroui-capi-controls", "dep:ferroui-controls", "harfbuzz", "skia", "vello"]
+desktop = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-desktop/vello", "dep:ferroui-capi-controls", "dep:ferroui-controls", "harfbuzz", "skia", "vello"]
 headless = ["dep:ferroui-headless", "ferroui-headless/language-binding", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz", "ferroui-platform-integration/headless-language-binding", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "harfbuzz"]
 headless-vnc = ["dep:ferroui-headless-vnc", "ferroui-platform-integration/headless-vnc", "dep:ferroui-capi-controls", "dep:ferroui-controls", "headless"]
 ios = ["dep:ferroui-ios", "dep:ferroui-platform-integration", "ferroui-platform-integration/ios", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "metal", "opengl", "quartz", "skia"]
@@ -173,7 +173,7 @@ ferroui-designer-project = { workspace = true, optional = true }
 ferroui-designer-rsx = { workspace = true, optional = true }
 ferroui-designer-support = { workspace = true, optional = true }
 ferroui-designer-tools = { workspace = true, optional = true }
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-headless-vnc = { path = "../../src/Headless/FerroUI.Headless.Vnc", optional = true }

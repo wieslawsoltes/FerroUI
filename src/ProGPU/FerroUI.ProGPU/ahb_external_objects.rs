@@ -593,12 +593,16 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuAhbImportedImage {
             .texture
             .as_ref()
             .expect("AHB imported image has no backing GPU texture");
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.plane_format) {
+            (Some(chroma), AhbPlaneFormat::P010) => self
+                .gpu
+                .convert_p010_texture(source, chroma, true, true, !self.top_left_origin)
+                .expect("AHB P010 GPU conversion failed"),
+            (Some(chroma), _) => self
                 .gpu
                 .convert_nv12_texture(source, chroma, true, !self.top_left_origin)
                 .expect("AHB planar GPU conversion failed"),
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(source, false, !self.top_left_origin, false)
                 .expect("AHB RGB GPU conversion failed"),
@@ -628,12 +632,16 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuAhbImportedImage {
             .texture
             .as_ref()
             .expect("AHB imported image has no backing GPU texture");
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.plane_format) {
+            (Some(chroma), AhbPlaneFormat::P010) => self
+                .gpu
+                .convert_p010_texture(source, chroma, true, true, !self.top_left_origin)
+                .expect("AHB P010 GPU conversion failed"),
+            (Some(chroma), _) => self
                 .gpu
                 .convert_nv12_texture(source, chroma, true, !self.top_left_origin)
                 .expect("AHB planar GPU conversion failed"),
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(source, false, !self.top_left_origin, false)
                 .expect("AHB RGB GPU conversion failed"),

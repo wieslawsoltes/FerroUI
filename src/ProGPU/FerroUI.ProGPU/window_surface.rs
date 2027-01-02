@@ -522,9 +522,11 @@ struct WindowFrame {
 
 /// What a target and the frames it has begun share.
 struct WindowState {
-    gpu: Rc<Gpu>,
-    display: Rc<WindowDisplay>,
+    // Field drop order matters on X11: `swap_chain` must drop first so `wgpuSurfaceRelease` runs
+    // while the X11 `Display*` inside `display` and the `WGPUInstance` inside `gpu` are still live.
     swap_chain: RefCell<Option<SwapChain>>,
+    display: Rc<WindowDisplay>,
+    gpu: Rc<Gpu>,
     tree: RefCell<GroupTree>,
     seen_effect_generation: Cell<u64>,
     disposed: Cell<bool>,

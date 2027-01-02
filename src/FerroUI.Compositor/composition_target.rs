@@ -3,7 +3,7 @@ use super::composition_draw_item::HitPass;
 use super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD;
 use super::expressions::ExpressionVariant;
 use super::generated::{CompositionTargetHooks, CompositionTargetProps, ServerCompositionTargetProps};
-use super::hit_testing::{is_hit, ICompositionHitTester};
+use super::hit_testing::{is_hit, GpuSpatialHitTester, ICompositionHitTester, PointCompositionHitTester};
 use super::item_scopes::{ScopedItem, NO_SCOPE};
 use super::opaque_owner::OpaqueOwnerSlot;
 use super::server::{CompositionProperty, RenderSurfaces, ServerCompositionTarget, ServerObjectId};
@@ -14,9 +14,11 @@ use super::{
     ICompositionTargetDebugEvents, ICompositorSerializable, PendingAnimations,
 };
 use crate::media::IntersectionResult;
-use crate::platform::LtrbRect;
+use crate::platform::{
+    ISpatialHitTestTarget, LtrbRect, SpatialHitMatch, SpatialMarqueeMode, SpatialMarqueeShape,
+};
 use crate::rendering::{LayoutPassTiming, RendererDebugOverlays};
-use crate::{Matrix, Size};
+use crate::{Matrix, Point, Rect, Size};
 use std::any::Any;
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -127,6 +129,7 @@ pub struct CompositionTarget {
     props: CompositionTargetProps,
     id: i64,
     hit_test_child_candidates: RefCell<Vec<(Rc<CompositionVisual>, usize)>>,
+    spatial_hit_tester: RefCell<Option<GpuSpatialHitTester>>,
 }
 
 /// How a hit test enters a composition visual.
@@ -156,6 +159,7 @@ impl CompositionTarget {
             props: CompositionTargetProps::new(),
             id,
             hit_test_child_candidates: RefCell::new(Vec::new()),
+            spatial_hit_tester: RefCell::new(None),
         });
         target.props.initialize_defaults(&*target);
         target
@@ -180,12 +184,14 @@ impl CompositionTarget {
     }
 
     pub fn dispose(&self) {
+        *self.spatial_hit_tester.borrow_mut() = None;
         self.object.dispose();
     }
 
     /// Marks the target disposed after its server side has been disposed
     /// out of band.
     pub fn mark_disposed_out_of_band(&self) {
+        *self.spatial_hit_tester.borrow_mut() = None;
         self.object.mark_disposed();
     }
 
@@ -196,6 +202,9 @@ impl CompositionTarget {
     }
 
     pub fn set_root(&self, value: Option<Rc<CompositionVisual>>) {
+        if let Some(tester) = self.spatial_hit_tester.borrow_mut().as_mut() {
+            tester.invalidate();
+        }
         self.props.set_root(self, value.map(|v| v as Rc<dyn ICompositionObject>));
     }
 
@@ -274,6 +283,120 @@ impl CompositionTarget {
             },
             false,
         );
+    }
+
+    /// Attaches (or detaches) a persistent GPU/native [`ISpatialHitTestTarget`] to both this UI
+    /// target and its [`ServerCompositionTarget`], enabling accelerated point and marquee queries.
+    pub fn set_spatial_hit_test_target(&self, target: Option<Arc<dyn ISpatialHitTestTarget>>) {
+        *self.spatial_hit_tester.borrow_mut() =
+            target.as_ref().map(|t| GpuSpatialHitTester::new(Some(Arc::clone(t))));
+        let server = self.server();
+        self.compositor().post_server_job(
+            move |compositor| {
+                if let Some(server_target) = compositor.get::<ServerCompositionTarget>(server) {
+                    server_target.set_spatial_hit_test_target(target);
+                }
+            },
+            false,
+        );
+    }
+
+    /// Returns the attached [`ISpatialHitTestTarget`], if any.
+    pub fn spatial_hit_test_target(&self) -> Option<Arc<dyn ISpatialHitTestTarget>> {
+        self.spatial_hit_tester
+            .borrow()
+            .as_ref()
+            .and_then(|tester| tester.target().cloned())
+    }
+
+    /// Synchronizes the attached [`GpuSpatialHitTester`] against this target's root visual tree.
+    pub fn sync_spatial_hit_tester(&self) -> Result<bool, String> {
+        let Some(root) = self.root() else {
+            return Ok(false);
+        };
+        let mut slot = self.spatial_hit_tester.borrow_mut();
+        let Some(tester) = slot.as_mut() else {
+            return Ok(false);
+        };
+        self.compositor().readback().next_read();
+        let generation = self.compositor().readback().read_revision();
+        tester.sync_composition_tree(&root, generation)
+    }
+
+    /// Point hit test accelerated by the attached [`GpuSpatialHitTester`] when present, falling
+    /// back seamlessly to [`try_hit_test`](Self::try_hit_test) when no spatial target is attached.
+    pub fn try_hit_test_point(
+        &self,
+        point: Point,
+        filter: VisualFilter<'_>,
+    ) -> Option<Vec<(IntersectionResult, Rc<CompositionVisual>)>> {
+        if self.spatial_hit_tester.borrow().is_some() && filter.is_none() {
+            let root = self.root()?;
+            if root.try_get_valid_readback().is_some() && !Self::subtree_has_draw_items(&root) {
+                let _ = self.sync_spatial_hit_tester();
+                let slot = self.spatial_hit_tester.borrow();
+                if let Some(tester) = slot.as_ref() {
+                    let hits = tester.hit_test_point_visuals(point, 0.0, 0, None, usize::MAX);
+                    return Some(
+                        hits.into_iter()
+                            .map(|(_, visual)| (IntersectionResult::FullyContains, visual))
+                            .collect(),
+                    );
+                }
+            }
+        }
+        self.try_hit_test::<PointCompositionHitTester>(&point, None, filter)
+    }
+
+    /// Executes an accelerated front-to-back point query via the attached [`GpuSpatialHitTester`].
+    pub fn try_hit_test_point_spatial(
+        &self,
+        point: Point,
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<Matrix>,
+        max_results: usize,
+    ) -> Option<Vec<(SpatialHitMatch, Rc<CompositionVisual>)>> {
+        if self.spatial_hit_tester.borrow().is_none() {
+            return None;
+        }
+        let _ = self.sync_spatial_hit_tester();
+        let slot = self.spatial_hit_tester.borrow();
+        slot.as_ref()
+            .map(|tester| tester.hit_test_point_visuals(point, tolerance, filter_mask, inv_camera, max_results))
+    }
+
+    /// Executes an accelerated Window/Crossing marquee query via the attached [`GpuSpatialHitTester`].
+    pub fn try_hit_test_marquee_spatial(
+        &self,
+        rect: Rect,
+        mode: SpatialMarqueeMode,
+        shape: SpatialMarqueeShape,
+        filter_mask: u32,
+        inv_camera: Option<Matrix>,
+        max_results: usize,
+    ) -> Option<(Vec<(SpatialHitMatch, Rc<CompositionVisual>)>, u32)> {
+        if self.spatial_hit_tester.borrow().is_none() {
+            return None;
+        }
+        let _ = self.sync_spatial_hit_tester();
+        let slot = self.spatial_hit_tester.borrow();
+        slot.as_ref().map(|tester| {
+            tester.hit_test_marquee_visuals(rect, mode, shape, filter_mask, inv_camera, max_results)
+        })
+    }
+
+    fn subtree_has_draw_items(visual: &Rc<CompositionVisual>) -> bool {
+        if visual.draw_items().is_some_and(|items| items.count() > 0) || visual.hit_tests_through() {
+            return true;
+        }
+        let children = visual.children();
+        for idx in 0..children.count() {
+            if Self::subtree_has_draw_items(&children.get(idx)) {
+                return true;
+            }
+        }
+        false
     }
 
     // --- hit testing --------------------------------------------------------------

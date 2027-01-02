@@ -13,6 +13,122 @@ pub mod enums {
 
 }
 
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::new` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_new(budget: FerroHandle, device: FerroHandle, device_generation: u64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        let device = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(device)?;
+        let result = match ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::new(budget, device, device_generation) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::has_binder` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_has_binder(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::has_binder(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::with_budget` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_with_budget(this: FerroHandle, budget: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::with_budget(receiver, budget);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::budget` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_budget(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::budget(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameBudget>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device_generation` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_camera_producer_device_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device_generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidCameraFrameSource::is_hardware_buffer` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_camera_frame_source_is_hardware_buffer(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidCameraFrameSource, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidCameraFrameSource::is_hardware_buffer(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidCameraFrameSource::with_budget` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_camera_frame_source_with_budget(this: FerroHandle, budget: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidCameraFrameSource, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidCameraFrameSource::with_budget(receiver, budget);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_camera_android::AndroidCameraFrameSource>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media_camera_android::AndroidCameraContext::source` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_android_camera_context_source(this: FerroHandle, out: *mut u64) -> FerroStatus {
@@ -63,6 +179,77 @@ pub unsafe extern "C" fn ferro_android_camera_context_counters(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidCameraContext, _>(this, |receiver| {
             let result = ::ferroui_media_camera_android::AndroidCameraContext::counters(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameTransferCounters>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::hardware_buffer_source` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_ahb_camera_context_hardware_buffer_source(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidAhbCameraContext, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidAhbCameraContext::hardware_buffer_source(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_media_android::AndroidHardwareBufferSource>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::source` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_ahb_camera_context_source(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidAhbCameraContext, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidAhbCameraContext::source(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::generation` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_ahb_camera_context_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidAhbCameraContext, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidAhbCameraContext::generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::declared_untagged_color` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_ahb_camera_context_declared_untagged_color(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidAhbCameraContext, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidAhbCameraContext::declared_untagged_color(receiver);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::enums::frame_color_to(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::counters` (generated; see `include/ferroui_media_camera_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_ahb_camera_context_counters(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_camera_android::AndroidAhbCameraContext, _>(this, |receiver| {
+            let result = ::ferroui_media_camera_android::AndroidAhbCameraContext::counters(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameTransferCounters>(result));
             Ok(())
         })?;

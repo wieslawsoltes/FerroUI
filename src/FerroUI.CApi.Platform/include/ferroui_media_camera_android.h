@@ -22,6 +22,38 @@
 extern "C" {
 #endif
 
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_new(FerroHandle budget, FerroHandle device, uint64_t device_generation, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::has_binder`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_has_binder(FerroHandle this, bool* out);
+
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::with_budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_with_budget(FerroHandle this, FerroHandle budget, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_budget(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_device(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidHardwareBufferCameraProducer::device_generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_camera_producer_device_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media_camera_android::AndroidCameraFrameSource::is_hardware_buffer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_camera_frame_source_is_hardware_buffer(FerroHandle this, bool* out);
+
+// Calls `ferroui_media_camera_android::AndroidCameraFrameSource::with_budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_camera_frame_source_with_budget(FerroHandle this, FerroHandle budget, FerroHandle* out);
+
 // Calls `ferroui_media_camera_android::AndroidCameraContext::source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_camera_context_source(FerroHandle this, uint64_t* out);
@@ -37,6 +69,26 @@ FerroStatus ferro_android_camera_context_declared_untagged_color(FerroHandle thi
 // Calls `ferroui_media_camera_android::AndroidCameraContext::counters`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_camera_context_counters(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::hardware_buffer_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_ahb_camera_context_hardware_buffer_source(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_ahb_camera_context_source(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_ahb_camera_context_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::declared_untagged_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_ahb_camera_context_declared_untagged_color(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_media_camera_android::AndroidAhbCameraContext::counters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_ahb_camera_context_counters(FerroHandle this, FerroHandle* out);
 
 #ifdef __cplusplus
 }

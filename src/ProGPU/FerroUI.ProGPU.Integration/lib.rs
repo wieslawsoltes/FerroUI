@@ -18,11 +18,15 @@ pub mod progpu {
 
     impl ProGpuApplicationExtensions for AppBuilder {
         fn use_progpu(&self) -> AppBuilder {
+            #[cfg(feature = "simulated-typefaces")]
+            ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
             self.use_rendering_subsystem(ferroui_progpu::initialize, "ProGPU")
                 .use_text_shaping_subsystem(ferroui_progpu::initialize_text_shaping, "ProGPU")
         }
 
         fn use_progpu_direct_ot(&self) -> AppBuilder {
+            #[cfg(feature = "simulated-typefaces")]
+            ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
             self.use_rendering_subsystem(ferroui_progpu::initialize, "ProGPU")
                 .use_text_shaping_subsystem(
                     ferroui_progpu::initialize_direct_ot_text_shaping,

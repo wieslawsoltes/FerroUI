@@ -147,6 +147,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_nodegraph::GraphMarqueeMode` with the value `value`.
+    pub fn graph_marquee_mode_from(value: i32) -> Outcome<::ferroui_nodegraph::GraphMarqueeMode> {
+        match value {
+            0 => Ok(::ferroui_nodegraph::GraphMarqueeMode::Window),
+            1 => Ok(::ferroui_nodegraph::GraphMarqueeMode::Crossing),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_nodegraph::GraphMarqueeMode`.
+    pub fn graph_marquee_mode_to(value: ::ferroui_nodegraph::GraphMarqueeMode) -> i32 {
+        match value {
+            ::ferroui_nodegraph::GraphMarqueeMode::Window => 0,
+            ::ferroui_nodegraph::GraphMarqueeMode::Crossing => 1,
+        }
+    }
+
     /// The member of `ferroui_nodegraph::GraphPreviewKind` with the value `value`.
     pub fn graph_preview_kind_from(value: i32) -> Outcome<::ferroui_nodegraph::GraphPreviewKind> {
         match value {
@@ -163,6 +180,25 @@ pub mod enums {
             ::ferroui_nodegraph::GraphPreviewKind::Values => 0,
             ::ferroui_nodegraph::GraphPreviewKind::Line => 1,
             ::ferroui_nodegraph::GraphPreviewKind::ClosedCurve => 2,
+        }
+    }
+
+    /// The member of `ferroui_nodegraph::GraphSpatialEntityKind` with the value `value`.
+    pub fn graph_spatial_entity_kind_from(value: i32) -> Outcome<::ferroui_nodegraph::GraphSpatialEntityKind> {
+        match value {
+            0 => Ok(::ferroui_nodegraph::GraphSpatialEntityKind::Rect),
+            1 => Ok(::ferroui_nodegraph::GraphSpatialEntityKind::CubicBezier),
+            2 => Ok(::ferroui_nodegraph::GraphSpatialEntityKind::Point),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_nodegraph::GraphSpatialEntityKind`.
+    pub fn graph_spatial_entity_kind_to(value: ::ferroui_nodegraph::GraphSpatialEntityKind) -> i32 {
+        match value {
+            ::ferroui_nodegraph::GraphSpatialEntityKind::Rect => 0,
+            ::ferroui_nodegraph::GraphSpatialEntityKind::CubicBezier => 1,
+            ::ferroui_nodegraph::GraphSpatialEntityKind::Point => 2,
         }
     }
 
@@ -308,6 +344,138 @@ impl FerroNodegraphEvalReport {
     }
 }
 
+/// `ferroui_nodegraph::GraphSpatialBackendStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphGraphSpatialBackendStats {
+    pub entity_count: u32,
+    pub segment_count: u32,
+    pub bvh_node_count: u32,
+    pub grid_width: u32,
+    pub grid_height: u32,
+    pub blas_generation: u64,
+    pub gpu_accelerated: bool,
+}
+
+impl FerroNodegraphGraphSpatialBackendStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::GraphSpatialBackendStats> {
+        Ok(::ferroui_nodegraph::GraphSpatialBackendStats { entity_count: self.entity_count, segment_count: self.segment_count, bvh_node_count: self.bvh_node_count, grid_width: self.grid_width, grid_height: self.grid_height, blas_generation: self.blas_generation, gpu_accelerated: self.gpu_accelerated })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::GraphSpatialBackendStats) -> Self {
+        Self { entity_count: value.entity_count, segment_count: value.segment_count, bvh_node_count: value.bvh_node_count, grid_width: value.grid_width, grid_height: value.grid_height, blas_generation: value.blas_generation, gpu_accelerated: value.gpu_accelerated }
+    }
+}
+
+/// `ferroui_nodegraph::GraphSpatialEntity` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphGraphSpatialEntity {
+    pub min_x: f32,
+    pub min_y: f32,
+    pub max_x: f32,
+    pub max_y: f32,
+    pub entity_id: u32,
+    pub owner_id: u32,
+    pub z_order: u32,
+    pub kind: i32,
+    pub category_flags: u32,
+    pub visible: bool,
+    pub pickable: bool,
+}
+
+impl FerroNodegraphGraphSpatialEntity {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::GraphSpatialEntity> {
+        Ok(::ferroui_nodegraph::GraphSpatialEntity { min_x: self.min_x, min_y: self.min_y, max_x: self.max_x, max_y: self.max_y, entity_id: self.entity_id, owner_id: self.owner_id, z_order: self.z_order, kind: crate::nodegraph::enums::graph_spatial_entity_kind_from(self.kind)?, category_flags: self.category_flags, visible: self.visible, pickable: self.pickable })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::GraphSpatialEntity) -> Self {
+        Self { min_x: value.min_x, min_y: value.min_y, max_x: value.max_x, max_y: value.max_y, entity_id: value.entity_id, owner_id: value.owner_id, z_order: value.z_order, kind: crate::nodegraph::enums::graph_spatial_entity_kind_to(value.kind), category_flags: value.category_flags, visible: value.visible, pickable: value.pickable }
+    }
+}
+
+/// `ferroui_nodegraph::GraphSpatialHit` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphGraphSpatialHit {
+    pub entity_id: u32,
+    pub owner_id: u32,
+    pub entity_index: u32,
+    pub z_order: u32,
+    pub distance: f32,
+    pub hit_x: f32,
+    pub hit_y: f32,
+}
+
+impl FerroNodegraphGraphSpatialHit {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::GraphSpatialHit> {
+        Ok(::ferroui_nodegraph::GraphSpatialHit { entity_id: self.entity_id, owner_id: self.owner_id, entity_index: self.entity_index, z_order: self.z_order, distance: self.distance, hit_x: self.hit_x, hit_y: self.hit_y })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::GraphSpatialHit) -> Self {
+        Self { entity_id: value.entity_id, owner_id: value.owner_id, entity_index: value.entity_index, z_order: value.z_order, distance: value.distance, hit_x: value.hit_x, hit_y: value.hit_y }
+    }
+}
+
+/// `ferroui_nodegraph::GraphSpatialSegment` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphGraphSpatialSegment {
+    pub p0: [f32; 2],
+    pub p1: [f32; 2],
+    pub p2: [f32; 2],
+    pub p3: [f32; 2],
+    pub half_width: f32,
+    pub entity_index: u32,
+}
+
+impl FerroNodegraphGraphSpatialSegment {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::GraphSpatialSegment> {
+        Ok(::ferroui_nodegraph::GraphSpatialSegment { p0: self.p0, p1: self.p1, p2: self.p2, p3: self.p3, half_width: self.half_width, entity_index: self.entity_index })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::GraphSpatialSegment) -> Self {
+        Self { p0: value.p0, p1: value.p1, p2: value.p2, p3: value.p3, half_width: value.half_width, entity_index: value.entity_index }
+    }
+}
+
+/// `ferroui_nodegraph::GraphSpatialStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphGraphSpatialStats {
+    pub node_count: u32,
+    pub port_count: u32,
+    pub wire_count: u32,
+    pub entity_count: u32,
+    pub segment_count: u32,
+    pub bvh_node_count: u32,
+    pub grid_width: u32,
+    pub grid_height: u32,
+    pub rebuild_count: u64,
+    pub layout_revision: u64,
+    pub gpu_accelerated: bool,
+}
+
+impl FerroNodegraphGraphSpatialStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::GraphSpatialStats> {
+        Ok(::ferroui_nodegraph::GraphSpatialStats { node_count: self.node_count, port_count: self.port_count, wire_count: self.wire_count, entity_count: self.entity_count, segment_count: self.segment_count, bvh_node_count: self.bvh_node_count, grid_width: self.grid_width, grid_height: self.grid_height, rebuild_count: self.rebuild_count, layout_revision: self.layout_revision, gpu_accelerated: self.gpu_accelerated })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::GraphSpatialStats) -> Self {
+        Self { node_count: value.node_count, port_count: value.port_count, wire_count: value.wire_count, entity_count: value.entity_count, segment_count: value.segment_count, bvh_node_count: value.bvh_node_count, grid_width: value.grid_width, grid_height: value.grid_height, rebuild_count: value.rebuild_count, layout_revision: value.layout_revision, gpu_accelerated: value.gpu_accelerated }
+    }
+}
+
 /// `ferroui_nodegraph::GroupId` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -365,6 +533,29 @@ impl FerroNodegraphParamModifier {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_nodegraph::ParamModifier) -> Self {
         Self { flatten: value.flatten, graft: value.graft, reverse: value.reverse, simplify: value.simplify }
+    }
+}
+
+/// `ferroui_nodegraph::PortSnapCandidate` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroNodegraphPortSnapCandidate {
+    pub node_id: crate::nodegraph::FerroNodegraphNodeId,
+    pub direction: i32,
+    pub port_idx: i64,
+    pub world_pos: [f64; 2],
+    pub distance_world: f32,
+}
+
+impl FerroNodegraphPortSnapCandidate {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_nodegraph::PortSnapCandidate> {
+        Ok(::ferroui_nodegraph::PortSnapCandidate { node_id: self.node_id.into_rust()?, direction: crate::nodegraph::enums::port_direction_from(self.direction)?, port_idx: shim::index(self.port_idx)?, world_pos: self.world_pos, distance_world: self.distance_world })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_nodegraph::PortSnapCandidate) -> Self {
+        Self { node_id: crate::nodegraph::FerroNodegraphNodeId::from_rust(&value.node_id), direction: crate::nodegraph::enums::port_direction_to(value.direction), port_idx: shim::count(value.port_idx), world_pos: value.world_pos, distance_world: value.distance_world }
     }
 }
 
@@ -714,6 +905,170 @@ pub unsafe extern "C" fn ferro_nodegraph_graph_from_json(json: *const c_char, js
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::NodeGraph>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::CATEGORY_NODE` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_category_node(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::CATEGORY_NODE;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::CATEGORY_PORT_INPUT` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_category_port_input(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::CATEGORY_PORT_INPUT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::CATEGORY_PORT_OUTPUT` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_category_port_output(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::CATEGORY_PORT_OUTPUT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::CATEGORY_PORT` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_category_port(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::CATEGORY_PORT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::CATEGORY_WIRE` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_category_wire(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::CATEGORY_WIRE;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::upload_entities` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_node_graph_spatial_backend_upload_entities(this: FerroHandle, entities: *const crate::nodegraph::FerroNodegraphGraphSpatialEntity, entities_count: i64, segments: *const crate::nodegraph::FerroNodegraphGraphSpatialSegment, segments_count: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let entities = unsafe { shim::slice(entities, entities_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let segments = unsafe { shim::slice(segments, segments_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::INodeGraphSpatialBackend, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_nodegraph::INodeGraphSpatialBackend::upload_entities(receiver, &entities, &segments) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::build_or_refit` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_node_graph_spatial_backend_build_or_refit(this: FerroHandle, refit_only: bool, enable_tiled_grid: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::INodeGraphSpatialBackend, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_nodegraph::INodeGraphSpatialBackend::build_or_refit(receiver, refit_only, enable_tiled_grid) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::stats` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_node_graph_spatial_backend_stats(this: FerroHandle, out: *mut crate::nodegraph::FerroNodegraphGraphSpatialBackendStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::INodeGraphSpatialBackend, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::INodeGraphSpatialBackend::stats(receiver);
+            out.set(crate::nodegraph::FerroNodegraphGraphSpatialBackendStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::fallback_port_world` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_fallback_port_world(node: FerroHandle, registry: FerroHandle, dir: i32, port_idx: i64, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeInstance, _>(node, |node| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(registry, |registry| {
+                let result = ::ferroui_nodegraph::fallback_port_world(node, registry, crate::nodegraph::enums::port_direction_from(dir)?, shim::index(port_idx)?);
+                buffer.copy(&result)?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::fallback_port_world` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_fallback_port_world_view(node: FerroHandle, registry: FerroHandle, dir: i32, port_idx: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeInstance, _>(node, |node| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(registry, |registry| {
+                let result = ::ferroui_nodegraph::fallback_port_world(node, registry, crate::nodegraph::enums::port_direction_from(dir)?, shim::index(port_idx)?);
+                ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::inv_camera_from_pan_zoom` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_inv_camera_from_pan_zoom(pan: *const [f64; 2], zoom: f64, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let pan = *unsafe { shim::value(pan) }?;
+        let result = ::ferroui_nodegraph::inv_camera_from_pan_zoom(pan, zoom);
+        buffer.copy(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::inv_camera_from_pan_zoom` (generated; see `include/ferroui_nodegraph.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_nodegraph_inv_camera_from_pan_zoom_view(pan: *const [f64; 2], zoom: f64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let pan = *unsafe { shim::value(pan) }?;
+        let result = ::ferroui_nodegraph::inv_camera_from_pan_zoom(pan, zoom);
+        ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
         Ok(())
     })
 }
@@ -2379,6 +2734,185 @@ pub extern "C" fn ferro_graph_runtime_replace_graph(this: FerroHandle, graph: Fe
         }
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::new` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::NodeGraphSpatialIndex>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::with_backend` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_with_backend(backend: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let backend = ::ferroui_capi_base::opaque::optional_get_arc_dyn::<dyn ::ferroui_nodegraph::INodeGraphSpatialBackend>(backend)?;
+        let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::with_backend(backend);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::NodeGraphSpatialIndex>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::set_backend` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_node_graph_spatial_index_set_backend(this: FerroHandle, backend: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let backend = ::ferroui_capi_base::opaque::optional_get_arc_dyn::<dyn ::ferroui_nodegraph::INodeGraphSpatialBackend>(backend)?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            ::ferroui_nodegraph::NodeGraphSpatialIndex::set_backend(receiver, backend);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::invalidate` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_node_graph_spatial_index_invalidate(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            ::ferroui_nodegraph::NodeGraphSpatialIndex::invalidate(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::rebuild_count` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_rebuild_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::rebuild_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::sync` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_sync(this: FerroHandle, graph: FerroHandle, registry: FerroHandle, layout_rev: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraph, _>(graph, |graph| {
+                ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(registry, |registry| {
+                    let result = match ::ferroui_nodegraph::NodeGraphSpatialIndex::sync(receiver, graph, registry, layout_rev) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+                    out.set(result);
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_world` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_query_nearest_port_world(this: FerroHandle, world_x: f64, world_y: f64, radius: f64, has_want_dir: bool, want_dir: i32, has_exclude_node: bool, exclude_node: crate::nodegraph::FerroNodegraphNodeId, out: *mut crate::nodegraph::FerroNodegraphPortSnapCandidate, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let want_dir = if has_want_dir { Some(crate::nodegraph::enums::port_direction_from(want_dir)?) } else { None };
+        let exclude_node = if has_exclude_node { Some(exclude_node.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_world(receiver, world_x, world_y, radius, want_dir, exclude_node);
+            match result { Some(result) => { present.set(true); out.set(crate::nodegraph::FerroNodegraphPortSnapCandidate::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_screen` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_query_nearest_port_screen(this: FerroHandle, screen_x: f64, screen_y: f64, screen_radius: f64, pan: *const [f64; 2], zoom: f64, has_want_dir: bool, want_dir: i32, has_exclude_node: bool, exclude_node: crate::nodegraph::FerroNodegraphNodeId, out: *mut crate::nodegraph::FerroNodegraphPortSnapCandidate, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let pan = *unsafe { shim::value(pan) }?;
+        let want_dir = if has_want_dir { Some(crate::nodegraph::enums::port_direction_from(want_dir)?) } else { None };
+        let exclude_node = if has_exclude_node { Some(exclude_node.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_screen(receiver, screen_x, screen_y, screen_radius, pan, zoom, want_dir, exclude_node);
+            match result { Some(result) => { present.set(true); out.set(crate::nodegraph::FerroNodegraphPortSnapCandidate::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_query_ports_within_screen(this: FerroHandle, screen_x: f64, screen_y: f64, screen_radius: f64, pan: *const [f64; 2], zoom: f64, has_want_dir: bool, want_dir: i32, has_exclude_node: bool, exclude_node: crate::nodegraph::FerroNodegraphNodeId, max_results: i64, buffer: *mut crate::nodegraph::FerroNodegraphPortSnapCandidate, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let pan = *unsafe { shim::value(pan) }?;
+        let want_dir = if has_want_dir { Some(crate::nodegraph::enums::port_direction_from(want_dir)?) } else { None };
+        let exclude_node = if has_exclude_node { Some(exclude_node.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen(receiver, screen_x, screen_y, screen_radius, pan, zoom, want_dir, exclude_node, shim::index(max_results)?);
+            buffer.set(result.iter().map(crate::nodegraph::FerroNodegraphPortSnapCandidate::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_query_ports_within_screen_view(this: FerroHandle, screen_x: f64, screen_y: f64, screen_radius: f64, pan: *const [f64; 2], zoom: f64, has_want_dir: bool, want_dir: i32, has_exclude_node: bool, exclude_node: crate::nodegraph::FerroNodegraphNodeId, max_results: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let pan = *unsafe { shim::value(pan) }?;
+        let want_dir = if has_want_dir { Some(crate::nodegraph::enums::port_direction_from(want_dir)?) } else { None };
+        let exclude_node = if has_exclude_node { Some(exclude_node.into_rust()?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen(receiver, screen_x, screen_y, screen_radius, pan, zoom, want_dir, exclude_node, shim::index(max_results)?);
+            ::ferroui_capi_base::memory::view(result.iter().map(crate::nodegraph::FerroNodegraphPortSnapCandidate::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::stats` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_graph_spatial_index_stats(this: FerroHandle, out: *mut crate::nodegraph::FerroNodegraphGraphSpatialStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraphSpatialIndex, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::NodeGraphSpatialIndex::stats(receiver);
+            out.set(crate::nodegraph::FerroNodegraphGraphSpatialStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::LocalSpatialBackend::new` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_local_spatial_backend_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_nodegraph::LocalSpatialBackend::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::LocalSpatialBackend>(result));
         Ok(())
     })
 }

@@ -4099,6 +4099,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-physics",
+ "ferroui-rendering-contracts",
  "ferroui-view",
  "indexmap",
  "rustc-hash 2.1.3",
@@ -4152,7 +4153,6 @@ dependencies = [
  "ferroui-system",
  "icu_locale_core",
  "libc",
- "num-traits",
  "raw-window-handle",
  "rust_decimal",
  "rustc-hash 2.1.3",
@@ -4187,6 +4187,7 @@ dependencies = [
  "ferroui-native",
  "ferroui-platform-core",
  "ferroui-printing",
+ "ferroui-progpu",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-skia-core",
@@ -4293,6 +4294,7 @@ dependencies = [
 name = "ferroui-progpu-integration"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-base",
  "ferroui-controls",
  "ferroui-progpu",
  "ferroui-progpu-rust",

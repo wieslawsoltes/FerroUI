@@ -1126,6 +1126,18 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_INTERSECTION_RESULT_FULLY_CONTAINS 3
 #define FERRO_BASE_INTERSECTION_RESULT_INTERSECTS 4
 
+/* The members of `ferroui_base::media::LiquidGlassRole`. */
+#define FERRO_BASE_LIQUID_GLASS_ROLE_REGULAR 0
+#define FERRO_BASE_LIQUID_GLASS_ROLE_SIDEBAR 1
+#define FERRO_BASE_LIQUID_GLASS_ROLE_MENU 2
+#define FERRO_BASE_LIQUID_GLASS_ROLE_TOOLBAR 3
+#define FERRO_BASE_LIQUID_GLASS_ROLE_CLEAR 4
+
+/* The members of `ferroui_base::media::LiquidGlassShape`. */
+#define FERRO_BASE_LIQUID_GLASS_SHAPE_ROUNDED_RECT 0
+#define FERRO_BASE_LIQUID_GLASS_SHAPE_CAPSULE 1
+#define FERRO_BASE_LIQUID_GLASS_SHAPE_MERGED_SDF 2
+
 /* The members of `ferroui_base::media::PenLineCap`. */
 #define FERRO_BASE_PEN_LINE_CAP_FLAT 0
 #define FERRO_BASE_PEN_LINE_CAP_ROUND 1
@@ -23932,6 +23944,19 @@ FerroStatus ferro_known_platform_graphics_external_image_handle_types_dma_buf_fi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_android_hardware_buffer(char* buffer, int64_t capacity, int64_t* length);
 
+// A same-device WebGPU texture or texture view handle belonging to ProGPU's active device,
+// sampled zero-copy inside the retained scene without any CPU transfer or intermediate copy. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::SAME_DEVICE_WEBGPU_TEXTURE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_image_handle_types_same_device_webgpu_texture(char* buffer, int64_t capacity, int64_t* length);
+
+// A Google Dawn `WGPUSharedTextureMemory` allocation imported zero-copy onto a WebGPU device. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::DAWN_SHARED_TEXTURE_MEMORY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_image_handle_types_dawn_shared_texture_memory(char* buffer, int64_t capacity, int64_t* length);
+
 // A POSIX file descriptor that's been exported by Vulkan using VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT or in a compatible way Any thread.
 //
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR`. Returns FERRO_OK, or a negative status with the message in
@@ -23968,6 +23993,12 @@ FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_metal_
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd(char* buffer, int64_t capacity, int64_t* length);
+
+// A Google Dawn `WGPUSharedFence` synchronization primitive for `Dawn.SharedTextureMemory`. Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::DAWN_SHARED_FENCE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_dawn_shared_fence(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::RenderTargetError::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -25726,6 +25757,10 @@ FerroStatus ferro_shader_effect_description_with_padding(FerroHandle this, int32
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_effect_description_with_content_mask(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_base::media::effects::ShaderEffectDescription::with_linear_sampler`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_effect_description_with_linear_sampler(FerroHandle this, bool enabled, FerroHandle* out);
+
 // Calls `ferroui_base::media::effects::ShaderEffectDescription::with_glsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_effect_description_with_glsl(FerroHandle this, FerroHandle stages, FerroHandle* out);
@@ -25733,6 +25768,18 @@ FerroStatus ferro_shader_effect_description_with_glsl(FerroHandle this, FerroHan
 // Calls `ferroui_base::media::effects::ShaderEffectDescription::samples_content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_effect_description_samples_content(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::effects::ShaderEffectDescription::has_sksl`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_effect_description_has_sksl(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::effects::ShaderEffectDescription::linear_sampler_binding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_effect_description_linear_sampler_binding(uint32_t* out);
+
+// Calls `ferroui_base::media::effects::ShaderEffectDescription::check_wgsl_children`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_effect_description_check_wgsl_children(FerroHandle this, FerroHandle effect);
 
 // Calls `ferroui_base::media::effects::ShaderEffectDescription::wgsl_module`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -28574,6 +28621,106 @@ FerroStatus ferro_immutable_tile_brush_tile_mode(FerroHandle this, int32_t* out)
 // Calls `ferroui_base::media::immutable::ImmutableTileBrush::relative_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_tile_brush_relative_transform(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::for_role`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_for_role(int32_t role, bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::regular`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_regular(bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::sidebar`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_sidebar(bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_menu(bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::toolbar`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_toolbar(bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_clear(bool dark_mode, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::uses_opaque_fallback`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_uses_opaque_fallback(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_shape`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_shape(FerroHandle this, int32_t shape, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_corner_radii`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_corner_radii(FerroHandle this, const float* corner_radii, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_uniform_corner_radius`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_uniform_corner_radius(FerroHandle this, float radius, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_accessibility`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_accessibility(FerroHandle this, bool reduce_transparency, bool increase_contrast, bool window_active, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_reduce_transparency`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_reduce_transparency(FerroHandle this, bool reduce_transparency, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_increase_contrast`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_increase_contrast(FerroHandle this, bool increase_contrast, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_window_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_window_active(FerroHandle this, bool window_active, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_specular_angle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_specular_angle(FerroHandle this, float angle_rad, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_specular_angle_rad`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_specular_angle_rad(FerroHandle this, float angle_rad, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_refraction_strength`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_refraction_strength(FerroHandle this, float strength, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_blur_iterations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_blur_iterations(FerroHandle this, uint32_t iterations, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_tint_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_tint_color(FerroHandle this, FerroBaseColor tint_color, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_fallback_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_fallback_color(FerroHandle this, FerroBaseColor fallback_color, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::with_opacity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_with_opacity(FerroHandle this, float opacity, FerroHandle* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_tint_rgba_f32(FerroHandle this, float* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::tint_rgba_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_tint_rgba_f32_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_fallback_rgba_f32(FerroHandle this, float* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::fallback_rgba_f32`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_fallback_rgba_f32_view(FerroHandle this, FerroSlice* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::BidiAlgorithm::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -34029,6 +34176,18 @@ FerroStatus ferro_bitmap_value_equals(FerroHandle this, FerroHandle other, bool*
 // Calls `ferroui_base::media::immutable::ImmutableSolidColorBrush::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immutable_solid_color_brush_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_base::media::LiquidGlassMaterial::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_liquid_glass_material_value_default(FerroHandle* out);
 
 // Calls `ferroui_base::media::text_formatting::unicode::Codepoint::value_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -48928,6 +49087,26 @@ FerroStatus ferro_composition_hit_test_aabb_tree_update_order(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_hit_test_aabb_tree_bucket_count(FerroHandle this, int64_t* out);
 
+// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::invalidate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gpu_spatial_hit_tester_invalidate(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gpu_spatial_hit_tester_sync_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::synced_generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gpu_spatial_hit_tester_synced_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::resolve_visual`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gpu_spatial_hit_tester_resolve_visual(FerroHandle this, uint32_t entity_id, FerroHandle* out);
+
+// Calls `ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_composition_tree`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_gpu_spatial_hit_tester_sync_composition_tree(FerroHandle this, FerroHandle root, uint64_t generation, bool* out);
+
 // Calls `ferroui_base::rendering::composition::interactions::CompositionInteractionSourceCollection::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_interaction_source_collection_add(FerroHandle this, FerroHandle source);
@@ -49591,6 +49770,10 @@ FerroStatus ferro_server_composition_target_debug_events(FerroHandle this, Ferro
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionTarget::set_debug_events`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_server_composition_target_set_debug_events(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_base::rendering::composition::server::ServerCompositionTarget::sync_spatial_hit_tester`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_server_composition_target_sync_spatial_hit_tester(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::rendering::composition::server::ServerCompositionTarget::rendered_visuals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -50860,6 +51043,10 @@ FerroStatus ferro_mica_controller_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mica_controller_is_supported(bool* out);
 
+// Calls `ferroui_base::rendering::composition::system_backdrops::MicaController::is_portable_wgsl_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mica_controller_is_portable_wgsl_supported(bool* out);
+
 // Calls `ferroui_base::rendering::composition::system_backdrops::MicaController::kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mica_controller_kind(FerroHandle this, int32_t* out);
@@ -50879,6 +51066,10 @@ FerroStatus ferro_desktop_acrylic_controller_new(FerroHandle* out);
 // Calls `ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_desktop_acrylic_controller_is_supported(bool* out);
+
+// Calls `ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_portable_wgsl_supported`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_desktop_acrylic_controller_is_portable_wgsl_supported(bool* out);
 
 // Calls `ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -52123,6 +52314,10 @@ FerroStatus ferro_composition_target_set_transparency_level(FerroHandle this, in
 // Calls `ferroui_base::rendering::composition::CompositionTarget::set_debug_events`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_target_set_debug_events(FerroHandle this, FerroHandle events);
+
+// Calls `ferroui_base::rendering::composition::CompositionTarget::sync_spatial_hit_tester`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composition_target_sync_spatial_hit_tester(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::rendering::composition::CompositionTarget::request_redraw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

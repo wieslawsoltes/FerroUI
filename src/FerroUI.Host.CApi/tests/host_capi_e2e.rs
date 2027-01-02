@@ -2559,6 +2559,146 @@ fn v1_5_progpu_external_texture_and_marquee_hit_test_e2e() {
         FERRO_HOST_OK
     );
 
+    // 1. Submit a retained visual hierarchy with enclosed, overlapping, and clipped visuals
+    // and exercise `target_hit_test_rect` (backed by `ProGpuSpatialIndex` on ProGPU!).
+    let mut ring = TestSceneRing::new();
+    ring.create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 256.0, 256.0)
+        .set_hit_test_visible(1, false)
+        .set_root(1)
+        .create_visual(10, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(10, 30.0, 30.0, 40.0, 40.0)
+        .set_tag(10, 0xB010)
+        .add_child(1, 10, 1)
+        .create_visual(20, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(20, 80.0, 40.0, 40.0, 50.0)
+        .set_tag(20, 0xB020)
+        .add_child(1, 20, 5)
+        .create_visual(30, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(30, 110.0, 50.0, 70.0, 50.0)
+        .set_tag(30, 0xB030)
+        .add_child(1, 30, 3)
+        // Clipped container at [20..120, 140..220] clipping to left strip [0..30, 0..80]
+        // (world visible strip [20..50, 140..220]) with wide child 41 [0..100, 0..80].
+        .create_visual(40, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(40, 20.0, 140.0, 100.0, 80.0)
+        .set_hit_test_visible(40, false)
+        .set_clip_rect(40, true, 0.0, 0.0, 30.0, 80.0, 0.0, 0.0)
+        .add_child(1, 40, 7)
+        .create_visual(41, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(41, 0.0, 0.0, 100.0, 80.0)
+        .set_tag(41, 0xB041)
+        .add_child(40, 41, 0);
+    let ring_bytes = ring.finish();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_ring)(
+                comp_h,
+                target_h,
+                ring_bytes.as_ptr(),
+                ring_bytes.len() as u32,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    let mut hits = [FerroHostHitResult::default(); 8];
+    let mut total = 0u32;
+
+    // Window mode [20..130, 20..110]: strictly enclosed visuals [20, 10] front-to-back.
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                20.0,
+                20.0,
+                110.0,
+                90.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 2);
+    assert_eq!(hits[0].visual_id, 20);
+    assert_eq!(hits[0].user_tag, 0xB020);
+    assert_eq!(hits[1].visual_id, 10);
+    assert_eq!(hits[1].user_tag, 0xB010);
+
+    // Crossing mode [20..130, 20..110]: includes partially overlapping visual 30 -> [20, 30, 10].
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                20.0,
+                20.0,
+                110.0,
+                90.0,
+                FERRO_HOST_HIT_TEST_RECT_CROSSING,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 3);
+    assert_eq!(hits[0].visual_id, 20);
+    assert_eq!(hits[1].visual_id, 30);
+    assert_eq!(hits[2].visual_id, 10);
+
+    // Crossing query in clipped-out region [60..115, 145..215] must NOT hit child 41.
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                60.0,
+                145.0,
+                55.0,
+                70.0,
+                FERRO_HOST_HIT_TEST_RECT_CROSSING,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 0);
+
+    // Window query enclosing the visible clipped strip [15..55, 135..225] hits child 41
+    // with surviving local_x strictly inside [0..30].
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                15.0,
+                135.0,
+                40.0,
+                90.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 1);
+    assert_eq!(hits[0].visual_id, 41);
+    assert_eq!(hits[0].user_tag, 0xB041);
+    assert!(
+        hits[0].local_x >= 0.0 && hits[0].local_x <= 30.0,
+        "local_x ({}) must lie within the clipped surviving strip [0..30]",
+        hits[0].local_x
+    );
+
+    // 2. External texture import on ProGPU: live GPU contexts propagate real errors for
+    // unsupported/synthetic handles instead of silently returning OK with an empty bitmap,
+    // while headless ProGPU contexts without a live external-objects feature retain descriptor lifecycle.
     let desc = FerroHostExternalTextureDesc {
         handle_kind: FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW,
         pixel_format: FERRO_HOST_EXT_TEX_FORMAT_RGBA8,
@@ -2570,32 +2710,39 @@ fn v1_5_progpu_external_texture_and_marquee_hit_test_e2e() {
         ..Default::default()
     };
     let mut ext_bmp = FERRO_HOST_HANDLE_NULL;
-    assert_eq!(
-        unsafe { (api.external_texture_import)(ren_h, &desc, &mut ext_bmp) },
-        FERRO_HOST_OK
-    );
-    let (mut bw, mut bh) = (0u32, 0u32);
-    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
-    assert_eq!((bw, bh), (1920, 1080));
+    let import_status = unsafe { (api.external_texture_import)(ren_h, &desc, &mut ext_bmp) };
+    if import_status == FERRO_HOST_OK {
+        let (mut bw, mut bh) = (0u32, 0u32);
+        assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+        assert_eq!((bw, bh), (1920, 1080));
 
-    let desc_updated = FerroHostExternalTextureDesc {
-        width: 1280,
-        height: 720,
-        primary_handle: 0x1000_0002,
-        ..desc
-    };
-    assert_eq!(
-        unsafe { (api.external_texture_update_lease)(ren_h, ext_bmp, &desc_updated) },
-        FERRO_HOST_OK
-    );
-    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
-    assert_eq!((bw, bh), (1280, 720));
+        let desc_updated = FerroHostExternalTextureDesc {
+            width: 1280,
+            height: 720,
+            primary_handle: 0x1000_0002,
+            ..desc
+        };
+        assert_eq!(
+            unsafe { (api.external_texture_update_lease)(ren_h, ext_bmp, &desc_updated) },
+            FERRO_HOST_OK
+        );
+        assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+        assert_eq!((bw, bh), (1280, 720));
 
-    assert_eq!((api.external_texture_release)(ren_h, ext_bmp), FERRO_HOST_OK);
-    assert_eq!(
-        unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) },
-        FERRO_HOST_ERR_INVALID_HANDLE
-    );
+        assert_eq!((api.external_texture_release)(ren_h, ext_bmp), FERRO_HOST_OK);
+        assert_eq!(
+            unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) },
+            FERRO_HOST_ERR_INVALID_HANDLE
+        );
+    } else {
+        assert!(
+            matches!(import_status, FERRO_HOST_ERR_UNSUPPORTED | FERRO_HOST_ERR_BACKEND_ERROR),
+            "unexpected ProGPU external texture import error status: {import_status}"
+        );
+        let mut err_buf = [0u8; 256];
+        let err_len = unsafe { (api.last_error_utf8)(err_buf.as_mut_ptr(), err_buf.len() as u32) };
+        assert!(err_len > 0, "live GPU external texture failure must record diagnostic message");
+    }
 
     let batch = [target_h, comp_h, ren_h];
     assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);

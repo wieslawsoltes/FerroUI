@@ -122,6 +122,29 @@ impl AndroidHardwareBufferCameraProducer {
         self
     }
 
+    /// Creates an AHB camera producer bound to `binder` when the compositor advertises
+    /// [`ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`].
+    pub fn from_supported_handles_with_binder(
+        supported_image_handle_types: &[String],
+        budget: FrameBudget,
+        device: Option<DeviceIdentity>,
+        device_generation: u64,
+        binder: AndroidAhbCameraBinder,
+    ) -> Result<Self, CameraError> {
+        Self::from_supported_handles(
+            supported_image_handle_types,
+            budget,
+            device,
+            device_generation,
+        )
+        .map(|producer| producer.with_binder(binder))
+    }
+
+    /// Returns `true` when a native Camera2/CameraX surface binder is attached.
+    pub fn has_binder(&self) -> bool {
+        self.binder.is_some()
+    }
+
     /// Clones this producer with a replacement [`FrameBudget`].
     pub fn with_budget(&self, budget: FrameBudget) -> Self {
         Self {
@@ -179,7 +202,37 @@ impl AndroidCameraFrameSource {
     }
 
     /// Automatically selects zero-copy `AHardwareBuffer` when the compositor advertises
-    /// [`ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`], otherwise falls back to `gl_fallback`.
+    /// [`ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`] AND a Camera2/CameraX `binder` is supplied,
+    /// otherwise falls back to `gl_fallback`.
+    pub fn select_with_binder(
+        supported_image_handle_types: &[String],
+        budget: FrameBudget,
+        device: Option<DeviceIdentity>,
+        device_generation: u64,
+        binder: Option<AndroidAhbCameraBinder>,
+        gl_fallback: Option<NativeGlFrameProducer>,
+    ) -> Result<Self, CameraError> {
+        if let Some(binder) = binder {
+            if let Ok(ahb) = AndroidHardwareBufferCameraProducer::from_supported_handles_with_binder(
+                supported_image_handle_types,
+                budget,
+                device,
+                device_generation,
+                binder,
+            ) {
+                return Ok(Self::HardwareBuffer(ahb));
+            }
+        }
+        gl_fallback.map(Self::Gl).ok_or_else(|| {
+            error(
+                CameraErrorKind::Unsupported,
+                "Camera preview requires a bound AndroidHardwareBuffer binder or an admitted OpenGL ES context",
+            )
+        })
+    }
+
+    /// Selects an admitted camera frame source; prefers `gl_fallback` when no explicit AHB
+    /// Camera2/CameraX binder was supplied (use [`Self::select_with_binder`] for AHB).
     pub fn select(
         supported_image_handle_types: &[String],
         budget: FrameBudget,
@@ -187,20 +240,14 @@ impl AndroidCameraFrameSource {
         device_generation: u64,
         gl_fallback: Option<NativeGlFrameProducer>,
     ) -> Result<Self, CameraError> {
-        if let Ok(ahb) = AndroidHardwareBufferCameraProducer::from_supported_handles(
+        Self::select_with_binder(
             supported_image_handle_types,
             budget,
             device,
             device_generation,
-        ) {
-            return Ok(Self::HardwareBuffer(ahb));
-        }
-        gl_fallback.map(Self::Gl).ok_or_else(|| {
-            error(
-                CameraErrorKind::Unsupported,
-                "Camera preview requires AndroidHardwareBuffer or an admitted OpenGL ES context",
-            )
-        })
+            None,
+            gl_fallback,
+        )
     }
 
     /// Whether this source uses the zero-copy `AHardwareBuffer` path.
@@ -232,7 +279,34 @@ pub struct AndroidCameraProvider<S = AndroidCameraFrameSource> {
 
 impl AndroidCameraProvider<AndroidCameraFrameSource> {
     /// Creates a provider using automatic `AndroidHardwareBuffer` selection when the compositor
-    /// advertises [`ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`], falling back to `gl_fallback`.
+    /// advertises [`ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`] and a Camera2/CameraX `binder` is
+    /// provided, falling back to `gl_fallback`.
+    pub fn from_supported_handles_with_binder(
+        supported_image_handle_types: &[String],
+        budget: FrameBudget,
+        device: Option<DeviceIdentity>,
+        device_generation: u64,
+        binder: Option<AndroidAhbCameraBinder>,
+        gl_fallback: Option<NativeGlFrameProducer>,
+        untagged_sdr_color: Option<FrameColor>,
+    ) -> Self {
+        let frames = AndroidCameraFrameSource::select_with_binder(
+            supported_image_handle_types,
+            budget,
+            device,
+            device_generation,
+            binder,
+            gl_fallback,
+        )
+        .ok();
+        Self {
+            frames,
+            untagged_sdr_color,
+        }
+    }
+
+    /// Creates a provider from supported handles and optional GL fallback (without a custom
+    /// AHB binder, uses `gl_fallback` rather than creating an unbound dead `ImageReader`).
     pub fn from_supported_handles(
         supported_image_handle_types: &[String],
         budget: FrameBudget,
@@ -241,18 +315,15 @@ impl AndroidCameraProvider<AndroidCameraFrameSource> {
         gl_fallback: Option<NativeGlFrameProducer>,
         untagged_sdr_color: Option<FrameColor>,
     ) -> Self {
-        let frames = AndroidCameraFrameSource::select(
+        Self::from_supported_handles_with_binder(
             supported_image_handle_types,
             budget,
             device,
             device_generation,
+            None,
             gl_fallback,
-        )
-        .ok();
-        Self {
-            frames,
             untagged_sdr_color,
-        }
+        )
     }
 }
 
@@ -484,13 +555,39 @@ where
             AndroidCameraFrameSource::HardwareBuffer(producer) => {
                 let perm = self.permission();
                 Box::pin(async move {
-                    if perm == CameraPermission::Denied {
-                        return Err(error(
-                            CameraErrorKind::Denied,
-                            "Camera permission denied",
-                        ));
+                    match perm {
+                        CameraPermission::Granted => {}
+                        CameraPermission::Denied => {
+                            return Err(error(CameraErrorKind::Denied, "Camera permission denied"));
+                        }
+                        CameraPermission::NotDetermined => {
+                            return Err(error(
+                                CameraErrorKind::NotDetermined,
+                                "Camera permission not granted; request consent before starting AHardwareBuffer preview",
+                            ));
+                        }
+                        CameraPermission::Restricted => {
+                            return Err(error(
+                                CameraErrorKind::Restricted,
+                                "Camera access is restricted on this Android device",
+                            ));
+                        }
                     }
+                    let Some(binder) = producer.binder.as_ref() else {
+                        return Err(error(
+                            CameraErrorKind::Unsupported,
+                            "Android AHardwareBuffer camera requires an explicit Camera2/CameraX surface binder via AndroidHardwareBufferCameraProducer::with_binder",
+                        ));
+                    };
                     let devices = discover_devices_sync().unwrap_or_default();
+                    if let Some(wanted) = selection.device_id.as_deref().filter(|id| !id.is_empty()) {
+                        if !devices.is_empty() && !devices.iter().any(|d| d.id == wanted) {
+                            return Err(error(
+                                CameraErrorKind::NoDevice,
+                                format!("Requested camera device '{wanted}' was not found"),
+                            ));
+                        }
+                    }
                     let chosen_device = devices
                         .iter()
                         .find(|d| {
@@ -526,15 +623,22 @@ where
                         chosen_format.height,
                     )
                     .map_err(native)?;
-                    let settings = if let Some(binder) = &producer.binder {
-                        binder(&activity, &options, &ahb)?
-                    } else {
-                        CameraSettings {
-                            device: chosen_device,
-                            format: chosen_format,
-                            native_still: false,
-                            torch: false,
-                            zoom: None,
+                    let settings = match binder(&activity, &options, &ahb) {
+                        Ok(settings)
+                            if settings.format.width > 0 && settings.format.height > 0 =>
+                        {
+                            settings
+                        }
+                        Ok(_) => {
+                            ahb.close();
+                            return Err(error(
+                                CameraErrorKind::NativeFailure,
+                                "Android AHardwareBuffer camera binder returned empty frame dimensions",
+                            ));
+                        }
+                        Err(err) => {
+                            ahb.close();
+                            return Err(err);
                         }
                     };
                     let context = AndroidAhbCameraContext {

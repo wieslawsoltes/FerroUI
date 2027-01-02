@@ -20,6 +20,7 @@ pub(crate) struct GpuTexture {
     view: wgpu::TextureView,
     width: u32,
     height: u32,
+    format: wgpu::TextureFormat,
     version: Cell<u64>,
 }
 
@@ -33,6 +34,7 @@ impl GpuTexture {
             view,
             width,
             height,
+            format: wgpu::TextureFormat::Rgba8Unorm,
             version: Cell::new(1),
         })
     }
@@ -46,6 +48,7 @@ impl GpuTexture {
             view,
             width,
             height,
+            format: wgpu::TextureFormat::Rgba8Unorm,
             version: Cell::new(1),
         })
     }
@@ -65,6 +68,7 @@ impl GpuTexture {
             view,
             width,
             height,
+            format,
             version: Cell::new(1),
         })
     }
@@ -87,6 +91,10 @@ impl GpuTexture {
 
     pub(crate) fn height(&self) -> u32 {
         self.height
+    }
+
+    pub(crate) fn format(&self) -> wgpu::TextureFormat {
+        self.format
     }
 
     pub(crate) fn version(&self) -> u64 {
@@ -126,13 +134,81 @@ impl Drop for GpuTexture {
     }
 }
 
+/// Backing storage for a [`SampledTexture`]: either a backend-owned [`GpuTexture`] or a zero-copy
+/// same-device external texture lease.
+pub(crate) enum SampledTextureBacking {
+    Owned(Rc<GpuTexture>),
+    External(std::sync::Arc<crate::external_objects::ProGpuRustSameDeviceTexture>),
+}
+
 /// A texture sampled by a recorded scene as an external same-device image, with optional
 /// atlas-tile pins protecting slots referenced by retained `GroupContent` fragments.
 pub(crate) struct SampledTexture {
-    pub(crate) texture: Rc<GpuTexture>,
+    pub(crate) backing: SampledTextureBacking,
     pub(crate) resource_id: u64,
     pub(crate) generation: u64,
     pub(crate) tile_pins: Vec<Rc<()>>,
+}
+
+impl SampledTexture {
+    pub(crate) fn owned(
+        texture: Rc<GpuTexture>,
+        resource_id: u64,
+        generation: u64,
+        tile_pins: Vec<Rc<()>>,
+    ) -> Self {
+        Self {
+            backing: SampledTextureBacking::Owned(texture),
+            resource_id,
+            generation,
+            tile_pins,
+        }
+    }
+
+    pub(crate) fn external(
+        views: std::sync::Arc<crate::external_objects::ProGpuRustSameDeviceTexture>,
+        resource_id: u64,
+        generation: u64,
+    ) -> Self {
+        Self {
+            backing: SampledTextureBacking::External(views),
+            resource_id,
+            generation,
+            tile_pins: Vec::new(),
+        }
+    }
+
+    pub(crate) fn view(&self) -> &wgpu::TextureView {
+        match &self.backing {
+            SampledTextureBacking::Owned(texture) => texture.view(),
+            SampledTextureBacking::External(views) => &views.primary,
+        }
+    }
+
+    pub(crate) fn width(&self) -> u32 {
+        match &self.backing {
+            SampledTextureBacking::Owned(texture) => texture.width(),
+            SampledTextureBacking::External(views) => views.width,
+        }
+    }
+
+    pub(crate) fn height(&self) -> u32 {
+        match &self.backing {
+            SampledTextureBacking::Owned(texture) => texture.height(),
+            SampledTextureBacking::External(views) => views.height,
+        }
+    }
+
+    pub(crate) fn matches_owned(&self, texture: &Rc<GpuTexture>) -> bool {
+        matches!(&self.backing, SampledTextureBacking::Owned(own) if Rc::ptr_eq(own, texture))
+    }
+
+    pub(crate) fn matches_external(
+        &self,
+        views: &std::sync::Arc<crate::external_objects::ProGpuRustSameDeviceTexture>,
+    ) -> bool {
+        matches!(&self.backing, SampledTextureBacking::External(own) if std::sync::Arc::ptr_eq(own, views))
+    }
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -213,9 +289,9 @@ impl Recording {
             .map(|image| ExternalImage {
                 resource_id: image.resource_id,
                 generation: image.generation,
-                view: image.texture.view().clone(),
-                width: image.texture.width(),
-                height: image.texture.height(),
+                view: image.view().clone(),
+                width: image.width(),
+                height: image.height(),
             })
             .collect();
         images.sort_by_key(|image| image.resource_id);
@@ -368,6 +444,16 @@ impl BitmapCache {
     }
 }
 
+struct StandaloneBitmapEntry {
+    version: i32,
+    width: u32,
+    height: u32,
+    last_used: u64,
+    texture: Rc<GpuTexture>,
+}
+
+const STANDALONE_BITMAP_CACHE_CAPACITY: usize = 32;
+
 /// Device, shared engines, texture pool, bitmap texture cache, layer effects, and 3D passes.
 pub(crate) struct Gpu {
     device: Rc<ProGpuDevice>,
@@ -377,6 +463,8 @@ pub(crate) struct Gpu {
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     textures: RefCell<Vec<Rc<GpuTexture>>>,
     bitmap_cache: RefCell<BitmapCache>,
+    standalone_bitmaps: RefCell<HashMap<u64, StandaloneBitmapEntry>>,
+    standalone_bitmap_tick: Cell<u64>,
     frame_index: Cell<u64>,
     frame_depth: Cell<u32>,
     pending_reclaim_polls: Cell<u8>,
@@ -395,6 +483,8 @@ impl Gpu {
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_cache: RefCell::new(BitmapCache::new()),
+            standalone_bitmaps: RefCell::new(HashMap::new()),
+            standalone_bitmap_tick: Cell::new(0),
             frame_index: Cell::new(0),
             frame_depth: Cell::new(0),
             pending_reclaim_polls: Cell::new(0),
@@ -500,9 +590,27 @@ impl Gpu {
                     destroyed_any |= cache.remove_entry(id);
                 }
             } else {
-                for id in retired {
+                for &id in &retired {
                     if cache.entries.get(&id).is_some_and(|e| !e.is_pinned()) {
                         destroyed_any |= cache.remove_entry(id);
+                    }
+                }
+            }
+        }
+        {
+            let mut standalone = self.standalone_bitmaps.borrow_mut();
+            if overflowed {
+                let before = standalone.len();
+                standalone.retain(|_, entry| Rc::strong_count(&entry.texture) > 1);
+                destroyed_any |= standalone.len() < before;
+            } else {
+                for &id in &retired {
+                    if standalone
+                        .get(&id)
+                        .is_some_and(|e| Rc::strong_count(&e.texture) == 1)
+                    {
+                        standalone.remove(&id);
+                        destroyed_any = true;
                     }
                 }
             }
@@ -568,6 +676,9 @@ impl Gpu {
                     cache.upload_scratch.clear();
                     cache.upload_scratch.shrink_to_fit();
                 }
+                self.standalone_bitmaps
+                    .borrow_mut()
+                    .retain(|_, entry| Rc::strong_count(&entry.texture) > 1);
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
                 crate::font::FontCatalog::trim_cached_glyphs();
@@ -732,6 +843,64 @@ impl Gpu {
             .as_ref()
     }
 
+    /// Caches a standalone exact-size GPU texture for a `ProGpuBitmap` by `(bitmap_id, version)`
+    /// so repeated effect-graph frames avoid re-uploading unchanged bitmaps.
+    pub(crate) fn cached_standalone_bitmap_texture(
+        &self,
+        bitmap_id: u64,
+        version: i32,
+        width: u32,
+        height: u32,
+        upload: impl FnOnce(&GpuTexture),
+    ) -> Rc<GpuTexture> {
+        self.reclaim_retired_bitmaps();
+        let tick = self.standalone_bitmap_tick.get().wrapping_add(1);
+        self.standalone_bitmap_tick.set(tick);
+        let mut reused: Option<Rc<GpuTexture>> = None;
+        {
+            let mut cache = self.standalone_bitmaps.borrow_mut();
+            if let Some(entry) = cache.get_mut(&bitmap_id) {
+                if entry.version == version && entry.width == width && entry.height == height {
+                    entry.last_used = tick;
+                    return entry.texture.clone();
+                }
+                if entry.width == width
+                    && entry.height == height
+                    && Rc::strong_count(&entry.texture) == 1
+                {
+                    reused = Some(entry.texture.clone());
+                }
+            }
+        }
+        let texture = reused.unwrap_or_else(|| GpuTexture::new_image(&self.device, width, height));
+        upload(&texture);
+        let mut cache = self.standalone_bitmaps.borrow_mut();
+        while cache.len() >= STANDALONE_BITMAP_CACHE_CAPACITY && !cache.contains_key(&bitmap_id) {
+            let victim = cache
+                .iter()
+                .filter(|(_, entry)| Rc::strong_count(&entry.texture) == 1)
+                .min_by_key(|(_, entry)| entry.last_used)
+                .map(|(&id, _)| id);
+            match victim {
+                Some(id) => {
+                    cache.remove(&id);
+                }
+                None => break,
+            }
+        }
+        cache.insert(
+            bitmap_id,
+            StandaloneBitmapEntry {
+                version,
+                width,
+                height,
+                last_used: tick,
+                texture: texture.clone(),
+            },
+        );
+        texture
+    }
+
     pub(crate) fn pooled_texture(&self, width: u32, height: u32) -> Rc<GpuTexture> {
         let (width, height) = (
             width.max(1).div_ceil(32) * 32,
@@ -741,16 +910,41 @@ impl Gpu {
     }
 
     pub(crate) fn texture_of_size(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        self.texture_of_size_and_format(width, height, wgpu::TextureFormat::Rgba8Unorm)
+    }
+
+    pub(crate) fn texture_of_size_and_format(
+        &self,
+        width: u32,
+        height: u32,
+        format: wgpu::TextureFormat,
+    ) -> Rc<GpuTexture> {
+        #[cfg(target_os = "emscripten")]
+        let format = {
+            let _ = format;
+            wgpu::TextureFormat::Rgba8Unorm
+        };
+        let (width, height) = (width.max(1), height.max(1));
         let mut textures = self.textures.borrow_mut();
         let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
-        if let Some(texture) = textures
-            .iter()
-            .find(|texture| free(texture) && texture.width() == width && texture.height() == height)
-        {
+        if let Some(texture) = textures.iter().find(|texture| {
+            free(texture)
+                && texture.width() == width
+                && texture.height() == height
+                && texture.format() == format
+        }) {
             return texture.clone();
         }
-        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
-        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let bpp = |fmt: wgpu::TextureFormat| -> u64 {
+            match fmt {
+                wgpu::TextureFormat::Rgba16Float => 8,
+                _ => 4,
+            }
+        };
+        let tex_bytes = |texture: &Rc<GpuTexture>| {
+            u64::from(texture.width()) * u64::from(texture.height()) * bpp(texture.format())
+        };
+        let new_bytes = u64::from(width) * u64::from(height) * bpp(format);
         let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
         while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {
@@ -761,6 +955,13 @@ impl Gpu {
                 None => break,
             }
         }
+        #[cfg(not(target_os = "emscripten"))]
+        let texture = if format == wgpu::TextureFormat::Rgba8Unorm {
+            GpuTexture::new(&self.device, width, height)
+        } else {
+            GpuTexture::new_with_format(&self.device, width, height, format)
+        };
+        #[cfg(target_os = "emscripten")]
         let texture = GpuTexture::new(&self.device, width, height);
         textures.push(texture.clone());
         texture

@@ -600,20 +600,34 @@ pub trait BrowserAppBuilder {
 
 static PROGPU_RENDERER_HOOK: OnceLock<fn(&AppBuilder) -> AppBuilder> = OnceLock::new();
 
-/// Registers the ProGPU render backend initializer (`|builder| builder.use_progpu()`) so
-/// `BrowserRenderer::ProGpu` can initialize ProGPU without requiring published crates to
-/// depend directly on `ferroui-progpu`.
+/// Registers a custom ProGPU render backend initializer (`|builder| builder.use_progpu()`)
+/// overriding the built-in `browser-progpu` initializer.
 pub fn register_progpu_renderer(initializer: fn(&AppBuilder) -> AppBuilder) {
     let _ = PROGPU_RENDERER_HOOK.set(initializer);
 }
 
 fn use_progpu_renderer(builder: &AppBuilder) -> AppBuilder {
     if let Some(initializer) = PROGPU_RENDERER_HOOK.get() {
-        initializer(builder)
-    } else {
+        let configured = initializer(builder);
+        #[cfg(all(feature = "browser-progpu", feature = "simulated-typefaces"))]
+        ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
+        return configured;
+    }
+    #[cfg(feature = "browser-progpu")]
+    {
+        #[cfg(feature = "simulated-typefaces")]
+        ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
+        builder
+            .use_rendering_subsystem(ferroui_progpu::initialize, "ProGPU")
+            .use_text_shaping_subsystem(ferroui_progpu::initialize_text_shaping, "ProGPU")
+    }
+    #[cfg(not(feature = "browser-progpu"))]
+    {
+        let _ = builder;
         panic!(
-            "BrowserPlatformOptions::renderer asks for the ProGPU backend, but no ProGPU initializer was registered \
-             (call `ferroui_platform_integration::browser::register_progpu_renderer(|b| b.use_progpu())` before starting the browser app)"
+            "BrowserPlatformOptions::renderer asks for the ProGPU backend, and the module was built without the feature \
+             `browser-progpu` of ferroui-platform-integration (or register a custom initializer with \
+             `ferroui_platform_integration::browser::register_progpu_renderer`)"
         );
     }
 }
@@ -734,7 +748,7 @@ pub fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOp
 }
 
 fn options_for_classic_desktop(main_div_id: &str, options: Option<BrowserPlatformOptions>) -> BrowserPlatformOptions {
-    let mut opts = options.unwrap_or_default();
+    let mut opts = options.unwrap_or_else(default_browser_platform_options);
     if opts.main_window_element_id.is_none() {
         opts.main_window_element_id = Some(main_div_id.to_string());
     }

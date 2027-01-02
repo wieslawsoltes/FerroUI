@@ -702,6 +702,37 @@ pub unsafe extern "C" fn ferro_motion_ease_presets(buffer: *mut FerroHandle, cap
     })
 }
 
+/// Calls `ferroui_motion::EffectUniformTarget::write_uniform_floats` (generated; see `include/ferroui_motion.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_target_write_uniform_floats(this: FerroHandle, pass_index: i64, float_offset: i64, values: *const f32, values_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let values = unsafe { shim::slice(values, values_count) }?;
+        ::ferroui_capi_base::opaque::with_mut_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformTarget::write_uniform_floats(receiver, shim::index(pass_index)?, shim::index(float_offset)?, values);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTarget::structural_hash` (generated; see `include/ferroui_motion.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_target_structural_hash(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformTarget::structural_hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_motion::perceived_to_physics` (generated; see `include/ferroui_motion.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_motion_perceived_to_physics(bounce: f64, duration_ms: f64, out: *mut f64, out_: *mut f64, out__: *mut f64) -> FerroStatus {
@@ -1713,6 +1744,700 @@ pub unsafe extern "C" fn ferro_motion_ease_parse(input: *const c_char, input_len
         let input = unsafe { shim::text(input, input_length) }?;
         let result = ::ferroui_motion::MotionEase::parse(input);
         out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::MotionEase>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::component_count` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_component_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformValue::component_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::as_floats` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_as_floats(this: FerroHandle, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformValue::as_floats(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::as_floats` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_as_floats_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformValue::as_floats(receiver);
+            ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::is_finite` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_is_finite(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformValue::is_finite(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::from_motion_value` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_from_motion_value(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionValue, _>(value, |value| {
+            let result = ::ferroui_motion::EffectUniformValue::from_motion_value(value);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::EffectUniformValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::to_motion_value` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_to_motion_value(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformValue::to_motion_value(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformValue::lerp` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_value_lerp(this: FerroHandle, other: FerroHandle, t: f32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformValue, _>(other, |other| {
+                let result = ::ferroui_motion::EffectUniformValue::lerp(receiver, other, t);
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::EffectUniformValue>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformSlotRef::new` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_slot_ref_new(name: *const c_char, name_length: i64, pass_index: i64, float_offset: i64, float_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let result = ::ferroui_motion::EffectUniformSlotRef::new(name, shim::index(pass_index)?, shim::index(float_offset)?, shim::index(float_count)?);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::EffectUniformSlotRef>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::slots` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_slots(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::slots(receiver);
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::EffectUniformSlotRef>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::structural_hash` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_structural_hash(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::structural_hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::pass_count` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_pass_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::pass_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::dirty_pass_mask` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_dirty_pass_mask(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::dirty_pass_mask(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::take_dirty_pass_mask` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_take_dirty_pass_mask(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::take_dirty_pass_mask(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::update_count` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_update_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::update_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::slot` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_slot(this: FerroHandle, name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::slot(receiver, name);
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_motion::EffectUniformSlotRef>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::write_named_floats` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_write_named_floats(this: FerroHandle, name: *const c_char, name_length: i64, values: *const f32, values_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let values = unsafe { shim::slice(values, values_count) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::write_named_floats(receiver, name, values);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformBufferSet::read_named` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_buffer_set_read_named(this: FerroHandle, name: *const c_char, name_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformBufferSet, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformBufferSet::read_named(receiver, name);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_motion::EffectUniformValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::scalar` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_scalar(uniform_name: *const c_char, uniform_name_length: i64, from: f32, to: f32, duration_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let result = ::ferroui_motion::EffectUniformTrack::scalar(uniform_name, from, to, duration_ms);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::vec2` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_vec2(uniform_name: *const c_char, uniform_name_length: i64, from: *const [f32; 2], to: *const [f32; 2], duration_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let from = *unsafe { shim::value(from) }?;
+        let to = *unsafe { shim::value(to) }?;
+        let result = ::ferroui_motion::EffectUniformTrack::vec2(uniform_name, from, to, duration_ms);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::vec4` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_vec4(uniform_name: *const c_char, uniform_name_length: i64, from: *const [f32; 4], to: *const [f32; 4], duration_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let from = *unsafe { shim::value(from) }?;
+        let to = *unsafe { shim::value(to) }?;
+        let result = ::ferroui_motion::EffectUniformTrack::vec4(uniform_name, from, to, duration_ms);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::color` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_color(uniform_name: *const c_char, uniform_name_length: i64, from: crate::motion::FerroMotionMotionColor, to: crate::motion::FerroMotionMotionColor, duration_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let result = ::ferroui_motion::EffectUniformTrack::color(uniform_name, from.into_rust()?, to.into_rust()?, duration_ms);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::spring_scalar` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_spring_scalar(uniform_name: *const c_char, uniform_name_length: i64, from: f32, to: f32, spring: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let spring = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(spring)?;
+        let result = ::ferroui_motion::EffectUniformTrack::spring_scalar(uniform_name, from, to, spring);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::spring_vec2` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_spring_vec2(uniform_name: *const c_char, uniform_name_length: i64, from: *const [f32; 2], to: *const [f32; 2], spring: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let from = *unsafe { shim::value(from) }?;
+        let to = *unsafe { shim::value(to) }?;
+        let spring = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::SpringConfig>(spring)?;
+        let result = ::ferroui_motion::EffectUniformTrack::spring_vec2(uniform_name, from, to, spring);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::from_property_track` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_from_property_track(track: FerroHandle, base_value: FerroHandle, duration_ms: f64, delay_ms: f64, ease: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let track = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::PropertyTrack>(track)?;
+        let base_value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformValue>(base_value)?;
+        let ease = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionEase>(ease)?;
+        let result = ::ferroui_motion::EffectUniformTrack::from_property_track(track, base_value, duration_ms, delay_ms, ease);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::with_ease` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_with_ease(this: FerroHandle, ease: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(this)?;
+        let ease = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::MotionEase>(ease)?;
+        let result = ::ferroui_motion::EffectUniformTrack::with_ease(receiver, ease);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::with_delay` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_with_delay(this: FerroHandle, delay_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(this)?;
+        let result = ::ferroui_motion::EffectUniformTrack::with_delay(receiver, delay_ms);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::with_loop` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_with_loop(this: FerroHandle, loop_spec: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(this)?;
+        let loop_spec = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::LoopSpec>(loop_spec)?;
+        let result = ::ferroui_motion::EffectUniformTrack::with_loop(receiver, loop_spec);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::with_alternate` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_with_alternate(this: FerroHandle, alternate: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(this)?;
+        let result = ::ferroui_motion::EffectUniformTrack::with_alternate(receiver, alternate);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::with_reversed` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_with_reversed(this: FerroHandle, reversed: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(this)?;
+        let result = ::ferroui_motion::EffectUniformTrack::with_reversed(receiver, reversed);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::EffectUniformTrack>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::single_span_ms` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_single_span_ms(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformTrack, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformTrack::single_span_ms(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::EffectUniformTrack::sample_at` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_effect_uniform_track_sample_at(this: FerroHandle, time_ms: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::EffectUniformTrack, _>(this, |receiver| {
+            let result = ::ferroui_motion::EffectUniformTrack::sample_at(receiver, time_ms);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::EffectUniformValue>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::bind` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_bind(tracks: *const FerroHandle, tracks_count: i64, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let tracks = unsafe { shim::slice(tracks, tracks_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_motion::EffectUniformTrack>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::bind(tracks, target_);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::AnimatedEffectUniformBinding>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::from_animation` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_from_animation(animation: FerroHandle, defaults: FerroHandle, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionAnimation, _>(animation, |animation| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionDefaults, _>(defaults, |defaults| {
+                ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+                    let result = ::ferroui_motion::AnimatedEffectUniformBinding::from_animation(animation, defaults, target_);
+                    out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::AnimatedEffectUniformBinding>(result));
+                    Ok(())
+                })?;
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::from_timeline` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_from_timeline(timeline: FerroHandle, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::MotionTimeline, _>(timeline, |timeline| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+                let result = ::ferroui_motion::AnimatedEffectUniformBinding::from_timeline(timeline, target_);
+                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::AnimatedEffectUniformBinding>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::bound_track_count` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_bound_track_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::bound_track_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::structural_hash` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_structural_hash(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::structural_hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::total_duration_ms` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_total_duration_ms(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::total_duration_ms(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::current_time_ms` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_current_time_ms(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::current_time_ms(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::progress` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_progress(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::progress(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::play` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_animated_effect_uniform_binding_play(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_motion::AnimatedEffectUniformBinding::play(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::pause` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_animated_effect_uniform_binding_pause(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_motion::AnimatedEffectUniformBinding::pause(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::is_paused` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_is_paused(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::is_paused(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::set_playback_rate` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_animated_effect_uniform_binding_set_playback_rate(this: FerroHandle, rate: f64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_motion::AnimatedEffectUniformBinding::set_playback_rate(receiver, rate);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::playback_rate` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_playback_rate(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::playback_rate(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::is_complete` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_is_complete(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::is_complete(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::set_interactive_override` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_set_interactive_override(this: FerroHandle, uniform_name: *const c_char, uniform_name_length: i64, value: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uniform_name = unsafe { shim::text(uniform_name, uniform_name_length) }?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_motion::EffectUniformValue>(value)?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            let result = ::ferroui_motion::AnimatedEffectUniformBinding::set_interactive_override(receiver, uniform_name, value);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::seek_into` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_seek_into(this: FerroHandle, time_ms: f64, target_: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_mut_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+                let result = ::ferroui_motion::AnimatedEffectUniformBinding::seek_into(receiver, time_ms, target_);
+                out.set(shim::count(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::advance` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_advance(this: FerroHandle, dt_ms: f64, target_: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_mut_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+                let result = ::ferroui_motion::AnimatedEffectUniformBinding::advance(receiver, dt_ms, target_);
+                out.set(shim::count(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion::AnimatedEffectUniformBinding::sample_into` (generated; see `include/ferroui_motion.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animated_effect_uniform_binding_sample_into(this: FerroHandle, time_ms: f64, target_: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_motion::AnimatedEffectUniformBinding, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_mut_dyn::<dyn ::ferroui_motion::EffectUniformTarget, _>(target_, |target_| {
+                let result = ::ferroui_motion::AnimatedEffectUniformBinding::sample_into(receiver, time_ms, target_);
+                out.set(shim::count(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

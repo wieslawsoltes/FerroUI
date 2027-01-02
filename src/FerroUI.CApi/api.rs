@@ -90,7 +90,7 @@ const fn features() -> u64 {
     if cfg!(feature = "type-tables") {
         features |= FERRO_FEATURE_TYPE_TABLES;
     }
-    if cfg!(feature = "desktop") {
+    if cfg!(feature = "desktop-base") {
         features |= FERRO_FEATURE_DESKTOP;
     }
     if cfg!(feature = "markup") {

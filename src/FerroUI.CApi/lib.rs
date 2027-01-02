@@ -83,7 +83,7 @@
 /// The platform [`ferro_app_run`] sets its application up on (`app.rs`, `platform`). Without the
 /// features `headless` and `app-name` the platform of the operating system, as the plain chain.
 #[cfg(not(any(feature = "headless", feature = "app-name")))]
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+#[cfg_attr(not(all(feature = "desktop-base", not(target_os = "android"))), allow(unused_macros))]
 macro_rules! app_platform {
     ($builder:expr) => {
         $builder.use_platform_detect()
@@ -93,7 +93,7 @@ macro_rules! app_platform {
 /// With `headless` or `app-name`: the platform of `app::platform`, with the name of
 /// `ferro_app_set_name`.
 #[cfg(any(feature = "headless", feature = "app-name"))]
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+#[cfg_attr(not(all(feature = "desktop-base", not(target_os = "android"))), allow(unused_macros))]
 macro_rules! app_platform {
     ($builder:expr) => {
         crate::app::platform(&$builder)
@@ -103,14 +103,14 @@ macro_rules! app_platform {
 /// Has a builder give its application the name of `ferro_app_set_name` (`app_name.rs`), in the
 /// area `app-name`; without its feature nothing.
 #[cfg(not(feature = "app-name"))]
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+#[cfg_attr(not(all(feature = "desktop-base", not(target_os = "android"))), allow(unused_macros))]
 macro_rules! name_application {
     ($builder:expr) => {};
 }
 
 /// In the area `app-name`: the hook of `app_name::name_application`.
 #[cfg(feature = "app-name")]
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+#[cfg_attr(not(all(feature = "desktop-base", not(target_os = "android"))), allow(unused_macros))]
 macro_rules! name_application {
     ($builder:expr) => {
         crate::app_name::name_application($builder)

@@ -10,7 +10,7 @@ use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
-    IPlatformRenderInterfaceContext, IRenderTarget,
+    IPlatformRenderInterfaceContext, IRenderTarget, ISpatialHitTestTarget,
 };
 use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
@@ -101,13 +101,17 @@ impl ProGpuContext {
                     feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalExternalObjectsFeature>>().cloned()
                 })
             {
+                let mtl_device = {
+                    let dev = gpu.device().metal_device();
+                    if dev.is_null() { metal.device() } else { dev }
+                };
                 external_objects = Some(Rc::new(
                     crate::external_objects::ProGpuMetalExternalObjectsFeature::new(
                         gpu.clone(),
                         generation,
                         inner,
                     )
-                    .with_metal_device(metal.device()),
+                    .with_metal_device(mtl_device),
                 ));
             }
             handle_wrap = metal
@@ -132,10 +136,13 @@ impl ProGpuContext {
         #[cfg(target_os = "android")]
         if external_objects.is_none() {
             if let Some(gpu) = &gpu {
+                let enabled_extensions = gpu.device().vulkan_enabled_extensions();
                 if let Some(ahb) = crate::ahb_external_objects::ProGpuAhbExternalObjectsFeature::new(
                     gpu.clone(),
                     generation,
-                    crate::ahb_external_objects::ProGpuAndroidHardwareBufferContract::from_enabled_extensions(&[]),
+                    crate::ahb_external_objects::ProGpuAndroidHardwareBufferContract::from_enabled_extensions(
+                        &enabled_extensions,
+                    ),
                 ) {
                     external_objects = Some(Rc::new(ahb));
                 }
@@ -199,6 +206,21 @@ impl ProGpuContext {
     pub fn has_device(&self) -> bool {
         self.gpu.is_some()
     }
+
+    /// Creates a persistent [`crate::spatial_index::ProGpuSpatialIndex`] backed by this context's
+    /// offscreen GPU engine when available (retaining the engine safely across threads), or falls
+    /// back to the deterministic CPU spatial index otherwise.
+    pub fn create_spatial_index(
+        &self,
+    ) -> Result<Arc<crate::spatial_index::ProGpuSpatialIndex>, String> {
+        if let Some(gpu) = self.gpu.as_ref().filter(|_| !self.disposed.get()) {
+            if let Some(engine) = gpu.offscreen() {
+                return crate::spatial_index::ProGpuSpatialIndex::from_engine(engine.clone(), 0, 0)
+                    .map(Arc::new);
+            }
+        }
+        crate::spatial_index::ProGpuSpatialIndex::new().map(Arc::new)
+    }
 }
 
 impl IOptionalFeatureProvider for ProGpuContext {
@@ -210,6 +232,10 @@ impl IOptionalFeatureProvider for ProGpuContext {
         if feature_type == TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>() {
             let feature = self.handle_wrap.clone()?;
             return Some(Rc::new(feature));
+        }
+        if feature_type == TypeId::of::<dyn ISpatialHitTestTarget>() {
+            let target: Arc<dyn ISpatialHitTestTarget> = self.create_spatial_index().ok()?;
+            return Some(Rc::new(target));
         }
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if feature_type == TypeId::of::<dyn ferroui_metal::IMetalDevice>() {
@@ -234,6 +260,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn poll_pending_gpu_work(&self) -> bool {
         crate::shared_frame::release_retired();
+        crate::spatial_index::release_retired_engine_pins();
         self.gpu
             .as_ref()
             .is_some_and(|gpu| gpu.device().poll_frame_reads() || gpu.poll_pending_reclaim())
@@ -320,6 +347,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn dispose(&self) {
         self.disposed.set(true);
+        crate::spatial_index::release_retired_engine_pins();
         if let Some(gpu) = self.gpu.as_ref() {
             gpu.trim_memory(ferroui_rendering_contracts::platform::MemoryTrimLevel::Critical);
         }

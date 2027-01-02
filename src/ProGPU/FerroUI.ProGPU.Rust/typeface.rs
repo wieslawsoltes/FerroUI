@@ -30,22 +30,26 @@ struct FvarAxis {
 }
 
 fn read_u16_be(bytes: &[u8], offset: usize) -> Option<u16> {
-    let slice = bytes.get(offset..offset + 2)?;
+    let end = offset.checked_add(2)?;
+    let slice = bytes.get(offset..end)?;
     Some(u16::from_be_bytes([slice[0], slice[1]]))
 }
 
 fn read_i16_be(bytes: &[u8], offset: usize) -> Option<i16> {
-    let slice = bytes.get(offset..offset + 2)?;
+    let end = offset.checked_add(2)?;
+    let slice = bytes.get(offset..end)?;
     Some(i16::from_be_bytes([slice[0], slice[1]]))
 }
 
 fn read_u32_be(bytes: &[u8], offset: usize) -> Option<u32> {
-    let slice = bytes.get(offset..offset + 4)?;
+    let end = offset.checked_add(4)?;
+    let slice = bytes.get(offset..end)?;
     Some(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
 
 fn read_fixed_be(bytes: &[u8], offset: usize) -> Option<f64> {
-    let slice = bytes.get(offset..offset + 4)?;
+    let end = offset.checked_add(4)?;
+    let slice = bytes.get(offset..end)?;
     let raw = i32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]);
     Some(f64::from(raw) / 65536.0)
 }
@@ -73,13 +77,13 @@ fn parse_fvar_axes(fvar: &[u8]) -> Option<(Vec<FvarAxis>, usize, usize, usize)> 
     }
     let mut axes = Vec::with_capacity(axis_count);
     for i in 0..axis_count {
-        let off = axes_offset + i * axis_size;
+        let off = axes_offset.checked_add(i.checked_mul(axis_size)?)?;
         let tag = read_u32_be(fvar, off)?;
-        let min = read_fixed_be(fvar, off + 4)?;
-        let default = read_fixed_be(fvar, off + 8)?;
-        let max = read_fixed_be(fvar, off + 12)?;
-        let flags = read_u16_be(fvar, off + 16)?;
-        let name_id = read_u16_be(fvar, off + 18)?;
+        let min = read_fixed_be(fvar, off.checked_add(4)?)?;
+        let default = read_fixed_be(fvar, off.checked_add(8)?)?;
+        let max = read_fixed_be(fvar, off.checked_add(12)?)?;
+        let flags = read_u16_be(fvar, off.checked_add(16)?)?;
+        let name_id = read_u16_be(fvar, off.checked_add(18)?)?;
         axes.push(FvarAxis { tag, min, default, max, flags, name_id });
     }
     Some((axes, axes_end, instance_count, instance_size))
@@ -97,16 +101,25 @@ fn parse_avar_segments(avar: &[u8], expected_axes: usize) -> Option<Vec<Vec<(f64
     if axis_count != expected_axes {
         return None;
     }
+    let min_bytes = 8usize.checked_add(axis_count.checked_mul(2)?)?;
+    if min_bytes > avar.len() {
+        return None;
+    }
     let mut offset = 8usize;
     let mut maps = Vec::with_capacity(axis_count);
     for _ in 0..axis_count {
         let pair_count = usize::from(read_u16_be(avar, offset)?);
-        offset += 2;
+        offset = offset.checked_add(2)?;
+        let pairs_bytes = pair_count.checked_mul(4)?;
+        let segment_end = offset.checked_add(pairs_bytes)?;
+        if segment_end > avar.len() {
+            return None;
+        }
         let mut pairs = Vec::with_capacity(pair_count);
         for _ in 0..pair_count {
             let from = f64::from(read_i16_be(avar, offset)?) / 16384.0;
-            let to = f64::from(read_i16_be(avar, offset + 2)?) / 16384.0;
-            offset += 4;
+            let to = f64::from(read_i16_be(avar, offset.checked_add(2)?)?) / 16384.0;
+            offset = offset.checked_add(4)?;
             pairs.push((from, to));
         }
         maps.push(pairs);
@@ -139,6 +152,31 @@ fn apply_avar_segment(value: f64, pairs: &[(f64, f64)]) -> f64 {
     value
 }
 
+fn unapply_avar_segment(mapped: f64, pairs: &[(f64, f64)]) -> f64 {
+    if pairs.len() < 2 {
+        return mapped;
+    }
+    if mapped <= pairs[0].1 {
+        return pairs[0].0;
+    }
+    let last = pairs[pairs.len() - 1];
+    if mapped >= last.1 {
+        return last.0;
+    }
+    for window in pairs.windows(2) {
+        let (f0, t0) = window[0];
+        let (f1, t1) = window[1];
+        if mapped <= t1 {
+            if (t1 - t0).abs() <= f64::EPSILON {
+                return f0;
+            }
+            let t = (mapped - t0) / (t1 - t0);
+            return f0 + t * (f1 - f0);
+        }
+    }
+    mapped
+}
+
 fn normalize_axis_value(axis: FvarAxis, user_value: f64, avar_pairs: Option<&[(f64, f64)]>) -> i16 {
     let clamped = user_value.clamp(axis.min, axis.max);
     let mut norm = if clamped < axis.default {
@@ -162,8 +200,15 @@ fn normalize_axis_value(axis: FvarAxis, user_value: f64, avar_pairs: Option<&[(f
     (norm * 16384.0).round().clamp(-16384.0, 16384.0) as i16
 }
 
-fn denormalize_axis_value(axis: FvarAxis, normalized_f2dot14: i16) -> f64 {
-    let norm = (f64::from(normalized_f2dot14) / 16384.0).clamp(-1.0, 1.0);
+fn denormalize_axis_value(
+    axis: FvarAxis,
+    normalized_f2dot14: i16,
+    avar_pairs: Option<&[(f64, f64)]>,
+) -> f64 {
+    let mut norm = (f64::from(normalized_f2dot14) / 16384.0).clamp(-1.0, 1.0);
+    if let Some(pairs) = avar_pairs {
+        norm = unapply_avar_segment(norm, pairs).clamp(-1.0, 1.0);
+    }
     if norm < 0.0 {
         axis.default + norm * (axis.default - axis.min)
     } else if norm > 0.0 {
@@ -214,10 +259,16 @@ impl ProGpuTypeface {
             face.table(TAG_FVAR)
                 .and_then(parse_fvar_axes)
                 .map(|(axes, _, _, _)| {
+                    let avar_maps = face.table(TAG_AVAR).and_then(|avar| parse_avar_segments(avar, axes.len()));
                     axes.iter()
                         .zip(coordinates.iter())
-                        .map(|(&axis, &coord)| {
-                            FontVariation::new(OpenTypeTag::new(axis.tag), denormalize_axis_value(axis, coord))
+                        .enumerate()
+                        .map(|(index, (&axis, &coord))| {
+                            let pairs = avar_maps.as_ref().and_then(|maps| maps.get(index).map(Vec::as_slice));
+                            FontVariation::new(
+                                OpenTypeTag::new(axis.tag),
+                                denormalize_axis_value(axis, coord, pairs),
+                            )
                         })
                         .collect::<Vec<_>>()
                 })
@@ -227,7 +278,14 @@ impl ProGpuTypeface {
         };
         let requested = requested.unwrap_or(designed);
         let weight = if applied.weight() { requested.weight } else { designed.weight };
-        let italic = designed.italic || (applied.slant() && requested.italic);
+        let width = if applied.width() { requested.width } else { designed.width };
+        let style = if designed.italic || (applied.italic() && requested.italic) {
+            FontStyle::Italic
+        } else if applied.oblique() && requested.italic {
+            FontStyle::Oblique
+        } else {
+            FontStyle::Normal
+        };
         let family_name = family_name.or_else(|| face.name(16)).or_else(|| face.name(1)).unwrap_or_default();
         Rc::new(ProGpuTypeface {
             face,
@@ -235,8 +293,30 @@ impl ProGpuTypeface {
             variations: variations.into(),
             family_name,
             weight: FontWeight(weight),
-            style: if italic { FontStyle::Italic } else { FontStyle::Normal },
-            stretch: FontStretch::from_i32(designed.width).unwrap_or(FontStretch::Normal),
+            style,
+            stretch: FontStretch::from_i32(width).unwrap_or(FontStretch::Normal),
+            font_simulations,
+        })
+    }
+
+    /// Creates a simulated variant sharing the same [`FontFace`] and preserving any existing
+    /// variable-font `coordinates` and `variations`, while reflecting the requested simulated
+    /// `style`, `weight`, `stretch`, and `font_simulations`.
+    pub(crate) fn with_simulations(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Rc<Self> {
+        Rc::new(ProGpuTypeface {
+            face: self.face.clone(),
+            coordinates: self.coordinates.clone(),
+            variations: self.variations.clone(),
+            family_name: self.family_name.clone(),
+            weight,
+            style,
+            stretch,
             font_simulations,
         })
     }
@@ -315,15 +395,22 @@ impl IPlatformTypeface for ProGpuTypeface {
                 is_hidden: (axis.flags & 0x0001) != 0,
             })
             .collect();
-        let min_instance_size = 4 + axes.len() * 4;
-        let has_postscript_id = instance_size >= min_instance_size + 2;
+        let Some(min_instance_size) = axes.len().checked_mul(4).and_then(|n| n.checked_add(4)) else {
+            return FontVariationDesign { axes: design_axes, named_instances: Vec::new() };
+        };
+        let has_postscript_id = min_instance_size
+            .checked_add(2)
+            .is_some_and(|needed| instance_size >= needed);
         let mut named_instances = Vec::new();
         if instance_size >= min_instance_size {
             for i in 0..instance_count {
-                let Some(off) = instances_offset.checked_add(i.saturating_mul(instance_size)) else {
+                let Some(off) = i.checked_mul(instance_size).and_then(|d| instances_offset.checked_add(d)) else {
                     break;
                 };
-                if off + min_instance_size > fvar.len() {
+                let Some(inst_end) = off.checked_add(min_instance_size) else {
+                    break;
+                };
+                if inst_end > fvar.len() {
                     break;
                 }
                 let Some(subfamily_id) = read_u16_be(fvar, off) else {
@@ -332,7 +419,15 @@ impl IPlatformTypeface for ProGpuTypeface {
                 let mut coords = Vec::with_capacity(axes.len());
                 let mut valid = true;
                 for (axis_idx, axis) in axes.iter().enumerate() {
-                    let Some(val) = read_fixed_be(fvar, off + 4 + axis_idx * 4) else {
+                    let Some(val_off) = axis_idx
+                        .checked_mul(4)
+                        .and_then(|d| d.checked_add(4))
+                        .and_then(|d| off.checked_add(d))
+                    else {
+                        valid = false;
+                        break;
+                    };
+                    let Some(val) = read_fixed_be(fvar, val_off) else {
                         valid = false;
                         break;
                     };
@@ -342,7 +437,7 @@ impl IPlatformTypeface for ProGpuTypeface {
                     break;
                 }
                 let postscript_name = if has_postscript_id {
-                    read_u16_be(fvar, off + min_instance_size)
+                    read_u16_be(fvar, inst_end)
                         .filter(|&id| id != 0 && id != 0xFFFF)
                         .and_then(|id| self.face.name(id))
                 } else {
@@ -371,17 +466,17 @@ impl IPlatformTypeface for ProGpuTypeface {
 
         for (index, &axis) in axes.iter().enumerate() {
             let tag = OpenTypeTag::new(axis.tag);
+            let pairs = avar_maps.as_ref().and_then(|maps| maps.get(index).map(Vec::as_slice));
             let value = if let Some(requested) = settings.try_get_value(tag) {
                 requested
             } else if let Some(existing) = self.variations.iter().find(|v| v.tag == tag) {
                 existing.value
             } else if let Some(&coord) = self.coordinates.get(index) {
-                denormalize_axis_value(axis, coord)
+                denormalize_axis_value(axis, coord, pairs)
             } else {
                 axis.default
             };
             let clamped = if value.is_finite() { value.clamp(axis.min, axis.max) } else { axis.default };
-            let pairs = avar_maps.as_ref().and_then(|maps| maps.get(index).map(Vec::as_slice));
             normalized.push(normalize_axis_value(axis, clamped, pairs));
             merged.push(FontVariation::new(tag, clamped));
 
@@ -390,7 +485,7 @@ impl IPlatformTypeface for ProGpuTypeface {
                 TAG_ITAL => {
                     if clamped >= 0.5 {
                         style = FontStyle::Italic;
-                    } else if settings.try_get_value(tag).is_some() {
+                    } else if settings.try_get_value(tag).is_some() && style == FontStyle::Italic {
                         style = FontStyle::Normal;
                     }
                 }
@@ -426,5 +521,58 @@ impl IPlatformTypeface for ProGpuTypeface {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_avar_segments_rejects_truncated_and_oversized_pair_counts() {
+        // major=1, minor=0, reserved=0, axisCount=1, pairCount=0xFFFF with no pair bytes following.
+        let crafted = [0, 1, 0, 0, 0, 0, 0, 1, 0xFF, 0xFF];
+        assert!(parse_avar_segments(&crafted, 1).is_none());
+
+        // axisCount=100 exceeds remaining table bytes (min_bytes check before allocation).
+        let huge_axes = [0, 1, 0, 0, 0, 0, 0, 100];
+        assert!(parse_avar_segments(&huge_axes, 100).is_none());
+
+        // Valid 1-axis avar with 3 pairs (-1->-1, 0->0, 1->1).
+        let mut valid = vec![0, 1, 0, 0, 0, 0, 0, 1, 0, 3];
+        for (f, t) in [(-16384i16, -16384i16), (0, 0), (16384, 16384)] {
+            valid.extend_from_slice(&f.to_be_bytes());
+            valid.extend_from_slice(&t.to_be_bytes());
+        }
+        let parsed = parse_avar_segments(&valid, 1).expect("valid avar parses");
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0], vec![(-1.0, -1.0), (0.0, 0.0), (1.0, 1.0)]);
+    }
+
+    #[test]
+    fn avar_inverse_prevents_double_application_in_round_trip() {
+        let axis = FvarAxis {
+            tag: TAG_WGHT,
+            min: 100.0,
+            default: 400.0,
+            max: 900.0,
+            flags: 0,
+            name_id: 0,
+        };
+        let pairs = [(-1.0, -1.0), (0.0, 0.0), (0.4, 0.2), (1.0, 1.0)];
+        let encoded = normalize_axis_value(axis, 600.0, Some(&pairs));
+        assert_eq!(encoded, (0.2 * 16384.0f64).round() as i16);
+
+        let decoded = denormalize_axis_value(axis, encoded, Some(&pairs));
+        assert!(
+            (decoded - 600.0).abs() < 0.2,
+            "expected round-tripped user value near 600.0, got {decoded}"
+        );
+
+        let reencoded = normalize_axis_value(axis, decoded, Some(&pairs));
+        assert_eq!(
+            reencoded, encoded,
+            "re-normalizing denormalized value must not double-apply avar"
+        );
     }
 }

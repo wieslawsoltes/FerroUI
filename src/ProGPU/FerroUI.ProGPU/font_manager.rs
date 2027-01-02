@@ -465,11 +465,12 @@ fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
 }
 
 fn fast_candidate_by_name(family_name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    let normalized = normalized_family_key(family_name);
     FAST_DEFAULT_CANDIDATES
         .iter()
         .copied()
         .find(|(family, paths)| {
-            family_name.eq_ignore_ascii_case(family)
+            (family_name.eq_ignore_ascii_case(family) || normalized.eq_ignore_ascii_case(family))
                 && paths.iter().any(|p| std::path::Path::new(p).is_file())
         })
 }
@@ -484,7 +485,6 @@ fn resolve_fast_candidate(family_name: &str) -> Option<(&'static str, &'static [
                 return Some(found);
             }
         }
-        return fast_default_candidate();
     }
     None
 }
@@ -590,11 +590,8 @@ impl IPlatformTypefaceSimulator for ProGpuTypeface {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
-        let requested = face_style(style, weight, stretch);
-        let family = self.family_name();
-        let family = (!family.is_empty()).then_some(family);
         let typeface: Rc<dyn IPlatformTypeface> =
-            ProGpuTypeface::new(self.face().clone(), family, Some(requested), font_simulations);
+            self.with_simulation(font_simulations, style, weight, stretch);
         Some(typeface)
     }
 }
@@ -907,10 +904,13 @@ mod tests {
                 FontSimulations::Bold | FontSimulations::Oblique,
                 FontStyle::Oblique,
                 FontWeight::Bold,
-                FontStretch::Normal,
+                FontStretch::Condensed,
             )
             .expect("simulated variant created");
         assert_eq!(simulated.font_simulations(), FontSimulations::Bold | FontSimulations::Oblique);
+        assert_eq!(simulated.style(), FontStyle::Oblique);
+        assert_eq!(simulated.weight(), FontWeight::Bold);
+        assert_eq!(simulated.stretch(), FontStretch::Condensed);
         assert_eq!(simulated.family_name(), base.family_name());
         let base_pg = ProGpuTypeface::try_get(&*base).expect("base ProGpuTypeface");
         let sim_pg = ProGpuTypeface::try_get(&*simulated).expect("simulated ProGpuTypeface");

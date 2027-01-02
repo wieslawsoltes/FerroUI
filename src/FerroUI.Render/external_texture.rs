@@ -166,6 +166,88 @@ impl ExternalTextureDescriptor {
     pub const fn pixel_size(&self) -> PixelSize {
         PixelSize::new(self.width as i32, self.height as i32)
     }
+
+    /// Computes the `(orientation_matrix, draw_dest_rect)` needed to apply this descriptor's
+    /// [`rotation`](Self::rotation), [`mirrored`](Self::mirrored), and
+    /// [`top_left_origin`](Self::top_left_origin) flags when drawing into `dest`.
+    ///
+    /// Returns `None` when the texture is already upright, unmirrored, and top-left oriented.
+    pub fn orientation_transform(&self, dest: Rect) -> Option<(ferroui_geometry::Matrix, Rect)> {
+        if self.rotation == FrameRotation::None && !self.mirrored && self.top_left_origin {
+            return None;
+        }
+        let cx = dest.x + dest.width * 0.5;
+        let cy = dest.y + dest.height * 0.5;
+        let swapped = matches!(
+            self.rotation,
+            FrameRotation::Clockwise90 | FrameRotation::Clockwise270
+        );
+        let draw_dest = if swapped {
+            Rect::new(
+                cx - dest.height * 0.5,
+                cy - dest.width * 0.5,
+                dest.height,
+                dest.width,
+            )
+        } else {
+            dest
+        };
+        let sx = if self.mirrored { -1.0 } else { 1.0 };
+        let sy = if self.top_left_origin { 1.0 } else { -1.0 };
+        let angle = match self.rotation {
+            FrameRotation::None => 0.0,
+            FrameRotation::Clockwise90 => std::f64::consts::FRAC_PI_2,
+            FrameRotation::Clockwise180 => std::f64::consts::PI,
+            FrameRotation::Clockwise270 => 3.0 * std::f64::consts::FRAC_PI_2,
+        };
+        let mut matrix = ferroui_geometry::Matrix::create_translation(-cx, -cy);
+        if sx != 1.0 || sy != 1.0 {
+            matrix = matrix * ferroui_geometry::Matrix::create_scale(sx, sy);
+        }
+        if angle != 0.0 {
+            matrix = matrix * ferroui_geometry::Matrix::create_rotation(angle);
+        }
+        matrix = matrix * ferroui_geometry::Matrix::create_translation(cx, cy);
+        Some((matrix, draw_dest))
+    }
+
+    /// Returns a [`PlanarYuvVideoFilterPreset`](ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::PlanarYuvVideoFilterPreset)
+    /// forwarding color space, quantization range, and HDR mastering nits for planar NV12/P010
+    /// descriptors.
+    pub fn to_planar_yuv_wgsl_preset(
+        &self,
+        output_format: ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::WgslPixelFormat,
+    ) -> Option<ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::PlanarYuvVideoFilterPreset>
+    {
+        use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+            PlanarYuvVideoFilterPreset, WgslPixelFormat, WgslTransferFunction, WgslYuvColorSpace,
+        };
+        if !matches!(self.format, FrameFormat::Nv12 | FrameFormat::P010) {
+            return None;
+        }
+        let (color_space, transfer_function, full_range, is_hdr) = match self.color {
+            FrameColor::Rec709Limited => (WgslYuvColorSpace::Bt709, WgslTransferFunction::Bt709, false, false),
+            FrameColor::Rec709Full => (WgslYuvColorSpace::Bt709, WgslTransferFunction::Bt709, true, false),
+            FrameColor::Bt2020PqLimited => (WgslYuvColorSpace::Bt2020, WgslTransferFunction::Pq, false, true),
+            FrameColor::Bt2020PqFull => (WgslYuvColorSpace::Bt2020, WgslTransferFunction::Pq, true, true),
+            FrameColor::Srgb | FrameColor::Unsupported => return None,
+        };
+        let hdr_max_nits = self
+            .hdr_mastering
+            .map(|m| m.max_cll_nits.max(200.0))
+            .unwrap_or(1000.0);
+        Some(PlanarYuvVideoFilterPreset {
+            is_p010: self.format == FrameFormat::P010,
+            color_space,
+            transfer_function,
+            full_range,
+            apply_pq_tonemap: is_hdr,
+            output_scrgb: output_format == WgslPixelFormat::Rgba16Float,
+            hdr_max_nits,
+            output_format,
+            ..PlanarYuvVideoFilterPreset::default()
+        })
+    }
 }
 
 /// Safe zero-copy external GPU texture lease drawable directly onto a [`Canvas`](crate::Canvas).
@@ -245,6 +327,20 @@ impl ExternalTextureLease {
         );
         lease.frame_lease = Some(frame);
         Ok(lease)
+    }
+
+    /// Attaches validated HDR10 static mastering metadata (`MaxCLL` / `MaxFALL`) to this lease.
+    pub fn with_hdr_mastering(&self, mastering: Option<HdrMasteringMetadata>) -> Result<Self> {
+        if let Some(m) = mastering {
+            if !m.is_valid() {
+                return Err(RenderError::InvalidArgument(
+                    "external texture HDR mastering metadata must be finite and non-negative".to_string(),
+                ));
+            }
+        }
+        let mut copy = self.clone();
+        copy.descriptor.hdr_mastering = mastering;
+        Ok(copy)
     }
 
     /// Acquires a zero-copy [`ExternalTextureLease`] directly from an
@@ -605,5 +701,216 @@ mod tests {
         );
         straight_rgba.alpha = FrameAlpha::Straight;
         assert!(straight_rgba.validate().is_err());
+    }
+
+    #[test]
+    fn canvas_draw_external_texture_applies_orientation_and_renderer_imports_zero_copy() {
+        use ferroui_graphics_contracts::platform::{
+            IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
+            IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
+            IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsDrmFormat,
+            PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+            PlatformHandle,
+        };
+        use ferroui_rendering_contracts::{IPlatformRenderInterfaceContext, IRenderTarget};
+        use std::any::TypeId;
+
+        struct MockImported {
+            bitmap: Arc<SharedBitmapImpl>,
+            acquires: Arc<AtomicUsize>,
+        }
+        impl IPlatformRenderInterfaceImportedObject for MockImported {
+            fn dispose(&self) {}
+        }
+        impl IPlatformRenderInterfaceImportedImage for MockImported {
+            fn acquire_shared_bitmap(&self, _frame: FrameLease) -> std::result::Result<Arc<SharedBitmapImpl>, FrameError> {
+                self.acquires.fetch_add(1, Ordering::SeqCst);
+                Ok(self.bitmap.clone())
+            }
+            fn snapshot_with_keyed_mutex(&self, _: u32, _: u32) -> Arc<SharedBitmapImpl> { unreachable!() }
+            fn snapshot_with_semaphores(&self, _: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>, _: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>) -> Arc<SharedBitmapImpl> { unreachable!() }
+            fn snapshot_with_timeline_semaphores(&self, _: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>, _: u64, _: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>, _: u64) -> Arc<SharedBitmapImpl> { unreachable!() }
+            fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> { unreachable!() }
+        }
+
+        struct MockExtFeature {
+            bitmap: Arc<SharedBitmapImpl>,
+            acquires: Arc<AtomicUsize>,
+        }
+        impl IExternalObjectsRenderInterfaceContextFeature for MockExtFeature {
+            fn shared_context_generation(&self) -> u64 { 1 }
+            fn supported_image_handle_types(&self) -> Vec<String> {
+                vec![HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string()]
+            }
+            fn supported_semaphore_types(&self) -> Vec<String> { vec![] }
+            fn supported_dma_buf_formats(&self) -> Option<Vec<PlatformGraphicsDrmFormat>> { None }
+            fn import_image(&self, _: Rc<dyn IPlatformHandle>, _: PlatformGraphicsExternalImageProperties) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
+                Rc::new(MockImported { bitmap: self.bitmap.clone(), acquires: self.acquires.clone() })
+            }
+            fn import_shared_image(&self, _: Arc<dyn ferroui_graphics_contracts::platform::ICompositionImportableSharedGpuContextImage>) -> Rc<dyn IPlatformRenderInterfaceImportedImage> { unreachable!() }
+            fn import_semaphore(&self, _: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> { unreachable!() }
+            fn get_synchronization_capabilities(&self, _: &str) -> ferroui_graphics_contracts::platform::CompositionGpuImportedImageSynchronizationCapabilities {
+                ferroui_graphics_contracts::platform::CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
+            }
+            fn device_uuid(&self) -> Option<Vec<u8>> { None }
+            fn device_luid(&self) -> Option<Vec<u8>> { None }
+        }
+
+        struct MockBackendContext {
+            feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature>,
+        }
+        impl ferroui_platform_core::IOptionalFeatureProvider for MockBackendContext {
+            fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+                if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+                    Some(Rc::new(self.feature.clone()))
+                } else {
+                    None
+                }
+            }
+        }
+        impl IPlatformRenderInterfaceContext for MockBackendContext {
+            fn create_render_target(&self, _: &[Arc<dyn ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> { unreachable!() }
+            fn create_offscreen_render_target(&self, _: PixelSize, _: Vector, _: bool) -> Rc<dyn ferroui_rendering_contracts::IDrawingContextLayerImpl> { unreachable!() }
+            fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> { None }
+            fn is_lost(&self) -> bool { false }
+            fn public_features(&self) -> std::collections::HashMap<TypeId, Rc<dyn Any>> { Default::default() }
+            fn dispose(&self) {}
+        }
+
+        struct MockRenderInterfaceWithExt {
+            feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature>,
+        }
+        impl IPlatformRenderInterface for MockRenderInterfaceWithExt {
+            fn create_backend_context(&self, _: Option<Rc<dyn ferroui_graphics_contracts::platform::IPlatformGraphicsContext>>) -> Rc<dyn IPlatformRenderInterfaceContext> {
+                Rc::new(MockBackendContext { feature: self.feature.clone() })
+            }
+            fn create_ellipse_geometry(&self, _: Rect) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn create_line_geometry(&self, _: Point, _: Point) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn create_rectangle_geometry(&self, _: Rect) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn create_stream_geometry_builder(&self, _: Option<&dyn IGeometryImpl>) -> Box<dyn ferroui_rendering_contracts::platform::IStreamGeometryBuilder> { unreachable!() }
+            fn create_geometry_group(&self, _: ferroui_rendering_contracts::media::FillRule, _: &[Arc<dyn IGeometryImpl>]) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn create_combined_geometry(&self, _: ferroui_rendering_contracts::media::GeometryCombineMode, _: Arc<dyn IGeometryImpl>, _: Arc<dyn IGeometryImpl>) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn build_glyph_run_geometry(&self, _: &ferroui_rendering_contracts::media::GlyphRun) -> Arc<dyn IGeometryImpl> { unreachable!() }
+            fn create_glyph_run(&self, _: &Rc<ferroui_rendering_contracts::media::GlyphTypeface>, _: f64, _: &[ferroui_rendering_contracts::media::text_formatting::GlyphInfo], _: Point) -> Arc<dyn IGlyphRunImpl> { unreachable!() }
+            fn create_render_target_bitmap(&self, _: PixelSize, _: Vector) -> Arc<dyn ferroui_rendering_contracts::IRenderTargetBitmapImpl> { unreachable!() }
+            fn create_writeable_bitmap(&self, _: PixelSize, _: Vector, _: ferroui_graphics_contracts::PixelFormat, _: ferroui_graphics_contracts::AlphaFormat) -> Arc<dyn ferroui_rendering_contracts::IWriteableBitmapImpl> { unreachable!() }
+            fn load_bitmap_from_file(&self, _: &str) -> io::Result<Arc<SharedBitmapImpl>> { unreachable!() }
+            fn load_bitmap(&self, _: &mut dyn io::Read) -> io::Result<Arc<SharedBitmapImpl>> { unreachable!() }
+            fn load_writeable_bitmap_to_width(&self, _: &mut dyn io::Read, _: i32, _: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> io::Result<Arc<dyn ferroui_rendering_contracts::IWriteableBitmapImpl>> { unreachable!() }
+            fn load_writeable_bitmap_to_height(&self, _: &mut dyn io::Read, _: i32, _: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> io::Result<Arc<dyn ferroui_rendering_contracts::IWriteableBitmapImpl>> { unreachable!() }
+            fn load_writeable_bitmap_from_file(&self, _: &str) -> io::Result<Arc<dyn ferroui_rendering_contracts::IWriteableBitmapImpl>> { unreachable!() }
+            fn load_writeable_bitmap(&self, _: &mut dyn io::Read) -> io::Result<Arc<dyn ferroui_rendering_contracts::IWriteableBitmapImpl>> { unreachable!() }
+            fn load_bitmap_to_width(&self, _: &mut dyn io::Read, _: i32, _: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> io::Result<Arc<SharedBitmapImpl>> { unreachable!() }
+            fn load_bitmap_to_height(&self, _: &mut dyn io::Read, _: i32, _: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> io::Result<Arc<SharedBitmapImpl>> { unreachable!() }
+            fn resize_bitmap(&self, _: &dyn IBitmapImpl, _: PixelSize, _: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> Arc<SharedBitmapImpl> { unreachable!() }
+            fn load_bitmap_from_pixels(&self, _: ferroui_graphics_contracts::PixelFormat, _: ferroui_graphics_contracts::AlphaFormat, _: &[u8], _: PixelSize, _: Vector, _: i32) -> Arc<SharedBitmapImpl> { unreachable!() }
+            fn supports_individual_round_rects(&self) -> bool { true }
+            fn default_alpha_format(&self) -> ferroui_graphics_contracts::AlphaFormat { ferroui_graphics_contracts::AlphaFormat::Premul }
+            fn default_pixel_format(&self) -> ferroui_graphics_contracts::PixelFormat { ferroui_graphics_contracts::PixelFormats::RGBA8888 }
+            fn is_supported_bitmap_pixel_format(&self, _: ferroui_graphics_contracts::PixelFormat) -> bool { true }
+            fn supports_regions(&self) -> bool { false }
+            fn create_region(&self) -> Rc<dyn ferroui_rendering_contracts::platform::IPlatformRenderInterfaceRegion> { unreachable!() }
+        }
+
+        let bitmap: Arc<SharedBitmapImpl> = Arc::new(FakeSharedGpuBitmap {
+            size: PixelSize::new(128, 64),
+            save_calls: AtomicUsize::new(0),
+        });
+        let acquires = Arc::new(AtomicUsize::new(0));
+        let feature: Rc<dyn IExternalObjectsRenderInterfaceContextFeature> = Rc::new(MockExtFeature {
+            bitmap,
+            acquires: acquires.clone(),
+        });
+        let renderer = Renderer::from_parts(
+            RenderBackendKind::ProGpu,
+            Rc::new(MockRenderInterfaceWithExt { feature }),
+            Rc::new(DummyFontManager),
+            None,
+            None,
+        );
+        assert!(renderer.supports_external_texture_handle(ExternalTextureHandleKind::SameDeviceWebGpuTexture));
+        assert!(!renderer.supports_external_texture_handle(ExternalTextureHandleKind::IOSurface));
+
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let meta = FrameMetadata {
+            identity: FrameIdentity { source: 2, generation: 1, sequence: 1 },
+            width: 128,
+            height: 64,
+            visible: FrameRegion { x: 0, y: 0, width: 128, height: 64 },
+            format: FrameFormat::P010,
+            color: FrameColor::Bt2020PqLimited,
+            alpha: FrameAlpha::Opaque,
+            rotation: FrameRotation::Clockwise90,
+            mirrored: true,
+            top_left_origin: false,
+            timestamp: Duration::ZERO,
+            device: None,
+            device_generation: 1,
+            planes: vec![
+                FramePlane { offset: 0, stride: 256, length: 256 * 64 },
+                FramePlane { offset: 256 * 64, stride: 256, length: 256 * 32 },
+            ],
+            retained_bytes: 256 * 96,
+        };
+        let frame_lease = budget.lease(meta, ()).unwrap();
+        let mut desc = ExternalTextureDescriptor::new(
+            ExternalTextureHandleKind::SameDeviceWebGpuTexture,
+            128,
+            64,
+            FrameFormat::P010,
+        );
+        desc.rotation = FrameRotation::Clockwise90;
+        desc.mirrored = true;
+        desc.top_left_origin = false;
+        desc.hdr_mastering = Some(HdrMasteringMetadata { max_cll_nits: 1500.0, max_fall_nits: 400.0 });
+
+        let handle: Rc<dyn IPlatformHandle> = Rc::new(PlatformHandle::new(
+            0x7777,
+            Some(ExternalTextureHandleKind::SameDeviceWebGpuTexture.handle_type()),
+        ));
+        let props = PlatformGraphicsExternalImageProperties {
+            width: 128,
+            height: 64,
+            format: PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+            memory_size: 256 * 96,
+            memory_offset: 0,
+            top_left_origin: false,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        };
+
+        let lease = renderer
+            .import_external_texture(handle, desc, props, frame_lease)
+            .expect("zero-copy import must succeed");
+        assert_eq!(acquires.load(Ordering::SeqCst), 1);
+        assert_eq!(lease.descriptor().rotation, FrameRotation::Clockwise90);
+        assert!(lease.descriptor().mirrored);
+        assert!(!lease.descriptor().top_left_origin);
+        assert_eq!(lease.descriptor().hdr_mastering.unwrap().max_cll_nits, 1500.0);
+
+        let preset = lease
+            .descriptor()
+            .to_planar_yuv_wgsl_preset(ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::WgslPixelFormat::Rgba8Unorm)
+            .expect("P010 preset");
+        assert!(preset.is_p010);
+        assert!(preset.apply_pq_tonemap);
+        assert!((preset.hdr_max_nits - 1500.0).abs() < 1e-3);
+
+        // Drawing with Clockwise90 swaps dest width/height around center and restores original transform!
+        let mut ctx = RecordingDrawContext {
+            transform: Matrix::create_translation(5.0, 7.0),
+            drawn: RefCell::new(Vec::new()),
+        };
+        {
+            let mut canvas = Canvas::new(&mut ctx, &renderer);
+            canvas.draw_external_texture(&lease, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0);
+        }
+        // Transform must be restored cleanly after draw_external_texture_rect.
+        assert_eq!(ctx.transform, Matrix::create_translation(5.0, 7.0));
+        let draws = ctx.drawn.borrow();
+        assert_eq!(draws.len(), 1);
+        // Pre-rotation draw rect for 200x100 rotated 90 deg is centered 100x200 at (100, 50): (50, -50, 100, 200).
+        assert!((draws[0].3.width - 100.0).abs() < 1e-6);
+        assert!((draws[0].3.height - 200.0).abs() < 1e-6);
     }
 }

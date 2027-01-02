@@ -83,6 +83,15 @@ impl AppliedAxes {
     pub fn weight(self) -> bool {
         self.0 & 1 != 0
     }
+    pub fn width(self) -> bool {
+        self.0 & 2 != 0
+    }
+    pub fn italic(self) -> bool {
+        self.0 & 4 != 0
+    }
+    pub fn oblique(self) -> bool {
+        self.0 & 8 != 0
+    }
     pub fn slant(self) -> bool {
         self.0 & (4 | 8) != 0
     }

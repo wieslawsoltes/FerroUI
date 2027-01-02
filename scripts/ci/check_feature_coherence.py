@@ -57,9 +57,13 @@ WASM_FORBIDDEN_FEATURES: dict[str, set[str]] = {
     "smallvec": {"union"},
 }
 
-# No desktop-only target feature deltas are permitted now that `FerroUI.Platform.Core` unifies
-# native leaf features (`smallvec/union`, `num-traits/libm`) under `cfg(not(target_os = "emscripten"))`.
-DESKTOP_PROGPU_ALLOWED_DELTAS: dict[str, set[str]] = {}
+# `wgpu-native` -> `naga` -> `half` enables `num-traits/libm` on desktop targets. We intentionally
+# do NOT unify `num-traits/libm` in `FerroUI.Platform.Core`, because doing so leaks `libm` into
+# headless C ABI builds (`scripts/capi/allowed-dependencies.json`). `smallvec/union` adds zero new
+# crates and remains unified in `FerroUI.Platform.Core`.
+DESKTOP_PROGPU_ALLOWED_DELTAS: dict[str, set[str]] = {
+    "num-traits": {"libm"},
+}
 
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")

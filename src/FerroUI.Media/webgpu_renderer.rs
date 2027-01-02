@@ -11,11 +11,20 @@ use crate::frames::{
     HdrMasteringMetadata,
 };
 use crate::{MediaError, MediaErrorKind, MediaFuture, RendererViewport, TextureRenderer};
-use ferroui_graphics_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes;
+use ferroui_graphics_contracts::platform::{
+    KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes, LeasedPlatformHandle,
+    PlatformGraphicsExternalImageDmaBufProperties, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties,
+};
 use std::any::Any;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
+
+const DRM_FORMAT_ABGR8888: u32 = 0x3432_4241;
+const DRM_FORMAT_ARGB8888: u32 = 0x3432_5241;
+const DRM_FORMAT_NV12: u32 = 0x3231_564e;
+const DRM_FORMAT_P010: u32 = 0x3031_3050;
 
 fn unsupported(message: impl Into<String>) -> MediaError {
     MediaError::new(MediaErrorKind::Unsupported, message)
@@ -91,16 +100,33 @@ impl WebGpuRenderedFrame {
 /// Typed resource stored inside a [`FrameLease`] produced by [`WebGpuTextureRenderer`].
 ///
 /// Downstream importers (`CompositionDrawingSurface`, ProGPU, ProGPU.Rust) downcast
-/// `frame.resource::<WebGpuLeasedTexture>()` to access the native handle without CPU copies.
+/// `frame.resource::<WebGpuLeasedTexture>()` (or call [`Self::from_frame`]) to construct
+/// [`LeasedPlatformHandle`] and [`PlatformGraphicsExternalImageProperties`] without CPU copies.
 pub struct WebGpuLeasedTexture {
     handle_type: &'static str,
     primary_handle: isize,
     secondary_handle: Option<isize>,
+    top_left_origin: bool,
+    stride_bytes: u64,
+    chroma_stride_bytes: Option<u64>,
+    device_generation: u64,
     hdr_mastering: Option<HdrMasteringMetadata>,
     owner: Arc<dyn Any + Send + Sync>,
+    active_leases: Arc<AtomicUsize>,
+}
+
+impl Drop for WebGpuLeasedTexture {
+    fn drop(&mut self) {
+        self.active_leases.fetch_sub(1, Ordering::AcqRel);
+    }
 }
 
 impl WebGpuLeasedTexture {
+    /// Extracts the [`WebGpuLeasedTexture`] stored inside `frame`, if present.
+    pub fn from_frame(frame: &FrameLease) -> Option<&Self> {
+        frame.resource::<Self>()
+    }
+
     /// Canonical FerroUI external-image handle type string.
     pub const fn handle_type(&self) -> &'static str {
         self.handle_type
@@ -111,9 +137,42 @@ impl WebGpuLeasedTexture {
         self.primary_handle
     }
 
+    /// Full lossless 64-bit bit pattern of the primary native GPU handle.
+    pub const fn primary_handle_u64(&self) -> u64 {
+        self.primary_handle as u64
+    }
+
     /// Optional secondary/chroma GPU handle for planar `NV12` / `P010` outputs.
     pub const fn secondary_handle(&self) -> Option<isize> {
         self.secondary_handle
+    }
+
+    /// Full lossless 64-bit bit pattern of the secondary/chroma GPU handle, if present.
+    pub const fn secondary_handle_u64(&self) -> Option<u64> {
+        match self.secondary_handle {
+            Some(handle) => Some(handle as u64),
+            None => None,
+        }
+    }
+
+    /// True if native texel `(0, 0)` is top-left; false if bottom-left.
+    pub const fn top_left_origin(&self) -> bool {
+        self.top_left_origin
+    }
+
+    /// Primary plane row stride in bytes.
+    pub const fn stride_bytes(&self) -> u64 {
+        self.stride_bytes
+    }
+
+    /// Optional chroma plane row stride in bytes for planar `NV12` / `P010`.
+    pub const fn chroma_stride_bytes(&self) -> Option<u64> {
+        self.chroma_stride_bytes
+    }
+
+    /// Admitted device generation when this texture was leased.
+    pub const fn device_generation(&self) -> u64 {
+        self.device_generation
     }
 
     /// Optional HDR10 static mastering metadata (`MaxCLL` / `MaxFALL`).
@@ -124,6 +183,84 @@ impl WebGpuLeasedTexture {
     /// Borrows the retained producer GPU resource owner.
     pub fn owner(&self) -> &Arc<dyn Any + Send + Sync> {
         &self.owner
+    }
+
+    /// Builds a zero-copy [`LeasedPlatformHandle`] pinning `frame` so the backing GPU resource
+    /// outlives import and consumption by `ICompositionGpuInterop` / `FerroUI.Render`.
+    pub fn to_leased_platform_handle(frame: &FrameLease) -> Result<LeasedPlatformHandle, FrameError> {
+        if !frame.is_current() {
+            return Err(FrameError::StaleGeneration);
+        }
+        let leased = Self::from_frame(frame).ok_or(FrameError::MissingImporter)?;
+        Ok(LeasedPlatformHandle::new(
+            leased.primary_handle,
+            Some(leased.handle_type),
+            frame.clone(),
+        ))
+    }
+
+    /// Builds [`PlatformGraphicsExternalImageProperties`] matching `frame`'s metadata and
+    /// multi-plane strides/offsets without truncating 64-bit native handles into `i32`.
+    pub fn to_external_image_properties(
+        frame: &FrameLease,
+    ) -> Result<PlatformGraphicsExternalImageProperties, FrameError> {
+        if !frame.is_current() {
+            return Err(FrameError::StaleGeneration);
+        }
+        let leased = Self::from_frame(frame).ok_or(FrameError::MissingImporter)?;
+        let meta = frame.metadata();
+        let format = match meta.format {
+            FrameFormat::Bgra8 => PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            FrameFormat::Rgba8 | FrameFormat::Nv12 | FrameFormat::P010 => {
+                PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm
+            }
+        };
+        let dma_buf_properties = if leased.handle_type == HandleTypes::DMA_BUF_FILE_DESCRIPTOR
+            || matches!(meta.format, FrameFormat::Nv12 | FrameFormat::P010)
+        {
+            let drm_format = match meta.format {
+                FrameFormat::Rgba8 => DRM_FORMAT_ABGR8888,
+                FrameFormat::Bgra8 => DRM_FORMAT_ARGB8888,
+                FrameFormat::Nv12 => DRM_FORMAT_NV12,
+                FrameFormat::P010 => DRM_FORMAT_P010,
+            };
+            let plane_fds = if leased.handle_type == HandleTypes::DMA_BUF_FILE_DESCRIPTOR {
+                let fd0 = i32::try_from(leased.primary_handle).unwrap_or(-1);
+                if meta.planes.len() >= 2 {
+                    let fd1 = leased
+                        .secondary_handle
+                        .and_then(|h| i32::try_from(h).ok())
+                        .unwrap_or(fd0);
+                    Some(vec![fd0, fd1])
+                } else {
+                    Some(vec![fd0])
+                }
+            } else {
+                None
+            };
+            let plane_strides: Vec<u32> = meta.planes.iter().map(|p| p.stride as u32).collect();
+            let plane_offsets: Vec<u32> = meta.planes.iter().map(|p| p.offset as u32).collect();
+            Some(PlatformGraphicsExternalImageDmaBufProperties {
+                drm_format,
+                drm_modifier: 0,
+                plane_count: meta.planes.len() as i32,
+                plane_fds,
+                plane_strides: Some(plane_strides),
+                plane_offsets: Some(plane_offsets),
+            })
+        } else {
+            None
+        };
+        Ok(PlatformGraphicsExternalImageProperties {
+            width: meta.width as i32,
+            height: meta.height as i32,
+            format,
+            memory_size: meta.retained_bytes,
+            memory_offset: meta.planes.first().map(|p| p.offset).unwrap_or(0),
+            top_left_origin: leased.top_left_origin,
+            vulkan_properties: None,
+            dma_buf_properties,
+        })
     }
 }
 
@@ -160,6 +297,11 @@ impl<'a> WebGpuRenderContext<'a> {
     /// Input frames validated against the active device and retained by the host.
     pub const fn inputs(&self) -> &'a [FrameLease] {
         self.inputs
+    }
+
+    /// Borrows the [`WebGpuLeasedTexture`] of input `index` for chained zero-copy GPU pipelines.
+    pub fn input_leased_texture(&self, index: usize) -> Option<&WebGpuLeasedTexture> {
+        self.inputs.get(index).and_then(WebGpuLeasedTexture::from_frame)
     }
 
     /// Validates an input [`FrameLease`] against this device/generation and retains it on
@@ -236,6 +378,7 @@ pub struct WebGpuTextureRenderer {
     source: u64,
     max_dimension: u32,
     sequence: AtomicU64,
+    active_leases: Arc<AtomicUsize>,
     client: Arc<dyn WebGpuTextureRender>,
 }
 
@@ -262,8 +405,15 @@ impl WebGpuTextureRenderer {
             source: config.source,
             max_dimension: config.max_dimension,
             sequence: AtomicU64::new(1),
+            active_leases: Arc::new(AtomicUsize::new(0)),
             client,
         })
+    }
+
+    /// Number of live [`WebGpuLeasedTexture`] leases currently retained across the mailbox and
+    /// active GPU completions.
+    pub fn active_lease_count(&self) -> usize {
+        self.active_leases.load(Ordering::Acquire)
     }
 
     /// Admitted device identity.
@@ -429,6 +579,7 @@ impl TextureRenderer for WebGpuTextureRenderer {
         let budget = self.budget.clone();
         let source = self.source;
         let max_dimension = self.max_dimension;
+        let active_leases = self.active_leases.clone();
         let client = self.client.clone();
 
         // Client is invoked synchronously so GPU commands can be submitted immediately;
@@ -503,6 +654,8 @@ impl TextureRenderer for WebGpuTextureRenderer {
                 rendered.handle.chroma_stride_bytes,
                 rendered.handle.retained_bytes,
             )?;
+            let effective_stride = planes.first().map(|p| p.stride).unwrap_or(0);
+            let effective_chroma_stride = planes.get(1).map(|p| p.stride);
 
             let metadata = FrameMetadata {
                 identity: FrameIdentity {
@@ -542,12 +695,18 @@ impl TextureRenderer for WebGpuTextureRenderer {
                 }
             })?;
 
+            active_leases.fetch_add(1, Ordering::AcqRel);
             let leased = WebGpuLeasedTexture {
                 handle_type: rendered.handle.handle_type,
                 primary_handle: rendered.handle.primary_handle,
                 secondary_handle: rendered.handle.secondary_handle,
+                top_left_origin: rendered.handle.top_left_origin,
+                stride_bytes: effective_stride,
+                chroma_stride_bytes: effective_chroma_stride,
+                device_generation,
                 hdr_mastering: rendered.hdr_mastering,
                 owner: rendered.handle.resource,
+                active_leases,
             };
             let frame = reservation.lease(leased);
 
@@ -760,5 +919,77 @@ mod tests {
         );
         let res = poll_once(&mut fut);
         assert!(matches!(res, Poll::Ready(Err(ref e)) if e.kind == MediaErrorKind::Unsupported));
+    }
+
+    #[test]
+    fn webgpu_leased_texture_tracks_active_leases_and_builds_zero_copy_import_properties() {
+        use ferroui_graphics_contracts::platform::IPlatformHandle;
+
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+        let drops = Arc::new(AtomicUsize::new(0));
+        let high_primary = 0x0000_7FFF_8000_1111_u64 as isize;
+        let high_chroma = 0x0000_7FFF_8000_2222_u64 as isize;
+        let client = Arc::new(MockWebGpuClient {
+            handle_type: HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE,
+            primary: high_primary,
+            secondary: Some(high_chroma),
+            format: FrameFormat::Nv12,
+            color: FrameColor::Rec709Limited,
+            alpha: FrameAlpha::Opaque,
+            hdr_mastering: None,
+            completions: Mutex::new(Vec::new()),
+            drops: drops.clone(),
+        });
+        let config = WebGpuTextureRendererConfig::new(
+            DeviceIdentity::Context(11),
+            4,
+            vec![HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string()],
+            budget.clone(),
+            77,
+        );
+        let renderer = Rc::new(WebGpuTextureRenderer::new(config, client.clone()).unwrap());
+        assert_eq!(renderer.active_lease_count(), 0);
+
+        let host = TextureRendererHost::new(renderer.clone(), 77);
+        host.resize(640.0, 360.0, 1.0, 8192).unwrap();
+        host.set_active(true);
+
+        let mut pending = host.render(vec![]).expect("nv12 render");
+        assert!(poll_once(&mut pending).is_pending());
+        assert_eq!(renderer.active_lease_count(), 1);
+        client.completions.lock().unwrap()[0].complete();
+        assert!(matches!(poll_once(&mut pending), Poll::Ready(Ok(()))));
+
+        let frame = host.output().latest().expect("nv12 frame");
+        let leased = WebGpuLeasedTexture::from_frame(&frame).expect("leased texture");
+        assert_eq!(leased.primary_handle_u64(), 0x0000_7FFF_8000_1111);
+        assert_eq!(leased.secondary_handle_u64(), Some(0x0000_7FFF_8000_2222));
+        assert_eq!(leased.stride_bytes(), 640);
+        assert_eq!(leased.chroma_stride_bytes(), Some(640));
+        assert_eq!(leased.device_generation(), 4);
+        assert!(leased.top_left_origin());
+
+        let platform_handle = WebGpuLeasedTexture::to_leased_platform_handle(&frame)
+            .expect("leased platform handle");
+        assert_eq!(platform_handle.handle(), high_primary);
+        assert_eq!(
+            platform_handle.handle_descriptor(),
+            Some(HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE)
+        );
+        let props = WebGpuLeasedTexture::to_external_image_properties(&frame)
+            .expect("external image props");
+        assert_eq!(props.width, 640);
+        assert_eq!(props.height, 360);
+        let dma = props.dma_buf_properties.expect("planar layout props");
+        assert_eq!(dma.plane_count, 2);
+        // Same-device 64-bit texture handles must NOT be truncated into i32 plane_fds.
+        assert_eq!(dma.plane_fds, None);
+
+        // Dropping platform handle, frame, and mailbox output releases the active lease count to 0.
+        drop(platform_handle);
+        drop(frame);
+        host.clear_output();
+        assert_eq!(renderer.active_lease_count(), 0);
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
     }
 }

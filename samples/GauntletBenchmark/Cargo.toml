@@ -99,7 +99,7 @@ quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"
 vello = ["dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello"]
 # The ProGPU render backend beside Skia: `FERROUI_RENDERER=progpu` then chooses it at start. It
 # builds the native engine of the backend, which needs CMake and a C++ toolchain.
-progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+progpu = ["ferroui-desktop/progpu", "dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
 # The pure-Rust ProGPU render backend running in parallel with C++ `progpu`:
 # `FERROUI_RENDERER=progpu-rust` selects it at start with zero C/C++ FFI.
 progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu-rust"]

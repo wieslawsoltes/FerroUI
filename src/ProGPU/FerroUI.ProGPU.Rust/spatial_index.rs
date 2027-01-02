@@ -13,21 +13,127 @@ use progpu::hit_query::spatial_index::{
     SpatialMarqueeMode as ProGpuMarqueeMode, SpatialMarqueeQuery,
     SpatialMarqueeShape as ProGpuMarqueeShape, SpatialPointQuery, SpatialRadiusQuery,
     SpatialSegment, SpatialSegmentKind as ProGpuSegmentKind, SPATIAL_ENTITY_CATEGORY_SHIFT,
-    SPATIAL_ENTITY_FLAG_HAS_SEGMENTS, SPATIAL_ENTITY_FLAG_HIDDEN,
+    SPATIAL_ENTITY_FLAG_GROUP_LOCAL, SPATIAL_ENTITY_FLAG_HAS_SEGMENTS, SPATIAL_ENTITY_FLAG_HIDDEN,
     SPATIAL_ENTITY_FLAG_NON_PICKABLE, SPATIAL_GROUP_FLAG_ACTIVE, SPATIAL_GROUP_FLAG_HIDDEN,
     SPATIAL_GROUP_FLAG_NON_PICKABLE, SPATIAL_INDEX_WGSL, SPATIAL_INVALID_INDEX,
 };
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 
 enum SpatialBackend {
     Cpu(SpatialIndex),
-    Gpu(Box<GpuSpatialIndex>),
+    Gpu {
+        index: Box<GpuSpatialIndex>,
+        _device: Arc<wgpu::Device>,
+        _queue: Arc<wgpu::Queue>,
+    },
+}
+
+impl SpatialBackend {
+    fn try_upload_entities(
+        &mut self,
+        entities: &[SpatialEntity],
+        spans: &[SpatialEntitySpan],
+        segments: &[SpatialSegment],
+    ) -> Result<(), &'static str> {
+        match self {
+            SpatialBackend::Cpu(cpu) => cpu.try_upload_entities(entities, spans, segments),
+            SpatialBackend::Gpu { index, .. } => index.try_upload_entities(entities, spans, segments),
+        }
+    }
+
+    fn upsert_group_tlas(&mut self, desc: SpatialGroupTlasDesc) -> Option<usize> {
+        match self {
+            SpatialBackend::Cpu(cpu) => cpu.upsert_group_tlas(desc),
+            SpatialBackend::Gpu { index, .. } => index.upsert_group_tlas(desc),
+        }
+    }
+
+    fn remove_group_tlas(&mut self, group_id: u32) -> bool {
+        match self {
+            SpatialBackend::Cpu(cpu) => cpu.remove_group_tlas(group_id),
+            SpatialBackend::Gpu { index, .. } => index.remove_group_tlas(group_id),
+        }
+    }
+
+    fn clear_groups(&mut self) {
+        match self {
+            SpatialBackend::Cpu(cpu) => cpu.clear_groups(),
+            SpatialBackend::Gpu { index, .. } => index.clear_groups(),
+        }
+    }
+
+    fn build_or_refit(&mut self, refit_only: bool, enable_tiled_grid: bool) {
+        match self {
+            SpatialBackend::Cpu(cpu) => cpu.build_or_refit(refit_only, enable_tiled_grid),
+            SpatialBackend::Gpu { index, .. } => index.build_or_refit(refit_only, enable_tiled_grid),
+        }
+    }
+}
+
+struct SpatialState {
+    backend: SpatialBackend,
+    entities: Vec<SpatialEntity>,
+    spans: Vec<SpatialEntitySpan>,
+    segments: Vec<SpatialSegment>,
+    groups: Vec<SpatialGroupTlasDesc>,
+    group_flags_dirty: bool,
+}
+
+impl SpatialState {
+    fn new(backend: SpatialBackend) -> Self {
+        Self {
+            backend,
+            entities: Vec::new(),
+            spans: Vec::new(),
+            segments: Vec::new(),
+            groups: Vec::new(),
+            group_flags_dirty: false,
+        }
+    }
+
+    /// Stamps `SPATIAL_ENTITY_FLAG_GROUP_LOCAL` and `span.group_index` onto every entity belonging
+    /// to an active TLAS group — including entities with zero analytic segments — and uploads the
+    /// synchronized arrays atomically to the underlying CPU/GPU backend.
+    fn sync_entities_and_group_flags(&mut self) -> Result<(), String> {
+        for entity in &mut self.entities {
+            entity.kind_flags &= !SPATIAL_ENTITY_FLAG_GROUP_LOCAL;
+        }
+        if self.spans.len() != self.entities.len() {
+            self.spans.resize(
+                self.entities.len(),
+                SpatialEntitySpan {
+                    first_segment: 0,
+                    segment_count: 0,
+                    group_index: SPATIAL_INVALID_INDEX,
+                    stroke_half_width: 0.0,
+                },
+            );
+        }
+        for span in &mut self.spans {
+            span.group_index = SPATIAL_INVALID_INDEX;
+        }
+        for (gidx, grp) in self.groups.iter().enumerate() {
+            let start = grp.first_entity as usize;
+            let end = start
+                .saturating_add(grp.entity_count as usize)
+                .min(self.entities.len());
+            for eidx in start..end {
+                self.entities[eidx].kind_flags |= SPATIAL_ENTITY_FLAG_GROUP_LOCAL;
+                self.spans[eidx].group_index = gidx as u32;
+            }
+        }
+        self.backend
+            .try_upload_entities(&self.entities, &self.spans, &self.segments)
+            .map_err(|err| format!("spatial index upload failed: {err}"))?;
+        self.group_flags_dirty = false;
+        Ok(())
+    }
 }
 
 /// Thread-safe persistent spatial index implementing [`ISpatialHitTestTarget`] in pure Rust
 /// over `ProGPU.Rust`.
 pub struct ProGpuRustSpatialIndex {
-    inner: RwLock<SpatialBackend>,
+    inner: RwLock<SpatialState>,
 }
 
 impl Default for ProGpuRustSpatialIndex {
@@ -40,7 +146,7 @@ impl ProGpuRustSpatialIndex {
     /// Creates a deterministic pure-Rust persistent spatial index (LBVH + CSR tiled grid + TLAS).
     pub fn new() -> Self {
         Self {
-            inner: RwLock::new(SpatialBackend::Cpu(SpatialIndex::new())),
+            inner: RwLock::new(SpatialState::new(SpatialBackend::Cpu(SpatialIndex::new()))),
         }
     }
 
@@ -48,10 +154,42 @@ impl ProGpuRustSpatialIndex {
     /// mirroring entities, spans, segments, BVH nodes, CSR grid, and group TLAS to WebGPU storage
     /// buffers on the supplied `wgpu` device/queue.
     pub fn new_gpu(device: wgpu::Device, queue: wgpu::Queue) -> Self {
+        Self::new_gpu_shared(Arc::new(device), Arc::new(queue))
+    }
+
+    /// Creates a GPU-backed persistent spatial index retaining shared `Arc<wgpu::Device>` and
+    /// `Arc<wgpu::Queue>` handles for its full lifetime.
+    pub fn new_gpu_shared(device: Arc<wgpu::Device>, queue: Arc<wgpu::Queue>) -> Self {
+        let index = Box::new(GpuSpatialIndex::new((*device).clone(), (*queue).clone()));
         Self {
-            inner: RwLock::new(SpatialBackend::Gpu(Box::new(GpuSpatialIndex::new(
-                device, queue,
-            )))),
+            inner: RwLock::new(SpatialState::new(SpatialBackend::Gpu {
+                index,
+                _device: device,
+                _queue: queue,
+            })),
+        }
+    }
+
+    /// Removes a retained TLAS group by `group_id`. Returns `true` if a group was removed.
+    pub fn remove_group_tlas(&self, group_id: u32) -> bool {
+        let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
+        let removed = guard.backend.remove_group_tlas(group_id);
+        if removed {
+            if let Some(pos) = guard.groups.iter().position(|g| g.group_id == group_id) {
+                guard.groups.remove(pos);
+            }
+            guard.group_flags_dirty = true;
+        }
+        removed
+    }
+
+    /// Removes all retained TLAS groups so shrinking group lists leave no ghost groups.
+    pub fn clear_groups(&self) {
+        let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
+        guard.backend.clear_groups();
+        if !guard.groups.is_empty() {
+            guard.groups.clear();
+            guard.group_flags_dirty = true;
         }
     }
 
@@ -69,11 +207,10 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
     ) -> Result<(), String> {
         let (pg_entities, pg_spans, pg_segments) = pack_entities_and_segments(entities, segments);
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
-        match &mut *guard {
-            SpatialBackend::Cpu(cpu) => cpu.upload_entities(&pg_entities, &pg_spans, &pg_segments),
-            SpatialBackend::Gpu(gpu) => gpu.upload_entities(&pg_entities, &pg_spans, &pg_segments),
-        }
-        Ok(())
+        guard.entities = pg_entities;
+        guard.spans = pg_spans;
+        guard.segments = pg_segments;
+        guard.sync_entities_and_group_flags()
     }
 
     fn upsert_group_tlas(&self, group: SpatialGroupInstanceRecord) -> Result<(), String> {
@@ -94,11 +231,25 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
             world_transform: affine_from_array(group.world_transform),
         };
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
-        let res = match &mut *guard {
-            SpatialBackend::Cpu(cpu) => cpu.upsert_group_tlas(desc),
-            SpatialBackend::Gpu(gpu) => gpu.upsert_group_tlas(desc),
-        };
-        res.map(|_| ()).ok_or_else(|| {
+        let res = guard.backend.upsert_group_tlas(desc);
+        res.map(|_| {
+            if let Some(existing) = guard
+                .groups
+                .iter_mut()
+                .find(|g| g.group_id == desc.group_id)
+            {
+                let range_changed = existing.first_entity != desc.first_entity
+                    || existing.entity_count != desc.entity_count;
+                *existing = desc;
+                if range_changed {
+                    guard.group_flags_dirty = true;
+                }
+            } else {
+                guard.groups.push(desc);
+                guard.group_flags_dirty = true;
+            }
+        })
+        .ok_or_else(|| {
             format!(
                 "upsert_group_tlas failed for group {}: singular or non-finite world transform",
                 group.group_id
@@ -106,12 +257,17 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
         })
     }
 
+    fn clear_groups(&self) -> Result<(), String> {
+        ProGpuRustSpatialIndex::clear_groups(self);
+        Ok(())
+    }
+
     fn build_or_refit(&self, refit_only: bool, enable_tiled_grid: bool) -> Result<(), String> {
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
-        match &mut *guard {
-            SpatialBackend::Cpu(cpu) => cpu.build_or_refit(refit_only, enable_tiled_grid),
-            SpatialBackend::Gpu(gpu) => gpu.build_or_refit(refit_only, enable_tiled_grid),
+        if guard.group_flags_dirty && !guard.entities.is_empty() {
+            guard.sync_entities_and_group_flags()?;
         }
+        guard.backend.build_or_refit(refit_only, enable_tiled_grid);
         Ok(())
     }
 
@@ -136,15 +292,15 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
         };
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
         if max_results == 1 {
-            let hit = match &*guard {
+            let hit = match &guard.backend {
                 SpatialBackend::Cpu(cpu) => cpu.query_point(query),
-                SpatialBackend::Gpu(gpu) => gpu.query_point(query),
+                SpatialBackend::Gpu { index, .. } => index.query_point(query),
             };
             return hit.into_iter().map(hit_from_progpu).collect();
         }
-        let hits = match &*guard {
+        let hits = match &guard.backend {
             SpatialBackend::Cpu(cpu) => cpu.query_point_all(query),
-            SpatialBackend::Gpu(gpu) => gpu.query_point_all(query),
+            SpatialBackend::Gpu { index, .. } => index.query_point_all(query),
         };
         hits.into_iter()
             .take(max_results)
@@ -177,9 +333,9 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
             })
             .collect();
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
-        let raw = match &*guard {
+        let raw = match &guard.backend {
             SpatialBackend::Cpu(cpu) => cpu.query_hover_batch(&queries),
-            SpatialBackend::Gpu(gpu) => gpu.query_hover_batch(&queries),
+            SpatialBackend::Gpu { index, .. } => index.query_hover_batch(&queries),
         };
         raw.into_iter()
             .map(|h| h.is_hit().then(|| hit_from_progpu(h)))
@@ -213,9 +369,9 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
             inv_camera: inv_camera.map(affine_from_array),
         };
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
-        let raw = match &*guard {
+        let raw = match &guard.backend {
             SpatialBackend::Cpu(cpu) => cpu.query_marquee(query),
-            SpatialBackend::Gpu(gpu) => gpu.query_marquee(query),
+            SpatialBackend::Gpu { index, .. } => index.query_marquee(query),
         };
         let total = raw.len().min(u32::MAX as usize) as u32;
         let matches = raw
@@ -243,18 +399,18 @@ impl ISpatialHitTestTarget for ProGpuRustSpatialIndex {
             inv_camera: inv_camera.map(affine_from_array),
         };
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
-        let hit = match &*guard {
+        let hit = match &guard.backend {
             SpatialBackend::Cpu(cpu) => cpu.query_radius_snap(query),
-            SpatialBackend::Gpu(gpu) => gpu.query_radius_snap(query),
+            SpatialBackend::Gpu { index, .. } => index.query_radius_snap(query),
         };
         hit.map(hit_from_progpu)
     }
 
     fn stats(&self) -> SpatialIndexStats {
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
-        let s = match &*guard {
+        let s = match &guard.backend {
             SpatialBackend::Cpu(cpu) => cpu.stats(),
-            SpatialBackend::Gpu(gpu) => gpu.stats(),
+            SpatialBackend::Gpu { index, .. } => index.stats(),
         };
         SpatialIndexStats {
             entity_count: s.entity_count,
@@ -349,45 +505,44 @@ fn pack_entities_and_segments(
         ));
     }
 
-    if segments.is_empty() || entity_count == 0 {
+    if entity_count == 0 {
         return (pg_entities, Vec::new(), Vec::new());
     }
 
+    // Always allocate one span per entity (even when `segments` is empty) so group-local entities
+    // without analytic segments still retain `SPATIAL_ENTITY_FLAG_GROUP_LOCAL` and `group_index`.
     let mut counts = vec![0u32; entity_count];
-    let mut max_half_widths = vec![0.0f32; entity_count];
     let mut valid_seg_count = 0usize;
     for seg in segments {
         let eidx = seg.entity_index as usize;
         if eidx < entity_count {
             counts[eidx] = counts[eidx].saturating_add(1);
-            let hw = seg.half_width.max(0.0);
-            if hw > max_half_widths[eidx] {
-                max_half_widths[eidx] = hw;
-            }
             valid_seg_count += 1;
         }
-    }
-
-    if valid_seg_count == 0 {
-        return (pg_entities, Vec::new(), Vec::new());
     }
 
     let mut spans = Vec::with_capacity(entity_count);
     let mut cursors = Vec::with_capacity(entity_count);
     let mut running = 0u32;
-    for eidx in 0..entity_count {
-        let count = counts[eidx];
+    for (eidx, &count) in counts.iter().enumerate() {
         spans.push(SpatialEntitySpan {
             first_segment: running,
             segment_count: count,
             group_index: SPATIAL_INVALID_INDEX,
-            stroke_half_width: max_half_widths[eidx],
+            // P1.10: Each packed `SpatialSegment` carries its own exact `half_width`; setting a
+            // per-entity max here would bleed thicker segments' stroke half-width onto thinner
+            // sibling segments belonging to the same entity.
+            stroke_half_width: 0.0,
         });
         cursors.push(running as usize);
         if count > 0 {
             pg_entities[eidx].kind_flags |= SPATIAL_ENTITY_FLAG_HAS_SEGMENTS;
         }
         running = running.saturating_add(count);
+    }
+
+    if valid_seg_count == 0 {
+        return (pg_entities, spans, Vec::new());
     }
 
     let mut packed_segments = vec![SpatialSegment::default(); valid_seg_count];
@@ -624,6 +779,113 @@ mod tests {
             index.query_point(620.0, 710.0, 0.0, CAT_NODE, None, 1)[0].entity_id,
             900
         );
+    }
+
+    #[test]
+    fn per_segment_half_width_does_not_bleed_across_sibling_segments() {
+        let index = ProGpuRustSpatialIndex::new();
+        let entities = [SpatialEntityRecord::new(
+            0.0, 0.0, 200.0, 100.0, 42, 1, 1, SpatialEntityKind::Polyline, CAT_WIRE,
+        )];
+        // One thick segment at y=10 (half_width=20) and one thin segment at y=80 (half_width=1).
+        let segments = [
+            SpatialSegmentRecord::line([0.0, 10.0], [200.0, 10.0], 20.0, 0),
+            SpatialSegmentRecord::line([0.0, 80.0], [200.0, 80.0], 1.0, 0),
+        ];
+        index.upload_entities(&entities, &segments).unwrap();
+        index.build_or_refit(false, false).unwrap();
+
+        // 0.5px away from the thin segment hits; 5px away must NOT inherit the 20px thick half-width!
+        assert_eq!(
+            index.query_point(100.0, 80.5, 0.0, CAT_WIRE, None, 1).len(),
+            1
+        );
+        assert!(
+            index.query_point(100.0, 85.0, 0.0, CAT_WIRE, None, 1).is_empty(),
+            "span.stroke_half_width must stay 0.0 so thick sibling segments do not bleed onto thin segments"
+        );
+    }
+
+    #[test]
+    fn grouped_entities_without_segments_get_group_local_flag_and_group_removal_works() {
+        let index = ProGpuRustSpatialIndex::new();
+        let entities = [
+            SpatialEntityRecord::new(
+                0.0, 0.0, 40.0, 20.0, 100, 1, 1, SpatialEntityKind::Rect, CAT_NODE,
+            ),
+            SpatialEntityRecord::new(
+                0.0, 0.0, 40.0, 20.0, 200, 2, 2, SpatialEntityKind::Rect, CAT_NODE,
+            ),
+        ];
+        // Upload with EMPTY segments!
+        index.upload_entities(&entities, &[]).unwrap();
+        index
+            .upsert_group_tlas(SpatialGroupInstanceRecord {
+                group_id: 11,
+                owner_id: 1,
+                z_order: 1,
+                first_entity: 0,
+                entity_count: 1,
+                world_transform: [1.0, 0.0, 0.0, 1.0, 300.0, 400.0],
+                visible: true,
+                pickable: true,
+            })
+            .unwrap();
+        index
+            .upsert_group_tlas(SpatialGroupInstanceRecord {
+                group_id: 22,
+                owner_id: 2,
+                z_order: 2,
+                first_entity: 1,
+                entity_count: 1,
+                world_transform: [1.0, 0.0, 0.0, 1.0, 500.0, 600.0],
+                visible: true,
+                pickable: true,
+            })
+            .unwrap();
+        index.build_or_refit(false, false).unwrap();
+
+        {
+            let guard = index.inner.read().unwrap();
+            assert_eq!(guard.spans.len(), 2);
+            assert_ne!(guard.entities[0].kind_flags & SPATIAL_ENTITY_FLAG_GROUP_LOCAL, 0);
+            assert_eq!(guard.spans[0].group_index, 0);
+            assert_ne!(guard.entities[1].kind_flags & SPATIAL_ENTITY_FLAG_GROUP_LOCAL, 0);
+            assert_eq!(guard.spans[1].group_index, 1);
+        }
+
+        // Grid disabled -> grid dimensions stay 0.
+        let s = index.stats();
+        assert_eq!(s.group_count, 2);
+        assert_eq!((s.grid_width, s.grid_height), (0, 0));
+
+        // Grouped entities hit at TLAS world position, NOT at local origin (10, 10).
+        assert!(index.query_point(10.0, 10.0, 0.0, CAT_NODE, None, 4).is_empty());
+        assert_eq!(
+            index.query_point(320.0, 410.0, 0.0, CAT_NODE, None, 1)[0].entity_id,
+            100
+        );
+        assert_eq!(
+            index.query_point(520.0, 610.0, 0.0, CAT_NODE, None, 1)[0].entity_id,
+            200
+        );
+
+        // remove_group_tlas removes only group 11.
+        assert!(index.remove_group_tlas(11));
+        assert!(!index.remove_group_tlas(999));
+        index.build_or_refit(false, false).unwrap();
+        assert_eq!(index.stats().group_count, 1);
+        assert!(index.query_point(320.0, 410.0, 0.0, CAT_NODE, None, 1).is_empty());
+        assert_eq!(
+            index.query_point(520.0, 610.0, 0.0, CAT_NODE, None, 1)[0].entity_id,
+            200
+        );
+
+        // clear_groups removes remaining groups via trait method.
+        <ProGpuRustSpatialIndex as ISpatialHitTestTarget>::clear_groups(&index).unwrap();
+        index.build_or_refit(false, false).unwrap();
+        assert_eq!(index.stats().group_count, 0);
+        assert!(index.query_point(520.0, 610.0, 0.0, CAT_NODE, None, 1).is_empty());
     }
 
     #[test]

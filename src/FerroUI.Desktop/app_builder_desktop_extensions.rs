@@ -10,6 +10,9 @@ compile_error!("Select a desktop rendering backend: progpu, skia, vello, quartz 
 #[cfg(all(windows, feature = "direct2d", feature = "skia"))]
 compile_error!("Use --no-default-features --features direct2d to select the Windows native backend without bundled Skia/ANGLE");
 
+#[cfg(all(windows, feature = "direct2d", feature = "progpu"))]
+compile_error!("Use --no-default-features --features direct2d to select the Windows native backend without bundled ProGPU/wgpu-native");
+
 use ferroui_controls::AppBuilder;
 
 /// Selects the platform subsystems of a desktop application.

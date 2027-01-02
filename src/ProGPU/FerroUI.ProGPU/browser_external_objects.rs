@@ -9,7 +9,7 @@
 //! (`GPUQueue.copyExternalImageToTexture`) into a pooled WebGPU `RGBA8Unorm` [`GpuTexture`].
 //! Forwards `Srgb`, `Rec709Full`, `Rec709Limited`, and `NV12` metadata lazily with zero CPU copies.
 
-use crate::gpu::{Gpu, GpuTexture};
+use crate::gpu::Gpu;
 use crate::notes;
 use crate::shared_frame::ProGpuSharedFrameBitmap;
 use ferroui_rendering_contracts::platform::{
@@ -20,7 +20,7 @@ use ferroui_rendering_contracts::platform::{
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
 use ferroui_rendering_contracts::rendering::composition::frames::{
-    DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
+    DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease, FrameRotation,
 };
 use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities,
@@ -39,22 +39,12 @@ const BROWSER_EXTERNAL_VIDEO_FLAG_FLIP_Y: u32 = 1 << 8;
 const BROWSER_EXTERNAL_VIDEO_FLAG_ALLOW_COPY_FALLBACK: u32 = 1 << 9;
 
 #[cfg(target_os = "emscripten")]
-unsafe extern "C" {
-    fn progpu_native_browser_bridge_supports_external_texture() -> ::core::ffi::c_int;
-    fn progpu_native_browser_bridge_import_external_video_frame(
-        device: usize,
-        frame_id: u32,
-        external_texture_id: u32,
-        color_space_flags: u32,
-    ) -> ::core::ffi::c_int;
-}
-
-#[cfg(target_os = "emscripten")]
 fn bridge_supports_external_texture() -> bool {
     // SAFETY: pure capability query on the browser WebGPU bridge.
     unsafe {
         progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() != 0
-            && progpu_native_browser_bridge_supports_external_texture() != 0
+            && progpu_native_sys::browser::progpu_native_browser_bridge_supports_external_texture()
+                != 0
     }
 }
 
@@ -69,12 +59,12 @@ fn bridge_import_external_video_frame(
         return false;
     }
     // SAFETY: `device.device()` is the live browser bridge handle and `external_texture_id` is a
-    // dedicated bridge resource handle owned by the calling `GpuTexture`.
+    // live pooled bridge texture handle (`kind == 2`, `dst.raw()`) reused in place.
     unsafe {
         if progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() == 0 {
             return false;
         }
-        progpu_native_browser_bridge_import_external_video_frame(
+        progpu_native_sys::browser::progpu_native_browser_bridge_import_external_video_frame(
             device.device() as usize,
             frame_id,
             external_texture_id,
@@ -103,6 +93,25 @@ fn bridge_import_external_video_frame(
             .as_mut()
             .is_some_and(|callback| callback(device, external_texture_id, frame_id, color_space_flags))
     })
+}
+
+/// Converts a `WGPUTexture` handle into the 32-bit browser bridge resource ID (on wasm32 pointers
+/// are already 32-bit handle IDs; on 64-bit host tests fold high/low halves to avoid truncating a
+/// 4 GiB-aligned pointer to 0).
+fn external_texture_handle_id(raw: progpu_native_sys::webgpu::WGPUTexture) -> u32 {
+    let addr = raw as usize;
+    #[cfg(target_pointer_width = "32")]
+    {
+        addr as u32
+    }
+    #[cfg(not(target_pointer_width = "32"))]
+    {
+        if addr == 0 {
+            return 0;
+        }
+        let folded = (addr as u32) ^ ((addr >> 32) as u32);
+        if folded == 0 { 1 } else { folded }
+    }
 }
 
 /// Composition GPU external-objects feature backed by ProGPU's browser JS-WebGPU bridge.
@@ -172,17 +181,31 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuBrowserImportedImage {
         }
         crate::shared_frame::release_retired();
 
-        // For sRGB RGBA8 frames, hardware `flipY` produces top-left premultiplied sRGB in one op.
-        // For Rec.709 frames, keep `flip_y = false` so `ProGpuSharedFrameBitmap` preserves exact
-        // color-space and orientation metadata for its single shader pass without double-flipping.
-        let is_direct_srgb = m.color == FrameColor::Srgb && m.format == FrameFormat::Rgba8;
+        // For unrotated, unmirrored, uncropped sRGB RGBA8 frames, hardware `flipY` produces
+        // top-left premultiplied sRGB in one operation. For Rec.709, rotated, mirrored, or
+        // sub-cropped frames, keep `flip_y = false` so `ProGpuSharedFrameBitmap` preserves exact
+        // color-space, crop, and orientation metadata for its single shader pass without
+        // double-flipping.
+        let uncropped = m.visible.x == 0
+            && m.visible.y == 0
+            && (m.visible.width == 0 || m.visible.width == m.width)
+            && (m.visible.height == 0 || m.visible.height == m.height);
+        let is_direct_srgb = m.color == FrameColor::Srgb
+            && m.format == FrameFormat::Rgba8
+            && m.rotation == FrameRotation::None
+            && !m.mirrored
+            && uncropped;
         let flip_y = is_direct_srgb && !m.top_left_origin;
+
+        // Acquire a single pooled `RenderAttachment | TextureBinding | CopyDst` texture reused
+        // across both opcode 75 (as the bridge's `fallback_texture_handle` / external-blit target)
+        // and opcode 74 fallback, avoiding any wasted dedicated `GpuTexture::new_image` allocation.
+        let dst = self.gpu.texture_of_size(m.width, m.height);
 
         // Fast zero-copy path: PGPU opcode 75 (`GPUDevice.importExternalTexture`), eliminating
         // `copyExternalImageToTexture` when the browser WebGPU bridge advertises support.
         if bridge_supports_external_texture() {
-            let dedicated = GpuTexture::new_image(self.gpu.device(), m.width, m.height);
-            let external_texture_id = dedicated.view() as usize as u32;
+            let external_texture_id = external_texture_handle_id(dst.raw());
             let mut flags =
                 BROWSER_EXTERNAL_VIDEO_COLOR_SRGB | BROWSER_EXTERNAL_VIDEO_FLAG_ALLOW_COPY_FALLBACK;
             if flip_y {
@@ -194,26 +217,25 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuBrowserImportedImage {
                 self.frame_id,
                 flags,
             ) {
-                dedicated.changed();
+                dst.changed();
                 frame.counters().gpu_import();
                 let bitmap: Arc<SharedBitmapImpl> = if is_direct_srgb {
-                    let size = PixelSize::new(dedicated.width() as i32, dedicated.height() as i32);
+                    let size = PixelSize::new(dst.width() as i32, dst.height() as i32);
                     Arc::new(ProGpuSharedFrameBitmap::new_converted(
-                        dedicated,
+                        dst,
                         size,
                         m.alpha == FrameAlpha::Opaque,
                     ))
                 } else {
-                    Arc::new(ProGpuSharedFrameBitmap::new(dedicated, None, frame))
+                    Arc::new(ProGpuSharedFrameBitmap::new(dst, None, frame))
                 };
                 *self.bitmap.borrow_mut() = Some(bitmap.clone());
                 return Ok(bitmap);
             }
         }
 
-        // Automatic fallback: PGPU opcode 74 (`GPUQueue.copyExternalImageToTexture`) into a pooled
-        // `RGBA8Unorm` texture (WebGL2 fallback or browsers without `importExternalTexture`).
-        let dst = self.gpu.texture_of_size(m.width, m.height);
+        // Automatic fallback: PGPU opcode 74 (`GPUQueue.copyExternalImageToTexture`) into the same
+        // pooled `RGBA8Unorm` texture (WebGL2 fallback or browsers without `importExternalTexture`).
         if !self.gpu.device().copy_external_video_frame(
             dst.raw(),
             self.frame_id,

@@ -48,6 +48,23 @@ const DRM_XB24: u32 = PROGPU_NATIVE_DRM_FORMAT_XBGR8888;
 const DRM_NV12: u32 = PROGPU_NATIVE_DRM_FORMAT_NV12;
 const DRM_P010: u32 = PROGPU_NATIVE_DRM_FORMAT_P010;
 
+#[repr(C)]
+struct PollFd {
+    fd: i32,
+    events: i16,
+    revents: i16,
+}
+
+const POLLIN: i16 = 0x0001;
+const POLLERR: i16 = 0x0008;
+const POLLNVAL: i16 = 0x0020;
+const EINTR: i32 = 4;
+const SYNC_FD_WAIT_TIMEOUT_MS: i32 = 1000;
+
+unsafe extern "C" {
+    fn poll(fds: *mut PollFd, nfds: std::ffi::c_ulong, timeout: i32) -> i32;
+}
+
 /// Imported kernel `sync_file` / DMA-BUF fence semaphore (`ANDROID_SYNC_FD`) for explicit
 /// producer/consumer synchronization on Linux and Android Vulkan DMA-BUF imports.
 pub struct ProGpuDmaBufSyncFdSemaphore {
@@ -92,11 +109,35 @@ impl ProGpuDmaBufSyncFdSemaphore {
     }
 
     fn wait_for_producer(&self) -> Result<(), &'static str> {
-        if self.disposed.load(Ordering::Acquire) || self.raw_fd() < 0 {
+        let fd = self.raw_fd();
+        if self.disposed.load(Ordering::Acquire) || fd < 0 {
             return Err("DMA-BUF sync_fd semaphore has been disposed");
         }
-        self.waits.fetch_add(1, Ordering::AcqRel);
-        Ok(())
+        let mut pfd = PollFd { fd, events: POLLIN, revents: 0 };
+        loop {
+            // SAFETY: `pfd` is a valid stack-allocated `pollfd` array of length 1.
+            let rc = unsafe { poll(&mut pfd, 1, SYNC_FD_WAIT_TIMEOUT_MS) };
+            if rc > 0 {
+                if (pfd.revents & POLLNVAL) != 0 {
+                    return Err("DMA-BUF sync_fd is not a valid open file descriptor");
+                }
+                if (pfd.revents & POLLERR) != 0 {
+                    return Err("DMA-BUF sync_fd signalled an error status");
+                }
+                if (pfd.revents & POLLIN) != 0 {
+                    self.waits.fetch_add(1, Ordering::AcqRel);
+                    return Ok(());
+                }
+                return Err("DMA-BUF sync_fd poll returned without POLLIN");
+            }
+            if rc == 0 {
+                return Err("DMA-BUF sync_fd wait timed out");
+            }
+            if std::io::Error::last_os_error().raw_os_error() == Some(EINTR) {
+                continue;
+            }
+            return Err("DMA-BUF sync_fd poll syscall failed");
+        }
     }
 
     fn signal_consumer(&self) -> Result<(), &'static str> {
@@ -363,12 +404,16 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuDmaBufImportedImage {
             .texture
             .as_ref()
             .expect("DMA-BUF imported image has no backing GPU texture");
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.is_p010) {
+            (Some(chroma), true) => self
+                .gpu
+                .convert_p010_texture(source, chroma, true, true, false)
+                .expect("DMA-BUF P010 GPU conversion failed"),
+            (Some(chroma), false) => self
                 .gpu
                 .convert_nv12_texture(source, chroma, true, false)
                 .expect("DMA-BUF planar GPU conversion failed"),
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(source, false, false, false)
                 .expect("DMA-BUF RGB GPU conversion failed"),
@@ -401,12 +446,16 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuDmaBufImportedImage {
             .texture
             .as_ref()
             .expect("DMA-BUF imported image has no backing GPU texture");
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.is_p010) {
+            (Some(chroma), true) => self
+                .gpu
+                .convert_p010_texture(source, chroma, true, true, false)
+                .expect("DMA-BUF P010 GPU conversion failed"),
+            (Some(chroma), false) => self
                 .gpu
                 .convert_nv12_texture(source, chroma, true, false)
                 .expect("DMA-BUF planar GPU conversion failed"),
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(source, false, false, false)
                 .expect("DMA-BUF RGB GPU conversion failed"),
@@ -560,19 +609,29 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuDmaBufExternalObjec
 mod tests {
     use super::*;
     use crate::device::ProGpuDevice;
+    use std::os::fd::AsRawFd;
 
     #[test]
     fn dma_buf_sync_fd_semaphore_and_handle_types_exclude_ahb() {
-        let sem = ProGpuDmaBufSyncFdSemaphore::new(19).expect("valid sync_fd");
+        let dev_null = std::fs::File::open("/dev/null").expect("open /dev/null");
+        let fd = dev_null.as_raw_fd();
+        let sem = ProGpuDmaBufSyncFdSemaphore::new(fd).expect("valid sync_fd");
         let fence = sem.to_native_fence().expect("native fence");
         assert_eq!(fence.kind, PROGPU_NATIVE_EXTERNAL_FENCE_SYNC_FD);
-        assert_eq!(fence.handle_or_fd, 19);
-        assert!(sem.wait_for_producer().is_ok());
+        assert_eq!(fence.handle_or_fd, fd as u64);
+        assert!(sem.wait_for_producer().is_ok(), "signalled open fd must pass poll(POLLIN)");
         assert!(sem.signal_consumer().is_ok());
         sem.dispose();
         assert_eq!(sem.raw_fd(), -1);
         assert!(sem.to_native_fence().is_none());
         assert!(ProGpuDmaBufSyncFdSemaphore::new(-1).is_err());
+
+        // Real poll(2) must reject an invalid/unopened descriptor (POLLNVAL).
+        let bad = ProGpuDmaBufSyncFdSemaphore::new(999_999).expect("non-negative fd");
+        assert!(
+            bad.wait_for_producer().is_err(),
+            "poll(2) must reject invalid fd with POLLNVAL instead of silently succeeding"
+        );
 
         if let Ok(device) = ProGpuDevice::new() {
             let gpu = Gpu::new(device);

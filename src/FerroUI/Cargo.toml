@@ -19,15 +19,18 @@ path = "lib.rs"
 # that crate without the `ferroui-` prefix.
 [features]
 default = ["desktop", "fluent"]
+# The desktop platform shell (`ferroui-desktop` without selecting a render backend).
+desktop-base = ["dep:ferroui-desktop", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
 # The desktop entry point (`use_platform_detect`): the platform of the operating system (macOS,
 # Windows or X11 on Linux) and ProGPU for rendering and text shaping (zero Skia, zero HarfBuzz).
-desktop = ["dep:ferroui-desktop", "ferroui-desktop/progpu", "dep:ferroui-progpu", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
+desktop-progpu = ["desktop-base", "progpu", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
+desktop = ["desktop-progpu"]
 # The ProGPU render and text-shaping backend.
 progpu = ["dep:ferroui-progpu"]
 # Opt-in legacy Skia renderer and HarfBuzz shaper.
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-desktop?/skia"]
-# Desktop entry point opting into Skia and HarfBuzz.
-desktop-skia = ["desktop", "skia", "ferroui-desktop/skia"]
+# Desktop entry point opting into Skia and HarfBuzz (zero ProGPU linkage).
+desktop-skia = ["desktop-base", "skia", "ferroui-desktop/skia", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
@@ -132,7 +135,7 @@ haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-markup.workspace = true
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }

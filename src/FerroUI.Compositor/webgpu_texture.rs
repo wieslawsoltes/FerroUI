@@ -9,14 +9,15 @@
 //!   Windows `DXGI` shared handles, Dawn `SharedTextureMemory`, same-device `WGPUTextureView`,
 //!   and Browser WebGPU `VideoFrame` / `GPUExternalTexture` leases.
 
+use super::server::ServerObjectId;
 use super::{
     CompositionDrawingSurface, CompositionGpuImportedImageSynchronizationCapabilities,
     ICompositionGpuInterop, ICompositionImportedGpuImage, ICompositionImportedGpuSemaphore,
-    ServerJobTask,
+    ICompositionObject, ICompositionSurface, ServerJobTask,
 };
 use crate::frames::{
-    FrameColor, FrameError, FrameFormat, FrameLease, FrameRotation, GpuCompletion,
-    HdrMasteringMetadata,
+    DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameIdentity, FrameLease,
+    FrameMetadata, FramePlane, FrameRegion, FrameRotation, GpuCompletion, HdrMasteringMetadata,
 };
 use crate::platform::{
     IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes,
@@ -27,8 +28,13 @@ use crate::platform::{
 use crate::reactive::IDisposable;
 use crate::utilities::RefCounted;
 use crate::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+    PlanarYuvVideoFilterPreset, WgslPixelFormat, WgslTransferFunction, WgslYuvColorSpace,
+};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 /// Maximum external texture dimension accepted by [`WebGpuExternalTextureDescriptor`].
 pub const MAX_WEBGPU_EXTERNAL_TEXTURE_SIDE: u32 = 16384;
@@ -195,12 +201,43 @@ impl WebGpuExternalColorSpace {
         matches!(self, Self::Bt2020PqLimited | Self::Bt2020PqFull)
     }
 
-    /// Maps into portable [`FrameColor`].
+    /// True when the surface uses ITU-R BT.601 colorimetry.
+    pub const fn is_bt601(self) -> bool {
+        matches!(self, Self::Bt601Limited | Self::Bt601Full)
+    }
+
+    /// True when the color space uses full-range `[0, 255]` / `[0, 1]` quantization.
+    pub const fn is_full_range(self) -> bool {
+        matches!(self, Self::Srgb | Self::Bt601Full | Self::Bt709Full | Self::Bt2020PqFull)
+    }
+
+    /// Maps into lossless WGSL YUV colorimetry (preserving BT.601 distinct from BT.709).
+    pub const fn to_wgsl_yuv_color_space(self) -> WgslYuvColorSpace {
+        match self {
+            Self::Bt601Limited | Self::Bt601Full => WgslYuvColorSpace::Bt601,
+            Self::Srgb | Self::Bt709Limited | Self::Bt709Full => WgslYuvColorSpace::Bt709,
+            Self::Bt2020PqLimited | Self::Bt2020PqFull => WgslYuvColorSpace::Bt2020,
+        }
+    }
+
+    /// Maps into the canonical WGSL electro-optical transfer function.
+    pub const fn to_wgsl_transfer_function(self) -> WgslTransferFunction {
+        match self {
+            Self::Srgb => WgslTransferFunction::Srgb,
+            Self::Bt601Limited | Self::Bt601Full | Self::Bt709Limited | Self::Bt709Full => {
+                WgslTransferFunction::Bt709
+            }
+            Self::Bt2020PqLimited | Self::Bt2020PqFull => WgslTransferFunction::Pq,
+        }
+    }
+
+    /// Maps into portable [`FrameColor`] without silently collapsing BT.601 into Rec.709.
     pub const fn to_frame_color(self) -> FrameColor {
         match self {
             Self::Srgb => FrameColor::Srgb,
-            Self::Bt601Limited | Self::Bt709Limited => FrameColor::Rec709Limited,
-            Self::Bt601Full | Self::Bt709Full => FrameColor::Rec709Full,
+            Self::Bt601Limited | Self::Bt601Full => FrameColor::Unsupported,
+            Self::Bt709Limited => FrameColor::Rec709Limited,
+            Self::Bt709Full => FrameColor::Rec709Full,
             Self::Bt2020PqLimited => FrameColor::Bt2020PqLimited,
             Self::Bt2020PqFull => FrameColor::Bt2020PqFull,
         }
@@ -360,6 +397,141 @@ impl WebGpuExternalTextureDescriptor {
         Ok(())
     }
 
+    /// Creates a descriptor from lossless 64-bit native handles.
+    pub fn with_u64_handles(
+        handle_kind: WebGpuExternalHandleKind,
+        pixel_format: WebGpuExternalPixelFormat,
+        width: u32,
+        height: u32,
+        primary_handle: u64,
+        secondary_handle: Option<u64>,
+    ) -> Self {
+        let mut desc = Self::new(
+            handle_kind,
+            pixel_format,
+            width,
+            height,
+            primary_handle as isize,
+        );
+        desc.secondary_handle = secondary_handle.map(|h| h as isize);
+        desc
+    }
+
+    /// Returns the full lossless 64-bit bit-pattern of the primary native handle.
+    pub const fn primary_handle_u64(&self) -> u64 {
+        self.primary_handle as u64
+    }
+
+    /// Returns the full lossless 64-bit bit-pattern of the secondary/chroma handle, if present.
+    pub const fn secondary_handle_u64(&self) -> Option<u64> {
+        match self.secondary_handle {
+            Some(handle) => Some(handle as u64),
+            None => None,
+        }
+    }
+
+    /// Canonical [`FrameAlpha`] mode derived from `opaque` and `premultiplied_alpha`.
+    pub const fn to_frame_alpha(&self) -> FrameAlpha {
+        if self.opaque {
+            FrameAlpha::Opaque
+        } else if self.premultiplied_alpha {
+            FrameAlpha::Premultiplied
+        } else {
+            FrameAlpha::Straight
+        }
+    }
+
+    /// Builds complete portable [`FrameMetadata`] forwarding orientation, mirroring, origin,
+    /// alpha, planar layout, and colorimetry.
+    pub fn to_frame_metadata(
+        &self,
+        identity: FrameIdentity,
+        timestamp: Duration,
+        device: Option<DeviceIdentity>,
+    ) -> Result<FrameMetadata, FrameError> {
+        self.validate()?;
+        let format = self
+            .pixel_format
+            .to_frame_format()
+            .ok_or(FrameError::UnsupportedFormat)?;
+        let w = u64::from(self.width);
+        let h = u64::from(self.height);
+        let planes = match self.pixel_format {
+            WebGpuExternalPixelFormat::Rgba8 | WebGpuExternalPixelFormat::Bgra8 => {
+                let stride = w.saturating_mul(4);
+                let length = stride.saturating_mul(h);
+                vec![FramePlane { offset: self.memory_offset, stride, length }]
+            }
+            WebGpuExternalPixelFormat::Nv12 => {
+                let y_len = w.saturating_mul(h);
+                let uv_len = y_len / 2;
+                vec![
+                    FramePlane { offset: 0, stride: w, length: y_len },
+                    FramePlane { offset: y_len, stride: w, length: uv_len },
+                ]
+            }
+            WebGpuExternalPixelFormat::P010 => {
+                let stride = w.saturating_mul(2);
+                let y_len = stride.saturating_mul(h);
+                let uv_len = y_len / 2;
+                vec![
+                    FramePlane { offset: 0, stride, length: y_len },
+                    FramePlane { offset: y_len, stride, length: uv_len },
+                ]
+            }
+            WebGpuExternalPixelFormat::Rgba16Float => return Err(FrameError::UnsupportedFormat),
+        };
+        let retained_bytes = self
+            .memory_size
+            .max(self.pixel_format.minimum_byte_size(self.width, self.height));
+        Ok(FrameMetadata {
+            identity,
+            width: self.width,
+            height: self.height,
+            visible: FrameRegion { x: 0, y: 0, width: self.width, height: self.height },
+            format,
+            color: self.color_space.to_frame_color(),
+            alpha: self.to_frame_alpha(),
+            rotation: self.rotation,
+            mirrored: self.mirrored,
+            top_left_origin: self.top_left_origin,
+            timestamp,
+            device,
+            device_generation: self.device_generation,
+            planes,
+            retained_bytes,
+        })
+    }
+
+    /// Builds a lossless [`PlanarYuvVideoFilterPreset`] for planar NV12/P010 descriptors,
+    /// preserving BT.601 vs BT.709 vs BT.2020 colorimetry, full/limited range, and HDR mastering
+    /// luminance metadata.
+    pub fn to_planar_yuv_wgsl_preset(
+        &self,
+        output_format: WgslPixelFormat,
+    ) -> Option<PlanarYuvVideoFilterPreset> {
+        if !self.pixel_format.is_planar() {
+            return None;
+        }
+        let is_p010 = self.pixel_format == WebGpuExternalPixelFormat::P010;
+        let is_hdr = self.color_space.is_hdr_pq();
+        let hdr_max_nits = self
+            .hdr_mastering
+            .map(|m| m.max_cll_nits.max(200.0))
+            .unwrap_or(1000.0);
+        Some(PlanarYuvVideoFilterPreset {
+            is_p010,
+            color_space: self.color_space.to_wgsl_yuv_color_space(),
+            transfer_function: self.color_space.to_wgsl_transfer_function(),
+            full_range: self.color_space.is_full_range(),
+            apply_pq_tonemap: is_hdr,
+            output_scrgb: output_format == WgslPixelFormat::Rgba16Float,
+            hdr_max_nits,
+            output_format,
+            ..PlanarYuvVideoFilterPreset::default()
+        })
+    }
+
     /// Converts this descriptor into [`PlatformGraphicsExternalImageProperties`] for
     /// [`ICompositionGpuInterop::import_image`].
     pub fn to_image_properties(&self) -> Result<PlatformGraphicsExternalImageProperties, FrameError> {
@@ -375,12 +547,19 @@ impl WebGpuExternalTextureDescriptor {
             || self.pixel_format == WebGpuExternalPixelFormat::Rgba16Float
         {
             let plane_count = self.pixel_format.plane_count() as i32;
-            let plane_fds = self.secondary_handle.map(|chroma| {
-                vec![
-                    i32::try_from(self.primary_handle).unwrap_or(-1),
-                    i32::try_from(chroma).unwrap_or(-1),
-                ]
-            });
+            // Only populate POSIX `i32` plane_fds for genuine DMA-BUF handles; never truncate
+            // 64-bit native handles (`IOSurfaceRef`, `AHardwareBuffer*`, `HANDLE`,
+            // `WGPUTextureView`, `WGPUSharedTextureMemory`) into `i32`.
+            let plane_fds = if self.handle_kind == WebGpuExternalHandleKind::DmaBuf {
+                self.secondary_handle.map(|chroma| {
+                    vec![
+                        i32::try_from(self.primary_handle).unwrap_or(-1),
+                        i32::try_from(chroma).unwrap_or(-1),
+                    ]
+                })
+            } else {
+                None
+            };
             let (plane_strides, plane_offsets) = match self.pixel_format {
                 WebGpuExternalPixelFormat::Nv12 => (
                     Some(vec![self.width, self.width]),
@@ -503,6 +682,11 @@ impl CompositionWebGpuTexture {
         surface.update_with_shared_bitmap(bitmap)
     }
 
+    /// The underlying [`CompositionDrawingSurface`] presented by this external texture.
+    pub fn surface(&self) -> &CompositionDrawingSurface {
+        &self.surface
+    }
+
     /// Current pixel dimensions of the external texture.
     pub fn size(&self) -> PixelSize {
         self.descriptor.borrow().pixel_size()
@@ -511,6 +695,45 @@ impl CompositionWebGpuTexture {
     /// Snapshot of the current [`WebGpuExternalTextureDescriptor`].
     pub fn descriptor(&self) -> WebGpuExternalTextureDescriptor {
         self.descriptor.borrow().clone()
+    }
+
+    /// Full lossless 64-bit primary native handle.
+    pub fn primary_handle_u64(&self) -> u64 {
+        self.descriptor.borrow().primary_handle_u64()
+    }
+
+    /// Full lossless 64-bit secondary/chroma native handle, if present.
+    pub fn secondary_handle_u64(&self) -> Option<u64> {
+        self.descriptor.borrow().secondary_handle_u64()
+    }
+
+    /// Orientation metadata `(rotation, mirrored, top_left_origin)` of the current frame.
+    pub fn orientation(&self) -> (FrameRotation, bool, bool) {
+        let d = self.descriptor.borrow();
+        (d.rotation, d.mirrored, d.top_left_origin)
+    }
+
+    /// Optional HDR10 mastering luminance metadata of the current frame.
+    pub fn hdr_mastering(&self) -> Option<HdrMasteringMetadata> {
+        self.descriptor.borrow().hdr_mastering
+    }
+
+    /// Alpha representation derived from the current descriptor.
+    pub fn alpha_mode(&self) -> FrameAlpha {
+        self.descriptor.borrow().to_frame_alpha()
+    }
+
+    /// Color space & transfer function of the current descriptor.
+    pub fn color_space(&self) -> WebGpuExternalColorSpace {
+        self.descriptor.borrow().color_space
+    }
+
+    /// Planar YUV WGSL preset forwarding BT.601/BT.709/BT.2020 colorimetry, range, and HDR nits.
+    pub fn to_planar_yuv_wgsl_preset(
+        &self,
+        output_format: WgslPixelFormat,
+    ) -> Option<PlanarYuvVideoFilterPreset> {
+        self.descriptor.borrow().to_planar_yuv_wgsl_preset(output_format)
     }
 
     /// Current descriptor / interop generation.
@@ -714,6 +937,22 @@ impl CompositionWebGpuTexture {
         drop(ended);
     }
 }
+
+impl ICompositionObject for CompositionWebGpuTexture {
+    fn server(&self) -> ServerObjectId {
+        ICompositionObject::server(&**self.surface)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn into_any_rc(self: Rc<Self>) -> Rc<dyn Any> {
+        self
+    }
+}
+
+impl ICompositionSurface for CompositionWebGpuTexture {}
 
 /// Exclusive zero-copy draw/present lease acquired from [`CompositionWebGpuTexture::try_begin_lease`].
 ///
@@ -1103,5 +1342,88 @@ mod tests {
         host.run_jobs();
         assert_eq!(disposes.load(Ordering::SeqCst), 1);
         assert_eq!(texture.try_begin_lease().err(), Some(FrameError::StaleGeneration));
+    }
+
+    #[test]
+    fn composition_webgpu_texture_preserves_64bit_handles_bt601_metadata_and_surface_brush() {
+        let host = TestCompositor::new();
+        let feature = Rc::new(FakeExternalFeature {
+            supported_handles: vec![HandleTypes::SAME_DEVICE_WEBGPU_TEXTURE.to_string()],
+            imports: Arc::new(AtomicUsize::new(0)),
+            acquires: Arc::new(AtomicUsize::new(0)),
+            snapshots: Arc::new(AtomicUsize::new(0)),
+            disposes: Arc::new(AtomicUsize::new(0)),
+        });
+        let interop: Rc<dyn ICompositionGpuInterop> =
+            CompositionInterop::new(&host.compositor, feature);
+        let surface = host.compositor.create_drawing_surface();
+
+        let high_primary: u64 = 0x0000_7FFF_8000_1234;
+        let high_chroma: u64 = 0x0000_7FFF_8000_5678;
+        let mut desc = WebGpuExternalTextureDescriptor::with_u64_handles(
+            WebGpuExternalHandleKind::SameDeviceTextureView,
+            WebGpuExternalPixelFormat::Nv12,
+            1920,
+            1080,
+            high_primary,
+            Some(high_chroma),
+        );
+        desc.color_space = WebGpuExternalColorSpace::Bt601Limited;
+        desc.rotation = FrameRotation::Clockwise90;
+        desc.mirrored = true;
+        desc.top_left_origin = false;
+        desc.opaque = false;
+        desc.premultiplied_alpha = false;
+        desc.hdr_mastering = Some(HdrMasteringMetadata { max_cll_nits: 1200.0, max_fall_nits: 350.0 });
+
+        // 64-bit handles must survive intact and NEVER be truncated into i32 plane_fds.
+        assert_eq!(desc.primary_handle_u64(), high_primary);
+        assert_eq!(desc.secondary_handle_u64(), Some(high_chroma));
+        let props = desc.to_image_properties().expect("props");
+        let dma = props.dma_buf_properties.expect("planar props");
+        assert_eq!(dma.plane_fds, None);
+
+        // BT.601 colorimetry must NOT collapse to Rec.709.
+        assert!(desc.color_space.is_bt601());
+        assert_eq!(desc.color_space.to_frame_color(), FrameColor::Unsupported);
+        assert_eq!(desc.color_space.to_wgsl_yuv_color_space(), WgslYuvColorSpace::Bt601);
+
+        let preset = desc
+            .to_planar_yuv_wgsl_preset(WgslPixelFormat::Rgba8Unorm)
+            .expect("planar YUV preset");
+        assert_eq!(preset.color_space, WgslYuvColorSpace::Bt601);
+        assert!(!preset.full_range);
+        assert!((preset.hdr_max_nits - 1200.0).abs() < 1e-3);
+
+        let meta = desc
+            .to_frame_metadata(
+                FrameIdentity { source: 7, generation: 2, sequence: 9 },
+                Duration::from_millis(16),
+                None,
+            )
+            .expect("frame metadata");
+        assert_eq!(meta.rotation, FrameRotation::Clockwise90);
+        assert!(meta.mirrored);
+        assert!(!meta.top_left_origin);
+        assert_eq!(meta.alpha, FrameAlpha::Straight);
+        assert_eq!(meta.color, FrameColor::Unsupported);
+
+        let texture =
+            CompositionWebGpuTexture::new(interop, surface.clone(), desc).expect("texture");
+        assert_eq!(texture.primary_handle_u64(), high_primary);
+        assert_eq!(texture.secondary_handle_u64(), Some(high_chroma));
+        assert_eq!(texture.orientation(), (FrameRotation::Clockwise90, true, false));
+        assert_eq!(texture.alpha_mode(), FrameAlpha::Straight);
+        assert_eq!(texture.color_space(), WebGpuExternalColorSpace::Bt601Limited);
+        assert_eq!(
+            texture.hdr_mastering(),
+            Some(HdrMasteringMetadata { max_cll_nits: 1200.0, max_fall_nits: 350.0 })
+        );
+
+        // CompositionWebGpuTexture directly implements ICompositionSurface for CompositionSurfaceBrush.
+        let surface_trait: Rc<dyn ICompositionSurface> = texture.clone();
+        assert_eq!(surface_trait.server(), ICompositionObject::server(&**surface));
+        let brush = host.compositor.create_surface_brush_with_surface(surface_trait);
+        assert!(brush.surface().is_some());
     }
 }

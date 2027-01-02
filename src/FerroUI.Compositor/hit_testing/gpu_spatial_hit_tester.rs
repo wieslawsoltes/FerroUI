@@ -6,11 +6,12 @@
 //! execute through an exact deterministic CPU fallback with identical semantics.
 
 use crate::platform::{
-    matrix_to_spatial_affine, ISpatialHitTestTarget, SpatialEntityKind, SpatialEntityRecord,
-    SpatialGroupInstanceRecord, SpatialHitMatch, SpatialIndexStats, SpatialMarqueeMode,
-    SpatialMarqueeShape, SpatialSegmentRecord, SPATIAL_CATEGORY_MASK,
+    matrix_to_spatial_affine, IGeometryImpl, ISpatialHitTestTarget, SpatialEntityKind,
+    SpatialEntityRecord, SpatialGroupInstanceRecord, SpatialHitMatch, SpatialIndexStats,
+    SpatialMarqueeMode, SpatialMarqueeShape, SpatialSegmentKind, SpatialSegmentRecord,
+    SPATIAL_CATEGORY_MASK,
 };
-use crate::{CompositionVisual, Matrix, Point, Rect};
+use crate::{AsCompositionObject, CompositionVisual, Matrix, Point, Rect, Vector, Vector3D};
 use rustc_hash::FxHashMap;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
@@ -32,6 +33,13 @@ impl SpatialFallbackState {
             groups: Vec::new(),
             blas_generation: 0,
             tlas_generation: 0,
+        }
+    }
+
+    fn clear_groups(&mut self) {
+        if !self.groups.is_empty() {
+            self.groups.clear();
+            self.tlas_generation = self.tlas_generation.saturating_add(1);
         }
     }
 
@@ -70,11 +78,28 @@ impl SpatialFallbackState {
     }
 }
 
+/// Ancestor or self clip retained for exact narrow-phase visual hit verification.
+#[derive(Clone)]
+struct VisualClipEntry {
+    inv_world: Matrix,
+    bounds_clip: Option<Rect>,
+    clip: Option<Arc<dyn IGeometryImpl>>,
+}
+
+/// Retained visual narrow-phase metadata keyed by spatial `entity_id`.
+#[derive(Clone)]
+struct VisualHitRecord {
+    visual: Weak<CompositionVisual>,
+    inv_world: Option<Matrix>,
+    local_size: Vector,
+    clips: Vec<VisualClipEntry>,
+}
+
 /// Persistent spatial hit-tester for the retained composition visual tree.
 pub struct GpuSpatialHitTester {
     target: Option<Arc<dyn ISpatialHitTestTarget>>,
     fallback: SpatialFallbackState,
-    visuals: FxHashMap<u32, Weak<CompositionVisual>>,
+    visuals: FxHashMap<u32, VisualHitRecord>,
     synced_generation: u64,
     synced_root_key: Option<usize>,
     dirty: bool,
@@ -134,7 +159,9 @@ impl GpuSpatialHitTester {
 
     /// Resolves a retained [`CompositionVisual`] by its synchronized `entity_id`.
     pub fn resolve_visual(&self, entity_id: u32) -> Option<Rc<CompositionVisual>> {
-        self.visuals.get(&entity_id).and_then(Weak::upgrade)
+        self.visuals
+            .get(&entity_id)
+            .and_then(|record| record.visual.upgrade())
     }
 
     /// Synchronizes explicit entity, segment, and TLAS group arrays guarded by `generation`.
@@ -159,8 +186,10 @@ impl GpuSpatialHitTester {
         }
         self.fallback.segments.clear();
         self.fallback.segments.extend_from_slice(segments);
-        self.fallback.groups.clear();
-        self.fallback.groups.extend_from_slice(groups);
+        self.fallback.clear_groups();
+        for &group in groups {
+            self.fallback.upsert_group(group)?;
+        }
         self.visuals.clear();
         self.synced_root_key = None;
 
@@ -191,15 +220,18 @@ impl GpuSpatialHitTester {
 
         self.fallback.entities.clear();
         self.fallback.segments.clear();
-        self.fallback.groups.clear();
+        self.fallback.clear_groups();
         self.visuals.clear();
 
         let mut next_entity_id = 1u32;
         let mut next_z_order = 1u32;
+        let mut clips = Vec::new();
         self.collect_visual_subtree(
             root,
             Matrix::IDENTITY,
             1.0,
+            &mut clips,
+            None,
             &mut next_entity_id,
             &mut next_z_order,
         );
@@ -259,7 +291,8 @@ impl GpuSpatialHitTester {
     }
 
     /// Executes [`hit_test_point`](Self::hit_test_point) and resolves each hit to its retained
-    /// [`CompositionVisual`].
+    /// [`CompositionVisual`], enforcing ancestor visual clips, `is_hit_test_visible`, rotated
+    /// local bounds, and draw-list / custom narrow-phase hits.
     pub fn hit_test_point_visuals(
         &self,
         point: Point,
@@ -268,10 +301,49 @@ impl GpuSpatialHitTester {
         inv_camera: Option<Matrix>,
         max_results: usize,
     ) -> Vec<(SpatialHitMatch, Rc<CompositionVisual>)> {
-        self.hit_test_point(point, tolerance, filter_mask, inv_camera, max_results)
-            .into_iter()
-            .filter_map(|m| self.resolve_visual(m.entity_id).map(|v| (m, v)))
-            .collect()
+        if max_results == 0 || !point.x.is_finite() || !point.y.is_finite() {
+            return Vec::new();
+        }
+        let (world_pt, world_tol) = match inv_camera {
+            Some(inv) => {
+                let arr = matrix_to_spatial_affine(inv);
+                (
+                    inv.transform(point),
+                    f64::from(tolerance.max(0.0) * affine_max_scale(arr)),
+                )
+            }
+            None => (point, f64::from(tolerance.max(0.0))),
+        };
+        let broad_limit = self.fallback.entities.len().max(max_results);
+        let candidates = self.hit_test_point(point, tolerance, filter_mask, inv_camera, broad_limit);
+        let mut results = Vec::with_capacity(max_results.min(candidates.len()));
+        for m in candidates {
+            if results.len() >= max_results {
+                break;
+            }
+            let Some(record) = self.visuals.get(&m.entity_id) else {
+                continue;
+            };
+            let Some(visual) = record.visual.upgrade() else {
+                continue;
+            };
+            if !visual.visible() || !visual.is_hit_test_visible() {
+                continue;
+            }
+            if !point_passes_clips(&record.clips, world_pt, world_tol) {
+                continue;
+            }
+            let Some(inv_world) = record.inv_world else {
+                continue;
+            };
+            let local_pt = inv_world.transform(world_pt);
+            let local_tol = world_tol * f64::from(affine_max_scale(matrix_to_spatial_affine(inv_world)));
+            if !visual_narrow_phase_point(&visual, record.local_size, local_pt, local_tol) {
+                continue;
+            }
+            results.push((m, visual));
+        }
+        results
     }
 
     /// Executes a batch of hover point queries in one call, returning the topmost hit per point.
@@ -353,7 +425,7 @@ impl GpuSpatialHitTester {
     }
 
     /// Executes [`hit_test_marquee`](Self::hit_test_marquee) and resolves each hit to its retained
-    /// [`CompositionVisual`].
+    /// [`CompositionVisual`], honoring ancestor clips and `is_hit_test_visible`.
     pub fn hit_test_marquee_visuals(
         &self,
         rect: Rect,
@@ -363,13 +435,32 @@ impl GpuSpatialHitTester {
         inv_camera: Option<Matrix>,
         max_results: usize,
     ) -> (Vec<(SpatialHitMatch, Rc<CompositionVisual>)>, u32) {
-        let (matches, total) =
-            self.hit_test_marquee(rect, mode, shape, filter_mask, inv_camera, max_results);
-        let resolved = matches
-            .into_iter()
-            .filter_map(|m| self.resolve_visual(m.entity_id).map(|v| (m, v)))
-            .collect();
-        (resolved, total)
+        let broad_limit = self.fallback.entities.len().max(max_results).max(1);
+        let (matches, _) =
+            self.hit_test_marquee(rect, mode, shape, filter_mask, inv_camera, broad_limit);
+        let world_rect = match inv_camera {
+            Some(inv) => rect.transform_to_aabb(inv),
+            None => rect,
+        };
+        let mut all_resolved = Vec::with_capacity(matches.len());
+        for m in matches {
+            let Some(record) = self.visuals.get(&m.entity_id) else {
+                continue;
+            };
+            let Some(visual) = record.visual.upgrade() else {
+                continue;
+            };
+            if !visual.visible() || !visual.is_hit_test_visible() {
+                continue;
+            }
+            if !rect_passes_clips(&record.clips, world_rect) {
+                continue;
+            }
+            all_resolved.push((m, visual));
+        }
+        let total = all_resolved.len().min(u32::MAX as usize) as u32;
+        all_resolved.truncate(max_results);
+        (all_resolved, total)
     }
 
     /// Queries the single nearest entity within `radius` (for snap targets and hover halos).
@@ -405,6 +496,7 @@ impl GpuSpatialHitTester {
     fn upload_and_build(&mut self, refit_only: bool) -> Result<(), String> {
         if let Some(target) = self.target.as_ref() {
             target.upload_entities(&self.fallback.entities, &self.fallback.segments)?;
+            target.clear_groups()?;
             for &group in &self.fallback.groups {
                 target.upsert_group_tlas(group)?;
             }
@@ -418,28 +510,87 @@ impl GpuSpatialHitTester {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn collect_visual_subtree(
         &mut self,
         visual: &Rc<CompositionVisual>,
         parent_world: Matrix,
         parent_opacity: f32,
+        clips: &mut Vec<VisualClipEntry>,
+        parent_clip_aabb: Option<(f32, f32, f32, f32)>,
         next_entity_id: &mut u32,
         next_z_order: &mut u32,
     ) {
         let eff_opacity = parent_opacity * visual.opacity();
-        if !visual.visible() || eff_opacity <= 0.0 {
+        if !visual.visible() || !visual.is_hit_test_visible() || eff_opacity <= 0.0 {
             return;
         }
 
-        let local_matrix = visual_local_matrix(visual);
         let readback = visual.try_get_valid_readback();
-        let world_matrix = match readback {
+        let local_matrix = match readback {
             Some(rb) => rb.matrix,
-            None => local_matrix * parent_world,
+            None => visual_local_matrix(visual),
         };
+        let world_matrix = local_matrix * parent_world;
+        let inv_world = world_matrix.try_invert();
+        let local_size = visual.effective_size();
 
-        let bounds = visual_world_bounds(visual, readback, world_matrix);
-        if let Some((min_x, min_y, max_x, max_y)) = bounds {
+        let has_bounds_clip = visual.clip_to_bounds();
+        let geom_clip = visual.clip();
+        let mut pushed_clip = false;
+        let mut effective_clip_aabb = parent_clip_aabb;
+
+        if has_bounds_clip || geom_clip.is_some() {
+            let Some(inv) = inv_world else {
+                // Singular transform on a clipped subtree cannot contain any finite hit.
+                return;
+            };
+            let bounds_clip = has_bounds_clip
+                .then(|| Rect::new(0.0, 0.0, local_size.x.max(0.0), local_size.y.max(0.0)));
+            if let Some(bc) = bounds_clip {
+                if bc.width <= 0.0 || bc.height <= 0.0 {
+                    return;
+                }
+                if let Some(world_bc) = rect_world_aabb(bc, world_matrix) {
+                    effective_clip_aabb = match effective_clip_aabb {
+                        Some(prev) => intersect_aabb(prev, world_bc),
+                        None => Some(world_bc),
+                    };
+                    if effective_clip_aabb.is_none() {
+                        return;
+                    }
+                }
+            }
+            if let Some(ref g) = geom_clip {
+                let gb = g.bounds();
+                if gb.width <= 0.0 || gb.height <= 0.0 {
+                    return;
+                }
+                if let Some(world_gb) = rect_world_aabb(gb, world_matrix) {
+                    effective_clip_aabb = match effective_clip_aabb {
+                        Some(prev) => intersect_aabb(prev, world_gb),
+                        None => Some(world_gb),
+                    };
+                    if effective_clip_aabb.is_none() {
+                        return;
+                    }
+                }
+            }
+            clips.push(VisualClipEntry {
+                inv_world: inv,
+                bounds_clip,
+                clip: geom_clip,
+            });
+            pushed_clip = true;
+        }
+
+        let raw_bounds = visual_world_bounds(visual, readback, world_matrix, parent_world);
+        let clipped_bounds = match (raw_bounds, effective_clip_aabb) {
+            (Some(b), Some(c)) => intersect_aabb(b, c),
+            (b, None) => b,
+            (None, _) => None,
+        };
+        if let Some((min_x, min_y, max_x, max_y)) = clipped_bounds {
             let entity_id = *next_entity_id;
             *next_entity_id = next_entity_id.saturating_add(1);
             let z_order = *next_z_order;
@@ -455,7 +606,15 @@ impl GpuSpatialHitTester {
                 SpatialEntityKind::Rect,
                 0,
             ));
-            self.visuals.insert(entity_id, Rc::downgrade(visual));
+            self.visuals.insert(
+                entity_id,
+                VisualHitRecord {
+                    visual: Rc::downgrade(visual),
+                    inv_world,
+                    local_size,
+                    clips: clips.clone(),
+                },
+            );
         }
 
         let children = visual.children();
@@ -466,9 +625,15 @@ impl GpuSpatialHitTester {
                 &child,
                 world_matrix,
                 eff_opacity,
+                clips,
+                effective_clip_aabb,
                 next_entity_id,
                 next_z_order,
             );
+        }
+
+        if pushed_clip {
+            clips.pop();
         }
     }
 }
@@ -522,33 +687,37 @@ impl SpatialFallbackState {
                 None => (world_pt, world_tol, None, entity.z_order),
             };
 
-            if local_pt[0] < entity.min_x - local_tol
-                || local_pt[0] > entity.max_x + local_tol
-                || local_pt[1] < entity.min_y - local_tol
-                || local_pt[1] > entity.max_y + local_tol
+            let extra_pad = max_segment_half_width(&self.segments, idx as u32);
+            let aabb_tol = local_tol + extra_pad;
+            if local_pt[0] < entity.min_x - aabb_tol
+                || local_pt[0] > entity.max_x + aabb_tol
+                || local_pt[1] < entity.min_y - aabb_tol
+                || local_pt[1] > entity.max_y + aabb_tol
             {
                 continue;
             }
 
-            let Some((closest_local, dist_sq)) = eval_entity_point(local_pt, *entity, local_tol)
+            let Some((closest_local, dist)) =
+                eval_entity_point(local_pt, *entity, idx as u32, &self.segments, local_tol)
             else {
                 continue;
             };
-            let (hit_world, dist) = match to_world {
+            let (hit_world, final_dist) = match to_world {
                 Some(tw) => {
                     let wh = transform_point(closest_local, tw);
                     let dx = world_pt[0] - wh[0];
                     let dy = world_pt[1] - wh[1];
-                    (wh, (dx * dx + dy * dy).sqrt())
+                    let hw_world = extra_pad * affine_max_scale(tw);
+                    (wh, ((dx * dx + dy * dy).sqrt() - hw_world).max(0.0))
                 }
-                None => (closest_local, dist_sq.sqrt()),
+                None => (closest_local, dist),
             };
             hits.push(SpatialHitMatch {
                 entity_id: entity.entity_id,
                 owner_id: entity.owner_id,
                 entity_index: idx as u32,
                 z_order: eff_z,
-                distance: dist,
+                distance: final_dist,
                 hit_x: hit_world[0],
                 hit_y: hit_world[1],
             });
@@ -588,7 +757,7 @@ impl SpatialFallbackState {
             if !entity_passes_filter(*entity, mask) {
                 continue;
             }
-            let (emin, emax, is_world_space, eff_z) = match self.entity_group(idx) {
+            let (emin, emax, group_xform, eff_z) = match self.entity_group(idx) {
                 Some(grp) => {
                     if !grp.visible || !grp.pickable {
                         continue;
@@ -598,38 +767,57 @@ impl SpatialFallbackState {
                         [entity.min_x, entity.min_y],
                         [entity.max_x, entity.max_y],
                     );
-                    (wmin, wmax, false, entity.z_order.max(grp.z_order))
+                    (wmin, wmax, Some(grp.world_transform), entity.z_order.max(grp.z_order))
                 }
                 None => (
                     [entity.min_x, entity.min_y],
                     [entity.max_x, entity.max_y],
-                    true,
+                    None,
                     entity.z_order,
                 ),
             };
-            if !rect_intersects_rect(rmin, rmax, emin, emax) {
+            let is_world_space = group_xform.is_none();
+            let seg_pad = max_segment_half_width(&self.segments, idx as u32)
+                * group_xform.map_or(1.0, affine_max_scale);
+            let padded_emin = [emin[0] - seg_pad, emin[1] - seg_pad];
+            let padded_emax = [emax[0] + seg_pad, emax[1] + seg_pad];
+            if !rect_intersects_rect(rmin, rmax, padded_emin, padded_emax) {
                 continue;
             }
-            let matched = match mode {
-                SpatialMarqueeMode::Window => match shape {
-                    SpatialMarqueeShape::Rect => rect_contains_rect(rmin, rmax, emin, emax),
-                    SpatialMarqueeShape::Ellipse => {
-                        point_in_ellipse([emin[0], emin[1]], rmin, rmax)
-                            && point_in_ellipse([emax[0], emin[1]], rmin, rmax)
-                            && point_in_ellipse([emax[0], emax[1]], rmin, rmax)
-                            && point_in_ellipse([emin[0], emax[1]], rmin, rmax)
-                    }
-                },
-                SpatialMarqueeMode::Crossing => match shape {
-                    SpatialMarqueeShape::Ellipse => rect_intersects_ellipse(emin, emax, rmin, rmax),
-                    SpatialMarqueeShape::Rect => {
-                        if entity.kind == SpatialEntityKind::Ellipse && is_world_space {
-                            rect_intersects_ellipse(rmin, rmax, emin, emax)
-                        } else {
-                            true
+
+            let has_segs = entity_has_segments(&self.segments, idx as u32);
+            let matched = if has_segs {
+                eval_segments_marquee(
+                    &self.segments,
+                    idx as u32,
+                    group_xform,
+                    rmin,
+                    rmax,
+                    mode,
+                    shape,
+                )
+            } else {
+                match mode {
+                    SpatialMarqueeMode::Window => match shape {
+                        SpatialMarqueeShape::Rect => rect_contains_rect(rmin, rmax, emin, emax),
+                        SpatialMarqueeShape::Ellipse => {
+                            point_in_ellipse([emin[0], emin[1]], rmin, rmax)
+                                && point_in_ellipse([emax[0], emin[1]], rmin, rmax)
+                                && point_in_ellipse([emax[0], emax[1]], rmin, rmax)
+                                && point_in_ellipse([emin[0], emax[1]], rmin, rmax)
                         }
-                    }
-                },
+                    },
+                    SpatialMarqueeMode::Crossing => match shape {
+                        SpatialMarqueeShape::Ellipse => rect_intersects_ellipse(emin, emax, rmin, rmax),
+                        SpatialMarqueeShape::Rect => {
+                            if entity.kind == SpatialEntityKind::Ellipse && is_world_space {
+                                rect_intersects_ellipse(rmin, rmax, emin, emax)
+                            } else {
+                                true
+                            }
+                        }
+                    },
+                }
             };
             if matched {
                 matches.push(SpatialHitMatch {
@@ -686,15 +874,17 @@ impl SpatialFallbackState {
                 None => (world_pt, None, entity.z_order),
             };
 
-            let (closest_local, dist_sq) = closest_point_on_entity(local_pt, *entity);
+            let (closest_local, raw_dist, half_w) =
+                closest_point_on_entity(local_pt, *entity, idx as u32, &self.segments);
             let (hit_world, dist) = match to_world {
                 Some(tw) => {
                     let wh = transform_point(closest_local, tw);
                     let dx = world_pt[0] - wh[0];
                     let dy = world_pt[1] - wh[1];
-                    (wh, (dx * dx + dy * dy).sqrt())
+                    let hw_world = half_w * affine_max_scale(tw);
+                    (wh, ((dx * dx + dy * dy).sqrt() - hw_world).max(0.0))
                 }
-                None => (closest_local, dist_sq.sqrt()),
+                None => (closest_local, (raw_dist - half_w).max(0.0)),
             };
             if dist > world_radius {
                 continue;
@@ -729,15 +919,70 @@ impl SpatialFallbackState {
 fn visual_local_matrix(visual: &CompositionVisual) -> Matrix {
     let offset = visual.offset();
     let translation = visual.translation();
-    let tx = offset.x + translation.x;
-    let ty = offset.y + translation.y;
-    let base = visual.transform_matrix();
-    if tx == 0.0 && ty == 0.0 {
-        base
-    } else if base.is_identity() {
-        Matrix::create_translation(tx, ty)
-    } else {
-        base * Matrix::create_translation(tx, ty)
+    let total_offset = Vector3D::new(
+        offset.x + translation.x,
+        offset.y + translation.y,
+        offset.z + translation.z,
+    );
+    crate::MatrixUtils::compute_transform(
+        visual.effective_size(),
+        visual.anchor_point(),
+        visual.center_point(),
+        visual.transform_matrix(),
+        visual.scale(),
+        visual.rotation_angle(),
+        visual.orientation(),
+        total_offset,
+    )
+    .unwrap_or(Matrix::IDENTITY)
+}
+
+fn rect_world_aabb(rect: Rect, world: Matrix) -> Option<(f32, f32, f32, f32)> {
+    let pts = [
+        world.transform(Point::new(rect.x, rect.y)),
+        world.transform(Point::new(rect.right(), rect.y)),
+        world.transform(Point::new(rect.right(), rect.bottom())),
+        world.transform(Point::new(rect.x, rect.bottom())),
+    ];
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for p in pts {
+        if !p.x.is_finite() || !p.y.is_finite() {
+            return None;
+        }
+        min_x = min_x.min(p.x);
+        min_y = min_y.min(p.y);
+        max_x = max_x.max(p.x);
+        max_y = max_y.max(p.y);
+    }
+    (max_x > min_x && max_y > min_y)
+        .then_some((min_x as f32, min_y as f32, max_x as f32, max_y as f32))
+}
+
+#[inline]
+fn intersect_aabb(
+    a: (f32, f32, f32, f32),
+    b: (f32, f32, f32, f32),
+) -> Option<(f32, f32, f32, f32)> {
+    let min_x = a.0.max(b.0);
+    let min_y = a.1.max(b.1);
+    let max_x = a.2.min(b.2);
+    let max_y = a.3.min(b.3);
+    (max_x > min_x && max_y > min_y).then_some((min_x, min_y, max_x, max_y))
+}
+
+#[inline]
+fn union_aabb(
+    a: Option<(f32, f32, f32, f32)>,
+    b: Option<(f32, f32, f32, f32)>,
+) -> Option<(f32, f32, f32, f32)> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some((a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
+        (Some(a), None) => Some(a),
+        (None, Some(b)) => Some(b),
+        (None, None) => None,
     }
 }
 
@@ -745,40 +990,166 @@ fn visual_world_bounds(
     visual: &CompositionVisual,
     readback: Option<crate::server::ReadbackData>,
     world: Matrix,
+    parent_world: Matrix,
 ) -> Option<(f32, f32, f32, f32)> {
-    let size = visual.size();
-    if size.x > 0.0 && size.y > 0.0 {
-        let pts = [
-            world.transform(Point::new(0.0, 0.0)),
-            world.transform(Point::new(size.x, 0.0)),
-            world.transform(Point::new(size.x, size.y)),
-            world.transform(Point::new(0.0, size.y)),
-        ];
-        let mut min_x = f64::INFINITY;
-        let mut min_y = f64::INFINITY;
-        let mut max_x = f64::NEG_INFINITY;
-        let mut max_y = f64::NEG_INFINITY;
-        for p in pts {
-            if !p.x.is_finite() || !p.y.is_finite() {
-                return None;
+    let size = visual.effective_size();
+    let mut bounds = if size.x > 0.0 && size.y > 0.0 {
+        rect_world_aabb(Rect::new(0.0, 0.0, size.x, size.y), world)
+    } else {
+        None
+    };
+
+    if let Some(items) = visual.draw_items() {
+        for idx in 0..items.count() {
+            if let Some(item) = items.item_at(idx) {
+                if let Some(data) = item.data() {
+                    if let Some(b) = data.bounds() {
+                        let (ix, iy) = item.position();
+                        let r = Rect::new(
+                            b.left + ix,
+                            b.top + iy,
+                            (b.right - b.left).max(0.0),
+                            (b.bottom - b.top).max(0.0),
+                        );
+                        bounds = union_aabb(bounds, rect_world_aabb(r, world));
+                    }
+                }
             }
-            min_x = min_x.min(p.x);
-            min_y = min_y.min(p.y);
-            max_x = max_x.max(p.x);
-            max_y = max_y.max(p.y);
-        }
-        if max_x > min_x && max_y > min_y {
-            return Some((min_x as f32, min_y as f32, max_x as f32, max_y as f32));
         }
     }
+
     if let Some(rb) = readback {
-        if let Some(tb) = rb.transformed_subtree_bounds {
+        if let Some(sb) = rb.subtree_bounds {
+            if !sb.is_zero_size() {
+                let r = Rect::new(sb.left, sb.top, sb.width(), sb.height());
+                bounds = union_aabb(bounds, rect_world_aabb(r, world));
+            }
+        } else if let Some(tb) = rb.transformed_subtree_bounds {
             if !tb.is_zero_size() {
-                return Some((tb.left as f32, tb.top as f32, tb.right as f32, tb.bottom as f32));
+                let r = Rect::new(tb.left, tb.top, tb.width(), tb.height());
+                bounds = union_aabb(bounds, rect_world_aabb(r, parent_world));
             }
         }
     }
-    None
+    bounds
+}
+
+fn point_passes_clips(clips: &[VisualClipEntry], world_pt: Point, world_tol: f64) -> bool {
+    for entry in clips {
+        let local_pt = entry.inv_world.transform(world_pt);
+        let tol = world_tol * f64::from(affine_max_scale(matrix_to_spatial_affine(entry.inv_world)));
+        if let Some(bc) = entry.bounds_clip {
+            if local_pt.x < bc.x - tol
+                || local_pt.x > bc.right() + tol
+                || local_pt.y < bc.y - tol
+                || local_pt.y > bc.bottom() + tol
+            {
+                return false;
+            }
+        }
+        if let Some(ref geom) = entry.clip {
+            if !geom.fill_contains(local_pt) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn rect_passes_clips(clips: &[VisualClipEntry], world_rect: Rect) -> bool {
+    for entry in clips {
+        let local_rect = world_rect.transform_to_aabb(entry.inv_world);
+        if let Some(bc) = entry.bounds_clip {
+            if local_rect.right() < bc.x
+                || local_rect.x > bc.right()
+                || local_rect.bottom() < bc.y
+                || local_rect.y > bc.bottom()
+            {
+                return false;
+            }
+        }
+        if let Some(ref geom) = entry.clip {
+            let gb = geom.bounds();
+            if local_rect.right() < gb.x
+                || local_rect.x > gb.right()
+                || local_rect.bottom() < gb.y
+                || local_rect.y > gb.bottom()
+            {
+                return false;
+            }
+            // Reject when none of the corners or center fall inside the clip geometry and the
+            // clip geometry's own center is outside the query rectangle.
+            let sample_pts = [
+                Point::new(local_rect.x, local_rect.y),
+                Point::new(local_rect.right(), local_rect.y),
+                Point::new(local_rect.right(), local_rect.bottom()),
+                Point::new(local_rect.x, local_rect.bottom()),
+                Point::new(
+                    0.5 * (local_rect.x + local_rect.right()),
+                    0.5 * (local_rect.y + local_rect.bottom()),
+                ),
+            ];
+            let clip_center = Point::new(gb.x + 0.5 * gb.width, gb.y + 0.5 * gb.height);
+            let center_in_query = clip_center.x >= local_rect.x
+                && clip_center.x <= local_rect.right()
+                && clip_center.y >= local_rect.y
+                && clip_center.y <= local_rect.bottom();
+            if !center_in_query && !sample_pts.iter().any(|&p| geom.fill_contains(p)) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn visual_narrow_phase_point(
+    visual: &CompositionVisual,
+    local_size: Vector,
+    local_pt: Point,
+    local_tol: f64,
+) -> bool {
+    let has_draw_list = visual.composition_type_name() == "CompositionDrawListVisual";
+    if has_draw_list {
+        if visual.hit_test(local_pt) {
+            return true;
+        }
+        if let Some(items) = visual.draw_items() {
+            for idx in (0..items.count()).rev() {
+                if let Some(item) = items.item_at(idx) {
+                    if !item.can_be_hit() {
+                        continue;
+                    }
+                    let (ix, iy) = item.position();
+                    if let Some((cw, ch)) = item.clip() {
+                        if local_pt.x < ix - local_tol
+                            || local_pt.x > ix + cw + local_tol
+                            || local_pt.y < iy - local_tol
+                            || local_pt.y > iy + ch + local_tol
+                        {
+                            continue;
+                        }
+                    }
+                    if let Some(data) = item.data() {
+                        if data.hit_test(Point::new(local_pt.x - ix, local_pt.y - iy)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    if !visual.hit_test(local_pt) {
+        return false;
+    }
+    if local_size.x > 0.0 && local_size.y > 0.0 {
+        return local_pt.x >= -local_tol
+            && local_pt.x <= local_size.x + local_tol
+            && local_pt.y >= -local_tol
+            && local_pt.y <= local_size.y + local_tol;
+    }
+    true
 }
 
 #[inline]
@@ -901,7 +1272,275 @@ fn rect_intersects_ellipse(rmin: [f32; 2], rmax: [f32; 2], emin: [f32; 2], emax:
     nx * nx + ny * ny <= 1.0
 }
 
-fn closest_point_on_entity(pt: [f32; 2], entity: SpatialEntityRecord) -> ([f32; 2], f32) {
+#[inline]
+fn entity_has_segments(segments: &[SpatialSegmentRecord], entity_index: u32) -> bool {
+    segments.iter().any(|s| s.entity_index == entity_index)
+}
+
+#[inline]
+fn max_segment_half_width(segments: &[SpatialSegmentRecord], entity_index: u32) -> f32 {
+    segments
+        .iter()
+        .filter(|s| s.entity_index == entity_index)
+        .fold(0.0_f32, |acc, s| acc.max(s.half_width.max(0.0)))
+}
+
+#[inline]
+fn closest_point_on_line(pt: [f32; 2], a: [f32; 2], b: [f32; 2]) -> ([f32; 2], f32) {
+    let abx = b[0] - a[0];
+    let aby = b[1] - a[1];
+    let len_sq = abx * abx + aby * aby;
+    let t = if len_sq <= 1e-12 {
+        0.0
+    } else {
+        (((pt[0] - a[0]) * abx + (pt[1] - a[1]) * aby) / len_sq).clamp(0.0, 1.0)
+    };
+    let cx = a[0] + abx * t;
+    let cy = a[1] + aby * t;
+    let dx = pt[0] - cx;
+    let dy = pt[1] - cy;
+    ([cx, cy], dx * dx + dy * dy)
+}
+
+#[inline]
+fn eval_quad_bezier(p0: [f32; 2], p1: [f32; 2], p2: [f32; 2], t: f32) -> [f32; 2] {
+    let u = 1.0 - t;
+    [
+        u * u * p0[0] + 2.0 * u * t * p1[0] + t * t * p2[0],
+        u * u * p0[1] + 2.0 * u * t * p1[1] + t * t * p2[1],
+    ]
+}
+
+#[inline]
+fn eval_cubic_bezier(p0: [f32; 2], p1: [f32; 2], p2: [f32; 2], p3: [f32; 2], t: f32) -> [f32; 2] {
+    let u = 1.0 - t;
+    let u2 = u * u;
+    let t2 = t * t;
+    [
+        u2 * u * p0[0] + 3.0 * u2 * t * p1[0] + 3.0 * u * t2 * p2[0] + t2 * t * p3[0],
+        u2 * u * p0[1] + 3.0 * u2 * t * p1[1] + 3.0 * u * t2 * p2[1] + t2 * t * p3[1],
+    ]
+}
+
+#[inline]
+fn eval_arc_point(seg: &SpatialSegmentRecord, t: f32) -> [f32; 2] {
+    let center = seg.p0;
+    let rx = seg.p1[0].abs();
+    let ry = seg.p1[1].abs();
+    let angle = seg.p2[0] + seg.p2[1] * t;
+    let rot = seg.p3[0];
+    let lx = rx * angle.cos();
+    let ly = ry * angle.sin();
+    let (sr, cr) = rot.sin_cos();
+    [center[0] + lx * cr - ly * sr, center[1] + lx * sr + ly * cr]
+}
+
+fn sample_segment_polyline(seg: &SpatialSegmentRecord, out: &mut Vec<[f32; 2]>) {
+    out.clear();
+    match seg.kind {
+        SpatialSegmentKind::Line => {
+            out.push(seg.p0);
+            out.push(seg.p1);
+        }
+        SpatialSegmentKind::QuadraticBezier => {
+            const STEPS: usize = 24;
+            out.reserve(STEPS + 1);
+            for i in 0..=STEPS {
+                let t = i as f32 / STEPS as f32;
+                out.push(eval_quad_bezier(seg.p0, seg.p1, seg.p2, t));
+            }
+        }
+        SpatialSegmentKind::CubicBezier => {
+            const STEPS: usize = 32;
+            out.reserve(STEPS + 1);
+            for i in 0..=STEPS {
+                let t = i as f32 / STEPS as f32;
+                out.push(eval_cubic_bezier(seg.p0, seg.p1, seg.p2, seg.p3, t));
+            }
+        }
+        SpatialSegmentKind::Arc => {
+            const STEPS: usize = 32;
+            out.reserve(STEPS + 1);
+            for i in 0..=STEPS {
+                let t = i as f32 / STEPS as f32;
+                out.push(eval_arc_point(seg, t));
+            }
+        }
+    }
+}
+
+fn closest_point_on_segment(pt: [f32; 2], seg: &SpatialSegmentRecord) -> ([f32; 2], f32) {
+    match seg.kind {
+        SpatialSegmentKind::Line => closest_point_on_line(pt, seg.p0, seg.p1),
+        SpatialSegmentKind::QuadraticBezier
+        | SpatialSegmentKind::CubicBezier
+        | SpatialSegmentKind::Arc => {
+            let mut pts = Vec::new();
+            sample_segment_polyline(seg, &mut pts);
+            let mut best_pt = pts.first().copied().unwrap_or(seg.p0);
+            let mut best_d2 = f32::INFINITY;
+            for win in pts.windows(2) {
+                let (c, d2) = closest_point_on_line(pt, win[0], win[1]);
+                if d2 < best_d2 {
+                    best_d2 = d2;
+                    best_pt = c;
+                }
+            }
+            (best_pt, best_d2)
+        }
+    }
+}
+
+fn line_intersects_rect(a: [f32; 2], b: [f32; 2], rmin: [f32; 2], rmax: [f32; 2], pad: f32) -> bool {
+    let min_x = rmin[0] - pad;
+    let min_y = rmin[1] - pad;
+    let max_x = rmax[0] + pad;
+    let max_y = rmax[1] + pad;
+
+    // Liang-Barsky parametric clipping against the padded rectangle.
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let mut t0 = 0.0_f32;
+    let mut t1 = 1.0_f32;
+    for (p, q) in [
+        (-dx, a[0] - min_x),
+        (dx, max_x - a[0]),
+        (-dy, a[1] - min_y),
+        (dy, max_y - a[1]),
+    ] {
+        if p.abs() <= 1e-12 {
+            if q < 0.0 {
+                return false;
+            }
+        } else {
+            let r = q / p;
+            if p < 0.0 {
+                if r > t1 {
+                    return false;
+                }
+                if r > t0 {
+                    t0 = r;
+                }
+            } else {
+                if r < t0 {
+                    return false;
+                }
+                if r < t1 {
+                    t1 = r;
+                }
+            }
+        }
+    }
+    t0 <= t1
+}
+
+fn line_intersects_ellipse(a: [f32; 2], b: [f32; 2], emin: [f32; 2], emax: [f32; 2], pad: f32) -> bool {
+    let pmin = [emin[0] - pad, emin[1] - pad];
+    let pmax = [emax[0] + pad, emax[1] + pad];
+    let rx = 0.5 * (pmax[0] - pmin[0]);
+    let ry = 0.5 * (pmax[1] - pmin[1]);
+    if rx <= 1e-8 || ry <= 1e-8 {
+        return line_intersects_rect(a, b, emin, emax, pad);
+    }
+    let cx = 0.5 * (pmin[0] + pmax[0]);
+    let cy = 0.5 * (pmin[1] + pmax[1]);
+    let na = [(a[0] - cx) / rx, (a[1] - cy) / ry];
+    let nb = [(b[0] - cx) / rx, (b[1] - cy) / ry];
+    let (_, d2) = closest_point_on_line([0.0, 0.0], na, nb);
+    d2 <= 1.0
+}
+
+fn eval_segments_marquee(
+    segments: &[SpatialSegmentRecord],
+    entity_index: u32,
+    group_xform: Option<[f32; 6]>,
+    rmin: [f32; 2],
+    rmax: [f32; 2],
+    mode: SpatialMarqueeMode,
+    shape: SpatialMarqueeShape,
+) -> bool {
+    let scale = group_xform.map_or(1.0, affine_max_scale);
+    let mut pts = Vec::new();
+    let mut any_segment = false;
+    for seg in segments.iter().filter(|s| s.entity_index == entity_index) {
+        any_segment = true;
+        sample_segment_polyline(seg, &mut pts);
+        if let Some(xf) = group_xform {
+            for p in &mut pts {
+                *p = transform_point(*p, xf);
+            }
+        }
+        let hw = seg.half_width.max(0.0) * scale;
+        match mode {
+            SpatialMarqueeMode::Window => {
+                for &p in &pts {
+                    let inside = match shape {
+                        SpatialMarqueeShape::Rect => {
+                            p[0] - hw >= rmin[0]
+                                && p[0] + hw <= rmax[0]
+                                && p[1] - hw >= rmin[1]
+                                && p[1] + hw <= rmax[1]
+                        }
+                        SpatialMarqueeShape::Ellipse => {
+                            point_in_ellipse([p[0] - hw, p[1]], rmin, rmax)
+                                && point_in_ellipse([p[0] + hw, p[1]], rmin, rmax)
+                                && point_in_ellipse([p[0], p[1] - hw], rmin, rmax)
+                                && point_in_ellipse([p[0], p[1] + hw], rmin, rmax)
+                        }
+                    };
+                    if !inside {
+                        return false;
+                    }
+                }
+            }
+            SpatialMarqueeMode::Crossing => {
+                for win in pts.windows(2) {
+                    let hit = match shape {
+                        SpatialMarqueeShape::Rect => {
+                            line_intersects_rect(win[0], win[1], rmin, rmax, hw)
+                        }
+                        SpatialMarqueeShape::Ellipse => {
+                            line_intersects_ellipse(win[0], win[1], rmin, rmax, hw)
+                        }
+                    };
+                    if hit {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    match mode {
+        SpatialMarqueeMode::Window => any_segment,
+        SpatialMarqueeMode::Crossing => false,
+    }
+}
+
+/// Returns `(closest_point, raw_distance_to_centerline, stroke_half_width)`.
+fn closest_point_on_entity(
+    pt: [f32; 2],
+    entity: SpatialEntityRecord,
+    entity_index: u32,
+    segments: &[SpatialSegmentRecord],
+) -> ([f32; 2], f32, f32) {
+    let mut best_seg: Option<([f32; 2], f32, f32)> = None;
+    for seg in segments.iter().filter(|s| s.entity_index == entity_index) {
+        let (c, d2) = closest_point_on_segment(pt, seg);
+        let raw_dist = d2.sqrt();
+        let hw = seg.half_width.max(0.0);
+        let eff = (raw_dist - hw).max(0.0);
+        let better = match best_seg {
+            None => true,
+            Some((_, prev_raw, prev_hw)) => eff < (prev_raw - prev_hw).max(0.0),
+        };
+        if better {
+            best_seg = Some((c, raw_dist, hw));
+        }
+    }
+    if let Some(res) = best_seg {
+        return res;
+    }
+
     match entity.kind {
         SpatialEntityKind::Ellipse => {
             let cx = 0.5 * (entity.min_x + entity.max_x);
@@ -912,13 +1551,13 @@ fn closest_point_on_entity(pt: [f32; 2], entity: SpatialEntityRecord) -> ([f32; 
             let ny = (pt[1] - cy) / ry;
             let len = (nx * nx + ny * ny).sqrt();
             if len <= 1.0 {
-                (pt, 0.0)
+                (pt, 0.0, 0.0)
             } else {
                 let bx = cx + (nx / len) * rx;
                 let by = cy + (ny / len) * ry;
                 let dx = pt[0] - bx;
                 let dy = pt[1] - by;
-                ([bx, by], dx * dx + dy * dy)
+                ([bx, by], (dx * dx + dy * dy).sqrt(), 0.0)
             }
         }
         SpatialEntityKind::Point => {
@@ -928,7 +1567,7 @@ fn closest_point_on_entity(pt: [f32; 2], entity: SpatialEntityRecord) -> ([f32; 
             ];
             let dx = pt[0] - center[0];
             let dy = pt[1] - center[1];
-            (center, dx * dx + dy * dy)
+            (center, (dx * dx + dy * dy).sqrt(), 0.0)
         }
         _ => {
             let clamped = [
@@ -937,7 +1576,7 @@ fn closest_point_on_entity(pt: [f32; 2], entity: SpatialEntityRecord) -> ([f32; 
             ];
             let dx = pt[0] - clamped[0];
             let dy = pt[1] - clamped[1];
-            (clamped, dx * dx + dy * dy)
+            (clamped, (dx * dx + dy * dy).sqrt(), 0.0)
         }
     }
 }
@@ -945,15 +1584,18 @@ fn closest_point_on_entity(pt: [f32; 2], entity: SpatialEntityRecord) -> ([f32; 
 fn eval_entity_point(
     pt: [f32; 2],
     entity: SpatialEntityRecord,
+    entity_index: u32,
+    segments: &[SpatialSegmentRecord],
     tol: f32,
 ) -> Option<([f32; 2], f32)> {
-    let (closest, d2) = closest_point_on_entity(pt, entity);
+    let (closest, raw_dist, half_w) = closest_point_on_entity(pt, entity, entity_index, segments);
+    let eff_dist = (raw_dist - half_w).max(0.0);
     let max_r = if entity.kind == SpatialEntityKind::Point {
         (0.5 * (entity.max_x - entity.min_x).max(entity.max_y - entity.min_y)).max(tol)
     } else {
         tol
     };
-    (d2 <= max_r * max_r).then_some((closest, d2))
+    (eff_dist <= max_r).then_some((closest, eff_dist))
 }
 
 fn sort_matches_descending(hits: &mut [SpatialHitMatch]) {
@@ -1016,6 +1658,12 @@ mod tests {
             self.tlas_upsert_count.fetch_add(1, Ordering::Relaxed);
             let mut g = self.state.write().unwrap();
             g.upsert_group(group)
+        }
+
+        fn clear_groups(&self) -> Result<(), String> {
+            let mut g = self.state.write().unwrap();
+            g.clear_groups();
+            Ok(())
         }
 
         fn build_or_refit(&self, _refit_only: bool, _enable_tiled_grid: bool) -> Result<(), String> {
@@ -1280,5 +1928,140 @@ mod tests {
         );
         assert_eq!(total, 1);
         assert!(Rc::ptr_eq(&marquee_hits[0].1, &front));
+    }
+
+    #[test]
+    fn respects_hit_test_visibility_ancestor_clips_and_full_local_transform() {
+        let tc = TestCompositor::new();
+        let root = tc.compositor.create_container_visual();
+        root.set_size(Vector::new(400.0, 400.0));
+
+        // Ancestor clipped to [0, 100] x [0, 100]; child extends to [0, 200] x [0, 100].
+        let clip_parent = tc.compositor.create_container_visual();
+        clip_parent.set_size(Vector::new(100.0, 100.0));
+        clip_parent.set_clip_to_bounds(true);
+        let overflow_child = tc.compositor.create_container_visual();
+        overflow_child.set_size(Vector::new(200.0, 100.0));
+        clip_parent.children().add(overflow_child.clone());
+        root.children().add(clip_parent.clone());
+
+        // Non-hit-test-visible visual must be excluded along with its subtree.
+        let non_hit = tc.compositor.create_container_visual();
+        non_hit.set_size(Vector::new(100.0, 100.0));
+        non_hit.set_is_hit_test_visible(false);
+        let non_hit_child = tc.compositor.create_container_visual();
+        non_hit_child.set_size(Vector::new(100.0, 100.0));
+        non_hit.children().add(non_hit_child);
+        root.children().add(non_hit.clone());
+
+        // Scaled visual without readback: local size 50x50 scaled by 2x at offset (220, 20)
+        // covers [220, 320] x [20, 120].
+        let scaled = tc.compositor.create_container_visual();
+        scaled.set_offset(Vector3D::new(220.0, 20.0, 0.0));
+        scaled.set_size(Vector::new(50.0, 50.0));
+        scaled.set_scale(Vector3D::new(2.0, 2.0, 1.0));
+        root.children().add(scaled.clone());
+
+        let mut tester = GpuSpatialHitTester::new(None);
+        assert!(tester.sync_composition_tree(&root, 1).unwrap());
+
+        // Inside clip: hits overflow_child, clip_parent, root; NEVER non_hit or non_hit_child.
+        let inside_hits = tester.hit_test_point_visuals(Point::new(50.0, 50.0), 0.0, 0, None, 8);
+        assert!(inside_hits.iter().any(|(_, v)| Rc::ptr_eq(v, &overflow_child)));
+        assert!(!inside_hits.iter().any(|(_, v)| Rc::ptr_eq(v, &non_hit)));
+
+        // Outside clip_parent's [0, 100] bounds: overflow_child must NOT hit at (150, 50).
+        let clipped_hits = tester.hit_test_point_visuals(Point::new(150.0, 50.0), 0.0, 0, None, 8);
+        assert!(!clipped_hits.iter().any(|(_, v)| Rc::ptr_eq(v, &overflow_child)));
+
+        // Scaled visual reaches (300, 100) thanks to full MatrixUtils transform composition.
+        let scaled_hits = tester.hit_test_point_visuals(Point::new(300.0, 100.0), 0.0, 0, None, 8);
+        assert!(Rc::ptr_eq(&scaled_hits[0].1, &scaled));
+    }
+
+    #[test]
+    fn analytic_segments_and_shrinking_groups_work_accurately() {
+        let mock = Arc::new(MockSpatialTarget::new());
+        let mut tester = GpuSpatialHitTester::new(Some(mock.clone()));
+
+        // Diagonal line from (0, 0) to (100, 100) with half_width 2.0, plus cubic Bezier wire.
+        let entities = [
+            SpatialEntityRecord::new(0.0, 0.0, 100.0, 100.0, 10, 1, 1, SpatialEntityKind::Line, 1),
+            SpatialEntityRecord::new(200.0, 0.0, 300.0, 100.0, 20, 1, 2, SpatialEntityKind::CubicBezier, 1),
+            SpatialEntityRecord::new(400.0, 0.0, 500.0, 100.0, 30, 1, 3, SpatialEntityKind::Arc, 1),
+        ];
+        let segments = [
+            SpatialSegmentRecord::line([0.0, 0.0], [100.0, 100.0], 2.0, 0),
+            SpatialSegmentRecord::cubic_bezier(
+                [200.0, 100.0],
+                [200.0, 0.0],
+                [300.0, 0.0],
+                [300.0, 100.0],
+                2.0,
+                1,
+            ),
+            SpatialSegmentRecord::arc(
+                [450.0, 50.0],
+                [40.0, 40.0],
+                0.0,
+                std::f32::consts::PI,
+                0.0,
+                2.0,
+                2,
+            ),
+        ];
+        let two_groups = [
+            SpatialGroupInstanceRecord {
+                group_id: 1,
+                owner_id: 1,
+                z_order: 1,
+                first_entity: 0,
+                entity_count: 1,
+                world_transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                visible: true,
+                pickable: true,
+            },
+            SpatialGroupInstanceRecord {
+                group_id: 2,
+                owner_id: 2,
+                z_order: 2,
+                first_entity: 1,
+                entity_count: 1,
+                world_transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+                visible: true,
+                pickable: true,
+            },
+        ];
+
+        assert!(tester.sync_entries(1, &entities, &segments, &two_groups).unwrap());
+        assert_eq!(tester.stats().group_count, 2);
+
+        // Shrink groups to 0: clear_groups() must remove stale TLAS groups from the target.
+        assert!(tester.sync_entries(2, &entities, &segments, &[]).unwrap());
+        assert_eq!(tester.stats().group_count, 0);
+
+        // On diagonal line (50, 50) hits; far off-diagonal (10, 90) inside AABB must NOT hit!
+        assert_eq!(tester.hit_test_point(Point::new(50.0, 50.0), 1.0, 1, None, 4).len(), 1);
+        assert!(tester.hit_test_point(Point::new(10.0, 90.0), 1.0, 1, None, 4).is_empty());
+
+        // Cubic Bezier apex at t=0.5 is (250, 25); bottom center (250, 95) inside AABB misses!
+        assert_eq!(tester.hit_test_point(Point::new(250.0, 25.0), 2.0, 1, None, 4)[0].entity_id, 20);
+        assert!(tester.hit_test_point(Point::new(250.0, 95.0), 1.0, 1, None, 4).is_empty());
+
+        // Semicircle arc at angle PI/2 is (450, 90); center (450, 50) inside AABB misses!
+        assert_eq!(tester.hit_test_point(Point::new(450.0, 90.0), 2.0, 1, None, 4)[0].entity_id, 30);
+        assert!(tester.hit_test_point(Point::new(450.0, 50.0), 1.0, 1, None, 4).is_empty());
+
+        // Crossing marquee in empty corner (5, 80)-(15, 95) inside diagonal line's AABB must NOT hit!
+        let (cross_miss, total_miss) = tester.hit_test_marquee(
+            Rect::new(5.0, 80.0, 10.0, 15.0),
+            SpatialMarqueeMode::Crossing,
+            SpatialMarqueeShape::Rect,
+            1,
+            None,
+            8,
+        );
+        assert_eq!(total_miss, 0);
+        assert!(cross_miss.is_empty());
     }
 }

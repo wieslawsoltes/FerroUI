@@ -423,6 +423,12 @@ pub trait ISpatialHitTestTarget: Send + Sync {
     /// rebuilding entity BLAS trees.
     fn upsert_group_tlas(&self, group: SpatialGroupInstanceRecord) -> Result<(), String>;
 
+    /// Clears previously uploaded TLAS group instances so shrinking group lists do not leave
+    /// stale transforms resident on the spatial target.
+    fn clear_groups(&self) -> Result<(), String> {
+        Ok(())
+    }
+
     /// Builds or incrementally refits the persistent LBVH and optional dynamic CSR tiled grid.
     fn build_or_refit(&self, refit_only: bool, enable_tiled_grid: bool) -> Result<(), String>;
 
@@ -478,6 +484,90 @@ pub trait ISpatialHitTestTarget: Send + Sync {
 
     /// Returns current spatial index counts, grid dimensions, and BLAS/TLAS generations.
     fn stats(&self) -> SpatialIndexStats;
+}
+
+impl<T: ISpatialHitTestTarget + ?Sized> ISpatialHitTestTarget for std::sync::Arc<T> {
+    fn upload_entities(
+        &self,
+        entities: &[SpatialEntityRecord],
+        segments: &[SpatialSegmentRecord],
+    ) -> Result<(), String> {
+        (**self).upload_entities(entities, segments)
+    }
+
+    fn upsert_group_tlas(&self, group: SpatialGroupInstanceRecord) -> Result<(), String> {
+        (**self).upsert_group_tlas(group)
+    }
+
+    fn clear_groups(&self) -> Result<(), String> {
+        (**self).clear_groups()
+    }
+
+    fn build_or_refit(&self, refit_only: bool, enable_tiled_grid: bool) -> Result<(), String> {
+        (**self).build_or_refit(refit_only, enable_tiled_grid)
+    }
+
+    fn query_point(
+        &self,
+        x: f32,
+        y: f32,
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+        max_results: usize,
+    ) -> Vec<SpatialHitMatch> {
+        (**self).query_point(x, y, tolerance, filter_mask, inv_camera, max_results)
+    }
+
+    fn query_hover_batch(
+        &self,
+        points: &[(f32, f32)],
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+    ) -> Vec<Option<SpatialHitMatch>> {
+        (**self).query_hover_batch(points, tolerance, filter_mask, inv_camera)
+    }
+
+    fn query_marquee(
+        &self,
+        min_x: f32,
+        min_y: f32,
+        max_x: f32,
+        max_y: f32,
+        mode: SpatialMarqueeMode,
+        shape: SpatialMarqueeShape,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+        max_results: usize,
+    ) -> (Vec<SpatialHitMatch>, u32) {
+        (**self).query_marquee(
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+            mode,
+            shape,
+            filter_mask,
+            inv_camera,
+            max_results,
+        )
+    }
+
+    fn query_radius(
+        &self,
+        x: f32,
+        y: f32,
+        radius: f32,
+        filter_mask: u32,
+        inv_camera: Option<[f32; 6]>,
+    ) -> Option<SpatialHitMatch> {
+        (**self).query_radius(x, y, radius, filter_mask, inv_camera)
+    }
+
+    fn stats(&self) -> SpatialIndexStats {
+        (**self).stats()
+    }
 }
 
 #[cfg(test)]

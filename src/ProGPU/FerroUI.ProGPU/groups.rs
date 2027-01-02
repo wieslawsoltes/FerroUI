@@ -141,6 +141,38 @@ impl GroupProperties {
             && (t.m21 as f32) == 0.0
     }
 
+    /// Returns whether transform, clip geometry, and opacity are all finite and within valid bounds
+    /// for ProGPU native `GROUP_PROPERTIES`.
+    pub(crate) fn is_valid(&self) -> bool {
+        let clip_valid = match self.clip {
+            GroupClip::None => true,
+            GroupClip::Rect(rect) => {
+                rect.x.is_finite()
+                    && rect.y.is_finite()
+                    && rect.width.is_finite()
+                    && rect.height.is_finite()
+                    && rect.width >= 0.0
+                    && rect.height >= 0.0
+            }
+            GroupClip::RoundedRect { rect, radius_x, radius_y } => {
+                rect.x.is_finite()
+                    && rect.y.is_finite()
+                    && rect.width.is_finite()
+                    && rect.height.is_finite()
+                    && rect.width >= 0.0
+                    && rect.height >= 0.0
+                    && radius_x.is_finite()
+                    && radius_y.is_finite()
+                    && radius_x >= 0.0
+                    && radius_y >= 0.0
+            }
+        };
+        self.is_axis_aligned()
+            && clip_valid
+            && self.opacity.is_finite()
+            && (0.0..=1.0).contains(&self.opacity)
+    }
+
     /// Returns the bitmask of `PROGPU_NATIVE_GROUP_PROPERTY_*` fields that changed from `previous`.
     pub(crate) fn diff_mask(&self, previous: &Self) -> u32 {
         let mut mask = 0u32;
@@ -207,6 +239,39 @@ impl GroupProperties {
     }
 }
 
+fn transform_axis_aligned_rect(rect: Rect, matrix: Matrix) -> Option<Rect> {
+    if !rect.x.is_finite()
+        || !rect.y.is_finite()
+        || !rect.width.is_finite()
+        || !rect.height.is_finite()
+        || rect.width < 0.0
+        || rect.height < 0.0
+        || matrix.contains_perspective()
+        || !matrix.m11.is_finite()
+        || !matrix.m12.is_finite()
+        || !matrix.m21.is_finite()
+        || !matrix.m22.is_finite()
+        || !matrix.m31.is_finite()
+        || !matrix.m32.is_finite()
+        || (matrix.m12 as f32) != 0.0
+        || (matrix.m21 as f32) != 0.0
+    {
+        return None;
+    }
+    let x0 = rect.x * matrix.m11 + matrix.m31;
+    let y0 = rect.y * matrix.m22 + matrix.m32;
+    let x1 = (rect.x + rect.width) * matrix.m11 + matrix.m31;
+    let y1 = (rect.y + rect.height) * matrix.m22 + matrix.m32;
+    let min_x = x0.min(x1);
+    let min_y = y0.min(y1);
+    let width = (x0.max(x1) - min_x).max(0.0);
+    let height = (y0.max(y1) - min_y).max(0.0);
+    if !min_x.is_finite() || !min_y.is_finite() || !width.is_finite() || !height.is_finite() {
+        return None;
+    }
+    Some(Rect::new(min_x, min_y, width, height))
+}
+
 fn same_affine_f32(a: &Matrix, b: &Matrix) -> bool {
     (a.m11 as f32) == (b.m11 as f32)
         && (a.m12 as f32) == (b.m12 as f32)
@@ -270,8 +335,13 @@ impl FragmentKey {
         let recorded_target = self.transform * self.post;
         let current_target = current.transform * current.post;
         let delta = recorded_target.try_invert()? * current_target;
+        // ProGPU.Native applies `properties.transform` to `properties.clip_rect`, so transform the
+        // target-space `current.clip_rect` back into group-local space via `delta.try_invert()`.
         let clip = match (self.clip_rect, current.clip_rect) {
-            (None, Some(rect)) => GroupClip::Rect(rect),
+            (None, Some(rect)) => {
+                let inv_delta = delta.try_invert()?;
+                GroupClip::Rect(transform_axis_aligned_rect(rect, inv_delta)?)
+            }
             _ => GroupClip::None,
         };
         let props = GroupProperties {
@@ -279,7 +349,7 @@ impl FragmentKey {
             clip,
             opacity: 1.0,
         };
-        props.is_axis_aligned().then_some(props)
+        props.is_valid().then_some(props)
     }
 }
 
@@ -747,10 +817,25 @@ pub(crate) fn render_pieces(
     let mut preserve = false;
     for piece in &frame.pieces {
         let content = piece.content();
-        let (scene_id, generation) = crate::scene::stream_identity(&content.stream);
-        engine.update_scene(&content.stream)?;
-        engine.bind_external_image_bindings(&bindings)?;
-        engine.render_scene_cleared(scene_id, generation, view, width, height, preserve, clear)?;
+        let props = piece.properties();
+        if props != GroupProperties::identity() && props.is_valid() {
+            // Preserve Stage 2 transform/clip/opacity on retained fragments even when a sibling
+            // piece forced fallback out of the retained group tree.
+            let mut writer = DeltaWriter::default();
+            writer.add_with_properties(content.id, 0, props);
+            writer.content(content.id, &content.stream);
+            let scene_id = crate::scene::next_scene_id();
+            let delta = writer.build(scene_id, 1);
+            engine.bind_external_image_bindings(&bindings)?;
+            let res = engine.submit_scene_stream_preserved(&delta, view, width, height, preserve, clear);
+            engine.release_scene(scene_id);
+            res?;
+        } else {
+            let (scene_id, generation) = crate::scene::stream_identity(&content.stream);
+            engine.update_scene(&content.stream)?;
+            engine.bind_external_image_bindings(&bindings)?;
+            engine.render_scene_cleared(scene_id, generation, view, width, height, preserve, clear)?;
+        }
         preserve = true;
     }
     if !preserve {
@@ -887,6 +972,7 @@ mod stage2_tests {
             .property_only_delta(&scrolled)
             .expect("pure translation with HiDPI post scale must admit Stage 2 property delta");
         assert!(props.is_axis_aligned());
+        assert!(props.is_valid());
         assert_eq!(props.transform.m11, 1.0);
         assert_eq!(props.transform.m22, 1.0);
         assert_eq!(props.transform.m31, 0.0);
@@ -899,7 +985,9 @@ mod stage2_tests {
         let clipped_props = base
             .property_only_delta(&clipped)
             .expect("adding outer rect clip on unclipped fragment admits Stage 2 property delta");
-        assert_eq!(clipped_props.clip, GroupClip::Rect(Rect::new(0.0, 0.0, 200.0, 100.0)));
+        // Group transform shifts by (0, +60); group-local clip must be pre-inverted by (0, -60)
+        // so ProGPU.Native maps it back to target-space (0, 0, 200, 100) without double transform.
+        assert_eq!(clipped_props.clip, GroupClip::Rect(Rect::new(0.0, -60.0, 200.0, 100.0)));
 
         let rotated = FragmentKey {
             transform: Matrix::create_rotation(0.25),
@@ -909,6 +997,38 @@ mod stage2_tests {
             base.property_only_delta(&rotated).is_none(),
             "non-axis-aligned rotation must not emit Stage 2 axis-aligned GROUP_PROPERTIES"
         );
+
+        let singular = FragmentKey {
+            transform: Matrix::create_scale(0.0, 1.0),
+            clip_rect: Some(Rect::new(0.0, 0.0, 50.0, 50.0)),
+            ..base
+        };
+        assert!(
+            base.property_only_delta(&singular).is_none(),
+            "singular group delta with outer clip must reject Stage 2 admission"
+        );
+    }
+
+    #[test]
+    fn group_properties_is_valid_rejects_invalid_clip_and_opacity() {
+        let bad_opacity = GroupProperties { opacity: f32::NAN, ..GroupProperties::identity() };
+        assert!(!bad_opacity.is_valid());
+        let oob_opacity = GroupProperties { opacity: 1.5, ..GroupProperties::identity() };
+        assert!(!oob_opacity.is_valid());
+        let neg_clip = GroupProperties {
+            clip: GroupClip::Rect(Rect::new(0.0, 0.0, -10.0, 20.0)),
+            ..GroupProperties::identity()
+        };
+        assert!(!neg_clip.is_valid());
+        let neg_radius = GroupProperties {
+            clip: GroupClip::RoundedRect {
+                rect: Rect::new(0.0, 0.0, 20.0, 20.0),
+                radius_x: -1.0,
+                radius_y: 2.0,
+            },
+            ..GroupProperties::identity()
+        };
+        assert!(!neg_radius.is_valid());
     }
 }
 }

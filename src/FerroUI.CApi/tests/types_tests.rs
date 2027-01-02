@@ -5,24 +5,24 @@
 //! type models of the dependencies that the build script of the crate hands over), and compares
 //! them with the file. With `FERROUI_CAPI_WRITE_TYPES=1` it writes the file instead.
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 use ferroui_build::model_set::ModelSet;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 use ferroui_build::theme_roots::{kept_units, Roots, TypeGraph};
 use std::collections::BTreeSet;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 use std::fmt::Write as _;
 use std::path::Path;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 use std::path::PathBuf;
 
 /// The module of the static units of the Fluent theme (`THEME_UNIT_<index>`).
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 const UNITS_MODULE: &str = "::ferroui_themes_fluent::compiled_xaml";
 
 /// The classes whose entry also links calls of the ABI that only they use, with the call that links
 /// them: the items of a native menu in `ferro_add_child` and `ferro_remove_child` (`tree.rs`).
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 const LINKS: &[(&str, &str)] = &[
     ("NativeMenu", "crate::tree::install_menus()"),
     ("NativeMenuItem", "crate::tree::install_menus()"),
@@ -59,7 +59,7 @@ fn classes() -> Vec<Class> {
     classes
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 /// The units of the Fluent theme: the ambient ones (what the theme keeps for no root) and the
 /// ones each class adds to them, by class name.
 struct Units {
@@ -67,7 +67,7 @@ struct Units {
     of_class: Vec<Vec<u32>>,
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn units(classes: &[Class]) -> Units {
     let paths: Vec<PathBuf> = std::env::split_paths(env!("FERROUI_CAPI_XAMLMETA")).collect();
     let (models, _) = ModelSet::read(&paths).expect("the type models of the dependencies");
@@ -91,13 +91,13 @@ fn units(classes: &[Class]) -> Units {
     Units { ambient, of_class }
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn unit_list(units: &[u32]) -> String {
     let names: Vec<String> = units.iter().map(|unit| format!("THEME_UNIT_{unit}")).collect();
     format!("units!({})", names.join(", "))
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn generated() -> String {
     let classes = classes();
     let units = units(&classes);
@@ -157,7 +157,7 @@ fn generated() -> String {
 }
 
 // The units come from the Fluent theme, a dependency of the desktop platform only.
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 #[test]
 fn the_entries_are_up_to_date() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("api_types.rs");
@@ -177,7 +177,7 @@ fn the_entries_are_up_to_date() {
 
 /// The lines that differ between the file and the generated text, by line number (at most 200),
 /// so that a run without the write (CI) says what changed.
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-base")]
 fn changed_lines(current: &str, generated: &str) -> String {
     let (current, generated): (Vec<&str>, Vec<&str>) = (current.lines().collect(), generated.lines().collect());
     let mut report = String::new();

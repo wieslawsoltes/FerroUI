@@ -39,6 +39,7 @@ use progpu_native_sys::webgpu::{
     WGPUTextureFormat_RGBA8Unorm, WGPUTextureUsage_TextureBinding,
 };
 use std::any::Any;
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::ptr;
 use std::rc::Rc;
@@ -177,7 +178,6 @@ impl ProGpuMetalExternalObjectsFeature {
 
     /// Attaches the borrowed platform `id<MTLDevice>` so dual-plane `NV12`/`P010` IOSurface plane
     /// textures are allocated directly on the exact shared Metal device.
-    #[allow(dead_code)]
     pub(crate) fn with_metal_device(mut self, mtl_device: *mut c_void) -> Self {
         if self.owns_mtl_device && !self.mtl_device.is_null() {
             // SAFETY: previously retained by `MTLCreateSystemDefaultDevice`.
@@ -196,6 +196,10 @@ impl ProGpuMetalExternalObjectsFeature {
     fn resolve_mtl_device(&self) -> (*mut c_void, bool) {
         if !self.mtl_device.is_null() {
             return (self.mtl_device, false);
+        }
+        let gpu_mtl = self.gpu.device().metal_device();
+        if !gpu_mtl.is_null() {
+            return (gpu_mtl, false);
         }
         // SAFETY: returns a +1 retained system default `id<MTLDevice>` when caller didn't pass one.
         let dev = unsafe { MTLCreateSystemDefaultDevice() };
@@ -380,13 +384,27 @@ impl IPlatformRenderInterfaceImportedSemaphore for ProGpuMetalImportedSemaphore 
     }
 }
 
+/// Refcounted RAII owner for an imported `IMetalExternalTexture` so calling
+/// `ProGpuMetalImportedImage::dispose()` releases its own reference immediately while keeping the
+/// underlying Metal texture alive for any still-in-flight [`ProGpuSharedFrameBitmap`].
+struct RetainedMetalExternalTexture {
+    texture: Rc<dyn IMetalExternalTexture>,
+}
+
+impl Drop for RetainedMetalExternalTexture {
+    fn drop(&mut self) {
+        self.texture.dispose();
+    }
+}
+
 /// An imported Metal external texture (`IOSurfaceRef`) wrapped onto [`crate::ProGpuDevice`].
 pub struct ProGpuMetalImportedImage {
     gpu: Rc<Gpu>,
     generation: u64,
     device_luid: Option<Vec<u8>>,
     inner: Rc<dyn IMetalExternalObjectsFeature>,
-    imported: Option<Rc<dyn IMetalExternalTexture>>,
+    imported: RefCell<Option<Rc<RetainedMetalExternalTexture>>>,
+    disposed: Cell<bool>,
     plane_owner: Option<Rc<dyn Any>>,
     texture: Result<Rc<GpuTexture>, String>,
     chroma: Option<Rc<GpuTexture>>,
@@ -397,9 +415,10 @@ pub struct ProGpuMetalImportedImage {
 
 impl IPlatformRenderInterfaceImportedObject for ProGpuMetalImportedImage {
     fn dispose(&self) {
-        if let Some(imported) = &self.imported {
-            imported.dispose();
-        }
+        self.disposed.set(true);
+        // Drops our handle to the refcounted owner: disposes `IMetalExternalTexture` immediately
+        // if no `ProGpuSharedFrameBitmap` is in flight, or automatically once the last bitmap drops.
+        self.imported.borrow_mut().take();
     }
 }
 
@@ -407,7 +426,11 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuMetalImportedImage {
     fn acquire_shared_bitmap(&self, frame: FrameLease) -> Result<Arc<SharedBitmapImpl>, FrameError> {
         let m = frame.metadata();
         m.validate(MAX_FRAME_SIDE)?;
-        if self.gpu.device().is_lost() || !frame.is_current() || m.device_generation != self.generation {
+        if self.disposed.get()
+            || self.gpu.device().is_lost()
+            || !frame.is_current()
+            || m.device_generation != self.generation
+        {
             return Err(FrameError::StaleGeneration);
         }
         let texture = self.texture.as_ref().map_err(|_| FrameError::MissingImporter)?;
@@ -477,8 +500,9 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuMetalImportedImage {
         frame.counters().gpu_import();
         let owner: Option<Rc<dyn Any>> = self
             .imported
+            .borrow()
             .as_ref()
-            .map(|imp| Rc::new(imp.clone()) as Rc<dyn Any>);
+            .map(|imp| imp.clone() as Rc<dyn Any>);
         Ok(Arc::new(ProGpuSharedFrameBitmap::new(texture.clone(), owner, frame)))
     }
 
@@ -517,7 +541,7 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuMetalImportedImage {
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         signal_value: u64,
     ) -> Result<Arc<SharedBitmapImpl>, PlatformGraphicsContextLostError> {
-        if self.gpu.device().is_lost() {
+        if self.disposed.get() || self.gpu.device().is_lost() {
             return Err(PlatformGraphicsContextLostError);
         }
         let wait = wait_for_semaphore
@@ -532,12 +556,16 @@ impl IPlatformRenderInterfaceImportedImage for ProGpuMetalImportedImage {
         // ProGpuDevice shares the platform's MTLCommandQueue, so submit_wait -> convert ->
         // submit_signal executes in strict FIFO order on the single Metal queue.
         self.inner.submit_wait(&*wait.event, wait_for_value);
-        let converted = match &self.chroma {
-            Some(chroma) => self
+        let converted = match (&self.chroma, self.planar) {
+            (Some(chroma), Some(MetalPlanarKind::P010)) => self
+                .gpu
+                .convert_p010_texture(texture, chroma, true, true, !self.top_left_origin)
+                .ok_or(PlatformGraphicsContextLostError)?,
+            (Some(chroma), _) => self
                 .gpu
                 .convert_nv12_texture(texture, chroma, true, !self.top_left_origin)
                 .ok_or(PlatformGraphicsContextLostError)?,
-            None => self
+            (None, _) => self
                 .gpu
                 .convert_frame_texture(texture, false, !self.top_left_origin, false)
                 .ok_or(PlatformGraphicsContextLostError)?,
@@ -591,7 +619,8 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuMetalExternalObject
                 generation: self.generation,
                 device_luid: self.inner.device_luid(),
                 inner: self.inner.clone(),
-                imported: None,
+                imported: RefCell::new(None),
+                disposed: Cell::new(false),
                 plane_owner,
                 texture,
                 chroma,
@@ -630,7 +659,10 @@ impl IExternalObjectsRenderInterfaceContextFeature for ProGpuMetalExternalObject
             generation: self.generation,
             device_luid: self.inner.device_luid(),
             inner: self.inner.clone(),
-            imported: Some(imported),
+            imported: RefCell::new(Some(Rc::new(RetainedMetalExternalTexture {
+                texture: imported,
+            }))),
+            disposed: Cell::new(false),
             plane_owner: None,
             texture,
             chroma: None,
