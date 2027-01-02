@@ -214,6 +214,7 @@ pub struct IosOverlaySurfaceProvider {
 
 impl IosOverlaySurfaceProvider {
     /// Gives the provider the view of the top-level. The native views lie below it from then on.
+    #[cfg(any(target_os = "ios", test))]
     pub(crate) fn set_native_views(&self, native_views: NativeViews) {
         *self.native_views.borrow_mut() = Some(native_views);
     }
