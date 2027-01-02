@@ -77,6 +77,8 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **The acrylic of a menu has the theme of the menu** (`ferroui-controls`): a menu, a context menu or a `SystemBackdropElement` in a part of a window with a theme of its own (`ThemeVariantScope`) was drawn on the acrylic of the window's theme, and its text could not be read.
+- **The knob of a slider is round** in the WinUI theme (`ferroui-themes-winui`): it is wider than its thumb, which cut it, and the slider cut it at the ends of the track.
 - **A video with an alpha channel lets the scene through in the browser** (`ferroui-media-browser`): its frames were drawn as opaque ones, on black.
 - **The transport controls of a video show "pause" while it plays** (`ferroui-media-video-controls`), and the symbols of mute, full window and repeat follow their states too: the styles of the states did not reach the icons of the buttons in the WinUI theme.
 - Content of a dock panel that is shown after other content (`DeferredContentControl`, `DeferredContentPresenter`) comes to its full opacity: it stayed at 85 % after the reveal (#2679, `ferrodock`).
