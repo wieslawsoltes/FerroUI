@@ -170,6 +170,11 @@ members = [
     "src/Spreadsheet/FerroUI.Spreadsheet.Core",
     "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
+    "src/VisualBasic/FerroUI.VisualBasic.Compiler",
+    "src/VisualBasic/FerroUI.VisualBasic.Project",
+    "src/VisualBasic/FerroUI.VisualBasic.Runtime",
+    "src/VisualBasic/FerroUI.VisualBasic.Syntax",
+    "src/VisualBasic/FerroUI.VisualBasic.Tool",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
@@ -565,6 +570,10 @@ ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeData
 ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
 ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
+ferroui-visualbasic-compiler = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Compiler" }
+ferroui-visualbasic-project = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Project" }
+ferroui-visualbasic-runtime = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Runtime" }
+ferroui-visualbasic-syntax = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Syntax" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }
 ferroui-static-view-locator-macros = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros" }

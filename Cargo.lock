@@ -5442,6 +5442,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-visualbasic-compiler"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-visualbasic-project"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-openxml",
+ "ferroui-openxml-encryption",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "sha1",
+]
+
+[[package]]
+name = "ferroui-visualbasic-runtime"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
+name = "ferroui-visualbasic-syntax"
+version = "0.7.0-preview.1"
+dependencies = [
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-visualbasic-tool"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+]
+
+[[package]]
 name = "ferroui-vulkan"
 version = "0.7.0-preview.1"
 dependencies = [

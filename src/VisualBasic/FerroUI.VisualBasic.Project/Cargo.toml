@@ -1,0 +1,46 @@
+[package]
+name = "ferroui-visualbasic-project"
+description = "Projects of Visual Basic for FerroUI: vbaProject.bin of Office files ([MS-OVBA]), and the projects, modules, classes and forms of Visual Basic 6 (.vbp, .bas, .cls, .frm, .frx)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["codepages"]
+# The code pages of sources that are not in Western European languages, with the tables of
+# `encoding_rs`. Without it such sources are read in the code page 1252.
+codepages = ["dep:encoding_rs"]
+# The project in `.xlsm`, `.docm` and `.pptm` files.
+packages = ["dep:ferroui-openxml"]
+
+[dependencies]
+encoding_rs = { workspace = true, optional = true, features = ["alloc"] }
+ferroui-openxml = { workspace = true, optional = true }
+# The compound files that the projects of Office are in.
+ferroui-openxml-encryption.workspace = true
+ferroui-visualbasic-compiler.workspace = true
+ferroui-visualbasic-runtime.workspace = true
+ferroui-visualbasic-syntax.workspace = true
+sha1.workspace = true
+
+[[example]]
+name = "projects"
+path = "examples/projects.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"
