@@ -67113,6 +67113,13 @@
       "pattern": "pub fn cursor_factory\\(",
       "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.ios_windowing_platform_stub_reports_no_windows",
       "description": "IosPlatform exposes explicit standalone service accessors without requiring FerroLocator reads."
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.standalone_adr3_platform_accessors",
+      "file": "src/FerroUI.CApi.Platform/generated/headless.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
     }
   ]
 }
