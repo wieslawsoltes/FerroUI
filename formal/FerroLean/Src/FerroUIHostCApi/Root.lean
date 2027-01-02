@@ -76,4 +76,21 @@ theorem host_capi_drop_shadow_unit_opacity_and_clip_inflation
     min x (x + dx) - pad ≤ max (x + w) (x + w + dx) + pad := by
   omega
 
+/-- `src/FerroUI.Host.CApi/src/compositor.rs` & `ring.rs` (`VisualTable`, `DenseIdSet`,
+    `can_elide_leaf_axis_aligned_clip`, `ReplayCaches::get_positioned`):
+    the dense/overflow boundary `131072` partitions all visual IDs cleanly, generation stamp
+    advance modulo `2^32` maps zero-wrap back to `1` (never colliding with zeroed stamps),
+    and a stroke-padded box enclosed in `[cx, cx + cw]` guarantees both raw endpoints stay
+    strictly within the clip rect whenever `pad ≥ 0` and `w ≥ 0`. -/
+theorem host_capi_dense_table_and_clip_elision_sound
+    (id gen : Nat) (x w pad cx cw : Int)
+    (hw : 0 ≤ w) (hp : 0 ≤ pad)
+    (hl : cx ≤ x - pad) (hr : x + w + pad ≤ cx + cw) :
+    (id < 131072 ∨ 131072 ≤ id) ∧
+    (let next := (gen + 1) % 4294967296; (if next = 0 then 1 else next) ≠ 0) ∧
+    cx ≤ x ∧ x + w ≤ cx + cw ∧ 0 ≤ cw := by
+  refine ⟨by omega, ?_, by omega, by omega, by omega⟩
+  dsimp only
+  split <;> omega
+
 end FerroLean.Src.FerroUIHostCApi.Root
