@@ -163,6 +163,8 @@ struct Passing {
     start: f64,
     duration: f64,
     frame: Option<Frame>,
+    /// What was made last, and how far the transition was.
+    drawn: Option<(f64, Rc<Scene>)>,
 }
 
 struct Before {
@@ -404,7 +406,7 @@ impl SlideShow {
         self.events.push(ShowEvent::Slide(index));
         self.stage = Some(Stage { index, sheet, timing, main, clicked, transition, since: self.now + duration });
         if duration > 0.0 {
-            self.passing = Some(Passing { before, kind, start: self.now, duration, frame: None });
+            self.passing = Some(Passing { before, kind, start: self.now, duration, frame: None, drawn: None });
         } else {
             self.begin();
         }
@@ -823,7 +825,8 @@ impl SlideShow {
         }
     }
 
-    /// What is seen now, for an application that draws the shapes of the slide by themselves.
+    /// What is seen now, for an application that draws the shapes of the slide by themselves. In the
+    /// middle of a transition it is the same scene until the time goes on.
     pub fn look(&mut self, renderer: &SlideRenderer) -> ShowLook {
         let size = self.size();
         let now = self.now;
@@ -835,16 +838,21 @@ impl SlideShow {
             return ShowLook::Slide(Rc::clone(&stage.sheet), stage.states(renderer, now));
         };
         let progress = ((now - passing.start) / passing.duration).clamp(0.0, 1.0);
+        if let Some((_, scene)) = passing.drawn.as_ref().filter(|(drawn, _)| *drawn == progress) {
+            return ShowLook::Passing(Rc::clone(scene));
+        }
+        let mut show = |scene: Scene| {
+            let scene = Rc::new(scene);
+            passing.drawn = Some((progress, Rc::clone(&scene)));
+            ShowLook::Passing(scene)
+        };
         if let (TransitionKind::Morph(_), Some(before)) = (passing.kind, &passing.before) {
-            return ShowLook::Passing(Rc::new(renderer.morph(&before.sheet, &stage.sheet, progress)));
+            return show(renderer.morph(&before.sheet, &stage.sheet, progress));
         }
         let scale = self.scale;
-        let prepare = |frame: Frame| match passing.kind.is_in_pieces() {
-            true => {
-                let flat = |scene: &Scene| renderer.flatten(scene, size, scale);
-                Frame { background: flat(&frame.background), content: flat(&frame.content), whole: flat(&frame.whole) }
-            }
-            false => frame,
+        let prepare = |frame: Frame| match passing.kind {
+            kind if kind.is_of_pictures() => renderer.flatten_frame(&frame, kind, size, scale),
+            _ => frame,
         };
         let is_first = passing.frame.is_none();
         let after = passing.frame.get_or_insert_with(|| {
@@ -858,7 +866,7 @@ impl SlideShow {
             before.frame = prepare(std::mem::take(&mut before.frame));
         }
         let scene = passing.kind.draw(&**renderer.render_interface(), size, &before.frame, after, progress);
-        ShowLook::Passing(Rc::new(scene))
+        show(scene)
     }
 }
 

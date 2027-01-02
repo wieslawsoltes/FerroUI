@@ -1,7 +1,7 @@
 //! Tests of the whole editor: its commands, panes, menus and questions.
 
 use super::menus::Entry;
-use super::{EditorPane, EditorStatus, EditorView, PresentationEditor, Protection};
+use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
@@ -19,7 +19,9 @@ use ferroui_drawingml::fill::{Fill, GradientFill};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::BuiltInStyle;
-use ferroui_drawingml::text::TextBody;
+use ferroui_drawingml::text::{
+    Bullet, BulletSize, TabAlignment, TextBody, TextCaps, TextSpacing, UnderlineFill, UnderlineKind,
+};
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::AxisKind;
@@ -98,6 +100,8 @@ impl Stage<PresentationEditor> {
                     .is_some_and(|content| content.as_any().downcast_ref::<String>().is_some_and(|own| own == text))
         };
         let button = buttons.iter().find(is_it).unwrap_or_else(|| panic!("there is no button {text}"));
+        button.bring_into_view();
+        settle();
         let at = button.translate_point(middle(button), &self.window).unwrap();
         self.click_window(at, NONE);
     }
@@ -460,7 +464,7 @@ fn the_format_pane_reads_and_writes() {
         stage.all::<Expander>().iter().for_each(|section| section.set_is_expanded(true));
         settle();
         let number = |name: &str| {
-            let label = stage.all::<ferroui_controls::TextBlock>();
+            let label = stage.all::<TextBlock>();
             let label =
                 label.iter().find(|label| label.text().as_deref() == Some(name) && label.is_effectively_visible());
             let row = label.unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap();
@@ -507,6 +511,125 @@ fn the_format_pane_reads_and_writes() {
         stage.select(&[]);
         let shown: Vec<_> = stage.all::<Expander>().into_iter().filter(|section| section.is_visible()).collect();
         assert_eq!(shown.len(), 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn the_format_pane_has_fonts_bullets_and_paragraphs() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("First\nSecond");
+        stage.select(&[id]);
+        stage.execute(C::Numbering);
+        stage.execute(C::FormatPane);
+        stage.all::<Expander>().iter().for_each(|section| section.set_is_expanded(true));
+        settle();
+        let row = |name: &str| {
+            let labels = stage.all::<TextBlock>();
+            let label =
+                labels.iter().find(|label| label.text().as_deref() == Some(name) && label.is_effectively_visible());
+            label.unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
+        };
+        let number = |name: &str, value: f64| {
+            let mut found = Vec::new();
+            all::<NumericUpDown>(&row(name), &mut found);
+            found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(value)));
+            settle();
+        };
+        let choose = |name: &str, index: i32| {
+            let mut found = Vec::new();
+            all::<ComboBox>(&row(name), &mut found);
+            found[0].set_selected_index(index);
+            settle();
+        };
+        let format = || stage.session.read(|editor| editor.text_format());
+
+        number("Start at", 5.0);
+        number("Bullet size", 80.0);
+        let paragraph = format().paragraph;
+        assert!(matches!(paragraph.bullet, Some(Bullet::Auto { start: Some(5), .. })), "{:?}", paragraph.bullet);
+        assert_eq!(paragraph.bullet_size, Some(BulletSize::Percent(80_000)));
+
+        choose("Underline", 3);
+        choose("Capitals", 1);
+        number("Raised by", 30.0);
+        let characters = format().characters;
+        assert_eq!(characters.underline, Some(UnderlineKind::Double));
+        assert_eq!((characters.caps, characters.baseline), (Some(TextCaps::Small), Some(30_000)));
+        let mut color = Vec::new();
+        all::<ColorButton>(&row("Underline color"), &mut color);
+        color[0].palette().pick(PaletteColor::of_color(ferroui_base::media::Color::from_rgb(255, 0, 0)));
+        assert!(matches!(format().characters.underline_fill, Some(UnderlineFill::Own(Fill::Solid(_)))));
+
+        number("Before text", 1.0);
+        choose("Special", 1);
+        number("By", 0.25);
+        number("Spacing before", 12.0);
+        choose("Line spacing", 3);
+        number("Height of a line", 30.0);
+        let paragraph = format().paragraph;
+        assert_eq!((paragraph.margin_start, paragraph.indent), (Some(EMU_PER_INCH), Some(EMU_PER_INCH / 4)));
+        assert_eq!(paragraph.space_before, Some(TextSpacing::Points(1_200)));
+        assert_eq!(paragraph.line_spacing, Some(TextSpacing::Points(3_000)));
+
+        stage.press("Add Tab Stop");
+        stage.press("Add Tab Stop");
+        number("Tab stop 1", 2.5);
+        let tabs = || format().paragraph.tabs.map(|tabs| tabs.to_vec()).unwrap_or_default();
+        let places: Vec<_> = tabs().iter().map(|tab| tab.position).collect();
+        // They stay in their order.
+        assert_eq!(places, [2 * EMU_PER_INCH, 5 * EMU_PER_INCH / 2]);
+        choose("Text at it", 2);
+        assert_eq!(tabs()[0].alignment, TabAlignment::Right);
+        choose("Text at it", 4);
+        assert_eq!(tabs().len(), 1);
+
+        // All of it is one step each, and can be undone.
+        while stage.session.read(|editor| editor.undo_name().is_some()) {
+            stage.execute(C::Undo);
+        }
+        stage.close();
+    });
+}
+
+#[test]
+fn a_part_of_the_format_pane_is_opened() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("Text");
+        let open = |stage: &Stage<PresentationEditor>| -> Vec<String> {
+            let sections = stage.all::<Expander>().into_iter().filter(|part| part.is_visible() && part.is_expanded());
+            let title = |part: Ref<Expander>| part.header()?.as_any().downcast_ref::<String>().cloned();
+            sections.filter_map(title).collect()
+        };
+        stage.select(&[]);
+        assert!(!stage.control.status().unwrap().is_enabled(C::AltText), "nothing is selected");
+        stage.select(&[id]);
+        for (command, section) in [
+            (C::FontOptions, FormatSection::Font),
+            (C::ParagraphOptions, FormatSection::Paragraph),
+            (C::SizeOptions, FormatSection::Size),
+            (C::AltText, FormatSection::AltText),
+        ] {
+            stage.execute(command);
+            settle();
+            assert_eq!(stage.control.pane(), Some(EditorPane::Format));
+            assert_eq!(open(&stage), [section.title()]);
+        }
+        use FormatSection as Part;
+        for section in [Part::Fill, Part::Line, Part::TextFill, Part::Shadow, Part::Rotation, Part::TextBox] {
+            assert!(stage.control.show_format(section), "{section:?}");
+        }
+        // There are no bullets, and no picture.
+        assert!(!stage.control.status().unwrap().is_enabled(C::BulletOptions));
+        assert!(!stage.control.show_format(Part::Bullets));
+        assert!(!stage.control.show_format(Part::Picture));
+        stage.execute(C::Bullets);
+        stage.execute(C::BulletOptions);
+        assert_eq!(open(&stage), [Part::Bullets.title()]);
+        stage.select(&[]);
+        assert!(stage.control.show_format(Part::Background));
         stage.close();
     });
 }
@@ -687,10 +810,9 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
         select(Part::Axis(values));
         assert!(has("Axis Options") && !has("Chart Options") && !has("Size & Position"));
         let row = |name: &str| {
-            let labels = stage.all::<ferroui_controls::TextBlock>();
-            let is_it = |label: &&Ref<ferroui_controls::TextBlock>| {
-                label.text().as_deref() == Some(name) && label.is_effectively_visible()
-            };
+            let labels = stage.all::<TextBlock>();
+            let is_it =
+                |label: &&Ref<TextBlock>| label.text().as_deref() == Some(name) && label.is_effectively_visible();
             labels.iter().find(is_it).unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
         };
         let input = |name: &str| {

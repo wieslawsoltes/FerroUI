@@ -284,7 +284,8 @@ fn every_command_can_be_found() {
         // The menus have all their commands when something is selected.
         stage.add_shape();
         let in_menus = EditorFlyout::ALL.iter().flat_map(|flyout| stage.editor().flyout_commands(*flyout));
-        let on_ribbon: Vec<EditorCommand> = stage.ribbon().commands().chain(in_menus).collect();
+        let in_corners = crate::ribbon::tabs::TABS.iter().flat_map(|tab| tab.groups).filter_map(|group| group.more);
+        let on_ribbon: Vec<EditorCommand> = stage.ribbon().commands().chain(in_menus).chain(in_corners).collect();
         let is_missing = |command: &&EditorCommand| !on_ribbon.contains(command) && !ELSEWHERE.contains(command);
         let missing: Vec<&str> = EditorCommand::ALL.iter().filter(is_missing).map(|command| command.name()).collect();
         assert!(missing.is_empty(), "{missing:?}");

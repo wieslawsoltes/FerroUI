@@ -1,8 +1,11 @@
 //! Bullets, numbers and levels of paragraphs.
 
 use super::Editor;
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::picture::Blip;
-use ferroui_drawingml::text::{AutoNumber, Bullet, BulletFont, BulletSize, ParagraphProperties, TextBody, TextFont};
+use ferroui_drawingml::text::{
+    AutoNumber, Bullet, BulletColor, BulletFont, BulletSize, ParagraphProperties, TabStop, TextBody, TextFont,
+};
 use std::sync::Arc;
 
 /// What stands in front of paragraphs.
@@ -137,6 +140,34 @@ impl Editor {
     pub fn set_bullet_size(&mut self, percent: i32) -> bool {
         let size = (percent != 100_000).then(|| BulletSize::Percent(percent.clamp(25_000, 400_000)));
         self.change_paragraphs("Bullets and Numbering", |own, _| own.bullet_size.clone_from(&size))
+    }
+
+    /// The color of the bullets, or `None` for the one of the text.
+    pub fn set_bullet_color(&mut self, color: Option<&DrawingColor>) -> bool {
+        let color = color.map_or(BulletColor::Text, |color| BulletColor::Own(color.clone()));
+        self.change_paragraphs("Bullets and Numbering", |own, _| own.bullet_color = Some(color.clone()))
+    }
+
+    /// The number the selected paragraphs with numbers begin with.
+    pub fn start_numbers_at(&mut self, number: u32) -> bool {
+        let start = (number > 1).then_some(number.min(32_767));
+        self.change_paragraphs("Bullets and Numbering", |own, resolved| {
+            if let Some(Bullet::Auto { scheme, .. }) = resolved.bullet {
+                own.bullet = Some(Bullet::Auto { scheme, start });
+            }
+        })
+    }
+
+    /// Moves the tab stop `at` a place of the selected paragraphs to `tab`, or takes it away. Without
+    /// `at` a new one is set.
+    pub fn change_tab(&mut self, at: Option<i64>, tab: Option<TabStop>) -> bool {
+        self.change_paragraphs("Tabs", |own, resolved| {
+            let mut tabs = resolved.tabs.as_deref().unwrap_or_default().to_vec();
+            tabs.retain(|other| Some(other.position) != at && tab.is_none_or(|tab| tab.position != other.position));
+            tabs.extend(tab);
+            tabs.sort_by_key(|tab| tab.position);
+            own.tabs = Some(tabs.into());
+        })
     }
 
     /// Moves the selected paragraphs one level down or up.

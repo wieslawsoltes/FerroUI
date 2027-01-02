@@ -4,7 +4,7 @@ use super::gallery::{palette, Choice, Gallery, Row};
 use super::sample::{inside, Samples};
 use super::slides::write;
 use crate::commands::EditorCommand as C;
-use crate::editor::{EditorPane, PresentationEditor};
+use crate::editor::{FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout;
 use ferroui_base::{Point, Ref, Size};
 use ferroui_controls::{Control, StackPanel};
@@ -262,7 +262,10 @@ fn with_rows(
 }
 
 fn format_row(text: &str) -> Row {
-    Row::Other(text.to_owned(), "FormatPane", true, Rc::new(|editor| editor.show_pane(Some(EditorPane::Format))))
+    let run = |editor: &PresentationEditor| {
+        editor.show_format(FormatSection::TextFill);
+    };
+    Row::Other(text.to_owned(), "FormatPane", true, Rc::new(run))
 }
 
 pub(super) fn color_palette(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
@@ -339,7 +342,7 @@ pub(super) fn list_gallery(editor: &PresentationEditor, has_numbers: bool) -> Op
         let selected = all.iter().position(is_current).map_or(0, |index| index + 1);
         let gallery = Gallery::new((74.0, 64.0), 4).labels(TileLabels::None).selected(Some(selected));
         let gallery = gallery.part("", std::iter::once(none).chain(kinds).collect());
-        Some(gallery.rows(&[C::IncreaseIndent, C::DecreaseIndent]))
+        Some(gallery.rows(&[C::IncreaseIndent, C::DecreaseIndent, C::BulletOptions]))
     })
 }
 

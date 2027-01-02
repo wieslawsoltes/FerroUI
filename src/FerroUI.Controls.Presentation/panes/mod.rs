@@ -10,6 +10,7 @@ mod reuse;
 mod rows;
 mod selection;
 mod spelling;
+mod text;
 
 use crate::editor::{EditorPane, PresentationEditor};
 use ferroui_base::layout::VerticalAlignment;
@@ -25,6 +26,11 @@ pub(crate) trait Pane {
 
     /// Shows an editor, or nothing any more.
     fn set_editor(&self, editor: Option<&PresentationEditor>);
+
+    /// Opens a part of the pane by its heading. Returns whether it is there.
+    fn show_section(&self, _title: &str) -> bool {
+        false
+    }
 }
 
 pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {

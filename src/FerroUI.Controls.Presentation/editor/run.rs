@@ -1,7 +1,7 @@
 //! What the commands do.
 
 use super::status::FOOTERS;
-use super::{EditorPane, EditorView, PresentationEditor, Protection};
+use super::{EditorPane, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
@@ -609,6 +609,11 @@ impl PresentationEditor {
                 true
             }
             C::FormatPane => self.toggle_pane(EditorPane::Format),
+            C::FontOptions => self.show_format(FormatSection::Font),
+            C::BulletOptions => self.show_format(FormatSection::Bullets),
+            C::ParagraphOptions => self.show_format(FormatSection::Paragraph),
+            C::SizeOptions => self.show_format(FormatSection::Size),
+            C::AltText => self.show_format(FormatSection::AltText),
             C::AnimationPane => self.toggle_pane(EditorPane::Animation),
             C::CommentsPane => self.toggle_pane(EditorPane::Comments),
             C::SelectionPane => self.toggle_pane(EditorPane::Selection),

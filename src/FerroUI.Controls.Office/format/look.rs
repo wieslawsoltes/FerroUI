@@ -289,7 +289,7 @@ pub fn add_shadow<S: FormatLook>(form: &Form<S>) {
 }
 
 pub fn add_glow<S: FormatLook>(form: &Form<S>) {
-    let part = form.section("Reflection, Glow & Soft Edges", false, S::has_line);
+    let part = form.section("Reflection, Glow & Edges", false, S::has_line);
     add_presets(&part, "Reflection", EffectGroup::Reflection);
     add_presets(&part, "Glow", EffectGroup::Glow);
     part.number(

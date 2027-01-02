@@ -838,6 +838,7 @@ fn is_same_look(one: &ShowLook, two: &ShowLook) -> bool {
     match (one, two) {
         (ShowLook::Nothing, ShowLook::Nothing) => true,
         (ShowLook::Slide(one, states), ShowLook::Slide(two, others)) => Rc::ptr_eq(one, two) && states == others,
+        (ShowLook::Passing(one), ShowLook::Passing(two)) => Rc::ptr_eq(one, two),
         _ => false,
     }
 }

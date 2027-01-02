@@ -179,6 +179,7 @@ impl PresentationEditor {
                 commands(&[C::AlignTextLeft, C::AlignTextCenter, C::AlignTextRight, C::JustifyText]),
             ));
             menu.extend(commands(&[C::Bullets, C::Numbering, C::IncreaseIndent, C::DecreaseIndent]));
+            menu.extend(commands(&[C::FontOptions, C::ParagraphOptions]));
             menu.push(Entry::Menu("Text Direction", direction));
             menu.push(Entry::Line);
         } else {
@@ -224,7 +225,7 @@ impl PresentationEditor {
             menu.extend(commands(&[C::OpenLink, C::RemoveLink]));
         }
         if !status.is_in_text {
-            menu.push(C::HoverAction.into());
+            menu.extend(commands(&[C::HoverAction, C::AltText, C::SizeOptions]));
         }
         menu.extend(commands(&[C::NewComment, C::FormatPane]));
         menu

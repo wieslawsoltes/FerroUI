@@ -97,6 +97,8 @@ pub struct SlideListItem {
     slide: Ref<SlideView>,
     look: RefCell<ItemLook>,
     is_hovered: Cell<bool>,
+    /// It was given to another slide, whose picture it does not show yet.
+    is_behind: Cell<bool>,
 }
 
 ferro_class!(SlideListItem: Control);
@@ -206,6 +208,7 @@ impl SlideListItem {
             slide: SlideView::new(),
             look: RefCell::default(),
             is_hovered: Cell::new(false),
+            is_behind: Cell::new(true),
         }
     }
 
@@ -367,6 +370,8 @@ pub struct SlideListPanel {
     /// The end of the selection that stays with Shift.
     anchor: Cell<usize>,
     drag: RefCell<ListDrag>,
+    /// Pictures of slides that may be seen soon are being made.
+    is_showing: Cell<bool>,
     /// The line where dragged slides go.
     line: Ref<SlideDropLine>,
     menu_handler: RefCell<Option<MenuHandler>>,
@@ -519,6 +524,7 @@ impl SlideListPanel {
             collapsed: RefCell::default(),
             anchor: Cell::new(0),
             drag: RefCell::new(ListDrag::None),
+            is_showing: Cell::new(false),
             line: SlideDropLine::new(),
             menu_handler: RefCell::default(),
             open_handler: RefCell::default(),
@@ -721,6 +727,7 @@ impl SlideListPanel {
                     children.add(item.clone());
                     item
                 });
+                item.is_behind.set(true);
                 items.push((entry.identity.clone(), item));
             } else if entry.view.is_err() && !headers.iter().any(|(identity, _)| *identity == entry.identity) {
                 let header = free_headers.pop().map(|(_, header)| header).unwrap_or_else(|| {
@@ -740,8 +747,46 @@ impl SlideListPanel {
         drop(entries);
         *self.items.borrow_mut() = items;
         *self.headers.borrow_mut() = headers;
+        // The slides that are seen have their pictures at once, and those that may be seen soon get
+        // them one after another, so that no frame of a scroll has to wait for a whole row.
+        self.show_pictures(|item, rect| !item.is_behind.get() || rect.intersects(viewport));
+        self.show_rest_later();
+    }
+
+    /// Shows the slides of some of the items.
+    fn show_pictures(&self, is_due: impl Fn(&SlideListItem, Rect) -> bool) {
+        let Some(session) = self.session() else { return };
+        let entries = self.entries.borrow();
+        for (identity, item) in self.items.borrow().iter() {
+            let Some(entry) = entries.iter().find(|entry| entry.identity == *identity) else { continue };
+            if let (Ok(view), true) = (entry.view, is_due(item, entry.rect)) {
+                item.is_behind.set(false);
+                item.slide.show_sheet(&session, view);
+            }
+        }
+        drop(entries);
         self.update_looks();
-        self.update_pictures();
+    }
+
+    /// Shows a slide that has no picture yet, and then the next one, when nothing else is to be done.
+    fn show_rest_later(&self) {
+        let is_behind = self.items.borrow().iter().any(|(_, item)| item.is_behind.get());
+        if !is_behind || self.is_showing.replace(true) {
+            return;
+        }
+        let weak = self.to_ref().downgrade();
+        ferroui_base::threading::Dispatcher::ui_thread().post_local(
+            move || {
+                let Some(this) = weak.upgrade() else { return };
+                this.is_showing.set(false);
+                let next = this.items.borrow().iter().map(|(_, item)| item).find(|item| item.is_behind.get()).cloned();
+                if let Some(next) = next {
+                    this.show_pictures(|item, _| std::ptr::eq(item, &*next));
+                    this.show_rest_later();
+                }
+            },
+            DispatcherPriority::BACKGROUND,
+        );
     }
 
     fn view_of(&self, identity: &Identity) -> Option<Result<SheetRef, usize>> {
@@ -749,13 +794,7 @@ impl SlideListPanel {
     }
 
     fn update_pictures(&self) {
-        let Some(session) = self.session() else { return };
-        for (identity, item) in self.items.borrow().iter() {
-            if let Some(Ok(view)) = self.view_of(identity) {
-                item.slide.show_sheet(&session, view);
-            }
-        }
-        self.update_looks();
+        self.show_pictures(|_, _| true);
     }
 
     /// Updates what is drawn around the pictures.

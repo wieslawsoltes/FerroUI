@@ -863,3 +863,35 @@ fn a_section_is_closed_and_selected() {
         stage.close();
     });
 }
+
+#[test]
+fn a_list_lays_every_slide_out_once() {
+    run(|| {
+        let stage = list_stage(120, 1000.0);
+        stage.control.set_is_sorter(true);
+        stage.control.set_item_width(90.0);
+        settle();
+        let pictures = || -> Vec<_> {
+            stage.control.items().iter().map(|item| item.slide().sheet().expect("a picture")).collect()
+        };
+        // More than the editor keeps of slides that nothing shows.
+        let before = pictures();
+        assert!(before.len() > 40, "{}", before.len());
+        // Another layout of the list, as a scroll makes it.
+        stage.control.panel().invalidate_measure();
+        settle();
+        let after = pictures();
+        assert_eq!(before.len(), after.len());
+        assert!(before.iter().zip(&after).all(|(one, two)| Rc::ptr_eq(one, two)), "slides were laid out again");
+        // A slide fills the whole pixels it has.
+        let view = stage.control.items()[0].slide().clone();
+        let surface = view
+            .visual_children()
+            .to_vec()
+            .remove(0)
+            .downcast::<crate::surface::SlideSurface>()
+            .unwrap_or_else(|_| panic!());
+        assert_eq!(surface.scale() * surface.bounds().width, view.bounds().width);
+        stage.close();
+    });
+}

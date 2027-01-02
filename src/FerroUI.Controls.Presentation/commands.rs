@@ -320,6 +320,11 @@ commands! {
     ZoomToFit, "Fit to Window", "Ctrl+Alt+O";
     ZoomTo100, "100%", "";
     FormatPane, "Format Pane", "";
+    FontOptions, "Font…", "Ctrl+T";
+    BulletOptions, "Bullets and Numbering…", "";
+    ParagraphOptions, "Paragraph…", "";
+    SizeOptions, "Size and Position…", "";
+    AltText, "Alt Text…", "";
     AnimationPane, "Animation Pane", "";
     CommentsPane, "Comments", "";
     SelectionPane, "Selection Pane", "Alt+F10";
@@ -397,7 +402,11 @@ impl EditorCommand {
             C::ShowGridlines => "Gridlines",
             C::ShowGuides => "Guides",
             C::ShowComments | C::CommentsPane => "Comments",
-            C::ReplaceFonts => "Font",
+            C::ReplaceFonts | C::FontOptions => "Font",
+            C::BulletOptions => "Bullets",
+            C::ParagraphOptions => "LineSpacing",
+            C::SizeOptions => "SlideSize",
+            C::AltText => "Accessibility",
             C::DeleteAllComments => "DeleteComment",
             C::DeleteLayout => "DeleteSlide",
             C::DuplicateLayout => "DuplicateSlide",

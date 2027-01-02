@@ -104,8 +104,9 @@ history until it is taken.
   eyedropper takes a color from the slide. A shape, a line or a text box can be what new ones look like.
 - **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
   files. Shapes, text and slides can be pasted as a picture.
-- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt and the forms that it is
-  bent into, equations, and what is corrected while one types.
+- **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
+  that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
+  Numbering…* and *Paragraph…* open all of their properties in the format pane.
 - **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
   data in a grid below the slide.
 - **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
@@ -154,12 +155,28 @@ compositor of its own:
 The cost of a change does not depend on the size of the presentation: an edit shares everything that
 it does not touch with the state before it, which is also what undo goes back to.
 
-The scenes `slides-*` of `tests/FerroUI.FrameBenchmarks` measure it: typing, dragging, zooming, going
-from slide to slide, scrolling the list, a transition and an animation.
+- **Transitions** draw each of the two slides once, and then only mix and move the two pictures.
+
+The scenes `slides-*` of `tests/FerroUI.FrameBenchmarks` measure it. These are their times for one
+frame of 2560 × 1640 pixels, in release without link-time optimization, drawn in software on a machine
+with 4 cores. The slides have 60 shapes each:
+
+| Scene | What happens | UI thread, ms | Render thread, ms |
+|-------|--------------|--------------:|------------------:|
+| `slides-type` | Letters are typed into a shape | 0.2 | 8.2 |
+| `slides-drag` | A shape is dragged | 0.1 | 8.1 |
+| `slides-zoom` | The slide gets larger | 0.1 | 11.7 |
+| `slides-pages` | Every frame shows another slide | 1.9 | 10.7 |
+| `slides-list` | The list of slides is scrolled | 1.7 | 7.8 |
+| `slides-transition` | One slide fades into the next | 0.6 | 10.9 |
+| `slides-animation` | Shapes fly in | 0.05 | 2.8 |
 
 ```bash
 cargo test -p ferroui-frame-benchmarks --release --features presentation --test frames -- --ignored --nocapture --test-threads=1 slides
 ```
+
+The test `open_slides` opens a file with 400 such slides. It takes 7 ms to read it and to make its
+editor, and 24 ms more until the first slide is on the screen, with 38 MB of memory.
 
 ## 5. Export and print
 

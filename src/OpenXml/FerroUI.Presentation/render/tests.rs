@@ -12,7 +12,8 @@ use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, ITextShaperImpl};
 use std::sync::Arc;
 
-fn renderer() -> (Renderer, SlideRenderer) {
+/// A renderer for the tests, which also is what the platform has.
+pub(crate) fn renderer() -> (Renderer, SlideRenderer) {
     let backend = Renderer::new().unwrap();
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());

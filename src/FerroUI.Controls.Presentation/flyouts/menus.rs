@@ -4,7 +4,7 @@ use super::slides::has_transition_options;
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::editor::menus::{commands, merge_menu, paste_menu, Entry};
-use crate::editor::{EditorPane, EditorStatus, PresentationEditor};
+use crate::editor::{EditorStatus, FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
 use ferroui_drawingml::line::Line;
@@ -27,8 +27,10 @@ fn edit(name: impl Into<String>, is_on: bool, edit: impl Fn(&mut Editor) + 'stat
     Entry::Other(name.into(), is_on, Rc::new(run))
 }
 
-fn pane(name: &str) -> Entry {
-    let run = |this: &PresentationEditor| this.show_pane(Some(EditorPane::Format));
+fn pane(name: &str, section: FormatSection) -> Entry {
+    let run = move |this: &PresentationEditor| {
+        this.show_format(section);
+    };
     Entry::Other(name.to_owned(), false, Rc::new(run))
 }
 
@@ -43,7 +45,7 @@ fn character_spacing(editor: &PresentationEditor) -> Vec<Entry> {
             editor.format_characters("Character Spacing", &properties);
         })
     });
-    all.chain([Entry::Line, pane("More Spacing…")]).collect()
+    all.chain([Entry::Line, pane("More Spacing…", FormatSection::Font)]).collect()
 }
 
 /// The alphabets of the letters of an equation.
@@ -180,7 +182,7 @@ impl PresentationEditor {
         };
         let rotate = || {
             let mut rotate = commands(&[C::RotateRight, C::RotateLeft, C::FlipVertical, C::FlipHorizontal]);
-            rotate.extend([Entry::Line, pane("More Rotation Options…")]);
+            rotate.extend([Entry::Line, pane("More Rotation Options…", FormatSection::Size)]);
             rotate
         };
         Some(match flyout {
@@ -188,7 +190,7 @@ impl PresentationEditor {
             F::LineSpacing => {
                 let steps = [C::LineSpacing10, C::LineSpacing15, C::LineSpacing20, C::LineSpacing25, C::LineSpacing30];
                 let mut menu = commands(&steps);
-                menu.extend([Entry::Line, pane("Line Spacing Options…")]);
+                menu.extend([Entry::Line, pane("Line Spacing Options…", FormatSection::Paragraph)]);
                 menu
             }
             F::CharacterSpacing => character_spacing(self),

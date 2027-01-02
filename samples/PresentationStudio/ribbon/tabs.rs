@@ -175,6 +175,8 @@ const ARRANGE: &[Item] = &[
     Flyout(F::RotateShapes, Medium),
 ];
 
+const ALT_TEXT: &[Item] = &[Command(C::AltText, Large)];
+
 const SIZE: &[Item] = &[Item::Number(Number::Height), Item::Number(Number::Width), Check(C::LockAspectRatio)];
 
 pub const TABS: &[Tab] = &[
@@ -231,8 +233,8 @@ pub const TABS: &[Tab] = &[
                     ]),
                 ],
             )
-            .more(C::FormatPane),
-            lines("Paragraph", "AlignTextLeft", 80, PARAGRAPH_LINES).more(C::FormatPane),
+            .more(C::FontOptions),
+            lines("Paragraph", "AlignTextLeft", 80, PARAGRAPH_LINES).more(C::ParagraphOptions),
             group(
                 "Drawing",
                 "Shapes",
@@ -605,8 +607,9 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::TextTransform, Medium),
                 ],
             ),
+            group("Accessibility", "Accessibility", 5, ALT_TEXT),
             group("Arrange", "Arrange", 60, ARRANGE),
-            group("Size", "SlideSize", 80, SIZE).more(C::FormatPane),
+            group("Size", "SlideSize", 80, SIZE).more(C::SizeOptions),
         ],
     ),
     context(
@@ -636,6 +639,7 @@ pub const TABS: &[Tab] = &[
                 &[Gallery(F::PictureStyles), Color(F::ShapeOutline, Medium), Flyout(F::ShapeEffects, Medium)],
             )
             .more(C::FormatPane),
+            group("Accessibility", "Accessibility", 5, ALT_TEXT),
             group("Arrange", "Arrange", 50, ARRANGE),
             group(
                 "Size",
@@ -648,7 +652,7 @@ pub const TABS: &[Tab] = &[
                     Check(C::LockAspectRatio),
                 ],
             )
-            .more(C::FormatPane),
+            .more(C::SizeOptions),
         ],
     ),
     context(

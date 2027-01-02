@@ -3,7 +3,7 @@
 use super::gallery::{palette, Choice, Gallery, Row};
 use super::sample::{centered, inside, Samples};
 use crate::canvas::{brush, pen, EditorTool};
-use crate::editor::{EditorPane, PresentationEditor};
+use crate::editor::{FormatSection, PresentationEditor};
 use crate::export::png_of;
 use crate::flyouts::EditorFlyout;
 use ferroui_base::media::{Color, DrawingContext};
@@ -262,7 +262,9 @@ pub(super) fn effect_gallery(editor: &PresentationEditor) -> Option<Gallery> {
             Choice::new(*name, samples.tile(index), move |editor: &mut Editor| set_camera(editor, camera))
         });
         gallery = gallery.part("3-D Rotation", all.collect());
-        let options = |editor: &PresentationEditor| editor.show_pane(Some(EditorPane::Format));
+        let options = |editor: &PresentationEditor| {
+            editor.show_format(FormatSection::Shadow);
+        };
         Some(gallery.row("More Options…", "FormatPane", true, options))
     })
 }
@@ -288,8 +290,12 @@ pub(super) fn set_cell_color(editor: &mut Editor, color: PaletteColor) {
     editor.shade_cells(&color.to_drawing().map_or(Fill::None, Fill::Solid));
 }
 
-fn to_format_pane(editor: &PresentationEditor) {
-    editor.show_pane(Some(EditorPane::Format));
+fn to_fill(editor: &PresentationEditor) {
+    editor.show_format(FormatSection::Fill);
+}
+
+fn to_line(editor: &PresentationEditor) {
+    editor.show_format(FormatSection::Line);
 }
 
 pub(super) fn fill_palette(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> Option<Ref<Control>> {
@@ -307,7 +313,7 @@ pub(super) fn fill_palette(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> 
                 editor.fill_with_picture_file();
             }),
         ),
-        Row::Other("Gradient, Pattern and More…".into(), "FormatPane", true, Rc::new(to_format_pane)),
+        Row::Other("Gradient, Pattern and More…".into(), "FormatPane", true, Rc::new(to_fill)),
     ];
     super::gallery::add_rows(&stack, rows, editor, done);
     Some(stack.upcast())
@@ -432,7 +438,7 @@ pub(super) fn outline_flyout(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -
         gallery = gallery.part("Arrows", arrows.collect());
     }
     gallery.spacing = 2.0;
-    stack.children().add(gallery.row("More Lines…", "FormatPane", true, to_format_pane).control(editor, done));
+    stack.children().add(gallery.row("More Lines…", "FormatPane", true, to_line).control(editor, done));
     Some(stack.upcast())
 }
 
@@ -615,7 +621,9 @@ fn picture_gallery(
             });
             gallery = gallery.part(title, choices.collect());
         }
-        let options = |editor: &PresentationEditor| editor.show_pane(Some(EditorPane::Format));
+        let options = |editor: &PresentationEditor| {
+            editor.show_format(FormatSection::Picture);
+        };
         Some(gallery.selected(selected).row("Picture Options…", "FormatPane", true, options))
     })
 }

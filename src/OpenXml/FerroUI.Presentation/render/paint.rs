@@ -3,10 +3,12 @@
 use super::lay_out::{LaidShape, LaidSheet, PartImages};
 use super::SlideRenderer;
 use crate::model::{Background, PlaceholderKind, Shape, ShapeContent, SheetContext};
-use crate::transition::Frame;
+use crate::transition::{Frame, TransitionKind};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::color::DrawingColor;
-use ferroui_drawingml::drawing::{DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput};
+use ferroui_drawingml::drawing::{
+    DrawCommand, DrawTarget, Group, ImmediateTarget, NoImages, Painter, Scene, ShapeInput,
+};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::{build_geometry, ShapeGeometry};
 use ferroui_drawingml::line::Line;
@@ -353,7 +355,8 @@ impl SlideRenderer {
 
     /// A scene drawn into a bitmap of `scale` pixels for each unit.
     pub(crate) fn bitmap_of(&self, scene: &Scene, size: Size, scale: f64) -> Bitmap {
-        let pixels = |length: f64| (length * scale).ceil().clamp(1.0, 8_192.0) as i32;
+        // What is a whole number but for the last digits gets no pixel more.
+        let pixels = |length: f64| (length * scale - 1e-3).ceil().clamp(1.0, 8_192.0) as i32;
         let pixel_size = PixelSize::new(pixels(size.width), pixels(size.height));
         let target = self.render.create_render_target_bitmap(pixel_size, Vector::new(96.0, 96.0));
         let mut context = target.create_drawing_context();
@@ -380,5 +383,18 @@ impl SlideRenderer {
         let mut flat = Scene::new();
         flat.image(&Rc::new(bitmap), source, Rect::from_size(size));
         Rc::new(flat)
+    }
+
+    /// A slide as pictures of `scale` pixels for each unit, for a transition.
+    pub fn flatten_frame(&self, frame: &Frame, kind: TransitionKind, size: Size, scale: f64) -> Frame {
+        if !kind.moves_content() {
+            return Frame { whole: self.flatten(&frame.whole, size, scale), ..frame.clone() };
+        }
+        // A background of one color is drawn faster than a picture of it.
+        let background = match frame.background.commands() {
+            [] | [DrawCommand::Geometry { .. }] => Rc::clone(&frame.background),
+            _ => self.flatten(&frame.background, size, scale),
+        };
+        Frame::new(background, self.flatten(&frame.content, size, scale))
     }
 }

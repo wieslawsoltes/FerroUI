@@ -1,6 +1,7 @@
 //! The pane with everything about the look of the selected shapes, or of the background.
 
 use super::form::{first, Form, Number};
+use super::text::{add_bullets, add_characters, add_paragraph};
 use super::Pane;
 use crate::editor::PresentationEditor;
 use ferroui_base::{Ref, WeakRef};
@@ -45,6 +46,10 @@ impl Pane for FormatPane {
         });
         self.form.set_session(session.as_ref());
     }
+
+    fn show_section(&self, title: &str) -> bool {
+        self.form.show_section(title)
+    }
 }
 
 impl FormatPane {
@@ -62,6 +67,9 @@ impl FormatPane {
         add_rotation(&form);
         add_picture(&form);
         add_size(&form);
+        add_characters(&form);
+        add_bullets(&form);
+        add_paragraph(&form);
         add_text_box(&form);
         add_alt_text(&form);
         let control = super::frame("Format", &editor, None, form.panel().clone().upcast()).upcast();
@@ -78,11 +86,11 @@ fn is_whole(editor: &Editor) -> bool {
     has_shapes(editor) && editor.chart_part().is_none()
 }
 
-fn inches(emu: i64) -> f64 {
+pub(super) fn inches(emu: i64) -> f64 {
     emu as f64 / EMU_PER_INCH as f64
 }
 
-fn from_inches(inches: f64) -> i64 {
+pub(super) fn from_inches(inches: f64) -> i64 {
     (inches * EMU_PER_INCH as f64).round() as i64
 }
 
@@ -137,7 +145,7 @@ fn add_background(form: &Form, editor: &HeldEditor) {
 }
 
 fn add_text_fill(form: &Form) {
-    let part = form.section("Text", false, |editor| editor.text_format().has_text);
+    let part = form.section("Text Fill and Outline", false, |editor| editor.text_format().has_text);
     let get = |editor: &Editor| -> Option<SeenFill> {
         let format = editor.text_format();
         match format.characters.fill {
@@ -167,15 +175,6 @@ fn add_text_fill(form: &Form) {
         Number { step: 0.25, ..Number::POINTS },
         move |editor| Some(points(line(editor).width.unwrap_or(Line::DEFAULT_WIDTH))),
         move |editor, width| change(editor, &|line| line.width = Some(from_points(width))),
-    );
-    part.number(
-        "Character spacing",
-        Number::POINTS.from(-100.0, 100.0),
-        |editor| Some(f64::from(editor.text_format().characters.spacing.unwrap_or(0)) / 100.0),
-        |editor, spacing| {
-            let spacing = Some((spacing * 100.0).round() as i32);
-            editor.format_characters("Character Spacing", &CharacterProperties { spacing, ..Default::default() });
-        },
     );
 }
 

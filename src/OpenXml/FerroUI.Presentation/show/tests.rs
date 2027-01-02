@@ -1,5 +1,6 @@
 use super::*;
 use crate::model::{Presentation, Shape};
+use crate::render::tests::renderer;
 use crate::render::ShapeLook;
 use crate::timing::{Effect, EffectClass, Interaction, Preset, Trigger};
 use ferroui_drawingml::color::DrawingColor;
@@ -10,20 +11,7 @@ use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_geometry::Rect;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{rel, schema};
-use ferroui_platform_core::FerroLocator;
 use ferroui_render::{Color, Renderer};
-use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
-
-fn renderer() -> (Renderer, SlideRenderer) {
-    let backend = Renderer::new().unwrap();
-    let locator = FerroLocator::current_mutable();
-    locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
-    locator.bind::<dyn ITextShaperImpl>().to_constant(backend.text_shaper().unwrap().clone());
-    locator.bind::<dyn IPlatformRenderInterface>().to_constant(backend.render_interface().clone());
-    let text = ferroui_document_text::TextContext::new();
-    let renderer = SlideRenderer::new(backend.render_interface().clone(), text);
-    (backend, renderer)
-}
 
 /// Slides with a square at 1, 1 (96, 96 to 192, 192 in pixels) and its identifier.
 fn slides(count: usize) -> (Presentation, u32) {
@@ -264,6 +252,24 @@ fn a_morph_moves_shapes_from_slide_to_slide() {
     assert!(at(1_500.0, (288, 192)) > 0.95);
     assert!(at(1_500.0, (96, 96)) < 0.01);
     assert!(at(2_000.0, (480, 288)) > 0.95);
+}
+
+#[test]
+fn a_transition_is_drawn_when_its_time_goes_on() {
+    let (_backend, renderer) = renderer();
+    let mut presentation = slides(2).0;
+    presentation.change_slide(1, |sheet| Transition::new(TransitionKind::Honeycomb).set_on(sheet));
+    let mut show = show(presentation);
+    show.start(&renderer, 0, 0.0);
+    show.next(&renderer);
+    let mut scene_at = |time: f64| {
+        show.advance(&renderer, time);
+        let ShowLook::Passing(scene) = show.look(&renderer) else { panic!("no transition at {time}") };
+        scene
+    };
+    let (one, same, other) = (scene_at(100.0), scene_at(100.0), scene_at(120.0));
+    assert!(Rc::ptr_eq(&one, &same));
+    assert!(!Rc::ptr_eq(&one, &other));
 }
 
 #[test]

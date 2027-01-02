@@ -429,14 +429,19 @@ impl SlideShowView {
                 centered.clamp(area - length, 0.0)
             }
         };
-        let origin = Point::new(along(area.width, slide.width, seen.x), along(area.height, slide.height, seen.y));
+        // A show is as sharp as it can be when its pixels are those of the screen.
+        let pixels = ferroui_controls::TopLevel::get_top_level(Some(self)).map_or(1.0, |top| top.render_scaling());
+        let on_pixel = |place: f64| (place * pixels).round() / pixels;
+        let origin = Point::new(
+            on_pixel(along(area.width, slide.width, seen.x)),
+            on_pixel(along(area.height, slide.height, seen.y)),
+        );
         self.place.set((whole, origin));
         let matrix = Matrix::create_scale(whole, whole) * Matrix::create_translation(origin.x, origin.y);
         let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(matrix));
         self.stage.set_render_transform(Some(transform));
         if !self.is_companion.get() {
             // The pictures of transitions are as sharp as the screen.
-            let pixels = ferroui_controls::TopLevel::get_top_level(Some(self)).map_or(1.0, |top| top.render_scaling());
             self.with(|session| session.act_quietly(|show| show.set_scale(whole * pixels)));
         }
     }

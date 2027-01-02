@@ -132,7 +132,8 @@ pub struct Editor {
 
 /// How many steps can be undone.
 const HISTORY: usize = 500;
-/// How many sheets are kept laid out: the one that is edited and those beside it in the list.
+/// How many sheets are kept laid out that nothing shows. Those that are shown, as in the list of
+/// slides, are kept however many they are.
 const LAID: usize = 24;
 
 impl Editor {
@@ -279,8 +280,11 @@ impl Editor {
             laid = self.renderer.with_slide_image(laid, &slide);
         }
         let laid = Rc::new(laid);
-        if all.len() >= LAID {
-            all.remove(0);
+        let is_shown = |laid: &Laid| Rc::strong_count(&laid.sheet) > 1;
+        if all.iter().filter(|laid| !is_shown(laid)).count() >= LAID {
+            if let Some(oldest) = all.iter().position(|laid| !is_shown(laid)) {
+                all.remove(oldest);
+            }
         }
         all.push(Laid { view, version, sheet: Rc::clone(&laid) });
         Some(laid)

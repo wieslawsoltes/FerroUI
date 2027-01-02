@@ -92,6 +92,19 @@ fn main() {
                 run(50);
                 ribbon.select_tab_id("shape");
                 save(&window, &folder.join("shape.png"));
+                studio.editor().execute(EditorCommand::Numbering);
+                for (command, name) in [
+                    (EditorCommand::FontOptions, "font"),
+                    (EditorCommand::BulletOptions, "bullets"),
+                    (EditorCommand::ParagraphOptions, "paragraph"),
+                    (EditorCommand::SizeOptions, "size"),
+                ] {
+                    studio.editor().execute(command);
+                    run(600);
+                    save(&window, &folder.join(format!("format-{name}.png")));
+                }
+                studio.editor().show_pane(None);
+                studio.editor().execute(EditorCommand::Undo);
             }
             studio.session().edit(|editor| {
                 editor.select(Selection::default());

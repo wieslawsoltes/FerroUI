@@ -519,6 +519,8 @@ impl Editor {
                 let mut own = ParagraphProperties { characters: None, ..laid.properties.clone() };
                 own.level = Some(body.paragraphs[index].properties.level() as u8);
                 own.alignment.get_or_insert(TextAlignment::Left);
+                own.margin_start.get_or_insert(0);
+                own.indent.get_or_insert(0);
                 match &mut paragraph {
                     Some(paragraph) => paragraph.keep_common(&own),
                     None => paragraph = Some(own),

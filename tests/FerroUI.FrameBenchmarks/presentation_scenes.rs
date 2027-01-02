@@ -71,7 +71,7 @@ pub const PRESENTATION_SCENES: &[Scene] = &[
     },
 ];
 
-/// What the test `slides_open` shows once in a process: a presentation is read, and its first slide is
+/// What the test `open_slides` shows once in a process: a presentation is read, and its first slide is
 /// laid out, recorded and drawn.
 pub const OPENING: Scene = Scene {
     name: "slides-open",
@@ -91,35 +91,32 @@ const INCH: i64 = 914_400;
 
 const SHAPES: [&str; 6] = ["rect", "roundRect", "ellipse", "rightArrow", "star5", "hexagon"];
 
-/// A document of slides that are full of shapes with text.
+/// A document of slides that are full of shapes with text. It is made without an editor, because the
+/// file of [`OPENING`] is there before the services of the platform are.
 fn document(slides: usize) -> Presentation {
     let mut document = Presentation::new();
     document.set_layout(0, 0, 6);
-    document.change_slide(0, |sheet| sheet.shapes.clear());
-    let session = PresentationSession::new(document);
-    session.edit(|editor| {
-        for row in 0..ROWS {
-            for column in 0..COLUMNS {
-                let number = row * COLUMNS + column;
-                let place = EmuRect::new(
-                    INCH / 2 + column * INCH * 5 / 4,
-                    INCH / 2 + row * INCH * 11 / 10,
-                    INCH * 23 / 20,
-                    INCH * 19 / 20,
-                );
-                let shape = PresetShape::from_name(SHAPES[number as usize % SHAPES.len()]).expect("a preset shape");
-                let mut shape = Shape::drawn(Geometry::preset(shape), place);
-                *shape.text_mut() = TextBody::new(&format!("Shape {number}\nand its text"));
-                editor.insert_shape("Insert Shape", shape, "Shape");
-            }
+    document.change_slide(0, |sheet| {
+        sheet.shapes.clear();
+        for number in 0..ROWS * COLUMNS {
+            let (row, column) = (number / COLUMNS, number % COLUMNS);
+            let place = EmuRect::new(
+                INCH / 2 + column * INCH * 5 / 4,
+                INCH / 2 + row * INCH * 11 / 10,
+                INCH * 23 / 20,
+                INCH * 19 / 20,
+            );
+            let shape = PresetShape::from_name(SHAPES[number as usize % SHAPES.len()]).expect("a preset shape");
+            let mut shape = Shape::drawn(Geometry::preset(shape), place);
+            shape.id = sheet.free_id();
+            *shape.text_mut() = TextBody::new(&format!("Shape {number}\nand its text"));
+            sheet.shapes.push(shape.into());
         }
-        for _ in 1..slides {
-            editor.duplicate_slides();
-        }
-        editor.select_slides(&[0], 0);
-        editor.select(Selection::default());
     });
-    session.document()
+    for _ in 1..slides {
+        document.duplicate_slide(0);
+    }
+    document
 }
 
 fn root(control: Ref<Control>) -> Ref<Control> {

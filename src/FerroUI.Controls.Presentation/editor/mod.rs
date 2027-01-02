@@ -78,6 +78,45 @@ pub enum EditorPane {
     Accessibility,
 }
 
+/// A part of the [`EditorPane::Format`] pane, which is there when something that has it is selected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormatSection {
+    Background,
+    Fill,
+    Line,
+    TextFill,
+    Shadow,
+    Picture,
+    Rotation,
+    Size,
+    Font,
+    Bullets,
+    Paragraph,
+    TextBox,
+    AltText,
+}
+
+impl FormatSection {
+    /// The text of its heading.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Background => "Background",
+            Self::Fill => "Fill",
+            Self::Line => "Line",
+            Self::TextFill => "Text Fill and Outline",
+            Self::Shadow => "Shadow",
+            Self::Picture => "Picture",
+            Self::Rotation => "3-D Rotation",
+            Self::Size => "Size & Position",
+            Self::Font => "Font",
+            Self::Bullets => "Bullets and Numbering",
+            Self::Paragraph => "Paragraph",
+            Self::TextBox => "Text Box",
+            Self::AltText => "Alt Text",
+        }
+    }
+}
+
 /// A command that the editor leaves to the application, such as one for a slide show.
 pub struct EditorRequest {
     pub command: EditorCommand,
@@ -578,6 +617,14 @@ impl PresentationEditor {
         }
         self.arrange_parts();
         self.post_status();
+    }
+
+    /// Opens the pane with the look of what is selected, at one of its parts. Returns whether the
+    /// selection has that part.
+    pub fn show_format(&self, section: FormatSection) -> bool {
+        self.show_pane(Some(EditorPane::Format));
+        let pane = self.pane.borrow().as_ref().map(|(_, pane)| Rc::clone(pane));
+        pane.is_some_and(|pane| pane.show_section(section.title()))
     }
 
     /// Puts the parts where they belong, and hides the ones that are not shown.
