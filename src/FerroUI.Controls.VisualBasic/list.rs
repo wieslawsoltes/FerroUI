@@ -25,7 +25,7 @@ pub enum MacroAction {
     Record,
 }
 
-type Act = Rc<dyn Fn(MacroAction, &Rc<Macros>, &str)>;
+pub(crate) type Act = Rc<dyn Fn(MacroAction, &Rc<Macros>, &str)>;
 type Assign = Box<dyn FnOnce(Option<String>)>;
 
 /// What the dialog with the macros shows.

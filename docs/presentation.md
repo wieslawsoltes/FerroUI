@@ -233,6 +233,7 @@ Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 | Feature | What it adds |
 |---------|--------------|
 | `macros` | `PresentationMacros`: the macros of presentations run (section 6). |
+| `visual-basic-editor` | The editor and the debugger for these macros, with `macros`. |
 | `mp3` | Sounds in MP3 files are heard in an exported video. Those in WAV files always are, and an application can read others with `PresentationEditor::set_sound_decoder`. |
 | `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`, and `ShowMediaFile` says how each one plays. |
 
@@ -339,6 +340,12 @@ macros.add(&editor);
   their paths (`is_trusted`). PowerPoint runs no macro when a file is opened, and neither does this.
 - **The rest of the computer:** macros only reach what the `Environment` of the application gives them.
   `NoEnvironment` has no files and no programs; `NativeEnvironment` has those of the computer.
+- **Writing them:** with the feature `visual-basic-editor`, *Visual Basic* (`Alt+F11`) opens the editor of
+  `ferroui-controls-visualbasic`: the projects of all presentations, their code with help while writing,
+  and a debugger with breakpoints, steps, watches and the window for immediate results. *Edit* in the
+  list of macros and *Debug* after an error lead there, also from a show. A presentation without macros
+  gets a project to write in, which its file has only when there is code in it. Without the feature, an
+  application can change macros through `Macros::change_project`.
 - **What starts one:** *Macros…* (`Alt+F8`), `PresentationMacros::run`, a click on a shape or the pointer
   over it in a show, the events of `Application`, and the macros `OnSlideShowPageChange` and
   `OnSlideShowTerminate`, which PowerPoint calls during a show.
@@ -363,9 +370,7 @@ PRESENTATIONS=FOLDER cargo test -p ferroui-presentation-automation --lib -- --ig
 
 ## 7. Limits
 
-- Macros cannot be written in the editor yet: they come from the file, or from the application through
-  `Macros::change_project`. Their forms (`UserForm`) are kept, but not shown.
-
+- The forms of macros (`UserForm`) are kept, but not shown.
 - The older format `.ppt` is read, but not written (section 2.1).
 - Embedded Word files and workbooks in the older formats `.xls` and `.xlsb` are saved and replaced, but
   not edited, and so are files that are linked. An application can add an editor for them (section 3.2).

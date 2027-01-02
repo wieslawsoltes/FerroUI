@@ -59,7 +59,7 @@ ferroribbon-core.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-controls-office.workspace = true
-ferroui-controls-presentation = { workspace = true, features = ["macros", "mp3"] }
+ferroui-controls-presentation = { workspace = true, features = ["mp3", "visual-basic-editor"] }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-drawingml.workspace = true
 ferroui-headless = { workspace = true, optional = true }

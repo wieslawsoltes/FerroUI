@@ -4,7 +4,7 @@ use ferroui_visualbasic_compiler::{compile, macros_of, Compilation, Problem, Sco
 use ferroui_visualbasic_project::{ModuleKind, ProjectModule, VisualBasicProject};
 use ferroui_visualbasic_runtime::{
     standard_library, Connections, Environment, ErrorInfo, Fault, Finished, Library, Machine, NoEnvironment, Outcome, Planned,
-    Program, Progress, Value,
+    Procedure, Program, Progress, Value,
 };
 use ferroui_visualbasic_syntax::{fold, Access, Item, Literal, ProcedureKind};
 use rustc_hash::FxHashMap;
@@ -54,7 +54,7 @@ impl fmt::Display for MacroError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Disabled => f.write_str(
-                "Cannot run the macro. The macro may not be available in this workbook or all macros may be disabled.",
+                "Cannot run the macro. The macro may not be available in this document or all macros may be disabled.",
             ),
             Self::NotFound(name) => write!(f, "Cannot run the macro '{name}'. There is no macro with this name."),
             Self::Problem(problem) => write!(f, "Compile error: {}", problem.message),
@@ -138,6 +138,9 @@ fn arguments_of(text: &str) -> Vec<Value> {
     values
 }
 
+/// How many compiled expressions are kept.
+const MOST_EXPRESSIONS: usize = 200;
+
 /// The functions of a project that formulas can call, by their folded names.
 type Functions = FxHashMap<String, Rc<str>>;
 
@@ -155,6 +158,8 @@ pub struct Macros {
     machine: RefCell<Option<Machine>>,
     /// Whether the machine is the one of the program.
     is_ready: Cell<bool>,
+    /// The expressions that were compiled last, with their scopes.
+    expressions: RefCell<Vec<(Scope, String, Rc<Procedure>)>>,
     /// Whether something uses the machine.
     is_running: Cell<bool>,
     /// Takes the place of the machine while a function of the host lends it.
@@ -179,6 +184,7 @@ impl Macros {
             functions: RefCell::default(),
             machine: RefCell::default(),
             is_ready: Cell::new(false),
+            expressions: RefCell::default(),
             is_running: Cell::new(false),
             spare: RefCell::default(),
         })
@@ -239,6 +245,7 @@ impl Macros {
         self.revision.set(self.revision.get() + 1);
         self.compilation.take();
         self.functions.take();
+        self.expressions.take();
         self.is_ready.set(false);
         self.stop();
         self.application.changed();
@@ -259,7 +266,24 @@ impl Macros {
         }
         let empty = VisualBasicProject::new("VBAProject");
         let project = self.project.borrow();
-        let project = project.as_ref().unwrap_or(&empty);
+        let compilation = Rc::new(self.compile(project.as_ref().unwrap_or(&empty)));
+        *self.compilation.borrow_mut() = Some(compilation.clone());
+        compilation
+    }
+
+    /// The compiled project with newer texts of some modules, which the project does not have yet.
+    /// An editor uses it for its help while the user writes.
+    pub fn compile_with(&self, newer: &[(&str, &str)]) -> Rc<Compilation> {
+        let mut project = self.project.borrow().clone().unwrap_or_else(|| VisualBasicProject::new("VBAProject"));
+        for (name, code) in newer {
+            if let Some(module) = project.module_mut(name) {
+                (*code).clone_into(&mut module.code);
+            }
+        }
+        Rc::new(self.compile(&project))
+    }
+
+    fn compile(&self, project: &VisualBasicProject) -> Compilation {
         let mut source = project.to_compiler(&self.libraries);
         for (module, own) in source.modules.iter_mut().zip(&project.modules) {
             let (host, parts) = (self.application.class_of(own), self.application.parts_of(own));
@@ -275,9 +299,7 @@ impl Macros {
             }
             *module = Rc::new(changed);
         }
-        let compilation = Rc::new(compile(&source));
-        *self.compilation.borrow_mut() = Some(compilation.clone());
-        compilation
+        compile(&source)
     }
 
     /// Uses the machine, with the program of the project as it is now. `None` while it is in use.
@@ -401,16 +423,61 @@ impl Macros {
     }
 
     /// Starts statements of the window for immediate results, in the scope of a module or, while
-    /// the program stands still, of a procedure.
-    pub fn start_statements(&self, scope: Scope, text: &str) -> Result<(), MacroError> {
-        let compilation = self.compilation();
-        let procedure = compilation.statements(scope, text).map_err(MacroError::Problem)?;
+    /// the program stands still, of one of its [calls](Machine::calls): the last one is 0.
+    pub fn start_statements(&self, scope: Scope, level: usize, text: &str) -> Result<(), MacroError> {
+        if !self.is_enabled.get() {
+            return Err(MacroError::Disabled);
+        }
+        let procedure = self.compilation().statements(scope, text).map_err(MacroError::Problem)?;
         let started = self.with_machine(|machine| {
-            let this = machine.object_of_call(0);
-            let planned = machine.plan_code(procedure, this, Vec::new());
+            let planned = self.plan_in(machine, scope, level, procedure);
             self.begin(machine, planned)
         });
         started.unwrap_or(Err(MacroError::Disabled))
+    }
+
+    /// The value of an expression in the scope of a module, or of a call of a program that stands
+    /// still. The program does not see its errors, and breakpoints do not stop it.
+    pub fn evaluate(&self, scope: Scope, level: usize, text: &str) -> Result<Value, MacroError> {
+        if !self.is_enabled.get() {
+            return Err(MacroError::Disabled);
+        }
+        let known = self.expressions.borrow().iter().find(|own| own.0 == scope && own.1 == text).map(|own| own.2.clone());
+        let procedure = match known {
+            Some(procedure) => procedure,
+            None => {
+                let made = self.compilation().expression(scope, text).map_err(MacroError::Problem)?;
+                let mut expressions = self.expressions.borrow_mut();
+                if expressions.len() >= MOST_EXPRESSIONS {
+                    expressions.clear();
+                }
+                expressions.push((scope, text.to_owned(), made.clone()));
+                made
+            }
+        };
+        let value = self.with_machine(|machine| {
+            let planned = self.plan_in(machine, scope, level, procedure);
+            machine.look(planned).map_err(|fault| MacroError::Failed(fault.as_error().cloned().unwrap_or_default()))
+        });
+        value.unwrap_or(Err(MacroError::Disabled))
+    }
+
+    /// Plans code that was compiled for a scope: the variables of a procedure are its arguments.
+    fn plan_in(&self, machine: &mut Machine, scope: Scope, level: usize, procedure: Rc<Procedure>) -> Planned {
+        let (this, arguments) = match scope {
+            Scope::Procedure(_) => (machine.object_of_call(level), machine.places(level)),
+            Scope::Module(at) => {
+                let name = machine.program().modules.get(at).map(|own| own.name.clone());
+                (name.and_then(|name| machine.object_of_module(&name)), Vec::new())
+            }
+            Scope::Project => (None, Vec::new()),
+        };
+        machine.plan_code(procedure, this, arguments)
+    }
+
+    /// Ends what was started last, and what it ran on top of stands where it did.
+    pub fn abandon(&self) {
+        self.with_machine(Machine::abandon);
     }
 
     /// Raises an event of an object of the application, for the next [`Self::step`]. Says whether

@@ -1710,8 +1710,8 @@ fn what_was_not_saved_is_recovered() {
         let list = list.iter().find(|list| list.item_count() == 2).expect("both are offered");
         let own = (0..2).find(|index| {
             let row = list.container_from_index(*index).unwrap();
-            let texts = row.get_visual_descendants().into_iter().filter_map(|it| it.cast::<TextBlock>());
-            texts.into_iter().any(|text| text.text().as_deref() == Some("Plans"))
+            let mut texts = row.get_visual_descendants().filter_map(|it| it.cast::<TextBlock>());
+            texts.any(|text| text.text().as_deref() == Some("Plans"))
         });
         list.set_selected_index(own.unwrap());
         stage.press("Delete");

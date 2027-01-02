@@ -17,7 +17,8 @@ pub enum Scope {
     /// A module, by its place in the project.
     Module(usize),
     /// A procedure that runs, by its place in the program. The code has its variables as
-    /// parameters, in the order of [`Procedure::locals`].
+    /// parameters, in the order that the machine gives them in: the result of a function, and then
+    /// those of [`Procedure::locals`].
     Procedure(u16),
 }
 
@@ -65,19 +66,25 @@ impl Compilation {
             }
             _ => &[],
         };
-        let parameter = |local: &ferroui_visualbasic_runtime::Local| Parameter {
-            name: local.name.clone(),
-            kind: local.kind.clone(),
+        let parameter = |name: &Rc<str>, kind: &Type| Parameter {
+            name: name.clone(),
+            kind: kind.clone(),
             is_by_ref: true,
             usual: None,
             is_list: false,
         };
+        // A function has its result first. No name of the program is the one of this parameter.
+        let inside = match scope {
+            Scope::Procedure(at) => self.program.procedures.get(usize::from(at)).and_then(|own| Some((at, own.result.clone()?))),
+            _ => None,
+        };
+        let first = inside.iter().map(|(_, kind)| parameter(&"=".into(), kind));
         let info = ProcedureInfo {
             name: "".into(),
             module,
             kind: if result.is_some() { ProcedureKind::Function } else { ProcedureKind::Sub },
             item: 0,
-            parameters: locals.iter().map(parameter).collect(),
+            parameters: first.chain(locals.iter().map(|local| parameter(&local.name, &local.kind))).collect(),
             result,
             access: Access::Private,
             has_object: self.world.sources[module].is_class(),
@@ -85,6 +92,7 @@ impl Compilation {
         let mut known = Default::default();
         for round in 0..4 {
             let mut body = Body::new(&self.world, module, None, info.clone(), known);
+            body.inside.clone_from(&inside);
             run(&mut body);
             if round > 0 {
                 let (procedure, problems) = body.finish();

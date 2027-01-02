@@ -1,5 +1,6 @@
 //! Calls: of procedures, of functions of libraries, and of members that are found by name.
 
+use super::debug::Stand;
 use super::{Code, Linked, Machine, MOST_FRAMES, MOST_VALUES};
 use crate::library::{Signature, TypeInfo};
 use crate::program::{LateCall, Target};
@@ -251,6 +252,8 @@ pub(super) struct Activation {
     pub result: Value,
     /// Whether a function of the host waits for it, so that it cannot stop in between.
     pub is_nested: bool,
+    /// Where the program below stood when this began.
+    pub stood: Stand,
 }
 
 impl Machine {
@@ -666,6 +669,32 @@ impl Machine {
         }
     }
 
+    /// `object.Item(1) = value` where `Item` can only be read and gives an object changes the member
+    /// that stands for that object.
+    fn change_result(&mut self, object: &Object, name: &str, arguments: &[Value]) -> Outcome {
+        let Some((value, arguments)) = arguments.split_last() else { return Err(Fault::error(450)) };
+        let Value::Object(Some(result)) = self.invoke(object, name, CallKind::Get, arguments)? else {
+            return Err(Fault::error(438));
+        };
+        // It ends here where nothing can be changed, as an object may give itself.
+        let can_change = match result.instance() {
+            Some(instance) => {
+                let module = &self.program.modules[usize::from(instance.module)];
+                let is_let =
+                    |own: &crate::ClassMember| own.kind == CallKind::Let && Some(&*own.name) == module.default.as_deref();
+                module.members.iter().any(is_let)
+            }
+            None => self.class_of(&result).is_some_and(|(library, class)| {
+                let class = &self.libraries[library].classes[class];
+                class.default_name().is_some_and(|name| class.member(&name.to_lowercase(), CallKind::Let).is_some())
+            }),
+        };
+        if !can_change {
+            return Err(Fault::error(438));
+        }
+        self.invoke(&result, "", CallKind::Let, std::slice::from_ref(value))
+    }
+
     /// Finds a member and calls it where it is a function of the host.
     fn find(
         &mut self,
@@ -734,6 +763,9 @@ impl Machine {
                     self.set_field(object, field, value)?;
                     return Ok(Found::Value(Value::Empty));
                 }
+                None if kind == CallKind::Let && of(CallKind::Get).is_some() => {
+                    return self.change_result(object, wanted, &arguments).map(Found::Value);
+                }
                 None if instance.inner.is_none() => return Err(Fault::error(438)),
                 None => {}
             }
@@ -768,6 +800,9 @@ impl Machine {
             }
         }
         let Some(member) = class.member(name, kind) else {
+            if kind == CallKind::Let && class.member(name, CallKind::Get).is_some() {
+                return self.change_result(object, name, &arguments).map(Found::Value);
+            }
             // A control of a form is a member by its name.
             let part = object.host().and_then(|host| host.part(name)).ok_or_else(|| Fault::error(438))?;
             return match kind {
@@ -1016,7 +1051,8 @@ impl Machine {
             return Err(Fault::error(28));
         }
         let frames = self.frames.len();
-        self.activations.push(Activation { frames, waiting: None, answer: None, result: Value::Empty, is_nested: true });
+        let stood = std::mem::take(&mut self.stand);
+        self.activations.push(Activation { frames, waiting: None, answer: None, result: Value::Empty, is_nested: true, stood });
         let finished: Rc<std::cell::RefCell<Finished>> = Rc::default();
         let given = finished.clone();
         let then: Then = Box::new(move |_, mut results| {
@@ -1026,7 +1062,7 @@ impl Machine {
         let begun = self.begin(Continuation { calls: vec![planned], then: Some(then) }, To::Activation);
         let result = begun.and_then(|()| self.run_nested());
         self.unwind_to(frames);
-        self.activations.pop();
+        self.end_activation();
         result?;
         let finished = finished.take();
         Ok(finished)

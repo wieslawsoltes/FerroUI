@@ -9,12 +9,15 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::{BoxShadows, FontWeight, TextTrimming, TextWrapping};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, CornerRadius, FerroObjectImpl, IntoRef, Point, Ref, Size, StyledElementImpl,
     Thickness, VisualImpl, WeakRef,
 };
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::{Border, Button, Control, ControlImpl, Dock, DockPanel, Panel, PanelImpl, TextBlock, TopLevel};
+use ferroui_controls::{
+    Border, Button, Control, ControlImpl, Dock, DockPanel, ListBoxItem, Panel, PanelImpl, TextBlock, TopLevel,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -195,6 +198,17 @@ impl Desk {
         *self.shield.borrow_mut() = Some(Shield { cover, focused });
     }
 
+    /// Covers the application with a control, below the windows: an editor where the system has no
+    /// windows of its own.
+    pub fn cover(&self, control: &Ref<Control>) {
+        self.children().insert(0, control.clone());
+    }
+
+    /// Takes such a control away.
+    pub fn uncover(&self, control: &Ref<Control>) {
+        self.children().remove(control);
+    }
+
     /// Opens a window with a content.
     pub fn open(&self, options: WindowOptions, content: impl IntoRef<Control>) -> Rc<DeskWindow> {
         let content: Ref<Control> = content.into_ref();
@@ -303,11 +317,11 @@ impl Desk {
             true,
         );
         let target = first.unwrap_or_else(|| (&window.frame).into_ref());
-        let weak = target.downgrade();
+        let (weak, frame) = (target.downgrade(), window.frame.downgrade());
         target
             .attached_to_visual_tree(move |_| {
-                if let Some(first) = weak.upgrade() {
-                    first.focus();
+                if let Some(first) = weak.upgrade().filter(|first| !first.focus()) {
+                    focus_inside(&first, &frame);
                 }
             })
             .detach();
@@ -322,6 +336,26 @@ impl Desk {
         self.children().add(window.frame.clone());
         window
     }
+}
+
+/// Gives the focus to what is selected in a list, or to its first row, once the rows exist. The keys
+/// go to the window until then.
+fn focus_inside(list: &Ref<InputElement>, frame: &WeakRef<Border>) {
+    let Some(shown) = frame.upgrade() else { return };
+    shown.focus();
+    let (list, frame) = (list.downgrade(), frame.clone());
+    let enter = move || {
+        let (Some(list), Some(frame)) = (list.upgrade(), frame.upgrade()) else { return };
+        if !frame.is_focused() {
+            return;
+        }
+        let rows = || list.get_visual_descendants().filter_map(|own| own.cast::<InputElement>()).filter(|own| own.focusable());
+        let selected = rows().find(|row| row.to_ref().cast::<ListBoxItem>().is_some_and(|row| row.is_selected()));
+        if let Some(row) = selected.or_else(|| rows().next()) {
+            row.focus();
+        }
+    };
+    Dispatcher::ui_thread().post_local(enter, DispatcherPriority::LOADED);
 }
 
 /// Lets a window be moved by its heading.

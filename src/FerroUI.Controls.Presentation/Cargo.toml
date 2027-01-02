@@ -36,6 +36,8 @@ macros = [
     "dep:ferroui-visualbasic-project",
     "dep:ferroui-visualbasic-runtime",
 ]
+# The editor for Visual Basic with its debugger, for these macros.
+visual-basic-editor = ["macros", "ferroui-controls-visualbasic/editor"]
 # Sounds in MP3 files are heard in an exported video, as those in WAV files always are.
 mp3 = ["dep:nanomp3"]
 

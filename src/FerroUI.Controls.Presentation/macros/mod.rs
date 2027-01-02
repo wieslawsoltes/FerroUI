@@ -7,6 +7,8 @@ mod runner;
 mod show;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "visual-basic-editor")]
+mod visual_basic;
 
 use crate::editor::PresentationEditor;
 use crate::session::PresentationSession;
@@ -176,6 +178,10 @@ impl PresentationMacros {
         self.handlers.snapshot().iter().for_each(|(_, handler)| handler());
         let editors: Vec<_> = self.places.borrow().iter().filter_map(|place| place.editor.upgrade()).collect();
         editors.iter().for_each(|editor| editor.post_status());
+        #[cfg(feature = "visual-basic-editor")]
+        if let Some(running) = self.running.get() {
+            running.visual_basic.refresh();
+        }
     }
 
     /// What happens with the macros of a file that is opened.

@@ -733,7 +733,7 @@ impl PresentationEditor {
             C::RehearseTimings => self.start_show(true, ShowWay::Rehearsal),
             C::CustomShows => self.ask_for_custom_shows(),
             C::ShowSettings => self.ask_for_show_settings(),
-            C::ShowMacros | C::MacroSecurity | C::EnableMacros => self.run_for_macros(command),
+            C::VisualBasic | C::ShowMacros | C::MacroSecurity | C::EnableMacros => self.run_for_macros(command),
         }
     }
 }

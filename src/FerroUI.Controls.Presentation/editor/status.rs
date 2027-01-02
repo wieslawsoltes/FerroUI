@@ -349,6 +349,7 @@ impl EditorStatus {
                 return self.is_sheet_shown()
             }
             C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
+            C::VisualBasic => return self.can_run_macros && cfg!(feature = "visual-basic-editor"),
             C::ShowMacros | C::MacroSecurity => return self.can_run_macros,
             C::EnableMacros => return self.are_macros_blocked,
             C::Notes => return has_slide && self.is_sheet_shown(),

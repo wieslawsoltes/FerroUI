@@ -7,7 +7,7 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Point, Size};
-use ferroui_controls::{AppBuilder, Application, ListBox, SizeToContent, Window};
+use ferroui_controls::{AppBuilder, Application, ListBox, SizeToContent, TopLevel, Window};
 use ferroui_controls_office::known_equations;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorPane};
 use ferroui_drawingml::color::DrawingColor;
@@ -104,6 +104,13 @@ fn save_macros(studio: &Studio, folder: &Path) {
         press(window, key);
         run(50);
     }
+    // The editor for Visual Basic, where the error is.
+    let editor = studio.macros().visual_basic();
+    editor.show_macro(&own(), "Tidy");
+    run(200);
+    let window = TopLevel::get_top_level(Some(&editor.control())).and_then(|top| top.cast::<Window>());
+    save(&window.expect("the editor has a window"), &folder.join("visual-basic.png"));
+    editor.hide();
 }
 
 fn main() {

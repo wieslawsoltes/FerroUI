@@ -421,6 +421,7 @@ commands! {
     ShowSettings, "Set Up Slide Show…", "";
 
     // Macros
+    VisualBasic, "Visual Basic", "Alt+F11";
     ShowMacros, "Macros…", "Alt+F8";
     MacroSecurity, "Macro Security…", "";
     /// Lets the macros of the presentation run.
@@ -572,6 +573,7 @@ impl EditorCommand {
                 | C::ShowFromCurrent
                 | C::PresenterView
                 | C::ShowMacros
+                | C::VisualBasic
         )
     }
 }

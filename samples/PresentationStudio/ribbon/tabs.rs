@@ -541,7 +541,12 @@ pub const TABS: &[Tab] = &[
                 "Code",
                 "Macros",
                 90,
-                &[Command(C::ShowMacros, Large), Command(C::MacroSecurity, Medium), Command(C::EnableMacros, Medium)],
+                &[
+                    Command(C::VisualBasic, Large),
+                    Command(C::ShowMacros, Large),
+                    Command(C::MacroSecurity, Medium),
+                    Command(C::EnableMacros, Medium),
+                ],
             ),
             group("Shapes", "Action", 60, &[Command(C::InsertLink, Large), Command(C::HoverAction, Large)]),
         ],

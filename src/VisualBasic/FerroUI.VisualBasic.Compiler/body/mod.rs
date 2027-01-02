@@ -149,6 +149,8 @@ pub(crate) struct Body<'a> {
     module: usize,
     /// The place of the procedure in the program; `None` for a piece of code of its own.
     procedure: Option<u16>,
+    /// The function whose variables the code has as parameters, and the type of its result.
+    pub(crate) inside: Option<(u16, Type)>,
     info: ProcedureInfo,
     compares_text: bool,
     is_explicit: bool,
@@ -219,6 +221,7 @@ impl<'a> Body<'a> {
             world,
             module,
             procedure,
+            inside: None,
             compares_text: options.compares_text,
             is_explicit: options.is_explicit,
             code: Vec::new(),
@@ -637,6 +640,12 @@ impl<'a> Body<'a> {
 
     /// Compiles the statements.
     fn run(&mut self, body: &'a [Statement], is_static: bool, end: Span) {
+        let header = self.header();
+        if header != Span::default() {
+            // The debugger stands at the first line before the procedure begins.
+            self.mark(header);
+            self.emit(Op::Jump { target: 1 });
+        }
         self.declare(body, is_static);
         self.floor = self.free;
         self.block(body);

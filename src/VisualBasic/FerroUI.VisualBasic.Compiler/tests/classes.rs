@@ -198,3 +198,18 @@ fn collections_and_dictionaries() {
         "#,
     );
 }
+
+#[test]
+fn what_is_read_as_an_object_is_changed_through_it() {
+    let cell = "Private held\nPublic Property Get Value()\nAttribute Value.VB_UserMemId = 0\nValue = held\nEnd Property\n\
+                Public Property Let Value(text)\nheld = \"<\" & text & \">\"\nEnd Property\n";
+    let sheet = "Private cells(1 To 3) As New Cell\nPublic Property Get Item(at As Long) As Cell\n\
+                 Attribute Item.VB_UserMemId = 0\nSet Item = cells(at)\nEnd Property\nPublic Property Get First() As Cell\n\
+                 Set First = cells(1)\nEnd Property\nPublic Property Get Count() As Long\nCount = 3\nEnd Property\n";
+    let main = "Sub Main()\nDim known As New Sheet, late As Object\nSet late = known\n\
+                known.First = 1: known(2) = 2: known.Item(3) = 3\nDebug.Print known(1); known(2); late(3)\n\
+                late.First = 4: late(2) = 5: late.Item(3) = 6\nDebug.Print known(1); known(2); late(3)\n\
+                On Error Resume Next\nlate.Count = 1: Debug.Print Err.Number\nEnd Sub\n";
+    let sources = vec![Source::standard("M", main), Source::class("Cell", cell), Source::class("Sheet", sheet)];
+    assert_eq!(printed(sources), "<1><2><3>\n<4><5><6>\n 438 ");
+}

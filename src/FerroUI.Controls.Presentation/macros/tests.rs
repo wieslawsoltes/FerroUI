@@ -581,3 +581,116 @@ fn an_editor_without_macros_is_let_go() {
         assert!(weak.upgrade().is_none(), "nothing keeps the macros");
     });
 }
+
+#[cfg(feature = "visual-basic-editor")]
+mod visual_basic {
+    use super::*;
+    use ferroui_base::input::PhysicalKey;
+    use ferroui_controls::TopLevel;
+    use ferroui_controls_visualbasic::{VisualBasicCommand as V, VisualBasicEditor};
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+
+    fn window_of(editor: &Rc<VisualBasicEditor>) -> Ref<Window> {
+        TopLevel::get_top_level(Some(&editor.control())).and_then(|top| top.cast::<Window>()).expect("it has a window")
+    }
+
+    fn write(editor: &Rc<VisualBasicEditor>, text: &str) {
+        for character in text.chars() {
+            window_of(editor).key_text_input(&character.to_string());
+            settle();
+        }
+    }
+
+    fn texts_of(editor: &Rc<VisualBasicEditor>) -> Vec<String> {
+        let texts = all_of::<TextBlock>(&editor.control());
+        texts.iter().filter_map(|text| text.text()).map(|text| text.to_string()).collect()
+    }
+
+    #[test]
+    fn macros_are_written_in_the_editor() {
+        run(|| {
+            let made = blocked("", "");
+            let (session, control) = (&made.stage.session, &made.stage.control);
+            session.open(Presentation::new(), None);
+            settle();
+            assert!(control.status().unwrap().is_enabled(C::VisualBasic));
+            assert!(control.execute(C::VisualBasic));
+            settle();
+            let editor = made.home.visual_basic();
+            assert!(editor.is_shown());
+            let name = format!("VBAProject ({})", made.home.name_of(control).unwrap());
+            assert!(texts_of(&editor).contains(&name), "{name}: {:?}", texts_of(&editor));
+            // To look at the project is no change of the presentation, which has no macros.
+            assert!(!session.read(|editor| editor.is_modified()) && !session.document().has_macros());
+
+            editor.execute(V::InsertModule);
+            settle();
+            write(&editor, "Sub Title()");
+            window_of(&editor).key_press(Key::Enter, NONE, PhysicalKey::None, None);
+            settle();
+            write(&editor, "ActivePresentation.Slides(1).Shapes(1).TextFrame.TextRange = \"Written\"");
+            editor.execute(V::Run);
+            settle();
+            assert_eq!(made.title(), "Written", "{:?}", texts_of(&editor));
+            assert!(session.read(|editor| editor.is_modified()));
+
+            // The file has the macro, and the editor shows the one of another file.
+            let saved = Presentation::open(session.document().save_as(FileKind::Presentation, true).unwrap()).unwrap();
+            let project = VisualBasicProject::from_binary(&saved.macros().expect("it was written")).unwrap();
+            assert!(project.modules[0].code.contains("Sub Title()"), "{}", project.modules[0].code);
+            assert!(project.references.iter().any(|own| format!("{own:?}").contains("PowerPoint")));
+            session.open(file(vec![ProjectModule::standard("Other", "Sub Main()\nEnd Sub")]), None);
+            settle();
+            assert!(texts_of(&editor).iter().any(|own| own == "Other"), "{:?}", texts_of(&editor));
+            made.close();
+        });
+    }
+
+    #[test]
+    fn errors_open_the_editor() {
+        run(|| {
+            let made = stage("Sub Fails()\nActivePresentation.Slides(9).Delete\nEnd Sub\n");
+            made.run("Fails");
+            assert!(made.home.place_for_editor().made().is_none());
+            made.press("Debug");
+            let editor = made.home.visual_basic();
+            assert!(editor.is_shown() && made.home.runner().is_standing());
+            editor.execute(V::Reset);
+            settle();
+            assert!(!made.home.runner().is_running());
+            editor.hide();
+            settle();
+
+            // The button of the list shows the code of a macro.
+            made.home.show_list();
+            settle();
+            made.press("Edit");
+            assert!(editor.is_shown() && editor.is_enabled(V::InsertModule));
+            made.close();
+        });
+    }
+
+    #[test]
+    fn an_error_in_a_show_opens_the_editor_that_stays() {
+        run(|| {
+            let made = stage("Sub Fails()\nActivePresentation.Slides(9).Delete\nEnd Sub\n");
+            assert!(made.stage.control.execute(C::ShowFromStart));
+            settle();
+            made.home.run("Fails");
+            settle();
+            let desk = made.home.runner().desk().unwrap();
+            let debug = all_of::<Button>(&desk).into_iter().find(|button| {
+                button.content().and_then(|own| own.downcast_ref::<String>().cloned()).as_deref() == Some("Debug")
+            });
+            debug.expect("the box is above the show").raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+            settle();
+            let editor = made.home.visual_basic();
+            assert!(editor.is_shown() && made.home.runner().is_standing());
+            editor.execute(V::Reset);
+            made.stage.control.show().unwrap().end();
+            settle();
+            assert!(editor.is_shown() && !made.home.runner().is_running());
+            made.close();
+        });
+    }
+}

@@ -149,6 +149,25 @@ impl OpenDeck {
         }
     }
 
+    /// Whether the macros of the file cannot be read.
+    #[cfg(feature = "visual-basic-editor")]
+    pub fn has_problem(&self) -> bool {
+        self.problem.borrow().is_some()
+    }
+
+    /// Lets the presentation have a project, as the editor for Visual Basic shows it. That does not change the
+    /// file.
+    #[cfg(feature = "visual-basic-editor")]
+    pub fn make_project(&self) {
+        if self.macros.project().is_some() || self.has_problem() {
+            return;
+        }
+        let mut project = VisualBasicProject::new("VBAProject");
+        project.add_references("PowerPoint");
+        self.macros.set_project(Some(project));
+        self.revision.set(self.macros.revision());
+    }
+
     /// Looks whether the macros are still those of the file.
     pub fn note_project(&self) {
         if self.macros.revision() != self.revision.get() && !self.is_closing.get() {

@@ -17,7 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
-fn run(test: impl FnOnce() + Send + 'static) {
+pub(crate) fn run(test: impl FnOnce() + Send + 'static) {
     static SESSION: OnceLock<Arc<HeadlessUnitTestSession>> = OnceLock::new();
     let session = SESSION.get_or_init(|| {
         HeadlessUnitTestSession::start_new(|| {
@@ -31,7 +31,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     session.dispatch(test, CancellationToken::none()).wait().expect("the test runs to its end");
 }
 
-fn settle() {
+pub(crate) fn settle() {
     Dispatcher::ui_thread().run_jobs(None);
 }
 
@@ -48,7 +48,7 @@ impl MacroApplication for Plain {
 }
 
 #[derive(Default)]
-struct Surface {
+pub(crate) struct Surface {
     finished: Cell<usize>,
 }
 
@@ -91,7 +91,7 @@ fn stage(code: &str) -> Stage {
 }
 
 /// The controls of a type below another, in the order of the tree.
-fn controls<T: ObjectType>(of: &Visual) -> Vec<Ref<T>> {
+pub(crate) fn controls<T: ObjectType>(of: &Visual) -> Vec<Ref<T>> {
     of.get_visual_descendants().filter_map(|visual| visual.cast::<T>()).collect()
 }
 

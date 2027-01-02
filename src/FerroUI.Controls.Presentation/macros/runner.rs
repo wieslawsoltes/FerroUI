@@ -34,6 +34,13 @@ impl MacroSurface for Surface {
         }
     }
 
+    fn desk(&self) -> Option<Ref<Desk>> {
+        let this = self.0.upgrade()?;
+        this.deck_of_show()?;
+        this.place_desk();
+        Some(this.running().desk.clone())
+    }
+
     fn finished(&self) {
         if let Some(this) = self.0.upgrade() {
             this.powerpoint().finish();
@@ -52,14 +59,26 @@ pub(super) struct Running {
     desk: Ref<Desk>,
     /// The layer that the desk is in, and what keeps its size.
     layer: RefCell<Option<(Ref<OverlayLayer>, Subscription)>>,
+    /// The editor for Visual Basic, where errors and `Stop` lead.
+    #[cfg(feature = "visual-basic-editor")]
+    pub visual_basic: Rc<ferroui_controls_visualbasic::EditorOnDemand>,
 }
 
 impl Running {
     pub fn new(of: Weak<PresentationMacros>) -> Self {
         let desk = Desk::new();
         desk.set_z_index(i32::MAX);
-        let runner = MacroRunner::new(&desk, Rc::new(Surface(of)));
-        Self { runner, desk, layer: RefCell::default() }
+        let runner = MacroRunner::new(&desk, Rc::new(Surface(of.clone())));
+        #[cfg(feature = "visual-basic-editor")]
+        let visual_basic =
+            ferroui_controls_visualbasic::EditorOnDemand::new(&runner, Rc::new(super::visual_basic::Projects(of)));
+        Self {
+            runner,
+            desk,
+            layer: RefCell::default(),
+            #[cfg(feature = "visual-basic-editor")]
+            visual_basic,
+        }
     }
 
     /// Moves the desk above everything in a window.
@@ -98,7 +117,7 @@ impl PresentationMacros {
         &self.running().runner
     }
 
-    fn running(&self) -> &Running {
+    pub(super) fn running(&self) -> &Running {
         self.running.get_or_init(|| {
             let running = Running::new(self.own.clone());
             self.environment.follow(&running.runner);
@@ -107,17 +126,26 @@ impl PresentationMacros {
     }
 
     /// The title of message boxes.
-    fn title(&self) -> String {
+    pub(super) fn title(&self) -> String {
         self.powerpoint().appearance().caption.unwrap_or_else(|| self.application.title())
     }
 
+    /// The presentation whose show runs.
+    fn deck_of_show(&self) -> Option<u64> {
+        self.shows.borrow().iter().rev().find(|show| !show.is_over.get()).map(|show| show.deck)
+    }
+
     /// Puts message boxes where the user looks: above a show that runs, or above the editor.
-    fn place_desk(&self) {
+    pub(super) fn place_desk(&self) {
         let deck = self.active_deck();
-        let shown = self.shows.borrow().iter().rev().find(|show| !show.is_over.get()).map(|show| show.deck);
+        let shown = self.deck_of_show();
         let editor_of = |deck: Option<Rc<OpenDeck>>| deck.and_then(|deck| deck.editor());
         let view = editor_of(shown.and_then(|id| self.deck(id))).and_then(|editor| editor.show_view());
-        let owner: Option<Ref<Control>> = view.or_else(|| editor_of(deck).map(|editor| editor.upcast()));
+        self.place_desk_in(view.or_else(|| editor_of(deck).map(|editor| editor.upcast())));
+    }
+
+    /// Puts them above everything in the window of a control.
+    pub(super) fn place_desk_in(&self, owner: Option<Ref<Control>>) {
         if let Some(top_level) = owner.and_then(|owner| TopLevel::get_top_level(Some(&*owner))) {
             self.running().place(&top_level);
         }
@@ -182,7 +210,11 @@ impl PresentationMacros {
 
     /// Shows the list of the macros of all presentations, which runs them.
     pub fn show_list(&self) -> bool {
-        self.show_list_with(None)
+        #[cfg(feature = "visual-basic-editor")]
+        let act = Some(self.place_for_editor().actions());
+        #[cfg(not(feature = "visual-basic-editor"))]
+        let act = None;
+        self.show_list_with(act)
     }
 
     /// The same with something that edits macros, or goes through them step by step.

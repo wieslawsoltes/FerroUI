@@ -3,7 +3,8 @@
 use super::calls::{Called, Continuation, Planned, To};
 use super::{Code, Machine};
 use crate::program::{Base, Statement};
-use crate::{Fault, Object, Outcome, Procedure, Type, Value};
+use crate::{ErrorInfo, Fault, Object, Outcome, Procedure, Type, Value};
+use rustc_hash::FxHashSet;
 use std::rc::Rc;
 
 /// How a paused program goes on.
@@ -18,6 +19,24 @@ pub enum Step {
     Over(usize),
     /// Until this procedure is done.
     Out(usize),
+}
+
+/// Where a program stands that does not run on.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Stand {
+    /// The step that the program goes on with, which does not stop it again: how many procedures
+    /// run there, and the step of the last one.
+    pub passes: Option<(usize, u16)>,
+    /// It stands at `Stop`, and goes on behind it.
+    pub is_at_stop: bool,
+}
+
+/// What [`Machine::look`] keeps of a program that stands.
+pub(super) struct Aside {
+    breakpoints: FxHashSet<(u16, u32)>,
+    step: Step,
+    error: ErrorInfo,
+    error_line: i32,
 }
 
 /// A procedure that runs, for the list of calls.
@@ -71,8 +90,8 @@ impl Machine {
             return false;
         }
         let depth = self.frames.len();
-        if self.passes == Some((depth, step)) {
-            self.passes = None;
+        if self.stand.passes == Some((depth, step)) {
+            self.stand.passes = None;
             return false;
         }
         let is_step = match self.step {
@@ -87,16 +106,70 @@ impl Machine {
     /// The program stops before a step, and goes on from it.
     pub(super) fn pause(&mut self, step: u16) {
         self.step = Step::Run;
-        self.passes = Some((self.frames.len(), step));
+        self.stand.passes = Some((self.frames.len(), step));
+    }
+
+    /// Whether the program stands at `Stop` or at a breakpoint, and not only behind a step.
+    pub fn is_at_stop(&self) -> bool {
+        let Some(frame) = self.frames.last().filter(|_| self.stand.passes.is_some()) else { return false };
+        let procedure = &frame.code.procedure;
+        let statement = procedure.statement_at(frame.step).map(|at| procedure.statements[at]);
+        let is_marked = statement.is_some_and(|own| self.breakpoints.contains(&(frame.code.index, own.start)));
+        self.stand.is_at_stop || frame.code.index != u16::MAX && is_marked
+    }
+
+    /// Lets a program with an error that nobody handles stand at the statement with the error, so
+    /// that it runs again when the program goes on.
+    pub fn stand_at_error(&mut self) {
+        let depth = self.frames.len();
+        let Some(frame) = self.frames.last_mut() else { return };
+        let procedure = &frame.code.procedure;
+        if let Some(at) = procedure.statement_at(frame.step.saturating_sub(1)) {
+            frame.step = procedure.statements[at].step;
+            self.stand = Stand { passes: Some((depth, frame.step)), is_at_stop: false };
+        }
+    }
+
+    /// Runs code to its end that looks at a program which stands: an expression that the user
+    /// watches. No breakpoint stops it, and the program does not see its errors.
+    pub fn look(&mut self, planned: Planned) -> Outcome {
+        let aside = self.put_aside();
+        let result = self.call(planned).map(|finished| finished.result);
+        self.take_back(aside);
+        result
+    }
+
+    pub(super) fn put_aside(&mut self) -> Aside {
+        Aside {
+            breakpoints: std::mem::take(&mut self.breakpoints),
+            step: std::mem::take(&mut self.step),
+            error: self.error.clone(),
+            error_line: self.error_line,
+        }
+    }
+
+    pub(super) fn take_back(&mut self, aside: Aside) {
+        self.breakpoints = aside.breakpoints;
+        self.step = aside.step;
+        self.error = aside.error;
+        self.error_line = aside.error_line;
+    }
+
+    /// The last thing that the host started is over: what it ran on top of stands where it did.
+    pub(super) fn end_activation(&mut self) -> Option<super::Activation> {
+        let over = self.activations.pop()?;
+        self.stand = over.stood;
+        Some(over)
     }
 
     /// The procedures that run, the last one first.
     pub fn calls(&self) -> Vec<FrameInfo> {
         let info = |(level, frame): (usize, &super::Frame)| {
             let procedure = &frame.code.procedure;
-            // All but the last one stand behind the step of their call.
-            let is_last = level + 1 == self.frames.len() && self.passes.is_some();
-            let step = if is_last { frame.step } else { frame.step.saturating_sub(1) };
+            // The others stand behind the step of their call.
+            let is_before = level + 1 == self.frames.len() && self.stand.passes.is_some()
+                || self.activations.iter().any(|own| own.frames == level + 1 && own.stood.passes.is_some());
+            let step = if is_before { frame.step } else { frame.step.saturating_sub(1) };
             FrameInfo {
                 module: procedure.module,
                 procedure: frame.code.index,
@@ -111,17 +184,24 @@ impl Machine {
         self.frames.len().checked_sub(level + 1).map(|at| &self.frames[at])
     }
 
-    /// The variables of a procedure that runs; the last one is 0.
+    /// The variables of a procedure that runs, the result of a function first. The last call is 0.
     pub fn variables(&self, level: usize) -> Vec<Variable> {
         let Some(frame) = self.frame(level) else { return Vec::new() };
+        let procedure = &frame.code.procedure;
+        let result = procedure.result.as_ref().map(|kind| Variable {
+            name: procedure.name.clone(),
+            kind: kind.clone(),
+            value: self.stack[frame.base].clone(),
+        });
         let value = |place: &Base| match place {
             Base::Register(at) => self.stack[frame.base + usize::from(*at)].clone(),
             Base::Followed(at) => self.follow(&self.stack[frame.base + usize::from(*at)]).unwrap_or_default(),
             Base::Global(at) => self.globals[usize::from(*at)].clone(),
             Base::Field(_) => Value::Empty,
         };
-        let locals = frame.code.procedure.locals.iter();
-        locals.map(|local| Variable { name: local.name.clone(), kind: local.kind.clone(), value: value(&local.place) }).collect()
+        let of =
+            |local: &crate::Local| Variable { name: local.name.clone(), kind: local.kind.clone(), value: value(&local.place) };
+        result.into_iter().chain(procedure.locals.iter().map(of)).collect()
     }
 
     /// The object of a procedure that runs, as `Me` gives it.
@@ -133,8 +213,8 @@ impl Machine {
         }
     }
 
-    /// References to the variables of a procedure that runs, in the order of its `locals`. They
-    /// are the arguments of a procedure that was compiled to look at them.
+    /// References to the variables of a procedure that runs: the result of a function, and then its
+    /// `locals`. They are the arguments of a procedure that was compiled to look at them.
     pub fn places(&self, level: usize) -> Vec<Value> {
         let Some(frame) = self.frame(level) else { return Vec::new() };
         let place = |place: &Base| match place {
@@ -143,7 +223,8 @@ impl Machine {
             Base::Global(at) => Value::InModule(u32::from(*at)),
             Base::Field(_) => Value::Empty,
         };
-        frame.code.procedure.locals.iter().map(|local| place(&local.place)).collect()
+        let result = frame.code.procedure.result.as_ref().map(|_| Value::OnStack(frame.base as u32));
+        result.into_iter().chain(frame.code.procedure.locals.iter().map(|local| place(&local.place))).collect()
     }
 
     /// The variables of an object of the program, or the members of a module.
@@ -185,8 +266,7 @@ impl Machine {
         let found = statements.iter().find(|statement| statement.start == start && statement.end > start);
         frame.step = found.ok_or_else(|| Fault::error(5))?.step;
         let depth = self.frames.len();
-        self.passes = self.frames.last().map(|frame| (depth, frame.step));
-        self.stands = false;
+        self.stand = Stand { passes: self.frames.last().map(|frame| (depth, frame.step)), is_at_stop: false };
         Ok(())
     }
 
@@ -195,24 +275,30 @@ impl Machine {
         self.unwind_to(0);
         self.activations.clear();
         self.queue.clear();
-        self.passes = None;
-        self.stands = false;
+        self.stand = Stand::default();
         self.step = Step::Run;
         self.top = 0;
     }
 
     /// Ends what the host started last, as after an error that nobody handles.
     pub fn abandon(&mut self) {
-        if let Some(activation) = self.activations.pop() {
+        if let Some(activation) = self.end_activation() {
             self.unwind_to(activation.frames);
         }
-        self.passes = None;
     }
 
     /// Starts procedures. They run with [`Self::run`]. What runs already waits until they are done.
     pub fn start(&mut self, continuation: Continuation) -> Outcome<()> {
         let frames = self.frames.len();
-        self.activations.push(super::Activation { frames, waiting: None, answer: None, result: Value::Empty, is_nested: false });
+        let stood = std::mem::take(&mut self.stand);
+        self.activations.push(super::Activation {
+            frames,
+            waiting: None,
+            answer: None,
+            result: Value::Empty,
+            is_nested: false,
+            stood,
+        });
         let begun = self.begin(continuation, To::Activation);
         if begun.is_err() {
             self.abandon();
