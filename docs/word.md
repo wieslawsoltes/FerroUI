@@ -88,6 +88,11 @@ With Draw Table (`WordTool::Table`) the pointer draws a table as with a pencil: 
 lines that divide its cells, also only some of them, and from corner to corner of one. The eraser
 wipes lines away, which makes one cell of those beside them. Both stay until Escape.
 
+With Shift or Ctrl more pictures and shapes are selected with the first one. They are moved, sized,
+turned, formatted, lined up (`WordCommand::AlignObjectsLeft` and the others) and spaced together, and
+`GroupObjects` makes one group of them. The Selection pane lists those of the page with the one in
+front first, and hides them.
+
 ## Editing without a window
 
 `Editor` does to a document what a person does, and keeps the steps for undo:

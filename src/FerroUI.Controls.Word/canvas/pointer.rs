@@ -295,29 +295,18 @@ impl WordCanvas {
                 self.start_drag(Drag::Cells(story, table, (row, cell)));
             }
             Target::Object(object) => {
-                if self.press_chart(&object, at, clicks) || self.press_diagram(&object, at, clicks)
-                {
+                let adds = (keys.shift || keys.control) && object.floating;
+                let is_part = !adds
+                    && (self.press_chart(&object, at, clicks)
+                        || self.press_diagram(&object, at, clicks));
+                if is_part {
                     return;
                 }
                 if clicks == 2 {
                     self.open_object(&object);
                     return;
                 }
-                let end = object
-                    .position
-                    .with_offset(object.position.offset as usize + 1);
-                self.edit(|editor| editor.select(Selection::new(object.position.clone(), end)));
-                if self.is_read_only() {
-                    return;
-                }
-                if !object.floating {
-                    self.start_drag(Drag::Press {
-                        start: at,
-                        caret: None,
-                    });
-                } else if let Some(drag) = self.start_object(&object, None, at) {
-                    self.start_drag(Drag::Object(Box::new(drag)));
-                }
+                self.press_object(&object, at, keys);
             }
             Target::Edge(page, footer) if clicks == 2 => {
                 self.open_edge_at(page, footer, at);
@@ -664,7 +653,8 @@ impl WordCanvas {
             Drag::MoveText { to: Some(to), .. } => {
                 self.edit(|editor| editor.move_text(&to, keys.control));
             }
-            Drag::Object(_) | Drag::Edge(_) => {
+            Drag::Object(object) => self.release_object(&object),
+            Drag::Edge(_) => {
                 self.edit(|editor| editor.end_gesture());
             }
             Drag::Chart(chart) => self.release_chart(&chart),

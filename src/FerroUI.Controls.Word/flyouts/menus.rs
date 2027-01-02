@@ -617,6 +617,7 @@ impl F {
                 | F::BringForward
                 | F::SendBackward
                 | F::AlignObjects
+                | F::GroupObjects
                 | F::RotateObjects
                 | F::ChartElements
                 | F::ChartParts
@@ -704,7 +705,23 @@ impl WordEditor {
             ]),
             F::BringForward => commands(&[C::BringForward, C::BringToFront, C::WrapFront]),
             F::SendBackward => commands(&[C::SendBackward, C::SendToBack, C::WrapBehind]),
+            F::AlignObjects if session.read(|editor| editor.selected_objects().len()) > 1 => {
+                groups([
+                    commands(&[
+                        C::AlignObjectsLeft,
+                        C::AlignObjectsCenter,
+                        C::AlignObjectsRight,
+                    ]),
+                    commands(&[
+                        C::AlignObjectsTop,
+                        C::AlignObjectsMiddle,
+                        C::AlignObjectsBottom,
+                    ]),
+                    commands(&[C::DistributeHorizontally, C::DistributeVertically]),
+                ])
+            }
             F::AlignObjects => alignments(&session),
+            F::GroupObjects => commands(&[C::GroupObjects, C::UngroupObjects]),
             F::RotateObjects => groups([
                 commands(&[
                     C::RotateRight,
@@ -774,6 +791,7 @@ impl WordEditor {
             F::Position | F::WrapText | F::RotateObjects | F::AlignObjects => {
                 has(&[C::ObjectDialog])
             }
+            F::GroupObjects => has(&[C::GroupObjects, C::UngroupObjects]),
             F::BringForward => has(&[C::BringForward, C::WrapFront]),
             F::SendBackward => has(&[C::SendBackward, C::WrapBehind]),
             F::ShapeFill => is_open && reads(look::has_area),

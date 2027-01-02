@@ -84,8 +84,9 @@ impl Default for Anchor {
     }
 }
 
-const GRAPHIC: &str = "http://schemas.openxmlformats.org/drawingml/2006/picture";
-const SHAPE: &str = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+pub(super) const PICTURE: &str = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+pub(super) const SHAPE: &str = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+pub(crate) const GROUP: &str = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
 
 fn a(local: &str) -> Element {
     Element::new(Ns::A, local)
@@ -144,6 +145,14 @@ impl Drawing {
                 .with_declaration(Ns::WPS)
                 .with_child(element);
             element = Element::new(Ns::MC, "AlternateContent").with_child(choice);
+        } else if uri == GROUP {
+            // Programs that do not know the namespaces skip the group.
+            let choice = Element::new(Ns::MC, "Choice")
+                .with_attr("Requires", "wpg")
+                .with_declaration(Ns::WPG)
+                .with_declaration(Ns::WPS)
+                .with_child(element);
+            element = Element::new(Ns::MC, "AlternateContent").with_child(choice);
         }
         Self::from_element(element, stories)
     }
@@ -187,7 +196,7 @@ impl Drawing {
             &picture.name,
             &picture.description,
             (picture.width, picture.height),
-            GRAPHIC,
+            PICTURE,
             element,
             Vec::new(),
         );
@@ -438,6 +447,30 @@ impl Drawing {
                     .with_attr("contrast", contrast.to_string());
                 blip.children
                     .insert(0, ferroui_openxml::xml::Node::Element(level));
+            }
+        })
+    }
+
+    /// Hides the drawing, or shows it again.
+    pub fn set_hidden(&mut self, on: bool) -> bool {
+        if self.place().is_none() {
+            return self.edit_vml(&[("visibility", on.then(|| "hidden".to_owned()))]);
+        }
+        self.edit(|place| {
+            if let Some(props) = place.child_mut(Ns::WP, "docPr") {
+                match on {
+                    true => props.set_attr(Ns::NONE, "hidden", "1"),
+                    false => drop(props.remove_attr(Ns::NONE, "hidden")),
+                }
+            }
+        })
+    }
+
+    /// Gives the drawing another name.
+    pub fn rename(&mut self, name: &str) -> bool {
+        self.edit(|place| {
+            if let Some(props) = place.child_mut(Ns::WP, "docPr") {
+                props.set_attr(Ns::NONE, "name", name);
             }
         })
     }
@@ -814,7 +847,7 @@ impl Drawing {
         })
     }
 
-    fn set_id(&mut self, id: u32) {
+    pub(super) fn set_id(&mut self, id: u32) {
         self.edit(|place| {
             if let Some(props) = place.child_mut(Ns::WP, "docPr") {
                 props.set_attr(Ns::NONE, "id", id.to_string());
@@ -947,7 +980,7 @@ fn place_mut(element: &mut Element) -> Option<&mut Element> {
 }
 
 /// The `a:xfrm` of the shape or the picture of a drawing.
-fn shape_transform(place: &mut Element) -> Option<&mut Element> {
+pub(super) fn shape_transform(place: &mut Element) -> Option<&mut Element> {
     let content = place
         .child_mut(Ns::A, "graphic")?
         .child_mut(Ns::A, "graphicData")?
@@ -1127,7 +1160,7 @@ impl Editor {
         (single && self.document.drawing_at(&range.start).is_some()).then_some(range.start)
     }
 
-    fn free_drawing(&self) -> u32 {
+    pub(super) fn free_drawing(&self) -> u32 {
         self.document
             .shown_stories()
             .into_iter()

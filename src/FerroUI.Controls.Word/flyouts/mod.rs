@@ -129,6 +129,7 @@ flyouts! {
     BringForward, "Bring Forward", "BringForward";
     SendBackward, "Send Backward", "SendBackward";
     AlignObjects, "Align", "AlignLeft";
+    GroupObjects, "Group", "Group";
     RotateObjects, "Rotate", "RotateRight";
     ShapeStyles, "Shape Styles", "QuickStyles";
     ShapeFill, "Shape Fill", "ShapeFill";

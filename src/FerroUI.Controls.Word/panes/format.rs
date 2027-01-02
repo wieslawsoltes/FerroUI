@@ -233,7 +233,7 @@ fn body(editor: &Editor) -> Option<BodyProperties> {
         .map(BodyProperties::read)
 }
 
-fn change_body(editor: &mut Editor, change: impl FnOnce(&mut BodyProperties)) {
+fn change_body(editor: &mut Editor, change: impl Fn(&mut BodyProperties)) {
     look::change(editor, |drawing| {
         drawing.edit_part("bodyPr", |element| {
             let mut body = BodyProperties::read(element);

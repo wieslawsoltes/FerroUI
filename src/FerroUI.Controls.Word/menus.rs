@@ -407,6 +407,10 @@ impl WordEditor {
         }
         menu.push(Entry::Line);
         menu.push(Entry::Menu(
+            "Group",
+            commands(&[C::GroupObjects, C::UngroupObjects]),
+        ));
+        menu.push(Entry::Menu(
             "Bring to Front",
             commands(&[C::BringToFront, C::BringForward, C::WrapFront]),
         ));

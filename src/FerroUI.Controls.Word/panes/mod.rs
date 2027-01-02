@@ -11,6 +11,7 @@ mod mapping;
 mod navigation;
 mod replace;
 mod rows;
+mod selection;
 mod spelling;
 mod styles;
 
@@ -69,6 +70,8 @@ pub enum WordPane {
     DiagramText,
     /// The data of the document that content controls can show.
     Mapping,
+    /// The pictures and shapes of the page, which can be hidden.
+    Selection,
 }
 
 impl WordPane {
@@ -94,6 +97,7 @@ impl WordPane {
             Self::ChartData => "Chart Data",
             Self::DiagramText => "SmartArt Text",
             Self::Mapping => "XML Mapping",
+            Self::Selection => "Selection",
         }
     }
 
@@ -110,6 +114,7 @@ impl WordPane {
             WordCommand::EditChartData => Self::ChartData,
             WordCommand::DiagramTextPane => Self::DiagramText,
             WordCommand::MappingPane => Self::Mapping,
+            WordCommand::SelectionPane => Self::Selection,
             _ => return None,
         })
     }
@@ -173,6 +178,7 @@ impl Pane {
             WordPane::ChartData => data::fill(&this),
             WordPane::DiagramText => diagram::fill(&this),
             WordPane::Mapping => mapping::fill(&this),
+            WordPane::Selection => selection::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {

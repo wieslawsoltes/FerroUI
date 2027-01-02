@@ -39,6 +39,7 @@ impl Drawing {
             anchor: None,
             name: Str::default(),
             description: Str::default(),
+            hidden: false,
             stories,
         };
         match drawing_content(&element) {
@@ -67,6 +68,7 @@ impl Drawing {
             self.effects = ["l", "t", "r", "b"].map(|side| int(effects, side).unwrap_or(0));
         }
         if let Some(props) = place.child(Ns::WP, "docPr") {
+            self.hidden = on_off(Some(props.attr("hidden").unwrap_or("0")));
             self.name = props.attr("name").unwrap_or_default().into();
             self.description = props
                 .attr("descr")
@@ -93,6 +95,7 @@ impl Drawing {
         self.description = shape.attr("alt").unwrap_or_default().into();
         self.name = shape.attr("id").unwrap_or_default().into();
         let style = VmlStyle::new(shape.attr("style").unwrap_or_default());
+        self.hidden = style.get("visibility") == Some("hidden");
         self.width = style.length("width").unwrap_or(self.width);
         self.height = style.length("height").unwrap_or(self.height);
         if let (None, "line", Some(from), Some(to)) = (

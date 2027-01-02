@@ -2148,3 +2148,125 @@ fn a_line_is_seen_in_a_table_without_lines() {
     assert!(borders(1).left.as_ref().unwrap().is_visible());
     assert!(borders(0).left.is_none());
 }
+
+/// Where a floating drawing is from its anchor, its size and its rotation.
+fn placed(editor: &Editor, at: &Position) -> ([i64; 2], [i64; 2], i32) {
+    let drawing = editor.document().drawing_at(at).unwrap();
+    let anchor = drawing.anchor.as_ref().unwrap();
+    let offset = |place: Place| match place {
+        Place::Offset(offset) => offset,
+        other => panic!("{other:?} is no offset"),
+    };
+    (
+        [offset(anchor.horizontal.1), offset(anchor.vertical.1)],
+        [drawing.width, drawing.height],
+        drawing.rotation(),
+    )
+}
+
+#[test]
+fn shapes_become_a_group_and_shapes_again() {
+    let mut editor = editor(&["one", "two"]);
+    let anchor = |x: i64, y: i64| Anchor {
+        horizontal: (HorizontalBase::Column, Place::Offset(x)),
+        vertical: (VerticalBase::Paragraph, Place::Offset(y)),
+        ..Anchor::default()
+    };
+    editor.set_caret(at(0, 0));
+    assert!(editor.insert_shape("rect", (400, 200), &anchor(1_000, 500), true));
+    editor.insert_text("In a box");
+    editor.set_caret(at(1, 0));
+    assert!(editor.insert_shape("ellipse", (600, 200), &anchor(2_000, 100), false));
+    let (one, two) = (at(0, 0), at(1, 0));
+    editor.change_drawing(&two, |drawing| {
+        drawing.set_rotation(90 * 60_000);
+    });
+    // Its box is upright now, about the same middle.
+    assert_eq!(
+        placed(&editor, &two),
+        ([2_200, -100], [600, 200], 90 * 60_000)
+    );
+    assert!(!editor.can_group_objects());
+    editor.toggle_object(&one);
+    assert_eq!(editor.selected_objects(), [one.clone(), two.clone()]);
+    assert!(editor.can_group_objects());
+    let before = editor.document().clone();
+
+    // The second paragraph is 1000 below the first, and the text begins at 5000, 5000.
+    let members = [
+        (one.clone(), [6_000, 5_500, 400, 200]),
+        (two.clone(), [7_000, 6_100, 600, 200]),
+    ];
+    assert!(editor.group_objects(&members));
+    assert_eq!(text(&editor), "one\ntwo\n");
+    assert_eq!(
+        editor.selected_objects().as_slice(),
+        std::slice::from_ref(&one)
+    );
+    // From the left of the box to the right of the upright ellipse.
+    assert_eq!(placed(&editor, &one), ([1_000, 500], [1_400, 1_000], 0));
+    let again = reread(&editor);
+    let group = again.drawing_at(&one).unwrap();
+    assert!(group.is_group());
+    assert_eq!(group.stories.len(), 1);
+    let content = group.graphic_content().unwrap();
+    assert_eq!(
+        content
+            .elements()
+            .filter(|part| &*part.local == "wsp")
+            .count(),
+        2
+    );
+
+    assert!(editor.ungroup_object(&one));
+    let (first, second) = (at(0, 0), at(0, 1));
+    assert_eq!(editor.selected_objects(), [first.clone(), second.clone()]);
+    assert_eq!(placed(&editor, &first), ([1_000, 500], [400, 200], 0));
+    let (place, size, rotation) = placed(&editor, &second);
+    assert_eq!(
+        (place, size, rotation),
+        ([2_200, 900], [600, 200], 90 * 60_000)
+    );
+    let story = editor.document().drawing_at(&first).unwrap().stories[0];
+    let text = editor.document().story(story).unwrap().plain_text();
+    assert_eq!(text, "In a box\n");
+    assert!(reread(&editor).drawing_at(&second).is_some());
+    assert!(editor.undo());
+    assert!(editor.undo());
+    assert!(
+        Arc::ptr_eq(editor.document().body(), before.body()) || {
+            let blocks =
+                [editor.document(), &before].map(|document| document.body().blocks.clone());
+            blocks[0]
+                .iter()
+                .zip(&blocks[1])
+                .all(|(one, other)| Arc::ptr_eq(one, other))
+        }
+    );
+}
+
+#[test]
+fn a_turned_and_stretched_group_is_taken_apart() {
+    let mut editor = editor(&["one"]);
+    let anchor = Anchor::default();
+    for _ in 0..2 {
+        editor.set_caret(at(0, 0));
+        assert!(editor.insert_shape("rect", (1_000, 1_000), &anchor, false));
+    }
+    let members = [
+        (at(0, 0), [0, 0, 1_000, 1_000]),
+        (at(0, 1), [3_000, 0, 1_000, 1_000]),
+    ];
+    assert!(editor.group_objects(&members));
+    editor.change_drawing(&at(0, 0), |drawing| {
+        drawing.set_size(8_000, 1_000);
+        drawing.set_rotation(90 * 60_000);
+    });
+    let ([x, y], ..) = placed(&editor, &at(0, 0));
+    assert!(editor.ungroup_object(&at(0, 0)));
+    // What was at the left is at the top now. It is the last one, as it was put over the other.
+    let first = placed(&editor, &at(0, 1));
+    assert_eq!(first, ([x, y], [2_000, 1_000], 90 * 60_000));
+    let second = placed(&editor, &at(0, 0));
+    assert_eq!(second, ([x, y + 6_000], [2_000, 1_000], 90 * 60_000));
+}

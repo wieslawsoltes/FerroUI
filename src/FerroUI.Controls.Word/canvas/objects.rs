@@ -1,11 +1,12 @@
 //! Pictures, shapes and text boxes under the pointer: moving, sizing, turning and cropping.
 
-use super::pointer::Keys;
+use super::pointer::{Drag, Keys};
 use super::target::Handle;
 use super::WordCanvas;
 use crate::commands::WordCommand;
 use crate::dialogs::WrapStyle;
-use ferroui_base::{Matrix, Point, Rect};
+use crate::look;
+use ferroui_base::{Matrix, Point, Rect, Size};
 use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu};
 use ferroui_word_layout::{ObjectPlace, Patch};
 use ferroui_word_model::edit::{Action, ObjectOrder};
@@ -35,6 +36,41 @@ pub(super) struct ObjectDrag {
     keeps_form: bool,
     /// The pointer has moved far enough.
     pub is_moving: bool,
+    /// Those that are selected with it, and change with it.
+    pub others: Vec<ObjectDrag>,
+}
+
+/// The new size and rotation of an object.
+#[derive(Clone, Copy, Default)]
+struct Shaped {
+    size: Option<Size>,
+    /// In 60,000ths of a degree.
+    rotation: Option<i32>,
+}
+
+impl Shaped {
+    fn apply(&self, drawing: &mut Drawing) {
+        if let Some(size) = self.size {
+            drawing.set_size(pixels_to_emu(size.width), pixels_to_emu(size.height));
+        }
+        if let Some(rotation) = self.rotation {
+            drawing.set_rotation(rotation);
+        }
+    }
+}
+
+/// How selected objects are lined up with each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Arrangement {
+    Left,
+    Center,
+    Right,
+    Top,
+    Middle,
+    Bottom,
+    /// The same space between all, from the first to the last.
+    Across,
+    Down,
 }
 
 impl ObjectDrag {
@@ -57,10 +93,25 @@ impl WordCanvas {
         handle: Option<Handle>,
         start: Point,
     ) -> Option<ObjectDrag> {
+        let mut drag = self.object_drag(object, handle, start)?;
+        let others = self.selected_objects().into_iter();
+        drag.others = others
+            .filter(|other| other.position != object.position && other.page == object.page)
+            .filter_map(|other| self.object_drag(&other, handle, start))
+            .collect();
+        self.edit(|editor| editor.begin_gesture());
+        Some(drag)
+    }
+
+    fn object_drag(
+        &self,
+        object: &ObjectPlace,
+        handle: Option<Handle>,
+        start: Point,
+    ) -> Option<ObjectDrag> {
         let drawing = drawing_of(object)?;
         let is_picture = drawing.picture_resource().is_some();
         let crop = self.is_cropping.get() && is_picture;
-        self.edit(|editor| editor.begin_gesture());
         Some(ObjectDrag {
             start,
             handle,
@@ -72,7 +123,234 @@ impl WordCanvas {
             crop: crop.then(|| drawing.crop().map(|part| f64::from(part) / 100_000.0)),
             keeps_form: is_picture || drawing.graphic_content().is_none(),
             is_moving: false,
+            others: Vec::new(),
         })
+    }
+
+    /// The objects that are selected together, where they are on the pages.
+    pub(crate) fn selected_objects(&self) -> Vec<ObjectPlace> {
+        let near = self.focus_page.get();
+        let Some(session) = self.session() else {
+            return Vec::new();
+        };
+        session.locate(|editor, locator| {
+            let places = editor.selected_objects();
+            let places = places.iter().filter_map(|at| locator.object(at, near));
+            places.collect()
+        })
+    }
+
+    /// A press on an object: with a key it is selected with the others, or not any more.
+    pub(super) fn press_object(&self, object: &ObjectPlace, at: Point, keys: Keys) {
+        let all = self.selected_objects();
+        let is_with_others = object.floating && all.iter().all(|other| other.floating);
+        if (keys.shift || keys.control) && is_with_others && !all.is_empty() {
+            self.edit(|editor| editor.toggle_object(&object.position));
+            return;
+        }
+        let (own, mut others): (Vec<_>, Vec<_>) = all
+            .into_iter()
+            .map(|place| place.position)
+            .partition(|place| *place == object.position);
+        if own.is_empty() {
+            others.clear();
+        }
+        others.push(object.position.clone());
+        self.edit(|editor| editor.select_objects(&others));
+        if self.is_read_only() {
+            return;
+        }
+        if !object.floating {
+            self.start_drag(Drag::Press {
+                start: at,
+                caret: None,
+            });
+        } else if let Some(drag) = self.start_object(object, None, at) {
+            self.start_drag(Drag::Object(Box::new(drag)));
+        }
+    }
+
+    /// Ends a drag of an object. Without one, a click on one of several selects it alone.
+    pub(super) fn release_object(&self, drag: &ObjectDrag) {
+        self.edit(|editor| {
+            editor.end_gesture();
+            if !drag.is_moving && drag.handle.is_none() && !drag.others.is_empty() {
+                editor.select_objects(std::slice::from_ref(&drag.position));
+            }
+        });
+    }
+
+    /// Changes several objects as one step of a gesture: each with the corner of its rectangle at
+    /// a place of its page. They stay with their paragraphs.
+    fn change_several(&self, changes: &[(&ObjectDrag, Point, Shaped)]) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let moved = |place: Place, by: f64| match place {
+            Place::Offset(offset) => Place::Offset(offset + pixels_to_emu(by)),
+            kept => kept,
+        };
+        let mut places: Vec<_> = changes
+            .iter()
+            .filter_map(|(drag, to, shaped)| {
+                let anchor = drag.anchor.as_deref()?;
+                let corner = drag.place.rect.position();
+                let by = Point::new(to.x - corner.x, to.y - corner.y);
+                let (horizontal, vertical) = anchor_moved(anchor, by, *to, false);
+                Some((drag, *to, shaped, horizontal, vertical))
+            })
+            .collect();
+        let apply = |places: &[(&&ObjectDrag, Point, &Shaped, _, _)]| {
+            session.edit(|editor| {
+                editor.update_gesture(Action::Object, |editor| {
+                    for (drag, _, shaped, horizontal, vertical) in places {
+                        editor.change_drawing(&drag.position, |drawing| shaped.apply(drawing));
+                        editor.move_object(&drag.position, None, *horizontal, *vertical);
+                    }
+                })
+            });
+        };
+        apply(&places);
+        // What the offsets count from is only known when the page is made again.
+        let mut is_exact = true;
+        for (drag, to, _, horizontal, vertical) in &mut places {
+            let now = session.locate(|_, locator| locator.object(&drag.position, drag.page));
+            let Some(now) = now.filter(|now| now.page == drag.page) else {
+                continue;
+            };
+            let now = now.place.rect.position();
+            let (x, y) = (to.x - now.x, to.y - now.y);
+            if x.abs() >= 0.5 || y.abs() >= 0.5 {
+                horizontal.1 = moved(horizontal.1, x);
+                vertical.1 = moved(vertical.1, y);
+                is_exact = false;
+            }
+        }
+        if !is_exact {
+            apply(&places);
+        }
+    }
+
+    /// The object of a drag and those that are selected with it.
+    fn all_of(drag: &ObjectDrag) -> impl Iterator<Item = &ObjectDrag> {
+        std::iter::once(drag).chain(&drag.others)
+    }
+
+    fn move_several(&self, drag: &ObjectDrag, by: Point) {
+        let changes = Self::all_of(drag).map(|drag| {
+            let corner = drag.place.rect.position();
+            let to = Point::new(corner.x + by.x, corner.y + by.y);
+            (drag, to, Shaped::default())
+        });
+        self.change_several(&changes.collect::<Vec<_>>());
+    }
+
+    /// Lines the selected objects up with each other, or makes the spaces between them the same.
+    pub(crate) fn arrange_objects(&self, arrangement: Arrangement) -> bool {
+        let objects = self.selected_objects();
+        let is_down = matches!(
+            arrangement,
+            Arrangement::Top | Arrangement::Middle | Arrangement::Bottom | Arrangement::Down
+        );
+        let spreads = matches!(arrangement, Arrangement::Across | Arrangement::Down);
+        let (Some(first), count) = (objects.first(), objects.len()) else {
+            return false;
+        };
+        if count < if spreads { 3 } else { 2 } || objects.iter().any(|object| !object.floating) {
+            return false;
+        }
+        let Some(drag) = self.start_object(first, None, Point::default()) else {
+            return false;
+        };
+        let drags: Vec<&ObjectDrag> = Self::all_of(&drag).collect();
+        let spans: Vec<(f64, f64)> = drags
+            .iter()
+            .map(|drag| {
+                let bounds = drag.place.bounds();
+                match is_down {
+                    true => (bounds.y, bounds.bottom()),
+                    false => (bounds.x, bounds.right()),
+                }
+            })
+            .collect();
+        let start = spans.iter().map(|span| span.0).fold(f64::MAX, f64::min);
+        let end = spans.iter().map(|span| span.1).fold(f64::MIN, f64::max);
+        let mut moves: Vec<f64> = spans
+            .iter()
+            .map(|span| match arrangement {
+                Arrangement::Left | Arrangement::Top => start - span.0,
+                Arrangement::Right | Arrangement::Bottom => end - span.1,
+                _ => (start + end - span.0 - span.1) / 2.0,
+            })
+            .collect();
+        if spreads {
+            let taken: f64 = spans.iter().map(|span| span.1 - span.0).sum();
+            let space = (end - start - taken) / (spans.len() - 1) as f64;
+            let mut order: Vec<usize> = (0..spans.len()).collect();
+            order.sort_by(|one, two| {
+                let middle = |index: usize| spans[index].0 + spans[index].1;
+                middle(*one).total_cmp(&middle(*two))
+            });
+            let mut at = start;
+            for index in order {
+                moves[index] = at - spans[index].0;
+                at += spans[index].1 - spans[index].0 + space;
+            }
+        }
+        let changes = drags.iter().zip(moves).map(|(drag, by)| {
+            let corner = drag.place.rect.position();
+            let to = match is_down {
+                true => Point::new(corner.x, corner.y + by),
+                false => Point::new(corner.x + by, corner.y),
+            };
+            (*drag, to, Shaped::default())
+        });
+        self.change_several(&changes.collect::<Vec<_>>());
+        self.edit(|editor| editor.end_gesture()).unwrap_or(false)
+    }
+
+    /// Makes one group of the selected objects.
+    pub(crate) fn group_objects(&self) -> bool {
+        let objects = self.selected_objects();
+        let page = objects.first().map(|object| object.page);
+        if objects.iter().any(|object| Some(object.page) != page) {
+            return false;
+        }
+        let members = objects.into_iter().map(|object| {
+            let rect = object.place.rect;
+            let rect = [rect.x, rect.y, rect.width, rect.height].map(pixels_to_emu);
+            (object.position, rect)
+        });
+        let members: Vec<_> = members.collect();
+        self.edit(|editor| editor.can_group_objects() && editor.group_objects(&members))
+            .unwrap_or(false)
+    }
+
+    /// Takes the selected groups apart.
+    pub(crate) fn ungroup_objects(&self) -> bool {
+        self.edit(|editor| {
+            editor.change(Action::Object, |editor| {
+                let mut parts = Vec::new();
+                let all = editor.selected_objects();
+                // The places behind a group move with what comes out of it.
+                for at in all.iter().rev() {
+                    if editor.ungroup_object(at) {
+                        let count = editor.selected_objects().len();
+                        for known in &mut parts {
+                            let known: &mut Position = known;
+                            if known.path == at.path && known.story == at.story {
+                                known.offset += count as u32 - 1;
+                            }
+                        }
+                        parts.extend(editor.selected_objects());
+                    }
+                }
+                parts.sort();
+                editor.select_objects(&parts);
+                !parts.is_empty()
+            })
+        })
+        .unwrap_or(false)
     }
 
     pub(super) fn drag_object(&self, drag: &ObjectDrag, at: Point, keys: Keys) {
@@ -90,6 +368,9 @@ impl WordCanvas {
                 } else {
                     moved
                 };
+                if !drag.others.is_empty() {
+                    return self.move_several(drag, moved);
+                }
                 let corner = drag.place.rect.position();
                 let to = Point::new(corner.x + moved.x, corner.y + moved.y);
                 self.change_object(drag, to, &|_| {});
@@ -105,17 +386,47 @@ impl WordCanvas {
                 if (angle - upright).abs() < 3.0 && !keys.alt {
                     angle = upright;
                 }
+                if !drag.others.is_empty() {
+                    let by = angle - drag.rotation;
+                    let changes = Self::all_of(drag).map(|drag| {
+                        let angle = (drag.rotation + by).rem_euclid(360.0);
+                        let shaped = Shaped {
+                            rotation: Some((angle * 60_000.0).round() as i32),
+                            size: None,
+                        };
+                        (drag, drag.place.rect.position(), shaped)
+                    });
+                    return self.change_several(&changes.collect::<Vec<_>>());
+                }
                 let rotation = (angle.rem_euclid(360.0) * 60_000.0).round() as i32;
                 self.change_object(drag, drag.place.rect.position(), &|drawing| {
                     drawing.set_rotation(rotation);
                 });
             }
             Some(Handle::Resize(x, y)) => {
+                // The way of the pointer along the sides of the object.
+                let moved = Matrix::create_rotation(-drag.rotation.to_radians()).transform(moved);
                 let (rect, crop) = resized(drag, (x, y), moved, keys);
-                // The rectangle turns around another middle now, so the side that stays would move.
-                let old = drag.place.rect.center();
-                let new = turn(drag.rotation, old, rect.center());
-                let to = Point::new(new.x - rect.width / 2.0, new.y - rect.height / 2.0);
+                if !drag.others.is_empty() {
+                    let old = drag.place.rect;
+                    let grown = (rect.width / old.width, rect.height / old.height);
+                    let twice = if keys.control { 2.0 } else { 1.0 };
+                    let changes = Self::all_of(drag).map(|drag| {
+                        let own = drag.place.rect;
+                        let moved = Point::new(
+                            own.width * (grown.0 - 1.0) * f64::from(x) / twice,
+                            own.height * (grown.1 - 1.0) * f64::from(y) / twice,
+                        );
+                        let (rect, _) = resized(drag, (x, y), moved, keys);
+                        let shaped = Shaped {
+                            size: Some(rect.size()),
+                            rotation: None,
+                        };
+                        (drag, corner_of(drag, rect), shaped)
+                    });
+                    return self.change_several(&changes.collect::<Vec<_>>());
+                }
+                let to = corner_of(drag, rect);
                 self.change_object(drag, to, &|drawing| {
                     if let Some(crop) = crop {
                         drawing.set_crop(crop.map(|part| (part * 100_000.0).round() as i32));
@@ -168,18 +479,8 @@ impl WordCanvas {
                 (VerticalBase::Paragraph, offset(to.y - origin.y)),
             ),
             None => {
-                let by = (to.x - corner.x, to.y - corner.y);
-                let horizontal = match anchor.horizontal {
-                    (base, Place::Offset(old)) => (base, offset(emu_to_pixels(old) + by.0)),
-                    kept if by.0.abs() < 0.01 && drag.handle.is_some() => kept,
-                    _ => (HorizontalBase::Column, offset(to.x)),
-                };
-                let vertical = match anchor.vertical {
-                    (base, Place::Offset(old)) => (base, offset(emu_to_pixels(old) + by.1)),
-                    kept if by.1.abs() < 0.01 && drag.handle.is_some() => kept,
-                    _ => (VerticalBase::Paragraph, offset(to.y)),
-                };
-                (horizontal, vertical)
+                let by = Point::new(to.x - corner.x, to.y - corner.y);
+                anchor_moved(anchor, by, to, drag.handle.is_some())
             }
         };
         let place = |horizontal, vertical| {
@@ -230,7 +531,10 @@ impl WordCanvas {
         };
         drag.is_moving = true;
         let corner = object.place.rect.position();
-        self.change_object(&drag, Point::new(corner.x + x, corner.y + y), &|_| {});
+        match drag.others.is_empty() {
+            true => self.change_object(&drag, Point::new(corner.x + x, corner.y + y), &|_| {}),
+            false => self.move_several(&drag, Point::new(x, y)),
+        }
         self.edit(|editor| editor.end_gesture());
         true
     }
@@ -242,9 +546,24 @@ impl WordCanvas {
             WordCommand::SendBackward => ObjectOrder::Backward,
             _ => ObjectOrder::Back,
         };
-        self.edit(|editor| match editor.selected_object() {
-            Some(at) => editor.order_object(&at, order),
-            None => false,
+        let goes_back = matches!(order, ObjectOrder::Back | ObjectOrder::Forward);
+        self.edit(|editor| {
+            // They keep their order among each other.
+            let mut all = editor.selected_objects();
+            let document = editor.document().clone();
+            all.sort_by_key(|at| {
+                let anchor = document
+                    .drawing_at(at)
+                    .and_then(|drawing| drawing.anchor.clone());
+                anchor.map(|anchor| anchor.order)
+            });
+            if goes_back {
+                all.reverse();
+            }
+            editor.change(Action::Object, |editor| {
+                let moved = all.iter().filter(|at| editor.order_object(at, order));
+                moved.count() > 0
+            })
         })
         .unwrap_or(false)
     }
@@ -264,18 +583,15 @@ impl WordCanvas {
             return false;
         };
         self.edit(|editor| {
-            let Some(at) = editor.selected_object() else {
-                return false;
-            };
-            let old = editor
-                .document()
-                .drawing_at(&at)
-                .and_then(|drawing| drawing.anchor.clone());
-            let side = match old.as_deref().map(|anchor| &anchor.wrap) {
-                Some(TextWrap::Square(side) | TextWrap::Tight { side, .. }) => *side,
-                _ => WrapSide::Both,
-            };
-            editor.set_object_wrap(&at, style.to_model(side, old.as_deref()))
+            look::each(editor, &mut |editor, at| {
+                let drawing = editor.document().drawing_at(at);
+                let old = drawing.and_then(|drawing| drawing.anchor.clone());
+                let side = match old.as_deref().map(|anchor| &anchor.wrap) {
+                    Some(TextWrap::Square(side) | TextWrap::Tight { side, .. }) => *side,
+                    _ => WrapSide::Both,
+                };
+                editor.set_object_wrap(at, style.to_model(side, old.as_deref()))
+            })
         })
         .unwrap_or(false)
     }
@@ -284,10 +600,7 @@ impl WordCanvas {
     pub(crate) fn turn_object(&self, command: WordCommand) -> bool {
         const QUARTER: i32 = 90 * 60_000;
         self.edit(|editor| {
-            let Some(at) = editor.selected_object() else {
-                return false;
-            };
-            editor.change_drawing(&at, |drawing| {
+            look::change(editor, |drawing| {
                 let now = drawing.rotation();
                 match command {
                     WordCommand::RotateRight => drawing.set_rotation(now + QUARTER),
@@ -348,7 +661,37 @@ impl WordCanvas {
     }
 }
 
-/// The rectangle with a side moved, and with what is cut off then.
+/// Where an object goes that is moved by a way, in its anchor. `to` is the place on the page, for
+/// one that has no distances yet.
+fn anchor_moved(
+    anchor: &Anchor,
+    by: Point,
+    to: Point,
+    keeps: bool,
+) -> ((HorizontalBase, Place), (VerticalBase, Place)) {
+    let offset = |base: f64| Place::Offset(pixels_to_emu(base));
+    let horizontal = match anchor.horizontal {
+        (base, Place::Offset(old)) => (base, offset(emu_to_pixels(old) + by.x)),
+        kept if by.x.abs() < 0.01 && keeps => kept,
+        _ => (HorizontalBase::Column, offset(to.x)),
+    };
+    let vertical = match anchor.vertical {
+        (base, Place::Offset(old)) => (base, offset(emu_to_pixels(old) + by.y)),
+        kept if by.y.abs() < 0.01 && keeps => kept,
+        _ => (VerticalBase::Paragraph, offset(to.y)),
+    };
+    (horizontal, vertical)
+}
+
+/// The corner of the new rectangle of an object. It turns around another middle now, so the side
+/// that stays would move.
+fn corner_of(drag: &ObjectDrag, rect: Rect) -> Point {
+    let old = drag.place.rect.center();
+    let new = turn(drag.rotation, old, rect.center());
+    Point::new(new.x - rect.width / 2.0, new.y - rect.height / 2.0)
+}
+
+/// The rectangle with a side moved, and with what is cut off then. The way is along its sides.
 fn resized(
     drag: &ObjectDrag,
     (x, y): (i8, i8),
@@ -356,9 +699,6 @@ fn resized(
     keys: Keys,
 ) -> (Rect, Option<[f64; 4]>) {
     let rect = drag.place.rect;
-    // The way of the pointer along the sides of the object.
-    let inverse = Matrix::create_rotation(-drag.rotation.to_radians());
-    let moved = inverse.transform(moved);
     let (x, y) = (f64::from(x), f64::from(y));
     let twice = if keys.control { 2.0 } else { 1.0 };
     let mut width = (rect.width + moved.x * x * twice).max(SMALLEST);

@@ -24,6 +24,7 @@ use ferroui_base::{
 };
 use ferroui_controls::{Control, ControlImpl};
 use ferroui_document_text::symbol_to_unicode;
+use ferroui_word_layout::ObjectPlace;
 use ferroui_word_model::Object;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -274,15 +275,23 @@ impl WordCanvas {
             self.draw_box(context);
             return;
         };
-        let (rect, matrix) = (object.place.rect, object.place.matrix);
-        let corners = [
-            rect.top_left(),
-            rect.top_right(),
-            rect.bottom_right(),
-            rect.bottom_left(),
-        ]
-        .map(|corner| self.to_canvas(object.page, matrix.transform(corner)));
+        let corners_of = |object: &ObjectPlace| {
+            let (rect, matrix) = (object.place.rect, object.place.matrix);
+            [
+                rect.top_left(),
+                rect.top_right(),
+                rect.bottom_right(),
+                rect.bottom_left(),
+            ]
+            .map(|corner| self.to_canvas(object.page, matrix.transform(corner)))
+        };
+        let corners = corners_of(&object);
         polygon(context, &pen(OUTLINE, 1.0), &corners, true);
+        for other in self.selected_objects() {
+            if other.position != object.position {
+                polygon(context, &pen(OUTLINE, 1.0), &corners_of(&other), true);
+            }
+        }
         self.draw_chart_part(context, &object);
         self.draw_node(context, &object);
         if matches!(&*self.drag.borrow(), Drag::Object(drag) if drag.is_moving) {

@@ -17,7 +17,7 @@ use ferroui_openxml::SmallStr;
 use ferroui_openxml_charts::{ChartSpace, Part};
 use ferroui_openxml_diagram::Diagram;
 use ferroui_word_layout::document_theme;
-use ferroui_word_model::edit::Editor;
+use ferroui_word_model::edit::{Action, Editor};
 use ferroui_word_model::{Drawing, Object, Position, Settings, Theme};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -76,10 +76,26 @@ pub(crate) fn selected(editor: &Editor) -> Option<&Drawing> {
     editor.document().drawing_at(&editor.selected_object()?)
 }
 
-/// Changes the selected drawing. `false` when there is none.
-pub(crate) fn change(editor: &mut Editor, change: impl FnOnce(&mut Drawing)) -> bool {
-    let at = editor.selected_object();
-    at.is_some_and(|at| editor.change_drawing(&at, change))
+/// Does something with each of the selected drawings, as one step. `false` when nothing was done.
+pub(crate) fn each(
+    editor: &mut Editor,
+    change: &mut dyn FnMut(&mut Editor, &Position) -> bool,
+) -> bool {
+    let all = editor.selected_objects();
+    if all.is_empty() {
+        return false;
+    }
+    editor.change(Action::Object, |editor| {
+        let changed = all.iter().filter(|at| change(editor, at));
+        changed.count() > 0
+    })
+}
+
+/// Changes the selected drawings. `false` when there are none.
+pub(crate) fn change(editor: &mut Editor, mut change: impl FnMut(&mut Drawing)) -> bool {
+    each(editor, &mut |editor, at| {
+        editor.change_drawing(at, &mut change)
+    })
 }
 
 pub(crate) fn colors(editor: &Editor) -> DrawingColors {

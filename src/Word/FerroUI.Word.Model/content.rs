@@ -592,6 +592,8 @@ pub struct Drawing {
     pub anchor: Option<Arc<Anchor>>,
     pub name: Str,
     pub description: Str,
+    /// It is in the document, but not shown.
+    pub hidden: bool,
     /// The stories of its text boxes in the order of the element.
     pub stories: Vec<StoryId>,
 }

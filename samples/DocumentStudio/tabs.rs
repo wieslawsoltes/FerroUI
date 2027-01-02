@@ -197,7 +197,9 @@ const ARRANGE: Items = &[
     Flyout(F::WrapText, Large),
     Split(C::BringForward, F::BringForward, Medium),
     Split(C::SendBackward, F::SendBackward, Medium),
+    Check(C::SelectionPane),
     Flyout(F::AlignObjects, Medium),
+    Flyout(F::GroupObjects, Medium),
     Flyout(F::RotateObjects, Medium),
 ];
 

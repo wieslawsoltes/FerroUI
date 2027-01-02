@@ -3,6 +3,7 @@
 use super::{Destination, Reader};
 use crate::content::Place as Spot;
 use crate::content::*;
+use crate::edit::object::GROUP;
 use crate::edit::{Picture, ShapeLook};
 use crate::exchange::{bitmap_file, picture_info, placeable_metafile};
 use crate::outline::{is_line, Outline};
@@ -275,7 +276,6 @@ fn group_drawing(
     turn: i32,
     parts: Vec<([i64; 2], Drawing)>,
 ) -> Drawing {
-    const GROUP: &str = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
     let a = |local: &str| Element::new(Ns::A, local);
     let wpg = |local: &str| Element::new(Ns::WPG, local);
     let pair = |local: &str, names: [&str; 2], values: [i64; 2]| {
@@ -313,15 +313,7 @@ fn group_drawing(
         group.push(part);
     }
     let size = (size[0], size[1]);
-    let drawing = Drawing::graphic(name, description, size, GROUP, group, stories);
-    // Programs that do not know the namespaces skip the group.
-    let choice = Element::new(Ns::MC, "Choice")
-        .with_attr("Requires", "wpg")
-        .with_declaration(Ns::WPG)
-        .with_declaration(Ns::WPS)
-        .with_child((*drawing.element).clone());
-    let element = Element::new(Ns::MC, "AlternateContent").with_child(choice);
-    let mut drawing = Drawing::from_element(element, drawing.stories);
+    let mut drawing = Drawing::graphic(name, description, size, GROUP, group, stories);
     if turn != 0 {
         drawing.set_rotation(turn);
     }

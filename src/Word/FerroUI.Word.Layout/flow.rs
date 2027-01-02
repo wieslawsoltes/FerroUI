@@ -827,7 +827,7 @@ impl<'a> Flow<'a> {
         let Some(anchor) = drawing.anchor.as_deref() else {
             return Ok(());
         };
-        if is_plain(self.context) {
+        if drawing.hidden || is_plain(self.context) {
             return Ok(());
         }
         let key = (Rc::as_ptr(node) as usize, float.at);

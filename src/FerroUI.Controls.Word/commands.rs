@@ -1,7 +1,7 @@
 //! The commands of the editor that need nothing else to run, or only a dialog. Menus, the ribbon
 //! and the keys all run the same ones.
 
-use crate::canvas::{WordCanvas, WordTool};
+use crate::canvas::{Arrangement, WordCanvas, WordTool};
 use crate::charts;
 use crate::clipboard::PasteOption;
 use crate::diagrams;
@@ -16,9 +16,9 @@ use ferroui_word_model::chars;
 use ferroui_word_model::edit::{Action, Editor, Format, Selection, Toggle};
 use ferroui_word_model::merge::MergeKind;
 use ferroui_word_model::{
-    AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Justification,
-    LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, SectionStart, TableLayout,
-    TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
+    AbstractList, CellProps, ControlCheck, ControlDate, ControlKind, ControlList, Drawing,
+    Justification, LineRule, Measure, NumberFormat, ParagraphProps, ProtectionKind, SectionStart,
+    TableLayout, TextDirection, UnderlineKind, VerticalAlign, VerticalPosition,
 };
 use std::sync::Arc;
 
@@ -252,6 +252,17 @@ commands! {
     RotateLeft = "Rotate Left 90\u{B0}";
     FlipHorizontal = "Flip Horizontal";
     FlipVertical = "Flip Vertical";
+    GroupObjects = "Group";
+    UngroupObjects = "Ungroup";
+    AlignObjectsLeft = "Align Left";
+    AlignObjectsCenter = "Align Center";
+    AlignObjectsRight = "Align Right";
+    AlignObjectsTop = "Align Top";
+    AlignObjectsMiddle = "Align Middle";
+    AlignObjectsBottom = "Align Bottom";
+    DistributeHorizontally = "Distribute Horizontally";
+    DistributeVertically = "Distribute Vertically";
+    SelectionPane = "Selection Pane", A, F10;
     ChangePicture = "Change Picture";
     InsertPicture = "Picture from File";
     ObjectDialog = "Size and Position";
@@ -472,6 +483,14 @@ impl WordCommand {
             Is::CellBottom => "TextBottom",
             Is::SelectCell | Is::SelectRow | Is::SelectColumn => "SelectTable",
             Is::EraseTable => "Eraser",
+            Is::GroupObjects => "Group",
+            Is::UngroupObjects => "Ungroup",
+            Is::AlignObjectsLeft => "AlignLeft",
+            Is::AlignObjectsCenter => "AlignCenter",
+            Is::AlignObjectsRight => "AlignRight",
+            Is::AlignObjectsTop => "AlignTop",
+            Is::AlignObjectsMiddle => "AlignMiddle",
+            Is::AlignObjectsBottom => "AlignBottom",
             Is::EditHeader => "Header",
             Is::EditFooter => "Footer",
             Is::CloseHeader => "Close",
@@ -702,6 +721,7 @@ impl WordCommand {
                 | CompareDialog
                 | CombineDialog
                 | StylesPane
+                | SelectionPane
                 | NavigationPane
                 | CommentsPane
                 | ReviewPane
@@ -768,6 +788,7 @@ impl WordCommand {
                     | PreviewMerge
                     | Spelling
                     | StylesPane
+                    | SelectionPane
                     | NavigationPane
                     | CommentsPane
                     | ReviewPane
@@ -884,6 +905,21 @@ impl WordCommand {
             Self::WrapTopBottom => WrapStyle::TopBottom,
             Self::WrapBehind => WrapStyle::Behind,
             Self::WrapFront => WrapStyle::Front,
+            _ => return None,
+        })
+    }
+
+    /// How it lines selected objects up with each other.
+    fn arrangement(self) -> Option<Arrangement> {
+        Some(match self {
+            Self::AlignObjectsLeft => Arrangement::Left,
+            Self::AlignObjectsCenter => Arrangement::Center,
+            Self::AlignObjectsRight => Arrangement::Right,
+            Self::AlignObjectsTop => Arrangement::Top,
+            Self::AlignObjectsMiddle => Arrangement::Middle,
+            Self::AlignObjectsBottom => Arrangement::Bottom,
+            Self::DistributeHorizontally => Arrangement::Across,
+            Self::DistributeVertically => Arrangement::Down,
             _ => return None,
         })
     }
@@ -1350,6 +1386,11 @@ impl WordCanvas {
                 None => false,
             }),
             _ if command.wrap().is_some() => self.wrap_object(command),
+            Is::GroupObjects => self.group_objects(),
+            Is::UngroupObjects => self.ungroup_objects(),
+            _ if command.arrangement().is_some() => command
+                .arrangement()
+                .is_some_and(|arrangement| self.arrange_objects(arrangement)),
             Is::RotateRight | Is::RotateLeft | Is::FlipHorizontal | Is::FlipVertical => {
                 self.turn_object(command)
             }
@@ -1555,6 +1596,20 @@ impl WordCanvas {
             Is::CloseHeader | Is::LinkToPrevious => self.is_in_edge(),
             Is::BringForward | Is::BringToFront | Is::SendBackward | Is::SendToBack => {
                 self.selected_object().is_some_and(|place| place.floating)
+            }
+            Is::GroupObjects => session.read(Editor::can_group_objects),
+            Is::UngroupObjects => session.read(|editor| {
+                let all = editor.selected_objects();
+                let drawings = all.iter().map(|at| editor.document().drawing_at(at));
+                drawings.flatten().any(Drawing::is_group)
+            }),
+            _ if command.arrangement().is_some() => {
+                let least = match command {
+                    Is::DistributeHorizontally | Is::DistributeVertically => 3,
+                    _ => 2,
+                };
+                let all = self.selected_objects();
+                all.len() >= least && all.iter().all(|object| object.floating)
             }
             Is::Crop => self.can_crop(),
             Is::ChangePicture => self.can_crop(),

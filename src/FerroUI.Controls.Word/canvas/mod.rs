@@ -46,6 +46,7 @@ use ferroui_word_model::edit::{Editor, PlacedControl};
 use ferroui_word_model::{StoryKind, TextRange};
 pub(crate) use keyboard::platform_keys;
 pub use motion::Motion;
+pub(crate) use objects::Arrangement;
 pub use overlay::WordOverlay;
 pub(crate) use overlay::{brush, draw_symbol, pen};
 pub use page::PageView;
