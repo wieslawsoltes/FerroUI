@@ -150,4 +150,38 @@ theorem win32_setting_tag_and_launch :
     launchedByCom ["app.exe".toList, "--Embedding".toList] = false := by
   decide
 
+/-- `overlay_text` of `badge_notification_manager.rs`, as digits: the count, or 99 and a plus. -/
+def overlayDigits (count : Nat) : List Nat × Bool :=
+  if 99 < count then ([9, 9], true) else if count < 10 then ([count], false)
+  else ([count / 10, count % 10], false)
+
+/-- A pixel of the overlay icon: the mean of the pixels it was drawn larger by. -/
+def mean (pixels : List Nat) : Nat := pixels.sum / pixels.length
+
+/-- `badge_notification_manager.rs` (`overlay_text`, the pixels of the icon): the badge of an
+    application without a package shows at most two digits, each below ten, and the plus exactly
+    above 99; a pixel of the icon is never brighter than what it is the mean of. -/
+theorem win32_overlay_badge (count : Nat) (pixels : List Nat) (limit : Nat)
+    (bounded : ∀ p ∈ pixels, p ≤ limit) :
+    (overlayDigits count).1.length ≤ 2 ∧ (∀ d ∈ (overlayDigits count).1, d < 10) ∧
+    ((overlayDigits count).2 = true ↔ 99 < count) ∧ mean pixels ≤ limit := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold overlayDigits; split <;> (try split) <;> simp
+  · unfold overlayDigits
+    split
+    · simp
+    · split
+      · simp; omega
+      · simp; omega
+  · unfold overlayDigits; split <;> (try split) <;> simp_all
+  · have total : pixels.sum ≤ limit * pixels.length := by
+      induction pixels with
+      | nil => simp
+      | cons p ps ih =>
+        have h1 := bounded p List.mem_cons_self
+        have h2 := ih (fun q hq => bounded q (List.mem_cons_of_mem p hq))
+        simp only [List.sum_cons, List.length_cons, Nat.mul_succ]
+        omega
+    exact Nat.div_le_of_le_mul (by rw [Nat.mul_comm]; exact total)
+
 end FerroLean.Src.Windows.FerroUIWin32.AppNotifications

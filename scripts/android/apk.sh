@@ -320,6 +320,9 @@ $permissions
             android:authorities="$application_id.ferroui.share"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <receiver
+            android:name="org.ferroui.android.NotificationReceiver"
+            android:exported="false" />
         <activity
             android:name="org.ferroui.android.FerroMainActivity"
             android:exported="true"

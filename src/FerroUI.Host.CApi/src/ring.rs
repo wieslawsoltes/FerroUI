@@ -1,13 +1,20 @@
 //! Zero-copy `'FHS1'` binary scene & draw command ring decoder.
 
 use crate::abi::*;
-use crate::compositor::{map_blend_mode, DrawCmd, HostCompositor, HostTarget};
+use crate::compositor::{
+    map_blend_mode, DrawCmd, GradientGeometryData, HostCompositor, HostTarget,
+    LinearGradientRectData, OpacityMaskGradientData, RadialGradientRectData, RoundedRectExtData,
+    StrokeGeometryExtData, VisualDropShadow,
+};
 use crate::store::{set_last_error, HostObject, HostStore};
-use ferroui_geometry::{Matrix, Point, Rect, Vector};
+use ferroui_geometry::{Matrix, Point, Rect, Size, Vector};
 use ferroui_rendering_contracts::media::immutable::ImmutableGradientStop;
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
-use ferroui_rendering_contracts::media::{GradientSpreadMethod, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::media::{
+    FillRule, GradientSpreadMethod, PenLineCap, PenLineJoin, SweepDirection,
+};
 use ferroui_rendering_contracts::UiQuad;
+use smallvec::SmallVec;
 use std::mem::size_of;
 use std::sync::Arc;
 
@@ -223,6 +230,73 @@ pub fn submit_and_render_scene_ring(
     target.render_frame(&compositor, timestamp_sec)
 }
 
+/// Decodes an `'FHS1'` ring containing 2D draw commands into a standalone `Vec<DrawCmd>` for
+/// `ferro_host_display_list_create_from_ring`.
+pub fn decode_display_list_ring(
+    store: &HostStore,
+    compositor: &HostCompositor,
+    ring_bytes: &[u8],
+) -> Result<Vec<DrawCmd>, FerroHostStatus> {
+    if ring_bytes.is_empty() {
+        return Ok(Vec::new());
+    }
+    if ring_bytes.len() < size_of::<FerroHostSceneRingHeader>() {
+        set_last_error("display-list FHS1 ring buffer smaller than 16-byte header");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+    let magic = u32::from_le_bytes(ring_bytes[0..4].try_into().unwrap());
+    let version = u32::from_le_bytes(ring_bytes[4..8].try_into().unwrap());
+    let op_count = u32::from_le_bytes(ring_bytes[8..12].try_into().unwrap());
+    let total_bytes = u32::from_le_bytes(ring_bytes[12..16].try_into().unwrap()) as usize;
+    if magic != FERRO_HOST_SCENE_RING_MAGIC || version != FERRO_HOST_SCENE_RING_VERSION {
+        set_last_error("invalid FHS1 display-list ring header magic or version");
+        return Err(FERRO_HOST_ERR_ABI_MISMATCH);
+    }
+    if total_bytes < size_of::<FerroHostSceneRingHeader>() || total_bytes > ring_bytes.len() {
+        set_last_error("invalid FHS1 display-list ring total_bytes");
+        return Err(FERRO_HOST_ERR_INVALID_ARG);
+    }
+
+    let mut out = Vec::with_capacity((op_count as usize).min(1024));
+    let mut scratch_glyphs: Vec<GlyphInfo> = Vec::with_capacity(64);
+    let mut offset = size_of::<FerroHostSceneRingHeader>();
+    for _ in 0..op_count {
+        if offset + 4 > total_bytes {
+            set_last_error("truncated FHS1 display-list command header");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        let header_word = u32::from_le_bytes(ring_bytes[offset..offset + 4].try_into().unwrap());
+        let op = (header_word & 0xFF) as u8;
+        let size_words = ((header_word >> 16) & 0xFFFF) as usize;
+        let (cmd_total_bytes, payload_start) = if size_words == 0 {
+            if offset + 8 > total_bytes {
+                set_last_error("truncated extended FHS1 display-list command length");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            let ext_len = u32::from_le_bytes(ring_bytes[offset + 4..offset + 8].try_into().unwrap()) as usize;
+            if ext_len < 8 || (ext_len & 3) != 0 || offset + ext_len > total_bytes {
+                set_last_error("invalid extended FHS1 display-list command length");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            (ext_len, offset + 8)
+        } else {
+            let cmd_bytes = size_words * 4;
+            if offset + cmd_bytes > total_bytes {
+                set_last_error("display-list command exceeds FHS1 total_bytes");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            (cmd_bytes, offset + 4)
+        };
+        let payload = &ring_bytes[payload_start..offset + cmd_total_bytes];
+        offset += cmd_total_bytes;
+
+        if let Some(cmd) = decode_draw_command(store, compositor, &mut scratch_glyphs, op, payload)? {
+            out.push(cmd);
+        }
+    }
+    Ok(out)
+}
+
 fn dispatch_command(
     store: &HostStore,
     compositor: &HostCompositor,
@@ -350,13 +424,206 @@ fn dispatch_command(
             };
             target.visual_set_clip_geometry(id, geom);
         }
+        OP_VISUAL_UPDATE_BATCH => {
+            let id = c.read_u32()?;
+            let mask = c.read_u32()?;
+            let bounds = if (mask & FERRO_HOST_UPDATE_BOUNDS) != 0 {
+                let x = c.read_f32()?;
+                let y = c.read_f32()?;
+                let w = c.read_f32()?;
+                let h = c.read_f32()?;
+                Some(Rect::new(x as f64, y as f64, w as f64, h as f64))
+            } else {
+                None
+            };
+            let transform = if (mask & FERRO_HOST_UPDATE_TRANSFORM) != 0 {
+                let m11 = c.read_f32()?;
+                let m12 = c.read_f32()?;
+                let m21 = c.read_f32()?;
+                let m22 = c.read_f32()?;
+                let m31 = c.read_f32()?;
+                let m32 = c.read_f32()?;
+                Some(Matrix::new(
+                    m11 as f64, m12 as f64, m21 as f64, m22 as f64, m31 as f64, m32 as f64,
+                ))
+            } else {
+                None
+            };
+            let opacity = if (mask & FERRO_HOST_UPDATE_OPACITY) != 0 {
+                Some(c.read_f32()?)
+            } else {
+                None
+            };
+            let visible = if (mask & FERRO_HOST_UPDATE_VISIBLE) != 0 {
+                Some(c.read_u32()? != 0)
+            } else {
+                None
+            };
+            let clip_rect = if (mask & FERRO_HOST_UPDATE_CLIP_RECT) != 0 {
+                let has_clip = c.read_u32()? != 0;
+                let x = c.read_f32()?;
+                let y = c.read_f32()?;
+                let w = c.read_f32()?;
+                let h = c.read_f32()?;
+                let rx = c.read_f32()?;
+                let ry = c.read_f32()?;
+                Some(if has_clip {
+                    Some((
+                        Rect::new(x as f64, y as f64, w.max(0.0) as f64, h.max(0.0) as f64),
+                        rx.max(0.0),
+                        ry.max(0.0),
+                    ))
+                } else {
+                    None
+                })
+            } else {
+                None
+            };
+            let solid_color = if (mask & FERRO_HOST_UPDATE_SOLID_COLOR) != 0 {
+                Some(unpack_rgba8(c.read_u32()?))
+            } else {
+                None
+            };
+            let user_tag = if (mask & FERRO_HOST_UPDATE_TAG) != 0 {
+                Some(c.read_u64()?)
+            } else {
+                None
+            };
+            let hit_test_visible = if (mask & FERRO_HOST_UPDATE_HIT_TEST_VISIBLE) != 0 {
+                Some(c.read_u32()? != 0)
+            } else {
+                None
+            };
+            let clip_geometry = if (mask & FERRO_HOST_UPDATE_CLIP_GEOMETRY) != 0 {
+                let gh = c.read_u64()?;
+                Some(if gh == FERRO_HOST_HANDLE_NULL {
+                    None
+                } else {
+                    Some(Arc::clone(&store.geometry(gh)?.geometry))
+                })
+            } else {
+                None
+            };
+            let blur_radius = if (mask & FERRO_HOST_UPDATE_BLUR_EFFECT) != 0 {
+                Some(c.read_f32()?)
+            } else {
+                None
+            };
+            let drop_shadow = if (mask & FERRO_HOST_UPDATE_DROP_SHADOW) != 0 {
+                let dx = c.read_f32()?;
+                let dy = c.read_f32()?;
+                let blur = c.read_f32()?;
+                let rgba8 = c.read_u32()?;
+                Some(if (rgba8 & 0xFF) == 0 && blur <= 0.0 && dx == 0.0 && dy == 0.0 {
+                    None
+                } else {
+                    Some(VisualDropShadow {
+                        dx,
+                        dy,
+                        blur: blur.max(0.0),
+                        color: unpack_rgba8(rgba8),
+                    })
+                })
+            } else {
+                None
+            };
+            let display_list = if (mask & FERRO_HOST_UPDATE_DISPLAY_LIST) != 0 {
+                let dlh = c.read_u64()?;
+                Some(if dlh == FERRO_HOST_HANDLE_NULL {
+                    None
+                } else {
+                    Some(store.display_list(dlh)?.clone())
+                })
+            } else {
+                None
+            };
+            target.visual_update_batch(
+                id,
+                bounds,
+                transform,
+                opacity,
+                visible,
+                clip_rect,
+                solid_color,
+                user_tag,
+                hit_test_visible,
+                clip_geometry,
+                blur_radius,
+                drop_shadow,
+                display_list,
+            );
+        }
+        OP_VISUAL_SET_CHILDREN => {
+            let parent_id = c.read_u32()?;
+            let count = c.read_u32()? as usize;
+            let needed = count.checked_mul(8).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+            if needed > c.remaining() {
+                set_last_error("OP_VISUAL_SET_CHILDREN payload shorter than child list");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            let mut children: SmallVec<[(u32, i32); 16]> = SmallVec::with_capacity(count);
+            for _ in 0..count {
+                let cid = c.read_u32()?;
+                let z = c.read_i32()?;
+                children.push((cid, z));
+            }
+            target.visual_set_children(parent_id, &children);
+        }
+        OP_VISUAL_SET_DISPLAY_LIST => {
+            let id = c.read_u32()?;
+            let dl_handle = c.read_u64()?;
+            let dl = if dl_handle == FERRO_HOST_HANDLE_NULL {
+                None
+            } else {
+                Some(store.display_list(dl_handle)?.clone())
+            };
+            target.visual_set_display_list(id, dl);
+        }
+        OP_VISUAL_SCROLL_OFFSET => {
+            let id = c.read_u32()?;
+            let dx = c.read_f32()?;
+            let dy = c.read_f32()?;
+            let cx = c.read_f32()?;
+            let cy = c.read_f32()?;
+            let cw = c.read_f32()?;
+            let ch = c.read_f32()?;
+            target.visual_scroll_offset(id, dx, dy, cx, cy, cw, ch);
+        }
 
-        // ---- Immediate / Draw-List 2D Ops (0x30..0x5F) ----
+        // ---- Frame Commit Op (0x70) ----
+        OP_COMMIT_AND_RENDER => {
+            let timestamp_sec = c.read_f64()?;
+            target.render_frame(compositor, timestamp_sec)?;
+        }
+
+        // ---- Immediate / Draw-List 2D Ops (0x30..0x5E) ----
+        draw_op => {
+            let mut scratch_glyphs = std::mem::take(&mut target.scratch_glyphs);
+            let res = decode_draw_command(store, compositor, &mut scratch_glyphs, draw_op, payload);
+            target.scratch_glyphs = scratch_glyphs;
+            if let Some(cmd) = res? {
+                target.push_draw_cmd(cmd);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn decode_draw_command(
+    store: &HostStore,
+    compositor: &HostCompositor,
+    scratch_glyphs: &mut Vec<GlyphInfo>,
+    op: u8,
+    payload: &[u8],
+) -> Result<Option<DrawCmd>, FerroHostStatus> {
+    let mut c = Cursor::new(payload);
+    match op {
         OP_DRAW_CLEAR => {
             let rgba8 = c.read_u32()?;
-            target.push_draw_cmd(DrawCmd::Clear {
+            Ok(Some(DrawCmd::Clear {
                 color: unpack_rgba8(rgba8),
-            });
+            }))
         }
         OP_DRAW_RECT => {
             let x = c.read_f32()?;
@@ -368,14 +635,14 @@ fn dispatch_command(
             let fill_rgba = c.read_u32()?;
             let stroke_rgba = c.read_u32()?;
             let stroke_w = c.read_f32()?;
-            target.push_draw_cmd(DrawCmd::Rect {
+            Ok(Some(DrawCmd::Rect {
                 rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 rx,
                 ry,
                 fill: (fill_rgba != 0).then(|| unpack_rgba8(fill_rgba)),
                 stroke: (stroke_rgba != 0 && stroke_w > 0.0)
                     .then(|| (unpack_rgba8(stroke_rgba), stroke_w)),
-            });
+            }))
         }
         OP_DRAW_ELLIPSE => {
             let cx = c.read_f32()?;
@@ -385,7 +652,7 @@ fn dispatch_command(
             let fill_rgba = c.read_u32()?;
             let stroke_rgba = c.read_u32()?;
             let stroke_w = c.read_f32()?;
-            target.push_draw_cmd(DrawCmd::Ellipse {
+            Ok(Some(DrawCmd::Ellipse {
                 cx,
                 cy,
                 rx,
@@ -393,7 +660,7 @@ fn dispatch_command(
                 fill: (fill_rgba != 0).then(|| unpack_rgba8(fill_rgba)),
                 stroke: (stroke_rgba != 0 && stroke_w > 0.0)
                     .then(|| (unpack_rgba8(stroke_rgba), stroke_w)),
-            });
+            }))
         }
         OP_DRAW_LINE => {
             let x1 = c.read_f32()?;
@@ -403,19 +670,17 @@ fn dispatch_command(
             let stroke_rgba = c.read_u32()?;
             let stroke_w = c.read_f32()?;
             let cap_flags = c.read_u32()?;
-            let cap = match cap_flags & 3 {
-                1 => PenLineCap::Round,
-                2 => PenLineCap::Square,
-                _ => PenLineCap::Flat,
-            };
+            let cap = map_line_cap(cap_flags & 3);
             if stroke_rgba != 0 && stroke_w > 0.0 {
-                target.push_draw_cmd(DrawCmd::Line {
+                Ok(Some(DrawCmd::Line {
                     p1: Point::new(x1 as f64, y1 as f64),
                     p2: Point::new(x2 as f64, y2 as f64),
                     stroke: unpack_rgba8(stroke_rgba),
                     width: stroke_w,
                     cap,
-                });
+                }))
+            } else {
+                Ok(None)
             }
         }
         OP_DRAW_GEOMETRY => {
@@ -424,12 +689,12 @@ fn dispatch_command(
             let stroke_rgba = c.read_u32()?;
             let stroke_w = c.read_f32()?;
             let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
-            target.push_draw_cmd(DrawCmd::Geometry {
+            Ok(Some(DrawCmd::Geometry {
                 geometry: geom,
                 fill: (fill_rgba != 0).then(|| unpack_rgba8(fill_rgba)),
                 stroke: (stroke_rgba != 0 && stroke_w > 0.0)
                     .then(|| (unpack_rgba8(stroke_rgba), stroke_w)),
-            });
+            }))
         }
         OP_DRAW_BITMAP => {
             let bitmap_handle = c.read_u64()?;
@@ -442,13 +707,13 @@ fn dispatch_command(
             let dw = c.read_f32()?;
             let dh = c.read_f32()?;
             let opacity = c.read_f32()?;
-            let bmp = Arc::clone(&store.bitmap(bitmap_handle)?.bitmap);
-            target.push_draw_cmd(DrawCmd::Bitmap {
+            let bmp = store.bitmap(bitmap_handle)?.clone();
+            Ok(Some(DrawCmd::Bitmap {
                 bitmap: bmp,
                 src: Rect::new(sx as f64, sy as f64, sw as f64, sh as f64),
                 dst: Rect::new(dx as f64, dy as f64, dw as f64, dh as f64),
                 opacity,
-            });
+            }))
         }
         OP_DRAW_TEXT_UTF8 => {
             let x = c.read_f32()?;
@@ -465,10 +730,10 @@ fn dispatch_command(
             let family = if family_bytes.is_empty() {
                 None
             } else {
-                Some(String::from_utf8_lossy(family_bytes).into_owned())
+                Some(Arc::<str>::from(String::from_utf8_lossy(family_bytes).as_ref()))
             };
-            let text = String::from_utf8_lossy(text_bytes).into_owned();
-            target.push_draw_cmd(DrawCmd::TextUtf8 {
+            let text = Arc::<str>::from(String::from_utf8_lossy(text_bytes).as_ref());
+            Ok(Some(DrawCmd::TextUtf8 {
                 x,
                 y,
                 max_w,
@@ -478,7 +743,7 @@ fn dispatch_command(
                 slant,
                 family,
                 text,
-            });
+            }))
         }
         OP_DRAW_GLYPH_RUN => {
             let glyph_run_handle = c.read_u64()?;
@@ -486,12 +751,12 @@ fn dispatch_command(
             let y = c.read_f32()?;
             let rgba8 = c.read_u32()?;
             let glyph_run = Arc::clone(&store.glyph_run(glyph_run_handle)?.glyph_run);
-            target.push_draw_cmd(DrawCmd::GlyphRun {
+            Ok(Some(DrawCmd::GlyphRun {
                 glyph_run,
                 x,
                 y,
                 color: unpack_rgba8(rgba8),
-            });
+            }))
         }
         OP_DRAW_POSITIONED_GLYPHS => {
             let font_handle = c.read_u64()?;
@@ -502,7 +767,7 @@ fn dispatch_command(
             let glyph_count = c.read_u32()? as usize;
             let flags = c.read_u32()?;
             if glyph_count == 0 || (rgba8 & 0xFF) == 0 {
-                return Ok(());
+                return Ok(None);
             }
             let has_advances = (flags & 1) != 0;
             let has_offsets = (flags & 2) != 0;
@@ -534,8 +799,8 @@ fn dispatch_command(
             let adv_raw = if has_advances { c.read_bytes(adv_bytes)? } else { &[] };
             let off_raw = if has_offsets { c.read_bytes(off_bytes)? } else { &[] };
 
-            target.scratch_glyphs.clear();
-            target.scratch_glyphs.reserve(glyph_count);
+            scratch_glyphs.clear();
+            scratch_glyphs.reserve(glyph_count);
             for i in 0..glyph_count {
                 let gid = u16::from_le_bytes([ids_raw[i * 2], ids_raw[i * 2 + 1]]);
                 let adv = if has_advances {
@@ -553,20 +818,20 @@ fn dispatch_command(
                 } else {
                     Vector::new(0.0, 0.0)
                 };
-                target.scratch_glyphs.push(GlyphInfo::with_offset(gid, i as i32, adv, offset));
+                scratch_glyphs.push(GlyphInfo::with_offset(gid, i as i32, adv, offset));
             }
             let glyph_run = compositor.renderer.render_interface().create_glyph_run(
                 &font.typeface,
                 em,
-                &target.scratch_glyphs,
+                scratch_glyphs,
                 Point::new(baseline_x as f64, baseline_y as f64),
             );
-            target.push_draw_cmd(DrawCmd::GlyphRun {
+            Ok(Some(DrawCmd::GlyphRun {
                 glyph_run,
                 x: 0.0,
                 y: 0.0,
                 color: unpack_rgba8(rgba8),
-            });
+            }))
         }
         OP_DRAW_POLYLINE => {
             let stroke_rgba8 = c.read_u32()?;
@@ -576,7 +841,7 @@ fn dispatch_command(
             let coord_bytes = point_count.checked_mul(8).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
             let raw = c.read_bytes(coord_bytes)?;
             if point_count < 2 || (stroke_rgba8 & 0xFF) == 0 || stroke_width <= 0.0 || !stroke_width.is_finite() {
-                return Ok(());
+                return Ok(None);
             }
             let cap = map_line_cap(flags & 3);
             let join = map_line_join((flags >> 2) & 3);
@@ -587,13 +852,13 @@ fn dispatch_command(
                 let y0 = f32::from_le_bytes(raw[4..8].try_into().unwrap()) as f64;
                 let x1 = f32::from_le_bytes(raw[8..12].try_into().unwrap()) as f64;
                 let y1 = f32::from_le_bytes(raw[12..16].try_into().unwrap()) as f64;
-                target.push_draw_cmd(DrawCmd::Line {
+                Ok(Some(DrawCmd::Line {
                     p1: Point::new(x0, y0),
                     p2: Point::new(x1, y1),
                     stroke: color,
                     width: stroke_width,
                     cap,
-                });
+                }))
             } else {
                 let geom = compositor.renderer.build_path(|pb| {
                     let x0 = f32::from_le_bytes(raw[0..4].try_into().unwrap()) as f64;
@@ -609,7 +874,7 @@ fn dispatch_command(
                         pb.close();
                     }
                 });
-                target.push_draw_cmd(DrawCmd::StrokeGeometryExt {
+                Ok(Some(DrawCmd::StrokeGeometryExt(Box::new(StrokeGeometryExtData {
                     geometry: geom,
                     color,
                     width: stroke_width,
@@ -618,8 +883,135 @@ fn dispatch_command(
                     miter_limit: 10.0,
                     dash_offset: 0.0,
                     dashes: Vec::new(),
-                });
+                }))))
             }
+        }
+        OP_DRAW_PATH_INLINE => {
+            let fill_rgba8 = c.read_u32()?;
+            let stroke_rgba8 = c.read_u32()?;
+            let stroke_width = c.read_f32()?;
+            let flags = c.read_u32()?;
+            let miter_limit = c.read_f32()?;
+            let verb_count = c.read_u32()? as usize;
+            let coord_count = c.read_u32()? as usize;
+            let verbs_padded = (verb_count + 3) & !3;
+            let coord_bytes = coord_count.checked_mul(4).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+            let total_needed = verbs_padded.checked_add(coord_bytes).ok_or(FERRO_HOST_ERR_INVALID_ARG)?;
+            if total_needed > c.remaining() {
+                set_last_error("OP_DRAW_PATH_INLINE payload shorter than verbs + coords");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            let verbs = &c.read_bytes(verbs_padded)?[..verb_count];
+            let coords_raw = c.read_bytes(coord_bytes)?;
+            let is_clip = (flags & 32) != 0;
+            let has_fill = (fill_rgba8 & 0xFF) != 0;
+            let has_stroke = (stroke_rgba8 & 0xFF) != 0 && stroke_width > 0.0 && stroke_width.is_finite();
+            if verb_count == 0 || (!is_clip && !has_fill && !has_stroke) {
+                return Ok(None);
+            }
+            let mut needed_coords = 0usize;
+            for &verb in verbs {
+                needed_coords += match verb {
+                    FERRO_HOST_VERB_MOVE_TO | FERRO_HOST_VERB_LINE_TO => 2,
+                    FERRO_HOST_VERB_QUAD_TO => 4,
+                    FERRO_HOST_VERB_CUBIC_TO => 6,
+                    FERRO_HOST_VERB_ARC_TO => 7,
+                    FERRO_HOST_VERB_CLOSE => 0,
+                    other => {
+                        set_last_error(format!("invalid inline path verb: {other}"));
+                        return Err(FERRO_HOST_ERR_INVALID_ARG);
+                    }
+                };
+            }
+            if needed_coords > coord_count {
+                set_last_error("OP_DRAW_PATH_INLINE coord_count smaller than required by verbs");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            let read_f = |idx: usize| -> f64 {
+                let off = idx * 4;
+                f32::from_le_bytes(coords_raw[off..off + 4].try_into().unwrap()) as f64
+            };
+            let fill_rule = if (flags & 1) != 0 {
+                FillRule::NonZero
+            } else {
+                FillRule::EvenOdd
+            };
+            let geom = compositor.renderer.build_path(|pb| {
+                pb.fill_rule(fill_rule);
+                let mut ci = 0usize;
+                for &verb in verbs {
+                    match verb {
+                        FERRO_HOST_VERB_MOVE_TO => {
+                            pb.move_to(Point::new(read_f(ci), read_f(ci + 1)));
+                            ci += 2;
+                        }
+                        FERRO_HOST_VERB_LINE_TO => {
+                            pb.line_to(Point::new(read_f(ci), read_f(ci + 1)));
+                            ci += 2;
+                        }
+                        FERRO_HOST_VERB_QUAD_TO => {
+                            pb.quadratic_to(
+                                Point::new(read_f(ci), read_f(ci + 1)),
+                                Point::new(read_f(ci + 2), read_f(ci + 3)),
+                            );
+                            ci += 4;
+                        }
+                        FERRO_HOST_VERB_CUBIC_TO => {
+                            pb.cubic_to(
+                                Point::new(read_f(ci), read_f(ci + 1)),
+                                Point::new(read_f(ci + 2), read_f(ci + 3)),
+                                Point::new(read_f(ci + 4), read_f(ci + 5)),
+                            );
+                            ci += 6;
+                        }
+                        FERRO_HOST_VERB_ARC_TO => {
+                            let end = Point::new(read_f(ci), read_f(ci + 1));
+                            let radii = Size::new(read_f(ci + 2), read_f(ci + 3));
+                            let rot = read_f(ci + 4);
+                            let large = read_f(ci + 5) != 0.0;
+                            let sweep = if read_f(ci + 6) != 0.0 {
+                                SweepDirection::Clockwise
+                            } else {
+                                SweepDirection::CounterClockwise
+                            };
+                            pb.arc_to(end, radii, rot, large, sweep);
+                            ci += 7;
+                        }
+                        FERRO_HOST_VERB_CLOSE => {
+                            pb.close();
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            });
+            if is_clip {
+                Ok(Some(DrawCmd::PushClipGeometry { geometry: geom }))
+            } else if !has_fill && has_stroke && (((flags >> 1) & 3) != 0 || ((flags >> 3) & 3) != 0 || (miter_limit - 10.0).abs() > 1e-3) {
+                Ok(Some(DrawCmd::StrokeGeometryExt(Box::new(StrokeGeometryExtData {
+                    geometry: geom,
+                    color: unpack_rgba8(stroke_rgba8),
+                    width: stroke_width,
+                    cap: map_line_cap((flags >> 1) & 3),
+                    join: map_line_join((flags >> 3) & 3),
+                    miter_limit: if miter_limit > 0.0 && miter_limit.is_finite() { miter_limit } else { 10.0 },
+                    dash_offset: 0.0,
+                    dashes: Vec::new(),
+                }))))
+            } else {
+                Ok(Some(DrawCmd::Geometry {
+                    geometry: geom,
+                    fill: has_fill.then(|| unpack_rgba8(fill_rgba8)),
+                    stroke: has_stroke.then(|| (unpack_rgba8(stroke_rgba8), stroke_width)),
+                }))
+            }
+        }
+        OP_DRAW_DISPLAY_LIST => {
+            let dl_handle = c.read_u64()?;
+            let tx = c.read_f32()?;
+            let ty = c.read_f32()?;
+            let opacity = c.read_f32()?;
+            let list = store.display_list(dl_handle)?.clone();
+            Ok(Some(DrawCmd::DisplayList { list, tx, ty, opacity }))
         }
         OP_DRAW_LINEAR_GRADIENT_RECT => {
             let x = c.read_f32()?;
@@ -644,7 +1036,7 @@ fn dispatch_command(
                 let rgba8 = c.read_u32()?;
                 stops.push(ImmutableGradientStop::new(offset as f64, unpack_rgba8(rgba8)));
             }
-            target.push_draw_cmd(DrawCmd::LinearGradientRect {
+            Ok(Some(DrawCmd::LinearGradientRect(Box::new(LinearGradientRectData {
                 rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 rx,
                 ry,
@@ -653,7 +1045,7 @@ fn dispatch_command(
                 x1,
                 y1,
                 stops,
-            });
+            }))))
         }
         OP_DRAW_UI_QUADS => {
             let count = c.read_u32()? as usize;
@@ -662,12 +1054,10 @@ fn dispatch_command(
             let raw = c.read_bytes(byte_len)?;
             let mut quads = Vec::with_capacity(count);
             for chunk in raw.chunks_exact(quad_size) {
-                // SAFETY: `UiQuad` is `#[repr(C)]` POD composed exclusively of `f32`/`u32` fields
-                // with zero padding (`size_of::<UiQuad>() == 120`). `read_unaligned` handles any alignment.
                 let quad = unsafe { std::ptr::read_unaligned(chunk.as_ptr() as *const UiQuad) };
                 quads.push(quad);
             }
-            target.push_draw_cmd(DrawCmd::UiQuads { quads });
+            Ok(Some(DrawCmd::UiQuads { quads }))
         }
         OP_DRAW_RADIAL_GRADIENT_RECT => {
             let x = c.read_f32()?;
@@ -684,7 +1074,7 @@ fn dispatch_command(
             let grad_ry = c.read_f32()?;
             let spread = map_spread_method(c.read_u32()?);
             let stops = read_gradient_stops(&mut c)?;
-            target.push_draw_cmd(DrawCmd::RadialGradientRect {
+            Ok(Some(DrawCmd::RadialGradientRect(Box::new(RadialGradientRectData {
                 rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 rx,
                 ry,
@@ -696,7 +1086,7 @@ fn dispatch_command(
                 grad_ry,
                 spread,
                 stops,
-            });
+            }))))
         }
         OP_DRAW_GRADIENT_GEOMETRY => {
             let geom_handle = c.read_u64()?;
@@ -710,7 +1100,7 @@ fn dispatch_command(
             let p5 = c.read_f32()?;
             let stops = read_gradient_stops(&mut c)?;
             let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
-            target.push_draw_cmd(DrawCmd::GradientGeometry {
+            Ok(Some(DrawCmd::GradientGeometry(Box::new(GradientGeometryData {
                 geometry: geom,
                 is_radial: grad_kind != 0,
                 spread,
@@ -721,7 +1111,7 @@ fn dispatch_command(
                 p4,
                 p5,
                 stops,
-            });
+            }))))
         }
         OP_DRAW_STROKE_GEOMETRY_EXT => {
             let geom_handle = c.read_u64()?;
@@ -733,7 +1123,7 @@ fn dispatch_command(
             let dash_offset = c.read_f32()?;
             let dashes = read_dashes(&mut c)?;
             let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
-            target.push_draw_cmd(DrawCmd::StrokeGeometryExt {
+            Ok(Some(DrawCmd::StrokeGeometryExt(Box::new(StrokeGeometryExtData {
                 geometry: geom,
                 color: unpack_rgba8(color_rgba8),
                 width,
@@ -742,7 +1132,7 @@ fn dispatch_command(
                 miter_limit,
                 dash_offset,
                 dashes,
-            });
+            }))))
         }
         OP_DRAW_ROUNDED_RECT_EXT => {
             let x = c.read_f32()?;
@@ -761,7 +1151,7 @@ fn dispatch_command(
             let miter_limit = c.read_f32()?;
             let dash_offset = c.read_f32()?;
             let dashes = read_dashes(&mut c)?;
-            target.push_draw_cmd(DrawCmd::RoundedRectExt {
+            Ok(Some(DrawCmd::RoundedRectExt(Box::new(RoundedRectExtData {
                 rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 tl,
                 tr,
@@ -776,7 +1166,7 @@ fn dispatch_command(
                 miter_limit,
                 dash_offset,
                 dashes,
-            });
+            }))))
         }
         OP_PUSH_CLIP_RECT => {
             let x = c.read_f32()?;
@@ -785,16 +1175,16 @@ fn dispatch_command(
             let h = c.read_f32()?;
             let rx = c.read_f32()?;
             let ry = c.read_f32()?;
-            target.push_draw_cmd(DrawCmd::PushClipRect {
+            Ok(Some(DrawCmd::PushClipRect {
                 rect: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 rx,
                 ry,
-            });
+            }))
         }
         OP_PUSH_CLIP_GEOMETRY => {
             let geom_handle = c.read_u64()?;
             let geom = Arc::clone(&store.geometry(geom_handle)?.geometry);
-            target.push_draw_cmd(DrawCmd::PushClipGeometry { geometry: geom });
+            Ok(Some(DrawCmd::PushClipGeometry { geometry: geom }))
         }
         OP_PUSH_TRANSFORM => {
             let m11 = c.read_f32()?;
@@ -803,23 +1193,23 @@ fn dispatch_command(
             let m22 = c.read_f32()?;
             let m31 = c.read_f32()?;
             let m32 = c.read_f32()?;
-            target.push_draw_cmd(DrawCmd::PushTransform {
+            Ok(Some(DrawCmd::PushTransform {
                 matrix: Matrix::new(
                     m11 as f64, m12 as f64, m21 as f64, m22 as f64, m31 as f64, m32 as f64,
                 ),
-            });
+            }))
         }
         OP_PUSH_OPACITY => {
             let opacity = c.read_f32()?;
-            target.push_draw_cmd(DrawCmd::PushOpacity { opacity });
+            Ok(Some(DrawCmd::PushOpacity { opacity }))
         }
         OP_PUSH_BLEND_MODE => {
             let mode = map_blend_mode(c.read_u32()?);
-            target.push_draw_cmd(DrawCmd::PushBlendMode { mode });
+            Ok(Some(DrawCmd::PushBlendMode { mode }))
         }
         OP_POP => {
             let count = c.read_u32()?;
-            target.push_draw_cmd(DrawCmd::Pop { count });
+            Ok(Some(DrawCmd::Pop { count }))
         }
         OP_PUSH_OPACITY_MASK_GRADIENT => {
             let x = c.read_f32()?;
@@ -832,7 +1222,7 @@ fn dispatch_command(
             let y1 = c.read_f32()?;
             let spread = map_spread_method(c.read_u32()?);
             let stops = read_gradient_stops(&mut c)?;
-            target.push_draw_cmd(DrawCmd::PushOpacityMaskGradient {
+            Ok(Some(DrawCmd::PushOpacityMaskGradient(Box::new(OpacityMaskGradientData {
                 bounds: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 x0,
                 y0,
@@ -840,7 +1230,7 @@ fn dispatch_command(
                 y1,
                 spread,
                 stops,
-            });
+            }))))
         }
         OP_PUSH_OPACITY_MASK_BITMAP => {
             let bmp_handle = c.read_u64()?;
@@ -849,27 +1239,18 @@ fn dispatch_command(
             let w = c.read_f32()?;
             let h = c.read_f32()?;
             let opacity = c.read_f32()?;
-            let bitmap = Arc::clone(&store.bitmap(bmp_handle)?.bitmap);
-            target.push_draw_cmd(DrawCmd::PushOpacityMaskBitmap {
+            let bitmap = store.bitmap(bmp_handle)?.clone();
+            Ok(Some(DrawCmd::PushOpacityMaskBitmap {
                 bitmap,
                 bounds: Rect::new(x as f64, y as f64, w as f64, h as f64),
                 opacity,
-            });
+            }))
         }
-
-        // ---- Frame Commit Op (0x70) ----
-        OP_COMMIT_AND_RENDER => {
-            let timestamp_sec = c.read_f64()?;
-            target.render_frame(compositor, timestamp_sec)?;
-        }
-
         unknown => {
             set_last_error(format!("unknown FHS1 scene ring opcode: 0x{unknown:02X}"));
-            return Err(FERRO_HOST_ERR_INVALID_ARG);
+            Err(FERRO_HOST_ERR_INVALID_ARG)
         }
     }
-
-    Ok(())
 }
 
 #[allow(unused_imports)]

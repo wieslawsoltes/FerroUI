@@ -24,18 +24,26 @@ fn create(duration: Duration) -> Ref<DeferredRevealTransition> {
     transition.set_easing(Easing::from(CubicEaseOut::new()));
     transition
 }
+/// The opacity a reveal starts with.
+const DIMMED: f64 = 0.85;
 pub(crate) fn apply(control: &Control, duration: Duration, should_reveal: bool) {
     if !should_reveal || duration.is_zero() {
         control.set_opacity(1.0);
         return;
     }
     ensure(control, duration);
-    control.set_opacity(0.85);
+    control.set_opacity(DIMMED);
+    // The end of the reveal is the value of the property, not a current value over it: that would be
+    // the value of the running transition, which goes on to the dimmed one and stays there.
+    if control.opacity() != DIMMED {
+        // The transition has started from the value shown before. The one back starts from the
+        // dimmed value, before a frame shows the new content without the reveal.
+        control.set_opacity(1.0);
+        return;
+    }
+    // No transition runs in a control that is not in the tree yet.
     let control = control.to_ref();
-    Dispatcher::ui_thread().post_local(
-        move || control.set_current_value(Visual::opacity_property(), 1.0),
-        DispatcherPriority::BACKGROUND,
-    );
+    Dispatcher::ui_thread().post_local(move || control.set_opacity(1.0), DispatcherPriority::BACKGROUND);
 }
 fn ensure(control: &Control, duration: Duration) {
     if let Some(transitions) = control.transitions() {
