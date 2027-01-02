@@ -54,7 +54,7 @@ fn view_functions_check_the_handle_and_the_pointers() {
 }
 
 /// The mode over the managed loop of the framework (a build without a platform).
-#[cfg(not(feature = "desktop"))]
+#[cfg(not(feature = "desktop-base"))]
 mod pumped {
     use super::super::support::*;
     use crate::*;

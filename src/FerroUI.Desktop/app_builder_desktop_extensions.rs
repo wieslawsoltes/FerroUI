@@ -1,24 +1,27 @@
 #[cfg(not(any(
+    feature = "progpu",
     feature = "skia",
     feature = "vello",
     all(feature = "quartz", target_os = "macos"),
     all(feature = "direct2d", windows)
 )))]
-compile_error!("Select a desktop rendering backend: skia, vello, quartz on macOS, or direct2d on Windows");
+compile_error!("Select a desktop rendering backend: progpu, skia, vello, quartz on macOS, or direct2d on Windows");
 
 #[cfg(all(windows, feature = "direct2d", feature = "skia"))]
 compile_error!("Use --no-default-features --features direct2d to select the Windows native backend without bundled Skia/ANGLE");
+
+#[cfg(all(windows, feature = "direct2d", feature = "progpu"))]
+compile_error!("Use --no-default-features --features direct2d to select the Windows native backend without bundled ProGPU/wgpu-native");
 
 use ferroui_controls::AppBuilder;
 
 /// Selects the platform subsystems of a desktop application.
 pub trait AppBuilderDesktopExtensions {
     /// Configures the application for the operating system it runs on:
-    /// The native windowing backend with Skia and HarfBuzz by default. With the feature
-    /// `vello` and without `skia`, the Vello backend and HarfBuzz.
-    /// The experimental `quartz` feature selects Core Graphics and Core Text
-    /// on macOS 13+ with Software surfaces. `quartz-metal` uses direct Metal GPU
-    /// rendering and requires Metal window surfaces.
+    /// The native windowing backend with ProGPU for rendering and text shaping
+    /// by default (zero Skia and zero HarfBuzz). Explicit opt-in features
+    /// (`skia`, `vello`, `quartz` on macOS, `direct2d` on Windows) or the
+    /// `FERROUI_RENDERER` environment variable select those backends when enabled.
     ///
     /// # Panics
     /// Panics on an operating system whose windowing backend is not
@@ -86,53 +89,57 @@ pub trait AppBuilderDesktopExtensions {
 
 impl AppBuilderDesktopExtensions for AppBuilder {
     fn use_platform_detect(&self) -> AppBuilder {
-        // The default backend retains its HarfBuzz shaper. Quartz supplies Core Text.
-        #[cfg(all(
-            any(feature = "skia", feature = "vello"),
-            not(all(feature = "quartz", target_os = "macos")),
-            not(all(feature = "direct2d", windows))
-        ))]
-        load_harf_buzz(self);
-
         #[cfg(target_os = "macos")]
         {
             load_ferro_native(self);
-            #[cfg(feature = "quartz")]
-            {
-                use ferroui_platform_integration::QuartzApplicationExtensions;
-                self.use_quartz();
-                #[cfg(feature = "simulated-typefaces")]
-                ferroui_base::media::register_typeface_simulator(ferroui_quartz::typeface_simulator_of);
+            if !try_select_env_renderer(self) {
+                #[cfg(feature = "quartz")]
+                load_quartz(self);
+                #[cfg(all(feature = "skia", not(feature = "quartz")))]
+                load_skia(self);
+                #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "quartz")))]
+                load_vello(self);
+                #[cfg(all(
+                    feature = "progpu",
+                    not(feature = "skia"),
+                    not(feature = "vello"),
+                    not(feature = "quartz")
+                ))]
+                load_progpu(self);
             }
-            #[cfg(all(feature = "skia", not(feature = "quartz")))]
-            load_skia(self);
-            #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "quartz")))]
-            load_vello(self);
         }
 
         #[cfg(windows)]
         {
             load_win32(self);
-            #[cfg(feature = "direct2d")]
-            {
-                use ferroui_platform_integration::Direct2DApplicationExtensions;
-                self.use_direct2d();
-                #[cfg(feature = "simulated-typefaces")]
-                ferroui_base::media::register_typeface_simulator(ferroui_direct2d::typeface_simulator_of);
+            if !try_select_env_renderer(self) {
+                #[cfg(feature = "direct2d")]
+                load_direct2d(self);
+                #[cfg(all(feature = "skia", not(feature = "direct2d")))]
+                load_skia(self);
+                #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "direct2d")))]
+                load_vello(self);
+                #[cfg(all(
+                    feature = "progpu",
+                    not(feature = "skia"),
+                    not(feature = "vello"),
+                    not(feature = "direct2d")
+                ))]
+                load_progpu(self);
             }
-            #[cfg(feature = "skia")]
-            load_skia(self);
-            #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "direct2d")))]
-            load_vello(self);
         }
 
         #[cfg(target_os = "linux")]
         {
             load_x11(self);
-            #[cfg(feature = "skia")]
-            load_skia(self);
-            #[cfg(all(feature = "vello", not(feature = "skia")))]
-            load_vello(self);
+            if !try_select_env_renderer(self) {
+                #[cfg(feature = "skia")]
+                load_skia(self);
+                #[cfg(all(feature = "vello", not(feature = "skia")))]
+                load_vello(self);
+                #[cfg(all(feature = "progpu", not(feature = "skia"), not(feature = "vello")))]
+                load_progpu(self);
+            }
         }
 
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
@@ -277,26 +284,113 @@ fn load_x11(builder: &AppBuilder) {
     builder.use_x11();
 }
 
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+fn try_select_env_renderer(builder: &AppBuilder) -> bool {
+    std::env::var("FERROUI_RENDERER")
+        .ok()
+        .is_some_and(|raw| try_select_named_renderer(builder, &raw))
+}
+
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+fn try_select_named_renderer(builder: &AppBuilder, raw: &str) -> bool {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        #[cfg(feature = "progpu")]
+        "progpu" => {
+            load_progpu(builder);
+            true
+        }
+        #[cfg(feature = "skia")]
+        "skia" => {
+            load_skia(builder);
+            true
+        }
+        #[cfg(feature = "vello")]
+        "vello" | "vello-cpu" | "vello-hybrid" | "vello-gpu" => {
+            load_vello(builder);
+            true
+        }
+        #[cfg(all(target_os = "macos", feature = "quartz"))]
+        "quartz" | "quartz-metal" => {
+            load_quartz(builder);
+            true
+        }
+        #[cfg(all(windows, feature = "direct2d"))]
+        "direct2d" => {
+            load_direct2d(builder);
+            true
+        }
+        _ => false,
+    }
+}
+
+#[cfg(all(feature = "progpu", any(target_os = "macos", windows, target_os = "linux")))]
+fn load_progpu(builder: &AppBuilder) {
+    let _ = builder
+        .use_rendering_subsystem(ferroui_progpu::initialize, "ProGPU")
+        .use_text_shaping_subsystem(ferroui_progpu::initialize_text_shaping, "ProGPU");
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_progpu::ProGpuFontManager::typeface_simulator_of);
+}
+
+#[cfg(all(target_os = "macos", feature = "quartz"))]
+fn load_quartz(builder: &AppBuilder) {
+    use ferroui_platform_integration::QuartzApplicationExtensions;
+    builder.use_quartz();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_quartz::typeface_simulator_of);
+}
+
+#[cfg(all(windows, feature = "direct2d"))]
+fn load_direct2d(builder: &AppBuilder) {
+    use ferroui_platform_integration::Direct2DApplicationExtensions;
+    builder.use_direct2d();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_direct2d::typeface_simulator_of);
+}
+
 #[cfg(all(feature = "skia", any(target_os = "macos", windows, target_os = "linux")))]
 fn load_skia(builder: &AppBuilder) {
     use ferroui_platform_integration::SkiaApplicationExtensions;
+    load_harf_buzz(builder);
     builder.use_skia();
     #[cfg(feature = "simulated-typefaces")]
     ferroui_base::media::register_typeface_simulator(ferroui_skia::typeface_simulator_of);
 }
 
-#[cfg(all(feature = "vello", not(feature = "skia"), any(target_os = "macos", windows, target_os = "linux")))]
+#[cfg(all(feature = "vello", any(target_os = "macos", windows, target_os = "linux")))]
 fn load_vello(builder: &AppBuilder) {
     use ferroui_platform_integration::VelloApplicationExtensions;
+    load_harf_buzz(builder);
     builder.use_vello();
     #[cfg(feature = "simulated-typefaces")]
     ferroui_base::media::register_typeface_simulator(ferroui_vello::typeface_simulator_of);
 }
 
-#[cfg(any(feature = "skia", feature = "vello"))]
+#[cfg(all(any(feature = "skia", feature = "vello"), any(target_os = "macos", windows, target_os = "linux")))]
 fn load_harf_buzz(builder: &AppBuilder) {
     use ferroui_platform_integration::HarfBuzzApplicationExtensions;
     builder.use_harfbuzz();
+}
+
+#[cfg(all(test, target_os = "macos", feature = "progpu", not(feature = "skia"), not(feature = "vello"), not(feature = "quartz")))]
+mod progpu_macos_tests {
+    use super::*;
+    use ferroui_controls::Application;
+
+    #[test]
+    fn platform_detect_selects_progpu_on_macos_without_skia_or_harfbuzz() {
+        let builder = AppBuilder::configure::<Application>().use_platform_detect();
+
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("FerroNative"));
+        assert_eq!(builder.runtime_platform_services_name().as_deref(), Some("StandardRuntimePlatform"));
+        assert!(builder.text_shaping_subsystem_initializer().is_some());
+        assert!(builder.rendering_subsystem_initializer().is_some());
+        assert!(builder.windowing_subsystem_initializer().is_some());
+        assert!(builder.runtime_platform_services_initializer().is_some());
+        assert!(builder.instance().is_none());
+    }
 }
 
 #[cfg(all(test, target_os = "macos", feature = "skia", not(feature = "quartz")))]
@@ -321,7 +415,25 @@ mod tests {
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, target_os = "linux", feature = "progpu", not(feature = "skia"), not(feature = "vello")))]
+mod progpu_linux_tests {
+    use super::*;
+    use ferroui_controls::Application;
+
+    #[test]
+    fn platform_detect_selects_progpu_on_linux_without_skia_or_harfbuzz() {
+        let builder = AppBuilder::configure::<Application>().use_platform_detect();
+
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("X11"));
+        assert_eq!(builder.runtime_platform_services_name().as_deref(), Some("StandardRuntimePlatform"));
+        // Nothing is initialized until the application is set up: no connection to a server is made.
+        assert!(builder.instance().is_none());
+    }
+}
+
+#[cfg(all(test, target_os = "linux", feature = "skia"))]
 mod linux_tests {
     use super::*;
     use ferroui_controls::Application;
@@ -336,6 +448,27 @@ mod linux_tests {
         assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("X11"));
         assert_eq!(builder.runtime_platform_services_name().as_deref(), Some("StandardRuntimePlatform"));
         // Nothing is initialized until the application is set up: no connection to a server is made.
+        assert!(builder.instance().is_none());
+    }
+}
+
+#[cfg(all(test, windows, feature = "progpu", not(feature = "skia"), not(feature = "vello"), not(feature = "direct2d")))]
+mod progpu_windows_tests {
+    use super::*;
+    use ferroui_controls::Application;
+
+    #[test]
+    fn platform_detect_selects_progpu_on_windows_without_skia_or_harfbuzz() {
+        let builder = AppBuilder::configure::<Application>().use_platform_detect();
+
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("Win32"));
+        assert_eq!(builder.runtime_platform_services_name().as_deref(), Some("StandardRuntimePlatform"));
+        assert!(builder.text_shaping_subsystem_initializer().is_some());
+        assert!(builder.rendering_subsystem_initializer().is_some());
+        assert!(builder.windowing_subsystem_initializer().is_some());
+        assert!(builder.runtime_platform_services_initializer().is_some());
         assert!(builder.instance().is_none());
     }
 }
@@ -389,5 +522,20 @@ mod vello_tests {
         assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Vello"));
         assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("FerroNative"));
         assert!(builder.instance().is_none());
+    }
+}
+
+#[cfg(all(test, feature = "progpu", any(target_os = "macos", windows, target_os = "linux")))]
+mod named_renderer_override_tests {
+    use super::*;
+    use ferroui_controls::Application;
+
+    #[test]
+    fn named_progpu_override_selects_progpu_subsystems() {
+        let builder = AppBuilder::configure::<Application>();
+        assert!(try_select_named_renderer(&builder, "ProGPU"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
+        assert!(!try_select_named_renderer(&builder, "nonexistent-backend"));
     }
 }

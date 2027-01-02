@@ -5705,6 +5705,261 @@
       "reason": "Windows-only DXGI swap-chain disposal helper on SwapChainGlSurface (#2576)."
     },
     {
+      "kind": "constructor",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::new",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::set_target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::server::ServerCompositionTarget::set_spatial_hit_test_target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::server::ServerCompositionTarget::spatial_hit_test_target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionTarget::set_spatial_hit_test_target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionTarget::spatial_hit_test_target",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::viewport",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::device",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::device_generation",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::completion",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::inputs",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::input_leased_texture",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::retain_input",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media::WebGpuRenderContext::forbid_cpu_readback",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::LiquidGlassShape::to_wgsl_shape_kind",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::LiquidGlassMaterial::to_preset",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::LiquidGlassMaterial::to_wgsl_effect_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::LiquidGlassMaterial::to_wgsl_effect_graph_with_format",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::media::LiquidGlassMaterial::compile_wgsl_effect_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionEffectBrush::portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionEffectBrush::set_portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::brushes::ServerCompositionEffectBrush::set_portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::brushes::ServerCompositionEffectBrush::compiled_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::sync_entries",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::update_group_transform",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::hit_test_point",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::hit_test_marquee",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::hit_test_radius",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::hit_testing::GpuSpatialHitTester::stats",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::server::ServerCompositionTarget::hit_test_point_spatial",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::server::ServerCompositionTarget::hit_test_marquee_spatial",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::system_backdrops::SystemBackdropController::portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::system_backdrops::SystemBackdropController::portable_wgsl_graph_with_format",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::system_backdrops::SystemBackdropController::last_portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::system_backdrops::MicaController::portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::portable_wgsl_graph",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_media_video_android::AndroidVideoFrameSource::prefers_hardware_buffer",
+      "reason": "Android Rust media extension-probe helper taking &[&str] Vulkan extension names (#2702); C hosts bind AHardwareBuffer frames via ferroui_host_capi v1.5 external texture descriptors."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_media_camera_android::AndroidCameraFrameSource::prefers_hardware_buffer",
+      "reason": "Android Rust media extension-probe helper taking &[&str] Vulkan extension names (#2702); C hosts bind AHardwareBuffer frames via ferroui_host_capi v1.5 external texture descriptors."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_media::WebGpuLeasedTexture::from_frame",
+      "reason": "Rust-side zero-copy WebGPU external texture render context/lease API (#2702); C hosts import and present external textures via ferroui_host_capi v1.5 (ferro_host_import_external_texture)."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_nodegraph::INodeGraphSpatialBackend::query_point",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_nodegraph::INodeGraphSpatialBackend::query_marquee",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_nodegraph::INodeGraphSpatialBackend::query_radius",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraphSpatialIndex::query_wire_world",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraphSpatialIndex::query_wire_screen",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraphSpatialIndex::query_marquee_nodes",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraphSpatialIndex::query_marquee_wires",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_nodegraph::NodeGraphSpatialIndex::query_marquee_nodes_and_wires",
+      "reason": "Rust-side GPU spatial-index / compute hit-testing bridge (#2702); C hosts perform point and marquee hit testing via ferroui_host_capi v1.5 (ferro_host_target_hit_test_point / ferro_host_target_hit_test_rect)."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_motion::EffectUniformTarget::resolve_uniform_slot",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_motion::EffectUniformBufferSet::pass_floats",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_motion::EffectUniformBufferSet::pass_bytes",
+      "reason": "Rust-side unified WGSL effect-graph IR/uniform animation helper (#2702); operates over Rust-owned CompiledWgslEffectGraph/uniform slices while C hosts configure materials through brush and backdrop properties."
+    },
+    {
       "kind": "static_method",
       "path": "ferroui_android::AndroidPlatform::windowing_platform",
       "reason": "Android-only ADR-3 standalone service accessor (#2652) returning Rc<dyn IWindowingPlatform> without FerroLocator lookup."

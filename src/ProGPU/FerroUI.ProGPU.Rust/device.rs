@@ -738,6 +738,11 @@ impl ProGpuDevice {
         let _ = self.device.poll(wgpu::PollType::Poll);
     }
 
+    /// Nonblocking GPU poll returning `true` when the device queue has drained all submitted work.
+    pub(crate) fn is_queue_empty_nonblocking(&self) -> bool {
+        matches!(self.device.poll(wgpu::PollType::Poll), Ok(wgpu::PollStatus::QueueEmpty))
+    }
+
     /// Creates an `RGBA8Unorm` render-target + sampled texture.
     pub fn create_target(&self, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
         self.create_target_with_format(width, height, wgpu::TextureFormat::Rgba8Unorm)

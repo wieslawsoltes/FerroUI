@@ -160,6 +160,11 @@ static HOST_API_TABLE: FerroHostApi = FerroHostApi {
 
     bitmap_update_rgba: ferro_host_bitmap_update_rgba,
     display_list_create_from_ring: ferro_host_display_list_create_from_ring,
+
+    external_texture_import: ferro_host_external_texture_import,
+    external_texture_update_lease: ferro_host_external_texture_update_lease,
+    external_texture_release: ferro_host_external_texture_release,
+    target_hit_test_rect: ferro_host_target_hit_test_rect,
 };
 
 #[no_mangle]
@@ -183,7 +188,8 @@ pub extern "C" fn ferro_host_capabilities() -> u64 {
         | FERRO_HOST_CAP_BITMAP_UPDATE
         | FERRO_HOST_CAP_DISPLAY_LISTS
         | FERRO_HOST_CAP_INLINE_PATH_BATCH
-        | FERRO_HOST_CAP_SCROLL_BLIT;
+        | FERRO_HOST_CAP_SCROLL_BLIT
+        | FERRO_HOST_CAP_EXTERNAL_TEXTURES;
 
     #[cfg(feature = "headless")]
     {
@@ -2260,6 +2266,166 @@ pub unsafe extern "C" fn ferro_host_display_list_create_from_ring(
             };
             let handle = store.insert(HostObject::DisplayList(HostDisplayList::new(cmds)));
             unsafe { *out_display_list = handle };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+// ============================================================================
+// 10. Additive Zero-Copy External Texture & Marquee Hit-Test Rect Extensions (77..80, v1.5)
+// ============================================================================
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_external_texture_import(
+    renderer: FerroHostHandle,
+    desc: *const FerroHostExternalTextureDesc,
+    out_bitmap: *mut FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if desc.is_null() {
+            set_last_error("external texture descriptor pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        if out_bitmap.is_null() {
+            set_last_error("out_bitmap pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        // SAFETY: Caller provides a valid readable pointer to `FerroHostExternalTextureDesc`.
+        let desc_val = unsafe { *desc };
+        with_store_mut(|store| {
+            let bmp = {
+                let r = match store.renderer(renderer) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                match r.import_external_texture(renderer, &desc_val) {
+                    Ok(b) => b,
+                    Err(code) => return code,
+                }
+            };
+            let handle = store.insert(HostObject::Bitmap(bmp));
+            // SAFETY: Checked non-null above.
+            unsafe { *out_bitmap = handle };
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_external_texture_update_lease(
+    renderer: FerroHostHandle,
+    bitmap: FerroHostHandle,
+    desc: *const FerroHostExternalTextureDesc,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if desc.is_null() {
+            set_last_error("external texture descriptor pointer is null");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        // SAFETY: Caller provides a valid readable pointer to `FerroHostExternalTextureDesc`.
+        let desc_val = unsafe { *desc };
+        with_store_mut(|store| {
+            let r = match store.renderer(renderer) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let b = match store.bitmap(bitmap) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            r.update_external_texture_lease(renderer, b, &desc_val)
+        })
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn ferro_host_external_texture_release(
+    renderer: FerroHostHandle,
+    bitmap: FerroHostHandle,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        with_store_mut(|store| {
+            if let Err(code) = store.renderer(renderer) {
+                return code;
+            }
+            let status = {
+                let b = match store.bitmap(bitmap) {
+                    Ok(v) => v,
+                    Err(code) => return code,
+                };
+                HostRenderer::prepare_release_external_texture(renderer, b)
+            };
+            if status != FERRO_HOST_OK {
+                return status;
+            }
+            if !store.release_now(bitmap) {
+                set_last_error("invalid external texture bitmap handle");
+                return FERRO_HOST_ERR_INVALID_HANDLE;
+            }
+            FERRO_HOST_OK
+        })
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn ferro_host_target_hit_test_rect(
+    target: FerroHostHandle,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    crossing_mode: u32,
+    out_hits: *mut FerroHostHitResult,
+    capacity: u32,
+    out_total: *mut u32,
+) -> FerroHostStatus {
+    ffi_guard(|| {
+        clear_last_error();
+        if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
+            set_last_error("hit_test_rect coordinates and dimensions must be finite");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        if width < 0.0 || height < 0.0 {
+            set_last_error("hit_test_rect width and height must be non-negative");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        if crossing_mode > FERRO_HOST_HIT_TEST_RECT_CROSSING {
+            set_last_error(format!(
+                "invalid hit_test_rect crossing_mode: {crossing_mode} (expected 0=WINDOW or 1=CROSSING)"
+            ));
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        if capacity > 0 && out_hits.is_null() {
+            set_last_error("out_hits pointer is null with non-zero capacity");
+            return FERRO_HOST_ERR_INVALID_ARG;
+        }
+        with_store_mut(|store| {
+            let t = match store.target(target) {
+                Ok(v) => v,
+                Err(code) => return code,
+            };
+            let (hits, total) = t.hit_test_rect(
+                x,
+                y,
+                width,
+                height,
+                crossing_mode != FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                capacity as usize,
+            );
+            if !out_total.is_null() {
+                // SAFETY: Caller supplies writable `out_total`.
+                unsafe { *out_total = total };
+            }
+            if !out_hits.is_null() && capacity > 0 {
+                let n = hits.len().min(capacity as usize);
+                for (i, hit) in hits.iter().take(n).enumerate() {
+                    // SAFETY: `i < capacity` and caller guarantees `out_hits` has `capacity` elements.
+                    unsafe { out_hits.add(i).write(*hit) };
+                }
+            }
             FERRO_HOST_OK
         })
     })

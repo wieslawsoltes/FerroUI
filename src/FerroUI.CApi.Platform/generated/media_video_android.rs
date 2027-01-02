@@ -37,3 +37,117 @@ pub unsafe extern "C" fn ferro_media_video_android_live_native_players(out: *mut
     })
 }
 
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::new` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_new(budget: FerroHandle, device: FerroHandle, device_generation: u64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        let device = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(device)?;
+        let result = match ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::new(budget, device, device_generation) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_initial_size` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_with_initial_size(this: FerroHandle, width: u32, height: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer>(this)?;
+        let result = ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_initial_size(receiver, width, height);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_budget` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_with_budget(this: FerroHandle, budget: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_budget(receiver, budget);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::budget` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_budget(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::budget(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::FrameBudget>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device_generation` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_video_producer_device_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidHardwareBufferVideoProducer, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device_generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidVideoFrameSource::is_hardware_buffer` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_video_frame_source_is_hardware_buffer(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidVideoFrameSource, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidVideoFrameSource::is_hardware_buffer(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_video_android::AndroidVideoFrameSource::with_budget` (generated; see `include/ferroui_media_video_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_video_frame_source_with_budget(this: FerroHandle, budget: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let budget = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::rendering::composition::frames::FrameBudget>(budget)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_video_android::AndroidVideoFrameSource, _>(this, |receiver| {
+            let result = ::ferroui_media_video_android::AndroidVideoFrameSource::with_budget(receiver, budget);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media_video_android::AndroidVideoFrameSource>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+

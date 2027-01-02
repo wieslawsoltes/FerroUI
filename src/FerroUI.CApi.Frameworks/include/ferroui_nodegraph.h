@@ -58,10 +58,19 @@
 #define FERRO_NODEGRAPH_GRAPH_EXAMPLE_KIND_SIGNAL_STUDY 3
 #define FERRO_NODEGRAPH_GRAPH_EXAMPLE_KIND_DECISION_RULES 4
 
+/* The members of `ferroui_nodegraph::GraphMarqueeMode`. */
+#define FERRO_NODEGRAPH_GRAPH_MARQUEE_MODE_WINDOW 0
+#define FERRO_NODEGRAPH_GRAPH_MARQUEE_MODE_CROSSING 1
+
 /* The members of `ferroui_nodegraph::GraphPreviewKind`. */
 #define FERRO_NODEGRAPH_GRAPH_PREVIEW_KIND_VALUES 0
 #define FERRO_NODEGRAPH_GRAPH_PREVIEW_KIND_LINE 1
 #define FERRO_NODEGRAPH_GRAPH_PREVIEW_KIND_CLOSED_CURVE 2
+
+/* The members of `ferroui_nodegraph::GraphSpatialEntityKind`. */
+#define FERRO_NODEGRAPH_GRAPH_SPATIAL_ENTITY_KIND_RECT 0
+#define FERRO_NODEGRAPH_GRAPH_SPATIAL_ENTITY_KIND_CUBIC_BEZIER 1
+#define FERRO_NODEGRAPH_GRAPH_SPATIAL_ENTITY_KIND_POINT 2
 
 /* The members of `ferroui_nodegraph::NodeKind`. */
 #define FERRO_NODEGRAPH_NODE_KIND_COMPONENT 0
@@ -108,6 +117,68 @@ typedef struct FerroNodegraphEvalReport {
     int64_t errors;
 } FerroNodegraphEvalReport;
 
+/* `ferroui_nodegraph::GraphSpatialBackendStats` as a C struct. */
+typedef struct FerroNodegraphGraphSpatialBackendStats {
+    uint32_t entity_count;
+    uint32_t segment_count;
+    uint32_t bvh_node_count;
+    uint32_t grid_width;
+    uint32_t grid_height;
+    uint64_t blas_generation;
+    bool gpu_accelerated;
+} FerroNodegraphGraphSpatialBackendStats;
+
+/* `ferroui_nodegraph::GraphSpatialEntity` as a C struct. */
+typedef struct FerroNodegraphGraphSpatialEntity {
+    float min_x;
+    float min_y;
+    float max_x;
+    float max_y;
+    uint32_t entity_id;
+    uint32_t owner_id;
+    uint32_t z_order;
+    int32_t kind;
+    uint32_t category_flags;
+    bool visible;
+    bool pickable;
+} FerroNodegraphGraphSpatialEntity;
+
+/* `ferroui_nodegraph::GraphSpatialHit` as a C struct. */
+typedef struct FerroNodegraphGraphSpatialHit {
+    uint32_t entity_id;
+    uint32_t owner_id;
+    uint32_t entity_index;
+    uint32_t z_order;
+    float distance;
+    float hit_x;
+    float hit_y;
+} FerroNodegraphGraphSpatialHit;
+
+/* `ferroui_nodegraph::GraphSpatialSegment` as a C struct. */
+typedef struct FerroNodegraphGraphSpatialSegment {
+    float p0[2];
+    float p1[2];
+    float p2[2];
+    float p3[2];
+    float half_width;
+    uint32_t entity_index;
+} FerroNodegraphGraphSpatialSegment;
+
+/* `ferroui_nodegraph::GraphSpatialStats` as a C struct. */
+typedef struct FerroNodegraphGraphSpatialStats {
+    uint32_t node_count;
+    uint32_t port_count;
+    uint32_t wire_count;
+    uint32_t entity_count;
+    uint32_t segment_count;
+    uint32_t bvh_node_count;
+    uint32_t grid_width;
+    uint32_t grid_height;
+    uint64_t rebuild_count;
+    uint64_t layout_revision;
+    bool gpu_accelerated;
+} FerroNodegraphGraphSpatialStats;
+
 /* `ferroui_nodegraph::GroupId` as a C struct. */
 typedef struct FerroNodegraphGroupId {
     uint32_t field0;
@@ -125,6 +196,15 @@ typedef struct FerroNodegraphParamModifier {
     bool reverse;
     bool simplify;
 } FerroNodegraphParamModifier;
+
+/* `ferroui_nodegraph::PortSnapCandidate` as a C struct. */
+typedef struct FerroNodegraphPortSnapCandidate {
+    FerroNodegraphNodeId node_id;
+    int32_t direction;
+    int64_t port_idx;
+    double world_pos[2];
+    float distance_world;
+} FerroNodegraphPortSnapCandidate;
 
 /* `ferroui_nodegraph::WireId` as a C struct. */
 typedef struct FerroNodegraphWireId {
@@ -222,6 +302,64 @@ FerroStatus ferro_nodegraph_graph_to_json(FerroHandle graph, char* buffer, int64
 // Calls `ferroui_nodegraph::graph_from_json`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_nodegraph_graph_from_json(const char* json, int64_t json_length, FerroHandle registry, FerroHandle* out);
+
+// Category filter bit for graph nodes. Any thread.
+//
+// Calls `ferroui_nodegraph::CATEGORY_NODE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_nodegraph_category_node(uint32_t* out);
+
+// Category filter bit for node input port sockets. Any thread.
+//
+// Calls `ferroui_nodegraph::CATEGORY_PORT_INPUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_nodegraph_category_port_input(uint32_t* out);
+
+// Category filter bit for node output port sockets. Any thread.
+//
+// Calls `ferroui_nodegraph::CATEGORY_PORT_OUTPUT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_nodegraph_category_port_output(uint32_t* out);
+
+// Combined category filter mask matching both input and output port sockets. Any thread.
+//
+// Calls `ferroui_nodegraph::CATEGORY_PORT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_nodegraph_category_port(uint32_t* out);
+
+// Category filter bit for cubic Bezier wires. Any thread.
+//
+// Calls `ferroui_nodegraph::CATEGORY_WIRE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_nodegraph_category_wire(uint32_t* out);
+
+// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::upload_entities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_node_graph_spatial_backend_upload_entities(FerroHandle this, const FerroNodegraphGraphSpatialEntity* entities, int64_t entities_count, const FerroNodegraphGraphSpatialSegment* segments, int64_t segments_count);
+
+// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::build_or_refit`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_node_graph_spatial_backend_build_or_refit(FerroHandle this, bool refit_only, bool enable_tiled_grid);
+
+// Calls `ferroui_nodegraph::INodeGraphSpatialBackend::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_node_graph_spatial_backend_stats(FerroHandle this, FerroNodegraphGraphSpatialBackendStats* out);
+
+// Calls `ferroui_nodegraph::fallback_port_world`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_nodegraph_fallback_port_world(FerroHandle node, FerroHandle registry, int32_t dir, int64_t port_idx, double* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_nodegraph::fallback_port_world`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_nodegraph_fallback_port_world_view(FerroHandle node, FerroHandle registry, int32_t dir, int64_t port_idx, FerroSlice* out);
+
+// Calls `ferroui_nodegraph::inv_camera_from_pan_zoom`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_nodegraph_inv_camera_from_pan_zoom(const double* pan, double zoom, float* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_nodegraph::inv_camera_from_pan_zoom`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_nodegraph_inv_camera_from_pan_zoom_view(const double* pan, double zoom, FerroSlice* out);
 
 // Calls `ferroui_nodegraph::register_standard_nodes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -688,6 +826,54 @@ FerroStatus ferro_graph_runtime_output(FerroHandle this, const char* name, int64
 // Calls `ferroui_nodegraph::GraphRuntime::replace_graph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_runtime_replace_graph(FerroHandle this, FerroHandle graph);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_new(FerroHandle* out);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::with_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_with_backend(FerroHandle backend, FerroHandle* out);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::set_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_set_backend(FerroHandle this, FerroHandle backend);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::invalidate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_invalidate(FerroHandle this);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::rebuild_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_rebuild_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::sync`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_sync(FerroHandle this, FerroHandle graph, FerroHandle registry, uint64_t layout_rev, bool* out);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_world`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_query_nearest_port_world(FerroHandle this, double world_x, double world_y, double radius, bool has_want_dir, int32_t want_dir, bool has_exclude_node, FerroNodegraphNodeId exclude_node, FerroNodegraphPortSnapCandidate* out, bool* present);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_nearest_port_screen`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_query_nearest_port_screen(FerroHandle this, double screen_x, double screen_y, double screen_radius, const double* pan, double zoom, bool has_want_dir, int32_t want_dir, bool has_exclude_node, FerroNodegraphNodeId exclude_node, FerroNodegraphPortSnapCandidate* out, bool* present);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_query_ports_within_screen(FerroHandle this, double screen_x, double screen_y, double screen_radius, const double* pan, double zoom, bool has_want_dir, int32_t want_dir, bool has_exclude_node, FerroNodegraphNodeId exclude_node, int64_t max_results, FerroNodegraphPortSnapCandidate* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::query_ports_within_screen`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_query_ports_within_screen_view(FerroHandle this, double screen_x, double screen_y, double screen_radius, const double* pan, double zoom, bool has_want_dir, int32_t want_dir, bool has_exclude_node, FerroNodegraphNodeId exclude_node, int64_t max_results, FerroSlice* out);
+
+// Calls `ferroui_nodegraph::NodeGraphSpatialIndex::stats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_graph_spatial_index_stats(FerroHandle this, FerroNodegraphGraphSpatialStats* out);
+
+// Calls `ferroui_nodegraph::LocalSpatialBackend::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_local_spatial_backend_new(FerroHandle* out);
 
 // Calls `ferroui_nodegraph::NodeId::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

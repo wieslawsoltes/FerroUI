@@ -25,7 +25,10 @@ use ferroui_rendering_contracts::media::{
     AlignmentX, AlignmentY, BoxShadow, BoxShadows, GradientSpreadMethod, IBrush, IImmutableBrush,
     IPen, PenLineCap, PenLineJoin, Stretch, TileMode,
 };
-use ferroui_rendering_contracts::platform::MovedPixels;
+use ferroui_rendering_contracts::platform::{
+    ISpatialHitTestTarget, MovedPixels, SpatialEntityKind, SpatialEntityRecord, SpatialMarqueeMode,
+    SpatialMarqueeShape,
+};
 use ferroui_rendering_contracts::{
     BoundsOrderIndex, IDrawingContextImpl, IDrawingContextLayerImpl, IDrawingFragment, IGeometryImpl,
     IGlyphRunImpl, PixelRegion, UiPrimitiveBatch, UiQuad,
@@ -39,7 +42,7 @@ use raw_window_handle::{
 use rustc_hash::{FxHashMap, FxHashSet};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::num::{NonZeroIsize, NonZeroU32};
 use std::ptr::NonNull;
@@ -962,6 +965,17 @@ pub struct HostTarget {
     last_bitmap_mutation_epoch: u64,
     /// Bounded two-generation UTF-8 glyph-run, wrapped-text, and solid-brush caches.
     replay_caches: ReplayCaches,
+    /// Monotonic epoch incremented on any visual hierarchy, geometry, clip, visibility,
+    /// opacity, tag, or `hit_test_visible` mutation so the spatial hit-test index rebuilds
+    /// only when hit-testable state actually changes.
+    hit_test_epoch: u64,
+    /// Lazily built spatial acceleration grid for O(1) `hit_test_point` and `hit_test_rect`.
+    hit_test_cache: RefCell<HitTestSpatialCache>,
+    /// Optional ProGPU / backend-native spatial hit-test index (`ProGpuSpatialIndex`) wired when
+    /// running on a live ProGPU backend; falls back to `hit_test_cache` on CPU/software.
+    gpu_spatial_index: RefCell<Option<Arc<dyn ISpatialHitTestTarget>>>,
+    /// Last hit-test epoch uploaded into `gpu_spatial_index`.
+    gpu_spatial_epoch: Cell<u64>,
     /// Last render statistics (also updated by `OP_COMMIT_AND_RENDER`).
     pub last_stats: FerroHostFrameStats,
 }
@@ -1207,6 +1221,7 @@ impl HostTarget {
         physical_height: u32,
         scale: f32,
     ) -> Self {
+        let gpu_spatial = resolve_host_spatial_index(&renderer);
         Self {
             compositor_handle,
             renderer,
@@ -1249,8 +1264,24 @@ impl HostTarget {
             pending_scroll_moves: SmallVec::new(),
             last_bitmap_mutation_epoch: bitmap_mutation_epoch(),
             replay_caches: ReplayCaches::new(),
+            hit_test_epoch: 1,
+            hit_test_cache: RefCell::new(HitTestSpatialCache::new()),
+            gpu_spatial_index: RefCell::new(gpu_spatial),
+            gpu_spatial_epoch: Cell::new(0),
             last_stats: FerroHostFrameStats::default(),
         }
+    }
+
+    /// Returns `true` when this target has an active GPU/native `ISpatialHitTestTarget`
+    /// (such as `ProGpuSpatialIndex`) attached for broadphase acceleration.
+    #[cfg(test)]
+    pub fn has_gpu_spatial_index(&self) -> bool {
+        self.gpu_spatial_index.borrow().is_some()
+    }
+
+    #[inline]
+    fn invalidate_hit_test_cache(&mut self) {
+        self.hit_test_epoch = self.hit_test_epoch.wrapping_add(1).max(1);
     }
 
     pub fn resize(&mut self, width: u32, height: u32, scale: f32) -> FerroHostStatus {
@@ -1439,10 +1470,12 @@ impl HostTarget {
         let node = VisualNode::new(visual_id, VisualKind::from_u32(kind));
         self.visuals.insert(visual_id, node);
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
     }
 
     pub fn visual_destroy(&mut self, visual_id: u32) {
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(visual_id, true);
         if self.root_visual == Some(visual_id) {
             self.root_visual = None;
@@ -1471,11 +1504,13 @@ impl HostTarget {
     pub fn set_root(&mut self, visual_id: u32) {
         self.root_visual = if visual_id == 0 { None } else { Some(visual_id) };
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
         self.mark_full_dirty();
     }
 
     pub fn visual_clear_children(&mut self, parent_id: u32) {
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(parent_id, true);
         let removed: Vec<u32> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.drain(..).map(|(cid, _)| cid).collect()
@@ -1520,11 +1555,13 @@ impl HostTarget {
             }
         }
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(child_id, true);
     }
 
     pub fn visual_remove_child(&mut self, parent_id: u32, child_id: u32) {
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(child_id, true);
         if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.retain(|entry| entry.0 != child_id);
@@ -1561,6 +1598,7 @@ impl HostTarget {
         }
 
         self.render_steps_valid = false;
+        self.invalidate_hit_test_cache();
 
         let old_children: SmallVec<[(u32, i32); 16]> = if let Some(parent) = self.visuals.get_mut(&parent_id) {
             parent.children.drain(..).collect()
@@ -1819,6 +1857,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| v.bounds == new_bounds) {
             return;
         }
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.bounds = new_bounds;
@@ -1848,6 +1887,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| v.transform == new_mat) {
             return;
         }
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.transform = new_mat;
@@ -1869,6 +1909,7 @@ impl HostTarget {
             }
             v.opacity = clamped;
         }
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(visual_id, true);
         if !self.try_update_leaf_in_place(visual_id, true) {
             self.render_steps_valid = false;
@@ -1882,6 +1923,7 @@ impl HostTarget {
             }
             v.visible = visible;
         }
+        self.invalidate_hit_test_cache();
         self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
     }
@@ -1910,6 +1952,7 @@ impl HostTarget {
         if self.visuals.get(&visual_id).is_some_and(|v| v.clip_rect == new_clip) {
             return;
         }
+        self.invalidate_hit_test_cache();
         self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
@@ -1932,6 +1975,7 @@ impl HostTarget {
                 _ => {}
             }
         }
+        self.invalidate_hit_test_cache();
         self.render_steps_valid = false;
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
@@ -2083,7 +2127,22 @@ impl HostTarget {
             }
         }
 
+        let mut hit_meta_changed = false;
+        if let Some(tag) = user_tag {
+            if v.user_tag != tag {
+                hit_meta_changed = true;
+            }
+        }
+        if let Some(htv) = hit_test_visible {
+            if v.hit_test_visible != htv {
+                hit_meta_changed = true;
+            }
+        }
+
         let any_visual_dirty = geom_changed || struct_changed || content_changed || opacity_changed;
+        if geom_changed || struct_changed || opacity_changed || hit_meta_changed {
+            self.invalidate_hit_test_cache();
+        }
         if any_visual_dirty {
             self.mark_visual_dirty(visual_id, geom_changed || struct_changed || opacity_changed);
         }
@@ -2146,14 +2205,28 @@ impl HostTarget {
     }
 
     pub fn visual_set_tag(&mut self, visual_id: u32, user_tag: u64) {
+        let mut changed = false;
         if let Some(v) = self.visuals.get_mut(&visual_id) {
-            v.user_tag = user_tag;
+            if v.user_tag != user_tag {
+                v.user_tag = user_tag;
+                changed = true;
+            }
+        }
+        if changed {
+            self.invalidate_hit_test_cache();
         }
     }
 
     pub fn visual_set_hit_test_visible(&mut self, visual_id: u32, visible: bool) {
+        let mut changed = false;
         if let Some(v) = self.visuals.get_mut(&visual_id) {
-            v.hit_test_visible = visible;
+            if v.hit_test_visible != visible {
+                v.hit_test_visible = visible;
+                changed = true;
+            }
+        }
+        if changed {
+            self.invalidate_hit_test_cache();
         }
     }
 
@@ -2329,6 +2402,7 @@ impl HostTarget {
     }
 
     fn apply_animated_property(&mut self, visual_id: u32, property_id: u32, value: f32) {
+        self.invalidate_hit_test_cache();
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             match property_id {
@@ -3131,7 +3205,46 @@ impl HostTarget {
         Ok(stats)
     }
 
-    // ---- Exact Front-to-Back Native Hit-Testing ----
+    // ---- Exact Front-to-Back Spatial-Accelerated Native Hit-Testing ----
+
+    fn ensure_hit_test_cache(&self) {
+        let mut cache = self.hit_test_cache.borrow_mut();
+        if cache.built_epoch != self.hit_test_epoch {
+            cache.rebuild(self.root_visual, &self.visuals, self.hit_test_epoch);
+        }
+        if self.gpu_spatial_epoch.get() != self.hit_test_epoch {
+            let spatial_opt = self.gpu_spatial_index.borrow();
+            if let Some(ref spatial) = *spatial_opt {
+                // Upload clipped world AABBs with outward f32 padding so f64->f32 quantization
+                // never drops boundary hits; narrow-phase checks remain exact f64.
+                let records: Vec<SpatialEntityRecord> = cache
+                    .entries
+                    .iter()
+                    .enumerate()
+                    .map(|(idx, e)| {
+                        let pad = 1e-3f64;
+                        SpatialEntityRecord::new(
+                            (e.world_aabb[0] - pad) as f32,
+                            (e.world_aabb[1] - pad) as f32,
+                            (e.world_aabb[2] + pad) as f32,
+                            (e.world_aabb[3] + pad) as f32,
+                            idx as u32,
+                            e.visual_id,
+                            e.paint_order,
+                            SpatialEntityKind::Aabb,
+                            0,
+                        )
+                    })
+                    .collect();
+                let _ = spatial.clear_groups();
+                if spatial.upload_entities(&records, &[]).is_ok()
+                    && spatial.build_or_refit(false, true).is_ok()
+                {
+                    self.gpu_spatial_epoch.set(self.hit_test_epoch);
+                }
+            }
+        }
+    }
 
     pub fn hit_test_point(
         &self,
@@ -3142,16 +3255,38 @@ impl HostTarget {
         out_count: *mut u32,
     ) -> FerroHostStatus {
         let mut hits: SmallVec<[FerroHostHitResult; 16]> = SmallVec::new();
-        let mut visited: FxHashSet<u32> = FxHashSet::default();
-        if let Some(root_id) = self.root_visual {
-            self.hit_test_recursive(
-                root_id,
-                Point::new(x as f64, y as f64),
-                Matrix::IDENTITY,
-                1.0,
-                &mut visited,
-                &mut hits,
-            );
+        if x.is_finite() && y.is_finite() && self.root_visual.is_some() {
+            self.ensure_hit_test_cache();
+            let cache = self.hit_test_cache.borrow();
+            let world_pt = Point::new(x as f64, y as f64);
+            let used_gpu = if self.gpu_spatial_epoch.get() == self.hit_test_epoch {
+                if let Some(ref spatial) = *self.gpu_spatial_index.borrow() {
+                    if !cache.entries.is_empty() {
+                        let matches =
+                            spatial.query_point(x, y, 0.0, 0, None, cache.entries.len());
+                        let mut ordered: SmallVec<[(u32, FerroHostHitResult); 16]> =
+                            SmallVec::new();
+                        for m in matches {
+                            let eidx = m.entity_id;
+                            if (eidx as usize) < cache.entries.len() {
+                                if let Some(hit) = cache.test_entry_point(eidx, world_pt) {
+                                    ordered.push((cache.entries[eidx as usize].paint_order, hit));
+                                }
+                            }
+                        }
+                        ordered.sort_by(|a, b| b.0.cmp(&a.0));
+                        hits.extend(ordered.into_iter().map(|(_, h)| h));
+                    }
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            if !used_gpu {
+                cache.query_point_into(world_pt, &mut hits);
+            }
         }
         let total = hits.len().min(u32::MAX as usize) as u32;
         if !out_count.is_null() {
@@ -3168,6 +3303,72 @@ impl HostTarget {
         FERRO_HOST_OK
     }
 
+    /// Executes a front-to-back rectangular marquee hit test over visible hit-testable visuals
+    /// using `ProGpuSpatialIndex` (when active) or the cached CPU spatial acceleration grid.
+    ///
+    /// - `crossing_mode == false` (**Window**): visual's effective clipped polygon must lie
+    ///   completely inside `[x, x + width] x [y, y + height]`.
+    /// - `crossing_mode == true` (**Crossing**): visual's effective clipped polygon intersects or
+    ///   touches `[x, x + width] x [y, y + height]`.
+    ///
+    /// Returns `(hits, total_matches)` in front-to-back painter's order, with `hits.len() <= max_results`
+    /// and `total_matches` reporting the complete match count prior to truncation.
+    pub fn hit_test_rect(
+        &self,
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        crossing_mode: bool,
+        max_results: usize,
+    ) -> (Vec<FerroHostHitResult>, u32) {
+        if !x.is_finite()
+            || !y.is_finite()
+            || !width.is_finite()
+            || !height.is_finite()
+            || self.root_visual.is_none()
+        {
+            return (Vec::new(), 0);
+        }
+        let rx0 = (x as f64).min((x + width) as f64);
+        let rx1 = (x as f64).max((x + width) as f64);
+        let ry0 = (y as f64).min((y + height) as f64);
+        let ry1 = (y as f64).max((y + height) as f64);
+        let qrect = [rx0, ry0, rx1, ry1];
+
+        self.ensure_hit_test_cache();
+        if self.gpu_spatial_epoch.get() == self.hit_test_epoch {
+            if let Some(ref spatial) = *self.gpu_spatial_index.borrow() {
+                let cache = self.hit_test_cache.borrow();
+                if cache.entries.is_empty() {
+                    return (Vec::new(), 0);
+                }
+                let pad = 1e-3f64;
+                // Broadphase always uses Crossing so rotated/clipped visuals whose unclipped AABB
+                // extends past qrect are never missed before exact polygon-clipped Window checks.
+                let (matches, _) = spatial.query_marquee(
+                    (rx0 - pad) as f32,
+                    (ry0 - pad) as f32,
+                    (rx1 + pad) as f32,
+                    (ry1 + pad) as f32,
+                    SpatialMarqueeMode::Crossing,
+                    SpatialMarqueeShape::Rect,
+                    0,
+                    None,
+                    cache.entries.len(),
+                );
+                let candidates: Vec<u32> = matches
+                    .into_iter()
+                    .filter_map(|m| ((m.entity_id as usize) < cache.entries.len()).then_some(m.entity_id))
+                    .collect();
+                return cache.evaluate_rect_candidates(&candidates, qrect, crossing_mode, max_results);
+            }
+        }
+        let mut cache = self.hit_test_cache.borrow_mut();
+        cache.query_rect(qrect, crossing_mode, max_results)
+    }
+
+    #[cfg(all(test, feature = "vello-cpu"))]
     fn hit_test_recursive(
         &self,
         visual_id: u32,
@@ -3687,6 +3888,900 @@ impl StepSpatialGrid {
         out.sort_unstable();
         out.dedup();
     }
+}
+
+const HIT_GRID_MAX_DIM: u32 = 128;
+const HIT_GRID_MAX_CELLS_PER_ENTRY: u32 = 64;
+const HIT_GRID_EPS: f64 = 1e-6;
+
+struct HitClipScope {
+    world_transform: Matrix,
+    inv_world: Matrix,
+    clip_rect: Option<(Rect, f32, f32)>,
+    clip_geometry: Option<Arc<dyn IGeometryImpl>>,
+}
+
+struct HitTestEntry {
+    visual_id: u32,
+    user_tag: u64,
+    paint_order: u32,
+    bounds_w: f64,
+    bounds_h: f64,
+    world_transform: Matrix,
+    inv_world: Matrix,
+    /// Tight world-space AABB `[min_x, min_y, max_x, max_y]` intersected with ancestor clip rects.
+    world_aabb: [f64; 4],
+    clip_chain_start: u32,
+    clip_chain_len: u16,
+}
+
+/// Cached adaptive CSR tiled spatial grid over visible hit-testable visuals in `HostTarget`.
+///
+/// Entries are binned in strictly descending `paint_order` so single-point hit queries perform a
+/// zero-allocation 2-way merge of one grid cell and the overflow bucket, matching exact
+/// front-to-back DFS order without O(N) traversal on large retained scenes.
+struct HitTestSpatialCache {
+    built_epoch: u64,
+    #[cfg(all(test, feature = "vello-cpu"))]
+    rebuild_count: u64,
+    entries: Vec<HitTestEntry>,
+    clip_scopes: Vec<HitClipScope>,
+    clip_chains: Vec<u32>,
+    grid_width: u32,
+    grid_height: u32,
+    scene_min: [f64; 2],
+    scene_max: [f64; 2],
+    cell_offsets: Vec<u32>,
+    cell_entries: Vec<u32>,
+    seen_stamp: Vec<u32>,
+    query_stamp: u32,
+}
+
+impl HitTestSpatialCache {
+    fn new() -> Self {
+        Self {
+            built_epoch: 0,
+            #[cfg(all(test, feature = "vello-cpu"))]
+            rebuild_count: 0,
+            entries: Vec::new(),
+            clip_scopes: Vec::new(),
+            clip_chains: Vec::new(),
+            grid_width: 0,
+            grid_height: 0,
+            scene_min: [0.0, 0.0],
+            scene_max: [0.0, 0.0],
+            cell_offsets: Vec::new(),
+            cell_entries: Vec::new(),
+            seen_stamp: Vec::new(),
+            query_stamp: 0,
+        }
+    }
+
+    fn rebuild(&mut self, root_visual: Option<u32>, visuals: &FxHashMap<u32, VisualNode>, epoch: u64) {
+        self.entries.clear();
+        self.clip_scopes.clear();
+        self.clip_chains.clear();
+        self.grid_width = 0;
+        self.grid_height = 0;
+        self.cell_offsets.clear();
+        self.cell_entries.clear();
+        self.built_epoch = epoch;
+        #[cfg(all(test, feature = "vello-cpu"))]
+        {
+            self.rebuild_count = self.rebuild_count.saturating_add(1);
+        }
+
+        let Some(root_id) = root_visual else {
+            self.scene_min = [0.0, 0.0];
+            self.scene_max = [0.0, 0.0];
+            return;
+        };
+
+        let mut visited = FxHashSet::default();
+        let mut active_clips: SmallVec<[u32; 8]> = SmallVec::new();
+        let mut next_order = 0u32;
+        self.collect_dfs(
+            visuals,
+            root_id,
+            Matrix::IDENTITY,
+            1.0,
+            None,
+            &mut visited,
+            &mut active_clips,
+            &mut next_order,
+        );
+
+        let n = self.entries.len();
+        if n == 0 {
+            self.scene_min = [0.0, 0.0];
+            self.scene_max = [0.0, 0.0];
+            return;
+        }
+
+        let mut smin = [f64::INFINITY, f64::INFINITY];
+        let mut smax = [f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for e in &self.entries {
+            smin[0] = smin[0].min(e.world_aabb[0]);
+            smin[1] = smin[1].min(e.world_aabb[1]);
+            smax[0] = smax[0].max(e.world_aabb[2]);
+            smax[1] = smax[1].max(e.world_aabb[3]);
+        }
+        self.scene_min = smin;
+        self.scene_max = smax;
+
+        let ext_x = (smax[0] - smin[0]).max(1e-6);
+        let ext_y = (smax[1] - smin[1]).max(1e-6);
+        let max_dim = HIT_GRID_MAX_DIM as f64;
+        let target_cells = ((n as f64) / 4.0).clamp(1.0, max_dim * max_dim);
+        let aspect = (ext_x / ext_y).clamp(0.125, 8.0);
+        let gw = (target_cells * aspect).sqrt().round().clamp(1.0, max_dim) as u32;
+        let gh = (target_cells / aspect).sqrt().round().clamp(1.0, max_dim) as u32;
+        self.grid_width = gw;
+        self.grid_height = gh;
+
+        let overflow = (gw * gh) as usize;
+        let buckets = overflow + 1;
+        let mut counts = vec![0u32; buckets];
+        let inv_x = gw as f64 / ext_x;
+        let inv_y = gh as f64 / ext_y;
+
+        for e in &self.entries {
+            let (cx0, cy0, cx1, cy1) = self.aabb_cell_range(e.world_aabb, inv_x, inv_y);
+            let span = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+            if span > HIT_GRID_MAX_CELLS_PER_ENTRY {
+                counts[overflow] += 1;
+            } else {
+                for cy in cy0..=cy1 {
+                    let row = (cy * gw) as usize;
+                    for cx in cx0..=cx1 {
+                        counts[row + cx as usize] += 1;
+                    }
+                }
+            }
+        }
+
+        self.cell_offsets.resize(buckets + 1, 0);
+        let mut total = 0u32;
+        for i in 0..buckets {
+            self.cell_offsets[i] = total;
+            total += counts[i];
+        }
+        self.cell_offsets[buckets] = total;
+        self.cell_entries.resize(total as usize, 0);
+        let mut cursors = self.cell_offsets[..buckets].to_vec();
+
+        // Scatter in strictly descending paint_order (`entries` is ascending) so every cell slice
+        // and the overflow slice are pre-sorted front-to-back with zero query-time sorting!
+        for eidx in (0..n).rev() {
+            let aabb = self.entries[eidx].world_aabb;
+            let (cx0, cy0, cx1, cy1) = self.aabb_cell_range(aabb, inv_x, inv_y);
+            let span = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+            if span > HIT_GRID_MAX_CELLS_PER_ENTRY {
+                let slot = cursors[overflow] as usize;
+                cursors[overflow] += 1;
+                self.cell_entries[slot] = eidx as u32;
+            } else {
+                for cy in cy0..=cy1 {
+                    let row = (cy * gw) as usize;
+                    for cx in cx0..=cx1 {
+                        let cell = row + cx as usize;
+                        let slot = cursors[cell] as usize;
+                        cursors[cell] += 1;
+                        self.cell_entries[slot] = eidx as u32;
+                    }
+                }
+            }
+        }
+
+        if self.seen_stamp.len() < n {
+            self.seen_stamp.resize(n, 0);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn collect_dfs(
+        &mut self,
+        visuals: &FxHashMap<u32, VisualNode>,
+        visual_id: u32,
+        parent_world: Matrix,
+        parent_opacity: f32,
+        parent_clip_aabb: Option<[f64; 4]>,
+        visited: &mut FxHashSet<u32>,
+        active_clips: &mut SmallVec<[u32; 8]>,
+        next_order: &mut u32,
+    ) {
+        if !visited.insert(visual_id) {
+            return;
+        }
+        let Some(v) = visuals.get(&visual_id) else {
+            return;
+        };
+        let eff_opacity = parent_opacity * v.opacity;
+        if !v.visible || eff_opacity <= 0.0 {
+            return;
+        }
+        let world = v.local_to_parent_matrix() * parent_world;
+        let Some(inv) = world.try_invert() else {
+            return;
+        };
+
+        let mut cur_clip_aabb = parent_clip_aabb;
+        let pushed_clip = v.clip_rect.is_some() || v.clip_geometry.is_some();
+        if pushed_clip {
+            if let Some((clip, _, _)) = v.clip_rect {
+                if let Some(clip_world) = transform_rect_inclusive_aabb(clip, world) {
+                    cur_clip_aabb = match cur_clip_aabb {
+                        Some(prev) => intersect_inclusive_aabb(prev, clip_world),
+                        None => Some(clip_world),
+                    };
+                    if cur_clip_aabb.is_none() {
+                        return;
+                    }
+                } else {
+                    return;
+                }
+            }
+            if let Some(ref geom) = v.clip_geometry {
+                let geom_bounds = geom.bounds();
+                if let Some(geom_world) = transform_rect_inclusive_aabb(geom_bounds, world) {
+                    cur_clip_aabb = match cur_clip_aabb {
+                        Some(prev) => intersect_inclusive_aabb(prev, geom_world),
+                        None => Some(geom_world),
+                    };
+                    if cur_clip_aabb.is_none() {
+                        return;
+                    }
+                } else {
+                    return;
+                }
+            }
+            let scope_idx = self.clip_scopes.len() as u32;
+            self.clip_scopes.push(HitClipScope {
+                world_transform: world,
+                inv_world: inv,
+                clip_rect: v.clip_rect,
+                clip_geometry: v.clip_geometry.clone(),
+            });
+            active_clips.push(scope_idx);
+        }
+
+        // Pre-order paint_order: reversing pre-order produces the exact post-order reverse-child
+        // front-to-back sequence of `hit_test_recursive`.
+        let paint_order = *next_order;
+        *next_order = next_order.saturating_add(1);
+
+        if v.hit_test_visible && v.bounds.width > 0.0 && v.bounds.height > 0.0 {
+            let local_rect = Rect::new(0.0, 0.0, v.bounds.width, v.bounds.height);
+            if let Some(raw_aabb) = transform_rect_inclusive_aabb(local_rect, world) {
+                let effective_aabb = match cur_clip_aabb {
+                    Some(ca) => intersect_inclusive_aabb(raw_aabb, ca),
+                    None => Some(raw_aabb),
+                };
+                if let Some(world_aabb) = effective_aabb {
+                    let clip_chain_start = self.clip_chains.len() as u32;
+                    let clip_chain_len = active_clips.len().min(u16::MAX as usize) as u16;
+                    self.clip_chains
+                        .extend_from_slice(&active_clips[..clip_chain_len as usize]);
+                    self.entries.push(HitTestEntry {
+                        visual_id: v.id,
+                        user_tag: v.user_tag,
+                        paint_order,
+                        bounds_w: v.bounds.width,
+                        bounds_h: v.bounds.height,
+                        world_transform: world,
+                        inv_world: inv,
+                        world_aabb,
+                        clip_chain_start,
+                        clip_chain_len,
+                    });
+                }
+            }
+        }
+
+        for &(child_id, _) in &v.children {
+            self.collect_dfs(
+                visuals,
+                child_id,
+                world,
+                eff_opacity,
+                cur_clip_aabb,
+                visited,
+                active_clips,
+                next_order,
+            );
+        }
+
+        if pushed_clip {
+            active_clips.pop();
+        }
+    }
+
+    #[inline]
+    fn aabb_cell_range(&self, aabb: [f64; 4], inv_x: f64, inv_y: f64) -> (u32, u32, u32, u32) {
+        let max_cx = self.grid_width as i64 - 1;
+        let max_cy = self.grid_height as i64 - 1;
+        let cx0 = (((aabb[0] - HIT_GRID_EPS - self.scene_min[0]) * inv_x).floor() as i64)
+            .clamp(0, max_cx) as u32;
+        let cy0 = (((aabb[1] - HIT_GRID_EPS - self.scene_min[1]) * inv_y).floor() as i64)
+            .clamp(0, max_cy) as u32;
+        let cx1 = (((aabb[2] + HIT_GRID_EPS - self.scene_min[0]) * inv_x).floor() as i64)
+            .clamp(0, max_cx) as u32;
+        let cy1 = (((aabb[3] + HIT_GRID_EPS - self.scene_min[1]) * inv_y).floor() as i64)
+            .clamp(0, max_cy) as u32;
+        (cx0, cy0, cx1, cy1)
+    }
+
+    #[inline]
+    fn passes_clip_chain(&self, entry: &HitTestEntry, world_pt: Point) -> bool {
+        if entry.clip_chain_len == 0 {
+            return true;
+        }
+        let start = entry.clip_chain_start as usize;
+        let end = start + entry.clip_chain_len as usize;
+        for &scope_idx in &self.clip_chains[start..end] {
+            let scope = &self.clip_scopes[scope_idx as usize];
+            let local_pt = scope.inv_world.transform(world_pt);
+            if let Some((clip, rx, ry)) = scope.clip_rect {
+                if !point_in_rounded_rect(local_pt, clip, rx as f64, ry as f64) {
+                    return false;
+                }
+            }
+            if let Some(ref geom) = scope.clip_geometry {
+                if !geom.fill_contains(local_pt) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    #[inline]
+    fn test_entry_point(&self, eidx: u32, world_pt: Point) -> Option<FerroHostHitResult> {
+        let entry = &self.entries[eidx as usize];
+        if world_pt.x < entry.world_aabb[0] - HIT_GRID_EPS
+            || world_pt.x > entry.world_aabb[2] + HIT_GRID_EPS
+            || world_pt.y < entry.world_aabb[1] - HIT_GRID_EPS
+            || world_pt.y > entry.world_aabb[3] + HIT_GRID_EPS
+        {
+            return None;
+        }
+        let local_pt = entry.inv_world.transform(world_pt);
+        if local_pt.x < 0.0
+            || local_pt.x > entry.bounds_w
+            || local_pt.y < 0.0
+            || local_pt.y > entry.bounds_h
+        {
+            return None;
+        }
+        if !self.passes_clip_chain(entry, world_pt) {
+            return None;
+        }
+        Some(FerroHostHitResult {
+            visual_id: entry.visual_id,
+            _pad: 0,
+            user_tag: entry.user_tag,
+            local_x: local_pt.x as f32,
+            local_y: local_pt.y as f32,
+        })
+    }
+
+    fn query_point_into(&self, world_pt: Point, out: &mut SmallVec<[FerroHostHitResult; 16]>) {
+        if self.entries.is_empty() || self.grid_width == 0 || self.grid_height == 0 {
+            return;
+        }
+        if world_pt.x < self.scene_min[0] - HIT_GRID_EPS
+            || world_pt.x > self.scene_max[0] + HIT_GRID_EPS
+            || world_pt.y < self.scene_min[1] - HIT_GRID_EPS
+            || world_pt.y > self.scene_max[1] + HIT_GRID_EPS
+        {
+            return;
+        }
+        let ext_x = (self.scene_max[0] - self.scene_min[0]).max(1e-6);
+        let ext_y = (self.scene_max[1] - self.scene_min[1]).max(1e-6);
+        let cx = (((world_pt.x - self.scene_min[0]) * (self.grid_width as f64 / ext_x)).floor() as i64)
+            .clamp(0, self.grid_width as i64 - 1) as usize;
+        let cy = (((world_pt.y - self.scene_min[1]) * (self.grid_height as f64 / ext_y)).floor() as i64)
+            .clamp(0, self.grid_height as i64 - 1) as usize;
+        let cell = cy * (self.grid_width as usize) + cx;
+        let cell_slice = &self.cell_entries
+            [self.cell_offsets[cell] as usize..self.cell_offsets[cell + 1] as usize];
+        let ov_bucket = (self.grid_width * self.grid_height) as usize;
+        let ov_slice = &self.cell_entries
+            [self.cell_offsets[ov_bucket] as usize..self.cell_offsets[ov_bucket + 1] as usize];
+
+        // Disjoint 2-way merge in descending entry index (= descending paint_order).
+        let mut i = 0usize;
+        let mut j = 0usize;
+        while i < cell_slice.len() && j < ov_slice.len() {
+            let a = cell_slice[i];
+            let b = ov_slice[j];
+            let next_idx = if a > b {
+                i += 1;
+                a
+            } else {
+                j += 1;
+                b
+            };
+            if let Some(hit) = self.test_entry_point(next_idx, world_pt) {
+                out.push(hit);
+            }
+        }
+        while i < cell_slice.len() {
+            if let Some(hit) = self.test_entry_point(cell_slice[i], world_pt) {
+                out.push(hit);
+            }
+            i += 1;
+        }
+        while j < ov_slice.len() {
+            if let Some(hit) = self.test_entry_point(ov_slice[j], world_pt) {
+                out.push(hit);
+            }
+            j += 1;
+        }
+    }
+
+    fn query_rect(
+        &mut self,
+        qrect: [f64; 4],
+        crossing_mode: bool,
+        max_results: usize,
+    ) -> (Vec<FerroHostHitResult>, u32) {
+        if self.entries.is_empty() || self.grid_width == 0 || self.grid_height == 0 {
+            return (Vec::new(), 0);
+        }
+        if qrect[2] < self.scene_min[0]
+            || qrect[0] > self.scene_max[0]
+            || qrect[3] < self.scene_min[1]
+            || qrect[1] > self.scene_max[1]
+        {
+            return (Vec::new(), 0);
+        }
+
+        self.query_stamp = self.query_stamp.wrapping_add(1);
+        if self.query_stamp == 0 {
+            self.seen_stamp.fill(0);
+            self.query_stamp = 1;
+        }
+        let stamp = self.query_stamp;
+
+        let ext_x = (self.scene_max[0] - self.scene_min[0]).max(1e-6);
+        let ext_y = (self.scene_max[1] - self.scene_min[1]).max(1e-6);
+        let inv_x = self.grid_width as f64 / ext_x;
+        let inv_y = self.grid_height as f64 / ext_y;
+        let (cx0, cy0, cx1, cy1) = self.aabb_cell_range(qrect, inv_x, inv_y);
+        let gw = self.grid_width as usize;
+
+        let mut candidate_indices: Vec<u32> = Vec::new();
+
+        for cy in cy0..=cy1 {
+            let row = (cy as usize) * gw;
+            for cx in cx0..=cx1 {
+                let cell = row + (cx as usize);
+                let s = self.cell_offsets[cell] as usize;
+                let e = self.cell_offsets[cell + 1] as usize;
+                for &eidx in &self.cell_entries[s..e] {
+                    if self.seen_stamp[eidx as usize] != stamp {
+                        self.seen_stamp[eidx as usize] = stamp;
+                        candidate_indices.push(eidx);
+                    }
+                }
+            }
+        }
+        let ov_bucket = (self.grid_width * self.grid_height) as usize;
+        let os = self.cell_offsets[ov_bucket] as usize;
+        let oe = self.cell_offsets[ov_bucket + 1] as usize;
+        for &eidx in &self.cell_entries[os..oe] {
+            if self.seen_stamp[eidx as usize] != stamp {
+                self.seen_stamp[eidx as usize] = stamp;
+                candidate_indices.push(eidx);
+            }
+        }
+
+        self.evaluate_rect_candidates(&candidate_indices, qrect, crossing_mode, max_results)
+    }
+
+    fn evaluate_rect_candidates(
+        &self,
+        candidate_indices: &[u32],
+        qrect: [f64; 4],
+        crossing_mode: bool,
+        max_results: usize,
+    ) -> (Vec<FerroHostHitResult>, u32) {
+        let mut matched: Vec<(u32, FerroHostHitResult)> = Vec::new();
+        let mut seen_visuals: FxHashSet<u32> = FxHashSet::default();
+
+        for &eidx in candidate_indices {
+            let Some(entry) = self.entries.get(eidx as usize) else {
+                continue;
+            };
+            if !seen_visuals.insert(eidx) {
+                continue;
+            }
+            if entry.world_aabb[2] < qrect[0] - HIT_GRID_EPS
+                || entry.world_aabb[0] > qrect[2] + HIT_GRID_EPS
+                || entry.world_aabb[3] < qrect[1] - HIT_GRID_EPS
+                || entry.world_aabb[1] > qrect[3] + HIT_GRID_EPS
+            {
+                continue;
+            }
+            let corners = [
+                entry.world_transform.transform(Point::new(0.0, 0.0)),
+                entry.world_transform.transform(Point::new(entry.bounds_w, 0.0)),
+                entry
+                    .world_transform
+                    .transform(Point::new(entry.bounds_w, entry.bounds_h)),
+                entry.world_transform.transform(Point::new(0.0, entry.bounds_h)),
+            ];
+
+            // Clip the visual's world quad against every ancestor clip rect and clip geometry
+            // bounding quad BEFORE Window/Crossing checks to eliminate false positives on rotated
+            // clipped-out quads and tighten Window-mode bounds accurately.
+            let mut visible_poly: SmallVec<[Point; 16]> = SmallVec::from_slice(&corners);
+            if entry.clip_chain_len > 0 {
+                let start = entry.clip_chain_start as usize;
+                let end = start + entry.clip_chain_len as usize;
+                for &scope_idx in &self.clip_chains[start..end] {
+                    let scope = &self.clip_scopes[scope_idx as usize];
+                    if let Some((clip, _, _)) = scope.clip_rect {
+                        let clip_quad = rect_world_quad(clip, scope.world_transform);
+                        visible_poly = clip_polygon_by_convex_quad(&visible_poly, &clip_quad);
+                        if visible_poly.is_empty() {
+                            break;
+                        }
+                    }
+                    if let Some(ref geom) = scope.clip_geometry {
+                        let geom_quad = rect_world_quad(geom.bounds(), scope.world_transform);
+                        visible_poly = clip_polygon_by_convex_quad(&visible_poly, &geom_quad);
+                        if visible_poly.is_empty() {
+                            break;
+                        }
+                    }
+                }
+            }
+            let Some(visible_aabb) = polygon_aabb(&visible_poly) else {
+                continue;
+            };
+
+            let overlap_poly = if crossing_mode {
+                let clipped = clip_polygon_by_aabb(&visible_poly, qrect);
+                if clipped.is_empty() {
+                    continue;
+                }
+                clipped
+            } else {
+                let enclosed = visible_aabb[0] >= qrect[0] - HIT_GRID_EPS
+                    && visible_aabb[2] <= qrect[2] + HIT_GRID_EPS
+                    && visible_aabb[1] >= qrect[1] - HIT_GRID_EPS
+                    && visible_aabb[3] <= qrect[3] + HIT_GRID_EPS;
+                if !enclosed {
+                    continue;
+                }
+                visible_poly
+            };
+
+            // Pick a surviving point inside `overlap_poly` that satisfies all rounded-rect and
+            // arbitrary/concave `clip_geometry` predicates, and compute `local_pt` from that
+            // surviving point (never from a rejected candidate!).
+            let Some(hit_world) = self.find_surviving_point_in_polygon(entry, &overlap_poly) else {
+                continue;
+            };
+            let local_pt = entry.inv_world.transform(hit_world);
+            matched.push((
+                entry.paint_order,
+                FerroHostHitResult {
+                    visual_id: entry.visual_id,
+                    _pad: 0,
+                    user_tag: entry.user_tag,
+                    local_x: local_pt.x.clamp(0.0, entry.bounds_w) as f32,
+                    local_y: local_pt.y.clamp(0.0, entry.bounds_h) as f32,
+                },
+            ));
+        }
+
+        matched.sort_by(|a, b| b.0.cmp(&a.0));
+        let total = matched.len().min(u32::MAX as usize) as u32;
+        let out = matched
+            .into_iter()
+            .take(max_results)
+            .map(|(_, h)| h)
+            .collect();
+        (out, total)
+    }
+
+    fn find_surviving_point_in_polygon(
+        &self,
+        entry: &HitTestEntry,
+        overlap_poly: &[Point],
+    ) -> Option<Point> {
+        let centroid = polygon_centroid(overlap_poly)?;
+        if entry.clip_chain_len == 0 {
+            return Some(centroid);
+        }
+        if self.passes_clip_chain(entry, centroid) {
+            return Some(centroid);
+        }
+        // Test visual transformed center if it lies inside the overlap polygon.
+        let center_world = entry
+            .world_transform
+            .transform(Point::new(entry.bounds_w * 0.5, entry.bounds_h * 0.5));
+        if point_in_convex_polygon(center_world, overlap_poly)
+            && self.passes_clip_chain(entry, center_world)
+        {
+            return Some(center_world);
+        }
+        // Test overlap polygon vertices (nudged slightly inward and exact) and edge midpoints.
+        let n = overlap_poly.len();
+        for i in 0..n {
+            let v = overlap_poly[i];
+            let inward = Point::new(
+                v.x + (centroid.x - v.x) * 1e-4,
+                v.y + (centroid.y - v.y) * 1e-4,
+            );
+            if self.passes_clip_chain(entry, inward) {
+                return Some(inward);
+            }
+            if self.passes_clip_chain(entry, v) {
+                return Some(v);
+            }
+            let next = overlap_poly[(i + 1) % n];
+            let mid = Point::new(0.5 * (v.x + next.x), 0.5 * (v.y + next.y));
+            if self.passes_clip_chain(entry, mid) {
+                return Some(mid);
+            }
+        }
+        // Deterministic interior grid sampling for concave / hollow `clip_geometry` or tight
+        // rounded-corner clips where centroid and vertices fall outside the rounded/concave mask.
+        if let Some(aabb) = polygon_aabb(overlap_poly) {
+            let w = aabb[2] - aabb[0];
+            let h = aabb[3] - aabb[1];
+            if w > 1e-6 && h > 1e-6 {
+                const GRID: usize = 5;
+                for gy in 0..GRID {
+                    let ty = (gy as f64 + 0.5) / GRID as f64;
+                    let py = aabb[1] + h * ty;
+                    for gx in 0..GRID {
+                        let tx = (gx as f64 + 0.5) / GRID as f64;
+                        let px = aabb[0] + w * tx;
+                        let pt = Point::new(px, py);
+                        if point_in_convex_polygon(pt, overlap_poly)
+                            && self.passes_clip_chain(entry, pt)
+                        {
+                            return Some(pt);
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+fn resolve_host_spatial_index(renderer: &Renderer) -> Option<Arc<dyn ISpatialHitTestTarget>> {
+    let backend_ctx = renderer.backend_context();
+    if let Some(feature_any) = backend_ctx.try_get_feature(TypeId::of::<dyn ISpatialHitTestTarget>())
+    {
+        if let Some(target) = feature_any
+            .downcast_ref::<Arc<dyn ISpatialHitTestTarget>>()
+            .cloned()
+        {
+            return Some(target);
+        }
+    }
+    #[cfg(feature = "progpu")]
+    if renderer.backend_kind() == ferroui_render::RenderBackendKind::ProGpu {
+        if let Ok(index) = ferroui_progpu::ProGpuSpatialIndex::new() {
+            return Some(Arc::new(index));
+        }
+    }
+    None
+}
+
+fn transform_rect_inclusive_aabb(rect: Rect, matrix: Matrix) -> Option<[f64; 4]> {
+    if !rect.x.is_finite()
+        || !rect.y.is_finite()
+        || !rect.width.is_finite()
+        || !rect.height.is_finite()
+        || rect.width < 0.0
+        || rect.height < 0.0
+    {
+        return None;
+    }
+    let pts = rect_world_quad(rect, matrix);
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for p in pts {
+        if !p.x.is_finite() || !p.y.is_finite() {
+            return None;
+        }
+        min_x = min_x.min(p.x);
+        min_y = min_y.min(p.y);
+        max_x = max_x.max(p.x);
+        max_y = max_y.max(p.y);
+    }
+    Some([min_x, min_y, max_x, max_y])
+}
+
+#[inline]
+fn rect_world_quad(rect: Rect, matrix: Matrix) -> [Point; 4] {
+    [
+        matrix.transform(Point::new(rect.x, rect.y)),
+        matrix.transform(Point::new(rect.right(), rect.y)),
+        matrix.transform(Point::new(rect.right(), rect.bottom())),
+        matrix.transform(Point::new(rect.x, rect.bottom())),
+    ]
+}
+
+#[inline]
+fn intersect_inclusive_aabb(a: [f64; 4], b: [f64; 4]) -> Option<[f64; 4]> {
+    let min_x = a[0].max(b[0]);
+    let min_y = a[1].max(b[1]);
+    let max_x = a[2].min(b[2]);
+    let max_y = a[3].min(b[3]);
+    (min_x <= max_x && min_y <= max_y).then_some([min_x, min_y, max_x, max_y])
+}
+
+fn polygon_signed_area_2(poly: &[Point]) -> f64 {
+    let n = poly.len();
+    if n < 3 {
+        return 0.0;
+    }
+    let mut sum = 0.0;
+    for i in 0..n {
+        let a = poly[i];
+        let b = poly[(i + 1) % n];
+        sum += a.x * b.y - b.x * a.y;
+    }
+    sum
+}
+
+fn clip_polygon_half_plane(
+    poly: &[Point],
+    origin: Point,
+    normal: Point,
+) -> SmallVec<[Point; 16]> {
+    let mut out: SmallVec<[Point; 16]> = SmallVec::new();
+    let n = poly.len();
+    if n == 0 {
+        return out;
+    }
+    let eval = |p: Point| (p.x - origin.x) * normal.x + (p.y - origin.y) * normal.y;
+    let eps = -1e-9;
+    let mut prev = poly[n - 1];
+    let mut prev_d = eval(prev);
+    let mut prev_in = prev_d >= eps;
+    for &cur in poly {
+        let cur_d = eval(cur);
+        let cur_in = cur_d >= eps;
+        if cur_in != prev_in {
+            let denom = prev_d - cur_d;
+            if denom.abs() > 1e-15 {
+                let t = (prev_d / denom).clamp(0.0, 1.0);
+                out.push(Point::new(
+                    prev.x + (cur.x - prev.x) * t,
+                    prev.y + (cur.y - prev.y) * t,
+                ));
+            }
+        }
+        if cur_in {
+            out.push(cur);
+        }
+        prev = cur;
+        prev_d = cur_d;
+        prev_in = cur_in;
+    }
+    out
+}
+
+fn clip_polygon_by_convex_quad(poly: &[Point], quad: &[Point; 4]) -> SmallVec<[Point; 16]> {
+    let area2 = polygon_signed_area_2(quad);
+    if area2.abs() <= 1e-12 {
+        return SmallVec::new();
+    }
+    let sign = if area2 >= 0.0 { 1.0 } else { -1.0 };
+    let mut cur: SmallVec<[Point; 16]> = SmallVec::from_slice(poly);
+    for i in 0..4 {
+        let a = quad[i];
+        let b = quad[(i + 1) & 3];
+        let ex = b.x - a.x;
+        let ey = b.y - a.y;
+        if ex.abs() <= 1e-12 && ey.abs() <= 1e-12 {
+            continue;
+        }
+        // Inward normal for CCW quad (`sign > 0`) is `(-ey, ex)`; flipped for CW (`sign < 0`).
+        let normal = Point::new(-sign * ey, sign * ex);
+        cur = clip_polygon_half_plane(&cur, a, normal);
+        if cur.is_empty() {
+            return cur;
+        }
+    }
+    cur
+}
+
+fn clip_polygon_by_aabb(poly: &[Point], aabb: [f64; 4]) -> SmallVec<[Point; 16]> {
+    let mut cur = clip_polygon_half_plane(poly, Point::new(aabb[0], 0.0), Point::new(1.0, 0.0));
+    if cur.is_empty() {
+        return cur;
+    }
+    cur = clip_polygon_half_plane(&cur, Point::new(aabb[2], 0.0), Point::new(-1.0, 0.0));
+    if cur.is_empty() {
+        return cur;
+    }
+    cur = clip_polygon_half_plane(&cur, Point::new(0.0, aabb[1]), Point::new(0.0, 1.0));
+    if cur.is_empty() {
+        return cur;
+    }
+    clip_polygon_half_plane(&cur, Point::new(0.0, aabb[3]), Point::new(0.0, -1.0))
+}
+
+fn polygon_aabb(poly: &[Point]) -> Option<[f64; 4]> {
+    if poly.is_empty() {
+        return None;
+    }
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for &p in poly {
+        if !p.x.is_finite() || !p.y.is_finite() {
+            return None;
+        }
+        min_x = min_x.min(p.x);
+        min_y = min_y.min(p.y);
+        max_x = max_x.max(p.x);
+        max_y = max_y.max(p.y);
+    }
+    Some([min_x, min_y, max_x, max_y])
+}
+
+fn polygon_centroid(poly: &[Point]) -> Option<Point> {
+    let n = poly.len();
+    if n == 0 {
+        return None;
+    }
+    if n >= 3 {
+        let mut area2 = 0.0;
+        let mut cx = 0.0;
+        let mut cy = 0.0;
+        for i in 0..n {
+            let a = poly[i];
+            let b = poly[(i + 1) % n];
+            let cross = a.x * b.y - b.x * a.y;
+            area2 += cross;
+            cx += (a.x + b.x) * cross;
+            cy += (a.y + b.y) * cross;
+        }
+        if area2.abs() > 1e-12 {
+            let inv = 1.0 / (3.0 * area2);
+            return Some(Point::new(cx * inv, cy * inv));
+        }
+    }
+    let mut sx = 0.0;
+    let mut sy = 0.0;
+    for &p in poly {
+        sx += p.x;
+        sy += p.y;
+    }
+    Some(Point::new(sx / n as f64, sy / n as f64))
+}
+
+fn point_in_convex_polygon(pt: Point, poly: &[Point]) -> bool {
+    let n = poly.len();
+    if n < 3 {
+        return false;
+    }
+    let area2 = polygon_signed_area_2(poly);
+    let sign = if area2 >= 0.0 { 1.0 } else { -1.0 };
+    for i in 0..n {
+        let a = poly[i];
+        let b = poly[(i + 1) % n];
+        let cross = (b.x - a.x) * (pt.y - a.y) - (b.y - a.y) * (pt.x - a.x);
+        if sign * cross < -1e-7 {
+            return false;
+        }
+    }
+    true
 }
 
 #[inline]
@@ -4605,8 +5700,69 @@ fn replay_draw_list_inner(
                 ops += 1;
             }
             DrawCmd::Bitmap { bitmap, src, dst, opacity } => {
-                let shared = bitmap.shared_bitmap();
-                ctx.draw_bitmap(&*shared, (*opacity).clamp(0.0, 1.0) as f64, *src, *dst);
+                if let Some(shared) = bitmap.shared_bitmap() {
+                    let (orient, hdr_max_nits) = {
+                        let data = bitmap.data.borrow();
+                        match data.external_texture.as_ref() {
+                            Some(ext) => {
+                                let orient = external_texture_orientation_transform(ext, *dst);
+                                let hdr_nits = if matches!(
+                                    ext.frame_color(),
+                                    ferroui_graphics_contracts::frames::FrameColor::Bt2020PqLimited
+                                        | ferroui_graphics_contracts::frames::FrameColor::Bt2020PqFull
+                                ) {
+                                    ext.hdr_mastering().map(|m| m.max_cll_nits.max(200.0))
+                                } else {
+                                    None
+                                };
+                                (orient, hdr_nits)
+                            }
+                            None => (None, None),
+                        }
+                    };
+                    let clamped_opacity = (*opacity).clamp(0.0, 1.0) as f64;
+                    let (prev_transform, draw_dst) = if let Some((matrix, draw_dst)) = orient {
+                        let prev = ctx.transform();
+                        ctx.set_transform(matrix * prev);
+                        (Some(prev), draw_dst)
+                    } else {
+                        (None, *dst)
+                    };
+                    let mut drew_hdr = false;
+                    if let Some(max_nits) = hdr_max_nits {
+                        if let Some(wgsl_ctx) = ctx.as_drawing_context_impl_with_effect_graph() {
+                            use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+                                compile_wgsl_effect_graph, WgslEffectGraphBuilder, WgslEffectNode,
+                                WgslPixelFormat, WgslSamplerMode,
+                            };
+                            let mut b = WgslEffectGraphBuilder::new(
+                                "HostExternalTextureHdrTonemap",
+                                WgslPixelFormat::Rgba8Unorm,
+                            );
+                            let s = b.add(|id| WgslEffectNode::content(id, WgslSamplerMode::LinearClamp));
+                            let tm = b.add(|id| {
+                                WgslEffectNode::pq_tonemap(id, s, 200.0, max_nits, false)
+                            });
+                            if let Ok(compiled) = compile_wgsl_effect_graph(&b.build(tm)) {
+                                if wgsl_ctx.supports_compiled_effect_graph(&compiled) {
+                                    drew_hdr = wgsl_ctx.draw_compiled_effect_graph(
+                                        draw_dst,
+                                        &compiled,
+                                        &[],
+                                        &[&*shared],
+                                        clamped_opacity,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    if !drew_hdr {
+                        ctx.draw_bitmap(&*shared, clamped_opacity, *src, draw_dst);
+                    }
+                    if let Some(prev) = prev_transform {
+                        ctx.set_transform(prev);
+                    }
+                }
                 ops += 1;
             }
             DrawCmd::TextUtf8 { x, y, max_w, font_size, color, weight, slant, family, text } => {
@@ -5004,27 +6160,32 @@ fn replay_draw_list_inner(
                 stack.push(DrawStateEntry::OpacityMask);
             }
             DrawCmd::PushOpacityMaskBitmap { bitmap, bounds, opacity } => {
-                let bmp = Rc::new(Bitmap::from_impl(bitmap.shared_bitmap()));
-                let brush = ImmutableImageBrush::new(
-                    Some(bmp),
-                    AlignmentX::Center,
-                    AlignmentY::Center,
-                    None,
-                    (*opacity).clamp(0.0, 1.0) as f64,
-                    None,
-                    RelativePoint::default(),
-                    None,
-                    Stretch::Fill,
-                    TileMode::None,
-                    None,
-                );
-                let effective = if bounds.width > 0.0 && bounds.height > 0.0 {
-                    *bounds
+                if let Some(shared) = bitmap.shared_bitmap() {
+                    let bmp = Rc::new(Bitmap::from_impl(shared));
+                    let brush = ImmutableImageBrush::new(
+                        Some(bmp),
+                        AlignmentX::Center,
+                        AlignmentY::Center,
+                        None,
+                        (*opacity).clamp(0.0, 1.0) as f64,
+                        None,
+                        RelativePoint::default(),
+                        None,
+                        Stretch::Fill,
+                        TileMode::None,
+                        None,
+                    );
+                    let effective = if bounds.width > 0.0 && bounds.height > 0.0 {
+                        *bounds
+                    } else {
+                        fallback_bounds
+                    };
+                    ctx.push_opacity_mask(&brush, effective);
+                    stack.push(DrawStateEntry::OpacityMask);
                 } else {
-                    fallback_bounds
-                };
-                ctx.push_opacity_mask(&brush, effective);
-                stack.push(DrawStateEntry::OpacityMask);
+                    ctx.push_opacity(1.0, None);
+                    stack.push(DrawStateEntry::Opacity);
+                }
             }
             DrawCmd::Pop { count } => {
                 for _ in 0..*count {
@@ -5490,5 +6651,495 @@ mod raw_handle_offscreen_tests {
         }
     }
 }
+
+#[cfg(all(test, feature = "vello-cpu"))]
+mod spatial_hit_test_tests {
+    use super::*;
+
+    fn make_offscreen_target(w: u32, h: u32) -> HostTarget {
+        HostTarget::create_offscreen(1, Renderer::vello_cpu(), w, h, 1.0)
+            .expect("offscreen target creation should succeed")
+    }
+
+    fn query_spatial(target: &HostTarget, x: f32, y: f32) -> Vec<FerroHostHitResult> {
+        let mut count = 0u32;
+        let status = target.hit_test_point(x, y, std::ptr::null_mut(), 0, &mut count);
+        assert_eq!(status, FERRO_HOST_OK);
+        let mut buf = vec![
+            FerroHostHitResult {
+                visual_id: 0,
+                _pad: 0,
+                user_tag: 0,
+                local_x: 0.0,
+                local_y: 0.0,
+            };
+            count as usize
+        ];
+        let mut count2 = 0u32;
+        let status2 = target.hit_test_point(x, y, buf.as_mut_ptr(), count, &mut count2);
+        assert_eq!(status2, FERRO_HOST_OK);
+        assert_eq!(count, count2);
+        buf
+    }
+
+    fn query_recursive_ref(target: &HostTarget, x: f32, y: f32) -> Vec<FerroHostHitResult> {
+        let mut out: SmallVec<[FerroHostHitResult; 16]> = SmallVec::new();
+        if let Some(root_id) = target.root_visual {
+            let mut visited = FxHashSet::default();
+            target.hit_test_recursive(
+                root_id,
+                Point::new(x as f64, y as f64),
+                Matrix::IDENTITY,
+                1.0,
+                &mut visited,
+                &mut out,
+            );
+        }
+        out.into_vec()
+    }
+
+    fn assert_hits_match(label: &str, got: &[FerroHostHitResult], expected: &[FerroHostHitResult]) {
+        assert_eq!(
+            got.len(),
+            expected.len(),
+            "{label}: hit count mismatch (got={got:?}, expected={expected:?})"
+        );
+        for (idx, (g, e)) in got.iter().zip(expected.iter()).enumerate() {
+            assert_eq!(
+                g.visual_id, e.visual_id,
+                "{label}[{idx}]: visual_id mismatch (got={got:?}, expected={expected:?})"
+            );
+            assert_eq!(
+                g.user_tag, e.user_tag,
+                "{label}[{idx}]: user_tag mismatch"
+            );
+            assert!(
+                (g.local_x - e.local_x).abs() <= 1e-3 && (g.local_y - e.local_y).abs() <= 1e-3,
+                "{label}[{idx}]: local coords mismatch got=({}, {}), expected=({}, {})",
+                g.local_x,
+                g.local_y,
+                e.local_x,
+                e.local_y
+            );
+        }
+    }
+
+    #[test]
+    fn spatial_hit_test_point_matches_recursive_reference_on_complex_tree() {
+        let mut target = make_offscreen_target(800, 600);
+
+        // Root visual (id=1)
+        target.visual_create(1, 0);
+        target.visual_set_bounds(1, 0.0, 0.0, 800.0, 600.0);
+        target.visual_set_tag(1, 1001);
+        target.set_root(1);
+
+        // Two overlapping siblings with z_index ordering (id=2 z=10, id=3 z=5, id=4 z=10 inserted later).
+        for &(id, x, y, w, h, z, tag) in &[
+            (2u32, 50.0f32, 50.0f32, 160.0f32, 120.0f32, 10i32, 2002u64),
+            (3, 100.0, 80.0, 160.0, 120.0, 5, 3003),
+            (4, 120.0, 90.0, 120.0, 100.0, 10, 4004),
+        ] {
+            target.visual_create(id, 0);
+            target.visual_set_bounds(id, x, y, w, h);
+            target.visual_set_tag(id, tag);
+            target.visual_add_child(1, id, z);
+        }
+
+        // Rotated + scaled container (id=10, hit_test_visible = false) with hit-testable child (id=11)
+        // and rounded clip_rect.
+        target.visual_create(10, 0);
+        target.visual_set_bounds(10, 350.0, 120.0, 200.0, 140.0);
+        target.visual_set_hit_test_visible(10, false);
+        let theta = 35.0_f32.to_radians();
+        let (s, c) = theta.sin_cos();
+        target.visual_set_transform(10, c * 1.15, s * 1.15, -s * 0.9, c * 0.9, 12.0, -8.0);
+        target.visual_set_clip_rect(10, true, 10.0, 10.0, 180.0, 120.0, 24.0, 24.0);
+        target.visual_add_child(1, 10, 20);
+
+        target.visual_create(11, 0);
+        target.visual_set_bounds(11, 0.0, 0.0, 200.0, 140.0);
+        target.visual_set_tag(11, 11011);
+        target.visual_add_child(10, 11, 0);
+
+        // Diamond clip_geometry container (id=20) with child (id=21).
+        target.visual_create(20, 0);
+        target.visual_set_bounds(20, 80.0, 300.0, 160.0, 160.0);
+        target.visual_set_tag(20, 20020);
+        let diamond = target.renderer.build_path(|pb| {
+            pb.move_to(Point::new(80.0, 0.0));
+            pb.line_to(Point::new(160.0, 80.0));
+            pb.line_to(Point::new(80.0, 160.0));
+            pb.line_to(Point::new(0.0, 80.0));
+            pb.close();
+        });
+        target.visual_set_clip_geometry(20, Some(diamond));
+        target.visual_add_child(1, 20, 15);
+
+        target.visual_create(21, 0);
+        target.visual_set_bounds(21, 0.0, 0.0, 160.0, 160.0);
+        target.visual_set_tag(21, 21021);
+        target.visual_add_child(20, 21, 0);
+
+        // Invisible subtree (id=30 -> id=31) and zero-opacity subtree (id=40 -> id=41).
+        target.visual_create(30, 0);
+        target.visual_set_bounds(30, 50.0, 50.0, 200.0, 200.0);
+        target.visual_set_visible(30, false);
+        target.visual_add_child(1, 30, 100);
+        target.visual_create(31, 0);
+        target.visual_set_bounds(31, 0.0, 0.0, 200.0, 200.0);
+        target.visual_add_child(30, 31, 0);
+
+        target.visual_create(40, 0);
+        target.visual_set_bounds(40, 50.0, 50.0, 200.0, 200.0);
+        target.visual_set_opacity(40, 0.0);
+        target.visual_add_child(1, 40, 101);
+        target.visual_create(41, 0);
+        target.visual_set_bounds(41, 0.0, 0.0, 200.0, 200.0);
+        target.visual_add_child(40, 41, 0);
+
+        // Sweep across a dense grid plus targeted overlap/clip/diamond corners.
+        for gy in 0..24 {
+            for gx in 0..32 {
+                let px = -10.0 + (gx as f32) * 26.0;
+                let py = -10.0 + (gy as f32) * 26.0;
+                let got = query_spatial(&target, px, py);
+                let expected = query_recursive_ref(&target, px, py);
+                assert_hits_match(&format!("grid({px},{py})"), &got, &expected);
+            }
+        }
+        // Specific assertions for Z-order and diamond clip.
+        let overlap = query_spatial(&target, 150.0, 120.0);
+        assert_eq!(
+            overlap.iter().map(|h| h.visual_id).collect::<Vec<_>>(),
+            vec![4, 2, 3, 1],
+            "id=4 (z=10 later) must precede id=2 (z=10 earlier), then id=3 (z=5), then root id=1"
+        );
+        // Inside diamond center (80+80, 300+80) -> hits 21, 20, 1; corner (80+10, 300+10) clipped out -> hits only 1.
+        assert_eq!(
+            query_spatial(&target, 160.0, 380.0)
+                .iter()
+                .map(|h| h.visual_id)
+                .collect::<Vec<_>>(),
+            vec![21, 20, 1]
+        );
+        assert_eq!(
+            query_spatial(&target, 90.0, 310.0)
+                .iter()
+                .map(|h| h.visual_id)
+                .collect::<Vec<_>>(),
+            vec![1]
+        );
+
+        // All static-tree queries must reuse the single cached spatial grid without rebuilding!
+        assert_eq!(target.hit_test_cache.borrow().rebuild_count, 1);
+
+        // Mutations must invalidate the spatial cache and preserve parity.
+        target.visual_set_bounds(4, 500.0, 400.0, 80.0, 80.0);
+        assert_hits_match("after_bounds", &query_spatial(&target, 150.0, 120.0), &query_recursive_ref(&target, 150.0, 120.0));
+        assert_hits_match("after_bounds_new_pos", &query_spatial(&target, 520.0, 420.0), &query_recursive_ref(&target, 520.0, 420.0));
+        assert_eq!(target.hit_test_cache.borrow().rebuild_count, 2);
+
+        target.visual_set_tag(2, 9999);
+        assert_hits_match("after_tag", &query_spatial(&target, 150.0, 120.0), &query_recursive_ref(&target, 150.0, 120.0));
+        assert_eq!(query_spatial(&target, 150.0, 120.0)[0].user_tag, 9999);
+
+        target.visual_set_hit_test_visible(2, false);
+        assert_hits_match("after_htv", &query_spatial(&target, 150.0, 120.0), &query_recursive_ref(&target, 150.0, 120.0));
+        assert_eq!(query_spatial(&target, 150.0, 120.0)[0].visual_id, 3);
+
+        target.visual_set_visible(30, true);
+        assert_hits_match("after_visible", &query_spatial(&target, 150.0, 120.0), &query_recursive_ref(&target, 150.0, 120.0));
+        assert_eq!(query_spatial(&target, 150.0, 120.0)[0].visual_id, 31);
+    }
+
+    #[test]
+    fn spatial_hit_test_point_matches_recursive_on_5000_visual_scene() {
+        let mut target = make_offscreen_target(2000, 1000);
+        target.visual_create(1, 0);
+        target.visual_set_bounds(1, 0.0, 0.0, 2000.0, 1000.0);
+        target.visual_set_tag(1, 1);
+        target.set_root(1);
+
+        // 5,000 leaf visuals arranged in a 100x50 grid plus 16 large spanning overlays
+        // (exercises BOTH per-cell CSR slices AND the overflow bucket 2-way merge).
+        let mut next_id = 2u32;
+        for row in 0..50u32 {
+            for col in 0..100u32 {
+                let id = next_id;
+                next_id += 1;
+                target.visual_create(id, 0);
+                target.visual_set_bounds(
+                    id,
+                    (col as f32) * 20.0 + 1.0,
+                    (row as f32) * 20.0 + 1.0,
+                    18.0,
+                    18.0,
+                );
+                target.visual_set_tag(id, id as u64);
+                target.visual_add_child(1, id, (row * 100 + col) as i32);
+            }
+        }
+        for k in 0..16u32 {
+            let id = next_id;
+            next_id += 1;
+            target.visual_create(id, 0);
+            target.visual_set_bounds(id, (k as f32) * 80.0, 0.0, 600.0, 1000.0);
+            target.visual_set_tag(id, 100_000 + k as u64);
+            // Interleave some overlays below and some above the grid items.
+            let z = if k % 2 == 0 { -10 + k as i32 } else { 10_000 + k as i32 };
+            target.visual_add_child(1, id, z);
+        }
+
+        for i in 0..120u32 {
+            let px = ((i * 73) % 1990) as f32 + 5.0;
+            let py = ((i * 41) % 990) as f32 + 5.0;
+            let got = query_spatial(&target, px, py);
+            let expected = query_recursive_ref(&target, px, py);
+            assert_hits_match(&format!("large_scene_{i}({px},{py})"), &got, &expected);
+        }
+        // Outside scene bounds returns empty cleanly.
+        assert!(query_spatial(&target, -50.0, -50.0).is_empty());
+        assert!(query_spatial(&target, 2500.0, 1500.0).is_empty());
+        assert_eq!(target.hit_test_cache.borrow().rebuild_count, 1);
+    }
+
+    #[test]
+    fn spatial_hit_test_rect_window_vs_crossing_and_transforms_and_clips() {
+        let mut target = make_offscreen_target(1000, 800);
+        target.visual_create(1, 0);
+        target.visual_set_bounds(1, 0.0, 0.0, 1000.0, 800.0);
+        target.visual_set_hit_test_visible(1, false);
+        target.set_root(1);
+
+        // id=2: completely inside [100..300, 100..300] (z=1)
+        target.visual_create(2, 0);
+        target.visual_set_bounds(2, 120.0, 120.0, 60.0, 60.0);
+        target.visual_set_tag(2, 20);
+        target.visual_add_child(1, 2, 1);
+
+        // id=3: completely inside [100..300, 100..300], higher z (z=5)
+        target.visual_create(3, 0);
+        target.visual_set_bounds(3, 200.0, 150.0, 80.0, 80.0);
+        target.visual_set_tag(3, 30);
+        target.visual_add_child(1, 3, 5);
+
+        // id=4: partially overlaps right edge of [100..300, 100..300] (z=3)
+        target.visual_create(4, 0);
+        target.visual_set_bounds(4, 260.0, 180.0, 100.0, 80.0);
+        target.visual_set_tag(4, 40);
+        target.visual_add_child(1, 4, 3);
+
+        // id=5: completely outside [100..300, 100..300]
+        target.visual_create(5, 0);
+        target.visual_set_bounds(5, 500.0, 500.0, 80.0, 80.0);
+        target.visual_set_tag(5, 50);
+        target.visual_add_child(1, 5, 2);
+
+        // id=6: invisible inside marquee -> must never match.
+        target.visual_create(6, 0);
+        target.visual_set_bounds(6, 130.0, 130.0, 40.0, 40.0);
+        target.visual_set_visible(6, false);
+        target.visual_add_child(1, 6, 99);
+
+        // Window mode (crossing_mode = false): only fully contained visuals [3, 2] in front-to-back order.
+        let (win_hits, win_total) = target.hit_test_rect(100.0, 100.0, 200.0, 200.0, false, 64);
+        assert_eq!(win_total, 2);
+        assert_eq!(
+            win_hits.iter().map(|h| h.visual_id).collect::<Vec<_>>(),
+            vec![3, 2]
+        );
+
+        // Negative width/height marquee normalizes to the exact same rectangle.
+        let (win_neg_hits, win_neg_total) =
+            target.hit_test_rect(300.0, 300.0, -200.0, -200.0, false, 64);
+        assert_eq!(win_neg_total, 2);
+        assert_eq!(
+            win_neg_hits.iter().map(|h| h.visual_id).collect::<Vec<_>>(),
+            vec![3, 2]
+        );
+
+        // Crossing mode (crossing_mode = true): includes partially overlapping id=4 -> [3, 4, 2].
+        let (cross_hits, cross_total) = target.hit_test_rect(100.0, 100.0, 200.0, 200.0, true, 64);
+        assert_eq!(cross_total, 3);
+        assert_eq!(
+            cross_hits.iter().map(|h| h.visual_id).collect::<Vec<_>>(),
+            vec![3, 4, 2]
+        );
+
+        // Truncation preserves front-to-back top-K and reports full total_matches.
+        let (trunc_hits, trunc_total) = target.hit_test_rect(100.0, 100.0, 200.0, 200.0, true, 2);
+        assert_eq!(trunc_total, 3);
+        assert_eq!(
+            trunc_hits.iter().map(|h| h.visual_id).collect::<Vec<_>>(),
+            vec![3, 4]
+        );
+
+        // Rotated 45-degree square centered at (700, 200) with side 100 (half-diagonal ~ 70.71).
+        // World AABB spans ~[629.3..770.7, 129.3..270.7], but the corner [630..650, 130..150]
+        // is OUTSIDE the rotated diamond!
+        target.visual_create(7, 0);
+        target.visual_set_bounds(7, 0.0, 0.0, 100.0, 100.0);
+        let a = std::f32::consts::FRAC_PI_4;
+        let (s, c) = a.sin_cos();
+        // Translate local center (50, 50) to origin, rotate 45 deg, translate to (700, 200).
+        // Point (x,y) -> (x*c - y*s + tx, x*s + y*c + ty); for (50,50) -> (700,200):
+        let tx = 700.0 - (50.0 * c - 50.0 * s);
+        let ty = 200.0 - (50.0 * s + 50.0 * c);
+        target.visual_set_transform(7, c, s, -s, c, tx, ty);
+        target.visual_add_child(1, 7, 10);
+
+        // Corner of AABB outside rotated quad -> SAT Crossing MUST reject.
+        let (corner_hits, corner_total) = target.hit_test_rect(630.0, 130.0, 15.0, 15.0, true, 16);
+        assert_eq!(corner_total, 0);
+        assert!(corner_hits.is_empty());
+
+        // Box intersecting the rotated diamond body -> Crossing MUST match id=7.
+        let (body_hits, body_total) = target.hit_test_rect(680.0, 180.0, 40.0, 40.0, true, 16);
+        assert_eq!(body_total, 1);
+        assert_eq!(body_hits[0].visual_id, 7);
+
+        // Clipped container (id=8, clip_rect [0..50, 0..100]) with wide child (id=9, width 200).
+        target.visual_create(8, 0);
+        target.visual_set_bounds(8, 500.0, 600.0, 200.0, 100.0);
+        target.visual_set_hit_test_visible(8, false);
+        target.visual_set_clip_rect(8, true, 0.0, 0.0, 50.0, 100.0, 0.0, 0.0);
+        target.visual_add_child(1, 8, 12);
+
+        target.visual_create(9, 0);
+        target.visual_set_bounds(9, 0.0, 0.0, 200.0, 100.0);
+        target.visual_add_child(8, 9, 0);
+
+        // Query in clipped-out right half [580..650, 610..690] -> must NOT hit id=9.
+        let (clipped_out, clipped_out_total) =
+            target.hit_test_rect(580.0, 610.0, 70.0, 80.0, true, 16);
+        assert_eq!(clipped_out_total, 0);
+        assert!(clipped_out.is_empty());
+
+        // Query in visible left half [505..540, 610..690] -> Crossing matches id=9.
+        let (clipped_in, clipped_in_total) =
+            target.hit_test_rect(505.0, 610.0, 35.0, 80.0, true, 16);
+        assert_eq!(clipped_in_total, 1);
+        assert_eq!(clipped_in[0].visual_id, 9);
+
+        // Rotated quad clipped out by ancestor clip (AABB overlaps clip AABB, but actual rotated
+        // quad lies strictly outside the clip rect!) -> MUST be rejected in Crossing mode.
+        target.visual_create(10, 0);
+        target.visual_set_bounds(10, 100.0, 500.0, 120.0, 120.0);
+        target.visual_set_hit_test_visible(10, false);
+        // Clip only the top-left 20x20 corner of container 10: world [100..120, 500..520].
+        target.visual_set_clip_rect(10, true, 0.0, 0.0, 20.0, 20.0, 0.0, 0.0);
+        target.visual_add_child(1, 10, 15);
+
+        // 45-degree diamond centered at local (60, 60) with side 100 (half-diagonal ~70.71):
+        // its local AABB spans [-10.7..130.7] which overlaps [0..20, 0..20], while the actual
+        // diamond boundary is at x + y >= 120 - 70.71 = 49.29, strictly outside [0..20, 0..20]!
+        target.visual_create(11, 0);
+        target.visual_set_bounds(11, 0.0, 0.0, 100.0, 100.0);
+        let tx11 = 60.0 - (50.0 * c - 50.0 * s);
+        let ty11 = 60.0 - (50.0 * s + 50.0 * c);
+        target.visual_set_transform(11, c, s, -s, c, tx11, ty11);
+        target.visual_add_child(10, 11, 0);
+
+        let (rot_clipped, rot_clipped_total) =
+            target.hit_test_rect(100.0, 500.0, 20.0, 20.0, true, 16);
+        assert_eq!(
+            rot_clipped_total, 0,
+            "rotated quad lying strictly outside ancestor clip must not produce a false positive"
+        );
+        assert!(rot_clipped.is_empty());
+
+        // Concave L-shaped clip_geometry (top bar [0..100, 0..20] + left bar [0..20, 0..100]):
+        // centroid of [0..100, 0..100] at (50, 50) lies in the concave cutout!
+        let l_geom = target.renderer.build_path(|pb| {
+            pb.move_to(Point::new(0.0, 0.0));
+            pb.line_to(Point::new(100.0, 0.0));
+            pb.line_to(Point::new(100.0, 20.0));
+            pb.line_to(Point::new(20.0, 20.0));
+            pb.line_to(Point::new(20.0, 100.0));
+            pb.line_to(Point::new(0.0, 100.0));
+            pb.close();
+        });
+        target.visual_create(12, 0);
+        target.visual_set_bounds(12, 300.0, 500.0, 200.0, 200.0);
+        target.visual_set_hit_test_visible(12, false);
+        target.visual_set_clip_geometry(12, Some(l_geom.clone()));
+        target.visual_add_child(1, 12, 20);
+
+        target.visual_create(13, 0);
+        target.visual_set_bounds(13, 0.0, 0.0, 200.0, 200.0);
+        target.visual_add_child(12, 13, 0);
+
+        // Window mode around clip_geometry bounds [295..405, 495..605] MUST enclose id=13
+        // (because clip_geometry tightens effective bounds from 200x200 to 100x100!),
+        // AND returned local_pt MUST lie inside the L-shape (NOT at the rejected cutout centroid!).
+        let (l_win, l_win_total) = target.hit_test_rect(295.0, 495.0, 110.0, 110.0, false, 16);
+        assert_eq!(l_win_total, 1, "clip_geometry must tighten Window-mode bounds");
+        assert_eq!(l_win[0].visual_id, 13);
+        let surviving = Point::new(l_win[0].local_x as f64, l_win[0].local_y as f64);
+        assert!(
+            l_geom.fill_contains(surviving),
+            "returned local_pt ({:?}) must come from the surviving clipped point inside L-geometry",
+            surviving
+        );
+
+        // Crossing query strictly inside the concave cutout [340..390, 540..590] MUST NOT match.
+        let (cutout_hits, cutout_total) =
+            target.hit_test_rect(340.0, 540.0, 50.0, 50.0, true, 16);
+        assert_eq!(cutout_total, 0);
+        assert!(cutout_hits.is_empty());
+        assert!(!target.has_gpu_spatial_index());
+    }
+}
+
+fn external_texture_orientation_transform(
+    ext: &crate::renderer::HostExternalTexture,
+    dest: Rect,
+) -> Option<(Matrix, Rect)> {
+    use ferroui_graphics_contracts::frames::FrameRotation;
+    let rotation = ext.rotation();
+    let flip_x = ext.flip_x();
+    let effective_flip_y = ext.flip_y() ^ !ext.top_left_origin();
+    if rotation == FrameRotation::None && !flip_x && !effective_flip_y {
+        return None;
+    }
+
+    let cx = dest.x + dest.width * 0.5;
+    let cy = dest.y + dest.height * 0.5;
+    let sx = if flip_x { -1.0 } else { 1.0 };
+    let sy = if effective_flip_y { -1.0 } else { 1.0 };
+    let (angle, draw_dest) = match rotation {
+        FrameRotation::Clockwise90 => (
+            std::f64::consts::FRAC_PI_2,
+            Rect::new(
+                cx - dest.height * 0.5,
+                cy - dest.width * 0.5,
+                dest.height,
+                dest.width,
+            ),
+        ),
+        FrameRotation::Clockwise180 => (std::f64::consts::PI, dest),
+        FrameRotation::Clockwise270 => (
+            -std::f64::consts::FRAC_PI_2,
+            Rect::new(
+                cx - dest.height * 0.5,
+                cy - dest.width * 0.5,
+                dest.height,
+                dest.width,
+            ),
+        ),
+        FrameRotation::None => (0.0, dest),
+    };
+    let to_origin = Matrix::create_translation(-cx, -cy);
+    let scale = Matrix::create_scale(sx, sy);
+    let rot = if angle != 0.0 {
+        Matrix::create_rotation(angle)
+    } else {
+        Matrix::IDENTITY
+    };
+    let from_origin = Matrix::create_translation(cx, cy);
+    Some((to_origin * scale * rot * from_origin, draw_dest))
+}
+
 
 

@@ -89,6 +89,17 @@ pub unsafe extern "C" fn ferro_media_allocate_source_id(out: *mut u64) -> FerroS
     })
 }
 
+/// Calls `ferroui_media::DEFAULT_WEBGPU_RENDERER_MAX_DIMENSION` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_default_webgpu_renderer_max_dimension(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_media::DEFAULT_WEBGPU_RENDERER_MAX_DIMENSION;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media::MediaError::new` (generated; see `include/ferroui_media.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_media_error_new(kind: i32, message: *const c_char, message_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -248,6 +259,242 @@ pub extern "C" fn ferro_texture_renderer_host_resize(this: FerroHandle, width: f
             if let Err(error) = ::ferroui_media::TextureRendererHost::resize(receiver, width, height, scale, max_dimension) {
             return Err(shim::failed_display(&error));
         }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::handle_type` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_handle_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::handle_type(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::primary_handle` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_primary_handle(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::primary_handle(receiver);
+            out.set(result as i64);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::primary_handle_u64` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_primary_handle_u64(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::primary_handle_u64(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::secondary_handle` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_secondary_handle(this: FerroHandle, out: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::secondary_handle(receiver);
+            match result { Some(result) => { present.set(true); out.set(result as i64); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::secondary_handle_u64` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_secondary_handle_u64(this: FerroHandle, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::secondary_handle_u64(receiver);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::top_left_origin` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_top_left_origin(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::top_left_origin(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::stride_bytes` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_stride_bytes(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::stride_bytes(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::chroma_stride_bytes` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_chroma_stride_bytes(this: FerroHandle, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::chroma_stride_bytes(receiver);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::device_generation` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_device_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::device_generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::hdr_mastering` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_hdr_mastering(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseHdrMasteringMetadata, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuLeasedTexture, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuLeasedTexture::hdr_mastering(receiver);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseHdrMasteringMetadata::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::to_leased_platform_handle` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_to_leased_platform_handle(frame: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::frames::FrameLease, _>(frame, |frame| {
+            let result = match ::ferroui_media::WebGpuLeasedTexture::to_leased_platform_handle(frame) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::LeasedPlatformHandle>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuLeasedTexture::to_external_image_properties` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_leased_texture_to_external_image_properties(frame: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::rendering::composition::frames::FrameLease, _>(frame, |frame| {
+            let result = match ::ferroui_media::WebGpuLeasedTexture::to_external_image_properties(frame) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PlatformGraphicsExternalImageProperties>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuTextureRenderer::new` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_texture_renderer_new(config: FerroHandle, client: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let config = ::ferroui_capi_base::opaque::clone_value::<::ferroui_media::WebGpuTextureRendererConfig>(config)?;
+        let client = ::ferroui_capi_base::opaque::get_arc_dyn::<dyn ::ferroui_media::WebGpuTextureRender>(client)?;
+        let result = match ::ferroui_media::WebGpuTextureRenderer::new(config, client) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::WebGpuTextureRenderer>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuTextureRenderer::active_lease_count` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_texture_renderer_active_lease_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuTextureRenderer, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuTextureRenderer::active_lease_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuTextureRenderer::device` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_texture_renderer_device(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuTextureRenderer, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuTextureRenderer::device(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media::WebGpuTextureRenderer::device_generation` (generated; see `include/ferroui_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_gpu_texture_renderer_device_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media::WebGpuTextureRenderer, _>(this, |receiver| {
+            let result = ::ferroui_media::WebGpuTextureRenderer::device_generation(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

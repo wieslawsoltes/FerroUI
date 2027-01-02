@@ -1,7 +1,7 @@
 //! The GPU objects the parts of a backend context share: the device, the engine of the offscreen
 //! targets, the textures and the rendering of a recorded scene.
 
-use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
+use crate::device::{ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
 #[cfg(any(not(target_os = "emscripten"), test))]
 use crate::groups::{GroupFrame, GroupTree};
@@ -16,8 +16,8 @@ use std::time::Instant;
 
 static NEXT_GPU_TEXTURE_ID: AtomicU64 = AtomicU64::new(1);
 
-/// A texture of `RGBA8Unorm` of the device (premultiplied content) with its view: the content of
-/// a layer or of an offscreen frame. Scenes of the same device sample it as an external image.
+/// A texture of the device (premultiplied content, planar media plane, or HDR intermediate) with
+/// its view. Scenes of the same device sample it as an external image.
 pub(crate) struct GpuTexture {
     id: u64,
     device: Rc<ProGpuDevice>,
@@ -25,10 +25,12 @@ pub(crate) struct GpuTexture {
     view: WGPUTextureView,
     width: u32,
     height: u32,
-    #[cfg(target_os = "emscripten")]
     format: WGPUTextureFormat,
     version: Cell<u64>,
     owned: bool,
+    /// Optional parent texture holding the underlying `WGPUTexture` alive when this `GpuTexture`
+    /// only owns a per-plane `WGPUTextureView` (such as DX12 single-handle NV12/P010 planes).
+    _parent: Option<Rc<GpuTexture>>,
 }
 
 impl GpuTexture {
@@ -42,10 +44,10 @@ impl GpuTexture {
             view,
             width,
             height,
-            #[cfg(target_os = "emscripten")]
             format: WGPUTextureFormat_RGBA8Unorm,
             version: Cell::new(1),
             owned: true,
+            _parent: None,
         })
     }
 
@@ -60,10 +62,10 @@ impl GpuTexture {
             view,
             width,
             height,
-            #[cfg(target_os = "emscripten")]
             format: WGPUTextureFormat_RGBA8Unorm,
             version: Cell::new(1),
             owned: true,
+            _parent: None,
         })
     }
 
@@ -77,10 +79,10 @@ impl GpuTexture {
             view,
             width,
             height,
-            #[cfg(target_os = "emscripten")]
             format,
             version: Cell::new(1),
             owned: true,
+            _parent: None,
         })
     }
 
@@ -102,10 +104,34 @@ impl GpuTexture {
             view,
             width: width.max(1),
             height: height.max(1),
-            #[cfg(target_os = "emscripten")]
             format: WGPUTextureFormat_RGBA8Unorm,
             version: Cell::new(1),
             owned: false,
+            _parent: None,
+        })
+    }
+
+    /// Wraps a secondary plane `WGPUTextureView` belonging to `parent`'s underlying `WGPUTexture`
+    /// (for example `Plane1Only` of a single opened DX12 planar NV12/P010 texture). Dropping
+    /// releases only `view` before dropping the strong reference to `parent`.
+    #[cfg(windows)]
+    pub(crate) fn from_external_plane_view(
+        parent: Rc<GpuTexture>,
+        view: WGPUTextureView,
+        width: u32,
+        height: u32,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
+            device: parent.device.clone(),
+            texture: parent.texture,
+            view,
+            width: width.max(1),
+            height: height.max(1),
+            format: parent.format,
+            version: Cell::new(1),
+            owned: false,
+            _parent: Some(parent),
         })
     }
 
@@ -131,6 +157,10 @@ impl GpuTexture {
 
     pub(crate) fn height(&self) -> u32 {
         self.height
+    }
+
+    pub(crate) fn format(&self) -> WGPUTextureFormat {
+        self.format
     }
 
     /// The version of the content: it advances with every frame rendered into the texture.
@@ -164,10 +194,12 @@ impl GpuTexture {
 
 impl Drop for GpuTexture {
     fn drop(&mut self) {
-        // SAFETY: the texture and its view were made on `device` for this value, which owns them
-        // and is dropped here.
+        // SAFETY: the texture and/or view were created on `device` for this value. When `_parent`
+        // is `Some`, only `self.view` is owned here; `self.texture` is released when `_parent` drops.
         unsafe {
-            if self.owned {
+            if self._parent.is_some() {
+                self.device.release_texture_view_only(self.view);
+            } else if self.owned {
                 self.device.destroy_and_release_texture(self.texture, self.view);
             } else {
                 self.device.release_texture(self.texture, self.view);
@@ -177,13 +209,63 @@ impl Drop for GpuTexture {
 }
 
 /// A texture a recorded scene samples: the identity of its resource in the scene, the texture
-/// kept alive until the frame is rendered, and optional atlas-tile lease tokens pinning any
+/// kept alive until the frame is rendered, optional secondary chroma plane (`NV12`/`P010` UV),
+/// optional native platform import owner, and optional atlas-tile lease tokens pinning any
 /// sub-rectangles referenced by retained `GroupContent` fragments.
 pub(crate) struct SampledTexture {
     pub(crate) texture: Rc<GpuTexture>,
+    pub(crate) chroma: Option<Rc<GpuTexture>>,
+    pub(crate) _owner: Option<Rc<dyn std::any::Any>>,
+    pub(crate) frame_lease:
+        RefCell<Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease>>,
     pub(crate) resource_id: u64,
     pub(crate) generation: u64,
     pub(crate) tile_pins: Vec<Rc<()>>,
+}
+
+impl SampledTexture {
+    /// Takes the retained producer media frame lease, if any, for async GPU completion retirement.
+    pub(crate) fn take_frame_lease(
+        &self,
+    ) -> Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease> {
+        self.frame_lease.borrow_mut().take()
+    }
+
+    /// Appends `PRIMARY` (and `CHROMA` for dual-plane planar YUV) native scene external-image
+    /// bindings for this sampled texture.
+    pub(crate) fn push_native_bindings(
+        &self,
+        out: &mut Vec<progpu_native_sys::progpu::progpu_native_scene_external_image_binding>,
+    ) {
+        use progpu_native_sys::progpu::{
+            progpu_native_scene_external_image_binding, PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA,
+            PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+        };
+        out.push(progpu_native_scene_external_image_binding {
+            struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
+            flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+            resource_id: self.resource_id,
+            generation: self.generation,
+            texture_view: self.texture.view() as usize,
+            width: self.texture.width(),
+            height: self.texture.height(),
+            reserved0: 0,
+            reserved1: 0,
+        });
+        if let Some(chroma) = &self.chroma {
+            out.push(progpu_native_scene_external_image_binding {
+                struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA,
+                resource_id: self.resource_id,
+                generation: self.generation,
+                texture_view: chroma.view() as usize,
+                width: chroma.width(),
+                height: chroma.height(),
+                reserved0: 0,
+                reserved1: 0,
+            });
+        }
+    }
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -228,6 +310,10 @@ pub(crate) struct Recording {
     /// Full-viewport clear colour when the first command cleared the entire target, allowing the
     /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
     pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
+    /// True when an earlier mid-frame flush (for example a live backdrop capture for Acrylic or
+    /// Liquid Glass) already rendered prior commands into the target texture, so the remaining
+    /// commands must composite over it with `preserve = true` rather than clearing the target.
+    pub(crate) preserve_target: bool,
     /// True when the recorded scene uses spatial layer effects or non-SourceOver compositing
     /// blends that cannot be split independently across horizontal parallel render bands.
     #[cfg(not(target_os = "emscripten"))]
@@ -242,13 +328,37 @@ pub(crate) struct Recording {
 }
 
 impl Recording {
+    /// Schedules non-blocking GPU completion retirement for any direct zero-copy external media
+    /// frame leases sampled during this recording.
+    fn release_frame_leases<'a>(
+        engine: &ProGpuEngine,
+        images: impl IntoIterator<Item = &'a SampledTexture>,
+    ) {
+        let mut completion: Option<
+            ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion,
+        > = None;
+        for image in images {
+            if let Some(lease) = image.take_frame_lease() {
+                let c = completion.get_or_insert_with(
+                    ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion::new,
+                );
+                if c.retain(lease).is_err() {
+                    c.mark_indeterminate();
+                }
+            }
+        }
+        if let Some(completion) = completion {
+            engine.device().release_frames_after_submitted_work(completion);
+        }
+    }
+
     /// Renders the recording into `view` from the groups of `tree` when it was recorded as
     /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
     #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn render_whole(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, tree: &mut GroupTree) -> Result<(), String> {
         let Some(frame) = &self.groups else {
             tree.not_drawn();
-            return self.render(engine, view, width, height, false);
+            return self.render(engine, view, width, height, self.preserve_target);
         };
         if let Some(error) = self.error {
             tree.not_drawn();
@@ -256,10 +366,13 @@ impl Recording {
         }
         if frame.unsupported {
             crate::perf::groups_drawn_apart();
-            return crate::groups::render_pieces(tree, frame, engine, view, width, height);
+            let res = crate::groups::render_pieces(tree, frame, engine, view, width, height);
+            Self::release_frame_leases(engine, frame.images().into_iter().chain(self.images.iter()));
+            return res;
         }
         let started = crate::perf::enabled().then(Instant::now);
         let counts = crate::groups::render_groups(tree, frame, engine, view, width, height)?;
+        Self::release_frame_leases(engine, frame.images().into_iter().chain(self.images.iter()));
         if let Some(started) = started {
             crate::perf::groups(&counts, started.elapsed());
         }
@@ -272,24 +385,19 @@ impl Recording {
         if let Some(error) = self.error {
             return Err(error.to_string());
         }
+        let preserve = preserve || self.preserve_target;
         let (scene_id, generation) = (self.scene.scene_id(), self.scene.generation());
         let stream = self.scene.build().map_err(|error| error.to_string())?;
         let stream_bytes = stream.len();
         let started = crate::perf::enabled().then(Instant::now);
-        // The table of the engine is ordered by the identifiers of the resources.
-        let mut images: Vec<ExternalImage> = self
-            .images
-            .iter()
-            .map(|image| ExternalImage {
-                resource_id: image.resource_id,
-                generation: image.generation,
-                view: image.texture.view(),
-                width: image.texture.width(),
-                height: image.texture.height(),
-            })
-            .collect();
-        images.sort_by_key(|image| image.resource_id);
-        engine.bind_external_images(&images)?;
+        // The table of the engine is ordered strictly ascending by `(resource_id, role)`.
+        let mut bindings = Vec::with_capacity(self.images.len());
+        for image in &self.images {
+            image.push_native_bindings(&mut bindings);
+        }
+        bindings.sort_by_key(|binding| (binding.resource_id, binding.flags));
+        bindings.dedup_by_key(|binding| (binding.resource_id, binding.flags));
+        engine.bind_external_image_bindings(&bindings)?;
         let rendering = started.map(|_| Instant::now());
         let (effective_preserve, clear) = match self.frame_clear {
             Some(clear) => (
@@ -313,6 +421,7 @@ impl Recording {
             effective_preserve,
             clear,
         )?;
+        Self::release_frame_leases(engine, self.images.iter());
         if let (Some(started), Some(rendering)) = (started, rendering) {
             let scene_metrics: progpu_native_sys::progpu::progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
             crate::perf::scene(stream_bytes, rendering - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
@@ -448,6 +557,16 @@ impl BitmapCache {
     }
 }
 
+/// Cached exact-size standalone GPU textures for bitmaps sampled directly by WGSL effect graphs
+/// (which require `[0, 1]^2` UV coordinates without atlas sub-rect offsets), keyed by `bitmap_id`.
+struct EffectGraphBitmapEntry {
+    version: i32,
+    width: u32,
+    height: u32,
+    texture: Rc<GpuTexture>,
+    last_used: u64,
+}
+
 /// The device of a backend context and the engine of its offscreen targets (layers, offscreen
 /// frames, the content of effects): one engine renders them all, a scene at a time.
 pub(crate) struct Gpu {
@@ -455,6 +574,9 @@ pub(crate) struct Gpu {
     /// The layer effects of the offscreen engine (declared first: dropped before the engine,
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
+    /// LRU cache of compiled native WGSL effect graphs, cleared in `Drop` before `offscreen` so
+    /// native handles are destroyed while the owning engine is still alive.
+    effect_graphs: RefCell<crate::effect_graph::ProGpuEffectGraphCache>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// Shared `BGRA8Unorm` engine reused across window targets and backing layers so resizing a
     /// window or opening the first Metal/swapchain target reuses prewarmed pipelines and glyph
@@ -466,6 +588,10 @@ pub(crate) struct Gpu {
     /// Uploaded `ProGpuBitmap` GPU textures managed by 2D shelf atlas + VT-S3-FIFO eviction
     /// and deterministic 0-lag retirement on bitmap dispose/drop.
     bitmap_cache: RefCell<BitmapCache>,
+    /// Standalone exact-size cached textures for WGSL effect graph bitmap inputs, keyed by
+    /// `bitmap_id` and validated by `(version, width, height)`.
+    effect_graph_bitmaps: RefCell<HashMap<u64, EffectGraphBitmapEntry>>,
+    effect_graph_bitmap_tick: Cell<u64>,
     frame_index: Cell<u64>,
     frame_depth: Cell<u32>,
     pending_reclaim_polls: Cell<u8>,
@@ -477,16 +603,27 @@ pub(crate) struct Gpu {
     scenes_3d: crate::scene3d::Scene3DPasses,
 }
 
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        // Destroy compiled native effect graphs while the offscreen engine and WebGPU device are
+        // still alive.
+        self.effect_graphs.get_mut().clear();
+    }
+}
+
 impl Gpu {
     pub(crate) fn new(device: ProGpuDevice) -> Rc<Self> {
         Rc::new(Self {
             device: Rc::new(device),
             effects: OnceCell::new(),
+            effect_graphs: RefCell::new(crate::effect_graph::ProGpuEffectGraphCache::default()),
             offscreen: OnceCell::new(),
             #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android", target_os = "emscripten"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_cache: RefCell::new(BitmapCache::new()),
+            effect_graph_bitmaps: RefCell::new(HashMap::new()),
+            effect_graph_bitmap_tick: Cell::new(0),
             frame_index: Cell::new(0),
             frame_depth: Cell::new(0),
             pending_reclaim_polls: Cell::new(0),
@@ -494,6 +631,11 @@ impl Gpu {
             scenes: RefCell::new(Vec::new()),
             scenes_3d: crate::scene3d::Scene3DPasses::default(),
         })
+    }
+
+    /// LRU cache of compiled native WGSL effect graphs bound to this device's offscreen engine.
+    pub(crate) fn effect_graphs(&self) -> &RefCell<crate::effect_graph::ProGpuEffectGraphCache> {
+        &self.effect_graphs
     }
 
     /// The GPU 3D scene pass cache of this device (`Viewport3D`).
@@ -604,9 +746,24 @@ impl Gpu {
                     destroyed_any |= cache.remove_entry(id);
                 }
             } else {
+                for id in &retired {
+                    if cache.entries.get(id).is_some_and(|e| !e.is_pinned()) {
+                        destroyed_any |= cache.remove_entry(*id);
+                    }
+                }
+            }
+        }
+        {
+            let mut eg = self.effect_graph_bitmaps.borrow_mut();
+            if overflowed {
+                let before = eg.len();
+                eg.retain(|_, entry| Rc::strong_count(&entry.texture) > 1);
+                destroyed_any |= eg.len() < before;
+            } else {
                 for id in retired {
-                    if cache.entries.get(&id).is_some_and(|e| !e.is_pinned()) {
-                        destroyed_any |= cache.remove_entry(id);
+                    if eg.get(&id).is_some_and(|e| Rc::strong_count(&e.texture) == 1) {
+                        eg.remove(&id);
+                        destroyed_any = true;
                     }
                 }
             }
@@ -676,11 +833,17 @@ impl Gpu {
                     cache.upload_scratch.clear();
                     cache.upload_scratch.shrink_to_fit();
                 }
+                self.effect_graph_bitmaps
+                    .borrow_mut()
+                    .retain(|_, entry| Rc::strong_count(&entry.texture) > 1);
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
                 crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
+                }
+                if matches!(level, MemoryTrimLevel::Critical) {
+                    self.effect_graphs.borrow_mut().clear();
                 }
                 if let Some(Some(engine)) = self.offscreen.get() {
                     engine.trim_memory();
@@ -694,6 +857,88 @@ impl Gpu {
             }
         }
         self.device.poll_nonblocking();
+    }
+
+    /// Returns a standalone exact-size GPU texture cached by `(bitmap_id, version)` for WGSL
+    /// effect graph inputs (avoiding per-frame re-uploads while keeping full `[0, 1]^2` UVs).
+    pub(crate) fn cached_effect_graph_bitmap_texture(
+        &self,
+        bitmap_id: u64,
+        version: i32,
+        width: u32,
+        height: u32,
+        bgra: bool,
+        with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
+    ) -> Rc<GpuTexture> {
+        const MAX_EG_BITMAPS: usize = 64;
+        self.reclaim_retired_bitmaps();
+        let tick = self.effect_graph_bitmap_tick.get().wrapping_add(1);
+        self.effect_graph_bitmap_tick.set(tick);
+        let mut reuse_tex: Option<Rc<GpuTexture>> = None;
+        {
+            let mut map = self.effect_graph_bitmaps.borrow_mut();
+            if let Some(entry) = map.get_mut(&bitmap_id) {
+                if entry.version == version && entry.width == width && entry.height == height {
+                    entry.last_used = tick;
+                    return entry.texture.clone();
+                }
+                if entry.width == width
+                    && entry.height == height
+                    && Rc::strong_count(&entry.texture) == 1
+                {
+                    reuse_tex = Some(entry.texture.clone());
+                }
+            }
+        }
+        let tex = reuse_tex.unwrap_or_else(|| GpuTexture::new_with_format(&self.device, width, height, WGPUTextureFormat_RGBA8Unorm));
+        {
+            let mut cache = self.bitmap_cache.borrow_mut();
+            with_pixels(&mut |pixels| {
+                if bgra {
+                    let scratch = &mut cache.upload_scratch;
+                    scratch.clear();
+                    scratch.resize(pixels.len(), 0);
+                    for (dst, src) in scratch
+                        .as_chunks_mut::<4>()
+                        .0
+                        .iter_mut()
+                        .zip(pixels.as_chunks::<4>().0.iter())
+                    {
+                        dst[0] = src[2];
+                        dst[1] = src[1];
+                        dst[2] = src[0];
+                        dst[3] = src[3];
+                    }
+                    tex.write(scratch);
+                } else {
+                    tex.write(pixels);
+                }
+            });
+        }
+        let mut map = self.effect_graph_bitmaps.borrow_mut();
+        while map.len() >= MAX_EG_BITMAPS {
+            let victim = map
+                .iter()
+                .filter(|(_, e)| Rc::strong_count(&e.texture) == 1)
+                .min_by_key(|(_, e)| e.last_used)
+                .map(|(&k, _)| k);
+            if let Some(k) = victim {
+                map.remove(&k);
+            } else {
+                break;
+            }
+        }
+        map.insert(
+            bitmap_id,
+            EffectGraphBitmapEntry {
+                version,
+                width,
+                height,
+                texture: tex.clone(),
+                last_used: tick,
+            },
+        );
+        tex
     }
 
     /// Returns a cached GPU image backing (atlas tile or dedicated texture) for
@@ -853,9 +1098,44 @@ impl Gpu {
         bottom_up: bool,
         opaque: bool,
     ) -> Option<Rc<GpuTexture>> {
+        self.convert_frame_texture_oriented(
+            source,
+            source.width(),
+            source.height(),
+            [0.0, 0.0, source.width() as f32, source.height() as f32],
+            rec709,
+            bottom_up,
+            opaque,
+            0,
+        )
+    }
+
+    /// Converts a single-plane media frame texture honoring visible crop, rotation, mirror, and flip.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn convert_frame_texture_oriented(
+        &self,
+        source: &GpuTexture,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
+        rec709: bool,
+        bottom_up: bool,
+        opaque: bool,
+        orient_packed: u32,
+    ) -> Option<Rc<GpuTexture>> {
         let effects = self.effects()?;
-        let output = self.texture_of_size(source.width(), source.height());
-        if !effects.frame_conversion(&output, source, source.width(), source.height(), rec709, bottom_up, opaque) {
+        let output = self.texture_of_size(out_width.max(1), out_height.max(1));
+        if !effects.frame_conversion_oriented(
+            &output,
+            source,
+            out_width.max(1),
+            out_height.max(1),
+            visible,
+            rec709,
+            bottom_up,
+            opaque,
+            orient_packed,
+        ) {
             return None;
         }
         output.changed();
@@ -873,9 +1153,107 @@ impl Gpu {
         limited_range: bool,
         bottom_up: bool,
     ) -> Option<Rc<GpuTexture>> {
+        self.convert_nv12_texture_oriented(
+            luma,
+            chroma,
+            luma.width(),
+            luma.height(),
+            [0.0, 0.0, luma.width() as f32, luma.height() as f32],
+            limited_range,
+            bottom_up,
+            0,
+        )
+    }
+
+    /// Converts a two-plane NV12 media frame honoring visible crop, rotation, mirror, and flip.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn convert_nv12_texture_oriented(
+        &self,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
+        limited_range: bool,
+        bottom_up: bool,
+        orient_packed: u32,
+    ) -> Option<Rc<GpuTexture>> {
         let effects = self.effects()?;
-        let output = self.texture_of_size(luma.width(), luma.height());
-        if !effects.nv12_conversion(&output, luma, chroma, luma.width(), luma.height(), limited_range, bottom_up) {
+        let output = self.texture_of_size(out_width.max(1), out_height.max(1));
+        if !effects.nv12_conversion_oriented(
+            &output,
+            luma,
+            chroma,
+            out_width.max(1),
+            out_height.max(1),
+            visible,
+            limited_range,
+            bottom_up,
+            orient_packed,
+        ) {
+            return None;
+        }
+        output.changed();
+        Some(output)
+    }
+
+    /// Converts a two-plane 10-bit P010 media frame (`luma` `R16Unorm` + `chroma` `RG16Unorm`)
+    /// into a pooled opaque `RGBA8Unorm` texture using true 10-bit P010 constants and BT.2020
+    /// ST.2084 PQ tone mapping (or BT.709).
+    #[allow(dead_code)]
+    pub(crate) fn convert_p010_texture(
+        &self,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        limited_range: bool,
+        bt2020_pq: bool,
+        bottom_up: bool,
+    ) -> Option<Rc<GpuTexture>> {
+        self.convert_p010_texture_oriented(
+            luma,
+            chroma,
+            luma.width(),
+            luma.height(),
+            [0.0, 0.0, luma.width() as f32, luma.height() as f32],
+            limited_range,
+            bt2020_pq,
+            bottom_up,
+            0,
+            0.0,
+        )
+    }
+
+    /// Converts a two-plane 10-bit P010 media frame honoring visible crop, rotation, mirror, flip,
+    /// BT.2020 PQ tone mapping, and optional HDR mastering MaxCLL nits.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn convert_p010_texture_oriented(
+        &self,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        out_width: u32,
+        out_height: u32,
+        visible: [f32; 4],
+        limited_range: bool,
+        bt2020_pq: bool,
+        bottom_up: bool,
+        orient_packed: u32,
+        max_cll_nits: f32,
+    ) -> Option<Rc<GpuTexture>> {
+        let effects = self.effects()?;
+        let output = self.texture_of_size(out_width.max(1), out_height.max(1));
+        if !effects.p010_conversion_oriented(
+            &output,
+            luma,
+            chroma,
+            out_width.max(1),
+            out_height.max(1),
+            visible,
+            limited_range,
+            bt2020_pq,
+            bottom_up,
+            orient_packed,
+            max_cll_nits,
+        ) {
             return None;
         }
         output.changed();
@@ -902,56 +1280,43 @@ impl Gpu {
         self.texture_of_size_with_format(width, height, format)
     }
 
-    /// A texture of the pool of exactly `width` by `height` pixels that nothing draws with.
+    /// A texture of the pool of exactly `width` by `height` pixels (`RGBA8Unorm`) that nothing draws with.
     pub(crate) fn texture_of_size(&self, width: u32, height: u32) -> Rc<GpuTexture> {
-        #[cfg(target_os = "emscripten")]
-        {
-            self.texture_of_size_with_format(width, height, TargetFormat::Rgba8)
-        }
-        #[cfg(not(target_os = "emscripten"))]
-        {
-            let mut textures = self.textures.borrow_mut();
-            let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
-            if let Some(texture) = textures.iter().find(|texture| free(texture) && texture.width() == width && texture.height() == height) {
-                return texture.clone();
-            }
-            let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
-            let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
-            let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
-            // Textures of other sizes nothing draws with make room, the oldest first.
-            while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
-                match textures.iter().position(free) {
-                    Some(index) => {
-                        let removed = textures.remove(index);
-                        total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
-                    }
-                    None => break,
-                }
-            }
-            let texture = GpuTexture::new(&self.device, width, height);
-            textures.push(texture.clone());
-            texture
-        }
+        self.texture_of_size_with_wgpu_format(width, height, WGPUTextureFormat_RGBA8Unorm)
     }
 
-    /// A texture of the pool of exact `width` by `height` and `format` (`BGRA8` or `RGBA8`).
+    /// A texture of the pool of exact `width` by `height` and [`TargetFormat`].
     #[cfg(target_os = "emscripten")]
     pub(crate) fn texture_of_size_with_format(&self, width: u32, height: u32, format: TargetFormat) -> Rc<GpuTexture> {
-        let wgpu_format = match format {
-            TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
-            TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
-            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.texture_format(),
+        self.texture_of_size_with_wgpu_format(width, height, format.texture_format())
+    }
+
+    /// A texture of the pool of exact `width` by `height` and `WGPUTextureFormat` (`RGBA8Unorm`,
+    /// `BGRA8Unorm`, `RGBA16Float`, `RGB10A2Unorm`, etc.).
+    pub(crate) fn texture_of_size_with_wgpu_format(
+        &self,
+        width: u32,
+        height: u32,
+        wgpu_format: WGPUTextureFormat,
+    ) -> Rc<GpuTexture> {
+        let (width, height) = (width.max(1), height.max(1));
+        let bpp = |fmt: WGPUTextureFormat| -> u64 {
+            if fmt == WGPUTextureFormat_RGBA16Float { 8 } else { 4 }
         };
         let mut textures = self.textures.borrow_mut();
         let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
-        if let Some(texture) = textures
-            .iter()
-            .find(|texture| free(texture) && texture.format == wgpu_format && texture.width() == width && texture.height() == height)
-        {
+        if let Some(texture) = textures.iter().find(|texture| {
+            free(texture)
+                && texture.format == wgpu_format
+                && texture.width() == width
+                && texture.height() == height
+        }) {
             return texture.clone();
         }
-        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
-        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let tex_bytes = |texture: &Rc<GpuTexture>| {
+            u64::from(texture.width()) * u64::from(texture.height()) * bpp(texture.format)
+        };
+        let new_bytes = u64::from(width) * u64::from(height) * bpp(wgpu_format);
         let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
         while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {

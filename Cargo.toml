@@ -1130,6 +1130,36 @@ opt-level = "z"
 [profile.dist.package.x11-dl]
 opt-level = "z"
 
+[profile.dist.package.ash]
+opt-level = "z"
+
+[profile.dist.package.naga]
+opt-level = "z"
+
+[profile.dist.package.wgpu-core]
+opt-level = "z"
+
+[profile.dist.package.wgpu-hal]
+opt-level = "z"
+
+[profile.dist.package.gpu-allocator]
+opt-level = "z"
+
+[profile.dist.package.glow]
+opt-level = "z"
+
+[profile.dist.package.khronos-egl]
+opt-level = "z"
+
+[profile.dist.package.wgpu-naga-bridge]
+opt-level = "z"
+
+[profile.dist.package.wgpu-types]
+opt-level = "z"
+
+[profile.dist.package.wgpu-native]
+opt-level = "z"
+
 [profile.dist.package.sysinfo]
 opt-level = "z"
 
@@ -1467,6 +1497,36 @@ opt-level = "z"
 [profile.dist-pgo.package.x11-dl]
 opt-level = "z"
 
+[profile.dist-pgo.package.ash]
+opt-level = "z"
+
+[profile.dist-pgo.package.naga]
+opt-level = "z"
+
+[profile.dist-pgo.package.wgpu-core]
+opt-level = "z"
+
+[profile.dist-pgo.package.wgpu-hal]
+opt-level = "z"
+
+[profile.dist-pgo.package.gpu-allocator]
+opt-level = "z"
+
+[profile.dist-pgo.package.glow]
+opt-level = "z"
+
+[profile.dist-pgo.package.khronos-egl]
+opt-level = "z"
+
+[profile.dist-pgo.package.wgpu-naga-bridge]
+opt-level = "z"
+
+[profile.dist-pgo.package.wgpu-types]
+opt-level = "z"
+
+[profile.dist-pgo.package.wgpu-native]
+opt-level = "z"
+
 [profile.dist-pgo.package.sysinfo]
 opt-level = "z"
 
@@ -1587,7 +1647,7 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-progpu]
-opt-level = 3
+opt-level = "s"
 
 [profile.browser.package.ferroui-skia]
 opt-level = "s"

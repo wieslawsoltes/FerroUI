@@ -25,6 +25,7 @@ pub mod graph;
 pub mod node;
 pub mod runtime;
 pub mod serialization;
+pub mod spatial_index;
 pub mod stdlib;
 pub mod text_nodes;
 pub mod types;
@@ -75,6 +76,13 @@ pub mod prelude {
         data_trees_equal, values_equal, GraphPort, GraphRuntime, GraphRuntimeError,
     };
     pub use crate::serialization::{graph_from_json, graph_to_json, try_graph_to_json};
+    pub use crate::spatial_index::{
+        fallback_port_world, inv_camera_from_pan_zoom, world_wire_control_points,
+        GraphMarqueeMode, GraphSpatialBackendStats, GraphSpatialEntity, GraphSpatialEntityKind,
+        GraphSpatialHit, GraphSpatialSegment, GraphSpatialStats, INodeGraphSpatialBackend,
+        LocalSpatialBackend, NodeGraphSpatialIndex, PortSnapCandidate, CATEGORY_NODE,
+        CATEGORY_PORT, CATEGORY_PORT_INPUT, CATEGORY_PORT_OUTPUT, CATEGORY_WIRE,
+    };
     pub use crate::stdlib::{eval_math_expression, register_standard_nodes};
     pub use crate::text_nodes::register_text_nodes;
     pub use crate::types::{

@@ -2,3 +2,13 @@
 1	struct ferroui_media_video_android::AndroidVideoProvider
 2	function ferroui_media_video_android::native_diagnostics
 3	function ferroui_media_video_android::live_native_players
+4	struct ferroui_media_video_android::AndroidHardwareBufferVideoProducer
+5	enum ferroui_media_video_android::AndroidVideoFrameSource
+6	constructor ferroui_media_video_android::AndroidHardwareBufferVideoProducer::new
+7	method ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_initial_size
+8	method ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_budget
+9	method ferroui_media_video_android::AndroidHardwareBufferVideoProducer::budget
+10	method ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device
+11	method ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device_generation
+12	method ferroui_media_video_android::AndroidVideoFrameSource::is_hardware_buffer
+13	method ferroui_media_video_android::AndroidVideoFrameSource::with_budget

@@ -600,38 +600,52 @@ pub trait BrowserAppBuilder {
 
 static PROGPU_RENDERER_HOOK: OnceLock<fn(&AppBuilder) -> AppBuilder> = OnceLock::new();
 
-/// Registers the ProGPU render backend initializer (`|builder| builder.use_progpu()`) so
-/// `BrowserRenderer::ProGpu` can initialize ProGPU without requiring published crates to
-/// depend directly on `ferroui-progpu`.
+/// Registers a custom ProGPU render backend initializer (`|builder| builder.use_progpu()`)
+/// overriding the built-in `browser-progpu` initializer.
 pub fn register_progpu_renderer(initializer: fn(&AppBuilder) -> AppBuilder) {
     let _ = PROGPU_RENDERER_HOOK.set(initializer);
 }
 
 fn use_progpu_renderer(builder: &AppBuilder) -> AppBuilder {
     if let Some(initializer) = PROGPU_RENDERER_HOOK.get() {
-        initializer(builder)
-    } else {
+        let configured = initializer(builder);
+        #[cfg(all(feature = "browser-progpu", feature = "simulated-typefaces"))]
+        ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
+        return configured;
+    }
+    #[cfg(feature = "browser-progpu")]
+    {
+        #[cfg(feature = "simulated-typefaces")]
+        ferroui_base::media::register_typeface_simulator(ferroui_progpu::typeface_simulator_of);
+        builder
+            .use_rendering_subsystem(ferroui_progpu::initialize, "ProGPU")
+            .use_text_shaping_subsystem(ferroui_progpu::initialize_text_shaping, "ProGPU")
+    }
+    #[cfg(not(feature = "browser-progpu"))]
+    {
+        let _ = builder;
         panic!(
-            "BrowserPlatformOptions::renderer asks for the ProGPU backend, but no ProGPU initializer was registered \
-             (call `ferroui_platform_integration::browser::register_progpu_renderer(|b| b.use_progpu())` before starting the browser app)"
+            "BrowserPlatformOptions::renderer asks for the ProGPU backend, and the module was built without the feature \
+             `browser-progpu` of ferroui-platform-integration (or register a custom initializer with \
+             `ferroui_platform_integration::browser::register_progpu_renderer`)"
         );
     }
 }
 
 #[cfg(feature = "browser-skia")]
 fn use_skia_renderer(builder: &AppBuilder) -> AppBuilder {
-    use crate::SkiaApplicationExtensions;
-    builder.use_skia()
+    use crate::{HarfBuzzApplicationExtensions, SkiaApplicationExtensions};
+    builder.use_harfbuzz().use_skia()
 }
 
 #[cfg(not(feature = "browser-skia"))]
 fn use_skia_renderer(_builder: &AppBuilder) -> AppBuilder {
-    panic!("The browser module was built without the `browser-skia` feature; select BrowserRenderer::Vello or BrowserRenderer::ProGpu");
+    panic!("The browser module was built without the `browser-skia` feature; select BrowserRenderer::ProGpu or BrowserRenderer::Vello");
 }
 
 #[cfg(feature = "browser-vello")]
 fn use_vello_renderer(builder: &AppBuilder) -> AppBuilder {
-    use crate::VelloApplicationExtensions;
+    use crate::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
     use ferroui_vello::{VelloOptions, VelloRenderingMode};
 
     if FerroLocator::current().get_service::<VelloOptions>().is_none() {
@@ -641,7 +655,7 @@ fn use_vello_renderer(builder: &AppBuilder) -> AppBuilder {
         }));
     }
 
-    builder.use_vello()
+    builder.use_harfbuzz().use_vello()
 }
 
 #[cfg(not(feature = "browser-vello"))]
@@ -671,14 +685,14 @@ impl BrowserRendererExt for BrowserRenderer {
 
 /// The default render backend compiled into the current browser build.
 pub fn default_browser_renderer() -> BrowserRenderer {
-    if cfg!(feature = "browser-skia") {
-        BrowserRenderer::Skia
+    if cfg!(feature = "browser-progpu") {
+        BrowserRenderer::ProGpu
     } else if cfg!(feature = "browser-vello") {
         BrowserRenderer::Vello
-    } else if cfg!(feature = "browser-progpu") {
-        BrowserRenderer::ProGpu
-    } else {
+    } else if cfg!(feature = "browser-skia") {
         BrowserRenderer::Skia
+    } else {
+        BrowserRenderer::ProGpu
     }
 }
 
@@ -695,6 +709,12 @@ pub fn default_browser_platform_options() -> BrowserPlatformOptions {
 
 fn default_compiled_browser_renderer() -> BrowserRenderer {
     default_browser_renderer()
+}
+
+fn use_browser_windowing(builder: &AppBuilder) -> AppBuilder {
+    builder
+        .use_runtime_platform_subsystem(|| BrowserRuntimePlatformServices::register(None), "Browser")
+        .use_windowing_subsystem(register_browser_platform, "")
 }
 
 /// Prepares the browser backend for an application that is set up by its host.
@@ -715,20 +735,20 @@ pub fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOp
     set_fail_if_major_performance_caveat(fail_if_major_performance_caveat);
 
     let builder = if builder.windowing_subsystem_initializer().is_none() {
-        builder.use_browser()
+        use_browser_windowing(builder)
     } else {
         builder.clone()
     };
 
     match renderer {
-        BrowserRenderer::Skia => use_skia_renderer(&builder),
-        BrowserRenderer::Vello => use_vello_renderer(&builder),
         BrowserRenderer::ProGpu => use_progpu_renderer(&builder),
+        BrowserRenderer::Vello => use_vello_renderer(&builder),
+        BrowserRenderer::Skia => use_skia_renderer(&builder),
     }
 }
 
 fn options_for_classic_desktop(main_div_id: &str, options: Option<BrowserPlatformOptions>) -> BrowserPlatformOptions {
-    let mut opts = options.unwrap_or_default();
+    let mut opts = options.unwrap_or_else(default_browser_platform_options);
     if opts.main_window_element_id.is_none() {
         opts.main_window_element_id = Some(main_div_id.to_string());
     }
@@ -795,18 +815,11 @@ impl BrowserAppBuilder for AppBuilder {
     }
 
     fn use_browser(&self) -> AppBuilder {
-        let builder = self
-            .use_runtime_platform_subsystem(|| BrowserRuntimePlatformServices::register(None), "Browser")
-            .use_windowing_subsystem(register_browser_platform, "");
-        #[cfg(feature = "harfbuzz")]
-        let builder = {
-            use crate::HarfBuzzApplicationExtensions;
-            builder.use_harfbuzz()
-        };
+        let builder = use_browser_windowing(self);
         match default_compiled_browser_renderer() {
-            BrowserRenderer::Skia if cfg!(feature = "browser-skia") => use_skia_renderer(&builder),
-            BrowserRenderer::Vello if cfg!(feature = "browser-vello") => use_vello_renderer(&builder),
             BrowserRenderer::ProGpu if cfg!(feature = "browser-progpu") => use_progpu_renderer(&builder),
+            BrowserRenderer::Vello if cfg!(feature = "browser-vello") => use_vello_renderer(&builder),
+            BrowserRenderer::Skia if cfg!(feature = "browser-skia") => use_skia_renderer(&builder),
             _ => builder,
         }
     }

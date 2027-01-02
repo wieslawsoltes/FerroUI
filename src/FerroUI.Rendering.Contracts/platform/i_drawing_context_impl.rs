@@ -212,6 +212,15 @@ pub trait IDrawingContextImpl {
         None
     }
 
+    /// The context viewed as [`IDrawingContextImplWithEffectGraph`], when the backend can
+    /// execute pass-fused multi-pass WGSL effect graphs and macOS 26 Liquid Glass natively
+    /// in a single GPU command encoder. Legacy backends return `None`.
+    fn as_drawing_context_impl_with_effect_graph(
+        &mut self,
+    ) -> Option<&mut dyn super::IDrawingContextImplWithEffectGraph> {
+        None
+    }
+
     /// Draws coalesced, draw-order-sorted UI primitive batches produced by the compositor's
     /// spatial `BoundsOrderIndex` pass (Modernization Track 4).
     ///

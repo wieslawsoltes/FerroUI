@@ -18,10 +18,10 @@ ferroui-themes-simple.workspace = true
 ferroui-markup-xaml.workspace = true
 ferroui-hot-reload.workspace = true
 ferroui-hot-patch.workspace = true
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 [features]
 default = ["desktop"]
-desktop = ["dep:ferroui-desktop"]
+desktop = ["dep:ferroui-desktop", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 # Internal trusted-supervisor protocol, separate from ordinary markup-only runs.
 patch-control = []
 

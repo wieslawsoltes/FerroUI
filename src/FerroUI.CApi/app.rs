@@ -360,7 +360,7 @@ pub extern "C" fn ferro_app_run(options: *const c_void, on_start: FerroStartFn, 
         let on_start =
             on_start.ok_or_else(|| Error::new(crate::FERRO_NULL_POINTER, "the start function is NULL"))?;
         thread::init()?;
-        #[cfg(not(feature = "desktop"))]
+        #[cfg(not(feature = "desktop-base"))]
         {
             let _ = (on_start, token);
             Err(Error::new(
@@ -368,7 +368,7 @@ pub extern "C" fn ferro_app_run(options: *const c_void, on_start: FerroStartFn, 
                 "this build has no desktop platform: build ferroui-capi with the feature desktop",
             ))
         }
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "desktop-base")]
         {
             if APP.with(|app| app.hosted.get()) {
                 return Err(Error::new(FERRO_INVALID_STATE, "the application is host-driven (ferro_app_init_hosted)"));
@@ -424,7 +424,7 @@ pub(crate) fn abort_hosted() {
 
 /// The Fluent theme: the whole theme with the tables of types (the full mode), else the units the
 /// entries called so far need with the ambient ones (the by-use mode, docs/c-abi.md, section 16).
-#[cfg(any(feature = "desktop", feature = "headless-core"))]
+#[cfg(any(feature = "desktop-base", feature = "headless-core"))]
 pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     #[cfg(feature = "type-tables")]
     {
@@ -443,7 +443,7 @@ pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
 /// An Android application is started by its activity, an iOS application by `UIApplicationMain`
 /// and a page by the browser, which own the loop of the main thread: the library is host-driven
 /// there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
-#[cfg(all(feature = "desktop", any(target_os = "android", target_os = "ios", target_family = "wasm")))]
+#[cfg(all(feature = "desktop-base", any(target_os = "android", target_os = "ios", target_family = "wasm")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     let _ = (on_start, token);
     APP.with(|app| app.started.set(false));
@@ -453,7 +453,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     ))
 }
 
-#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
+#[cfg(all(feature = "desktop-base", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
     #[cfg(not(any(feature = "headless", feature = "app-name")))]
@@ -492,7 +492,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 /// operating system, or the headless one with `FERROUI_HEADLESS=1` and the feature `headless`
 /// (without the feature the variable is not read, and the library has no
 /// `ferro_window_capture_png`); and the name of `ferro_app_set_name`, if one was set.
-#[cfg(all(any(feature = "headless", feature = "app-name"), feature = "desktop", not(target_os = "android")))]
+#[cfg(all(any(feature = "headless", feature = "app-name"), feature = "desktop-base", not(target_os = "android")))]
 #[inline(always)]
 pub(crate) fn platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
     use ferroui_desktop::AppBuilderDesktopExtensions;
@@ -540,7 +540,7 @@ fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls
 
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop
 /// ends.
-#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
+#[cfg(all(feature = "desktop-base", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn smoke_exit() {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     let Some(ms) = std::env::var("FERROUI_SMOKE_EXIT_MS").ok().and_then(|value| value.parse::<u64>().ok()) else {

@@ -125,13 +125,21 @@ pub enum ShaderEffectPadding {
 /// [`EffectImage::pixels`](super::EffectImage::pixels) the same way
 /// ([`EffectImagePixels::sample_stretched`](super::EffectImagePixels::sample_stretched)).
 ///
-/// Children are for overlays ([`ShaderEffectMode::Overlay`]): the shape of
-/// Effector's page transitions, programs drawn over the content from images
-/// (with the blend mode `Source` they replace it). A program that samples the
-/// content takes no images: Skia draws it as a runtime shader image filter,
-/// which takes its other children from the builder of the program, and
-/// skia-safe 0.153 binds no setter for them; both backends refuse it, so that
-/// a program draws the same everywhere.
+/// On Skia, children are restricted to overlays ([`ShaderEffectMode::Overlay`]):
+/// the shape of Effector's page transitions, programs drawn over the content
+/// from images (with the blend mode `Source` they replace it). Skia draws
+/// content-sampling programs as a runtime shader image filter, and `skia-safe`
+/// binds no setter for extra children on that filter; Skia therefore enforces
+/// the overlay-only check via [`ImmutableCustomEffect::check_shader_children`].
+///
+/// On WGSL-native backends (ProGPU, ProGPU.Rust, and the Unified WGSL Effect
+/// Graph), this restriction is lifted: [`ShaderEffectMode::ContentSampling`]
+/// programs MAY bind up to [`MAX_SHADER_CHILDREN`] (8) child image textures
+/// alongside `content`, validated via
+/// [`ShaderEffectDescription::check_wgsl_children`]. Programs authored with
+/// [`ShaderEffectDescription::from_wgsl`] also omit SkSL altogether and may
+/// opt into a filterable linear sampler via
+/// [`ShaderEffectDescription::with_linear_sampler`].
 ///
 /// Each backend checks its program against the parameters when it compiles
 /// it (decision 1 of the plan): a program whose uniforms are not those of the
@@ -146,9 +154,11 @@ pub enum ShaderEffectPadding {
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct ShaderEffectDescription {
-    /// The SkSL program of Skia: `half4 main(float2 coord)`.
+    /// The SkSL program of Skia: `half4 main(float2 coord)`. Empty for
+    /// WGSL-first effects created with [`Self::from_wgsl`] or
+    /// [`Self::overlay_from_wgsl`].
     pub sksl: Cow<'static, str>,
-    /// The WGSL program of Vello: `fn effect(coord: vec2<f32>) -> vec4<f32>`
+    /// The WGSL program of Vello / ProGPU: `fn effect(coord: vec2<f32>) -> vec4<f32>`
     /// and `struct Uniforms`, wrapped by [`wgsl_module`](Self::wgsl_module).
     pub wgsl: Cow<'static, str>,
     /// Whether the program samples the content or is an overlay.
@@ -168,9 +178,10 @@ pub struct ShaderEffectDescription {
     /// The images the program samples (#455, E6): the names of image
     /// parameters of the effect, in the order the program declares them as
     /// children (see "Images: the children" above). At most
-    /// [`MAX_SHADER_CHILDREN`], each an image parameter, for an overlay only;
-    /// a description that breaks this is reported once and drawn as an effect
-    /// without a factory
+    /// [`MAX_SHADER_CHILDREN`], each an image parameter. WGSL-native backends
+    /// allow children in both [`ShaderEffectMode::ContentSampling`] and
+    /// [`ShaderEffectMode::Overlay`] ([`Self::check_wgsl_children`]); Skia
+    /// keeps its overlay-only validation
     /// ([`ImmutableCustomEffect::check_shader_children`]).
     pub children: Vec<Cow<'static, str>>,
     /// Whether the output of an overlay is masked by the content (#580): the
@@ -185,6 +196,11 @@ pub struct ShaderEffectDescription {
     /// the same. `false` by default; not used by a content-sampling program,
     /// which composes its output with the content itself.
     pub masked_by_content: bool,
+    /// Whether the generated WGSL module binds a filterable linear sampler at
+    /// [`SHADER_WGSL_LINEAR_SAMPLER_BINDING`] and emits
+    /// `sample_content_linear` / `sample_<child>_linear` helpers. Defaults to
+    /// `false` so all existing `textureLoad` WGSL shaders remain unchanged.
+    pub uses_linear_sampler: bool,
     /// The GLSL ES 3.0 of the pass for a renderer on WebGL2, translated from
     /// [`wgsl_module`](Self::wgsl_module) at build time by `ferroui-build`
     /// (`write_shader_effect_stages`). `None`: the effects of the library
@@ -261,8 +277,24 @@ impl ShaderEffectDescription {
             padding: ShaderEffectPadding::Effect,
             children: Vec::new(),
             masked_by_content: false,
+            uses_linear_sampler: false,
             glsl: None,
         }
+    }
+
+    /// WGSL-first authoring convenience constructor for a content-sampling shader
+    /// ([`ShaderEffectMode::ContentSampling`]) without duplicate hand-written SkSL.
+    ///
+    /// Runs natively on ProGPU, ProGPU.Rust, Vello GPU, and WebGPU/WebGL2 backends;
+    /// `sksl` stays empty so existing Skia fallbacks can check [`Self::has_sksl`].
+    pub fn from_wgsl(wgsl: impl Into<Cow<'static, str>>) -> Self {
+        Self::content_sampling(Cow::Borrowed(""), wgsl)
+    }
+
+    /// WGSL-first authoring convenience constructor for an overlay shader
+    /// ([`ShaderEffectMode::Overlay`]) without duplicate hand-written SkSL.
+    pub fn overlay_from_wgsl(wgsl: impl Into<Cow<'static, str>>, blend_mode: BitmapBlendingMode) -> Self {
+        Self::overlay(Cow::Borrowed(""), wgsl, blend_mode)
     }
 
     /// A program drawn over the content with `blend_mode`
@@ -304,6 +336,15 @@ impl ShaderEffectDescription {
         self
     }
 
+    /// Opts this shader into binding a filterable linear sampler at
+    /// [`SHADER_WGSL_LINEAR_SAMPLER_BINDING`] (`sample_content_linear` and
+    /// `sample_<child>_linear` helpers in [`Self::wgsl_module`]). Defaults to
+    /// `false` so existing `textureLoad` WGSL shaders stay unchanged.
+    pub fn with_linear_sampler(mut self, enabled: bool) -> Self {
+        self.uses_linear_sampler = enabled;
+        self
+    }
+
     /// The description with its GLSL ES 3.0 for WebGL2 (`glsl`), so that an
     /// effect of an application runs on the GPU there too.
     pub fn with_glsl(mut self, stages: ShaderEffectGlslStages) -> Self {
@@ -316,8 +357,61 @@ impl ShaderEffectDescription {
         self.mode == ShaderEffectMode::ContentSampling
     }
 
+    /// Returns `true` when this description carries a non-empty SkSL program
+    /// for Skia backends (`false` for WGSL-first shaders constructed with
+    /// [`Self::from_wgsl`] or [`Self::overlay_from_wgsl`]).
+    pub fn has_sksl(&self) -> bool {
+        !self.sksl.trim().is_empty()
+    }
+
+    /// Returns the group 0 WGSL binding slot for the optional filterable linear
+    /// sampler (`SHADER_WGSL_LINEAR_SAMPLER_BINDING`, slot `11`).
+    pub const fn linear_sampler_binding() -> u32 {
+        SHADER_WGSL_LINEAR_SAMPLER_BINDING
+    }
+
+    /// Validates [`Self::children`] for WGSL-native backends (ProGPU,
+    /// ProGPU.Rust, Unified WGSL Effect Graph): lifts Skia's overlay-only
+    /// limitation so [`ShaderEffectMode::ContentSampling`] shaders may bind
+    /// up to [`MAX_SHADER_CHILDREN`] (8) child image textures alongside
+    /// `content`.
+    ///
+    /// Enforces: at most [`MAX_SHADER_CHILDREN`], none named `content`, no
+    /// duplicate normalized uniform names, and every child corresponds to an
+    /// [`EffectParameterValue::Image`] parameter on `effect`.
+    pub fn check_wgsl_children(&self, effect: &ImmutableCustomEffect) -> Result<(), String> {
+        if self.children.is_empty() {
+            return Ok(());
+        }
+        if self.children.len() > MAX_SHADER_CHILDREN {
+            return Err(format!(
+                "the program has {} children, at most {MAX_SHADER_CHILDREN} are bound",
+                self.children.len()
+            ));
+        }
+        for (index, child) in self.children.iter().enumerate() {
+            let uniform = shader_uniform_name(child);
+            if uniform == super::CUSTOM_EFFECT_CONTENT {
+                return Err(format!("the child {child} is named as the content"));
+            }
+            if self.children[..index].iter().any(|earlier| shader_uniform_name(earlier) == uniform) {
+                return Err(format!("the child {child} is named twice"));
+            }
+            let mut is_image = false;
+            effect.for_each_parameter(&mut |candidate, value| {
+                if !is_image && candidate == child.as_ref() {
+                    is_image = matches!(value, EffectParameterValue::Image(_));
+                }
+            });
+            if !is_image {
+                return Err(format!("the child {child} is not an image parameter of the effect"));
+            }
+        }
+        Ok(())
+    }
+
     /// The WGSL module of the pass that draws this description on the GPU
-    /// (Vello's hybrid and GPU modes, E5; the source of the GLSL ES of
+    /// (Vello's hybrid and GPU modes, E5; ProGPU; the source of the GLSL ES of
     /// WebGL2 that `ferroui-build` translates at build time): the program
     /// ([`wgsl`](Self::wgsl)) followed by what the pass adds to it.
     ///
@@ -331,7 +425,9 @@ impl ShaderEffectDescription {
     ///   the part of the area they hold (`z`, `w`).
     /// - `@group(0) @binding(2) var ferroui_content: texture_2d<f32>;`
     ///   ([`SHADER_WGSL_CONTENT_BINDING`]): the content, premultiplied, one
-    ///   texel per device pixel, read with `textureLoad` (no sampler).
+    ///   texel per device pixel, read with `textureLoad` (no sampler), or with
+    ///   `sample_content_linear` when [`uses_linear_sampler`](Self::uses_linear_sampler)
+    ///   is enabled.
     /// - For a content-sampling program, `fn sample_content(coord:
     ///   vec2<f32>) -> vec4<f32>`: the texel under `coord` (device pixels of
     ///   the area), as Skia samples the child `content` of a runtime shader
@@ -355,12 +451,25 @@ impl ShaderEffectDescription {
     ///   over the area, the texel under `coord * size / layer_size`,
     ///   transparent beyond it.
     ///
+    /// - When [`uses_linear_sampler`](Self::uses_linear_sampler) is `true`,
+    ///   binds `@group(0) @binding(11) var ferroui_linear_sampler: sampler;`
+    ///   ([`SHADER_WGSL_LINEAR_SAMPLER_BINDING`]) and adds bilinear
+    ///   `sample_content_linear(coord)` (for content-sampling programs) and
+    ///   `sample_<name>_linear(coord)` (for each child).
+    ///
     /// The names the pass adds start with `ferroui_` (and `FerroUi`), but
     /// `uniforms`, `sample_content`, `sample_<name>` of the children,
     /// `vs_main` and `fs_main`: a program that declares one of them does not
     /// compile.
     pub fn wgsl_module(&self) -> String {
-        shader_wgsl_module(&self.wgsl, self.mode, self.blend_mode, self.masked_by_content, &self.children)
+        shader_wgsl_module(
+            &self.wgsl,
+            self.mode,
+            self.blend_mode,
+            self.masked_by_content,
+            &self.children,
+            self.uses_linear_sampler,
+        )
     }
 }
 
@@ -384,6 +493,13 @@ pub const SHADER_WGSL_CHILDREN_BINDING: u32 = 3;
 
 /// The most children (images) the program of a shader effect samples.
 pub const MAX_SHADER_CHILDREN: usize = 8;
+
+/// The binding (group 0) of the optional filterable linear sampler
+/// (`ferroui_linear_sampler`) emitted when
+/// [`ShaderEffectDescription::uses_linear_sampler`] is `true`. Placed after
+/// all [`MAX_SHADER_CHILDREN`] child texture bindings (`3..=10`) so existing
+/// binding indices never shift.
+pub const SHADER_WGSL_LINEAR_SAMPLER_BINDING: u32 = SHADER_WGSL_CHILDREN_BINDING + MAX_SHADER_CHILDREN as u32;
 
 /// The vertex entry point of the WGSL module of a shader effect.
 pub const SHADER_WGSL_VERTEX_ENTRY: &str = "vs_main";
@@ -645,6 +761,32 @@ fn sample_{name}(coord: vec2<f32>) -> vec4<f32> {
 }
 "#;
 
+/// Bilinear content sampler emitted when `uses_linear_sampler` is `true` on a
+/// [`ShaderEffectMode::ContentSampling`] shader.
+const CONTENT_LINEAR_SAMPLING_WGSL: &str = r#"
+fn sample_content_linear(coord: vec2<f32>) -> vec4<f32> {
+    let local = coord - ferroui_pass.area.xy;
+    let extent = max(ferroui_pass.area.zw, vec2<f32>(1.0));
+    if (any(local < vec2<f32>(0.0)) || any(local >= extent)) {
+        return vec4<f32>(0.0);
+    }
+    let uv = clamp(local / extent, vec2<f32>(0.0), vec2<f32>(1.0));
+    return textureSampleLevel(ferroui_content, ferroui_linear_sampler, uv, 0.0);
+}
+"#;
+
+/// Bilinear child sampler emitted when `uses_linear_sampler` is `true`.
+const CHILD_LINEAR_WGSL: &str = r#"
+fn sample_{name}_linear(coord: vec2<f32>) -> vec4<f32> {
+    let extent = max(uniforms.layer_size, vec2<f32>(1.0));
+    if (any(coord < vec2<f32>(0.0)) || any(coord >= extent)) {
+        return vec4<f32>(0.0);
+    }
+    let uv = clamp(coord / extent, vec2<f32>(0.0), vec2<f32>(1.0));
+    return textureSampleLevel(ferroui_child_{name}, ferroui_linear_sampler, uv, 0.0);
+}
+"#;
+
 /// The WGSL module of a shader effect: the program `wgsl`, the bindings and
 /// the entry points of the pass, and the children `children` (see
 /// [`ShaderEffectDescription::wgsl_module`]).
@@ -654,18 +796,34 @@ fn shader_wgsl_module(
     blend_mode: BitmapBlendingMode,
     masked_by_content: bool,
     children: &[Cow<'static, str>],
+    uses_linear_sampler: bool,
 ) -> String {
-    let mut module = String::with_capacity(wgsl.len() + 4096 + children.len() * 640);
+    let extra_sampler = if uses_linear_sampler { 512 + children.len() * 320 } else { 0 };
+    let mut module = String::with_capacity(wgsl.len() + 4096 + children.len() * 640 + extra_sampler);
     module.push_str(wgsl);
     module.push_str(SHADER_PASS_WGSL);
+    if uses_linear_sampler {
+        module.push_str(&format!(
+            "\n@group(0) @binding({SHADER_WGSL_LINEAR_SAMPLER_BINDING}) var ferroui_linear_sampler: sampler;\n"
+        ));
+    }
     for (index, child) in children.iter().enumerate() {
         let binding = SHADER_WGSL_CHILDREN_BINDING + index as u32;
+        let uniform_name = shader_uniform_name(child);
         module.push_str(
-            &CHILD_WGSL.replace("{binding}", &binding.to_string()).replace("{name}", &shader_uniform_name(child)),
+            &CHILD_WGSL.replace("{binding}", &binding.to_string()).replace("{name}", &uniform_name),
         );
+        if uses_linear_sampler {
+            module.push_str(&CHILD_LINEAR_WGSL.replace("{name}", &uniform_name));
+        }
     }
     match mode {
-        ShaderEffectMode::ContentSampling => module.push_str(CONTENT_SAMPLING_WGSL),
+        ShaderEffectMode::ContentSampling => {
+            if uses_linear_sampler {
+                module.push_str(CONTENT_LINEAR_SAMPLING_WGSL);
+            }
+            module.push_str(CONTENT_SAMPLING_WGSL);
+        }
         ShaderEffectMode::Overlay => {
             module.push_str(&blend_wgsl(blend_mode));
             module.push_str(if masked_by_content { MASKED_OVERLAY_WGSL } else { OVERLAY_WGSL });
@@ -872,3 +1030,116 @@ fn load_shader(type_id: TypeId, name: &str, read: fn() -> Loaded, value: fn() ->
     }
     loaded
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::media::effects::EffectImage;
+
+    const SAMPLE_WGSL: &str = "\
+struct Uniforms {
+    layer_size: vec2<f32>,
+    layer_scale: f32,
+    strength: f32,
+}
+fn effect(coord: vec2<f32>) -> vec4<f32> {
+    return mix(sample_content(coord), sample_mask(coord), uniforms.strength);
+}
+";
+
+    #[derive(Clone, Debug, Default, PartialEq)]
+    struct WgslContentWithChild {
+        strength: f64,
+        mask: EffectImage,
+    }
+
+    impl CustomEffect for WgslContentWithChild {
+        const NAME: &'static str = "test-wgsl-content-with-child";
+
+        fn for_each_parameter(&self, f: &mut dyn FnMut(&'static str, EffectParameterValue)) {
+            f("strength", self.strength.into());
+            f("mask", self.mask.clone().into());
+        }
+
+        fn set_parameter(&mut self, name: &str, value: EffectParameterValue) -> bool {
+            match (name, value) {
+                ("strength", EffectParameterValue::Float(v)) => {
+                    self.strength = v;
+                    true
+                }
+                ("mask", EffectParameterValue::Image(img)) => {
+                    self.mask = img;
+                    true
+                }
+                _ => false,
+            }
+        }
+
+        fn shader() -> Option<ShaderEffectDescription> {
+            Some(
+                ShaderEffectDescription::from_wgsl(SAMPLE_WGSL)
+                    .with_children(["mask"])
+                    .with_linear_sampler(true),
+            )
+        }
+    }
+
+    #[test]
+    fn from_wgsl_omits_sksl_and_defaults_linear_sampler_off() {
+        let desc = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL);
+        assert_eq!(desc.mode, ShaderEffectMode::ContentSampling);
+        assert!(!desc.has_sksl());
+        assert!(!desc.uses_linear_sampler);
+
+        let module = desc.wgsl_module();
+        assert!(!module.contains("ferroui_linear_sampler"));
+        assert!(!module.contains("sample_content_linear"));
+        assert!(module.contains("fn sample_content("));
+
+        let overlay = ShaderEffectDescription::overlay_from_wgsl(SAMPLE_WGSL, BitmapBlendingMode::Screen);
+        assert_eq!(overlay.mode, ShaderEffectMode::Overlay);
+        assert_eq!(overlay.blend_mode, BitmapBlendingMode::Screen);
+        assert!(!overlay.has_sksl());
+        assert!(!overlay.uses_linear_sampler);
+    }
+
+    #[test]
+    fn linear_sampler_opt_in_emits_binding_and_helpers() {
+        let desc = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL)
+            .with_children(["mask"])
+            .with_linear_sampler(true);
+        assert!(desc.uses_linear_sampler);
+        let module = desc.wgsl_module();
+        assert!(module.contains(&format!(
+            "@group(0) @binding({SHADER_WGSL_LINEAR_SAMPLER_BINDING}) var ferroui_linear_sampler: sampler;"
+        )));
+        assert!(module.contains("fn sample_content_linear(coord: vec2<f32>) -> vec4<f32>"));
+        assert!(module.contains("fn sample_mask_linear(coord: vec2<f32>) -> vec4<f32>"));
+        assert!(module.contains("fn sample_mask(coord: vec2<f32>) -> vec4<f32>"));
+    }
+
+    #[test]
+    fn wgsl_native_allows_content_sampling_with_child_images() {
+        let effect = ImmutableCustomEffect::new(WgslContentWithChild::default());
+        let shader = effect.shader().expect("shader present");
+        // WGSL-native validation allows ContentSampling + child images (up to 8).
+        assert_eq!(Ok(()), shader.check_wgsl_children(&effect));
+        // Existing Skia check remains overlay-only for backwards compatibility.
+        assert!(effect.check_shader_children().is_err());
+
+        // Still rejects invalid children (non-image, duplicate, > MAX_SHADER_CHILDREN, content name).
+        let bad_non_image = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL).with_children(["strength"]);
+        assert!(bad_non_image.check_wgsl_children(&effect).is_err());
+
+        let bad_dup = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL).with_children(["mask", "mask"]);
+        assert!(bad_dup.check_wgsl_children(&effect).is_err());
+
+        let bad_content = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL).with_children(["content"]);
+        assert!(bad_content.check_wgsl_children(&effect).is_err());
+
+        let too_many = ShaderEffectDescription::from_wgsl(SAMPLE_WGSL)
+            .with_children(["mask"; MAX_SHADER_CHILDREN + 1]);
+        assert!(too_many.check_wgsl_children(&effect).is_err());
+    }
+}
+

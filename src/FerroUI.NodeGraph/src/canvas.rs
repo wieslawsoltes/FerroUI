@@ -10,6 +10,9 @@ use crate::eval::evaluate_graph;
 use crate::graph::{NodeGraph, NodeInstance};
 use crate::node::NodeRegistry;
 use crate::serialization::{graph_from_json, try_graph_to_json};
+use crate::spatial_index::{
+    inv_camera_from_pan_zoom, GraphMarqueeMode, INodeGraphSpatialBackend, NodeGraphSpatialIndex,
+};
 use crate::theme::NodePalette;
 use crate::types::{NodeId, PortDirection, WireDataKind, WireDisplay, WireId};
 use ferroui_base::input::platform::ClipboardExtensions;
@@ -39,6 +42,7 @@ use ferroui_view::ViewClass;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 /// Live drag-to-wire gesture initiated from any real FerroUI port socket visual.
@@ -85,6 +89,13 @@ pub struct VisualGraphState {
     pub status_msg: Signal<String>,
     pub last_pointer: Rc<Cell<Option<Point>>>,
     pub captured_pointer: Rc<RefCell<Option<Rc<dyn IPointer>>>>,
+    /// Persistent world-space spatial index accelerating wire picking, marquee selection, and
+    /// port radius snapping without rebuilding on camera pan/zoom.
+    pub spatial_index: Rc<RefCell<NodeGraphSpatialIndex>>,
+    /// Monotonic layout revision bumped on node/port/topology edits (never on pan/zoom).
+    pub layout_rev: Rc<Cell<u64>>,
+    /// When true, dragging a marquee also selects Window/Crossing-matched wires into `selected_wires`.
+    pub marquee_select_wires: Rc<Cell<bool>>,
     /// Monotonic clock shared by all views of this editor instance.
     pub solution_clock: Rc<Instant>,
 }
@@ -124,8 +135,99 @@ impl VisualGraphState {
             canvas_context_menu: signal(None),
             last_pointer: Rc::new(Cell::new(None)),
             captured_pointer: Rc::new(RefCell::new(None)),
+            spatial_index: Rc::new(RefCell::new(NodeGraphSpatialIndex::new())),
+            layout_rev: Rc::new(Cell::new(1)),
+            marquee_select_wires: Rc::new(Cell::new(false)),
             status_msg: signal(String::from("F4 Add component · F3 Find · Space Commands")),
         }
+    }
+
+    /// Attaches an external GPU/native spatial backend (such as `ProGpuSpatialIndex` or
+    /// `ProGpuRustSpatialIndex`) to this canvas's persistent spatial index.
+    pub fn set_spatial_backend(&self, backend: Option<Arc<dyn INodeGraphSpatialBackend>>) {
+        self.spatial_index.borrow_mut().set_backend(backend);
+    }
+
+    /// Controls whether interactive marquee drags also update `NodeGraph::selected_wires`
+    /// alongside `NodeGraph::selected_nodes`.
+    pub fn set_marquee_select_wires(&self, enabled: bool) {
+        self.marquee_select_wires.set(enabled);
+    }
+
+    /// Marks world-space node/port/wire geometry dirty for the next spatial query (never called
+    /// on camera pan or zoom).
+    #[inline]
+    pub fn invalidate_spatial_index(&self) {
+        self.layout_rev
+            .set(self.layout_rev.get().wrapping_add(1).max(1));
+    }
+
+    /// Synchronizes the persistent world-space spatial index when graph topology or layout
+    /// changed; returns `true` iff a rebuild occurred.
+    pub fn sync_spatial_index(&self) -> bool {
+        let layer = self
+            .wire_layer
+            .borrow()
+            .as_ref()
+            .and_then(|weak| weak.upgrade());
+        let graph = self.graph.borrow();
+        let pan = graph.camera_pan;
+        let zoom = graph.camera_zoom.max(0.1);
+        let sockets = self.socket_visuals.borrow();
+        let layout_rev = self.layout_rev.get();
+        let mut index = self.spatial_index.borrow_mut();
+        index
+            .sync_with_port_resolver(&graph, &self.registry, layout_rev, |nid, dir, pidx| {
+                let layer = layer.as_ref()?;
+                let vis = sockets.get(&(nid, dir, pidx))?.upgrade()?;
+                let b = vis.bounds();
+                if b.width > 0.5 && b.height > 0.5 {
+                    let center = Point::new(b.width * 0.5, b.height * 0.5);
+                    let pt = vis.translate_point(center, &**layer)?;
+                    return Some([(pt.x - pan[0]) / zoom, (pt.y - pan[1]) / zoom]);
+                }
+                None
+            })
+            .unwrap_or(false)
+    }
+
+    /// Queries both nodes and visible cubic Bezier wires matched by a screen-space marquee drag
+    /// (`end_screen.x < start_screen.x` = Crossing, otherwise Window).
+    pub fn marquee_select_in_screen_rect(
+        &self,
+        start_screen: Point,
+        end_screen: Point,
+    ) -> (Vec<NodeId>, Vec<WireId>) {
+        self.sync_spatial_index();
+        let (pan, zoom) = {
+            let graph = self.graph.borrow();
+            (graph.camera_pan, graph.camera_zoom)
+        };
+        let mode = if end_screen.x < start_screen.x {
+            GraphMarqueeMode::Crossing
+        } else {
+            GraphMarqueeMode::Window
+        };
+        let inv_cam = inv_camera_from_pan_zoom(pan, zoom);
+        self.spatial_index
+            .borrow()
+            .query_marquee_nodes_and_wires(
+                start_screen.x.min(end_screen.x),
+                start_screen.y.min(end_screen.y),
+                start_screen.x.max(end_screen.x),
+                start_screen.y.max(end_screen.y),
+                mode,
+                Some(inv_cam),
+            )
+    }
+
+    /// Queries visible cubic Bezier wires matched by a screen-space marquee drag.
+    pub fn marquee_select_wires_in_screen_rect(
+        &self,
+        start_screen: Point,
+        end_screen: Point,
+    ) -> Vec<WireId> {
+        self.marquee_select_in_screen_rect(start_screen, end_screen).1
     }
 
     /// Shared editor lifetime check for callbacks that can outlive, or dispose,
@@ -182,6 +284,7 @@ impl VisualGraphState {
                     .borrow_mut()
                     .retain(|(id, _, _), _| graph.nodes.contains_key(id));
             }
+            self.invalidate_spatial_index();
             self.topology_rev.update(|v| *v = v.wrapping_add(1));
             self.reevaluate_and_notify();
         });
@@ -488,21 +591,34 @@ impl VisualGraphState {
                 }
             }
         }
+        drop(visuals);
+        drop(g);
+        self.invalidate_spatial_index();
         self.invalidate_wires();
     }
 
     pub fn sync_measured_node_sizes(&self) {
-        let mut g = self.graph.borrow_mut();
-        let visuals = self.node_visuals.borrow();
-        for (nid, node) in &mut g.nodes {
-            if let Some(weak) = visuals.get(nid) {
-                if let Some(vis) = weak.upgrade() {
-                    let b = vis.bounds();
-                    if b.width > 12.0 && b.height > 12.0 {
-                        node.size = [b.width, b.height];
+        let mut changed = false;
+        {
+            let mut g = self.graph.borrow_mut();
+            let visuals = self.node_visuals.borrow();
+            for (nid, node) in &mut g.nodes {
+                if let Some(weak) = visuals.get(nid) {
+                    if let Some(vis) = weak.upgrade() {
+                        let b = vis.bounds();
+                        if b.width > 12.0 && b.height > 12.0 {
+                            let next = [b.width, b.height];
+                            if node.size != next {
+                                node.size = next;
+                                changed = true;
+                            }
+                        }
                     }
                 }
             }
+        }
+        if changed {
+            self.invalidate_spatial_index();
         }
     }
 
@@ -609,30 +725,54 @@ impl VisualGraphState {
         from_dir: PortDirection,
     ) -> Option<(NodeId, usize, PortDirection, Point, bool)> {
         let layer = self.wire_layer.borrow().as_ref()?.upgrade()?;
-        let g = self.graph.borrow();
+        self.sync_spatial_index();
+
         let want_dir = match from_dir {
             PortDirection::Output => PortDirection::Input,
             PortDirection::Input => PortDirection::Output,
         };
-        let source_type = g
-            .nodes
-            .get(&from_node)
-            .and_then(|node| self.registry.get(&node.type_id))
-            .and_then(|component| {
-                let ports = match from_dir {
-                    PortDirection::Input => component.inputs(),
-                    PortDirection::Output => component.outputs(),
-                };
-                ports.get(from_port).map(|port| port.port_type.clone())
-            })?;
+        let (pan, zoom, source_type) = {
+            let g = self.graph.borrow();
+            let source_type = g
+                .nodes
+                .get(&from_node)
+                .and_then(|node| self.registry.get(&node.type_id))
+                .and_then(|component| {
+                    let ports = match from_dir {
+                        PortDirection::Input => component.inputs(),
+                        PortDirection::Output => component.outputs(),
+                    };
+                    ports.get(from_port).map(|port| port.port_type.clone())
+                })?;
+            (g.camera_pan, g.camera_zoom, source_type)
+        };
 
+        // O(log(N*P)) spatial radius snap query with inverse camera transform (zero rebuild on pan/zoom).
+        const SNAP_RADIUS_PX: f64 = 26.0;
+        let candidates = self.spatial_index.borrow().query_ports_within_screen(
+            screen_pt.x,
+            screen_pt.y,
+            SNAP_RADIUS_PX + 1.0,
+            pan,
+            zoom,
+            Some(want_dir),
+            Some(from_node),
+            32,
+        );
+
+        let g = self.graph.borrow();
         let mut best: Option<(f64, NodeId, usize, Point, bool)> = None;
-        let max_d2 = 26.0 * 26.0;
+        let max_d2 = SNAP_RADIUS_PX * SNAP_RADIUS_PX;
 
-        for (&nid, node) in &g.nodes {
+        for cand in candidates {
+            let nid = cand.node_id;
+            let pidx = cand.port_idx;
             if nid == from_node {
                 continue;
             }
+            let Some(node) = g.nodes.get(&nid) else {
+                continue;
+            };
             let Some(comp) = self.registry.get(&node.type_id) else {
                 continue;
             };
@@ -640,23 +780,24 @@ impl VisualGraphState {
                 PortDirection::Input => comp.inputs(),
                 PortDirection::Output => comp.outputs(),
             };
-            for (pidx, port) in ports.iter().enumerate() {
-                let Some(sp) = self.port_screen_pos(&layer, nid, want_dir, pidx) else {
-                    continue;
+            let Some(port) = ports.get(pidx) else {
+                continue;
+            };
+            let Some(sp) = self.port_screen_pos(&layer, nid, want_dir, pidx) else {
+                continue;
+            };
+            let d2 = (sp.x - screen_pt.x).powi(2) + (sp.y - screen_pt.y).powi(2);
+            if d2 <= max_d2 && best.as_ref().map_or(true, |b| d2 < b.0) {
+                let (src_n, dst_n) = match from_dir {
+                    PortDirection::Output => (from_node, nid),
+                    PortDirection::Input => (nid, from_node),
                 };
-                let d2 = (sp.x - screen_pt.x).powi(2) + (sp.y - screen_pt.y).powi(2);
-                if d2 <= max_d2 && best.as_ref().map_or(true, |b| d2 < b.0) {
-                    let (src_n, dst_n) = match from_dir {
-                        PortDirection::Output => (from_node, nid),
-                        PortDirection::Input => (nid, from_node),
-                    };
-                    let types_match = match from_dir {
-                        PortDirection::Output => source_type.is_compatible_with(&port.port_type),
-                        PortDirection::Input => port.port_type.is_compatible_with(&source_type),
-                    };
-                    let compatible = types_match && !g.is_reachable(dst_n, src_n);
-                    best = Some((d2, nid, pidx, sp, compatible));
-                }
+                let types_match = match from_dir {
+                    PortDirection::Output => source_type.is_compatible_with(&port.port_type),
+                    PortDirection::Input => port.port_type.is_compatible_with(&source_type),
+                };
+                let compatible = types_match && !g.is_reachable(dst_n, src_n);
+                best = Some((d2, nid, pidx, sp, compatible));
             }
         }
 
@@ -1024,10 +1165,30 @@ impl WireBackdropLayer {
     }
 
     fn hit_test_wire_screen(&self, st: &VisualGraphState, screen_pt: Point) -> Option<WireId> {
+        st.sync_spatial_index();
+        let (pan, zoom) = {
+            let g = st.graph.borrow();
+            (g.camera_pan, g.camera_zoom)
+        };
+        // Account for clamped screen-space control handle lengths when zoomed away from 1.0
+        // while keeping candidate search strictly O(log W) via the spatial index.
+        let search_radius = if (zoom - 1.0).abs() > 1e-3 { 32.0 } else { 11.0 };
+        let candidates = st.spatial_index.borrow().query_wire_candidates_screen(
+            screen_pt.x,
+            screen_pt.y,
+            search_radius,
+            pan,
+            zoom,
+            32,
+        );
+
         let g = st.graph.borrow();
         let mut closest = 10.0 * 10.0;
         let mut hit = None;
-        for w in g.wires.values() {
+        for (wid, _) in candidates {
+            let Some(w) = g.wires.get(&wid) else {
+                continue;
+            };
             if w.display == WireDisplay::Hidden {
                 continue;
             }
@@ -1170,25 +1331,54 @@ impl InputElementImpl for WireBackdropLayer {
                 mode,
             } => {
                 *st.marquee.borrow_mut() = Some((start_screen, pt));
+                st.sync_spatial_index();
                 let crossing = pt.x < start_screen.x;
-                let c0 = st.screen_to_canvas(start_screen);
-                let c1 = st.screen_to_canvas(pt);
-                let rect = [
-                    c0[0].min(c1[0]),
-                    c0[1].min(c1[1]),
-                    c0[0].max(c1[0]),
-                    c0[1].max(c1[1]),
-                ];
+                let marquee_mode = if crossing {
+                    GraphMarqueeMode::Crossing
+                } else {
+                    GraphMarqueeMode::Window
+                };
+                let (pan, zoom) = {
+                    let graph = st.graph.borrow();
+                    (graph.camera_pan, graph.camera_zoom)
+                };
+                let inv_cam = inv_camera_from_pan_zoom(pan, zoom);
+                let sx0 = start_screen.x.min(pt.x);
+                let sy0 = start_screen.y.min(pt.y);
+                let sx1 = start_screen.x.max(pt.x);
+                let sy1 = start_screen.y.max(pt.y);
+                let select_wires = st.marquee_select_wires.get();
+                let (node_hits, wire_hits) = {
+                    let index = st.spatial_index.borrow();
+                    if select_wires {
+                        index.query_marquee_nodes_and_wires(
+                            sx0,
+                            sy0,
+                            sx1,
+                            sy1,
+                            marquee_mode,
+                            Some(inv_cam),
+                        )
+                    } else {
+                        (
+                            index.query_marquee_nodes(
+                                sx0,
+                                sy0,
+                                sx1,
+                                sy1,
+                                marquee_mode,
+                                Some(inv_cam),
+                            ),
+                            Vec::new(),
+                        )
+                    }
+                };
                 {
                     let mut graph = st.graph.borrow_mut();
-                    let hits: Vec<_> = graph
-                        .nodes
-                        .values()
-                        .filter(|node| marquee_hits(node, rect, crossing))
-                        .map(|node| node.id)
-                        .collect();
-                    graph.selected_nodes = mode.apply(&original_nodes, hits);
-                    graph.selected_wires = if mode == SelectionMode::Replace {
+                    graph.selected_nodes = mode.apply(&original_nodes, node_hits);
+                    graph.selected_wires = if select_wires {
+                        mode.apply(&original_wires, wire_hits)
+                    } else if mode == SelectionMode::Replace {
                         FxHashSet::default()
                     } else {
                         original_wires
@@ -1317,6 +1507,7 @@ impl InputElementImpl for WireBackdropLayer {
     }
 }
 
+#[cfg(test)]
 fn marquee_hits(node: &NodeInstance, bounds: [f64; 4], crossing: bool) -> bool {
     let [x0, y0, x1, y1] = bounds;
     let nx0 = node.position[0];
@@ -2456,5 +2647,148 @@ mod interaction_tests {
                 (600.0 - 500.0 * desktop_zoom) * 0.5
             ]
         );
+    }
+
+    #[test]
+    fn spatial_index_marquee_selects_nodes_and_wires_window_vs_crossing_without_pan_zoom_rebuild() {
+        use ferroui_base::input::{Pointer, PointerPointProperties, PointerType};
+        use ferroui_base::layout::ILayoutManager;
+        use ferroui_controls::Window;
+        let _app = app();
+        let owner = Owner::new_root();
+        owner.with(|| {
+            let registry = Rc::new(NodeRegistry::with_standard_library());
+            let mut graph = NodeGraph::new("Spatial Marquee");
+            graph.camera_pan = [0.0, 0.0];
+            graph.camera_zoom = 1.0;
+
+            let n1 = graph.add_node(&registry, "params.panel", 40.0, 40.0).unwrap();
+            let n2 = graph.add_node(&registry, "params.panel", 300.0, 40.0).unwrap();
+            graph.nodes.get_mut(&n1).unwrap().size = [100.0, 40.0];
+            graph.nodes.get_mut(&n2).unwrap().size = [100.0, 40.0];
+            let wire = graph.connect(n1, 0, n2, 0, false).unwrap();
+
+            let state =
+                VisualGraphState::new(Rc::new(RefCell::new(graph)), registry, Rc::new(|_| {}));
+            state.set_marquee_select_wires(true);
+            let layer = WireBackdropLayer::new();
+            layer.bind(state.clone());
+
+            let window = Window::new();
+            window.set_width(800.0);
+            window.set_height(600.0);
+            window.set_content(Some(Control::boxed(&layer)));
+            window.show();
+            window.layout_manager().execute_layout_pass();
+
+            let pointer = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+
+            // L->R Window drag covering n1 completely and part of the wire, not n2.
+            let press_win = PointerPressedEventArgs::new(
+                layer.clone(),
+                pointer.clone(),
+                &window,
+                Point::new(20.0, 20.0),
+                0,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+                1,
+            );
+            <WireBackdropLayer as InputElementImpl>::on_pointer_pressed(&layer, &press_win);
+            let move_win = PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                layer.clone(),
+                pointer.clone(),
+                Some(window.upcast_ref::<Visual>()),
+                Point::new(220.0, 100.0),
+                1,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+            );
+            <WireBackdropLayer as InputElementImpl>::on_pointer_moved(&layer, &move_win);
+            {
+                let g = state.graph.borrow();
+                assert_eq!(g.selected_nodes, [n1].into_iter().collect());
+                assert!(g.selected_wires.is_empty());
+            }
+
+            // R->L Crossing drag across the middle of the wire + left edge of n2.
+            let press_cross = PointerPressedEventArgs::new(
+                layer.clone(),
+                pointer.clone(),
+                &window,
+                Point::new(340.0, 20.0),
+                2,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+                1,
+            );
+            <WireBackdropLayer as InputElementImpl>::on_pointer_pressed(&layer, &press_cross);
+            let move_cross = PointerEventArgs::new(
+                Some(InputElement::pointer_moved_event()),
+                layer.clone(),
+                pointer.clone(),
+                Some(window.upcast_ref::<Visual>()),
+                Point::new(200.0, 100.0),
+                3,
+                PointerPointProperties {
+                    is_left_button_pressed: true,
+                    ..PointerPointProperties::default()
+                },
+                KeyModifiers::empty(),
+            );
+            <WireBackdropLayer as InputElementImpl>::on_pointer_moved(&layer, &move_cross);
+            {
+                let g = state.graph.borrow();
+                assert_eq!(g.selected_nodes, [n2].into_iter().collect());
+                assert_eq!(g.selected_wires, [wire].into_iter().collect());
+            }
+
+            let rebuilds_before_camera = state.spatial_index.borrow().rebuild_count();
+            assert_eq!(rebuilds_before_camera, 1);
+
+            // Pan and zoom, then test wire picking, marquee selection, and socket snapping:
+            // index must NOT rebuild on camera pan/zoom!
+            {
+                let mut g = state.graph.borrow_mut();
+                g.camera_pan = [120.0, 75.0];
+                g.camera_zoom = 1.5;
+            }
+            state.sync_camera_transform();
+
+            let mid_screen = Point::new(220.0 * 1.5 + 120.0, 60.0 * 1.5 + 75.0);
+            assert_eq!(layer.hit_test_wire_screen(&state, mid_screen), Some(wire));
+
+            let target_port_screen = Point::new(300.0 * 1.5 + 120.0 + 10.0, 60.0 * 1.5 + 75.0);
+            let snap = state
+                .find_snap_socket(target_port_screen, n1, 0, PortDirection::Output)
+                .expect("port snap must find target input socket after pan/zoom");
+            assert_eq!(snap.0, n2);
+            assert_eq!(snap.1, 0);
+            assert_eq!(snap.2, PortDirection::Input);
+            assert!(snap.4);
+
+            let (nodes_hit, wires_hit) = state.marquee_select_in_screen_rect(
+                Point::new(35.0 * 1.5 + 120.0, 35.0 * 1.5 + 75.0),
+                Point::new(410.0 * 1.5 + 120.0, 90.0 * 1.5 + 75.0),
+            );
+            assert_eq!(nodes_hit.len(), 2);
+            assert_eq!(wires_hit, vec![wire]);
+            assert_eq!(
+                state.spatial_index.borrow().rebuild_count(),
+                rebuilds_before_camera
+            );
+            window.close();
+        });
+        owner.dispose();
     }
 }

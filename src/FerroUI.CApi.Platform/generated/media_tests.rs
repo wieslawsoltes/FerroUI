@@ -18,6 +18,7 @@ fn zeroed<T: Copy>() -> T {
 #[test]
 fn generated_functions_0() {
     assert!(unsafe { ferro_media_allocate_source_id(std::ptr::null_mut()) } < 0, "ferro_media_allocate_source_id");
+    assert!(unsafe { ferro_media_default_webgpu_renderer_max_dimension(std::ptr::null_mut()) } < 0, "ferro_media_default_webgpu_renderer_max_dimension");
     assert!(unsafe { ferro_media_error_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_media_error_new");
     assert!(unsafe { ferro_media_error_cancelled(std::ptr::null_mut()) } < 0, "ferro_media_error_cancelled");
     assert!(unsafe { ferro_media_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_media_error_to_string");
@@ -31,5 +32,21 @@ fn generated_functions_0() {
     assert!(ferro_texture_renderer_host_set_schedule(0, 0) < 0, "ferro_texture_renderer_host_set_schedule");
     assert!(ferro_texture_renderer_host_invalidate(0) < 0, "ferro_texture_renderer_host_invalidate");
     assert!(ferro_texture_renderer_host_resize(0, 0.0, 0.0, 0.0, 0) < 0, "ferro_texture_renderer_host_resize");
+    assert!(unsafe { ferro_web_gpu_leased_texture_handle_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_handle_type");
+    assert!(unsafe { ferro_web_gpu_leased_texture_primary_handle(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_primary_handle");
+    assert!(unsafe { ferro_web_gpu_leased_texture_primary_handle_u64(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_primary_handle_u64");
+    assert!(unsafe { ferro_web_gpu_leased_texture_secondary_handle(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_secondary_handle");
+    assert!(unsafe { ferro_web_gpu_leased_texture_secondary_handle_u64(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_secondary_handle_u64");
+    assert!(unsafe { ferro_web_gpu_leased_texture_top_left_origin(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_top_left_origin");
+    assert!(unsafe { ferro_web_gpu_leased_texture_stride_bytes(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_stride_bytes");
+    assert!(unsafe { ferro_web_gpu_leased_texture_chroma_stride_bytes(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_chroma_stride_bytes");
+    assert!(unsafe { ferro_web_gpu_leased_texture_device_generation(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_device_generation");
+    assert!(unsafe { ferro_web_gpu_leased_texture_hdr_mastering(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_hdr_mastering");
+    assert!(unsafe { ferro_web_gpu_leased_texture_to_leased_platform_handle(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_to_leased_platform_handle");
+    assert!(unsafe { ferro_web_gpu_leased_texture_to_external_image_properties(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_leased_texture_to_external_image_properties");
+    assert!(unsafe { ferro_web_gpu_texture_renderer_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_texture_renderer_new");
+    assert!(unsafe { ferro_web_gpu_texture_renderer_active_lease_count(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_texture_renderer_active_lease_count");
+    assert!(unsafe { ferro_web_gpu_texture_renderer_device(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_texture_renderer_device");
+    assert!(unsafe { ferro_web_gpu_texture_renderer_device_generation(0, std::ptr::null_mut()) } < 0, "ferro_web_gpu_texture_renderer_device_generation");
 }
 

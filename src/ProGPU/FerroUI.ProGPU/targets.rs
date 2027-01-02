@@ -104,7 +104,12 @@ impl IRenderTarget for FramebufferRenderTarget {
         };
 
         let (gpu, frame) = (self.gpu.clone(), self.frame.clone());
-        let context = ProGpuDrawingContext::with_gpu(
+        let backdrop_info = self
+            .gpu
+            .offscreen()
+            .cloned()
+            .zip(texture.clone());
+        let mut context = ProGpuDrawingContext::with_gpu(
             scene,
             Some(self.gpu.clone()),
             Some(Box::new(move |mut recording| {
@@ -142,6 +147,9 @@ impl IRenderTarget for FramebufferRenderTarget {
         .with_viewport(PixelSize::new(width as i32, height as i32))
         .with_scene_info(scene_info)
         .with_frame_target_scaling(self.frame_target_scaling.clone());
+        if let Some((engine, tex)) = backdrop_info {
+            context = context.with_backdrop_target(tex, engine, retained);
+        }
         (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: retained })
     }
 
@@ -193,7 +201,9 @@ mod browser_webgpu {
         progpu_native_browser_bridge_flush, progpu_native_browser_bridge_is_ready,
         progpu_native_browser_bridge_preferred_format, progpu_native_browser_bridge_reset,
         progpu_native_browser_bridge_set_async_pipelines,
-        progpu_native_browser_bridge_set_supports_compute, progpu_native_browser_bridge_sync_limits,
+        progpu_native_browser_bridge_set_supports_compute,
+        progpu_native_browser_bridge_set_supports_external_texture,
+        progpu_native_browser_bridge_sync_limits,
     };
     use progpu_native_sys::progpu::{
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
@@ -269,6 +279,10 @@ export function progpuJsSupportsCompute() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.supportsCompute === 'function' && !bridge.supportsCompute()) ? 0 : 1;
 }
+export function progpuJsSupportsExternalTexture() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.supportsExternalTexture === 'function' && bridge.supportsExternalTexture()) ? 1 : 0;
+}
 export function progpuScheduleIdleTick(callback, delayMs, token) {
     if (typeof globalThis.setTimeout !== 'function') {
         return 0;
@@ -308,6 +322,8 @@ export function progpuCancelIdleTick(handle) {
         fn js_pending_async_pipeline_count() -> u32;
         #[wasm_bindgen(js_name = progpuJsSupportsCompute)]
         fn js_supports_compute() -> i32;
+        #[wasm_bindgen(js_name = progpuJsSupportsExternalTexture)]
+        fn js_supports_external_texture() -> i32;
         #[wasm_bindgen(js_name = progpuScheduleIdleTick)]
         fn js_schedule_idle_tick(callback: &JsValue, delay_ms: u32, token: u32) -> u32;
         #[wasm_bindgen(js_name = progpuCancelIdleTick)]
@@ -322,6 +338,7 @@ export function progpuCancelIdleTick(handle) {
         fn progpu_browser_js_is_fallback_adapter() -> i32;
         fn progpu_browser_js_pending_async_pipeline_count() -> u32;
         fn progpu_browser_js_supports_compute() -> i32;
+        fn progpu_browser_js_supports_external_texture() -> i32;
     }
 
     #[cfg(not(feature = "browser-wasm-bindgen"))]
@@ -356,6 +373,11 @@ export function progpuCancelIdleTick(handle) {
     }
     #[cfg(not(feature = "browser-wasm-bindgen"))]
     #[inline]
+    fn js_supports_external_texture() -> i32 {
+        unsafe { progpu_browser_js_supports_external_texture() }
+    }
+    #[cfg(not(feature = "browser-wasm-bindgen"))]
+    #[inline]
     fn js_cancel_idle_tick(_handle: u32) {}
 
     static NEEDS_BRIDGE_RESET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -380,6 +402,7 @@ export function progpuCancelIdleTick(handle) {
             }
             progpu_native_browser_bridge_sync_limits();
             progpu_native_browser_bridge_set_supports_compute(js_supports_compute());
+            progpu_native_browser_bridge_set_supports_external_texture(js_supports_external_texture());
         }
     }
 
@@ -449,6 +472,12 @@ export function progpuCancelIdleTick(handle) {
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_supports_compute() -> i32 {
         js_supports_compute()
+    }
+
+    #[cfg(feature = "browser-wasm-bindgen")]
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_supports_external_texture() -> i32 {
+        js_supports_external_texture()
     }
 
     type PrewarmTask = Box<dyn FnMut() -> bool>;

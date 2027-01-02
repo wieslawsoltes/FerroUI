@@ -44,6 +44,7 @@ mod i_glyph_run_impl;
 mod i_platform_render_interface;
 mod i_platform_render_interface_region;
 mod i_render_target;
+pub mod i_spatial_hit_test;
 mod i_stream_geometry_builder;
 mod i_stream_geometry_context_impl;
 mod i_stream_geometry_impl;
@@ -53,6 +54,7 @@ mod i_transformed_geometry_impl;
 pub mod pixel_operations;
 mod render_interface_access;
 
+pub use crate::rendering::composition::effects::wgsl_effect_graph::IDrawingContextImplWithEffectGraph;
 pub use gpu_effects::{EffectRasterRegion, LightingParameters, PixelOperation, PositionedLight};
 pub use i_bitmap_decoder::{
     set_backend_bitmap_decoder, set_platform_bitmap_decoder, BitmapDecoder, DecodedImage, DecodedImageFuture,
@@ -84,6 +86,11 @@ pub use i_platform_render_interface::{
 };
 pub use i_platform_render_interface_region::{IPlatformRenderInterfaceRegion, PlatformPixelRegion};
 pub use i_render_target::IRenderTarget;
+pub use i_spatial_hit_test::{
+    matrix_to_spatial_affine, ISpatialHitTestTarget, SpatialEntityKind, SpatialEntityRecord,
+    SpatialGroupInstanceRecord, SpatialHitMatch, SpatialIndexStats, SpatialMarqueeMode, SpatialMarqueeShape,
+    SpatialSegmentKind, SpatialSegmentRecord, SPATIAL_CATEGORY_MASK, SPATIAL_INVALID_INDEX,
+};
 pub use i_stream_geometry_builder::IStreamGeometryBuilder;
 #[allow(deprecated)]
 pub use i_stream_geometry_context_impl::IStreamGeometryContextImpl;

@@ -245,7 +245,6 @@ pub(crate) fn decode_disk_v2(raw: &[u8]) -> Option<DecodedDiskV2<'_>> {
 #[cfg(windows)]
 mod win_fxc {
     use super::*;
-    use naga31 as naga;
     use progpu_native_sys::gaming::{
         PROGPU_NATIVE_BINDING_ACCELERATION_STRUCTURE, PROGPU_NATIVE_BINDING_EXTERNAL_TEXTURE,
         PROGPU_NATIVE_BINDING_SAMPLED_TEXTURE, PROGPU_NATIVE_BINDING_SAMPLER,
@@ -581,7 +580,6 @@ mod win_fxc {
             hlsl_options_for_bindings(bind_group_count, bindings, zero_initialize_workgroup_memory);
         let pipeline_options = hlsl::PipelineOptions {
             entry_point: Some((naga_stage, entry_point.to_string())),
-            multisampled: false,
         };
 
         let mut hlsl_source = String::new();

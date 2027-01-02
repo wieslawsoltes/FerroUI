@@ -10,7 +10,10 @@
 //! contrast, inactive window, energy saver, transparency effects off), the
 //! target shows the fallback colour.
 
-use crate::acrylic_effect::{acrylic_effect, luminosity_color, ACRYLIC_NOISE_OPACITY};
+use crate::acrylic_effect::{
+    acrylic_effect, compile_acrylic_wgsl_graph, compile_mica_wgsl_graph, luminosity_color,
+    ACRYLIC_NOISE_OPACITY,
+};
 use crate::effects::{
     BorderEffect, CanvasComposite, CanvasEdgeBehavior, ColorSourceEffect, CompositeEffect,
     CompositionEffectSourceParameter, OpacityEffect,
@@ -20,8 +23,12 @@ use crate::platform::{IPlatformSettings, PlatformThemeVariant};
 use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
 use crate::{CompositionBrush, Compositor, FerroLocator, LocatorExtensions, MaterialPolicy};
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+    CompiledWgslEffectGraph, WgslPixelFormat,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 
 pub use ferroui_windowing_contracts::system_backdrops::{
     DesktopAcrylicKind, MicaKind, PlatformSystemBackdrop, PlatformSystemBackdropKind, SystemBackdropState,
@@ -234,6 +241,9 @@ struct ControllerCore {
     state: Cell<SystemBackdropState>,
     state_changed: Rc<HandlerList<dyn Fn(SystemBackdropState)>>,
     policy_subscription: RefCell<Option<Subscription>>,
+    /// Cached portable compiled WGSL material graph produced whenever native OS backdrop
+    /// (`DWM` / `NSVisualEffectView`) is unavailable (e.g., Linux or Browser WebGPU).
+    portable_wgsl_graph: RefCell<Option<Arc<CompiledWgslEffectGraph>>>,
     closed: Cell<bool>,
 }
 
@@ -258,6 +268,7 @@ impl SystemBackdropController {
                 state: Cell::new(SystemBackdropState::Hidden),
                 state_changed: Rc::new(HandlerList::new()),
                 policy_subscription: RefCell::new(None),
+                portable_wgsl_graph: RefCell::new(None),
                 closed: Cell::new(false),
             },
         });
@@ -329,8 +340,26 @@ impl SystemBackdropController {
         let targets: Vec<Rc<dyn ICompositionSupportsSystemBackdrop>> =
             self.core.targets.borrow().iter().map(|entry| entry.target.clone()).collect();
         let mut states = Vec::with_capacity(targets.len());
+        let mut cached_portable: Option<Option<Arc<CompiledWgslEffectGraph>>> = None;
+        let mut needs_portable_wgsl = false;
         for target in &targets {
-            states.push(apply(target, decision));
+            let (state, used_portable) = apply(target, decision, || {
+                cached_portable
+                    .get_or_insert_with(|| {
+                        self.portable_wgsl_graph_for_decision(decision, WgslPixelFormat::Rgba8Unorm)
+                    })
+                    .clone()
+            });
+            needs_portable_wgsl |= used_portable;
+            states.push(state);
+        }
+        if needs_portable_wgsl {
+            let portable = cached_portable.unwrap_or_else(|| {
+                self.portable_wgsl_graph_for_decision(decision, WgslPixelFormat::Rgba8Unorm)
+            });
+            *self.core.portable_wgsl_graph.borrow_mut() = portable;
+        } else {
+            *self.core.portable_wgsl_graph.borrow_mut() = None;
         }
         for (entry, state) in self.core.targets.borrow_mut().iter_mut().zip(states) {
             entry.state = state;
@@ -498,6 +527,7 @@ impl SystemBackdropController {
         }
         self.remove_all_system_backdrop_targets();
         self.core.closed.set(true);
+        *self.core.portable_wgsl_graph.borrow_mut() = None;
         if let Some(subscription) = self.core.policy_subscription.borrow_mut().take() {
             subscription.dispose();
         }
@@ -512,11 +542,101 @@ impl SystemBackdropController {
         self.core.closed.get()
     }
 
+    /// Returns a portable compiled WGSL material graph ([`CompiledWgslEffectGraph`]) for this
+    /// controller's current configuration and theme, suitable for GPU rendering on platforms
+    /// without native DWM / `NSVisualEffectView` backdrops (e.g., Linux and Browser WebGPU).
+    pub fn portable_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        self.portable_wgsl_graph_with_format(WgslPixelFormat::Rgba8Unorm)
+    }
+
+    /// Returns a portable compiled WGSL material graph targeting `output_format`.
+    pub fn portable_wgsl_graph_with_format(
+        &self,
+        output_format: WgslPixelFormat,
+    ) -> Option<Arc<CompiledWgslEffectGraph>> {
+        if self.core.closed.get() {
+            return None;
+        }
+        self.portable_wgsl_graph_for_decision(self.decision(), output_format)
+    }
+
+    /// Returns the cached portable compiled WGSL material graph produced on the most recent
+    /// target update whenever native OS backdrop support was unavailable (`None` or `InApp`).
+    pub fn last_portable_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        self.core.portable_wgsl_graph.borrow().clone()
+    }
+
+    fn portable_wgsl_graph_for_decision(
+        &self,
+        decision: Decision,
+        output_format: WgslPixelFormat,
+    ) -> Option<Arc<CompiledWgslEffectGraph>> {
+        match decision {
+            Decision::Active(backdrop) => {
+                portable_backdrop_wgsl_graph(&backdrop, false, output_format)
+            }
+            Decision::Fallback(fallback_color) => {
+                let colors = self.colors();
+                let backdrop = PlatformSystemBackdrop {
+                    kind: self.core.kind.get(),
+                    theme: self.theme(),
+                    tint_color: colors.tint_color,
+                    tint_opacity: colors.tint_opacity,
+                    luminosity_opacity: colors.luminosity_opacity,
+                    fallback_color,
+                };
+                portable_backdrop_wgsl_graph(&backdrop, true, output_format)
+            }
+        }
+    }
+
     fn set_kind(&self, kind: PlatformSystemBackdropKind) {
         if self.core.kind.replace(kind) != kind {
             self.update();
         }
     }
+}
+
+/// Compiles a portable WGSL material effect graph ([`CompiledWgslEffectGraph`]) for a WinUI
+/// Mica, MicaAlt, or DesktopAcrylic [`PlatformSystemBackdrop`] so Linux, Browser WebGPU, and
+/// other non-DWM/non-AppKit targets render authentic GPU material blur, luminosity, and tinting.
+#[inline(never)]
+pub fn portable_backdrop_wgsl_graph(
+    backdrop: &PlatformSystemBackdrop,
+    use_fallback: bool,
+    output_format: WgslPixelFormat,
+) -> Option<Arc<CompiledWgslEffectGraph>> {
+    let compiled = match backdrop.kind {
+        PlatformSystemBackdropKind::Mica(kind) => compile_mica_wgsl_graph(
+            backdrop.theme == SystemBackdropTheme::Dark,
+            kind == MicaKind::BaseAlt,
+            use_fallback,
+            backdrop.tint_color,
+            backdrop.tint_opacity,
+            backdrop.luminosity_opacity,
+            backdrop.fallback_color,
+            output_format,
+        ),
+        PlatformSystemBackdropKind::DesktopAcrylic(_kind) => {
+            let tint = Color {
+                a: (backdrop.tint_opacity.clamp(0.0, 1.0) * 255.0).round() as u8,
+                ..backdrop.tint_color
+            };
+            let lum = luminosity_color(
+                Color { a: 255, ..backdrop.tint_color },
+                Some(f64::from(backdrop.luminosity_opacity.clamp(0.0, 1.0))),
+            );
+            compile_acrylic_wgsl_graph(
+                use_fallback || tint.a == 255,
+                tint,
+                lum,
+                backdrop.fallback_color,
+                [0.0; 4],
+                output_format,
+            )
+        }
+    };
+    compiled.ok().map(Arc::new)
 }
 
 /// Removes what a controller put on `target`.
@@ -525,28 +645,40 @@ fn clear(target: &Rc<dyn ICompositionSupportsSystemBackdrop>) {
     target.set_system_backdrop(None);
 }
 
-/// Applies a decision to a target; returns the state of the target.
-fn apply(target: &Rc<dyn ICompositionSupportsSystemBackdrop>, decision: Decision) -> SystemBackdropState {
-    let Some(compositor) = target.compositor() else { return SystemBackdropState::Hidden };
+/// Applies a decision to a target; returns `(state, needs_portable_wgsl)` where
+/// `needs_portable_wgsl` is `true` whenever native OS backdrop support was unavailable.
+fn apply(
+    target: &Rc<dyn ICompositionSupportsSystemBackdrop>,
+    decision: Decision,
+    mut portable_wgsl: impl FnMut() -> Option<Arc<CompiledWgslEffectGraph>>,
+) -> (SystemBackdropState, bool) {
+    let Some(compositor) = target.compositor() else {
+        return (SystemBackdropState::Hidden, false);
+    };
     let fallback = |color: Color| {
         target.try_set_platform_system_backdrop(None);
         target.set_system_backdrop(Some((*compositor.create_color_brush_with_color(color)).clone()));
-        SystemBackdropState::Fallback
+        (SystemBackdropState::Fallback, true)
     };
     match decision {
         Decision::Fallback(color) => fallback(color),
         Decision::Active(backdrop) => match target.try_set_platform_system_backdrop(Some(&backdrop)) {
             SystemBackdropSupport::Native => {
                 target.set_system_backdrop(None);
-                SystemBackdropState::Active
+                (SystemBackdropState::Active, false)
             }
             SystemBackdropSupport::BlurBehind => {
                 target.set_system_backdrop(Some(blur_behind_brush(&compositor, &backdrop)));
-                SystemBackdropState::Active
+                (SystemBackdropState::Active, false)
             }
             SystemBackdropSupport::InApp => {
-                target.set_system_backdrop(Some(in_app_brush(&compositor, &backdrop)));
-                SystemBackdropState::Active
+                let wgsl = portable_wgsl();
+                target.set_system_backdrop(Some(in_app_brush_with_portable_wgsl(
+                    &compositor,
+                    &backdrop,
+                    wgsl,
+                )));
+                (SystemBackdropState::Active, true)
             }
             SystemBackdropSupport::None => fallback(backdrop.fallback_color),
         },
@@ -590,10 +722,20 @@ pub fn blur_behind_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemB
     brush.brush().clone()
 }
 
-/// The in-app acrylic of a material: the recipe of `AcrylicBrush` over what
-/// is behind the target in its window (a backdrop brush), with the colours
-/// of the material.
+/// The in-app material brush: attaches the compiled portable WGSL material graph
+/// (Mica / MicaAlt / DesktopAcrylic) for GPU backends supporting
+/// `IDrawingContextImplWithEffectGraph` while retaining the legacy `AcrylicBrush` recipe
+/// as an automatic fallback when effect graphs are unavailable.
 pub fn in_app_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemBackdrop) -> Rc<CompositionBrush> {
+    let wgsl = portable_backdrop_wgsl_graph(backdrop, false, WgslPixelFormat::Rgba8Unorm);
+    in_app_brush_with_portable_wgsl(compositor, backdrop, wgsl)
+}
+
+fn in_app_brush_with_portable_wgsl(
+    compositor: &Rc<Compositor>,
+    backdrop: &PlatformSystemBackdrop,
+    portable_wgsl: Option<Arc<CompiledWgslEffectGraph>>,
+) -> Rc<CompositionBrush> {
     let tint = Color { a: (backdrop.tint_opacity.clamp(0.0, 1.0) * 255.0).round() as u8, ..backdrop.tint_color };
     let luminosity = luminosity_color(Color { a: 255, ..backdrop.tint_color }, Some(backdrop.luminosity_opacity as f64));
     let opaque = tint.a == 255;
@@ -602,6 +744,9 @@ pub fn in_app_brush(compositor: &Rc<Compositor>, backdrop: &PlatformSystemBackdr
     brush.set_source_parameter("Noise", Some((*MaterialPolicy::noise_brush(compositor)).clone()));
     if !opaque {
         brush.set_source_parameter("Backdrop", Some((*compositor.create_backdrop_brush()).clone()));
+    }
+    if portable_wgsl.is_some() {
+        brush.set_portable_wgsl_graph(portable_wgsl);
     }
     brush.brush().clone()
 }
@@ -630,10 +775,23 @@ impl MicaController {
         MicaController(SystemBackdropController::new(PlatformSystemBackdropKind::Mica(MicaKind::Base)))
     }
 
-    /// `IsSupported`: whether the platform can draw Mica (Windows 11 and
-    /// macOS); elsewhere a controller shows the fallback colour.
+    /// `IsSupported`: whether the platform can draw Mica natively (Windows 11 and
+    /// macOS); elsewhere a controller can render its portable WGSL Mica graph
+    /// ([`Self::portable_wgsl_graph`]) or show the fallback colour.
     pub fn is_supported() -> bool {
         cfg!(any(target_os = "windows", target_os = "macos"))
+    }
+
+    /// Whether portable GPU-accelerated WGSL Mica rendering is available (always `true`
+    /// across Desktop Dawn/wgpu, Linux, and Browser WebGPU).
+    pub const fn is_portable_wgsl_supported() -> bool {
+        true
+    }
+
+    /// Builds a portable compiled WGSL Mica / MicaAlt material graph for the controller's
+    /// current configuration and theme.
+    pub fn portable_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        self.0.portable_wgsl_graph()
     }
 
     /// `Kind`.
@@ -683,10 +841,22 @@ impl DesktopAcrylicController {
 
     /// `IsSupported`: whether the platform can draw desktop acrylic
     /// (Windows and macOS, and where the platform blurs what is behind a
-    /// transparent window); elsewhere a controller shows the fallback
-    /// colour.
+    /// transparent window); elsewhere a controller can render its portable WGSL
+    /// DesktopAcrylic graph ([`Self::portable_wgsl_graph`]) or show the fallback colour.
     pub fn is_supported() -> bool {
         cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux"))
+    }
+
+    /// Whether portable GPU-accelerated WGSL DesktopAcrylic rendering is available (always
+    /// `true` across Desktop Dawn/wgpu, Linux, and Browser WebGPU).
+    pub const fn is_portable_wgsl_supported() -> bool {
+        true
+    }
+
+    /// Builds a portable compiled WGSL DesktopAcrylic material graph for the controller's
+    /// current configuration and theme.
+    pub fn portable_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        self.0.portable_wgsl_graph()
     }
 
     /// `Kind`.

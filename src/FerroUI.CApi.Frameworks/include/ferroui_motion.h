@@ -214,6 +214,14 @@ FerroStatus ferro_motion_ease_presets_slice(FerroHandle* buffer, int64_t capacit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_ease_presets(FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_motion::EffectUniformTarget::write_uniform_floats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_effect_uniform_target_write_uniform_floats(FerroHandle this, int64_t pass_index, int64_t float_offset, const float* values, int64_t values_count, bool* out);
+
+// Calls `ferroui_motion::EffectUniformTarget::structural_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_effect_uniform_target_structural_hash(FerroHandle this, uint64_t* out);
+
 // Calls `ferroui_motion::perceived_to_physics`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_motion_perceived_to_physics(double bounce, double duration_ms, double* out, double* out_, double* out__);
@@ -517,6 +525,202 @@ FerroStatus ferro_motion_ease_to_xaml_easing(FerroHandle this, char* buffer, int
 // Calls `ferroui_motion::MotionEase::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_motion_ease_parse(const char* input, int64_t input_length, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformValue::component_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_component_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_motion::EffectUniformValue::as_floats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_as_floats(FerroHandle this, float* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_motion::EffectUniformValue::as_floats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_as_floats_view(FerroHandle this, FerroSlice* out);
+
+// Calls `ferroui_motion::EffectUniformValue::is_finite`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_is_finite(FerroHandle this, bool* out);
+
+// Calls `ferroui_motion::EffectUniformValue::from_motion_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_from_motion_value(FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformValue::to_motion_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_to_motion_value(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformValue::lerp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_value_lerp(FerroHandle this, FerroHandle other, float t, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformSlotRef::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_slot_ref_new(const char* name, int64_t name_length, int64_t pass_index, int64_t float_offset, int64_t float_count, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::slots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_slots(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::structural_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_structural_hash(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::pass_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_pass_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::dirty_pass_mask`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_dirty_pass_mask(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::take_dirty_pass_mask`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_take_dirty_pass_mask(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::update_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_update_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::slot`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_slot(FerroHandle this, const char* name, int64_t name_length, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::write_named_floats`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_write_named_floats(FerroHandle this, const char* name, int64_t name_length, const float* values, int64_t values_count, bool* out);
+
+// Calls `ferroui_motion::EffectUniformBufferSet::read_named`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_buffer_set_read_named(FerroHandle this, const char* name, int64_t name_length, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::scalar`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_scalar(const char* uniform_name, int64_t uniform_name_length, float from, float to, double duration_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::vec2`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_vec2(const char* uniform_name, int64_t uniform_name_length, const float* from, const float* to, double duration_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::vec4`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_vec4(const char* uniform_name, int64_t uniform_name_length, const float* from, const float* to, double duration_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_color(const char* uniform_name, int64_t uniform_name_length, FerroMotionMotionColor from, FerroMotionMotionColor to, double duration_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::spring_scalar`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_spring_scalar(const char* uniform_name, int64_t uniform_name_length, float from, float to, FerroHandle spring, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::spring_vec2`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_spring_vec2(const char* uniform_name, int64_t uniform_name_length, const float* from, const float* to, FerroHandle spring, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::from_property_track`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_from_property_track(FerroHandle track, FerroHandle base_value, double duration_ms, double delay_ms, FerroHandle ease, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::with_ease`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_with_ease(FerroHandle this, FerroHandle ease, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::with_delay`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_with_delay(FerroHandle this, double delay_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::with_loop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_with_loop(FerroHandle this, FerroHandle loop_spec, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::with_alternate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_with_alternate(FerroHandle this, bool alternate, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::with_reversed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_with_reversed(FerroHandle this, bool reversed, FerroHandle* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::single_span_ms`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_single_span_ms(FerroHandle this, double* out);
+
+// Calls `ferroui_motion::EffectUniformTrack::sample_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_effect_uniform_track_sample_at(FerroHandle this, double time_ms, FerroHandle* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::bind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_bind(const FerroHandle* tracks, int64_t tracks_count, FerroHandle target_, FerroHandle* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::from_animation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_from_animation(FerroHandle animation, FerroHandle defaults, FerroHandle target_, FerroHandle* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::from_timeline`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_from_timeline(FerroHandle timeline, FerroHandle target_, FerroHandle* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::bound_track_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_bound_track_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::structural_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_structural_hash(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::total_duration_ms`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_total_duration_ms(FerroHandle this, double* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::current_time_ms`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_current_time_ms(FerroHandle this, double* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::progress`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_progress(FerroHandle this, double* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::play`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_play(FerroHandle this);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::pause`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_pause(FerroHandle this);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::is_paused`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_is_paused(FerroHandle this, bool* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::set_playback_rate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_set_playback_rate(FerroHandle this, double rate);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::playback_rate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_playback_rate(FerroHandle this, double* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::is_complete`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_is_complete(FerroHandle this, bool* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::set_interactive_override`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_set_interactive_override(FerroHandle this, const char* uniform_name, int64_t uniform_name_length, FerroHandle value, bool* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::seek_into`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_seek_into(FerroHandle this, double time_ms, FerroHandle target_, int64_t* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::advance`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_advance(FerroHandle this, double dt_ms, FerroHandle target_, int64_t* out);
+
+// Calls `ferroui_motion::AnimatedEffectUniformBinding::sample_into`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animated_effect_uniform_binding_sample_into(FerroHandle this, double time_ms, FerroHandle target_, int64_t* out);
 
 // Calls `ferroui_motion::MotionObjectRef::setter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

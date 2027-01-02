@@ -63,6 +63,7 @@ pub mod system_backdrops;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod transport;
+pub mod webgpu_texture;
 
 mod composition_batch;
 mod composition_cache_mode;
@@ -122,7 +123,8 @@ mod visual;
 mod visual_collection;
 
 pub use acrylic_effect::{
-    acrylic_effect, acrylic_effect_with_source, luminosity_color, tint_opacity_modifier, AcrylicBrushBackgroundSource,
+    acrylic_effect, acrylic_effect_with_source, compile_acrylic_wgsl_graph, compile_liquid_glass_wgsl_graph,
+    compile_mica_wgsl_graph, luminosity_color, tint_opacity_modifier, AcrylicBrushBackgroundSource,
     ACRYLIC_BLUR_AMOUNT, ACRYLIC_FALLBACK_CROSS_FADE, ACRYLIC_NOISE_OPACITY, NOISE_ASSET_PNG,
 };
 pub use animations::{
@@ -203,6 +205,7 @@ pub use enums::{
 #[cfg(any(test, feature = "frame-capture"))]
 pub use frame_capture::{compare_framebuffers, FrameCaptureError, FrameCaptureErrorKind, FrameComparison};
 pub use frame_observation::CompositionFrameStatus;
+pub use hit_testing::GpuSpatialHitTester;
 pub use i_composition_object_host::{ICompositionObject, ICompositionObjectHost, PendingAnimations};
 pub use i_composition_surface::ICompositionSurface;
 pub use i_composition_target_debug_events::ICompositionTargetDebugEvents;
@@ -239,9 +242,15 @@ pub use simulation::{
     SimulationVisualPatch,
 };
 pub use sprite_visual::SpriteVisual;
+pub use system_backdrops::portable_backdrop_wgsl_graph;
 pub use theme_shadow_visual::ThemeShadowVisual;
 pub use visual::CompositionVisual;
 pub use visual_collection::CompositionVisualCollection;
+pub use webgpu_texture::{
+    CompositionWebGpuTexture, WebGpuExternalColorSpace, WebGpuExternalHandleKind, WebGpuExternalPixelFormat,
+    WebGpuExternalSyncMode, WebGpuExternalTextureDescriptor, WebGpuExternalTextureLease,
+    MAX_WEBGPU_EXTERNAL_TEXTURE_SIDE,
+};
 
 #[cfg(test)]
 mod composition_batch_tests;

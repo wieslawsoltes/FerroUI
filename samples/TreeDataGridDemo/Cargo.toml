@@ -31,7 +31,7 @@ default = ["app", "online"]
 # entry point. Without it the crate is the views and their view models, which the ControlCatalog
 # shows in its pages (it depends on the crate without the default features, so that it links
 # neither this application nor its theme; docs/binary-size.md).
-app = ["dep:ferroui-themes-fluent", "dep:ferroui-desktop"]
+app = ["dep:ferroui-themes-fluent", "dep:ferroui-desktop", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 # The article list of the Wikipedia page loads from the network.
 online = ["dep:ureq"]
 
@@ -45,7 +45,7 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-treedatagrid-core = { workspace = true }
 ferroui-controls-treedatagrid = { workspace = true }
 # The entry point.
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 # The articles of the Wikipedia page (the reference uses System.Text.Json).
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"

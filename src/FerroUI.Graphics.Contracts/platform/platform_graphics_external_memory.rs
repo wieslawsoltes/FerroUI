@@ -101,6 +101,11 @@ impl KnownPlatformGraphicsExternalImageHandleTypes {
     /// (`VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID`),
     /// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor` (#1759, #2487).
     pub const ANDROID_HARDWARE_BUFFER: &'static str = "AndroidHardwareBuffer";
+    /// A same-device WebGPU texture or texture view handle belonging to ProGPU's active device,
+    /// sampled zero-copy inside the retained scene without any CPU transfer or intermediate copy.
+    pub const SAME_DEVICE_WEBGPU_TEXTURE: &'static str = "ProGPU.SameDevice.WebGPUTexture";
+    /// A Google Dawn `WGPUSharedTextureMemory` allocation imported zero-copy onto a WebGPU device.
+    pub const DAWN_SHARED_TEXTURE_MEMORY: &'static str = "Dawn.SharedTextureMemory";
 }
 
 /// Describes various GPU semaphore handle types that are currently supported by the graphics backends
@@ -120,4 +125,6 @@ impl KnownPlatformGraphicsExternalSemaphoreHandleTypes {
     /// An Android kernel `sync_file` fence file descriptor imported/exported via
     /// `VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT` (`SYNC_IOC_MERGE` compatible) (#1759, #2487).
     pub const ANDROID_SYNC_FD: &'static str = "AndroidSyncFd";
+    /// A Google Dawn `WGPUSharedFence` synchronization primitive for `Dawn.SharedTextureMemory`.
+    pub const DAWN_SHARED_FENCE: &'static str = "Dawn.SharedFence";
 }

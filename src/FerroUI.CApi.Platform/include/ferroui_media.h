@@ -40,6 +40,12 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_media_allocate_source_id(uint64_t* out);
 
+// Default maximum texture dimension admitted by [`WebGpuTextureRenderer`]. Any thread.
+//
+// Calls `ferroui_media::DEFAULT_WEBGPU_RENDERER_MAX_DIMENSION`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media_default_webgpu_renderer_max_dimension(uint32_t* out);
+
 // Calls `ferroui_media::MediaError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_media_error_new(int32_t kind, const char* message, int64_t message_length, FerroHandle* out);
@@ -91,6 +97,70 @@ FerroStatus ferro_texture_renderer_host_invalidate(FerroHandle this);
 // Calls `ferroui_media::TextureRendererHost::resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_texture_renderer_host_resize(FerroHandle this, double width, double height, double scale, uint32_t max_dimension);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::handle_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_handle_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::primary_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_primary_handle(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::primary_handle_u64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_primary_handle_u64(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::secondary_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_secondary_handle(FerroHandle this, int64_t* out, bool* present);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::secondary_handle_u64`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_secondary_handle_u64(FerroHandle this, uint64_t* out, bool* present);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::top_left_origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_top_left_origin(FerroHandle this, bool* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::stride_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_stride_bytes(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::chroma_stride_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_chroma_stride_bytes(FerroHandle this, uint64_t* out, bool* present);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::device_generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_device_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::hdr_mastering`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_hdr_mastering(FerroHandle this, FerroBaseHdrMasteringMetadata* out, bool* present);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::to_leased_platform_handle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_to_leased_platform_handle(FerroHandle frame, FerroHandle* out);
+
+// Calls `ferroui_media::WebGpuLeasedTexture::to_external_image_properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_leased_texture_to_external_image_properties(FerroHandle frame, FerroHandle* out);
+
+// Calls `ferroui_media::WebGpuTextureRenderer::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_texture_renderer_new(FerroHandle config, FerroHandle client, FerroHandle* out);
+
+// Calls `ferroui_media::WebGpuTextureRenderer::active_lease_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_texture_renderer_active_lease_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_media::WebGpuTextureRenderer::device`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_texture_renderer_device(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media::WebGpuTextureRenderer::device_generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_gpu_texture_renderer_device_generation(FerroHandle this, uint64_t* out);
 
 #ifdef __cplusplus
 }

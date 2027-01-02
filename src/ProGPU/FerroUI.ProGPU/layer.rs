@@ -308,7 +308,7 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
         self.inner.flush_pending_with_present(None);
         let scene = self.inner.scene.borrow_mut().take().unwrap_or_default();
         let inner = self.inner.clone();
-        let ctx = ProGpuDrawingContext::with_gpu(
+        let mut ctx = ProGpuDrawingContext::with_gpu(
             scene,
             self.inner.gpu.clone(),
             Some(Box::new(move |recording| {
@@ -341,6 +341,15 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        if let (Some(gpu), Some(texture)) = (&self.inner.gpu, &self.inner.texture) {
+            #[cfg(target_os = "emscripten")]
+            let engine = gpu.engine_for_format(self.inner.format).cloned();
+            #[cfg(not(target_os = "emscripten"))]
+            let engine = gpu.offscreen().cloned();
+            if let Some(engine) = engine {
+                ctx = ctx.with_backdrop_target(texture.clone(), engine, true);
+            }
+        }
         let ctx = if let Some(scaling) = &self.inner.frame_target_scaling {
             ctx.with_frame_target_scaling(scaling.clone())
         } else {

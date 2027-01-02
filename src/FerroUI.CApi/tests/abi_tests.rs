@@ -192,7 +192,7 @@ fn the_application_takes_no_options_yet() {
     assert_eq!(code, FERRO_NULL_POINTER);
 }
 
-#[cfg(not(feature = "desktop"))]
+#[cfg(not(feature = "desktop-base"))]
 #[test]
 fn without_the_desktop_platform_the_application_does_not_run() {
     let code = ui(|| ferro_app_run(std::ptr::null(), Some(start_never), 0));

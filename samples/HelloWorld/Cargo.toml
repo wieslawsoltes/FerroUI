@@ -37,11 +37,12 @@ ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false
 sample-support = { path = "../SampleSupport" }
 
 [features]
-default = ["skia", "linux-dbus"]
+default = ["progpu", "linux-dbus"]
+progpu = ["ferroui-desktop/progpu"]
 skia = ["ferroui-desktop/skia"]
 # Full FreeDesktop D-Bus integration (`zbus`); included in `default`.
 linux-dbus = ["ferroui-desktop/linux-dbus"]
-# Minimal Linux D-Bus settings client (`dbus_wire`, zero `zbus`): `--no-default-features --features skia,linux-thin-dbus`.
+# Minimal Linux D-Bus settings client (`dbus_wire`, zero `zbus`): `--no-default-features --features progpu,linux-thin-dbus`.
 linux-thin-dbus = ["ferroui-desktop/linux-thin-dbus"]
 direct2d = ["ferroui-desktop/direct2d", "dep:ferroui-direct2d"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]

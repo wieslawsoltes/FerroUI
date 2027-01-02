@@ -75,14 +75,29 @@ impl FaceStyle {
 pub(crate) struct AppliedAxes(u32);
 
 impl AppliedAxes {
-    /// The weight of the style is the weight of the instance.
+    /// The weight of the style is the weight of the instance (`wght`, bit 0).
     pub fn weight(self) -> bool {
         self.0 & 1 != 0
     }
 
-    /// The slant of the style is the slant of the instance (an italic or a slant axis).
+    /// The width of the style is the width of the instance (`wdth`, bit 1).
+    pub fn width(self) -> bool {
+        self.0 & 2 != 0
+    }
+
+    /// The italic axis of the style was applied (`ital`, bit 2).
+    pub fn italic_axis(self) -> bool {
+        self.0 & 4 != 0
+    }
+
+    /// The slant axis of the style was applied (`slnt`, bit 3).
+    pub fn slant_axis(self) -> bool {
+        self.0 & 8 != 0
+    }
+
+    /// Either italic (`ital`) or slant (`slnt`) axis of the style was applied.
     pub fn slant(self) -> bool {
-        self.0 & (4 | 8) != 0
+        self.italic_axis() || self.slant_axis()
     }
 }
 

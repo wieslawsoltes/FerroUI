@@ -15,8 +15,9 @@ categories = ["command-line-utilities", "gui"]
 group = "tools"
 
 [features]
-default = ["vello"]
-skia = ["ferroui-view/desktop"]
+default = ["progpu"]
+progpu = ["ferroui-view/desktop"]
+skia = ["ferroui-view/skia"]
 vello = ["ferroui-view/vello"]
 vello-hybrid = ["ferroui-view/vello-hybrid"]
 vello-gpu = ["ferroui-view/vello-gpu"]

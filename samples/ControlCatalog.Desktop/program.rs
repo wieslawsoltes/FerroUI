@@ -139,6 +139,7 @@ use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{PixelPoint, PixelRect, PixelSize, Ref, Size, Vector, Visual};
 use ferroui_controls::{AppBuilder, Application, ComboBox, MenuItem, ShutdownMode, TextBox, Window, WindowDecorations};
 #[cfg(any(
+    feature = "progpu",
     feature = "skia",
     feature = "vello-only",
     all(feature = "quartz", target_os = "macos"),
@@ -342,6 +343,7 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
 }
 
 #[cfg(any(
+    feature = "progpu",
     feature = "skia",
     feature = "vello-only",
     all(feature = "quartz", target_os = "macos"),
@@ -353,6 +355,7 @@ fn configure_platform(builder: AppBuilder) -> AppBuilder {
 }
 
 #[cfg(not(any(
+    feature = "progpu",
     feature = "skia",
     feature = "vello-only",
     all(feature = "quartz", target_os = "macos"),
@@ -374,12 +377,7 @@ fn configure_platform(builder: AppBuilder) -> AppBuilder {
         use ferroui_platform_integration::FerroX11PlatformExtensions;
         builder.use_x11()
     };
-    #[cfg(feature = "progpu")]
-    let builder = {
-        use ferroui_progpu_integration::ProGpuApplicationExtensions;
-        builder.use_progpu()
-    };
-    #[cfg(all(feature = "progpu-rust", not(feature = "progpu")))]
+    #[cfg(feature = "progpu-rust")]
     let builder = {
         use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         builder.use_progpu_rust()
@@ -720,7 +718,7 @@ fn parse_renderer_request(args: &[String], env_renderer: Option<&str>) -> Result
 }
 
 /// Applies the requested render backend (from CLI flags or `FERROUI_RENDERER`) to `builder`.
-/// When `requested` is `None` or `"default"`, the default backend of the build (Skia by default) stays.
+/// When `requested` is `None` or `"default"`, the default backend of the build (ProGPU by default) stays.
 fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Result<AppBuilder, String> {
     match requested {
         None | Some("default") => {
@@ -739,7 +737,7 @@ fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Res
             )) {
                 Ok(builder)
             } else {
-                Err("the Skia render backend is not built into this binary (rebuild with default features)".to_string())
+                Err("the Skia render backend is not built into this binary (rebuild with `--features skia`)".to_string())
             }
         }
         Some("quartz") => {

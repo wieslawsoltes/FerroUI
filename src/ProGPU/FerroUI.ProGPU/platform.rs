@@ -7,15 +7,18 @@ use crate::geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGp
 use crate::glyph_run::{self, ProGpuGlyphRun};
 use crate::notes;
 use crate::region::ProGpuRegion;
+use crate::spatial_index::ProGpuSpatialIndex;
 use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode, GlyphRun, GlyphTypeface, RenderOptions};
 use ferroui_rendering_contracts::platform::{
-    AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext, IPlatformRenderInterface,
-    IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IRenderTargetBitmapImpl, IStreamGeometryBuilder,
-    IWriteableBitmapImpl, PixelFormat, SharedBitmapImpl,
+    AlphaFormat, IBitmapImpl, IGeometryImpl, IGlyphRunImpl, IOptionalFeatureProvider,
+    IPlatformGraphicsContext, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    IPlatformRenderInterfaceRegion, IRenderTargetBitmapImpl, ISpatialHitTestTarget,
+    IStreamGeometryBuilder, IWriteableBitmapImpl, PixelFormat, SharedBitmapImpl,
 };
 use ferroui_rendering_contracts::{PixelSize, Point, Rect, Vector};
+use std::any::{Any, TypeId};
 use std::io::{self, Read};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -33,11 +36,32 @@ impl ProGpuPlatformRenderInterface {
         ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         ProGpuPlatformRenderInterface
     }
+
+    /// Creates a persistent [`ProGpuSpatialIndex`] bound to the default WebGPU offscreen engine
+    /// when available (retaining the engine safely), falling back to the CPU spatial index.
+    pub fn create_spatial_index(&self) -> Result<Arc<ProGpuSpatialIndex>, String> {
+        if let Some(gpu) = crate::gpu::default_gpu() {
+            if let Some(engine) = gpu.offscreen() {
+                return ProGpuSpatialIndex::from_engine(engine.clone(), 0, 0).map(Arc::new);
+            }
+        }
+        ProGpuSpatialIndex::new().map(Arc::new)
+    }
 }
 
 impl Default for ProGpuPlatformRenderInterface {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl IOptionalFeatureProvider for ProGpuPlatformRenderInterface {
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn ISpatialHitTestTarget>() {
+            let target: Arc<dyn ISpatialHitTestTarget> = self.create_spatial_index().ok()?;
+            return Some(Rc::new(target));
+        }
+        None
     }
 }
 

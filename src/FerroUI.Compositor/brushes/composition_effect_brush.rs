@@ -9,6 +9,7 @@ use crate::effects::{EffectGraph, EffectPropertyValue};
 use crate::generated::CompositionBrushProps;
 use crate::transport::{BatchStreamWriter, IRegisterForSerialization};
 use crate::{AsCompositionObject, CompositionPropertySet, Compositor};
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::CompiledWgslEffectGraph;
 use std::cell::{Cell, RefCell};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -23,6 +24,11 @@ pub(crate) struct CompositionEffectBrushData {
     /// The brushes bound to the source parameters, by name.
     sources: RefCell<Vec<(String, Option<Rc<CompositionBrush>>)>>,
     sources_changed: Cell<bool>,
+    /// Optional precompiled portable WGSL material/effect graph override (e.g. from
+    /// `SystemBackdropController` or `MaterialEffectPreset::compile`) consumed on GPU backends
+    /// supporting `IDrawingContextImplWithEffectGraph` before falling back to `graph`.
+    portable_wgsl_graph: RefCell<Option<Arc<CompiledWgslEffectGraph>>>,
+    portable_wgsl_graph_changed: Cell<bool>,
     /// Whether the server side knows the property set of the brush.
     properties_sent: Cell<bool>,
 }
@@ -35,6 +41,8 @@ impl CompositionEffectBrushData {
             graph,
             sources: RefCell::new(sources),
             sources_changed: Cell::new(false),
+            portable_wgsl_graph: RefCell::new(None),
+            portable_wgsl_graph_changed: Cell::new(false),
             properties_sent: Cell::new(false),
         }
     }
@@ -55,7 +63,12 @@ impl CompositionEffectBrushData {
                 .map(|(name, brush)| (name.clone(), brush.as_ref().map(|brush| brush.server())))
                 .collect::<Vec<_>>()
         });
-        let changes = (properties.is_some() || sources.is_some()).then_some(EffectBrushChanges { properties, sources });
+        let portable_wgsl_graph = self
+            .portable_wgsl_graph_changed
+            .replace(false)
+            .then(|| self.portable_wgsl_graph.borrow().clone());
+        let changes = (properties.is_some() || sources.is_some() || portable_wgsl_graph.is_some())
+            .then_some(EffectBrushChanges { properties, sources, portable_wgsl_graph });
         writer.write_value(changes);
     }
 }
@@ -176,6 +189,22 @@ impl CompositionEffectBrush {
             }
         }
         data.sources_changed.set(true);
+        self.0.register_for_serialization();
+    }
+
+    /// Returns any explicit precompiled portable WGSL effect graph override attached to this
+    /// brush (e.g. WinUI Acrylic / Mica / macOS 26 Liquid Glass compiled material graphs).
+    pub fn portable_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        self.data().portable_wgsl_graph.borrow().clone()
+    }
+
+    /// Attaches (or clears with `None`) a precompiled portable [`CompiledWgslEffectGraph`]
+    /// override to execute on GPU backends supporting `IDrawingContextImplWithEffectGraph`,
+    /// falling back cleanly to the brush's [`EffectGraph`] on non-WGSL backends.
+    pub fn set_portable_wgsl_graph(&self, graph: Option<Arc<CompiledWgslEffectGraph>>) {
+        let data = self.data();
+        *data.portable_wgsl_graph.borrow_mut() = graph;
+        data.portable_wgsl_graph_changed.set(true);
         self.0.register_for_serialization();
     }
 }

@@ -26,9 +26,9 @@
 //!   ([`error_boundary()`]), and navigation between views ([`router()`],
 //!   [`route`], [`use_router`]).
 //! - With the feature `desktop`: [`launch`] runs an application whose main
-//!   window is an element, rendered by Skia. With `vello-gpu` (or `vello`,
-//!   `vello-hybrid`) instead, the same entry points render with Vello and Skia
-//!   is not linked.
+//!   window is an element, rendered by ProGPU (zero Skia, zero HarfBuzz). With
+//!   `skia` or `vello-gpu` (`vello`, `vello-hybrid`) instead, the same entry
+//!   points render with Skia or Vello and ProGPU is not linked.
 //!
 //! # Typed forms first
 //!

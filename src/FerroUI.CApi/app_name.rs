@@ -60,7 +60,7 @@ pub unsafe extern "C" fn ferro_app_set_name(name: *const c_char, length: i64) ->
 /// Has `builder` give its application the name of [`ferro_app_set_name`] once it is set up, if the
 /// name was set: what [`ferro_app_run`] and [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
 /// call before the setup.
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(feature = "desktop-base", not(target_os = "android"))), allow(dead_code))]
 #[inline]
 pub(crate) fn name_application(builder: &ferroui_controls::AppBuilder) {
     // Through `black_box`: the optimizer would otherwise see that the one value ever stored is

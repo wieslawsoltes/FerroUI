@@ -117,11 +117,10 @@ automation = ["control-catalog/automation", "dep:ferroui-automation", "headless"
 # With the 3D scenes of the pages of the section "3D", drawn on the GPU by its wgpu executor
 # (`media3d`).
 vello = ["dep:ferroui-vello", "ferroui-vello/media3d", "ferroui-platform-integration/vello"]
-# The ProGPU render backend beside the backend of the build (Skia by default): `--progpu`,
-# `--renderer progpu` or `FERROUI_RENDERER=progpu` chooses it at start, and the Settings page can
-# switch between compiled-in backends. It builds the native engine of the backend, which needs
-# CMake and a C++ toolchain.
-progpu = ["dep:ferroui-progpu", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu"]
+# The default zero-Skia ProGPU render backend: `--progpu`, `--renderer progpu` or
+# `FERROUI_RENDERER=progpu` selects it when multiple backends are compiled in, and the Settings
+# page can switch between compiled-in backends.
+progpu = ["dep:ferroui-desktop", "ferroui-desktop/progpu", "ferroui-desktop/linux-dbus", "ferroui-desktop/simulated-typefaces", "dep:ferroui-progpu", "ferroui-progpu/media3d", "dep:ferroui-progpu-integration", "ferroui-progpu-integration/progpu", "ferroui-progpu-integration/simulated-typefaces"]
 # ProGPU alone, without Skia or Vello: `--no-default-features --features progpu-only`. The catalog
 # then starts directly on ProGPU without `--progpu` or `FERROUI_RENDERER`.
 progpu-only = ["progpu"]

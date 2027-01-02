@@ -30,6 +30,38 @@ FerroStatus ferro_media_video_android_native_diagnostics(char* buffer, int64_t c
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_media_video_android_live_native_players(uint32_t* out);
 
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_new(FerroHandle budget, FerroHandle device, uint64_t device_generation, FerroHandle* out);
+
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_initial_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_with_initial_size(FerroHandle this, uint32_t width, uint32_t height, FerroHandle* out);
+
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::with_budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_with_budget(FerroHandle this, FerroHandle budget, FerroHandle* out);
+
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_budget(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_device(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_media_video_android::AndroidHardwareBufferVideoProducer::device_generation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_video_producer_device_generation(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_media_video_android::AndroidVideoFrameSource::is_hardware_buffer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_video_frame_source_is_hardware_buffer(FerroHandle this, bool* out);
+
+// Calls `ferroui_media_video_android::AndroidVideoFrameSource::with_budget`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_video_frame_source_with_budget(FerroHandle this, FerroHandle budget, FerroHandle* out);
+
 #ifdef __cplusplus
 }
 #endif

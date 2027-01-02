@@ -44,6 +44,7 @@ interface GpuDeviceLike {
     createComputePipelineAsync?: (desc: any) => Promise<any>;
     createCommandEncoder: (desc?: any) => any;
     createRenderBundleEncoder: (desc: any) => any;
+    importExternalTexture?: (desc: { source: any; colorSpace?: string }) => any;
 }
 
 interface GpuAdapterInfoLike {
@@ -103,6 +104,10 @@ const PGPU_VERSION = 1;
 const PGPU_FLAG_ASYNC_PIPELINES = 1;
 const RENDER_PIPELINE_FULL_MAGIC = 0x4C4C5546; // "FULL"
 const U32_UNDEFINED = 0xFFFFFFFF;
+const PGPU_EXTERNAL_VIDEO_COLOR_DISPLAY_P3 = 1;
+const PGPU_EXTERNAL_VIDEO_FLAG_FLIP_Y = 1 << 8;
+const PGPU_EXTERNAL_VIDEO_FLAG_ALLOW_COPY_FALLBACK = 1 << 9;
+const PGPU_EXTERNAL_VIDEO_FLAG_REQUIRE_ZERO_COPY = 1 << 10;
 
 const TEXTURE_DIMENSIONS: Record<number, string> = {
     1: "1d",
@@ -454,6 +459,60 @@ function isWebKitEngine(): boolean {
     return false;
 }
 
+const EXTERNAL_TEXTURE_BLIT_WGSL = /* wgsl */ `
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = select(-1.0, 3.0, vid == 1u);
+    let y = select(-1.0, 3.0, vid == 2u);
+    out.pos = vec4<f32>(x, y, 0.0, 1.0);
+    out.uv = vec2<f32>(0.5 * x + 0.5, 0.5 - 0.5 * y);
+    return out;
+}
+
+@vertex
+fn vs_main_flip_y(@builtin(vertex_index) vid: u32) -> VsOut {
+    var out: VsOut;
+    let x = select(-1.0, 3.0, vid == 1u);
+    let y = select(-1.0, 3.0, vid == 2u);
+    out.pos = vec4<f32>(x, y, 0.0, 1.0);
+    out.uv = vec2<f32>(0.5 * x + 0.5, 0.5 + 0.5 * y);
+    return out;
+}
+
+@group(0) @binding(0) var extSampler: sampler;
+@group(0) @binding(1) var extTexture: texture_external;
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    return textureSampleBaseClampToEdge(extTexture, extSampler, in.uv);
+}
+`;
+
+interface ActiveExternalVideoFrameRecord {
+    frame: VideoFrame;
+    mediaId: number;
+    closed: boolean;
+    retirementScheduled: boolean;
+}
+
+interface ExternalTextureMetadataEntry {
+    kind: "texture";
+    mediaId: number;
+    colorSpace: string;
+    zeroCopy: boolean;
+    width: number;
+    height: number;
+    format: string;
+    usage: number;
+    ownedByExternalImport: boolean;
+}
+
 export class ProGpuWebGpuBridge {
     private static instance: ProGpuWebGpuBridge | undefined;
 
@@ -464,6 +523,11 @@ export class ProGpuWebGpuBridge {
     private fallbackAdapter = false;
     private preferredCanvasFormat = "bgra8unorm";
     private readonly resourceList: any[] = [];
+    private readonly resourceDimensions = new Map<number, { width: number; height: number; format?: string; usage?: number; parentTextureHandle?: number }>();
+    private readonly externalVideoSources = new Map<number, any>();
+    private readonly activeExternalVideoFrames = new Map<number, ActiveExternalVideoFrameRecord>();
+    private readonly externalResourceMetadata = new Map<number, ExternalTextureMetadataEntry>();
+    private externalTextureBlitCache: { device: GpuDeviceLike; module: any; sampler: any; pipelines: Map<string, any> } | undefined;
     private readonly pendingAsyncPipelines = new Map<number, { kind: "render" | "compute"; desc: any }>();
     private asyncPipelineMode = false;
     private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
@@ -508,6 +572,9 @@ export class ProGpuWebGpuBridge {
     public renderPasses = 0;
     public clears = 0;
     public bytesUploaded = 0;
+    public externalTexturesImported = 0;
+    public externalTexturesZeroCopy = 0;
+    public externalTexturesCopyFallback = 0;
     public validationErrors: string[] = [];
 
     public static get(): ProGpuWebGpuBridge {
@@ -635,6 +702,7 @@ export class ProGpuWebGpuBridge {
                 // WebGL2 backend supports SharedArrayBuffer uploads natively without allocating
                 // a probe GL buffer (which would lock out primary canvas adoption).
                 this.directSabUpload = this.backendKind === "webgl2" ? true : this.probeDirectSabUpload(device);
+                this.syncExternalTextureCapabilityToWasm();
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
@@ -651,6 +719,10 @@ export class ProGpuWebGpuBridge {
                         this.deviceLost = true;
                         this.device = undefined;
                         this.initPromise = undefined;
+                        this.releaseAllExternalVideoFrames();
+                        this.externalTextureBlitCache = undefined;
+                        this.resourceDimensions.clear();
+                        this.externalResourceMetadata.clear();
                         this.resourceList.length = 0;
                         this.pendingAsyncPipelines.clear();
                         this.pendingPackets = [];
@@ -663,6 +735,7 @@ export class ProGpuWebGpuBridge {
                         this.clearProxySurfaceHandles();
                         this.directCrossWindowWebGpu = new WeakMap<object, boolean>();
                         this.releaseResizeSnapshot();
+                        this.syncExternalTextureCapabilityToWasm();
                         for (const entry of this.canvases.values()) {
                             entry.configuredDevice = undefined;
                             entry.configuredFormat = "";
@@ -696,6 +769,131 @@ export class ProGpuWebGpuBridge {
 
     public supportsCompute(): boolean {
         return this.backendKind === "webgpu";
+    }
+
+    public supportsExternalTexture(): boolean {
+        return (
+            this.backendKind === "webgpu" &&
+            this.device != null &&
+            !this.deviceLost &&
+            typeof this.device.importExternalTexture === "function"
+        );
+    }
+
+    public registerExternalVideoSource(frameId: number, source: any): void {
+        if (frameId !== 0 && source != null) {
+            this.externalVideoSources.set(frameId, source);
+        }
+    }
+
+    public unregisterExternalVideoSource(frameId: number): void {
+        this.externalVideoSources.delete(frameId);
+    }
+
+    private syncExternalTextureCapabilityToWasm(): void {
+        const supported = this.supportsExternalTexture() ? 1 : 0;
+        const runtime = FerroExports.runtime as Record<string, unknown> | undefined;
+        const setter = runtime?._progpu_native_browser_bridge_set_supports_external_texture;
+        if (typeof setter === "function") {
+            try {
+                (setter as (supported: number) => void)(supported);
+            } catch {
+                // Ignore if WASM runtime has not finished initializing yet.
+            }
+        }
+    }
+
+    private getExternalTextureBlitResources(
+        device: GpuDeviceLike,
+        format: string,
+        flipY: boolean
+    ): { pipeline: any; sampler: any } {
+        let cache = this.externalTextureBlitCache;
+        if (cache == null || cache.device !== device) {
+            const module = device.createShaderModule({
+                label: "ProGPU external texture blit",
+                code: EXTERNAL_TEXTURE_BLIT_WGSL
+            });
+            const sampler = device.createSampler({
+                label: "ProGPU external texture blit sampler",
+                magFilter: "linear",
+                minFilter: "linear",
+                addressModeU: "clamp-to-edge",
+                addressModeV: "clamp-to-edge"
+            });
+            cache = {
+                device,
+                module,
+                sampler,
+                pipelines: new Map<string, any>()
+            };
+            this.externalTextureBlitCache = cache;
+        }
+        const key = `${format}:${flipY ? 1 : 0}`;
+        let pipeline = cache.pipelines.get(key);
+        if (pipeline == null) {
+            pipeline = device.createRenderPipeline({
+                label: flipY ? "ProGPU external texture blit (flipY)" : "ProGPU external texture blit",
+                layout: "auto",
+                vertex: {
+                    module: cache.module,
+                    entryPoint: flipY ? "vs_main_flip_y" : "vs_main"
+                },
+                fragment: {
+                    module: cache.module,
+                    entryPoint: "fs_main",
+                    targets: [{ format }]
+                },
+                primitive: {
+                    topology: "triangle-list",
+                    cullMode: "none"
+                }
+            });
+            cache.pipelines.set(key, pipeline);
+        }
+        return { pipeline, sampler: cache.sampler };
+    }
+
+    private retireExternalVideoFrameRecord(handle: number, record: ActiveExternalVideoFrameRecord): void {
+        if (this.activeExternalVideoFrames.get(handle) === record) {
+            this.activeExternalVideoFrames.delete(handle);
+        }
+        if (!record.closed) {
+            record.closed = true;
+            try {
+                record.frame?.close?.();
+            } catch {
+                // Frame may already be closed.
+            }
+        }
+    }
+
+    private scheduleDeferredVideoFrameRetirement(
+        device: GpuDeviceLike,
+        handle: number,
+        record: ActiveExternalVideoFrameRecord
+    ): void {
+        const queue = device.queue as { onSubmittedWorkDone?: () => Promise<void> } | undefined;
+        if (typeof queue?.onSubmittedWorkDone === "function") {
+            record.retirementScheduled = true;
+            void queue.onSubmittedWorkDone().finally(() => {
+                this.retireExternalVideoFrameRecord(handle, record);
+            });
+        }
+    }
+
+    private releaseExternalVideoFrame(handle: number): void {
+        const record = this.activeExternalVideoFrames.get(handle);
+        if (record != null && !record.retirementScheduled) {
+            this.retireExternalVideoFrameRecord(handle, record);
+        }
+    }
+
+    private releaseAllExternalVideoFrames(): void {
+        for (const [handle, record] of this.activeExternalVideoFrames.entries()) {
+            this.retireExternalVideoFrameRecord(handle, record);
+        }
+        this.activeExternalVideoFrames.clear();
     }
 
     public getBackendKind(): "webgpu" | "webgl2" | "none" {
@@ -1583,11 +1781,13 @@ export class ProGpuWebGpuBridge {
                 }
                 this.texturesCreated++;
                 res[h] = device.createTexture(desc);
+                this.resourceDimensions.set(h, { width, height, format, usage });
                 break;
             }
             case 12: { // CreateTextureView
                 const h = view.getUint32(p, true);
-                const tex = res[view.getUint32(p + 4, true)];
+                const texHandle = view.getUint32(p + 4, true);
+                const tex = res[texHandle];
                 if (tex == null) { break; }
                 const formatVal = view.getUint32(p + 8, true);
                 const dimVal = view.getUint32(p + 12, true);
@@ -1614,6 +1814,16 @@ export class ProGpuWebGpuBridge {
                     desc.arrayLayerCount = arrayLayerCount;
                 }
                 res[h] = tex.createView(desc);
+                const parentDims = this.resourceDimensions.get(texHandle);
+                if (parentDims != null) {
+                    this.resourceDimensions.set(h, {
+                        width: parentDims.width,
+                        height: parentDims.height,
+                        format: desc.format ?? parentDims.format,
+                        usage: parentDims.usage,
+                        parentTextureHandle: texHandle
+                    });
+                }
                 break;
             }
             case 13: { // CreateSampler
@@ -1952,8 +2162,19 @@ export class ProGpuWebGpuBridge {
             case 20: { // ReleaseResource
                 const h = u32 != null ? u32[p >>> 2] : view.getUint32(p, true);
                 this.pendingAsyncPipelines.delete(h);
+                this.releaseExternalVideoFrame(h);
+                const externalMeta = this.externalResourceMetadata.get(h);
+                this.resourceDimensions.delete(h);
+                this.externalResourceMetadata.delete(h);
                 const prev = res[h];
                 res[h] = undefined;
+                if (externalMeta?.ownedByExternalImport === true && prev != null && typeof prev.destroy === "function") {
+                    try {
+                        prev.destroy();
+                    } catch {
+                        // Ignore already-destroyed external import target textures.
+                    }
+                }
                 if (this.backendKind === "webgl2" && prev != null && typeof (device as any).retireResource === "function") {
                     (device as any).retireResource(prev);
                 }
@@ -2452,6 +2673,300 @@ export class ProGpuWebGpuBridge {
                     );
                 } finally {
                     frame.close();
+                }
+                break;
+            }
+            case 75: { // ImportExternalVideoFrame
+                const payloadLen = view.getUint32(p - 4, true) - 8;
+                if (payloadLen < 12) {
+                    throw new Error("Truncated PGPU opcode 75 ImportExternalVideoFrame payload.");
+                }
+                const frameId = view.getUint32(p, true);
+                const externalTextureId = view.getUint32(p + 4, true);
+                const colorSpaceFlags = view.getUint32(p + 8, true);
+                const fallbackTextureId = payloadLen >= 16 ? view.getUint32(p + 12, true) : 0;
+                if (frameId === 0 || externalTextureId === 0) {
+                    throw new Error("PGPU opcode 75 requires non-zero frameId and externalTextureId.");
+                }
+
+                const trackedDims = this.resourceDimensions.get(externalTextureId) ??
+                    (fallbackTextureId !== 0 ? this.resourceDimensions.get(fallbackTextureId) : undefined);
+                let source = this.externalVideoSources.get(frameId);
+                let ownedTransferredFrame = false;
+                if (source == null) {
+                    if (trackedDims == null) {
+                        throw new Error(`No dimension metadata registered for externalTextureId ${externalTextureId}.`);
+                    }
+                    source = SharedGlFrames.takeTransferredVideoFrame(frameId, trackedDims.width, trackedDims.height);
+                    ownedTransferredFrame = true;
+                }
+
+                const previousRecord = this.activeExternalVideoFrames.get(externalTextureId);
+                if (previousRecord != null && previousRecord.frame !== source && !previousRecord.retirementScheduled) {
+                    this.retireExternalVideoFrameRecord(externalTextureId, previousRecord);
+                }
+
+                const colorSpace = (colorSpaceFlags & 0xff) === PGPU_EXTERNAL_VIDEO_COLOR_DISPLAY_P3
+                    ? "display-p3"
+                    : "srgb";
+                const flipY = (colorSpaceFlags & PGPU_EXTERNAL_VIDEO_FLAG_FLIP_Y) !== 0;
+                const requireZeroCopy = (colorSpaceFlags & PGPU_EXTERNAL_VIDEO_FLAG_REQUIRE_ZERO_COPY) !== 0 &&
+                    (colorSpaceFlags & PGPU_EXTERNAL_VIDEO_FLAG_ALLOW_COPY_FALLBACK) === 0;
+                const width = Math.max(
+                    1,
+                    trackedDims?.width ?? source.videoWidth ?? source.displayWidth ?? source.codedWidth ?? source.naturalWidth ?? source.width ?? 1
+                );
+                const height = Math.max(
+                    1,
+                    trackedDims?.height ?? source.videoHeight ?? source.displayHeight ?? source.codedHeight ?? source.naturalHeight ?? source.height ?? 1
+                );
+
+                const TEXTURE_BINDING_BIT = 0x04;
+                const COPY_DST_BIT = 0x02;
+                const RENDER_ATTACHMENT_BIT = 0x10;
+                const parentTextureHandle = trackedDims?.parentTextureHandle;
+
+                const resolveTargetTexture = (requireRenderAttachment: boolean): {
+                    texture: any;
+                    width: number;
+                    height: number;
+                    format: string;
+                    usage: number;
+                    ownedByExternalImport: boolean;
+                    isFresh: boolean;
+                } | null => {
+                    if (fallbackTextureId !== 0) {
+                        const fbDims = this.resourceDimensions.get(fallbackTextureId);
+                        const fbTexHandle = fbDims?.parentTextureHandle ?? fallbackTextureId;
+                        const fb = res[fbTexHandle];
+                        const fbMeta = this.externalResourceMetadata.get(fbTexHandle);
+                        const fbActualDims = this.resourceDimensions.get(fbTexHandle) ?? fbDims;
+                        if (fb != null && fb.destroyed !== true) {
+                            const fbUsage = fbMeta?.usage ?? fbActualDims?.usage ?? fb.usage ?? (TEXTURE_BINDING_BIT | COPY_DST_BIT | RENDER_ATTACHMENT_BIT);
+                            const fbFormat = fbMeta?.format ?? fbActualDims?.format ?? fb.format ?? "rgba8unorm";
+                            const fbW = fbMeta?.width ?? fbActualDims?.width ?? fb.width ?? width;
+                            const fbH = fbMeta?.height ?? fbActualDims?.height ?? fb.height ?? height;
+                            if (!requireRenderAttachment || (fbUsage & RENDER_ATTACHMENT_BIT) !== 0) {
+                                return {
+                                    texture: fb,
+                                    width: fbW,
+                                    height: fbH,
+                                    format: fbFormat,
+                                    usage: fbUsage,
+                                    ownedByExternalImport: Boolean(fbMeta?.ownedByExternalImport),
+                                    isFresh: false
+                                };
+                            }
+                            return null;
+                        }
+                    }
+
+                    if (parentTextureHandle != null) {
+                        const parentTex = res[parentTextureHandle];
+                        const parentDims = this.resourceDimensions.get(parentTextureHandle);
+                        const parentMeta = this.externalResourceMetadata.get(parentTextureHandle);
+                        if (parentTex != null && parentTex.destroyed !== true) {
+                            const pUsage = parentMeta?.usage ?? parentDims?.usage ?? parentTex.usage ?? (TEXTURE_BINDING_BIT | COPY_DST_BIT | RENDER_ATTACHMENT_BIT);
+                            const pFormat = parentMeta?.format ?? parentDims?.format ?? parentTex.format ?? "rgba8unorm";
+                            const pW = parentMeta?.width ?? parentDims?.width ?? parentTex.width ?? width;
+                            const pH = parentMeta?.height ?? parentDims?.height ?? parentTex.height ?? height;
+                            if (!requireRenderAttachment || (pUsage & RENDER_ATTACHMENT_BIT) !== 0) {
+                                return {
+                                    texture: parentTex,
+                                    width: pW,
+                                    height: pH,
+                                    format: pFormat,
+                                    usage: pUsage,
+                                    ownedByExternalImport: false,
+                                    isFresh: false
+                                };
+                            }
+                            return null;
+                        }
+                    }
+
+                    const existing = res[externalTextureId];
+                    const existingMeta = this.externalResourceMetadata.get(externalTextureId);
+                    const existingDims = this.resourceDimensions.get(externalTextureId);
+                    if (existing != null && existing.destroyed !== true && (existingMeta?.kind === "texture" || existingDims != null)) {
+                        const exUsage = existingMeta?.usage ?? existingDims?.usage ?? existing.usage ?? (TEXTURE_BINDING_BIT | COPY_DST_BIT | RENDER_ATTACHMENT_BIT);
+                        const exFormat = existingMeta?.format ?? existingDims?.format ?? existing.format ?? "rgba8unorm";
+                        const exW = existingMeta?.width ?? existingDims?.width ?? existing.width ?? 0;
+                        const exH = existingMeta?.height ?? existingDims?.height ?? existing.height ?? 0;
+                        if (exW === width && exH === height && (!requireRenderAttachment || (exUsage & RENDER_ATTACHMENT_BIT) !== 0)) {
+                            return {
+                                texture: existing,
+                                width: exW,
+                                height: exH,
+                                format: exFormat,
+                                usage: exUsage,
+                                ownedByExternalImport: Boolean(existingMeta?.ownedByExternalImport),
+                                isFresh: false
+                            };
+                        }
+                        if (existingMeta?.ownedByExternalImport === true && typeof existing.destroy === "function") {
+                            try {
+                                existing.destroy();
+                            } catch {
+                                // Ignore already-destroyed target texture.
+                            }
+                        }
+                    }
+
+                    const defaultUsage = TEXTURE_BINDING_BIT | COPY_DST_BIT | RENDER_ATTACHMENT_BIT;
+                    const created = device.createTexture({
+                        label: "ProGPU external video target",
+                        size: { width, height, depthOrArrayLayers: 1 },
+                        format: "rgba8unorm",
+                        usage: defaultUsage
+                    });
+                    this.texturesCreated++;
+                    return {
+                        texture: created,
+                        width,
+                        height,
+                        format: "rgba8unorm",
+                        usage: defaultUsage,
+                        ownedByExternalImport: true,
+                        isFresh: true
+                    };
+                };
+
+                let importedZeroCopy = false;
+                if (this.supportsExternalTexture() && typeof device.importExternalTexture === "function") {
+                    const blitTarget = resolveTargetTexture(true);
+                    if (blitTarget != null) {
+                        try {
+                            // Import GPUExternalTexture and immediately GPU-blit it inside this same microtask
+                            // into a persistent 2D GPUTexture so downstream texture_2d<f32> pipelines never hit
+                            // type mismatches or expired-external-texture validation errors, with zero CPU readback.
+                            const externalTexture = device.importExternalTexture({ source, colorSpace });
+                            const { pipeline, sampler } = this.getExternalTextureBlitResources(device, blitTarget.format, flipY);
+                            const bindGroup = device.createBindGroup({
+                                label: "ProGPU external texture blit bind group",
+                                layout: pipeline.getBindGroupLayout(0),
+                                entries: [
+                                    { binding: 0, resource: sampler },
+                                    { binding: 1, resource: externalTexture }
+                                ]
+                            });
+                            const blitEncoder = device.createCommandEncoder({
+                                label: "ProGPU external texture blit encoder"
+                            });
+                            const pass = blitEncoder.beginRenderPass({
+                                colorAttachments: [{
+                                    view: blitTarget.texture.createView(),
+                                    loadOp: "clear",
+                                    storeOp: "store",
+                                    clearValue: { r: 0, g: 0, b: 0, a: 1 }
+                                }]
+                            });
+                            pass.setPipeline(pipeline);
+                            pass.setBindGroup(0, bindGroup);
+                            pass.draw(3);
+                            pass.end();
+                            device.queue.submit([blitEncoder.finish()]);
+
+                            res[externalTextureId] = parentTextureHandle != null && typeof blitTarget.texture.createView === "function"
+                                ? blitTarget.texture.createView()
+                                : blitTarget.texture;
+                            this.resourceDimensions.set(externalTextureId, {
+                                width: blitTarget.width,
+                                height: blitTarget.height,
+                                format: blitTarget.format,
+                                usage: blitTarget.usage,
+                                ...(parentTextureHandle != null ? { parentTextureHandle } : {})
+                            });
+                            this.externalResourceMetadata.set(externalTextureId, {
+                                kind: "texture",
+                                mediaId: frameId,
+                                colorSpace,
+                                zeroCopy: true,
+                                width: blitTarget.width,
+                                height: blitTarget.height,
+                                format: blitTarget.format,
+                                usage: blitTarget.usage,
+                                ownedByExternalImport: parentTextureHandle != null ? false : blitTarget.ownedByExternalImport
+                            });
+                            if (ownedTransferredFrame && typeof (source as VideoFrame).close === "function") {
+                                const record: ActiveExternalVideoFrameRecord = {
+                                    frame: source as VideoFrame,
+                                    mediaId: frameId,
+                                    closed: false,
+                                    retirementScheduled: false
+                                };
+                                this.activeExternalVideoFrames.set(externalTextureId, record);
+                                this.scheduleDeferredVideoFrameRetirement(device, externalTextureId, record);
+                            }
+                            this.externalTexturesImported++;
+                            this.externalTexturesZeroCopy++;
+                            importedZeroCopy = true;
+                        } catch (err) {
+                            if (blitTarget.isFresh && blitTarget.ownedByExternalImport && typeof blitTarget.texture.destroy === "function") {
+                                try {
+                                    blitTarget.texture.destroy();
+                                } catch {
+                                    // Ignore cleanup errors.
+                                }
+                            }
+                            if (requireZeroCopy) {
+                                if (ownedTransferredFrame) { (source as VideoFrame).close(); }
+                                throw err;
+                            }
+                        }
+                    } else if (requireZeroCopy) {
+                        if (ownedTransferredFrame) { (source as VideoFrame).close(); }
+                        throw new Error("Zero-copy external texture target lacks RENDER_ATTACHMENT usage.");
+                    }
+                } else if (requireZeroCopy) {
+                    if (ownedTransferredFrame) { (source as VideoFrame).close(); }
+                    throw new Error("Zero-copy GPUDevice.importExternalTexture is unavailable on this browser backend.");
+                }
+
+                if (!importedZeroCopy) {
+                    try {
+                        if (typeof device.queue.copyExternalImageToTexture !== "function") {
+                            throw new Error("ImportExternalVideoFrame fallback requires GPUQueue.copyExternalImageToTexture");
+                        }
+                        const copyTarget = resolveTargetTexture(false);
+                        if (copyTarget == null) {
+                            throw new Error("Unable to resolve fallback destination texture for ImportExternalVideoFrame.");
+                        }
+                        const copyWidth = Math.min(width, copyTarget.width);
+                        const copyHeight = Math.min(height, copyTarget.height);
+                        device.queue.copyExternalImageToTexture(
+                            { source, flipY },
+                            { texture: copyTarget.texture, mipLevel: 0, origin: { x: 0, y: 0, z: 0 }, colorSpace, premultipliedAlpha: true },
+                            { width: copyWidth, height: copyHeight, depthOrArrayLayers: 1 }
+                        );
+                        res[externalTextureId] = parentTextureHandle != null && typeof copyTarget.texture.createView === "function"
+                            ? copyTarget.texture.createView()
+                            : copyTarget.texture;
+                        this.resourceDimensions.set(externalTextureId, {
+                            width: copyTarget.width,
+                            height: copyTarget.height,
+                            format: copyTarget.format,
+                            usage: copyTarget.usage,
+                            ...(parentTextureHandle != null ? { parentTextureHandle } : {})
+                        });
+                        this.externalResourceMetadata.set(externalTextureId, {
+                            kind: "texture",
+                            mediaId: frameId,
+                            colorSpace,
+                            zeroCopy: false,
+                            width: copyTarget.width,
+                            height: copyTarget.height,
+                            format: copyTarget.format,
+                            usage: copyTarget.usage,
+                            ownedByExternalImport: parentTextureHandle != null ? false : copyTarget.ownedByExternalImport
+                        });
+                        this.externalTexturesImported++;
+                        this.externalTexturesCopyFallback++;
+                    } finally {
+                        if (ownedTransferredFrame) {
+                            (source as VideoFrame).close();
+                        }
+                    }
                 }
                 break;
             }

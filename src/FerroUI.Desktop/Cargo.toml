@@ -15,7 +15,9 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia", "image-fetcher", "linux-dbus"]
+default = ["progpu", "image-fetcher", "linux-dbus"]
+# Default zero-Skia WebGPU/ProGPU render and text-shaping backend.
+progpu = ["dep:ferroui-progpu"]
 skia = ["dep:ferroui-skia", "ferroui-skia/opengl", "ferroui-skia/metal", "ferroui-skia/vulkan-interop", "ferroui-vello?/opengl", "dep:ferroui-harfbuzz", "ferroui-platform-integration/skia", "ferroui-platform-integration/harfbuzz", "ferroui-win32/angle", "ferroui-x11/opengl", "ferroui-x11/vulkan"]
 # Skia Ganesh on Vulkan on desktop platforms that do not include it by default (#2404).
 vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan", "ferroui-x11/vulkan"]
@@ -23,7 +25,7 @@ vulkan = ["skia", "ferroui-skia?/vulkan", "ferroui-win32/vulkan", "ferroui-x11/v
 graphite-vulkan = ["vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
 # Full FreeDesktop D-Bus integration (`zbus`: AT-SPI, IME, portals, global menus, tray icon, notifications).
 # Included in `default` on desktop; applications targeting minimal Linux binary size can opt into
-# `linux-thin-dbus` instead (`--no-default-features --features skia,linux-thin-dbus`).
+# `linux-thin-dbus` instead (`--no-default-features --features progpu,linux-thin-dbus`).
 linux-dbus = ["ferroui-x11/dbus", "ferroui-freedesktop/zbus"]
 # Thin non-generic Unix-socket D-Bus settings client (`org.freedesktop.portal.Settings`, zero `zbus`).
 linux-thin-dbus = ["ferroui-x11/thin-dbus", "ferroui-freedesktop/thin-dbus"]
@@ -31,7 +33,7 @@ linux-thin-dbus = ["ferroui-x11/thin-dbus", "ferroui-freedesktop/thin-dbus"]
 # desktop Rust apps; disabled in by-use C ABI builds that do not enable the `images` area.
 image-fetcher = ["ferroui-native/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
-# `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
+# `--no-default-features --features direct2d`; it does not build beside `progpu` or `skia` on Windows.
 direct2d = ["dep:ferroui-direct2d", "ferroui-platform-integration/direct2d", "ferroui-win32/native-d3d11"]
 # Custom effects whose programs are compiled at run time (naga and the system's D3DCompiler).
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
@@ -46,14 +48,14 @@ quartz = ["dep:ferroui-quartz", "ferroui-platform-integration/quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # WPF-style 3D scenes (`Viewport3D`, #608, #2327) on whichever desktop render backend is enabled.
-media3d = ["ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-quartz?/media3d", "ferroui-direct2d?/media3d"]
+media3d = ["ferroui-progpu?/media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-quartz?/media3d", "ferroui-direct2d?/media3d"]
 # The text range accessibility of an editor's text provider on macOS (`ferroui-native/text-editor`).
 # `ferroui-edit` turns it on through `ferroui-native`; this forwards it for an application that
 # implements span operations of its own.
 # Simulated bold and oblique faces of the web fonts share the font data of their
 # source face: the backend's typeface simulator is registered. Without it a simulated face is made
 # from a copy of the font, and an application links no simulator.
-simulated-typefaces = []
+simulated-typefaces = ["ferroui-progpu?/simulated-typefaces"]
 text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
@@ -108,12 +110,13 @@ platform-menu = ["ferroui-native/platform-menu"]
 trackpad-scroll = ["ferroui-base/trackpad-scroll", "ferroui-native/trackpad-scroll"]
 # Shown-window frame capture and GPU frame comparison (#2257, #2368). Off by default so
 # applications that do not capture frames link none of it.
-frame-capture = ["ferroui-base/frame-capture", "ferroui-skia?/frame-capture"]
+frame-capture = ["ferroui-base/frame-capture", "ferroui-progpu?/frame-capture", "ferroui-skia?/frame-capture"]
 
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-platform-integration.workspace = true
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-vello = { path = "../Vello/FerroUI.Vello", version = "=0.7.0-preview.1", optional = true, default-features = false }

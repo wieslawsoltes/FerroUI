@@ -238,6 +238,10 @@ pub struct ServerCompositionTarget {
     /// Demand-rooted overlay coordinator handle attached only when a
     /// `NativeControlHost` is active (+0 B in `samples/HelloWorld`, #2499).
     overlay_coordinator: RefCell<Option<Rc<dyn Any>>>,
+    /// Optional GPU/native spatial hit-tester synchronized from this target's server visual tree.
+    spatial_hit_tester: RefCell<Option<crate::hit_testing::GpuSpatialHitTester>>,
+    /// Monotonic generation bumped whenever `update()` refreshes transforms or clip bounds.
+    spatial_sync_generation: Cell<u64>,
 }
 
 /// Zero-allocation dirty rect collector used before the first frame is presented (#753).
@@ -378,6 +382,8 @@ impl ServerCompositionTarget {
                 kept_surfaces: KeptSurfacePool::new(),
                 moves: Moves::default(),
                 overlay_coordinator: RefCell::new(None),
+                spatial_hit_tester: RefCell::new(None),
+                spatial_sync_generation: Cell::new(0),
             }
         })
     }
@@ -449,6 +455,208 @@ impl ServerCompositionTarget {
 
     pub fn set_debug_events(&self, value: Option<Arc<dyn ICompositionTargetDebugEvents>>) {
         *self.debug_events.borrow_mut() = value;
+    }
+
+    /// Attaches (or detaches) a persistent GPU/native
+    /// [`ISpatialHitTestTarget`](crate::platform::ISpatialHitTestTarget) to this server target.
+    pub fn set_spatial_hit_test_target(
+        &self,
+        target: Option<Arc<dyn crate::platform::ISpatialHitTestTarget>>,
+    ) {
+        *self.spatial_hit_tester.borrow_mut() = target
+            .map(|t| crate::hit_testing::GpuSpatialHitTester::new(Some(t)));
+    }
+
+    /// Returns the attached server-side spatial hit-test target, if any.
+    pub fn spatial_hit_test_target(
+        &self,
+    ) -> Option<Arc<dyn crate::platform::ISpatialHitTestTarget>> {
+        self.spatial_hit_tester
+            .borrow()
+            .as_ref()
+            .and_then(|tester| tester.target().cloned())
+    }
+
+    /// Synchronizes the attached server-side [`GpuSpatialHitTester`](crate::hit_testing::GpuSpatialHitTester)
+    /// from the live server visual tree. Static frames return `Ok(false)` in O(1).
+    pub fn sync_spatial_hit_tester(&self) -> Result<bool, String> {
+        let Some(root) = self.root() else {
+            return Ok(false);
+        };
+        let mut slot = self.spatial_hit_tester.borrow_mut();
+        let Some(tester) = slot.as_mut() else {
+            return Ok(false);
+        };
+        let generation = self.spatial_sync_generation.get().max(1);
+        let mut entities = Vec::new();
+        let mut next_entity_id = 1u32;
+        let mut next_z_order = 1u32;
+        Self::collect_server_spatial_subtree(
+            &root,
+            Matrix::IDENTITY,
+            1.0,
+            None,
+            &mut entities,
+            &mut next_entity_id,
+            &mut next_z_order,
+        );
+        tester.sync_entries(generation, &entities, &[], &[])
+    }
+
+    /// Executes an accelerated front-to-back point query against the attached server spatial index.
+    pub fn hit_test_point_spatial(
+        &self,
+        point: crate::Point,
+        tolerance: f32,
+        filter_mask: u32,
+        inv_camera: Option<Matrix>,
+        max_results: usize,
+    ) -> Vec<crate::platform::SpatialHitMatch> {
+        if self.spatial_hit_tester.borrow().is_none() {
+            return Vec::new();
+        }
+        let _ = self.sync_spatial_hit_tester();
+        self.spatial_hit_tester
+            .borrow()
+            .as_ref()
+            .map_or_else(Vec::new, |tester| {
+                tester.hit_test_point(point, tolerance, filter_mask, inv_camera, max_results)
+            })
+    }
+
+    /// Executes an accelerated Window/Crossing marquee query against the attached server spatial index.
+    pub fn hit_test_marquee_spatial(
+        &self,
+        rect: crate::Rect,
+        mode: crate::platform::SpatialMarqueeMode,
+        shape: crate::platform::SpatialMarqueeShape,
+        filter_mask: u32,
+        inv_camera: Option<Matrix>,
+        max_results: usize,
+    ) -> (Vec<crate::platform::SpatialHitMatch>, u32) {
+        if self.spatial_hit_tester.borrow().is_none() {
+            return (Vec::new(), 0);
+        }
+        let _ = self.sync_spatial_hit_tester();
+        self.spatial_hit_tester
+            .borrow()
+            .as_ref()
+            .map_or_else(|| (Vec::new(), 0), |tester| {
+                tester.hit_test_marquee(rect, mode, shape, filter_mask, inv_camera, max_results)
+            })
+    }
+
+    fn collect_server_spatial_subtree(
+        visual: &Rc<ServerCompositionVisual>,
+        parent_world: Matrix,
+        parent_opacity: f32,
+        parent_clip: Option<(f32, f32, f32, f32)>,
+        entities: &mut Vec<crate::platform::SpatialEntityRecord>,
+        next_entity_id: &mut u32,
+        next_z_order: &mut u32,
+    ) {
+        let eff_opacity = parent_opacity * visual.opacity();
+        if !visual.visible() || !visual.is_hit_test_visible() || eff_opacity <= 0.0 {
+            return;
+        }
+        let world = visual.combined_transform_matrix() * parent_world;
+        let size = visual.size();
+        let rect_aabb = |r: crate::Rect| -> Option<(f32, f32, f32, f32)> {
+            let pts = [
+                world.transform(crate::Point::new(r.x, r.y)),
+                world.transform(crate::Point::new(r.right(), r.y)),
+                world.transform(crate::Point::new(r.right(), r.bottom())),
+                world.transform(crate::Point::new(r.x, r.bottom())),
+            ];
+            let mut min_x = f64::INFINITY;
+            let mut min_y = f64::INFINITY;
+            let mut max_x = f64::NEG_INFINITY;
+            let mut max_y = f64::NEG_INFINITY;
+            for p in pts {
+                if !p.x.is_finite() || !p.y.is_finite() {
+                    return None;
+                }
+                min_x = min_x.min(p.x);
+                min_y = min_y.min(p.y);
+                max_x = max_x.max(p.x);
+                max_y = max_y.max(p.y);
+            }
+            (max_x > min_x && max_y > min_y)
+                .then_some((min_x as f32, min_y as f32, max_x as f32, max_y as f32))
+        };
+        let intersect = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| -> Option<(f32, f32, f32, f32)> {
+            let min_x = a.0.max(b.0);
+            let min_y = a.1.max(b.1);
+            let max_x = a.2.min(b.2);
+            let max_y = a.3.min(b.3);
+            (max_x > min_x && max_y > min_y).then_some((min_x, min_y, max_x, max_y))
+        };
+
+        let mut clip_aabb = parent_clip;
+        if visual.clip_to_bounds() {
+            let Some(bc) = rect_aabb(crate::Rect::new(0.0, 0.0, size.x.max(0.0), size.y.max(0.0))) else {
+                return;
+            };
+            clip_aabb = match clip_aabb {
+                Some(prev) => intersect(prev, bc),
+                None => Some(bc),
+            };
+            if clip_aabb.is_none() {
+                return;
+            }
+        }
+        if let Some(geom) = visual.clip() {
+            let Some(gc) = rect_aabb(geom.bounds()) else {
+                return;
+            };
+            clip_aabb = match clip_aabb {
+                Some(prev) => intersect(prev, gc),
+                None => Some(gc),
+            };
+            if clip_aabb.is_none() {
+                return;
+            }
+        }
+
+        if size.x > 0.0 && size.y > 0.0 {
+            if let Some(raw) = rect_aabb(crate::Rect::new(0.0, 0.0, size.x, size.y)) {
+                let effective = match clip_aabb {
+                    Some(c) => intersect(raw, c),
+                    None => Some(raw),
+                };
+                if let Some((min_x, min_y, max_x, max_y)) = effective {
+                    let entity_id = *next_entity_id;
+                    *next_entity_id = next_entity_id.saturating_add(1);
+                    let z_order = *next_z_order;
+                    *next_z_order = next_z_order.saturating_add(1);
+                    entities.push(crate::platform::SpatialEntityRecord::new(
+                        min_x,
+                        min_y,
+                        max_x,
+                        max_y,
+                        entity_id,
+                        Rc::as_ptr(visual) as usize as u32,
+                        z_order,
+                        crate::platform::SpatialEntityKind::Rect,
+                        0,
+                    ));
+                }
+            }
+        }
+
+        if let Some(children) = visual.children() {
+            for child in children.list().iter() {
+                Self::collect_server_spatial_subtree(
+                    child,
+                    world,
+                    eff_opacity,
+                    clip_aabb,
+                    entities,
+                    next_entity_id,
+                    next_z_order,
+                );
+            }
+        }
     }
 
     pub fn rendered_visuals(&self) -> i32 {
@@ -550,6 +758,11 @@ impl ServerCompositionTarget {
             } else {
                 root.update_root(collector, transform, root_bounds);
             }
+        }
+        self.spatial_sync_generation
+            .set(self.spatial_sync_generation.get().saturating_add(1));
+        if let Some(tester) = self.spatial_hit_tester.borrow_mut().as_mut() {
+            tester.invalidate();
         }
         self.update_requested.set(false);
         self.overlays.mark_update_call_end(self);
@@ -1686,6 +1899,7 @@ impl IServerObject for ServerCompositionTarget {
             eprintln!("{summary}");
         }
         self.kept_surfaces.clear();
+        *self.spatial_hit_tester.borrow_mut() = None;
         self.reset_render_target();
         if let (Some(compositor), Some(this)) = (self.compositor(), self.this.upgrade()) {
             compositor.remove_composition_target(&this);

@@ -30,7 +30,7 @@ ferroui-fonts-inter.workspace = true
 wasm-bindgen.workspace = true
 
 [features]
-default = ["skia"]
+default = ["progpu"]
 skia = [
     "ferroui-platform-integration/browser-skia",
     "ferroui-media-browser/skia",

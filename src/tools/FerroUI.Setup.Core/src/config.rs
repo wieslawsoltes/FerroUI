@@ -44,7 +44,7 @@ impl Default for DefaultsConfig {
             bundle_id_prefix: "com.example".to_string(),
             template: "rsx".to_string(),
             theme: "fluent".to_string(),
-            renderer: "skia".to_string(),
+            renderer: "progpu".to_string(),
             targets: vec!["desktop".to_string()],
             dependency_mode: "crates".to_string(),
             compiler_cache: "none".to_string(),

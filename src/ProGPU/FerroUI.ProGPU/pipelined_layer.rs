@@ -392,9 +392,37 @@ impl PipelinePolicy {
 struct RawExternalImage {
     resource_id: u64,
     generation: u64,
+    flags: u32,
     view: usize,
     width: u32,
     height: u32,
+}
+
+fn collect_raw_external_images(images: &[SampledTexture]) -> Vec<RawExternalImage> {
+    let mut raw = Vec::with_capacity(images.len());
+    for img in images {
+        raw.push(RawExternalImage {
+            resource_id: img.resource_id,
+            generation: img.generation,
+            flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+            view: img.texture.view() as usize,
+            width: img.texture.width(),
+            height: img.texture.height(),
+        });
+        if let Some(chroma) = &img.chroma {
+            raw.push(RawExternalImage {
+                resource_id: img.resource_id,
+                generation: img.generation,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA,
+                view: chroma.view() as usize,
+                width: chroma.width(),
+                height: chroma.height(),
+            });
+        }
+    }
+    raw.sort_by_key(|img| (img.resource_id, img.flags));
+    raw.dedup_by_key(|img| (img.resource_id, img.flags));
+    raw
 }
 
 struct SharedJob {
@@ -658,7 +686,7 @@ impl ProGpuWorker {
         for img in &shared.images {
             bindings.push(progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+                flags: img.flags,
                 resource_id: img.resource_id,
                 generation: img.generation,
                 texture_view: img.view,
@@ -917,6 +945,21 @@ impl Inner {
                         first_error = Some(err);
                     }
                 }
+            }
+        }
+        if let Some(gpu) = &self.gpu {
+            let completion = ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion::new();
+            let mut retained_any = false;
+            for img in self.in_flight_images.borrow().iter() {
+                if let Some(lease) = img.frame_lease.borrow_mut().take() {
+                    if completion.retain(lease).is_err() {
+                        completion.mark_indeterminate();
+                    }
+                    retained_any = true;
+                }
+            }
+            if retained_any {
+                gpu.device().release_frames_after_submitted_work(completion);
             }
         }
         self.in_flight_images.borrow_mut().clear();
@@ -1401,18 +1444,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             match recording.scene.take_built_stream(recycle) {
                 Ok(stream) => {
                     total_stream_bytes += stream.len();
-                    let mut raw_images: Vec<RawExternalImage> = recording
-                        .images
-                        .iter()
-                        .map(|img| RawExternalImage {
-                            resource_id: img.resource_id,
-                            generation: img.generation,
-                            view: img.texture.view() as usize,
-                            width: img.texture.width(),
-                            height: img.texture.height(),
-                        })
-                        .collect();
-                    raw_images.sort_by_key(|img| img.resource_id);
+                    let raw_images = collect_raw_external_images(&recording.images);
                     all_images.extend(recording.images);
                     band_jobs.push(BandJob {
                         band_index: index,
@@ -1529,18 +1561,7 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                         match recording.scene.take_built_stream(recycle) {
                             Ok(stream) => {
                                 inner.last_stream_bytes.set(stream.len());
-                                let mut raw_images: Vec<RawExternalImage> = recording
-                                    .images
-                                    .iter()
-                                    .map(|img| RawExternalImage {
-                                        resource_id: img.resource_id,
-                                        generation: img.generation,
-                                        view: img.texture.view() as usize,
-                                        width: img.texture.width(),
-                                        height: img.texture.height(),
-                                    })
-                                    .collect();
-                                raw_images.sort_by_key(|img| img.resource_id);
+                                let raw_images = collect_raw_external_images(&recording.images);
                                 let shared = Arc::new(SharedJob {
                                     stream,
                                     scene_id,
@@ -1590,6 +1611,15 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
             })),
         )
         .with_viewport(self.inner.size);
+        if !pipelined {
+            if let (Some(engine), Some(texture)) = (&self.inner.engine, &self.inner.texture) {
+                ctx = ctx.with_backdrop_target(
+                    texture.clone(),
+                    engine.clone(),
+                    self.inner.has_rendered_once.get(),
+                );
+            }
+        }
         if let Some(scaling) = &self.inner.frame_target_scaling {
             ctx = ctx.with_frame_target_scaling(scaling.clone());
         }
@@ -1804,6 +1834,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: false,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
@@ -2000,6 +2031,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: true,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
@@ -2043,6 +2075,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: false,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
@@ -2068,6 +2101,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: true,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
@@ -2109,6 +2143,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: false,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,
@@ -2143,6 +2178,7 @@ mod tests {
             images: Vec::new(),
             groups: None,
             frame_clear: None,
+            preserve_target: false,
             has_effects: true,
             #[cfg(not(target_os = "emscripten"))]
             present_blit: None,

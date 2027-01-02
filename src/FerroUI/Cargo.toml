@@ -19,9 +19,18 @@ path = "lib.rs"
 # that crate without the `ferroui-` prefix.
 [features]
 default = ["desktop", "fluent"]
+# The desktop platform shell (`ferroui-desktop` without selecting a render backend).
+desktop-base = ["dep:ferroui-desktop", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
 # The desktop entry point (`use_platform_detect`): the platform of the operating system (macOS,
-# Windows or X11 on Linux), Skia for rendering and HarfBuzz for text shaping.
-desktop = ["dep:ferroui-desktop", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
+# Windows or X11 on Linux) and ProGPU for rendering and text shaping (zero Skia, zero HarfBuzz).
+desktop-progpu = ["desktop-base", "progpu", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
+desktop = ["desktop-progpu"]
+# The ProGPU render and text-shaping backend.
+progpu = ["dep:ferroui-progpu"]
+# Opt-in legacy Skia renderer and HarfBuzz shaper.
+skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-desktop?/skia"]
+# Desktop entry point opting into Skia and HarfBuzz (zero ProGPU linkage).
+desktop-skia = ["desktop-base", "skia", "ferroui-desktop/skia", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
@@ -77,8 +86,10 @@ devtools = ["dep:ferroui-devtools", "ferroui-devtools/browser"]
 reactive = ["dep:ferroui-system", "dep:ferroui-reactive"]
 dynamic-data = ["reactive", "dep:ferroui-dynamic-data"]
 reactiveui = ["reactive", "dep:ferroui-splat", "dep:ferroui-reactiveui", "dep:ferroui-reactiveui-controls"]
-# The browser platform (wasm32-unknown-emscripten), with Skia and HarfBuzz as on the desktop.
-browser = ["dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-skia", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+# The browser platform (wasm32-unknown-emscripten), with WebGPU ProGPU by default (zero Skia, zero HarfBuzz).
+browser = ["dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-progpu", "dep:ferroui-progpu", "ferroui-progpu/browser-wasm-bindgen"]
+# Opt-in browser platform with Skia and HarfBuzz.
+browser-skia = ["dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-skia", "dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # The browser platform with Vello alone: no Skia in the module.
 browser-vello = ["dep:ferroui-browser", "dep:ferroui-platform-integration", "ferroui-platform-integration/browser-vello", "dep:ferroui-harfbuzz", "vello"]
 # The Vello render backend: its CPU mode, and its two GPU modes.
@@ -86,9 +97,9 @@ vello = ["dep:ferroui-vello"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
 # WPF-style 3D (#608, #2327, docs/porting/media3d.md): Viewport3D and the Media3D scene model, and
-# the 3D scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia`,
-# `ferroui-vello`, `ferroui-quartz`, and `ferroui-direct2d` via `ferroui-desktop`).
-media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-desktop?/media3d"]
+# the 3D scenes drawn by the render backends the application enables (`media3d` of `ferroui-progpu`,
+# `ferroui-skia`, `ferroui-vello`, `ferroui-quartz`, and `ferroui-direct2d` via `ferroui-desktop`).
+media3d = ["dep:ferroui-media3d", "ferroui-progpu?/media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d", "ferroui-desktop?/media3d"]
 # Printing (docs/porting/printing.md): PrintDocument, PrintVisual, the print dialogs, the preview and
 # PDF output, and what it needs of the render backend (the path data of the Skia geometries for the
 # vector output of the pages, `ferroui-skia/printing`).
@@ -124,7 +135,8 @@ haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-markup.workspace = true
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }

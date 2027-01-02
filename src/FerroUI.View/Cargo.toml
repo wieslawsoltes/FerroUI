@@ -31,23 +31,28 @@ required-features = ["desktop"]
 [features]
 default = []
 # `launch`, `open_window`: an application on the platform of the operating system with the Fluent
-# theme, rendered by Skia.
-desktop = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-dbus"]
-# Skia desktop entry point using the thin Unix-socket D-Bus settings client on Linux (zero `zbus`).
-desktop-thin-dbus = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-thin-dbus"]
-# Opt-in Linux D-Bus selection when pairing with `vello` or `desktop-platform`.
+# theme, rendered by ProGPU (zero Skia, zero HarfBuzz).
+desktop = ["desktop-platform", "ferroui-desktop/progpu", "ferroui-desktop/linux-dbus"]
+# ProGPU desktop entry point using the thin Unix-socket D-Bus settings client on Linux (zero `zbus`).
+desktop-thin-dbus = ["desktop-platform", "ferroui-desktop/progpu", "ferroui-desktop/linux-thin-dbus"]
+# Explicit ProGPU desktop entry point without selecting a Linux D-Bus mode.
+progpu = ["desktop-platform", "ferroui-desktop/progpu"]
+# Opt-in legacy Skia desktop entry point.
+skia = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-dbus"]
+skia-thin-dbus = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-thin-dbus"]
+# Opt-in Linux D-Bus selection when pairing with `progpu`, `vello`, or `desktop-platform`.
 linux-dbus = ["ferroui-desktop?/linux-dbus"]
 linux-thin-dbus = ["ferroui-desktop?/linux-thin-dbus"]
 # The same entry points without a render backend; one of the features below, or `desktop`, adds it.
 desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
-# The entry points rendered by Vello instead of Skia, which is then not linked: its CPU mode, and
+# The entry points rendered by Vello instead of ProGPU/Skia: its CPU mode, and
 # with `vello-hybrid` and `vello-gpu` its GPU modes (the features of `ferroui-desktop`).
 vello = ["desktop-platform", "ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
-# Optional Quartz backend beside Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
-quartz = ["dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
-quartz-metal = ["quartz", "ferroui-quartz/metal"]
+# Optional Quartz backend beside ProGPU/Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
+quartz = ["desktop-platform", "ferroui-desktop/quartz", "dep:ferroui-quartz", "dep:ferroui-platform-integration", "ferroui-platform-integration/quartz"]
+quartz-metal = ["quartz", "ferroui-desktop/quartz-metal", "ferroui-quartz/metal"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
@@ -78,7 +83,7 @@ ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 ferroui-view-syntax = { workspace = true, optional = true }
 ferroui-reload-protocol = { workspace = true, optional = true, features = ["editor-events"] }
-# Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
+# Without its default backend, so that `vello`/`skia`/`quartz` leave ProGPU out; `desktop` adds ProGPU.
 ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-platform-integration = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }

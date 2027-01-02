@@ -11,6 +11,7 @@ use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::AppBuilder;
+#[cfg(any(feature = "themes-simple", feature = "themes-winui", feature = "themes-material", feature = "themes-macos"))]
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -72,6 +73,7 @@ impl Theme {
 }
 
 /// A theme that is applied as a whole: without the tables of types its constructor applies the units that are registered.
+#[cfg(any(feature = "themes-simple", feature = "themes-winui", feature = "themes-material", feature = "themes-macos"))]
 macro_rules! whole {
     ($number:expr, $theme:ident :: $class:ident) => {
         Theme {
@@ -261,19 +263,19 @@ offers! {
         on_thread: || ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0,
         ahead: None,
     };
-    /// ProGPU, with HarfBuzz.
+    /// ProGPU, with its native OpenType text shaper (zero Skia, zero HarfBuzz).
     #[cfg(feature = "progpu")]
     ferro_dotnet_offer_renderer_progpu: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU],
-        used_by: |builder| shaped(ferroui_progpu_integration::ProGpuApplicationExtensions::use_progpu(&builder)),
+        used_by: |builder| ferroui_progpu_integration::ProGpuApplicationExtensions::use_progpu(&builder),
         on_thread: || ferroui_progpu::create_standalone().0,
         ahead: None,
     };
-    /// ProGPU in Rust, with HarfBuzz.
+    /// ProGPU in Rust, with its native OpenType text shaper (zero Skia, zero HarfBuzz).
     #[cfg(feature = "progpu-rust")]
     ferro_dotnet_offer_renderer_progpu_rust: renderer = Renderer {
         numbers: &[FERRO_RENDERER_PROGPU_RUST],
-        used_by: |builder| shaped(ferroui_progpu_integration::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
+        used_by: |builder| ferroui_progpu_integration::ProGpuRustApplicationExtensions::use_progpu_rust(&builder),
         on_thread: || ferroui_progpu_rust::create_standalone().0,
         ahead: None,
     };
@@ -362,13 +364,15 @@ pub extern "C" fn ferro_dotnet_offer_renderer_auto() {
         ferro_dotnet_offer_renderer_quartz();
     } else if cfg!(feature = "vello") {
         ferro_dotnet_offer_renderer_vello();
+    } else if cfg!(feature = "progpu") {
+        ferro_dotnet_offer_renderer_progpu();
     } else {
         ferro_dotnet_offer_renderer_progpu_rust();
     }
 }
 
 /// The renderer with HarfBuzz for its text.
-#[cfg(any(feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+#[cfg(any(feature = "skia", feature = "vello"))]
 fn shaped(builder: AppBuilder) -> AppBuilder {
     ferroui_platform_integration::HarfBuzzApplicationExtensions::use_harfbuzz(&builder)
 }

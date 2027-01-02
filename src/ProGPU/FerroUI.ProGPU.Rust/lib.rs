@@ -18,7 +18,9 @@ mod direct_ot_shaper;
 mod drawing_context;
 mod dxbc_cache;
 mod dxbc_libraries;
+pub mod effect_graph;
 mod effects;
+pub mod external_objects;
 mod font;
 mod font_manager;
 mod gaming;
@@ -39,6 +41,7 @@ mod platform;
 mod region;
 mod scene;
 mod scene3d;
+pub mod spatial_index;
 mod targets;
 mod text_shaper;
 mod typeface;
@@ -51,7 +54,17 @@ pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
 pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
-pub use font_manager::ProGpuFontManager;
+pub use effect_graph::{
+    ExecutablePassInput, ExecutablePassPlan, ProGpuRustEffectGraphCompiler,
+    ProGpuRustEffectGraphError, ProGpuRustExecutablePlan, ProGpuRustMaterialExecutor,
+    ProGpuRustPassInputs, DEFAULT_RUST_EFFECT_GRAPH_CACHE_CAPACITY, MAX_CHILD_IMAGE_VIEWS,
+};
+pub use external_objects::{
+    ProGpuRustExternalObjectsFeature, ProGpuRustImportedImage, ProGpuRustImportedSemaphore,
+    ProGpuRustSameDeviceTexture, ProGpuRustSameDeviceTextureHandle, ProGpuRustSharedFrameBitmap,
+    MAX_EXTERNAL_FRAME_SIDE,
+};
+pub use font_manager::{typeface_simulator_of, ProGpuFontManager};
 pub use gaming::{
     AcoShaderAudit, ColorVisionMode, ColorVisionOptions, CookedShaderFormat, FrameAllocStats,
     FsrUpscaleMode, HdrColorSpace, HdrCompositeMode, HdrOptions, MemoryBudgetOptions,
@@ -77,6 +90,7 @@ pub use scene::{SceneBuildError, SceneBuilder};
 pub use scene3d::{
     Scene3DHdrConfig, Scene3DHostDepthInterop, Scene3DOutputFormat, Scene3DVideoBrushBinding,
 };
+pub use spatial_index::ProGpuRustSpatialIndex;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
 

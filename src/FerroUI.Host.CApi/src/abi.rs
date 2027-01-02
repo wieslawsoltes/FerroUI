@@ -58,6 +58,7 @@ pub const FERRO_HOST_CAP_BITMAP_UPDATE: u64 = 1 << 27;
 pub const FERRO_HOST_CAP_DISPLAY_LISTS: u64 = 1 << 28;
 pub const FERRO_HOST_CAP_INLINE_PATH_BATCH: u64 = 1 << 29;
 pub const FERRO_HOST_CAP_SCROLL_BLIT: u64 = 1 << 30;
+pub const FERRO_HOST_CAP_EXTERNAL_TEXTURES: u64 = 1 << 31;
 
 // Window backend enum constants.
 pub const FERRO_HOST_WIN_AUTO: u32 = 0;
@@ -635,6 +636,113 @@ impl Default for FerroHostFileDialogDesc {
     }
 }
 
+// ============================================================================
+// Host C ABI v1.5 Marquee Hit-Test & Zero-Copy External Texture Types
+// ============================================================================
+
+// Marquee hit-test modes (`target_hit_test_rect`).
+pub const FERRO_HOST_HIT_TEST_RECT_WINDOW: u32 = 0;
+pub const FERRO_HOST_HIT_TEST_RECT_CROSSING: u32 = 1;
+
+// Native external texture handle kinds.
+pub const FERRO_HOST_EXT_TEX_HANDLE_NONE: u32 = 0;
+pub const FERRO_HOST_EXT_TEX_HANDLE_IOSURFACE: u32 = 1;
+pub const FERRO_HOST_EXT_TEX_HANDLE_DMABUF: u32 = 2;
+pub const FERRO_HOST_EXT_TEX_HANDLE_AHARDWAREBUFFER: u32 = 3;
+pub const FERRO_HOST_EXT_TEX_HANDLE_DXGI_SHARED_HANDLE: u32 = 4;
+pub const FERRO_HOST_EXT_TEX_HANDLE_DAWN_SHARED_MEMORY: u32 = 5;
+pub const FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW: u32 = 6;
+pub const FERRO_HOST_EXT_TEX_HANDLE_WEBGPU_VIDEO_FRAME: u32 = 7;
+
+// External texture pixel formats.
+pub const FERRO_HOST_EXT_TEX_FORMAT_UNKNOWN: u32 = 0;
+pub const FERRO_HOST_EXT_TEX_FORMAT_RGBA8: u32 = 1;
+pub const FERRO_HOST_EXT_TEX_FORMAT_BGRA8: u32 = 2;
+pub const FERRO_HOST_EXT_TEX_FORMAT_NV12: u32 = 3;
+pub const FERRO_HOST_EXT_TEX_FORMAT_P010: u32 = 4;
+pub const FERRO_HOST_EXT_TEX_FORMAT_RGBA16F: u32 = 5;
+
+// External texture color spaces.
+pub const FERRO_HOST_EXT_TEX_COLOR_SRGB: u32 = 0;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT601_LIMITED: u32 = 1;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT601_FULL: u32 = 2;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT709_LIMITED: u32 = 3;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT709_FULL: u32 = 4;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_LIMITED: u32 = 5;
+pub const FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_FULL: u32 = 6;
+
+// External texture GPU synchronization fence kinds.
+pub const FERRO_HOST_EXT_TEX_FENCE_NONE: u32 = 0;
+pub const FERRO_HOST_EXT_TEX_FENCE_METAL_SHARED_EVENT: u32 = 1;
+pub const FERRO_HOST_EXT_TEX_FENCE_SYNC_FD: u32 = 2;
+pub const FERRO_HOST_EXT_TEX_FENCE_DXGI_KEYED_MUTEX: u32 = 3;
+pub const FERRO_HOST_EXT_TEX_FENCE_D3D12_FENCE_NT_HANDLE: u32 = 4;
+pub const FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE: u32 = 5;
+
+// External texture bitflags (`FerroHostExternalTextureDesc.flags`).
+pub const FERRO_HOST_EXT_TEX_FLAG_NONE: u32 = 0;
+pub const FERRO_HOST_EXT_TEX_FLAG_PREMULTIPLIED_ALPHA: u32 = 1 << 0;
+pub const FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED: u32 = 1 << 1;
+pub const FERRO_HOST_EXT_TEX_FLAG_USES_KEYED_MUTEX: u32 = 1 << 2;
+pub const FERRO_HOST_EXT_TEX_FLAG_UNFILTERABLE_PLANAR: u32 = 1 << 3;
+pub const FERRO_HOST_EXT_TEX_FLAG_ORIGIN_BOTTOM_LEFT: u32 = 1 << 4;
+pub const FERRO_HOST_EXT_TEX_FLAG_FLIP_X: u32 = 1 << 5;
+pub const FERRO_HOST_EXT_TEX_FLAG_FLIP_Y: u32 = 1 << 6;
+pub const FERRO_HOST_EXT_TEX_FLAG_ROTATION_90: u32 = 1 << 7;
+pub const FERRO_HOST_EXT_TEX_FLAG_ROTATION_180: u32 = 2 << 7;
+pub const FERRO_HOST_EXT_TEX_FLAG_ROTATION_270: u32 = 3 << 7;
+pub const FERRO_HOST_EXT_TEX_FLAG_ROTATION_MASK: u32 = 3 << 7;
+
+/// Frozen 96-byte, 8-byte aligned, zero-padding descriptor for Host C ABI v1.5 zero-copy
+/// external texture import (`ferro_host_external_texture_import` / `update_lease`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct FerroHostExternalTextureDesc {
+    pub struct_size: u32,            // offset 0  (4) — must be 96
+    pub handle_kind: u32,            // offset 4  (4)
+    pub pixel_format: u32,           // offset 8  (4)
+    pub color_space: u32,            // offset 12 (4)
+    pub width: u32,                  // offset 16 (4)
+    pub height: u32,                 // offset 20 (4)
+    pub primary_handle: u64,         // offset 24 (8)
+    pub secondary_handle: u64,       // offset 32 (8)
+    pub primary_stride: u32,         // offset 40 (4)
+    pub secondary_stride: u32,       // offset 44 (4)
+    pub drm_fourcc: u32,             // offset 48 (4)
+    pub fence_kind: u32,             // offset 52 (4)
+    pub drm_modifier: u64,           // offset 56 (8)
+    pub fence_handle: u64,           // offset 64 (8)
+    pub acquire_key: u64,            // offset 72 (8)
+    pub release_key: u64,            // offset 80 (8)
+    pub hdr_max_luminance_nits: f32, // offset 88 (4)
+    pub flags: u32,                  // offset 92 (4)
+}
+
+impl Default for FerroHostExternalTextureDesc {
+    fn default() -> Self {
+        Self {
+            struct_size: 96,
+            handle_kind: FERRO_HOST_EXT_TEX_HANDLE_NONE,
+            pixel_format: FERRO_HOST_EXT_TEX_FORMAT_UNKNOWN,
+            color_space: FERRO_HOST_EXT_TEX_COLOR_SRGB,
+            width: 0,
+            height: 0,
+            primary_handle: 0,
+            secondary_handle: 0,
+            primary_stride: 0,
+            secondary_stride: 0,
+            drm_fourcc: 0,
+            fence_kind: FERRO_HOST_EXT_TEX_FENCE_NONE,
+            drm_modifier: 0,
+            fence_handle: 0,
+            acquire_key: 0,
+            release_key: 0,
+            hdr_max_luminance_nits: 0.0,
+            flags: FERRO_HOST_EXT_TEX_FLAG_NONE,
+        }
+    }
+}
+
 /// Versioned C ABI function-pointer table returned by `ferro_host_get_api`.
 #[repr(C)]
 pub struct FerroHostApi {
@@ -942,6 +1050,31 @@ pub struct FerroHostApi {
         u32,
         *mut FerroHostHandle,
     ) -> FerroHostStatus,
+
+    // 77..80: Additive Zero-Copy External Texture & Marquee Hit-Test Rect Extensions (v1.5)
+    pub external_texture_import: unsafe extern "C" fn(
+        FerroHostHandle,
+        *const FerroHostExternalTextureDesc,
+        *mut FerroHostHandle,
+    ) -> FerroHostStatus,
+    pub external_texture_update_lease: unsafe extern "C" fn(
+        FerroHostHandle,
+        FerroHostHandle,
+        *const FerroHostExternalTextureDesc,
+    ) -> FerroHostStatus,
+    pub external_texture_release:
+        extern "C" fn(FerroHostHandle, FerroHostHandle) -> FerroHostStatus,
+    pub target_hit_test_rect: unsafe extern "C" fn(
+        FerroHostHandle,
+        f32,
+        f32,
+        f32,
+        f32,
+        u32,
+        *mut FerroHostHitResult,
+        u32,
+        *mut u32,
+    ) -> FerroHostStatus,
 }
 
 // Compile-time ABI layout verification against `include/ferroui_host.h`.
@@ -970,6 +1103,13 @@ const _: () = {
     assert!(align_of::<FerroHostTextInputOptions>() == 4);
     assert!(size_of::<FerroHostThemeInfo>() == 32);
     assert!(align_of::<FerroHostThemeInfo>() == 4);
+    assert!(size_of::<FerroHostExternalTextureDesc>() == 96);
+    assert!(align_of::<FerroHostExternalTextureDesc>() == 8);
+    assert!(std::mem::offset_of!(FerroHostExternalTextureDesc, primary_handle) == 24);
+    assert!(std::mem::offset_of!(FerroHostExternalTextureDesc, drm_modifier) == 56);
+    assert!(std::mem::offset_of!(FerroHostExternalTextureDesc, hdr_max_luminance_nits) == 88);
+    assert!(std::mem::offset_of!(FerroHostExternalTextureDesc, flags) == 92);
+    assert!(size_of::<FerroHostApi>() == 8 + 80 * size_of::<usize>());
     #[cfg(target_pointer_width = "64")]
     assert!(size_of::<FerroHostWindowDesc>() == 64);
     #[cfg(target_pointer_width = "64")]

@@ -19,8 +19,10 @@ path = "lib.rs"
 default = []
 progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
+simulated-typefaces = ["ferroui-progpu?/simulated-typefaces"]
 
 [dependencies]
+ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }

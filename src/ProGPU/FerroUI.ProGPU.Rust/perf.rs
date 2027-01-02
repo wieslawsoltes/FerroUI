@@ -47,6 +47,7 @@ struct Totals {
     groups_added: u64,
     groups_removed: u64,
     groups_moved: u64,
+    groups_properties_updated: u64,
     group_content_bytes: u64,
     group_submit: Duration,
     frames_apart: u64,
@@ -90,6 +91,7 @@ impl Totals {
             groups_added: 0,
             groups_removed: 0,
             groups_moved: 0,
+            groups_properties_updated: 0,
             group_content_bytes: 0,
             group_submit: Duration::ZERO,
             frames_apart: 0,
@@ -170,6 +172,7 @@ pub(crate) fn groups(counts: &crate::groups::DeltaCounts, submit: Duration) {
     totals.groups_added += counts.added as u64;
     totals.groups_removed += counts.removed as u64;
     totals.groups_moved += counts.moved as u64;
+    totals.groups_properties_updated += counts.properties_updated as u64;
     totals.group_content_bytes += counts.content_bytes as u64;
     totals.group_submit += submit;
 }
@@ -240,7 +243,7 @@ pub(crate) fn window_frame() {
         "[ProGPU perf] frames {}: scenes {:.2}, commands {:.0}, draws {:.0}, family switches {:.0}, submissions {:.2}, \
          stream {:.0} kB, geometry {:.0} kB, tables {:.0} kB, textures {:.0} kB, staging {:.0} kB, \
          update {:.2} ms, render {:.2} ms (preflight {:.2}, resources {:.2}, encode {:.2}, flush {:.2}, finalize {:.2}); \
-         group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, content {:.0} kB, submit {:.2} ms; \
+         group frames {:.2} (apart {:.2}), groups {:.0}, added {:.1}, removed {:.1}, moved {:.1}, props {:.1}, content {:.0} kB, submit {:.2} ms; \
          fragments drawn {:.0}, refused here {:.0}, refused key {:.0}, not started {:.0}, started {:.0}, kept {:.0}; \
          layer passes: content {:.1}, composite {:.1}, clip {:.1}, effect {:.1}, blend source {:.1}; layer textures allocated {:.1}; \
          pipelines created {} ({:.2} ms), modules created {}, prewarm waits {} ({:.2} ms)",
@@ -268,6 +271,7 @@ pub(crate) fn window_frame() {
         mean(totals.groups_added),
         mean(totals.groups_removed),
         mean(totals.groups_moved),
+        mean(totals.groups_properties_updated),
         mean(totals.group_content_bytes) / 1024.0,
         totals.group_submit.as_secs_f64() * 1000.0 / frames,
         mean(totals.fragment_counts[0]),

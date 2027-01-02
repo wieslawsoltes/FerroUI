@@ -22,6 +22,15 @@ default = ["browser-wasm-bindgen"]
 # Disable default features (e.g. from `ferroui-host-capi` staticlibs linked into .NET WASM/Emscripten)
 # to import the `progpu_browser_*` extern "C" symbols from an Emscripten JS library with zero wasm-bindgen.
 browser-wasm-bindgen = ["dep:wasm-bindgen"]
+# 3D scene rendering (`Viewport3D`, `ferroui-render3d`). Forwarded by desktop/facade crates.
+media3d = []
+# Shown-window frame capture hook compatibility (`ferroui-rendering-contracts/frame-capture`).
+frame-capture = ["ferroui-rendering-contracts/frame-capture"]
+# Simulated bold/oblique typeface support (`ProGpuFontManager::typeface_simulator_of`).
+simulated-typefaces = []
+# Opt-in OpenGL/GLES texture import (`wgpuDeviceCreateTextureFromGlesTexture`). Enabled by default
+# on Android via `progpu-native-sys`; opt-in on Linux so default Vulkan builds need no EGL/GLES.
+gles = ["progpu-native-sys/gles"]
 # The example that compares the text of the backend with the text of the Skia backend
 # (examples/progpu_text_quality.rs), on macOS: the only build of this crate that links Skia. The
 # tests and the other examples do not.
@@ -58,7 +67,7 @@ ferroui-opengl.workspace = true
 
 # Windows DX12 SM 5.1 DXBC passthrough cache and runtime FXC compilation via d3dcompiler_47.dll.
 [target.'cfg(windows)'.dependencies]
-naga31 = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
+naga = { workspace = true, features = ["wgsl-in", "hlsl-out"] }
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
 
 # On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via external `progpu_browser_*`

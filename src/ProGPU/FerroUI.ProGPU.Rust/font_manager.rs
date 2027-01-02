@@ -3,7 +3,10 @@
 
 use crate::font::{CatalogFace, FaceStyle, FontCatalog, FontFace};
 use crate::typeface::ProGpuTypeface;
-use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface};
+use ferroui_rendering_contracts::media::{
+    FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface,
+    IPlatformTypefaceSimulator, Typeface,
+};
 use ferroui_rendering_contracts::platform::IFontManagerImpl;
 use ferroui_rendering_contracts::utilities::{current_ui_locale, Locale};
 use std::cell::{OnceCell, RefCell};
@@ -17,11 +20,13 @@ const DEFAULT_FAMILIES: [&str; 6] = ["Helvetica", "Arial", "Segoe UI", "DejaVu S
 
 /// Known fast-path OS default font locations checked before waiting on full-disk catalog scans.
 #[cfg(target_os = "macos")]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 5] = [
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 7] = [
     ("Helvetica", &["/System/Library/Fonts/Helvetica.ttc"]),
     ("SF Pro", &["/System/Library/Fonts/SFNS.ttf"]),
     ("Menlo", &["/System/Library/Fonts/Menlo.ttc"]),
     ("Arial", &["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]),
+    ("Times New Roman", &["/System/Library/Fonts/Supplemental/Times New Roman.ttf", "/System/Library/Fonts/Times.ttc"]),
+    ("Georgia", &["/System/Library/Fonts/Supplemental/Georgia.ttf"]),
     ("Apple Color Emoji", &["/System/Library/Fonts/Apple Color Emoji.ttc"]),
 ];
 
@@ -35,7 +40,7 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 5] = [
 ];
 
 #[cfg(target_os = "windows")]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 6] = [
     (
         "Segoe UI",
         &[
@@ -63,6 +68,24 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
             "C:\\Windows\\Fonts\\arialbd.ttf",
             "C:\\Windows\\Fonts\\ariali.ttf",
             "C:\\Windows\\Fonts\\arialbi.ttf",
+        ],
+    ),
+    (
+        "Times New Roman",
+        &[
+            "C:\\Windows\\Fonts\\times.ttf",
+            "C:\\Windows\\Fonts\\timesbd.ttf",
+            "C:\\Windows\\Fonts\\timesi.ttf",
+            "C:\\Windows\\Fonts\\timesbi.ttf",
+        ],
+    ),
+    (
+        "Georgia",
+        &[
+            "C:\\Windows\\Fonts\\georgia.ttf",
+            "C:\\Windows\\Fonts\\georgiab.ttf",
+            "C:\\Windows\\Fonts\\georgiai.ttf",
+            "C:\\Windows\\Fonts\\georgiaz.ttf",
         ],
     ),
     ("Segoe UI Emoji", &["C:\\Windows\\Fonts\\seguiemj.ttf"]),
@@ -94,7 +117,7 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 4] = [
 ];
 
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
-const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 9] = [
+const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 19] = [
     (
         "DejaVu Sans",
         &[
@@ -176,10 +199,261 @@ const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 9] = [
             "/usr/share/fonts/noto/NotoSans-BoldItalic.ttf",
         ],
     ),
+    (
+        "DejaVu Serif",
+        &[
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "DejaVu Serif",
+        &[
+            "/usr/share/fonts/dejavu-serif-fonts/DejaVuSerif.ttf",
+            "/usr/share/fonts/dejavu-serif-fonts/DejaVuSerif-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSerif.ttf",
+            "/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf",
+        ],
+    ),
+    (
+        "Liberation Serif",
+        &[
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "DejaVu Sans Mono",
+        &[
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Oblique.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-BoldOblique.ttf",
+        ],
+    ),
+    (
+        "DejaVu Sans Mono",
+        &[
+            "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf",
+            "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono-Bold.ttf",
+            "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+            "/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf",
+        ],
+    ),
+    (
+        "Liberation Mono",
+        &[
+            "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationMono-Italic.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationMono-BoldItalic.ttf",
+        ],
+    ),
+    (
+        "Liberation Mono",
+        &[
+            "/usr/share/fonts/liberation-mono/LiberationMono-Regular.ttf",
+            "/usr/share/fonts/liberation-mono/LiberationMono-Bold.ttf",
+            "/usr/share/fonts/liberation/LiberationMono-Regular.ttf",
+            "/usr/share/fonts/liberation/LiberationMono-Bold.ttf",
+        ],
+    ),
+    (
+        "Noto Sans Mono",
+        &[
+            "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf",
+            "/usr/share/fonts/noto/NotoSansMono-Regular.ttf",
+        ],
+    ),
+    (
+        "Noto Color Emoji",
+        &[
+            "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
+            "/usr/share/fonts/google-noto-emoji/NotoColorEmoji.ttf",
+            "/usr/share/fonts/noto/NotoColorEmoji.ttf",
+        ],
+    ),
+    (
+        "Ubuntu",
+        &[
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-RI.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-BI.ttf",
+        ],
+    ),
 ];
 
 #[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
 const FAST_DEFAULT_CANDIDATES: [(&str, &[&str]); 0] = [];
+
+/// Normalized ASCII-lowercase key for a requested CSS/UI family name (strips outer quotes/whitespace).
+fn normalized_family_key(family_name: &str) -> String {
+    family_name
+        .trim()
+        .trim_matches(|ch| ch == '"' || ch == '\'')
+        .trim()
+        .to_ascii_lowercase()
+}
+
+/// Ordered candidate families for standard CSS/UI generic families, complementing
+/// `ProGPU.Rust`'s system font catalog alias table and accelerating fast-path lookups.
+fn generic_family_candidates(family_name: &str) -> Option<&'static [&'static str]> {
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_SANS: &[&str] = &[
+        "SF Pro", "SF Pro Text", "Helvetica Neue", "Helvetica", "Arial", "Inter", "DejaVu Sans",
+        "Liberation Sans", "Noto Sans",
+    ];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_SERIF: &[&str] = &[
+        "New York", "Times New Roman", "Times", "Georgia", "DejaVu Serif", "Liberation Serif",
+        "Noto Serif",
+    ];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_MONO: &[&str] = &[
+        "SF Mono", "Menlo", "Monaco", "Courier New", "Courier", "DejaVu Sans Mono",
+        "Liberation Mono", "Noto Sans Mono",
+    ];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_CURSIVE: &[&str] = &[
+        "Apple Chancery", "Snell Roundhand", "Bradley Hand", "Comic Sans MS", "Georgia",
+        "Times New Roman",
+    ];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_FANTASY: &[&str] = &["Papyrus", "Copperplate", "Impact", "Helvetica Neue", "Helvetica"];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_EMOJI: &[&str] = &["Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji"];
+    #[cfg(target_vendor = "apple")]
+    const GENERIC_ROUNDED: &[&str] = &["SF Pro Rounded", "SF Pro", "Helvetica Neue", "Helvetica"];
+
+    #[cfg(target_os = "windows")]
+    const GENERIC_SANS: &[&str] = &[
+        "Segoe UI", "Segoe UI Variable", "Arial", "Tahoma", "Inter", "DejaVu Sans",
+        "Liberation Sans", "Noto Sans",
+    ];
+    #[cfg(target_os = "windows")]
+    const GENERIC_SERIF: &[&str] = &[
+        "Times New Roman", "Georgia", "Cambria", "DejaVu Serif", "Liberation Serif", "Noto Serif",
+    ];
+    #[cfg(target_os = "windows")]
+    const GENERIC_MONO: &[&str] = &[
+        "Consolas", "Cascadia Mono", "Courier New", "Lucida Console", "DejaVu Sans Mono",
+        "Liberation Mono", "Noto Sans Mono",
+    ];
+    #[cfg(target_os = "windows")]
+    const GENERIC_CURSIVE: &[&str] = &["Comic Sans MS", "Segoe Script", "Gabriola", "Georgia", "Segoe UI"];
+    #[cfg(target_os = "windows")]
+    const GENERIC_FANTASY: &[&str] = &["Impact", "Papyrus", "Copperplate Gothic", "Segoe UI"];
+    #[cfg(target_os = "windows")]
+    const GENERIC_EMOJI: &[&str] = &["Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol"];
+    #[cfg(target_os = "windows")]
+    const GENERIC_ROUNDED: &[&str] = &["Segoe UI", "Nunito", "Quicksand", "Arial"];
+
+    #[cfg(target_os = "android")]
+    const GENERIC_SANS: &[&str] = &["Roboto", "Noto Sans", "DejaVu Sans", "Liberation Sans", "Inter"];
+    #[cfg(target_os = "android")]
+    const GENERIC_SERIF: &[&str] = &["Noto Serif", "Droid Serif", "DejaVu Serif", "Liberation Serif"];
+    #[cfg(target_os = "android")]
+    const GENERIC_MONO: &[&str] = &["Droid Sans Mono", "Roboto Mono", "Noto Sans Mono", "DejaVu Sans Mono"];
+    #[cfg(target_os = "android")]
+    const GENERIC_CURSIVE: &[&str] = &["Dancing Script", "Noto Serif", "Roboto"];
+    #[cfg(target_os = "android")]
+    const GENERIC_FANTASY: &[&str] = &["Roboto", "Noto Sans"];
+    #[cfg(target_os = "android")]
+    const GENERIC_EMOJI: &[&str] = &["Noto Color Emoji", "Android Emoji", "Noto Emoji"];
+    #[cfg(target_os = "android")]
+    const GENERIC_ROUNDED: &[&str] = &["Roboto", "Noto Sans", "DejaVu Sans"];
+
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_SANS: &[&str] = &[
+        "DejaVu Sans", "Liberation Sans", "Noto Sans", "Ubuntu", "Inter", "Cantarell", "Roboto",
+        "Helvetica Neue", "Helvetica", "Arial", "Segoe UI", "SF Pro",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_SERIF: &[&str] = &[
+        "DejaVu Serif", "Liberation Serif", "Noto Serif", "FreeSerif", "Georgia",
+        "Times New Roman", "Cambria", "New York",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_MONO: &[&str] = &[
+        "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "JetBrains Mono", "Ubuntu Mono",
+        "Fira Code", "Cascadia Mono", "Consolas", "Menlo", "SF Mono", "Courier New",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_CURSIVE: &[&str] = &[
+        "Z003", "URW Chancery L", "Comic Sans MS", "Segoe Script", "Apple Chancery",
+        "Dancing Script", "DejaVu Serif", "Liberation Serif", "Noto Serif", "DejaVu Sans",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_FANTASY: &[&str] = &[
+        "Impact", "URW Bookman", "C059", "Papyrus", "Copperplate", "DejaVu Sans",
+        "Liberation Sans", "Noto Sans",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_EMOJI: &[&str] = &[
+        "Noto Color Emoji", "Noto Emoji", "Twemoji", "EmojiOne Color", "Symbola",
+        "Apple Color Emoji", "Segoe UI Emoji", "DejaVu Sans",
+    ];
+    #[cfg(not(any(target_vendor = "apple", target_os = "windows", target_os = "android")))]
+    const GENERIC_ROUNDED: &[&str] = &[
+        "SF Pro Rounded", "Nunito", "Quicksand", "Inter", "DejaVu Sans", "Liberation Sans",
+        "Noto Sans", "Segoe UI",
+    ];
+
+    match normalized_family_key(family_name).as_str() {
+        "sans-serif" | "system-ui" | "ui-sans-serif" | "-apple-system" | "blinkmacsystemfont" => {
+            Some(GENERIC_SANS)
+        }
+        "serif" | "ui-serif" => Some(GENERIC_SERIF),
+        "monospace" | "ui-monospace" => Some(GENERIC_MONO),
+        "cursive" => Some(GENERIC_CURSIVE),
+        "fantasy" => Some(GENERIC_FANTASY),
+        "emoji" => Some(GENERIC_EMOJI),
+        "ui-rounded" => Some(GENERIC_ROUNDED),
+        _ => None,
+    }
+}
+
+/// Cross-platform UI and web family aliases consulted when an exact installed family is absent.
+fn cross_platform_alias_candidates(family_name: &str) -> Option<&'static [&'static str]> {
+    const ALIAS_SANS: &[&str] = &[
+        "Segoe UI", "SF Pro", "Helvetica Neue", "Helvetica", "Arial", "Inter", "Roboto",
+        "DejaVu Sans", "Liberation Sans", "Noto Sans", "Ubuntu",
+    ];
+    const ALIAS_SERIF: &[&str] = &[
+        "Times New Roman", "Times", "Georgia", "Cambria", "New York", "Liberation Serif",
+        "DejaVu Serif", "Noto Serif",
+    ];
+    const ALIAS_MONO: &[&str] = &[
+        "Consolas", "Cascadia Mono", "SF Mono", "Menlo", "Monaco", "JetBrains Mono",
+        "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Courier New", "Courier",
+    ];
+    const ALIAS_EMOJI: &[&str] = &[
+        "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji", "Symbola",
+    ];
+
+    match normalized_family_key(family_name).as_str() {
+        "segoe ui" | "segoe ui variable" | "sf pro" | "sf pro text" | "sf pro display"
+        | ".applesystemuifont" | ".sf ns" | ".sfns-regular" | "inter" | "helvetica neue"
+        | "helvetica" | "arial" | "roboto" | "tahoma" | "verdana" | "dejavu sans"
+        | "liberation sans" | "noto sans" | "ubuntu" | "cantarell" => Some(ALIAS_SANS),
+        "times new roman" | "times" | "georgia" | "cambria" | "new york" | "dejavu serif"
+        | "liberation serif" | "noto serif" | "garamond" | "palatino" => Some(ALIAS_SERIF),
+        "consolas" | "cascadia mono" | "cascadia code" | "menlo" | "sf mono" | "monaco"
+        | "courier new" | "courier" | "dejavu sans mono" | "liberation mono"
+        | "noto sans mono" | "jetbrains mono" | "fira code" | "ubuntu mono"
+        | "droid sans mono" | "roboto mono" | "lucida console" => Some(ALIAS_MONO),
+        "apple color emoji" | "segoe ui emoji" | "noto color emoji" | "noto emoji" => {
+            Some(ALIAS_EMOJI)
+        }
+        _ => None,
+    }
+}
 
 fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
     static CANDIDATE: OnceLock<Option<(&'static str, &'static [&'static str])>> = OnceLock::new();
@@ -192,10 +466,46 @@ fn fast_default_candidate() -> Option<(&'static str, &'static [&'static str])> {
 }
 
 fn fast_candidate_by_name(family_name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    let key = normalized_family_key(family_name);
     FAST_DEFAULT_CANDIDATES
         .iter()
         .copied()
-        .find(|(family, _)| family_name.eq_ignore_ascii_case(family))
+        .find(|(family, paths)| {
+            key.eq_ignore_ascii_case(family)
+                && paths.iter().any(|p| std::path::Path::new(p).is_file())
+        })
+}
+
+fn resolve_fast_candidate(family_name: &str) -> Option<(&'static str, &'static [&'static str])> {
+    if let Some(exact) = fast_candidate_by_name(family_name) {
+        return Some(exact);
+    }
+    let key = normalized_family_key(family_name);
+    match key.as_str() {
+        // Specialized generic families must fall through to `FontCatalog::system()` rather than
+        // being hijacked to a plain sans-serif fast-path candidate.
+        "cursive" | "fantasy" | "emoji" | "ui-rounded" => None,
+        "sans-serif" | "system-ui" | "ui-sans-serif" | "-apple-system" | "blinkmacsystemfont" => {
+            if let Some(candidates) = generic_family_candidates(&key) {
+                for candidate in candidates {
+                    if let Some(found) = fast_candidate_by_name(candidate) {
+                        return Some(found);
+                    }
+                }
+            }
+            fast_default_candidate()
+        }
+        "serif" | "ui-serif" | "monospace" | "ui-monospace" => {
+            let candidates = generic_family_candidates(&key)?;
+            for candidate in candidates {
+                if let Some(found) = fast_candidate_by_name(candidate) {
+                    return Some(found);
+                }
+            }
+            None
+        }
+        _ => None,
+    }
 }
 
 type FastCandidateFaceList = Arc<[Arc<FontFace>]>;
@@ -226,8 +536,11 @@ fn load_fast_candidate_faces(family: &'static str, paths: &'static [&'static str
     guard.entry(family).or_insert_with(|| result.clone()).clone()
 }
 
-fn match_fast_default_face(family_name: &str, style: FaceStyle) -> Option<(&'static str, Arc<FontFace>)> {
-    let (family, paths) = fast_candidate_by_name(family_name)?;
+fn match_fast_candidate_face(
+    family: &'static str,
+    paths: &'static [&'static str],
+    style: FaceStyle,
+) -> Option<(&'static str, Arc<FontFace>)> {
     let faces = load_fast_candidate_faces(family, paths)?;
     let best = faces
         .iter()
@@ -238,6 +551,70 @@ fn match_fast_default_face(family_name: &str, style: FaceStyle) -> Option<(&'sta
         })?
         .clone();
     Some((family, best))
+}
+
+fn match_catalog_family_with_aliases(
+    catalog: &FontCatalog,
+    family_name: &str,
+    style: FaceStyle,
+) -> Option<CatalogFace> {
+    if let Some(matched) = catalog.match_family(family_name, style) {
+        return Some(matched);
+    }
+    let normalized = normalized_family_key(family_name);
+    if normalized != family_name {
+        if let Some(matched) = catalog.match_family(&normalized, style) {
+            return Some(matched);
+        }
+    }
+    if let Some(candidates) = generic_family_candidates(family_name) {
+        for candidate in candidates {
+            if let Some(matched) = catalog.match_family(candidate, style) {
+                return Some(matched);
+            }
+        }
+        return DEFAULT_FAMILIES
+            .iter()
+            .find_map(|family| catalog.match_family(family, style))
+            .or_else(|| catalog.face(0));
+    }
+    if let Some(candidates) = cross_platform_alias_candidates(family_name) {
+        for candidate in candidates {
+            if let Some(matched) = catalog.match_family(candidate, style) {
+                return Some(matched);
+            }
+        }
+    }
+    None
+}
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(
+    typeface: &dyn IPlatformTypeface,
+) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface
+        .as_any()
+        .downcast_ref::<ProGpuTypeface>()
+        .map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// ProGPU applies synthetic bold widening and oblique skew when drawing (`ProGpuGlyphRun`),
+/// so every simulated variant shares the underlying [`FontFace`] and preserves any active
+/// variation coordinates/settings while honoring the requested simulated style/weight/stretch.
+impl IPlatformTypefaceSimulator for ProGpuTypeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> =
+            self.with_simulations(font_simulations, style, weight, stretch);
+        Some(typeface)
+    }
 }
 
 /// The font manager over the catalog of the engine.
@@ -277,6 +654,14 @@ impl ProGpuFontManager {
     /// fonts or fast-path OS default families never need the full catalog scan).
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Returns the [`IPlatformTypefaceSimulator`] for a [`ProGpuTypeface`], suitable for passing
+    /// to `ferroui_base::media::register_typeface_simulator`.
+    pub fn typeface_simulator_of(
+        typeface: &dyn IPlatformTypeface,
+    ) -> Option<&dyn IPlatformTypefaceSimulator> {
+        typeface_simulator_of(typeface)
     }
 
     fn catalog_faces(catalog: &FontCatalog) -> impl Iterator<Item = CatalogFace> + '_ {
@@ -381,11 +766,11 @@ impl IFontManagerImpl for ProGpuFontManager {
     fn try_create_glyph_typeface(&self, family_name: &str, style: FontStyle, weight: FontWeight, stretch: FontStretch) -> Option<Rc<dyn IPlatformTypeface>> {
         let style = face_style(style, weight, stretch);
         if FontCatalog::try_system_if_ready().is_none() {
-            if let Some((canonical_family, _)) = fast_candidate_by_name(family_name) {
+            if let Some((canonical_family, paths)) = resolve_fast_candidate(family_name) {
                 if let Some(cached) = self.fast_typefaces.borrow().get(&(canonical_family, style)) {
                     return Some(cached.clone());
                 }
-                if let Some((family, face)) = match_fast_default_face(family_name, style) {
+                if let Some((family, face)) = match_fast_candidate_face(canonical_family, paths, style) {
                     let (_, applied) = face.resolve_style(style);
                     let mut font_simulations = FontSimulations::None;
                     if style.weight >= 600 && face.weight() < 600 && !applied.weight() {
@@ -402,12 +787,12 @@ impl IFontManagerImpl for ProGpuFontManager {
             }
         }
         let catalog = FontCatalog::system()?;
-        let key = (family_name.to_ascii_lowercase(), style);
+        let key = (normalized_family_key(family_name), style);
         let cached = self.family_matches.borrow().get(&key).cloned();
         let entry = match cached {
             Some(entry) => entry?,
             None => {
-                let matched = catalog.match_family(family_name, style);
+                let matched = match_catalog_family_with_aliases(catalog, family_name, style);
                 self.family_matches.borrow_mut().insert(key, matched.clone());
                 matched?
             }
@@ -424,17 +809,160 @@ impl IFontManagerImpl for ProGpuFontManager {
 
     fn try_get_family_typefaces(&self, family_name: &str) -> Option<Vec<Typeface>> {
         let catalog = FontCatalog::system()?;
-        let typefaces: Vec<Typeface> = Self::catalog_faces(catalog)
-            .filter(|face| face.family.eq_ignore_ascii_case(family_name))
-            .map(|face| {
-                Typeface::from_name_with_style(
-                    family_name,
-                    if face.italic { FontStyle::Italic } else { FontStyle::Normal },
-                    FontWeight(i32::from(face.weight)),
-                    FontStretch::from_i32(i32::from(face.width)).unwrap_or(FontStretch::Normal),
-                )
-            })
-            .collect();
-        (!typefaces.is_empty()).then_some(typefaces)
+        let collect_for = |resolved_name: &str| -> Vec<Typeface> {
+            Self::catalog_faces(catalog)
+                .filter(|face| face.family.eq_ignore_ascii_case(resolved_name))
+                .map(|face| {
+                    Typeface::from_name_with_style(
+                        resolved_name,
+                        if face.italic { FontStyle::Italic } else { FontStyle::Normal },
+                        FontWeight(i32::from(face.weight)),
+                        FontStretch::from_i32(i32::from(face.width)).unwrap_or(FontStretch::Normal),
+                    )
+                })
+                .collect()
+        };
+        let exact = collect_for(family_name);
+        if !exact.is_empty() {
+            return Some(exact);
+        }
+        let normalized = normalized_family_key(family_name);
+        if normalized != family_name {
+            let normalized_matches = collect_for(&normalized);
+            if !normalized_matches.is_empty() {
+                return Some(normalized_matches);
+            }
+        }
+        let regular = FaceStyle { weight: 400, width: 5, italic: false };
+        let resolved = match_catalog_family_with_aliases(catalog, family_name, regular)?;
+        let aliased = collect_for(&resolved.family);
+        (!aliased.is_empty()).then_some(aliased)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const INTER: &[u8] =
+        include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf");
+
+    #[test]
+    fn generic_css_and_cross_platform_alias_tables_cover_standard_families() {
+        for generic in [
+            "sans-serif",
+            "serif",
+            "monospace",
+            "system-ui",
+            "ui-sans-serif",
+            "ui-serif",
+            "ui-monospace",
+            "cursive",
+            "fantasy",
+            "emoji",
+            "ui-rounded",
+            "-apple-system",
+            "BlinkMacSystemFont",
+            " 'Sans-Serif' ",
+        ] {
+            assert!(
+                generic_family_candidates(generic).is_some_and(|list| !list.is_empty()),
+                "generic family `{generic}` should map to candidate families"
+            );
+        }
+        for alias in [
+            "Segoe UI",
+            "SF Pro",
+            "Helvetica Neue",
+            "Arial",
+            "Inter",
+            "Consolas",
+            "Menlo",
+            "Times New Roman",
+            "Georgia",
+        ] {
+            assert!(
+                cross_platform_alias_candidates(alias).is_some_and(|list| !list.is_empty()),
+                "cross-platform family `{alias}` should map to alias candidates"
+            );
+        }
+        assert_eq!(normalized_family_key("  \"Segoe UI\"  "), "segoe ui");
+        assert_eq!(normalized_family_key(" 'Sans-Serif' "), "sans-serif");
+    }
+
+    #[test]
+    fn specialized_generics_do_not_hijack_to_sans_serif_in_fast_path() {
+        for specialized in ["cursive", "fantasy", "emoji", "ui-rounded", " 'cursive' "] {
+            assert!(
+                resolve_fast_candidate(specialized).is_none(),
+                "fast path must not hijack `{specialized}` to a plain sans-serif candidate"
+            );
+        }
+    }
+
+    #[test]
+    fn generic_families_resolve_when_system_fonts_exist() {
+        let manager = ProGpuFontManager::new();
+        if manager.get_default_font_family_name().is_empty() {
+            return;
+        }
+        for family in [
+            "sans-serif",
+            "serif",
+            "monospace",
+            "system-ui",
+            "ui-sans-serif",
+            "ui-serif",
+            "ui-monospace",
+            "cursive",
+            "fantasy",
+            "emoji",
+            "Segoe UI",
+            "SF Pro",
+            "Consolas",
+            " 'sans-serif' ",
+        ] {
+            let resolved = manager.try_create_glyph_typeface(
+                family,
+                FontStyle::Normal,
+                FontWeight::Normal,
+                FontStretch::Normal,
+            );
+            assert!(resolved.is_some(), "expected `{family}` to resolve on ProGpuFontManager");
+        }
+        assert!(
+            manager.try_get_family_typefaces("sans-serif").is_some_and(|faces| !faces.is_empty()),
+            "try_get_family_typefaces should fall back through alias tables"
+        );
+    }
+
+    #[test]
+    fn typeface_simulator_preserves_face_and_honors_requested_weight_style_stretch() {
+        let manager = ProGpuFontManager::new();
+        let base = manager
+            .try_create_glyph_typeface_from_stream(&mut &INTER[..], FontSimulations::None)
+            .expect("Inter typeface from stream");
+        let simulator = typeface_simulator_of(&*base)
+            .expect("ProGpuTypeface should expose IPlatformTypefaceSimulator");
+        let simulated = simulator
+            .try_create_simulated_typeface(
+                FontSimulations::Bold | FontSimulations::Oblique,
+                FontStyle::Oblique,
+                FontWeight::Bold,
+                FontStretch::Condensed,
+            )
+            .expect("simulated variant created");
+        assert_eq!(simulated.font_simulations(), FontSimulations::Bold | FontSimulations::Oblique);
+        assert_eq!(simulated.style(), FontStyle::Oblique);
+        assert_eq!(simulated.weight(), FontWeight::Bold);
+        assert_eq!(simulated.stretch(), FontStretch::Condensed);
+        assert_eq!(simulated.family_name(), base.family_name());
+        let base_pg = ProGpuTypeface::try_get(&*base).expect("base ProGpuTypeface");
+        let sim_pg = ProGpuTypeface::try_get(&*simulated).expect("simulated ProGpuTypeface");
+        assert!(
+            Arc::ptr_eq(base_pg.face(), sim_pg.face()),
+            "simulated typeface must share underlying FontFace without copying font bytes"
+        );
+        assert_eq!(base_pg.coordinates().as_ref(), sim_pg.coordinates().as_ref());
     }
 }

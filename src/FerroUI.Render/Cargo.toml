@@ -42,6 +42,8 @@ skia-vulkan = ["skia", "ferroui-skia/vulkan"]
 quartz = ["dep:ferroui-quartz", "ferroui-quartz?/metal"]
 # Enable the Windows Direct2D/DirectWrite backend standalone on Windows without pulling in `ferroui-controls`.
 direct2d = ["dep:ferroui-direct2d"]
+# Enable the hardware-accelerated ProGPU WebGPU rendering backend standalone without pulling in `ferroui-controls`.
+progpu = ["dep:ferroui-progpu"]
 # Enable direct `ferroui-window::Window` surface integration (`Renderer::create_window_surface`).
 window = ["dep:ferroui-window"]
 
@@ -51,6 +53,7 @@ ferroui-platform-core.workspace = true
 ferroui-graphics-contracts.workspace = true
 ferroui-rendering-contracts.workspace = true
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-progpu = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-window = { workspace = true, optional = true }

@@ -70,8 +70,9 @@ fn next_group_id() -> u64 {
 }
 
 /// What a fragment was recorded under besides its commands: it is drawn again only where all of
-/// it is the same, so that its content, which holds the transform and the clip, gives the pixels
-/// its commands would give.
+/// it is the same, or when [`property_only_delta`](Self::property_only_delta) proves the change
+/// is expressible as a Stage 2 per-group transform/clip/opacity delta (`GROUP_PROPERTIES`)
+/// without re-encoding the fragment's geometry.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct FragmentKey {
     pub(crate) transform: Matrix,
@@ -81,6 +82,274 @@ pub(crate) struct FragmentKey {
     pub(crate) text_options: Option<TextOptions>,
     /// The analytic masks of the rounded and rotated clips in force (a hash of them; 0 for none).
     pub(crate) masks: u64,
+}
+
+/// Axis-aligned group clip for Retained Groups Stage 2 (`GROUP_PROPERTIES`), expressed in the
+/// group's local coordinate space (transformed by the group's own transform on the engine side).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum GroupClip {
+    None,
+    Rect(Rect),
+    #[cfg(test)]
+    RoundedRect { rect: Rect, radius_x: f32, radius_y: f32 },
+}
+
+/// Per-group retained transform, clip, and opacity applied by `ProGPU.Rust` without re-encoding
+/// group geometry (`PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES`).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) struct GroupProperties {
+    pub(crate) transform: Matrix,
+    pub(crate) clip: GroupClip,
+    pub(crate) opacity: f32,
+}
+
+impl Default for GroupProperties {
+    fn default() -> Self {
+        Self::identity()
+    }
+}
+
+impl GroupProperties {
+    pub(crate) const fn identity() -> Self {
+        Self {
+            transform: Matrix::IDENTITY,
+            clip: GroupClip::None,
+            opacity: 1.0,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_translation(dx: f64, dy: f64) -> Self {
+        Self {
+            transform: Matrix::create_translation(dx, dy),
+            ..Self::identity()
+        }
+    }
+
+    /// Returns whether the group transform is finite in `f32` and axis-aligned (`m12 == 0 && m21 == 0`),
+    /// matching `progpu::native_scene::engine::groups::axis_aligned`.
+    pub(crate) fn is_axis_aligned(&self) -> bool {
+        let t = self.transform;
+        !t.contains_perspective()
+            && (t.m11 as f32).is_finite()
+            && (t.m12 as f32).is_finite()
+            && (t.m21 as f32).is_finite()
+            && (t.m22 as f32).is_finite()
+            && (t.m31 as f32).is_finite()
+            && (t.m32 as f32).is_finite()
+            && (t.m12 as f32) == 0.0
+            && (t.m21 as f32) == 0.0
+    }
+
+    /// Validates that transform, clip geometry/radii, and opacity are finite and within range.
+    pub(crate) fn is_valid(&self) -> bool {
+        if !self.is_axis_aligned() {
+            return false;
+        }
+        if !self.opacity.is_finite() || !(0.0..=1.0).contains(&self.opacity) {
+            return false;
+        }
+        match self.clip {
+            GroupClip::None => true,
+            GroupClip::Rect(rect) => rect_is_valid(rect),
+            #[cfg(test)]
+            GroupClip::RoundedRect { rect, radius_x, radius_y } => {
+                rect_is_valid(rect)
+                    && radius_x.is_finite()
+                    && radius_y.is_finite()
+                    && radius_x >= 0.0
+                    && radius_y >= 0.0
+            }
+        }
+    }
+
+    /// Returns the bitmask of `PROGPU_NATIVE_GROUP_PROPERTY_*` fields that changed from `previous`.
+    pub(crate) fn diff_mask(&self, previous: &Self) -> u32 {
+        let mut mask = 0u32;
+        if !same_affine_f32(&self.transform, &previous.transform) {
+            mask |= PROGPU_NATIVE_GROUP_PROPERTY_TRANSFORM;
+        }
+        if !same_clip_f32(&self.clip, &previous.clip) {
+            mask |= PROGPU_NATIVE_GROUP_PROPERTY_CLIP;
+        }
+        if self.opacity != previous.opacity {
+            mask |= PROGPU_NATIVE_GROUP_PROPERTY_OPACITY;
+        }
+        mask
+    }
+
+    pub(crate) fn to_native(&self, mask: u32) -> progpu_native_scene_group_properties {
+        let (clip_kind, clip_rect, clip_radius_x, clip_radius_y) = match self.clip {
+            GroupClip::None => (
+                PROGPU_NATIVE_GROUP_CLIP_NONE,
+                progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
+                0.0,
+                0.0,
+            ),
+            GroupClip::Rect(rect) => (
+                PROGPU_NATIVE_GROUP_CLIP_RECTANGLE,
+                progpu_native_image_rect {
+                    x: rect.x as f32,
+                    y: rect.y as f32,
+                    width: rect.width.max(0.0) as f32,
+                    height: rect.height.max(0.0) as f32,
+                },
+                0.0,
+                0.0,
+            ),
+            #[cfg(test)]
+            GroupClip::RoundedRect { rect, radius_x, radius_y } => (
+                PROGPU_NATIVE_GROUP_CLIP_ROUNDED_RECTANGLE,
+                progpu_native_image_rect {
+                    x: rect.x as f32,
+                    y: rect.y as f32,
+                    width: rect.width.max(0.0) as f32,
+                    height: rect.height.max(0.0) as f32,
+                },
+                radius_x.max(0.0),
+                radius_y.max(0.0),
+            ),
+        };
+        progpu_native_scene_group_properties {
+            mask,
+            clip_kind,
+            transform: progpu_native_affine_2d {
+                m11: self.transform.m11 as f32,
+                m12: self.transform.m12 as f32,
+                m21: self.transform.m21 as f32,
+                m22: self.transform.m22 as f32,
+                m31: self.transform.m31 as f32,
+                m32: self.transform.m32 as f32,
+            },
+            clip_rect,
+            clip_radius_x,
+            clip_radius_y,
+            opacity: self.opacity.clamp(0.0, 1.0),
+            reserved: 0,
+        }
+    }
+}
+
+fn rect_is_valid(rect: Rect) -> bool {
+    (rect.x as f32).is_finite()
+        && (rect.y as f32).is_finite()
+        && (rect.width as f32).is_finite()
+        && (rect.height as f32).is_finite()
+        && rect.width >= 0.0
+        && rect.height >= 0.0
+}
+
+fn transform_bounds_axis_aligned(rect: Rect, matrix: &Matrix) -> Option<Rect> {
+    if !rect_is_valid(rect) {
+        return None;
+    }
+    let corners = [
+        (rect.x, rect.y),
+        (rect.x + rect.width, rect.y),
+        (rect.x, rect.y + rect.height),
+        (rect.x + rect.width, rect.y + rect.height),
+    ];
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for (x, y) in corners {
+        let tx = x * matrix.m11 + y * matrix.m21 + matrix.m31;
+        let ty = x * matrix.m12 + y * matrix.m22 + matrix.m32;
+        if !tx.is_finite() || !ty.is_finite() {
+            return None;
+        }
+        min_x = min_x.min(tx);
+        min_y = min_y.min(ty);
+        max_x = max_x.max(tx);
+        max_y = max_y.max(ty);
+    }
+    let width = max_x - min_x;
+    let height = max_y - min_y;
+    let result = Rect::new(min_x, min_y, width.max(0.0), height.max(0.0));
+    rect_is_valid(result).then_some(result)
+}
+
+fn same_affine_f32(a: &Matrix, b: &Matrix) -> bool {
+    (a.m11 as f32) == (b.m11 as f32)
+        && (a.m12 as f32) == (b.m12 as f32)
+        && (a.m21 as f32) == (b.m21 as f32)
+        && (a.m22 as f32) == (b.m22 as f32)
+        && (a.m31 as f32) == (b.m31 as f32)
+        && (a.m32 as f32) == (b.m32 as f32)
+}
+
+fn same_clip_f32(a: &GroupClip, b: &GroupClip) -> bool {
+    match (*a, *b) {
+        (GroupClip::None, GroupClip::None) => true,
+        (GroupClip::Rect(ra), GroupClip::Rect(rb)) => {
+            (ra.x as f32) == (rb.x as f32)
+                && (ra.y as f32) == (rb.y as f32)
+                && (ra.width as f32) == (rb.width as f32)
+                && (ra.height as f32) == (rb.height as f32)
+        }
+        #[cfg(test)]
+        (
+            GroupClip::RoundedRect { rect: ra, radius_x: rxa, radius_y: rya },
+            GroupClip::RoundedRect { rect: rb, radius_x: rxb, radius_y: ryb },
+        ) => {
+            (ra.x as f32) == (rb.x as f32)
+                && (ra.y as f32) == (rb.y as f32)
+                && (ra.width as f32) == (rb.width as f32)
+                && (ra.height as f32) == (rb.height as f32)
+                && rxa == rxb
+                && rya == ryb
+        }
+        _ => false,
+    }
+}
+
+impl FragmentKey {
+    /// Returns the Stage 2 [`GroupProperties`] delta when `self` (the recorded key) and `current`
+    /// differ only by an axis-aligned 2D transform/translation/scale and/or outer group clip without
+    /// altering `post`, `render_options`, `text_options`, or baked analytic masks.
+    pub(crate) fn property_only_delta(&self, current: &Self) -> Option<GroupProperties> {
+        if self.post != current.post
+            || self.render_options != current.render_options
+            || self.text_options != current.text_options
+            || self.masks != current.masks
+        {
+            return None;
+        }
+        if *self == *current {
+            return Some(GroupProperties::identity());
+        }
+        // Baked analytic masks live in target space and cannot shift with a group transform.
+        if self.masks != 0 && self.transform != current.transform {
+            return None;
+        }
+        // A fragment recorded with a baked clip rectangle cannot be expanded or relocated safely
+        // unless the clip itself did not change and the transform did not change.
+        if self.clip_rect.is_some() && (self.clip_rect != current.clip_rect || self.transform != current.transform) {
+            return None;
+        }
+        if self.post.contains_perspective() || self.transform.contains_perspective() || current.transform.contains_perspective() {
+            return None;
+        }
+        // `FragmentKey::transform` already includes `post` (`self.current.transform = logical * post`).
+        let delta = self.transform.try_invert()? * current.transform;
+        // ProGPU transforms `props.clip_rect` by the group's own transform (`delta`), so an outer
+        // target-space clip rectangle must be mapped into group-local space via `delta^-1`.
+        let clip = match (self.clip_rect, current.clip_rect) {
+            (None, Some(target_rect)) => {
+                let delta_inv = delta.try_invert()?;
+                let local_rect = transform_bounds_axis_aligned(target_rect, &delta_inv)?;
+                GroupClip::Rect(local_rect)
+            }
+            _ => GroupClip::None,
+        };
+        let props = GroupProperties {
+            transform: delta,
+            clip,
+            opacity: 1.0,
+        };
+        props.is_valid().then_some(props)
+    }
 }
 
 /// A scene stream of one group with what it needs while it is drawn: the faces its glyph keys
@@ -118,8 +387,11 @@ impl IDrawingFragment for ProGpuFragment {
 pub(crate) enum Piece {
     /// What was drawn between fragments, or a fragment the context could not keep.
     Segment(GroupContent),
-    /// A fragment, made in this frame or an earlier one.
+    /// A fragment, made in this frame or an earlier one, drawn with identity group properties.
     Fragment(Rc<GroupContent>),
+    /// Stage 2 retained fragment with per-group transform, clip, and/or opacity properties
+    /// updated via `PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES` without re-encoding content.
+    RetainedFragment { content: Rc<GroupContent>, properties: GroupProperties },
 }
 
 impl Piece {
@@ -127,6 +399,14 @@ impl Piece {
         match self {
             Piece::Segment(content) => content,
             Piece::Fragment(content) => content,
+            Piece::RetainedFragment { content, .. } => content,
+        }
+    }
+
+    fn properties(&self) -> GroupProperties {
+        match self {
+            Piece::Segment(_) | Piece::Fragment(_) => GroupProperties::identity(),
+            Piece::RetainedFragment { properties, .. } => *properties,
         }
     }
 }
@@ -157,6 +437,8 @@ pub(crate) struct GroupTree {
     generation: u64,
     /// The groups of the frame before, in order: the id and the hash of the content.
     children: Vec<(u64, u64)>,
+    /// The last Stage 2 properties sent to the engine per live group id.
+    properties: IdMap<GroupProperties>,
     /// The segments of the frame before by the hash of their content, with their ids.
     segments: IdMap<Vec<u64>>,
     /// Whether the engine holds the tree: false before the first delta and after a frame that
@@ -171,12 +453,20 @@ pub(crate) struct DeltaCounts {
     pub(crate) added: usize,
     pub(crate) removed: usize,
     pub(crate) moved: usize,
+    pub(crate) properties_updated: usize,
     pub(crate) content_bytes: usize,
 }
 
 impl GroupTree {
     pub(crate) fn new() -> Self {
-        Self { scene_id: crate::scene::next_scene_id(), generation: 0, children: Vec::new(), segments: IdMap::default(), sent: false }
+        Self {
+            scene_id: crate::scene::next_scene_id(),
+            generation: 0,
+            children: Vec::new(),
+            properties: IdMap::default(),
+            segments: IdMap::default(),
+            sent: false,
+        }
     }
 
     /// The tree is no longer the engine's: the next frame sends it whole, as a new scene.
@@ -188,6 +478,7 @@ impl GroupTree {
     pub(crate) fn delta(&mut self, frame: &GroupFrame) -> (Vec<u8>, DeltaCounts) {
         if !self.sent {
             self.children.clear();
+            self.properties.clear();
             self.segments.clear();
         }
         let mut writer = DeltaWriter::default();
@@ -197,31 +488,36 @@ impl GroupTree {
         // content (each at most once), or a new one.
         let mut reused_segments: IdMap<usize> = IdMap::default();
         let mut segments: IdMap<Vec<u64>> = IdMap::default();
-        let mut wanted: Vec<(u64, u64, &GroupContent)> = Vec::with_capacity(frame.pieces.len());
+        let mut wanted: Vec<(u64, u64, &GroupContent, GroupProperties)> = Vec::with_capacity(frame.pieces.len());
         let mut fragments: IdSet = IdSet::with_capacity_and_hasher(frame.pieces.len(), Default::default());
         for piece in &frame.pieces {
             let content = piece.content();
+            let props = piece.properties();
             let id = match piece {
                 // A group has one place: a fragment drawn twice in a frame is a segment the second
                 // time.
-                Piece::Fragment(content) if fragments.insert(content.id) => content.id,
+                Piece::Fragment(content) | Piece::RetainedFragment { content, .. }
+                    if fragments.insert(content.id) =>
+                {
+                    content.id
+                }
                 _ => {
                     let taken = reused_segments.entry(content.hash).or_insert(0);
                     let id = self.segments.get(&content.hash).and_then(|ids| ids.get(*taken)).copied();
                     *taken += 1;
                     let id = id.unwrap_or_else(|| match piece {
                         Piece::Segment(content) => content.id,
-                        Piece::Fragment(_) => next_group_id(),
+                        Piece::Fragment(_) | Piece::RetainedFragment { .. } => next_group_id(),
                     });
                     segments.entry(content.hash).or_default().push(id);
                     id
                 }
             };
-            wanted.push((id, content.hash, content));
+            wanted.push((id, content.hash, content, props));
         }
 
         // The groups that are gone.
-        let wanted_ids: IdSet = wanted.iter().map(|(id, _, _)| *id).collect();
+        let wanted_ids: IdSet = wanted.iter().map(|(id, _, _, _)| *id).collect();
         let mut current: Vec<u64> = Vec::with_capacity(self.children.len());
         for &(id, _) in &self.children {
             if wanted_ids.contains(&id) {
@@ -233,17 +529,26 @@ impl GroupTree {
         }
         let surviving: IdSet = current.iter().copied().collect();
 
-        // The order, in one pass: the places before `index` hold what they want, and the groups
-        // of the tree before that are not placed yet follow in their order (`next` is the first
-        // of them). Each place takes the next group when it is the one it wants, or moves the
-        // group it wants there, or adds it.
+        // The order and properties, in one pass: the places before `index` hold what they want,
+        // and the groups of the tree before that are not placed yet follow in their order (`next`
+        // is the first of them). Surviving groups whose Stage 2 properties changed emit a
+        // lightweight `GROUP_PROPERTIES` record without re-encoding or resending their content.
         let mut placed: IdSet = IdSet::with_capacity_and_hasher(wanted.len(), Default::default());
+        let mut next_properties: IdMap<GroupProperties> =
+            IdMap::with_capacity_and_hasher(wanted.len(), Default::default());
         let mut next = 0;
-        for (index, &(id, _, content)) in wanted.iter().enumerate() {
+        for (index, &(id, _, content, props)) in wanted.iter().enumerate() {
             while next < current.len() && placed.contains(&current[next]) {
                 next += 1;
             }
             if current.get(next) == Some(&id) {
+                let prev_props = self.properties.get(&id).copied().unwrap_or_default();
+                let mask = props.diff_mask(&prev_props);
+                if mask != 0 {
+                    writer.update_properties(id, mask, props);
+                    counts.properties_updated += 1;
+                }
+                next_properties.insert(id, props);
                 placed.insert(id);
                 next += 1;
                 continue;
@@ -251,16 +556,24 @@ impl GroupTree {
             if surviving.contains(&id) {
                 writer.move_to(id, index as u32);
                 counts.moved += 1;
+                let prev_props = self.properties.get(&id).copied().unwrap_or_default();
+                let mask = props.diff_mask(&prev_props);
+                if mask != 0 {
+                    writer.update_properties(id, mask, props);
+                    counts.properties_updated += 1;
+                }
             } else {
-                writer.add(id, index as u32);
+                writer.add_with_properties(id, index as u32, props);
                 writer.content(id, &content.stream);
                 counts.added += 1;
                 counts.content_bytes += content.stream.len();
             }
+            next_properties.insert(id, props);
             placed.insert(id);
         }
 
-        self.children = wanted.iter().map(|(id, hash, _)| (*id, *hash)).collect();
+        self.children = wanted.iter().map(|(id, hash, _, _)| (*id, *hash)).collect();
+        self.properties = next_properties;
         self.segments = segments;
         self.generation += 1;
         self.sent = true;
@@ -289,16 +602,11 @@ fn content_hash(bytes: &[u8]) -> u64 {
 
 /// The properties of a child of the root: in the coordinates of the target, unclipped, opaque.
 fn default_properties() -> progpu_native_scene_group_properties {
-    progpu_native_scene_group_properties {
-        mask: PROGPU_NATIVE_GROUP_PROPERTY_TRANSFORM | PROGPU_NATIVE_GROUP_PROPERTY_CLIP | PROGPU_NATIVE_GROUP_PROPERTY_OPACITY,
-        clip_kind: PROGPU_NATIVE_GROUP_CLIP_NONE,
-        transform: progpu_native_affine_2d { m11: 1.0, m12: 0.0, m21: 0.0, m22: 1.0, m31: 0.0, m32: 0.0 },
-        clip_rect: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
-        clip_radius_x: 0.0,
-        clip_radius_y: 0.0,
-        opacity: 1.0,
-        reserved: 0,
-    }
+    GroupProperties::identity().to_native(
+        PROGPU_NATIVE_GROUP_PROPERTY_TRANSFORM
+            | PROGPU_NATIVE_GROUP_PROPERTY_CLIP
+            | PROGPU_NATIVE_GROUP_PROPERTY_OPACITY,
+    )
 }
 
 /// A delta of group records (`PROGPU_NATIVE_SCENE_FLAG_GROUP_DELTA`): a scene stream of one
@@ -322,8 +630,28 @@ impl<'a> DeltaWriter<'a> {
         self.records.push((kind, record, fragment));
     }
 
-    fn add(&mut self, id: u64, index: u32) {
-        self.push(PROGPU_NATIVE_SCENE_COMMAND_GROUP_ADD, id, index, default_properties(), &[]);
+    fn add_with_properties(&mut self, id: u64, index: u32, properties: GroupProperties) {
+        let full_mask = PROGPU_NATIVE_GROUP_PROPERTY_TRANSFORM
+            | PROGPU_NATIVE_GROUP_PROPERTY_CLIP
+            | PROGPU_NATIVE_GROUP_PROPERTY_OPACITY;
+        self.push(
+            PROGPU_NATIVE_SCENE_COMMAND_GROUP_ADD,
+            id,
+            index,
+            properties.to_native(full_mask),
+            &[],
+        );
+    }
+
+    fn update_properties(&mut self, id: u64, mask: u32, properties: GroupProperties) {
+        debug_assert!(mask != 0);
+        self.push(
+            PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES,
+            id,
+            0,
+            properties.to_native(mask),
+            &[],
+        );
     }
 
     fn remove(&mut self, id: u64) {
@@ -425,9 +753,9 @@ pub(crate) fn render_groups(
         .map(|image| crate::device::ExternalImage {
             resource_id: image.resource_id,
             generation: image.generation,
-            view: image.texture.view().clone(),
-            width: image.texture.width(),
-            height: image.texture.height(),
+            view: image.view().clone(),
+            width: image.width(),
+            height: image.height(),
         })
         .collect();
     engine.bind_external_images(&images)?;
@@ -464,6 +792,7 @@ fn describe(delta: &[u8]) -> String {
                 PROGPU_NATIVE_SCENE_COMMAND_GROUP_ADD => "add",
                 PROGPU_NATIVE_SCENE_COMMAND_GROUP_REMOVE => "remove",
                 PROGPU_NATIVE_SCENE_COMMAND_GROUP_CONTENT => "content",
+                PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES => "properties",
                 PROGPU_NATIVE_SCENE_COMMAND_GROUP_MOVE => "move",
                 _ => "other",
             };
@@ -490,15 +819,26 @@ pub(crate) fn render_pieces(
         .map(|image| crate::device::ExternalImage {
             resource_id: image.resource_id,
             generation: image.generation,
-            view: image.texture.view().clone(),
-            width: image.texture.width(),
-            height: image.texture.height(),
+            view: image.view().clone(),
+            width: image.width(),
+            height: image.height(),
         })
         .collect();
     let clear = frame.clear.unwrap_or(progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 });
     let mut preserve = false;
     for piece in &frame.pieces {
         let content = piece.content();
+        let props = piece.properties();
+        if props.diff_mask(&GroupProperties::identity()) != 0 {
+            let mut writer = DeltaWriter::default();
+            writer.add_with_properties(content.id, 0, props);
+            writer.content(content.id, &content.stream);
+            let delta = writer.build(crate::scene::next_scene_id(), 1);
+            engine.bind_external_images(&images)?;
+            engine.submit_scene_stream(&delta, view, texture, (width, height), preserve, Some(clear))?;
+            preserve = true;
+            continue;
+        }
         let (scene_id, generation) = crate::scene::stream_identity(&content.stream);
         engine.update_scene(&content.stream)?;
         engine.bind_external_images(&images)?;
@@ -517,5 +857,170 @@ pub(crate) fn render_pieces(
         )?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod stage2_tests {
+    use super::*;
+
+    fn read_pod<T: Copy>(bytes: &[u8], offset: usize) -> T {
+        let size = std::mem::size_of::<T>();
+        assert!(offset + size <= bytes.len());
+        // SAFETY: `T` is a plain `repr(C)` C ABI struct, copied unaligned from validated range.
+        unsafe { std::ptr::read_unaligned(bytes.as_ptr().add(offset) as *const T) }
+    }
+
+    fn decoded_records(delta: &[u8]) -> Vec<(u32, progpu_native_scene_group_record)> {
+        let header: progpu_native_scene_header = read_pod(delta, 0);
+        let mut records = Vec::with_capacity(header.command_count as usize);
+        for index in 0..header.command_count as usize {
+            let cmd_offset = header.command_offset as usize + index * header.command_stride as usize;
+            let cmd: progpu_native_scene_command = read_pod(delta, cmd_offset);
+            let record: progpu_native_scene_group_record = read_pod(delta, cmd.payload_offset as usize);
+            records.push((cmd.kind, record));
+        }
+        records
+    }
+
+    #[test]
+    fn translation_opacity_and_clip_updates_emit_group_properties_without_content_reencode() {
+        let mut tree = GroupTree::new();
+        let content = Rc::new(GroupContent::new(vec![0xAA; 128], Vec::new(), Vec::new()));
+
+        let frame1 = GroupFrame {
+            pieces: vec![Piece::RetainedFragment {
+                content: content.clone(),
+                properties: GroupProperties::identity(),
+            }],
+            ..GroupFrame::default()
+        };
+        let (_, counts1) = tree.delta(&frame1);
+        assert_eq!((1, 0, 0, 0, 128), (counts1.added, counts1.removed, counts1.moved, counts1.properties_updated, counts1.content_bytes));
+
+        let frame2 = GroupFrame {
+            pieces: vec![Piece::RetainedFragment {
+                content: content.clone(),
+                properties: GroupProperties::from_translation(12.0, -34.5),
+            }],
+            ..GroupFrame::default()
+        };
+        let (delta2, counts2) = tree.delta(&frame2);
+        assert_eq!((0, 0, 0, 1, 0), (counts2.added, counts2.removed, counts2.moved, counts2.properties_updated, counts2.content_bytes));
+        let records2 = decoded_records(&delta2);
+        assert_eq!(records2.len(), 1);
+        assert_eq!(records2[0].0, PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES);
+        assert_eq!(records2[0].1.group_id, content.id);
+        assert_eq!(records2[0].1.properties.mask, PROGPU_NATIVE_GROUP_PROPERTY_TRANSFORM);
+        assert_eq!(records2[0].1.properties.transform.m31, 12.0);
+        assert_eq!(records2[0].1.properties.transform.m32, -34.5);
+        assert_eq!(describe(&delta2), format!("properties:{}", content.id));
+
+        let (delta3, counts3) = tree.delta(&frame2);
+        assert_eq!((0, 0, 0, 0, 0), (counts3.added, counts3.removed, counts3.moved, counts3.properties_updated, counts3.content_bytes));
+        assert!(decoded_records(&delta3).is_empty());
+
+        let frame4 = GroupFrame {
+            pieces: vec![Piece::RetainedFragment {
+                content: content.clone(),
+                properties: GroupProperties {
+                    opacity: 0.5,
+                    ..GroupProperties::from_translation(12.0, -34.5)
+                },
+            }],
+            ..GroupFrame::default()
+        };
+        let (delta4, counts4) = tree.delta(&frame4);
+        assert_eq!((0, 0, 0, 1, 0), (counts4.added, counts4.removed, counts4.moved, counts4.properties_updated, counts4.content_bytes));
+        let records4 = decoded_records(&delta4);
+        assert_eq!(records4.len(), 1);
+        assert_eq!(records4[0].0, PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES);
+        assert_eq!(records4[0].1.properties.mask, PROGPU_NATIVE_GROUP_PROPERTY_OPACITY);
+        assert_eq!(records4[0].1.properties.opacity, 0.5);
+
+        let frame5 = GroupFrame {
+            pieces: vec![Piece::RetainedFragment {
+                content: content.clone(),
+                properties: GroupProperties {
+                    clip: GroupClip::RoundedRect {
+                        rect: Rect::new(4.0, 8.0, 120.0, 60.0),
+                        radius_x: 6.0,
+                        radius_y: 6.0,
+                    },
+                    opacity: 0.5,
+                    ..GroupProperties::from_translation(12.0, -34.5)
+                },
+            }],
+            ..GroupFrame::default()
+        };
+        let (delta5, counts5) = tree.delta(&frame5);
+        assert_eq!((0, 0, 0, 1, 0), (counts5.added, counts5.removed, counts5.moved, counts5.properties_updated, counts5.content_bytes));
+        let records5 = decoded_records(&delta5);
+        assert_eq!(records5.len(), 1);
+        assert_eq!(records5[0].0, PROGPU_NATIVE_SCENE_COMMAND_GROUP_PROPERTIES);
+        assert_eq!(records5[0].1.properties.mask, PROGPU_NATIVE_GROUP_PROPERTY_CLIP);
+        assert_eq!(records5[0].1.properties.clip_kind, PROGPU_NATIVE_GROUP_CLIP_ROUNDED_RECTANGLE);
+        assert_eq!(records5[0].1.properties.clip_rect.width, 120.0);
+        assert_eq!(records5[0].1.properties.clip_radius_x, 6.0);
+    }
+
+    #[test]
+    fn fragment_key_property_only_delta_inverts_clip_and_validates_ranges() {
+        let post = Matrix::create_scale(2.0, 2.0);
+        // `FragmentKey::transform` already carries `post` multiplied in (as `self.current.transform`).
+        let base = FragmentKey {
+            transform: Matrix::create_translation(10.0, 20.0) * post,
+            clip_rect: None,
+            post,
+            render_options: None,
+            text_options: None,
+            masks: 0,
+        };
+        let scrolled = FragmentKey {
+            transform: Matrix::create_translation(10.0, 50.0) * post,
+            ..base
+        };
+        let props = base
+            .property_only_delta(&scrolled)
+            .expect("pure translation with HiDPI post scale must admit Stage 2 property delta");
+        assert!(props.is_valid());
+        assert_eq!(props.transform.m11, 1.0);
+        assert_eq!(props.transform.m22, 1.0);
+        assert_eq!(props.transform.m31, 0.0);
+        assert_eq!(props.transform.m32, 60.0); // 30 logical px * 2.0 post scale (not double-scaled!)
+
+        // Target-space clip rect must be delta-inverted into group-local space so ProGPU's
+        // transform_clip_rect(clip, delta) recovers the exact target clip rect.
+        let clipped = FragmentKey {
+            clip_rect: Some(Rect::new(0.0, 0.0, 200.0, 100.0)),
+            ..scrolled
+        };
+        let clipped_props = base
+            .property_only_delta(&clipped)
+            .expect("adding outer rect clip on unclipped fragment admits Stage 2 property delta");
+        assert_eq!(
+            clipped_props.clip,
+            GroupClip::Rect(Rect::new(0.0, -60.0, 200.0, 100.0))
+        );
+
+        let rotated = FragmentKey {
+            transform: Matrix::create_rotation(0.25) * post,
+            ..base
+        };
+        assert!(
+            base.property_only_delta(&rotated).is_none(),
+            "non-axis-aligned rotation must not emit Stage 2 axis-aligned GROUP_PROPERTIES"
+        );
+
+        let nan_clip = FragmentKey {
+            clip_rect: Some(Rect::new(f64::NAN, 0.0, 10.0, 10.0)),
+            ..scrolled
+        };
+        assert!(base.property_only_delta(&nan_clip).is_none());
+
+        let bad_opacity = GroupProperties { opacity: 1.5, ..GroupProperties::identity() };
+        assert!(!bad_opacity.is_valid());
+        let nan_opacity = GroupProperties { opacity: f32::NAN, ..GroupProperties::identity() };
+        assert!(!nan_opacity.is_valid());
+    }
 }
 }

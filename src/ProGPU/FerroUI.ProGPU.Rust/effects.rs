@@ -365,7 +365,7 @@ impl LayerEffects {
 
     fn make_program(&self, effect: &ImmutableCustomEffect) -> Option<Program> {
         let description = effect.shader()?;
-        if let Err(reason) = effect.check_shader_children() {
+        if let Err(reason) = description.check_wgsl_children(effect) {
             notes::note_once(
                 &format!("shader-{}", effect.name()),
                 &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()),
@@ -375,11 +375,12 @@ impl LayerEffects {
         let source = description.wgsl_module();
         let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
         let children = description.children.len();
-        let inner = match self
-            .fx
-            .borrow_mut()
-            .create_program(&source, size as u32, children as u32)
-        {
+        let inner = match self.fx.borrow_mut().create_program_with_sampler(
+            &source,
+            size as u32,
+            children as u32,
+            description.uses_linear_sampler,
+        ) {
             Ok(p) => p,
             Err(error) => {
                 notes::note_once(

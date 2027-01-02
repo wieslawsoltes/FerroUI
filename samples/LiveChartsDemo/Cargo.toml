@@ -32,7 +32,7 @@ required-features = ["render"]
 
 [features]
 default = []
-desktop = ["dep:ferroui-desktop"]
+desktop = ["dep:ferroui-desktop", "ferroui-desktop/progpu", "ferroui-desktop/image-fetcher", "ferroui-desktop/linux-dbus"]
 render = ["dep:ferroui-headless", "dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 
 [dependencies]
@@ -43,7 +43,7 @@ ferroui-livecharts.workspace = true
 ferroui-markup-xaml.workspace = true
 ferroui-themes-simple.workspace = true
 ferroui-fonts-inter.workspace = true
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-platform-integration = { workspace = true, optional = true }
