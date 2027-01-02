@@ -40,7 +40,7 @@ const TEXTS: [(&str, TextCondition); 4] = [
     ("ending with", TextCondition::EndsWith),
 ];
 
-const PERIODS: [(&str, TimePeriod); 10] = [
+pub(super) const PERIODS: [(&str, TimePeriod); 10] = [
     ("Yesterday", TimePeriod::Yesterday),
     ("Today", TimePeriod::Today),
     ("Tomorrow", TimePeriod::Tomorrow),

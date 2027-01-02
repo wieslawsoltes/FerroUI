@@ -34,10 +34,7 @@ fn differences<T: PartialEq>(old: &Arc<Vec<T>>, new: &Arc<Vec<T>>, mut add: impl
 }
 
 impl<'a> Changes<'a> {
-    pub fn new(
-        old: (&'a Workbook, &'a Worksheet, &'a SheetLayout),
-        new: (&'a Workbook, &'a Worksheet, &'a SheetLayout),
-    ) -> Self {
+    pub fn new(old: (&'a Workbook, &'a Worksheet, &'a SheetLayout), new: (&'a Workbook, &'a Worksheet, &'a SheetLayout)) -> Self {
         let ((old_book, a, old_layout), (new_book, b, new_layout)) = (old, new);
         let (x, y) = (&a.view, &b.view);
         let is_same_view = x.show_grid_lines == y.show_grid_lines
@@ -64,14 +61,24 @@ impl<'a> Changes<'a> {
         let ranges = &mut changes.ranges;
         differences(&a.merges, &b.merges, |range| ranges.push(*range));
         differences(&a.tables, &b.tables, |table| ranges.push(table.range));
+        differences(&a.pivots, &b.pivots, |table| ranges.push(table.whole_range()));
         differences(&a.conditional_formats, &b.conditional_formats, |rule| ranges.extend(&rule.ranges));
         differences(&a.sparklines, &b.sparklines, |line| ranges.push(RangeRef::cell(line.cell)));
         if a.auto_filter != b.auto_filter {
             ranges.extend(a.auto_filter.iter().chain(&b.auto_filter).map(|filter| filter.range));
         }
         if !Arc::ptr_eq(&a.comments, &b.comments) {
-            let is_new = |cell: &&CellRef| a.comments.get(cell).map(|comment| comment.thread.is_empty()) != b.comments.get(cell).map(|comment| comment.thread.is_empty());
-            ranges.extend(a.comments.keys().chain(b.comments.keys()).filter(is_new).map(|cell| b.merge_at(*cell).unwrap_or(RangeRef::cell(*cell))));
+            let is_new = |cell: &&CellRef| {
+                a.comments.get(cell).map(|comment| comment.thread.is_empty())
+                    != b.comments.get(cell).map(|comment| comment.thread.is_empty())
+            };
+            ranges.extend(
+                a.comments
+                    .keys()
+                    .chain(b.comments.keys())
+                    .filter(is_new)
+                    .map(|cell| b.merge_at(*cell).unwrap_or(RangeRef::cell(*cell))),
+            );
         }
         // All tiles of a merged cell show the content of its first one, in the middle of all its rows.
         let (is_same_rows, is_same_columns) = (Arc::ptr_eq(&a.rows, &b.rows), Arc::ptr_eq(&a.columns, &b.columns));
@@ -131,7 +138,11 @@ impl<'a> Changes<'a> {
         );
         self.ranges.iter().any(|range| range.intersects(&around))
             || !is_same_axis((&old.rows, &old_layout.rows), (&new.rows, &new_layout.rows), around.start.row..=around.end.row)
-            || !is_same_axis((&old.columns, &old_layout.columns), (&new.columns, &new_layout.columns), around.start.column..=around.end.column)
+            || !is_same_axis(
+                (&old.columns, &old_layout.columns),
+                (&new.columns, &new_layout.columns),
+                around.start.column..=around.end.column,
+            )
             || (self.cells.iter().any(|range| range.start.row <= around.end.row && around.start.row <= range.end.row)
                 || !Arc::ptr_eq(&old.columns, &new.columns))
                 && (!old.cells.is_same_in(&new.cells, around) || !self.is_same_beside(tile))

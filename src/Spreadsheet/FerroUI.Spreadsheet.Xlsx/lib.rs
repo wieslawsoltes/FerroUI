@@ -33,6 +33,7 @@ mod filters;
 mod names;
 mod objects;
 mod passwords;
+mod pivots;
 mod sheet;
 mod sparklines;
 mod strings;
@@ -46,12 +47,13 @@ mod workbook;
 pub use drawings::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
 pub use ferroui_openxml::Error;
 pub use passwords::{is_password, password_hash};
-pub use workbook::theme_of;
+pub use workbook::{theme_of, use_theme};
 
 use comments::People;
 use ferroui_drawingml::theme::Theme;
 use ferroui_openxml::{ct, Element, Package, Result};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
+use pivots::CacheEntry;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use strings::SharedStrings;
@@ -127,6 +129,8 @@ pub struct Source {
     persons: Option<Element>,
     people: People,
     sheets: FxHashMap<SheetId, SheetEntry>,
+    /// The records of pivot tables, in the order of the workbook.
+    caches: Vec<CacheEntry>,
 }
 
 impl Source {

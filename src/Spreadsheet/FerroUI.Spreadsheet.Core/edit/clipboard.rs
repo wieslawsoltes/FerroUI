@@ -2,7 +2,7 @@
 
 use super::cells::is_covered;
 use super::ranged::{add, cut_out, part_of};
-use super::{EditError, Entry, Result};
+use super::{check_count, EditError, Entry, Result, MOST_CELLS};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::formula::{Area, BinaryOperator, CellPart, Expression, Formula, FormulaKind, Reference, SheetPrefix};
 use crate::store::{Cell, StyleId};
@@ -340,8 +340,15 @@ impl Workbook {
             }
         }
         let what = options.what;
+        // A clip as large as the worksheet is fine once: most of it has nothing.
+        let times = u64::from(times_down) * u64::from(times_across);
+        if times > 1 {
+            let used = clip.ranges.iter().filter_map(|range| source.cells.used_range_in(*range));
+            check_count(times.saturating_mul(used.map(|range| range.cell_count()).sum::<u64>().max(1)))?;
+        }
         if what.has_contents() {
             self.editable(sheet, goal)?;
+            self.drop_pivots(sheet, goal);
         } else if what.has_formats() {
             self.allowed(sheet, |protection| protection.format_cells)?;
         }
@@ -412,7 +419,7 @@ impl Workbook {
         let has_lines =
             [&source.rows, &source.columns].iter().any(|axis| axis.spans().any(|(_, _, entry)| entry.style.is_some()));
         let count = u64::from(clip.rows.count) * u64::from(clip.columns.count);
-        let needs_all = options.operation != PasteOperation::None || (has_lines && what.has_formats() && count < 4_000_000);
+        let needs_all = count <= MOST_CELLS && (options.operation != PasteOperation::None || (has_lines && what.has_formats()));
         let mut cells: Vec<(u32, u32, CellRef, Cell)> = Vec::new();
         for (first_column, last_column) in &clip.columns.spans {
             for (first_row, last_row) in &clip.rows.spans {
@@ -488,6 +495,7 @@ impl Workbook {
     fn paste_links(&mut self, id: SheetId, clip: &Clip, goal: RangeRef, height: u32, width: u32, transpose: bool) -> Result {
         let name = (clip.sheet != id).then(|| self.sheet(clip.sheet).map(|sheet| sheet.name.clone())).flatten();
         let is_one = clip.size() == (1, 1);
+        check_count(goal.cell_count())?;
         let sheet = self.editable(id, goal)?;
         for cell in goal.cells() {
             let mut at = ((cell.row - goal.start.row) % height, (cell.column - goal.start.column) % width);
@@ -698,7 +706,9 @@ impl Workbook {
             start: target.start,
             end: CellRef::new(target.start.row + height * down - 1, target.start.column + width * across - 1),
         };
+        check_count(goal.cell_count())?;
         self.editable(id, goal)?;
+        self.drop_pivots(id, goal);
         for cell in goal.cells() {
             let (row, column) = ((cell.row - goal.start.row) % height, (cell.column - goal.start.column) % width);
             let text = rows[row as usize].get(column as usize).map_or("", |text| text);

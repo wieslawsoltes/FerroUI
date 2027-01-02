@@ -1,14 +1,14 @@
 use super::*;
+use crate::data;
 use crate::model::{
     BarShape, Crossing, ErrorAmount, ErrorBarKind, LabelPosition, LegendPosition, MarkerSymbol, TickLabels, TickMark,
 };
 use crate::{sample_workbook, ChartSpace, Defaults, Part, ScatterLines, Stacking};
-use crate::data;
-use ferroui_spreadsheet_core::{CellValue, Environment, Workbook};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellValue, Workbook};
 
 fn new_chart(kind: ChartKind) -> (Element, Vec<SeriesData>) {
     let (workbook, range) = sample_workbook(kind);
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let data = WorkbookData { workbook: &workbook, environment: &environment, sheet: workbook.sheet_at(0).unwrap().id };
     let series = series_of_table(data, range, kind, SeriesIn::Columns);
     (create(kind, &series, Place::Worksheet, DateSystem::Date1900), series)
@@ -109,7 +109,7 @@ fn follows_other_data() {
     let kind = ChartKind::Column(Stacking::None);
     let (mut workbook, _) = sample_workbook(kind);
     let id = workbook.sheet_at(0).unwrap().id;
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let (mut space, _) = new_chart(kind);
     let sheet = workbook.sheet_mut(id).unwrap();
     sheet.cells.set_value(CellRef::new(1, 1), &CellValue::Number(99.0));
@@ -148,7 +148,7 @@ fn follows_other_data() {
 fn finds_names_and_categories() {
     let mut workbook = Workbook::default();
     let id = workbook.sheet_at(0).unwrap().id;
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let rows: [[&str; 4]; 4] =
         [["", "", "2023", "2024"], ["North", "A", "1", "2"], ["", "B", "3", "4"], ["South", "A", "5", "6"]];
     let sheet = workbook.sheet_mut(id).unwrap();
@@ -172,9 +172,7 @@ fn finds_names_and_categories() {
     assert_eq!(series[1].name.as_ref().unwrap().formula, "Sheet1!$D$1");
     let space = create(kind, &series, Place::Slide, DateSystem::Date1900);
     let read = check(&space, "levels");
-    let Some(crate::model::Categories::Texts(texts)) = &read.series().next().unwrap().1.categories else {
-        panic!("no texts")
-    };
+    let Some(crate::model::Categories::Texts(texts)) = &read.series().next().unwrap().1.categories else { panic!("no texts") };
     assert_eq!(texts.levels.len(), 2);
     assert_eq!(texts.levels[0][1].as_deref(), Some("B"));
     assert_eq!(texts.levels[1], [Some("North".into()), None, Some("South".into())]);
@@ -268,7 +266,9 @@ fn shows_and_hides_elements() {
 
 #[test]
 fn colors_and_orders_series() {
-    for kind in [ChartKind::Column(Stacking::None), ChartKind::Pie, ChartKind::Line { stacking: Stacking::None, has_markers: true }] {
+    for kind in
+        [ChartKind::Column(Stacking::None), ChartKind::Pie, ChartKind::Line { stacking: Stacking::None, has_markers: true }]
+    {
         let (mut space, data) = new_chart(kind);
         for colors in ChartColors::ALL {
             let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
@@ -291,9 +291,8 @@ fn colors_and_orders_series() {
 #[test]
 fn keeps_what_it_does_not_know() {
     let (mut space, _) = new_chart(ChartKind::Column(Stacking::None));
-    let extension = Element::new(Ns::C, "extLst").with_child(
-        Element::new(Ns::C, "ext").with_attr("uri", "{test}").with_child(Element::new(Ns::A, "mystery")),
-    );
+    let extension = Element::new(Ns::C, "extLst")
+        .with_child(Element::new(Ns::C, "ext").with_attr("uri", "{test}").with_child(Element::new(Ns::A, "mystery")));
     let chart = space.child_mut(Ns::C, "chart").unwrap();
     let plot = chart.child_mut(Ns::C, "plotArea").unwrap();
     plot.elements_mut().find(|child| child.local == "barChart").unwrap().child_mut(Ns::C, "ser").unwrap().push(extension.clone());

@@ -28,7 +28,9 @@ struct Page {
 
 /// Lays out a diagram. The fonts are looked up once for each thread.
 pub fn lay_out(diagram: &Diagram, (width, height): (i64, i64)) -> DiagramLayout {
-    thread_local!(static PAGE: OnceCell<Page> = const { OnceCell::new() });
+    ferroui_system::ferro_thread_local! {
+        static PAGE: OnceCell<Page> = const { OnceCell::new() };
+    }
     PAGE.with(|page| {
         let page = page.get_or_init(|| {
             let renderer = Renderer::new().unwrap();

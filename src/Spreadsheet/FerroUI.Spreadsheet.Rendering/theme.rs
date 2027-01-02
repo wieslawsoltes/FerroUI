@@ -34,6 +34,12 @@ pub struct Colors {
     pub button: u32,
     pub button_line: u32,
     pub button_ink: u32,
+    /// The lines between pages, and the sides of what is printed.
+    pub page_line: u32,
+    /// Lies over the cells that are not printed.
+    pub page_outside: u32,
+    /// The numbers behind the cells of pages, and words in empty places of them.
+    pub page_ink: u32,
 }
 
 impl Default for Colors {
@@ -60,6 +66,9 @@ impl Default for Colors {
             button: 0xFFFD_FDFD,
             button_line: 0xFFB0_B0B0,
             button_ink: 0xFF44_4444,
+            page_line: 0xFF1F_5FD6,
+            page_outside: 0x4800_0000,
+            page_ink: 0x5080_8080,
         }
     }
 }

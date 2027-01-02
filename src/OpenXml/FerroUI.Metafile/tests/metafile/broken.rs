@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 const OPAQUE_RED: u32 = 0xFFFF_0000;
 
 /// Numbers that look random and are the same in every run.
-struct Random(u64);
+struct Noise(u64);
 
-impl Random {
+impl Noise {
     fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -199,7 +199,7 @@ fn files_may_end_anywhere() {
 fn files_may_have_wrong_bytes() {
     const VALUES: [u8; 8] = [0, 1, 2, 0x7F, 0x80, 0xFE, 0xFF, 0x40];
     let renderer = Renderer::new().unwrap();
-    let mut random = Random(0x1234_5678_9ABC_DEF1);
+    let mut random = Noise(0x1234_5678_9ABC_DEF1);
     for data in [wmf(), emf(), emf_plus()] {
         // One wrong byte after the other.
         for index in 0..data.len() {

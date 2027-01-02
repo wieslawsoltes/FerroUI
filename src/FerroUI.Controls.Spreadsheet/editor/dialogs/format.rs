@@ -105,7 +105,7 @@ impl StyleForm {
     }
 }
 
-type Part = (Form, Rc<dyn Fn() -> StyleChange>);
+pub(super) type Part = (Form, Rc<dyn Fn() -> StyleChange>);
 
 // Numbers
 
@@ -246,7 +246,7 @@ fn decimals_of(code: &str) -> u32 {
     first.split_once('.').map_or(0, |(_, rest)| rest.chars().take_while(|digit| matches!(digit, '0' | '#' | '?')).count() as u32)
 }
 
-fn number(session: &Rc<SpreadsheetSession>, code: &str, value: &CellValue) -> Part {
+pub(super) fn number(session: &Rc<SpreadsheetSession>, code: &str, value: &CellValue) -> Part {
     let form = Form::new().with_labels(120.0);
     let dates = session.read_workbook(|workbook| workbook.dates);
     let names: Vec<&str> = CATEGORIES.to_vec();
@@ -386,7 +386,7 @@ fn number(session: &Rc<SpreadsheetSession>, code: &str, value: &CellValue) -> Pa
 }
 
 /// The row of a form that a control is in.
-pub(super) fn parent_row(control: &ferroui_base::StyledElement) -> Ref<Control> {
+pub(in crate::editor) fn parent_row(control: &ferroui_base::StyledElement) -> Ref<Control> {
     let parent = control.parent().and_then(|parent| parent.cast::<Control>());
     parent.unwrap_or_else(Control::new)
 }

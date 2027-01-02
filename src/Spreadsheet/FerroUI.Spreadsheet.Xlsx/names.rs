@@ -4,6 +4,7 @@ use ferroui_spreadsheet_core::conditional::{BarAxis, BarDirection, TimePeriod};
 use ferroui_spreadsheet_core::drawing::{AnchorBehavior, EmptyCells, SparklineKind};
 use ferroui_spreadsheet_core::filter::{TableStyleElement, TotalsFunction, PIVOT_STYLE_ELEMENTS};
 use ferroui_spreadsheet_core::page::{PrintComments, PrintErrors};
+use ferroui_spreadsheet_core::pivot::DateUnit;
 use ferroui_spreadsheet_core::style::{
     BorderStyle, FontPosition, FontScheme, HorizontalAlignment, PatternType, Underline, VerticalAlignment,
 };
@@ -90,6 +91,10 @@ named! {
     AnchorBehavior { MoveAndSize = "twoCell", Move = "oneCell", Fixed = "absolute" }
     SparklineKind { Line = "line", Column = "column", WinLoss = "stacked" }
     EmptyCells { Gap = "gap", Zero = "zero", Connect = "span" }
+    DateUnit {
+        Seconds = "seconds", Minutes = "minutes", Hours = "hours", Days = "days", Months = "months",
+        Quarters = "quarters", Years = "years",
+    }
     TotalsFunction {
         None = "none", Sum = "sum", Minimum = "min", Maximum = "max", Average = "average", Count = "count",
         CountNumbers = "countNums", StandardDeviation = "stdDev", Variance = "var",

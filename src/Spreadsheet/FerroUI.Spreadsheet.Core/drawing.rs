@@ -19,10 +19,30 @@ pub struct Marker {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Anchor {
     /// Moves and grows with the cells between two places.
-    TwoCells { from: Marker, to: Marker, behavior: AnchorBehavior },
+    TwoCells {
+        from: Marker,
+        to: Marker,
+        behavior: AnchorBehavior,
+    },
     /// Moves with a cell.
-    OneCell { from: Marker, width: i64, height: i64 },
-    Absolute { x: i64, y: i64, width: i64, height: i64 },
+    OneCell {
+        from: Marker,
+        width: i64,
+        height: i64,
+    },
+    Absolute {
+        x: i64,
+        y: i64,
+        width: i64,
+        height: i64,
+    },
+}
+
+impl Anchor {
+    /// Between two cells without a place yet: what follows the cells like that is put there later.
+    pub fn between_cells(behavior: AnchorBehavior) -> Self {
+        Self::TwoCells { from: Marker::default(), to: Marker::default(), behavior }
+    }
 }
 
 /// What happens to a drawing between two cells when rows or columns get another size.
@@ -85,6 +105,23 @@ pub struct Drawing {
 }
 
 impl Drawing {
+    /// A drawing as it is inserted: upright, seen, locked with the worksheet and printed.
+    pub fn new(name: impl Into<Arc<str>>, anchor: Anchor, content: DrawingContent) -> Self {
+        Self {
+            id: 0,
+            name: name.into(),
+            description: "".into(),
+            anchor,
+            rotation: 0,
+            flip_horizontal: false,
+            flip_vertical: false,
+            is_hidden: false,
+            is_locked: true,
+            is_printed: true,
+            content,
+        }
+    }
+
     /// Follows inserted and deleted cells; `false` where all cells under it were deleted.
     pub(crate) fn change_structure(&mut self, change: StructureChange) -> bool {
         let at = |marker: &mut Marker, is_end: bool| -> bool {

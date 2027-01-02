@@ -6,17 +6,27 @@ use crate::grid::GridMenu;
 use ferroui_base::{AnyValue, IntoRef, Ref};
 use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::{Control, Flyout, MenuFlyout, MenuItem, MenuItemToggleType, PlacementMode, Separator};
-use ferroui_controls_office::{ColorPalette, PaletteColor};
+use ferroui_controls_office::{ColorPalette, OfficeIcon, PaletteColor};
 use std::rc::Rc;
 
 /// An item of a menu.
 #[derive(Clone)]
-pub(super) enum Entry {
+pub(crate) enum Entry {
     Command(EditorCommand),
     Menu(&'static str, Vec<Entry>),
     /// What a menu has beside the commands: a label, whether it is on, and what it does.
     Other(String, bool, Rc<dyn Fn(&SpreadsheetEditor)>),
     Line,
+}
+
+impl Entry {
+    /// An entry that is no command.
+    pub fn other<T>(name: String, is_on: bool, run: impl Fn(&SpreadsheetEditor) -> T + 'static) -> Self {
+        let run = move |editor: &SpreadsheetEditor| {
+            run(editor);
+        };
+        Self::Other(name, is_on, Rc::new(run))
+    }
 }
 
 impl From<EditorCommand> for Entry {
@@ -25,13 +35,13 @@ impl From<EditorCommand> for Entry {
     }
 }
 
-fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
+pub(crate) fn commands(commands: &[EditorCommand]) -> Vec<Entry> {
     commands.iter().copied().map(Entry::from).collect()
 }
 
 impl SpreadsheetEditor {
     /// The items for some entries. A command that cannot be used now is grey.
-    fn items(&self, entries: Vec<Entry>) -> Vec<Rc<dyn AnyValue>> {
+    pub(crate) fn items(&self, entries: Vec<Entry>) -> Vec<Rc<dyn AnyValue>> {
         let Some(status) = self.status() else {
             return Vec::new();
         };
@@ -45,6 +55,9 @@ impl SpreadsheetEditor {
                 }
                 Entry::Command(command) => {
                     item.set_header(Some(Rc::new(command.label().to_owned())));
+                    if let Some(icon) = command.icon().and_then(OfficeIcon::of) {
+                        item.set_icon(Some(Rc::new(icon)));
+                    }
                     item.set_is_enabled(status.is_enabled(command));
                     item.set_input_gesture(command.gestures().into_iter().next());
                     if EditorStatus::is_toggle(command) {
@@ -83,7 +96,8 @@ impl SpreadsheetEditor {
         items
     }
 
-    fn show_menu(&self, entries: Vec<Entry>, target: &Ref<Control>) {
+    /// Opens a menu at the pointer.
+    pub(crate) fn show_menu(&self, entries: Vec<Entry>, target: &Ref<Control>) {
         let flyout = MenuFlyout::new();
         for item in self.items(entries) {
             flyout.items().add(Some(item));
@@ -136,6 +150,9 @@ impl SpreadsheetEditor {
             entries.push(Entry::Line);
             entries.push(C::DeleteDrawings.into());
             return entries;
+        }
+        if let Some(pivot) = status.pivot.as_ref().filter(|_| menu == GridMenu::Cells && !status.is_read_only) {
+            return self.pivot_menu(pivot);
         }
         entries.push(Entry::Menu("Paste Options", paste));
         entries.push(C::PasteSpecial.into());

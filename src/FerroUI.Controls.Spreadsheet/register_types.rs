@@ -18,6 +18,7 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 const TYPES: &[&TypeInfo] = &[
     <crate::BorderBox as StaticType>::TYPE,
     <crate::GridOverlay as StaticType>::TYPE,
+    <crate::PivotFieldList as StaticType>::TYPE,
     <crate::SearchBar as StaticType>::TYPE,
     <crate::SheetSurface as StaticType>::TYPE,
     <crate::SheetTabs as StaticType>::TYPE,

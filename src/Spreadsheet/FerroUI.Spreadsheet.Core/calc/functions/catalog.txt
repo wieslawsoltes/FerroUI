@@ -286,6 +286,7 @@ DROP(array, rows, [columns]): An array without rows or columns at its start or e
 EXPAND(array, rows, [columns], [pad_with]): An array made larger.
 FILTER(array, include, [if_empty]): The rows or columns of an array that meet a condition.
 FORMULATEXT(reference): The formula of a cell as text.
+GETPIVOTDATA(data_field, pivot_table, [field1], [item1], …): A value that a pivot table shows, for some items of its fields.
 GROUPBY(row_fields, values, function, [field_headers], [total_depth], [sort_order], [filter_array], [field_relationship]): Groups, aggregates, sorts and filters data by rows.
 HLOOKUP(lookup_value, table_array, row_index_num, [range_lookup]): Looks for a value in the top row of a table, and gives a value of the same column.
 HSTACK(array1, [array2], …): Puts arrays side by side.

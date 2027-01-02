@@ -41,7 +41,8 @@ impl Workbook {
     /// Makes a table of a range. Without headers it gets a row of them above its cells.
     pub fn create_table(&mut self, id: SheetId, mut range: RangeRef, has_header: bool, style: Option<Arc<str>>) -> Result<u32> {
         let sheet = self.allowed(id, |_| false)?;
-        let overlaps = |range: &RangeRef, sheet: &Worksheet| sheet.tables.iter().any(|table| table.range.intersection(range).is_some());
+        let overlaps =
+            |range: &RangeRef, sheet: &Worksheet| sheet.tables.iter().any(|table| table.range.intersection(range).is_some());
         if overlaps(&range, sheet) {
             return Err(EditError::Overlap);
         }
@@ -230,9 +231,9 @@ impl Workbook {
             let model = sheet.cells.style(top);
             let formula = column.formula.as_ref().map(|expression| {
                 // The formula is written for the first row with one.
-                let known = (data.start.row..=data.end.row).map(|row| CellRef::new(row, at)).find_map(|cell| {
-                    sheet.cells.formula(cell).filter(|_| old.contains(cell)).cloned()
-                });
+                let known = (data.start.row..=data.end.row)
+                    .map(|row| CellRef::new(row, at))
+                    .find_map(|cell| sheet.cells.formula(cell).filter(|_| old.contains(cell)).cloned());
                 known.unwrap_or_else(|| Arc::new(Formula::new(Expression::clone(expression), top, FormulaKind::Dynamic)))
             });
             for row in data.start.row..=data.end.row {
@@ -284,7 +285,8 @@ impl Workbook {
         let target = self.table_mut(id, number)?;
         target.has_totals = true;
         target.range.end.row += 1;
-        let has_any = target.columns.iter().any(|column| column.totals_function != TotalsFunction::None || column.totals_label.is_some());
+        let has_any =
+            target.columns.iter().any(|column| column.totals_function != TotalsFunction::None || column.totals_label.is_some());
         if !has_any {
             if target.columns.len() > 1 {
                 target.columns[0].totals_label = Some("Total".into());
@@ -359,9 +361,8 @@ impl Workbook {
         if table.has_header == has_header {
             return Ok(());
         }
-        let row = |row: u32| {
-            RangeRef::new(CellRef::new(row, table.range.start.column), CellRef::new(row, table.range.end.column))
-        };
+        let row =
+            |row: u32| RangeRef::new(CellRef::new(row, table.range.start.column), CellRef::new(row, table.range.end.column));
         if !has_header {
             self.clear_filter(id, Some(number), &Default::default())?;
             let target = self.table_mut(id, number)?;
@@ -408,6 +409,10 @@ impl Workbook {
         }
         let name: Arc<str> = name.into();
         self.table_mut(id, number)?.name = name.clone();
+        self.map_pivot_sources(|source| match source {
+            crate::pivot::PivotSource::Name(known) if same(known, &old) => Some(crate::pivot::PivotSource::Name(name.clone())),
+            _ => None,
+        });
         self.map_table_references(|reference, _| {
             let is_own = reference.table.as_ref().is_some_and(|table| same(table, &old));
             is_own.then(|| TableReference { table: Some(name.clone()), ..reference.clone() })
@@ -501,9 +506,10 @@ impl Workbook {
         let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
         let Some(formula) = sheet.cells.formula(cell).cloned() else { return Ok(()) };
         let column = RangeRef::new(CellRef::new(data.start.row, cell.column), CellRef::new(data.end.row, cell.column));
-        let is_alone = column.cells().filter(|other| *other != cell).all(|other| {
-            matches!(sheet.cells.value(other), CellValue::Empty) && sheet.cells.formula(other).is_none()
-        });
+        let is_alone = column
+            .cells()
+            .filter(|other| *other != cell)
+            .all(|other| matches!(sheet.cells.value(other), CellValue::Empty) && sheet.cells.formula(other).is_none());
         if !is_alone {
             return Ok(());
         }
@@ -548,7 +554,11 @@ pub fn style_of_cell(style: &TableStyle, table: &Table, cell: CellRef) -> StyleC
     let stripe = |at: u32, first: TableStyleElement, second: TableStyleElement| {
         let (a, b) = (size(first), size(second));
         let place = at % (a + b);
-        if place < a { (true, place, a) } else { (false, place - a, b) }
+        if place < a {
+            (true, place, a)
+        } else {
+            (false, place - a, b)
+        }
     };
     let data_rows = last_row + 1 - u32::from(table.has_header) - u32::from(table.has_totals);
     let mut result = StyleChange::default();
@@ -635,8 +645,14 @@ pub fn built_in_table_style(name: &str) -> Option<TableStyle> {
     let solid = |color: Color| Some(Fill::solid(color));
     let bold = StyleChange { bold: Some(true), ..Default::default() };
     let text = |color: Color| StyleChange { font_color: Some(color), ..Default::default() };
-    let filled = |fill: Color, font: Color| StyleChange { bold: Some(true), fill: solid(fill), font_color: Some(font), ..Default::default() };
-    let outline = |border: Option<Border>| StyleChange { left: border, right: border, top: border, bottom: border, ..Default::default() };
+    let filled = |fill: Color, font: Color| StyleChange {
+        bold: Some(true),
+        fill: solid(fill),
+        font_color: Some(font),
+        ..Default::default()
+    };
+    let outline =
+        |border: Option<Border>| StyleChange { left: border, right: border, top: border, bottom: border, ..Default::default() };
     let stripe = |fill: Color| StyleChange { fill: solid(fill), ..Default::default() };
     let mut elements: Vec<(Part, StyleChange)> = Vec::new();
     match (family, group) {
@@ -652,15 +668,22 @@ pub fn built_in_table_style(name: &str) -> Option<TableStyle> {
         }
         ("Light", 1) => {
             elements.push((Part::WholeTable, outline(thin(color(0.0))).or(&text(black))));
-            elements.push((Part::FirstRowStripe, StyleChange { top: thin(color(0.0)), bottom: thin(color(0.0)), ..Default::default() }));
-            elements.push((Part::FirstColumnStripe, StyleChange { left: thin(color(0.0)), right: thin(color(0.0)), ..Default::default() }));
+            elements.push((
+                Part::FirstRowStripe,
+                StyleChange { top: thin(color(0.0)), bottom: thin(color(0.0)), ..Default::default() },
+            ));
+            elements.push((
+                Part::FirstColumnStripe,
+                StyleChange { left: thin(color(0.0)), right: thin(color(0.0)), ..Default::default() },
+            ));
             elements.push((Part::HeaderRow, filled(color(0.0), white)));
             elements.push((Part::TotalRow, StyleChange { top: line(BorderStyle::Double, color(0.0)), ..bold.clone() }));
             elements.push((Part::FirstColumn, bold.clone()));
             elements.push((Part::LastColumn, bold.clone()));
         }
         ("Light", _) => {
-            let inner = StyleChange { inner_horizontal: thin(color(0.0)), inner_vertical: thin(color(0.0)), ..outline(thin(color(0.0))) };
+            let inner =
+                StyleChange { inner_horizontal: thin(color(0.0)), inner_vertical: thin(color(0.0)), ..outline(thin(color(0.0))) };
             elements.push((Part::WholeTable, inner.or(&text(black))));
             elements.push((Part::FirstRowStripe, stripe(paler)));
             elements.push((Part::FirstColumnStripe, stripe(paler)));
@@ -670,7 +693,9 @@ pub fn built_in_table_style(name: &str) -> Option<TableStyle> {
             elements.push((Part::LastColumn, bold.clone()));
         }
         ("Medium", 0) => {
-            let border = thin(light(0.399_975_585_192_419, 0.0)).map(|border| if is_plain { Border::new(border.style, black) } else { border });
+            let border =
+                thin(light(0.399_975_585_192_419, 0.0))
+                    .map(|border| if is_plain { Border::new(border.style, black) } else { border });
             elements.push((Part::WholeTable, StyleChange { inner_horizontal: border, ..outline(border) }.or(&text(black))));
             elements.push((Part::FirstRowStripe, stripe(paler)));
             elements.push((Part::FirstColumnStripe, stripe(paler)));
@@ -680,13 +705,15 @@ pub fn built_in_table_style(name: &str) -> Option<TableStyle> {
             elements.push((Part::LastColumn, bold.clone()));
         }
         ("Medium", 1) => {
-            let whole = StyleChange { inner_horizontal: thin(white), inner_vertical: thin(white), fill: solid(paler), ..text(black) };
+            let whole =
+                StyleChange { inner_horizontal: thin(white), inner_vertical: thin(white), fill: solid(paler), ..text(black) };
             elements.push((Part::WholeTable, whole));
             elements.push((Part::FirstRowStripe, stripe(pale)));
             elements.push((Part::FirstColumnStripe, stripe(pale)));
             elements.push((Part::LastColumn, filled(color(0.0), white)));
             elements.push((Part::FirstColumn, filled(color(0.0), white)));
-            elements.push((Part::HeaderRow, StyleChange { bottom: line(BorderStyle::Thick, white), ..filled(color(0.0), white) }));
+            elements
+                .push((Part::HeaderRow, StyleChange { bottom: line(BorderStyle::Thick, white), ..filled(color(0.0), white) }));
             elements.push((Part::TotalRow, StyleChange { top: line(BorderStyle::Thick, white), ..filled(color(0.0), white) }));
         }
         ("Medium", 2) => {
@@ -714,7 +741,11 @@ pub fn built_in_table_style(name: &str) -> Option<TableStyle> {
         }
         (_, 0) => {
             let (own, darker, darkest) = if is_plain {
-                (Color::theme(1, 0.449_995_422_223_578_6), Color::theme(1, 0.249_977_111_117_893), Color::theme(1, 0.149_998_474_074_526_2))
+                (
+                    Color::theme(1, 0.449_995_422_223_578_6),
+                    Color::theme(1, 0.249_977_111_117_893),
+                    Color::theme(1, 0.149_998_474_074_526_2),
+                )
             } else {
                 (color(0.0), color(-0.249_977_111_117_893), color(-0.499_984_740_745_262))
             };
@@ -812,7 +843,10 @@ mod tests {
         document.undo();
         type_in(&mut document, "A5", "below").unwrap();
         document.edit("", |workbook| workbook.set_table_totals(sheet, number, true)).unwrap();
-        assert_eq!((shown_all(&document, "A4:B4"), typed(&document, "B4")), (vec!["Total".into(), "5".into()], "=SUBTOTAL(109,Table1[Price])".into()));
+        assert_eq!(
+            (shown_all(&document, "A4:B4"), typed(&document, "B4")),
+            (vec!["Total".into(), "5".into()], "=SUBTOTAL(109,Table1[Price])".into())
+        );
         document.edit("", |workbook| workbook.set_totals_function(sheet, number, 1, TotalsFunction::Maximum)).unwrap();
         assert_eq!(shown(&document, "B4"), "3");
         document.edit("", |workbook| workbook.set_table_totals(sheet, number, false)).unwrap();

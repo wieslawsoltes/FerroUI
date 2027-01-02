@@ -10,7 +10,7 @@ use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesI
 use ferroui_openxml_charts::{
     sample_workbook, ChartColors, ChartDrawing, ChartFamily, ChartKind, ChartSpace, Defaults, Part, Place,
 };
-use ferroui_spreadsheet_core::Environment;
+use ferroui_spreadsheet_core::CalculationEnvironment;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
@@ -55,7 +55,7 @@ pub fn chart_families() -> Vec<ChartFamilyKinds> {
 pub fn sample_chart(kind: ChartKind, has_texts: bool) -> Option<ChartSpace> {
     let (workbook, range) = sample_workbook(kind);
     let sheet = workbook.sheet_at(0)?.id;
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let data = WorkbookData { workbook: &workbook, environment: &environment, sheet };
     let series = series_of_table(data, range, kind, SeriesIn::Columns);
     let mut markup = create(kind, &series, Place::Slide, workbook.dates);

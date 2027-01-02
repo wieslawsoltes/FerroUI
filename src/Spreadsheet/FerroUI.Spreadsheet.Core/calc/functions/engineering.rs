@@ -21,8 +21,8 @@ macro_rules! convert_digits {
 macro_rules! of_complex {
     ($name:literal, $function:expr) => {
         scalar($name, "s", 1, |_, a| {
-            let (number, unit) = Complex::parse(&a[0])?;
-            let function: fn(Complex) -> Complex = $function;
+            let (number, unit) = ComplexNumber::parse(&a[0])?;
+            let function: fn(ComplexNumber) -> ComplexNumber = $function;
             function(number).shown(unit)
         })
     };
@@ -51,11 +51,19 @@ pub(super) const FUNCTIONS: &[Function] = &[
     }),
     scalar("BESSELK", "ss", 2, |e, a| {
         let (x, n) = bessel_arguments(e, a)?;
-        if x <= 0.0 { Err(ErrorKind::Number) } else { finite(bessel_k(x, n)).map(CellValue::from) }
+        if x <= 0.0 {
+            Err(ErrorKind::Number)
+        } else {
+            finite(bessel_k(x, n)).map(CellValue::from)
+        }
     }),
     scalar("BESSELY", "ss", 2, |e, a| {
         let (x, n) = bessel_arguments(e, a)?;
-        if x <= 0.0 { Err(ErrorKind::Number) } else { finite(bessel_y(x, n)).map(CellValue::from) }
+        if x <= 0.0 {
+            Err(ErrorKind::Number)
+        } else {
+            finite(bessel_y(x, n)).map(CellValue::from)
+        }
     }),
     scalar("BIN2DEC", "s", 1, |_, a| Ok((from_digits(&a[0], 2, 10)? as f64).into())),
     convert_digits!("BIN2HEX", 2, 10, 16, 40),
@@ -75,7 +83,7 @@ pub(super) const FUNCTIONS: &[Function] = &[
                 _ => return Err(ErrorKind::Value),
             },
         };
-        Complex { re, im }.shown(unit)
+        ComplexNumber { re, im }.shown(unit)
     }),
     scalar("CONVERT", "sss", 3, |e, a| {
         let number = e.number(&a[0])?;
@@ -110,43 +118,47 @@ pub(super) const FUNCTIONS: &[Function] = &[
     convert_digits!("HEX2BIN", 16, 40, 2, 10),
     scalar("HEX2DEC", "s", 1, |_, a| Ok((from_digits(&a[0], 16, 40)? as f64).into())),
     convert_digits!("HEX2OCT", 16, 40, 8, 30),
-    scalar("IMABS", "s", 1, |_, a| Ok(Complex::parse(&a[0])?.0.size().into())),
-    scalar("IMAGINARY", "s", 1, |_, a| Ok(Complex::parse(&a[0])?.0.im.into())),
+    scalar("IMABS", "s", 1, |_, a| Ok(ComplexNumber::parse(&a[0])?.0.size().into())),
+    scalar("IMAGINARY", "s", 1, |_, a| Ok(ComplexNumber::parse(&a[0])?.0.im.into())),
     scalar("IMARGUMENT", "s", 1, |_, a| {
-        let number = Complex::parse(&a[0])?.0;
-        if number.size() == 0.0 { Err(ErrorKind::DivisionByZero) } else { Ok(number.im.atan2(number.re).into()) }
+        let number = ComplexNumber::parse(&a[0])?.0;
+        if number.size() == 0.0 {
+            Err(ErrorKind::DivisionByZero)
+        } else {
+            Ok(number.im.atan2(number.re).into())
+        }
     }),
-    of_complex!("IMCONJUGATE", |z| Complex { re: z.re, im: -z.im }),
-    of_complex!("IMCOS", Complex::cos),
-    of_complex!("IMCOSH", Complex::cosh),
+    of_complex!("IMCONJUGATE", |z| ComplexNumber { re: z.re, im: -z.im }),
+    of_complex!("IMCOS", ComplexNumber::cos),
+    of_complex!("IMCOSH", ComplexNumber::cosh),
     of_complex!("IMCOT", |z| z.cos().over(z.sin())),
-    of_complex!("IMCSC", |z| Complex::ONE.over(z.sin())),
-    of_complex!("IMCSCH", |z| Complex::ONE.over(z.sinh())),
-    scalar("IMDIV", "ss", 2, |_, a| two(a, Complex::over)),
-    of_complex!("IMEXP", Complex::exp),
-    of_complex!("IMLN", Complex::ln),
+    of_complex!("IMCSC", |z| ComplexNumber::ONE.over(z.sin())),
+    of_complex!("IMCSCH", |z| ComplexNumber::ONE.over(z.sinh())),
+    scalar("IMDIV", "ss", 2, |_, a| two(a, ComplexNumber::over)),
+    of_complex!("IMEXP", ComplexNumber::exp),
+    of_complex!("IMLN", ComplexNumber::ln),
     of_complex!("IMLOG10", |z| z.ln().scaled(1.0 / LN_10)),
     of_complex!("IMLOG2", |z| z.ln().scaled(1.0 / LN_2)),
     scalar("IMPOWER", "ss", 2, |e, a| {
-        let ((number, unit), exponent) = (Complex::parse(&a[0])?, e.number(&a[1])?);
+        let ((number, unit), exponent) = (ComplexNumber::parse(&a[0])?, e.number(&a[1])?);
         if number.size() == 0.0 {
-            return if exponent > 0.0 { Complex::default().shown(unit) } else { Err(ErrorKind::Number) };
+            return if exponent > 0.0 { ComplexNumber::default().shown(unit) } else { Err(ErrorKind::Number) };
         }
         let (size, angle) = (number.size().powf(exponent), number.im.atan2(number.re) * exponent);
-        Complex { re: size * angle.cos(), im: size * angle.sin() }.shown(unit)
+        ComplexNumber { re: size * angle.cos(), im: size * angle.sin() }.shown(unit)
     }),
-    values("IMPRODUCT", "|a", 1, |e, a| fold(e, a, Complex::ONE, Complex::times)),
-    scalar("IMREAL", "s", 1, |_, a| Ok(Complex::parse(&a[0])?.0.re.into())),
-    of_complex!("IMSEC", |z| Complex::ONE.over(z.cos())),
-    of_complex!("IMSECH", |z| Complex::ONE.over(z.cosh())),
-    of_complex!("IMSIN", Complex::sin),
-    of_complex!("IMSINH", Complex::sinh),
+    values("IMPRODUCT", "|a", 1, |e, a| fold(e, a, ComplexNumber::ONE, ComplexNumber::times)),
+    scalar("IMREAL", "s", 1, |_, a| Ok(ComplexNumber::parse(&a[0])?.0.re.into())),
+    of_complex!("IMSEC", |z| ComplexNumber::ONE.over(z.cos())),
+    of_complex!("IMSECH", |z| ComplexNumber::ONE.over(z.cosh())),
+    of_complex!("IMSIN", ComplexNumber::sin),
+    of_complex!("IMSINH", ComplexNumber::sinh),
     of_complex!("IMSQRT", |z| {
         let (size, angle) = (z.size().sqrt(), z.im.atan2(z.re) / 2.0);
-        Complex { re: size * angle.cos(), im: size * angle.sin() }
+        ComplexNumber { re: size * angle.cos(), im: size * angle.sin() }
     }),
     scalar("IMSUB", "ss", 2, |_, a| two(a, |a, b| a.plus(b.scaled(-1.0)))),
-    values("IMSUM", "|a", 1, |e, a| fold(e, a, Complex::default(), Complex::plus)),
+    values("IMSUM", "|a", 1, |e, a| fold(e, a, ComplexNumber::default(), ComplexNumber::plus)),
     of_complex!("IMTAN", |z| z.sin().over(z.cos())),
     convert_digits!("OCT2BIN", 8, 30, 2, 10),
     scalar("OCT2DEC", "s", 1, |_, a| Ok((from_digits(&a[0], 8, 30)? as f64).into())),
@@ -200,7 +212,11 @@ fn from_decimal(e: &mut Evaluator, a: &[CellValue], radix: u32, bits: u32) -> Sc
 
 fn bits(e: &Evaluator, value: &CellValue) -> Result<u64, ErrorKind> {
     let number = e.number(value)?;
-    if number.fract() != 0.0 || !(0.0..281_474_976_710_656.0).contains(&number) { Err(ErrorKind::Number) } else { Ok(number as u64) }
+    if number.fract() != 0.0 || !(0.0..281_474_976_710_656.0).contains(&number) {
+        Err(ErrorKind::Number)
+    } else {
+        Ok(number as u64)
+    }
 }
 
 fn shift(e: &mut Evaluator, a: &[CellValue], direction: f64) -> Scalar {
@@ -209,16 +225,20 @@ fn shift(e: &mut Evaluator, a: &[CellValue], direction: f64) -> Scalar {
         return Err(ErrorKind::Number);
     }
     let shifted = (number as f64 * 2f64.powi(by as i32)).floor();
-    if shifted >= 281_474_976_710_656.0 { Err(ErrorKind::Number) } else { Ok(shifted.into()) }
+    if shifted >= 281_474_976_710_656.0 {
+        Err(ErrorKind::Number)
+    } else {
+        Ok(shifted.into())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Complex {
+struct ComplexNumber {
     re: f64,
     im: f64,
 }
 
-impl Complex {
+impl ComplexNumber {
     const ONE: Self = Self { re: 1.0, im: 0.0 };
 
     /// Reads `3+4i`, and tells whether the imaginary unit is i or j.
@@ -314,7 +334,7 @@ impl Complex {
 }
 
 /// The unit of two numbers, which has to be the same where both have one.
-fn same_unit(a: (Complex, char), b: (Complex, char)) -> Result<char, ErrorKind> {
+fn same_unit(a: (ComplexNumber, char), b: (ComplexNumber, char)) -> Result<char, ErrorKind> {
     match (a.0.im != 0.0, b.0.im != 0.0) {
         (true, true) if a.1 != b.1 => Err(ErrorKind::Value),
         (false, _) => Ok(b.1),
@@ -322,16 +342,21 @@ fn same_unit(a: (Complex, char), b: (Complex, char)) -> Result<char, ErrorKind> 
     }
 }
 
-fn two(a: &[CellValue], function: fn(Complex, Complex) -> Complex) -> Scalar {
-    let (first, second) = (Complex::parse(&a[0])?, Complex::parse(&a[1])?);
+fn two(a: &[CellValue], function: fn(ComplexNumber, ComplexNumber) -> ComplexNumber) -> Scalar {
+    let (first, second) = (ComplexNumber::parse(&a[0])?, ComplexNumber::parse(&a[1])?);
     function(first.0, second.0).shown(same_unit(first, second)?)
 }
 
-fn fold(e: &mut Evaluator, a: &[Value], start: Complex, function: fn(Complex, Complex) -> Complex) -> Outcome {
+fn fold(
+    e: &mut Evaluator,
+    a: &[Value],
+    start: ComplexNumber,
+    function: fn(ComplexNumber, ComplexNumber) -> ComplexNumber,
+) -> Outcome {
     let mut result = Ok((start, 'i'));
     e.for_each_value(a, &mut |value, _| {
         result = result.and_then(|result| {
-            let next = Complex::parse(value)?;
+            let next = ComplexNumber::parse(value)?;
             Ok((function(result.0, next.0), same_unit(result, next)?))
         });
     })?;
@@ -411,12 +436,7 @@ const UNITS: [Units; 13] = [
         (&["Torr"], 101_325.0 / 760.0, 0),
     ],
     // Force in newtons.
-    &[
-        (&["N"], 1.0, 1),
-        (&["dyn", "dy"], 1e-5, 1),
-        (&["lbf"], POUND / 1000.0 * GRAVITY, 0),
-        (&["pond"], GRAVITY / 1000.0, 1),
-    ],
+    &[(&["N"], 1.0, 1), (&["dyn", "dy"], 1e-5, 1), (&["lbf"], POUND / 1000.0 * GRAVITY, 0), (&["pond"], GRAVITY / 1000.0, 1)],
     // Energy in joules.
     &[
         (&["J"], 1.0, 1),
@@ -430,11 +450,7 @@ const UNITS: [Units; 13] = [
         (&["BTU", "btu"], 1_055.055_852_62, 0),
     ],
     // Power in watts.
-    &[
-        (&["W", "w"], 1.0, 1),
-        (&["HP", "h"], POUND / 1000.0 * GRAVITY * FOOT * 550.0, 0),
-        (&["PS"], 75.0 * GRAVITY, 0),
-    ],
+    &[(&["W", "w"], 1.0, 1), (&["HP", "h"], POUND / 1000.0 * GRAVITY * FOOT * 550.0, 0), (&["PS"], 75.0 * GRAVITY, 0)],
     // Magnetism in teslas.
     &[(&["T"], 1.0, 1), (&["ga"], 1e-4, 1)],
     // Volume in cubic meters.
@@ -493,12 +509,37 @@ const UNITS: [Units; 13] = [
         (&["admkn"], 6080.0 * FOOT / 3600.0, 0),
     ],
     // Temperature in kelvins.
-    &[(&["K", "kel"], 1.0, 1), (&["C", "cel"], 1.0, 0), (&["F", "fah"], 5.0 / 9.0, 0), (&["Rank"], 5.0 / 9.0, 0), (&["Reau"], 1.25, 0)],
+    &[
+        (&["K", "kel"], 1.0, 1),
+        (&["C", "cel"], 1.0, 0),
+        (&["F", "fah"], 5.0 / 9.0, 0),
+        (&["Rank"], 5.0 / 9.0, 0),
+        (&["Reau"], 1.25, 0),
+    ],
 ];
 
 const PREFIXES: [(&str, i32); 21] = [
-    ("Y", 24), ("Z", 21), ("E", 18), ("P", 15), ("T", 12), ("G", 9), ("M", 6), ("k", 3), ("h", 2), ("da", 1), ("e", 1), ("d", -1),
-    ("c", -2), ("m", -3), ("u", -6), ("n", -9), ("p", -12), ("f", -15), ("a", -18), ("z", -21), ("y", -24),
+    ("Y", 24),
+    ("Z", 21),
+    ("E", 18),
+    ("P", 15),
+    ("T", 12),
+    ("G", 9),
+    ("M", 6),
+    ("k", 3),
+    ("h", 2),
+    ("da", 1),
+    ("e", 1),
+    ("d", -1),
+    ("c", -2),
+    ("m", -3),
+    ("u", -6),
+    ("n", -9),
+    ("p", -12),
+    ("f", -15),
+    ("a", -18),
+    ("z", -21),
+    ("y", -24),
 ];
 const BINARY_PREFIXES: [&str; 8] = ["ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi", "Yi"];
 
@@ -533,7 +574,11 @@ fn unit(name: &str) -> Option<Unit> {
 
 fn bessel_arguments(e: &Evaluator, a: &[CellValue]) -> Result<(f64, u32), ErrorKind> {
     let (x, n) = (e.number(&a[0])?, e.number(&a[1])?.trunc());
-    if !(0.0..1e6).contains(&n) || x.abs() > 1e8 { Err(ErrorKind::Number) } else { Ok((x, n as u32)) }
+    if !(0.0..1e6).contains(&n) || x.abs() > 1e8 {
+        Err(ErrorKind::Number)
+    } else {
+        Ok((x, n as u32))
+    }
 }
 
 /// The power series of I (`sign` 1) and J (-1).
@@ -679,7 +724,7 @@ mod tests {
 
     #[test]
     fn complex_numbers_are_read_and_written() {
-        let parse = |text: &str| Complex::parse(&text.into()).map(|(number, unit)| number.shown(unit).unwrap());
+        let parse = |text: &str| ComplexNumber::parse(&text.into()).map(|(number, unit)| number.shown(unit).unwrap());
         for text in ["3+4i", "-3-4j", "i", "-i", "2.5", "0.25i"] {
             assert_eq!(parse(text), Ok(text.into()));
         }

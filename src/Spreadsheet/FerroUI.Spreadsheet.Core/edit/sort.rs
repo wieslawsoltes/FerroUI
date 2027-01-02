@@ -170,7 +170,7 @@ impl Workbook {
         let list: Option<Vec<String>> =
             key.custom_list.as_ref().map(|list| list.split(',').map(|item| item.trim().to_lowercase()).collect());
         let looks = matches!(key.by, SortBy::Icon(_))
-            .then(|| crate::conditional::Looks::new(self, &crate::calc::Environment::default(), id));
+            .then(|| crate::conditional::Looks::new(self, &crate::calc::CalculationEnvironment::default(), id));
         let rank = |line: &u32| {
             let cell = place(*line);
             match &key.by {

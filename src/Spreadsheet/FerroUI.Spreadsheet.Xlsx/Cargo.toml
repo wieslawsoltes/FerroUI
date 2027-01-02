@@ -43,3 +43,8 @@ path = "examples/check.rs"
 [[example]]
 name = "time"
 path = "examples/time.rs"
+
+# Compares pivot tables with the cells that Excel made of them.
+[[example]]
+name = "pivots"
+path = "examples/pivots.rs"

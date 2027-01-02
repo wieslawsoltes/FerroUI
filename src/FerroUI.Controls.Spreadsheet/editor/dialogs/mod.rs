@@ -4,13 +4,15 @@
 
 mod cells;
 mod charts;
-mod conditional;
+pub(crate) mod conditional;
 mod data;
 mod format;
 mod functions;
 mod insert;
 mod names;
-mod page;
+pub(crate) mod page;
+mod pivots;
+pub(crate) mod quick_rules;
 mod review;
 mod sheets;
 mod tables;
@@ -29,7 +31,7 @@ use ferroui_spreadsheet_core::address::CellRef;
 use ferroui_spreadsheet_core::input::parse_number;
 use ferroui_spreadsheet_core::validation::ErrorStyle;
 use ferroui_spreadsheet_core::{DateSystem, EditError, Expression, Formula, FormulaKind};
-use format::parent_row;
+pub(super) use format::parent_row;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;

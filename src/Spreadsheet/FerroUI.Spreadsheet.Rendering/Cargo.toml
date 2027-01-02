@@ -45,6 +45,10 @@ name = "sheet"
 path = "examples/sheet.rs"
 
 [[example]]
+name = "pages"
+path = "examples/pages.rs"
+
+[[example]]
 name = "scroll"
 path = "examples/scroll.rs"
 

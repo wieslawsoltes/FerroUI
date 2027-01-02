@@ -1,6 +1,6 @@
 //! Formatting cells, rows and columns.
 
-use super::{EditError, Result};
+use super::{check_count, EditError, Result, MOST_CELLS};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::store::StyleId;
 use crate::style::{Border, CellStyle, StyleChange};
@@ -42,9 +42,6 @@ impl Edges {
     }
 }
 
-/// More cells than this are formatted by their rows or columns only.
-const MOST_CELLS: u64 = 6_000_000;
-
 impl Workbook {
     /// Changes the format of cells. The borders of `change` are the edges of each range, and its
     /// inner borders are between the cells.
@@ -72,8 +69,8 @@ impl Workbook {
     /// Gives cells a named style, such as `Good` or `Comma`.
     pub fn apply_named_style(&mut self, sheet: SheetId, ranges: &[RangeRef], name: &str) -> Result {
         self.allowed(sheet, |protection| protection.format_cells)?;
-        let index = self.styles.named.iter().position(|style| &*style.name == name).ok_or(EditError::NoData)?;
-        self.map_styles(sheet, ranges, |styles, id, _| styles.with_named(id, index as u32))
+        let index = self.place_of_style(name)?;
+        self.map_styles(sheet, ranges, |styles, id, _| styles.with_named(id, index))
     }
 
     /// Shows more or fewer digits after the decimal point.
@@ -195,9 +192,7 @@ impl Workbook {
                 }
                 continue;
             }
-            if range.cell_count() > MOST_CELLS {
-                return Err(EditError::OutOfSpace);
-            }
+            check_count(range.cell_count())?;
             for cell in range.cells() {
                 let style = sheet.style(cell);
                 let new = new_style(style, Edges::of(cell, range));
@@ -221,7 +216,9 @@ impl Workbook {
         type Part = fn(&mut CellStyle) -> &mut Border;
         let sides: [(Option<Border>, Option<RangeRef>, Part); 4] = [
             (change.left, range.start.column.checked_sub(1).map(column), |style| &mut style.borders.right),
-            (change.right, (range.end.column + 1 < MAX_COLUMNS).then(|| column(range.end.column + 1)), |style| &mut style.borders.left),
+            (change.right, (range.end.column + 1 < MAX_COLUMNS).then(|| column(range.end.column + 1)), |style| {
+                &mut style.borders.left
+            }),
             (change.top, range.start.row.checked_sub(1).map(row), |style| &mut style.borders.bottom),
             (change.bottom, (range.end.row + 1 < MAX_ROWS).then(|| row(range.end.row + 1)), |style| &mut style.borders.top),
         ];
@@ -323,7 +320,9 @@ fn section_with_decimals(section: &str, by: i32) -> String {
                     decimals_end = Some(at + 1);
                 }
             }
-            'E' | 'e' | 'd' | 'D' | 'm' | 'M' | 'y' | 'Y' | 'h' | 'H' | 's' | 'S' if last_digit.is_none() => return section.to_owned(),
+            'E' | 'e' | 'd' | 'D' | 'm' | 'M' | 'y' | 'Y' | 'h' | 'H' | 's' | 'S' if last_digit.is_none() => {
+                return section.to_owned()
+            }
             _ => {}
         }
     }
@@ -392,7 +391,10 @@ mod tests {
         assert_eq!(font(&document, "C6"), (false, false));
         let plain = StyleChange { bold: Some(false), ..Default::default() };
         document.edit("", |workbook| workbook.format(sheet, &[RangeRef::ALL], &plain)).unwrap();
-        assert_eq!((font(&document, "A1"), font(&document, "B5"), font(&document, "C5")), ((false, false), (false, true), (false, true)));
+        assert_eq!(
+            (font(&document, "A1"), font(&document, "B5"), font(&document, "C5")),
+            ((false, false), (false, true), (false, true))
+        );
     }
 
     #[test]

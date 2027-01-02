@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 /// The values of a series from where they start to where they end.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Stack {
+pub(crate) struct SeriesSpans {
     /// The start and the end of each point; `None` where there is nothing.
     pub spans: Vec<Option<(f64, f64)>>,
 }
@@ -15,15 +15,13 @@ pub(crate) struct Stack {
 impl Group {
     pub(crate) fn grouping(&self) -> Option<Grouping> {
         match &self.kind {
-            GroupKind::Bar { grouping, .. } | GroupKind::Line { grouping, .. } | GroupKind::Area { grouping } => {
-                Some(*grouping)
-            }
+            GroupKind::Bar { grouping, .. } | GroupKind::Line { grouping, .. } | GroupKind::Area { grouping } => Some(*grouping),
             _ => None,
         }
     }
 
     /// The values of the series, stacked as the kind of the group says.
-    pub(crate) fn stacks(&self, blanks: BlankCells) -> Vec<Stack> {
+    pub(crate) fn stacks(&self, blanks: BlankCells) -> Vec<SeriesSpans> {
         let grouping = self.grouping().unwrap_or(Grouping::Standard);
         let is_area = matches!(self.kind, GroupKind::Area { .. });
         let is_bar = matches!(self.kind, GroupKind::Bar { .. });
@@ -35,7 +33,7 @@ impl Group {
             return self
                 .series
                 .iter()
-                .map(|series| Stack {
+                .map(|series| SeriesSpans {
                     spans: series.values.values.iter().map(|value| read(*value).map(|value| (0.0, value))).collect(),
                 })
                 .collect();
@@ -43,9 +41,7 @@ impl Group {
         let count = self.series.iter().map(|series| series.values.values.len()).max().unwrap_or(0);
         let value = |series: &Series, index: usize| series.values.values.get(index).copied().flatten();
         let totals: Vec<f64> = if grouping == Grouping::PercentStacked {
-            (0..count)
-                .map(|index| self.series.iter().filter_map(|series| value(series, index)).map(f64::abs).sum())
-                .collect()
+            (0..count).map(|index| self.series.iter().filter_map(|series| value(series, index)).map(f64::abs).sum()).collect()
         } else {
             vec![1.0; count]
         };
@@ -53,7 +49,7 @@ impl Group {
         let (mut above, mut below) = (vec![0.0; count], vec![0.0; count]);
         self.series
             .iter()
-            .map(|series| Stack {
+            .map(|series| SeriesSpans {
                 spans: (0..count)
                     .map(|index| {
                         let value = value(series, index).or_else(|| (!is_bar).then_some(0.0))?;
@@ -96,12 +92,9 @@ impl Canvas<'_> {
     /// The text of a category on the level next to the axis.
     pub fn category_text(&self, categories: Option<&Categories>, index: usize, format: Option<&str>) -> String {
         match categories {
-            Some(Categories::Texts(texts)) => texts
-                .levels
-                .first()
-                .and_then(|level| level.get(index)?.as_deref())
-                .map(ToOwned::to_owned)
-                .unwrap_or_default(),
+            Some(Categories::Texts(texts)) => {
+                texts.levels.first().and_then(|level| level.get(index)?.as_deref()).map(ToOwned::to_owned).unwrap_or_default()
+            }
             Some(Categories::Numbers(numbers)) => match numbers.values.get(index) {
                 Some(Some(number)) => self.format_number(*number, format, Some(numbers), index),
                 _ => String::new(),

@@ -4,7 +4,8 @@ use super::{CellEditMode, GridRequest, SpreadsheetGrid};
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, ALT, CONTROL, NONE, SHIFT};
 use ferroui_base::input::Key;
 use ferroui_base::{Point, Vector};
-use ferroui_spreadsheet_core::CellValue;
+use ferroui_spreadsheet_core::worksheet::ViewMode;
+use ferroui_spreadsheet_core::{CellValue, Workbook, Worksheet};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -302,6 +303,58 @@ fn a_filter_asks_for_its_list() {
             stage.session.read_workbook(|workbook| workbook.sheet(sheet).unwrap().cells.value(cell("A2"))),
             CellValue::from("b")
         );
+        stage.close();
+    });
+}
+
+#[test]
+fn breaks_between_pages_are_dragged() {
+    run(|| {
+        let stage = stage(&[("A1", "1"), ("J60", "2")]);
+        let breaks = |stage: &Stage<SpreadsheetGrid>| {
+            let breaks = |_: &Workbook, sheet: &Worksheet| (sheet.page.row_breaks.clone(), sheet.page.column_breaks.clone());
+            stage.session.read_sheet(breaks).unwrap()
+        };
+        stage.session.change_view(|view| view.set_mode(ViewMode::PageBreakPreview));
+        settle();
+        assert_eq!(stage.control.zoom_percent(), 60);
+        // The line behind row 45, in the middle of a column.
+        let above = |cell: &str| {
+            let place = stage.control.place_of(range(cell)).unwrap();
+            Point::new(place.center().x, place.y)
+        };
+        stage.drag(above("C46"), above("C31"), NONE);
+        assert_eq!(breaks(&stage), (vec![30], vec![]));
+        stage.drag(above("C31"), above("C21"), NONE);
+        assert_eq!(breaks(&stage), (vec![20], vec![]));
+        stage.key(Key::Z, CONTROL);
+        assert_eq!(breaks(&stage), (vec![30], vec![]));
+        stage.close();
+    });
+}
+
+#[test]
+fn page_layout_has_margins_around_the_cells() {
+    run(|| {
+        let stage = stage(&[("A1", "1"), ("J60", "2")]);
+        let before = stage.control.place_of(range("A1")).unwrap();
+        stage.session.change_view(|view| view.set_mode(ViewMode::PageLayout));
+        settle();
+        let place = stage.control.place_of(range("A1")).unwrap();
+        // The margins of 0.7 and 0.75 inches, and some room around the paper.
+        assert_eq!((place.x - before.x, place.y - before.y), (24.0 + 67.0, 24.0 + 72.0));
+        stage.click("B3");
+        assert_eq!(stage.selection(), "B3 in B3");
+        // A click into the margin selects nothing, but asks for the headers.
+        let asked = Rc::new(RefCell::new(Vec::new()));
+        let seen = Rc::clone(&asked);
+        let _watch = stage.control.requested(move |request| seen.borrow_mut().push(request.clone()));
+        stage.click_at(Point::new(place.x + 30.0, place.y - 30.0), NONE);
+        assert_eq!(stage.selection(), "B3 in B3");
+        assert_eq!(*asked.borrow(), [GridRequest::Headers { is_footer: false }]);
+        // The first row of the next page is behind the margins of both.
+        let rows = |cell: &str| stage.control.place_of(range(cell)).unwrap().y;
+        assert_eq!(rows("A46") - rows("A1"), 1056.0 + 24.0);
         stage.close();
     });
 }

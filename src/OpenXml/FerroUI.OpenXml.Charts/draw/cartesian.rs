@@ -1,15 +1,14 @@
 //! Charts on two axes: bars, lines, areas, scatter, bubble and stock charts, one over the other.
 
 use super::axis::{AxisView, LabelSource, Sides};
-use super::data::{range_of, Stack};
+use super::data::{range_of, SeriesSpans};
 use super::format::{Object, Variation};
 use super::labels::{Anchor, PointValue};
 use super::scale::{Scale, ScaleKind};
 use super::trend::{error_amounts, fit, Fit};
 use super::{paths, Canvas, Part, Region};
 use crate::model::{
-    Axis, AxisKind, AxisPosition, BlankCells, Categories, Group, GroupKind, Grouping, LabelPosition, Numbers, Series,
-    UpDownBars,
+    Axis, AxisKind, AxisPosition, BlankCells, Categories, Group, GroupKind, Grouping, LabelPosition, Numbers, Series, UpDownBars,
 };
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::fill::Fill;
@@ -19,9 +18,9 @@ use ferroui_geometry::{Point, Rect, Size};
 
 /// The groups that share a pair of axes.
 #[derive(Clone)]
-pub(crate) struct Plane<'a> {
+pub(crate) struct PlotPlane<'a> {
     /// The groups with their places in the plot area, and the values of their series.
-    pub groups: Vec<(usize, &'a Group, Vec<Stack>)>,
+    pub groups: Vec<(usize, &'a Group, Vec<SeriesSpans>)>,
     /// The axis with the categories, or with the horizontal values of a scatter chart.
     pub category: &'a Axis,
     pub value: &'a Axis,
@@ -33,7 +32,7 @@ pub(crate) struct Plane<'a> {
 
 /// A plane with its axes laid out.
 struct LaidPlane<'a> {
-    plane: Plane<'a>,
+    plane: PlotPlane<'a>,
     category: AxisView<'a>,
     value: AxisView<'a>,
 }
@@ -42,7 +41,11 @@ impl LaidPlane<'_> {
     /// The place of a point of the data.
     fn point(&self, category: f64, value: f64, plot: Rect) -> Point {
         let (along, across) = (self.category.along(category, plot), self.value.along(value, plot));
-        if self.plane.is_swapped { Point::new(across, along) } else { Point::new(along, across) }
+        if self.plane.is_swapped {
+            Point::new(across, along)
+        } else {
+            Point::new(along, across)
+        }
     }
 
     /// The number on the axis of the categories of a point.
@@ -61,13 +64,11 @@ impl LaidPlane<'_> {
 
 /// The number of a series' points that the horizontal axis needs.
 fn category_count(group: &Group) -> usize {
-    let count = |series: &Series| {
-        series.values.values.len().max(series.categories.as_ref().map_or(0, Categories::len))
-    };
+    let count = |series: &Series| series.values.values.len().max(series.categories.as_ref().map_or(0, Categories::len));
     group.series.iter().map(count).max().unwrap_or(0)
 }
 
-impl<'a> Plane<'a> {
+impl<'a> PlotPlane<'a> {
     pub fn source(&self) -> LabelSource<'a> {
         let group = self.groups.first().map(|(_, group, _)| *group);
         let first = group.and_then(|group| group.series.first());
@@ -92,17 +93,22 @@ impl<'a> Plane<'a> {
         let spans = self.groups.iter().flat_map(|(_, group, stacks)| {
             let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
             stacks.iter().flat_map(move |stack| {
-                stack.spans.iter().flatten().flat_map(move |(start, end)| {
-                    [*end].into_iter().chain((is_stacked && *start != 0.0).then_some(*start))
-                })
+                stack
+                    .spans
+                    .iter()
+                    .flatten()
+                    .flat_map(move |(start, end)| [*end].into_iter().chain((is_stacked && *start != 0.0).then_some(*start)))
             })
         });
         let errors = self.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| {
             series.error_bars.iter().filter(|bars| !bars.is_horizontal).flat_map(|bars| {
                 let amounts = error_amounts(bars, &series.values.values);
-                series.values.values.iter().zip(amounts).filter_map(|(value, (minus, plus))| {
-                    value.map(|value| [value - minus, value + plus])
-                })
+                series
+                    .values
+                    .values
+                    .iter()
+                    .zip(amounts)
+                    .filter_map(|(value, (minus, plus))| value.map(|value| [value - minus, value + plus]))
             })
         });
         let is_stacked = self.groups.iter().any(|(_, group, _)| group.grouping().is_some_and(Grouping::is_stacked));
@@ -121,9 +127,7 @@ impl<'a> Plane<'a> {
             AxisKind::Date => true,
             AxisKind::Category => {
                 self.category.is_automatic
-                    && numbers.format.as_deref().is_some_and(|code| {
-                        ferroui_spreadsheet_core::NumberFormat::parse(code).is_date()
-                    })
+                    && numbers.format.as_deref().is_some_and(|code| ferroui_spreadsheet_core::NumberFormat::parse(code).is_date())
             }
             _ => false,
         };
@@ -187,9 +191,9 @@ pub(crate) fn missing_axis(kind: AxisKind) -> Axis {
 
 impl<'a> Canvas<'a> {
     /// The groups by the axes they are on, the ones of the first group first.
-    pub fn planes(&self, missing: &'a [Axis; 2]) -> Vec<Plane<'a>> {
+    pub fn planes(&self, missing: &'a [Axis; 2]) -> Vec<PlotPlane<'a>> {
         let chart = &self.space.chart;
-        let mut planes: Vec<Plane<'a>> = Vec::new();
+        let mut planes: Vec<PlotPlane<'a>> = Vec::new();
         for (index, group) in chart.plot.groups.iter().enumerate() {
             let is_scatter = matches!(group.kind, GroupKind::Scatter | GroupKind::Bubble { .. });
             let axes: Vec<&'a Axis> = group.axes.iter().filter_map(|id| self.axis(*id)).collect();
@@ -214,14 +218,14 @@ impl<'a> Canvas<'a> {
             let entry = (index, group, group.stacks(chart.blanks));
             match planes.iter_mut().find(|plane| plane.value.id == value.id && plane.is_swapped == is_swapped) {
                 Some(plane) => plane.groups.push(entry),
-                None => planes.push(Plane { groups: vec![entry], category, value, is_swapped, is_scatter }),
+                None => planes.push(PlotPlane { groups: vec![entry], category, value, is_swapped, is_scatter }),
             }
         }
         planes
     }
 
     /// The scales of a plane for the size of its plot area.
-    fn lay_out_plane(&self, plane: Plane<'a>, plot: Size) -> LaidPlane<'a> {
+    fn lay_out_plane(&self, plane: PlotPlane<'a>, plot: Size) -> LaidPlane<'a> {
         let (value_length, category_length) =
             if plane.is_swapped { (plot.width, plot.height) } else { (plot.height, plot.width) };
         let source = plane.source();
@@ -239,12 +243,11 @@ impl<'a> Canvas<'a> {
         range = widened(range);
         let value = self.value_scale(plane.value, range, &source, plane.is_swapped, value_length, false);
         let category = if plane.is_scatter {
-            let numbers = plane.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| {
-                match &series.categories {
+            let numbers =
+                plane.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| match &series.categories {
                     Some(Categories::Numbers(numbers)) => numbers.values.iter().copied().flatten().collect(),
                     _ => (1..=series.values.values.len()).map(|index| index as f64).collect::<Vec<_>>(),
-                }
-            });
+                });
             let range = widened(range_of(numbers));
             self.value_scale(plane.category, range, &horizontal, !plane.is_swapped, category_length, false)
         } else if let Some(dates) = plane.dates() {
@@ -311,9 +314,10 @@ impl<'a> Canvas<'a> {
                 planes = laid.drain(..).map(|plane| plane.plane).collect();
             }
             laid = planes.drain(..).map(|plane| self.lay_out_plane(plane, plot.size())).collect();
-            table = laid.first().filter(|plane| !plane.plane.is_swapped).and_then(|first| {
-                self.data_table(&first.plane, &first.category.scale, plot.width)
-            });
+            table = laid
+                .first()
+                .filter(|plane| !plane.plane.is_swapped)
+                .and_then(|first| self.data_table(&first.plane, &first.category.scale, plot.width));
             if matches!(target, Some((true, _))) {
                 break;
             }
@@ -398,11 +402,7 @@ impl<'a> Canvas<'a> {
                 if let Some(unit) = self.unit_title(view.axis, view.is_horizontal, length) {
                     let size = unit.0.turned(unit.1);
                     self.draw_unit(view, unit, depth, plot);
-                    depth += if view.is_horizontal {
-                        size.height + 2.0 * insets.height
-                    } else {
-                        size.width + 2.0 * insets.width
-                    };
+                    depth += if view.is_horizontal { size.height + 2.0 * insets.height } else { size.width + 2.0 * insets.width };
                 }
                 if let Some(title) = self.axis_title(view.axis, view.is_horizontal, length) {
                     self.draw_axis_title(view, title, depth, plot);
@@ -414,7 +414,7 @@ impl<'a> Canvas<'a> {
         }
     }
 
-    fn group(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn group(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         match &group.kind {
             GroupKind::Bar { .. } => self.bars(plane, index, group, stacks, plot),
             GroupKind::Area { .. } => self.areas(plane, index, group, stacks, plot),
@@ -442,9 +442,11 @@ impl<'a> Canvas<'a> {
         let has_own_fill = series.point(point).is_some_and(|point| point.properties.fill.is_some());
         if value < 0.0 && inverts && !has_own_fill {
             look.fill = Some(Styled {
-                value: series.inverted.as_deref().cloned().unwrap_or_else(|| {
-                    Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF_FFFF))
-                }),
+                value: series
+                    .inverted
+                    .as_deref()
+                    .cloned()
+                    .unwrap_or_else(|| Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF_FFFF))),
                 placeholder: None,
             });
         }
@@ -452,7 +454,7 @@ impl<'a> Canvas<'a> {
     }
 
     /// The rectangles of the bars of a group by series and point.
-    fn bar_areas(&self, plane: &LaidPlane<'_>, group: &Group, stacks: &[Stack], plot: Rect) -> Vec<Vec<Option<Rect>>> {
+    fn bar_areas(&self, plane: &LaidPlane<'_>, group: &Group, stacks: &[SeriesSpans], plot: Rect) -> Vec<Vec<Option<Rect>>> {
         let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
         let count = if is_stacked { 1 } else { group.series.len().max(1) } as f64;
         // A bar is one part wide, its neighbor starts after one part less the overlap.
@@ -487,7 +489,7 @@ impl<'a> Canvas<'a> {
             .collect()
     }
 
-    fn bars(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn bars(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         let areas = self.bar_areas(plane, group, stacks, plot);
         if let Some(lines) = &group.series_lines {
             // From the end of each part to the one of the next category.
@@ -525,7 +527,7 @@ impl<'a> Canvas<'a> {
         &self,
         plane: &LaidPlane<'_>,
         series: &Series,
-        stack: &Stack,
+        stack: &SeriesSpans,
         plot: Rect,
         blanks: BlankCells,
     ) -> Vec<Vec<(usize, Point)>> {
@@ -547,7 +549,7 @@ impl<'a> Canvas<'a> {
         runs
     }
 
-    fn areas(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn areas(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
         let base = plane.value.scale.base();
         let clamp = |value: f64| plane.value.scale.clamp(value);
@@ -581,7 +583,7 @@ impl<'a> Canvas<'a> {
         self.drop_lines(plane, index, group, stacks, plot);
     }
 
-    fn drop_lines(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn drop_lines(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         let Some(properties) = &group.drop_lines else { return };
         let Some(first) = group.series.first() else { return };
         let base = plane.value.scale.base();
@@ -599,20 +601,17 @@ impl<'a> Canvas<'a> {
 
     /// The lines from the highest to the lowest value and the bars from the first to the last
     /// series, for each category.
-    fn ranges(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn ranges(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         let Some(first) = group.series.first() else { return };
         let count = stacks.iter().map(|stack| stack.spans.len()).max().unwrap_or(0);
-        let value = |stack: &Stack, point: usize| Some(stack.spans.get(point)?.as_ref()?.1);
+        let value = |stack: &SeriesSpans, point: usize| Some(stack.spans.get(point)?.as_ref()?.1);
         let scale = plane.value.scale;
         if let Some(properties) = &group.high_low_lines {
             let lines: Vec<(Point, Point)> = (0..count)
                 .filter_map(|point| {
                     let (low, high) = range_of(stacks.iter().filter_map(|stack| value(stack, point)))?;
                     let number = plane.number(first, point)?;
-                    Some((
-                        plane.point(number, scale.clamp(high), plot),
-                        plane.point(number, scale.clamp(low), plot),
-                    ))
+                    Some((plane.point(number, scale.clamp(high), plot), plane.point(number, scale.clamp(low), plot)))
                 })
                 .collect();
             let look = self.formats.object(properties, Object::Line);
@@ -649,7 +648,7 @@ impl<'a> Canvas<'a> {
         plane: &LaidPlane<'_>,
         index: usize,
         group: &Group,
-        stacks: &[Stack],
+        stacks: &[SeriesSpans],
         plot: Rect,
         has_markers: bool,
     ) {
@@ -765,12 +764,12 @@ impl<'a> Canvas<'a> {
     }
 
     /// The points of a series as numbers of the two axes.
-    fn numbers(&self, plane: &LaidPlane<'_>, series: &Series, stack: &Stack) -> Vec<(f64, f64)> {
+    fn numbers(&self, plane: &LaidPlane<'_>, series: &Series, stack: &SeriesSpans) -> Vec<(f64, f64)> {
         let point = |(index, span): (usize, &Option<(f64, f64)>)| Some((plane.number(series, index)?, span.as_ref()?.1));
         stack.spans.iter().enumerate().filter_map(point).collect()
     }
 
-    fn trends(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn trends(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         let clip = paths::rectangle(plot).to_geometry(self.painter.render);
         let areas = matches!(group.kind, GroupKind::Bar { .. }).then(|| self.bar_areas(plane, group, stacks, plot));
         for (position, (series, stack)) in group.series.iter().zip(stacks).enumerate() {
@@ -868,7 +867,7 @@ impl<'a> Canvas<'a> {
         }
     }
 
-    fn group_labels(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[Stack], plot: Rect) {
+    fn group_labels(&mut self, plane: &LaidPlane<'_>, index: usize, group: &Group, stacks: &[SeriesSpans], plot: Rect) {
         if group.series.iter().all(|series| self.labels_of(index, series).is_none()) {
             return;
         }
@@ -886,12 +885,7 @@ impl<'a> Canvas<'a> {
                 let Some(number) = plane.number(series, point) else { continue };
                 let at = plane.point(number, *end, plot);
                 let size = series.sizes.as_ref().and_then(|sizes| sizes.values.get(point).copied().flatten());
-                let data = PointValue {
-                    value,
-                    format: series.values.format_of(point).map(|code| &**code),
-                    percent: None,
-                    size,
-                };
+                let data = PointValue { value, format: series.values.format_of(point).map(|code| &**code), percent: None, size };
                 let (anchor, default) = match (&group.kind, &areas) {
                     (GroupKind::Bar { .. }, Some(areas)) => {
                         let Some(area) = areas[position].get(point).copied().flatten() else { continue };

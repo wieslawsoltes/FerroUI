@@ -41,6 +41,8 @@ pub(super) struct Choices {
     /// The checks that are in the window, for a change that is not on themselves.
     shown: RefCell<Vec<(Row, WeakRef<CheckBox>)>>,
     is_updating: Cell<bool>,
+    /// A check takes the place of the one before.
+    is_single: Cell<bool>,
 }
 
 const MONTHS: [&str; 12] =
@@ -54,7 +56,13 @@ impl Choices {
             search: RefCell::default(),
             shown: RefCell::default(),
             is_updating: Cell::new(false),
+            is_single: Cell::new(false),
         }
+    }
+
+    /// Lets one row be checked at a time, or several.
+    pub(super) fn set_is_single(&self, value: bool) {
+        self.is_single.set(value);
     }
 
     fn finds(&self, text: &str) -> bool {
@@ -154,7 +162,11 @@ impl Choices {
     }
 
     pub(super) fn set(&self, row: Row, value: bool) {
-        self.visit(row, &mut |is_on| *is_on = value);
+        if self.is_single.get() && row != Row::All {
+            self.visit(Row::All, &mut |is_on| *is_on = false);
+        }
+        // One of them is always chosen.
+        self.visit(row, &mut |is_on| *is_on = value || self.is_single.get());
         self.is_updating.set(true);
         self.shown.borrow_mut().retain(|(row, check)| {
             let Some(check) = check.upgrade() else {
@@ -170,21 +182,32 @@ impl Choices {
         *self.search.borrow_mut() = text.trim().to_lowercase();
     }
 
+    /// Ends a search: only what was found stays, and of it what is checked.
+    fn settle(&self) {
+        if self.search.borrow().is_empty() {
+            return;
+        }
+        let rows = self.rows();
+        let found: BTreeSet<usize> =
+            rows.iter().filter_map(|row| if let Row::Value(index) = row { Some(*index) } else { None }).collect();
+        let dates: Vec<DateItem> =
+            rows.iter().filter_map(|row| if let Row::Day(date) = row { Some(*date) } else { None }).collect();
+        let mut items = self.items.borrow_mut();
+        items.values.iter_mut().enumerate().for_each(|(index, (_, is_on))| *is_on &= found.contains(&index));
+        items.dates.iter_mut().for_each(|(date, is_on)| *is_on &= dates.contains(date));
+        items.blanks = items.blanks.map(|_| false);
+        self.search.borrow_mut().clear();
+    }
+
+    /// Which of the values are checked, as they are after a search.
+    pub(super) fn checked_values(&self) -> Vec<bool> {
+        self.settle();
+        self.items.borrow().values.iter().map(|(_, is_on)| *is_on).collect()
+    }
+
     /// What the checks mean: `None` where everything stays visible.
     pub(super) fn criteria(&self) -> Option<Option<FilterCriteria>> {
-        if !self.search.borrow().is_empty() {
-            // Only what was found stays, and of it what is checked.
-            let mut found = BTreeSet::new();
-            let rows = self.rows();
-            found.extend(rows.iter().filter_map(|row| if let Row::Value(index) = row { Some(*index) } else { None }));
-            let dates: Vec<DateItem> =
-                rows.iter().filter_map(|row| if let Row::Day(date) = row { Some(*date) } else { None }).collect();
-            let mut items = self.items.borrow_mut();
-            items.values.iter_mut().enumerate().for_each(|(index, (_, is_on))| *is_on &= found.contains(&index));
-            items.dates.iter_mut().for_each(|(date, is_on)| *is_on &= dates.contains(date));
-            items.blanks = items.blanks.map(|_| false);
-            self.search.borrow_mut().clear();
-        }
+        self.settle();
         match self.state(Row::All) {
             Some(true) => return Some(None),
             // Nothing would be left.
@@ -227,12 +250,24 @@ impl Choices {
     }
 }
 
+#[cfg(test)]
+impl SpreadsheetEditor {
+    /// Checks one of the values in the open menu.
+    pub(super) fn check_filter_row(&self, index: usize, value: bool) {
+        self.filter.borrow().as_ref().expect("a menu").choices.set(Row::Value(index), value);
+    }
+}
+
+/// What a menu does with what is checked in it.
+pub(super) type Accept = Rc<dyn Fn(&SpreadsheetEditor)>;
+
 /// The open menu.
 pub(super) struct FilterMenu {
     popup: Ref<Popup>,
-    column: Column,
     pub(super) choices: Rc<Choices>,
     list: Ref<ListBox>,
+    /// Takes what is checked.
+    accept: Accept,
 }
 
 /// The column that a menu is for.
@@ -344,7 +379,7 @@ const DATES: &[Condition] = &[
 ];
 
 /// The parts of a year, for all years.
-const PERIODS: [(&str, &str); 16] = [
+pub(super) const PERIODS: [(&str, &str); 16] = [
     ("Quarter 1", "Q1"),
     ("Quarter 2", "Q2"),
     ("Quarter 3", "Q3"),
@@ -363,7 +398,7 @@ const PERIODS: [(&str, &str); 16] = [
     ("December", "M12"),
 ];
 
-fn flat(text: &str, run: impl Fn() + 'static) -> Ref<Button> {
+pub(super) fn flat(text: &str, run: impl Fn() + 'static) -> Ref<Button> {
     let button = button(text, run);
     button.set_background(Some(crate::util::brush(0)));
     button.set_border_thickness(Thickness::default());
@@ -374,7 +409,7 @@ fn flat(text: &str, run: impl Fn() + 'static) -> Ref<Button> {
     button
 }
 
-fn item(name: &str, run: impl Fn() + 'static) -> Ref<MenuItem> {
+pub(super) fn item(name: &str, run: impl Fn() + 'static) -> Ref<MenuItem> {
     let item = MenuItem::new();
     item.set_header(Some(Rc::new(name.to_owned())));
     item.click(move |_, _| run());
@@ -477,6 +512,32 @@ impl SpreadsheetEditor {
         };
         panel.children().add(self.conditions_row(name, column, conditions, dates));
 
+        let chosen = Rc::clone(&choices);
+        let accept: Accept = Rc::new(move |this: &Self| match chosen.criteria() {
+            Some(criteria) => this.filter_by(column, criteria),
+            None => this.close_filter_menu(),
+        });
+        self.open_filter_menu(place, &panel, choices, None, accept);
+    }
+
+    /// Opens a menu with a list of choices below what is in `panel`. `accept` takes what is checked.
+    pub(super) fn open_filter_menu(
+        &self,
+        place: Rect,
+        panel: &Ref<StackPanel>,
+        choices: Rc<Choices>,
+        below: Option<Ref<Control>>,
+        accept: Accept,
+    ) {
+        let weak = self.to_ref().downgrade();
+        let with = move |run: Rc<dyn Fn(&Self)>| {
+            let weak = weak.clone();
+            move || {
+                if let Some(this) = weak.upgrade() {
+                    run(&this);
+                }
+            }
+        };
         let search = TextBox::new();
         search.set_placeholder_text(Some("Search"));
         search.set_margin(Thickness::new(6.0, 6.0, 6.0, 4.0));
@@ -485,6 +546,9 @@ impl SpreadsheetEditor {
         list.set_height(230.0);
         list.set_margin(Thickness::symmetric(6.0, 0.0));
         panel.children().add(list.clone());
+        if let Some(below) = below {
+            panel.children().add(below);
+        }
         let template = self.row_template(&choices);
         list.set_item_template(Some(template));
         let weak = self.to_ref().downgrade();
@@ -513,9 +577,9 @@ impl SpreadsheetEditor {
         buttons.set_horizontal_alignment(HorizontalAlignment::Right);
         buttons.set_spacing(8.0);
         buttons.set_margin(Thickness::uniform(6.0));
-        let accept = button("OK", with(Rc::new(|this: &Self| this.accept_filter())));
-        accept.classes().add("accent");
-        buttons.children().add(accept);
+        let first = button("OK", with(Rc::new(|this: &Self| this.accept_filter())));
+        first.classes().add("accent");
+        buttons.children().add(first);
         buttons.children().add(button(
             "Cancel",
             with(Rc::new(|this: &Self| {
@@ -525,7 +589,7 @@ impl SpreadsheetEditor {
         ));
         panel.children().add(buttons);
 
-        let popup = popup_with(self.grid(), presenter(Rc::new(panel.into_ref() as Ref<Control>)).upcast::<Control>());
+        let popup = popup_with(self.grid(), presenter(Rc::new(panel.clone().into_ref() as Ref<Control>)).upcast::<Control>());
         popup.set_is_light_dismiss_enabled(true);
         popup.set_placement(PlacementMode::BottomEdgeAlignedLeft);
         popup.set_placement_rect(Some(place));
@@ -537,7 +601,7 @@ impl SpreadsheetEditor {
                 }
             })
             .detach();
-        *self.filter.borrow_mut() = Some(FilterMenu { popup: popup.clone(), column, choices, list });
+        *self.filter.borrow_mut() = Some(FilterMenu { popup: popup.clone(), choices, list, accept });
         self.fill_filter_list();
         popup.set_is_open(true);
         search.focus();
@@ -606,14 +670,10 @@ impl SpreadsheetEditor {
 
     /// Takes what is checked in the open menu.
     pub(super) fn accept_filter(&self) {
-        let chosen = self.filter.borrow().as_ref().map(|menu| (menu.column, menu.choices.criteria()));
-        let Some((column, criteria)) = chosen else {
+        let Some(accept) = self.filter.borrow().as_ref().map(|menu| Rc::clone(&menu.accept)) else {
             return;
         };
-        match criteria {
-            Some(criteria) => self.filter_by(column, criteria),
-            None => self.close_filter_menu(),
-        }
+        accept(self);
         self.focus_cells();
     }
 
@@ -639,7 +699,7 @@ impl SpreadsheetEditor {
     }
 
     /// A row that opens a menu of its own.
-    fn menu_row(&self, name: &str, fill: impl Fn(&Self, &MenuFlyout) + 'static) -> Ref<Button> {
+    pub(super) fn menu_row(&self, name: &str, fill: impl Fn(&Self, &MenuFlyout) + 'static) -> Ref<Button> {
         let weak = self.to_ref().downgrade();
         let row = flat(&format!("{name}   ▸"), || {});
         row.click(move |sender, _| {

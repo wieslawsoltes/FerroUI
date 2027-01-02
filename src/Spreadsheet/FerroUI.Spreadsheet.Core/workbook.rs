@@ -4,6 +4,7 @@ use crate::address::{CellRef, RangeRef};
 use crate::date::DateSystem;
 use crate::filter::{Table, TableStyle};
 use crate::formula::{Area, Expression, Fate, Formula, FormulaKind, Reference, Relocation, SheetPrefix, StructureChange};
+use crate::pivot::PivotSource;
 use crate::store::CellStore;
 use crate::style::{Palette, StyleTable};
 use crate::value::ErrorKind;
@@ -89,6 +90,8 @@ pub enum WorkbookError {
     OutOfSpace,
     /// Only a part of an array formula would change.
     PartOfArray,
+    /// Only a part of a pivot table would change.
+    PartOfPivotTable,
     /// Merged cells, a table or an array would be split.
     WouldSplit,
     Protected,
@@ -109,6 +112,7 @@ impl fmt::Display for WorkbookError {
             Self::DuplicateName => "the name is used already",
             Self::OutOfSpace => "cells with content would be pushed off the worksheet",
             Self::PartOfArray => "a part of an array cannot be changed",
+            Self::PartOfPivotTable => "a part of a pivot table cannot be changed",
             Self::WouldSplit => "the change would split merged cells, a table or an array",
             Self::Protected => "the cell is protected",
             Self::StructureProtected => "the workbook is protected, so its worksheets cannot be changed",
@@ -147,6 +151,8 @@ pub struct Workbook {
     pub active_sheet: SheetId,
     /// The values of other workbooks that a file keeps for the formulas that refer to them.
     pub external: Arc<Vec<ExternalWorkbook>>,
+    /// The records of pivot tables.
+    pub pivot_caches: Arc<Vec<Arc<crate::pivot::PivotCache>>>,
 }
 
 /// Another workbook that formulas refer to, with the values its cells had.
@@ -191,6 +197,7 @@ impl Workbook {
             protection: WorkbookProtection::default(),
             active_sheet: SheetId(1),
             external: Arc::default(),
+            pivot_caches: Arc::default(),
         }
     }
 
@@ -376,8 +383,23 @@ impl Workbook {
         if old != name {
             self.map_formulas(|expression, _| rename_sheet(expression, &old, &name));
             self.map_drawings(|payload| payload.after_rename(&old, &name));
+            self.map_pivot_sources(|source| match source {
+                PivotSource::Range { sheet, range } if is_same_name(sheet, &old) => {
+                    Some(PivotSource::Range { sheet: name.clone(), range: *range })
+                }
+                _ => None,
+            });
         }
         Ok(())
+    }
+
+    /// Changes the sources of the records of pivot tables for which `map` has another.
+    pub(crate) fn map_pivot_sources(&mut self, map: impl Fn(&PivotSource) -> Option<PivotSource>) {
+        for at in 0..self.pivot_caches.len() {
+            if let Some(source) = map(&self.pivot_caches[at].source) {
+                Arc::make_mut(&mut Arc::make_mut(&mut self.pivot_caches)[at]).source = source;
+            }
+        }
     }
 
     fn map_drawings(
@@ -515,28 +537,31 @@ impl Workbook {
                 return Err(WorkbookError::OutOfSpace);
             }
         }
-        // An array of a fixed size cannot lose or gain cells.
+        // An array of a fixed size and a pivot table cannot lose or gain cells.
+        let is_kept = |range: RangeRef| {
+            let corner = |cell: CellRef| relocation.cell(cell);
+            match (corner(range.start), corner(range.end)) {
+                (None, None) => true,
+                (Some((start, a)), Some((end, b))) => {
+                    let new = RangeRef { start, end };
+                    let is_crossed = matches!(relocation, Relocation::Block { from, .. }
+                        if from.intersection(&range).is_some_and(|common| common != range));
+                    a == b
+                        && start.row <= end.row
+                        && start.column <= end.column
+                        && new.cell_count() == range.cell_count()
+                        && !is_crossed
+                }
+                _ => false,
+            }
+        };
+        if !sheet.pivots.iter().all(|table| is_kept(table.whole_range())) {
+            return Err(WorkbookError::PartOfPivotTable);
+        }
         let mut result = Ok(());
         sheet.cells.for_each_formula(RangeRef::ALL, |cell, formula| {
-            if let Some(range) = formula.fixed_range(cell) {
-                let corner = |cell: CellRef| relocation.cell(cell);
-                let is_kept = match (corner(range.start), corner(range.end)) {
-                    (None, None) => true,
-                    (Some((start, a)), Some((end, b))) => {
-                        let new = RangeRef { start, end };
-                        let is_crossed = matches!(relocation, Relocation::Block { from, .. }
-                            if from.intersection(&range).is_some_and(|common| common != range));
-                        a == b
-                            && start.row <= end.row
-                            && start.column <= end.column
-                            && new.cell_count() == range.cell_count()
-                            && !is_crossed
-                    }
-                    _ => false,
-                };
-                if !is_kept {
-                    result = Err(WorkbookError::PartOfArray);
-                }
+            if formula.fixed_range(cell).is_some_and(|range| !is_kept(range)) {
+                result = Err(WorkbookError::PartOfArray);
             }
         });
         result
@@ -582,6 +607,13 @@ impl Workbook {
                 Expression::Reference(Reference { sheet, area })
             })
         };
+        self.map_pivot_sources(|known| match known {
+            PivotSource::Range { sheet, range } if is_same_name(sheet, &source_name) => {
+                let Fate::Moves(area) = relocation.area(crate::formula::Area::absolute(*range)) else { return None };
+                Some(PivotSource::Range { sheet: target_name.clone(), range: area.range() })
+            }
+            _ => None,
+        });
         let is_affected = |expression: &Expression, own: SheetId, (rows, columns): (i64, i64)| {
             let mut is_affected = false;
             expression.for_each_reference(&mut |reference| {

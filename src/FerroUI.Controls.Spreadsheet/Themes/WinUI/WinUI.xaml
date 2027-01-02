@@ -82,9 +82,9 @@
             <Panel>
               <Grid Background="{TemplateBinding Background}"
                     RowDefinitions="Auto,Auto,*,Auto,Auto"
-                    ColumnDefinitions="*,Auto">
+                    ColumnDefinitions="*,Auto,Auto">
                 <Border Name="PART_FormulaBar"
-                        Grid.ColumnSpan="2"
+                        Grid.ColumnSpan="3"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="0,0,0,1"
                         Padding="4">
@@ -136,12 +136,17 @@
                                   ToolTip.Tip="Expand Formula Bar" />
                   </Grid>
                 </Border>
-                <Decorator Name="PART_Search" Grid.Row="1" Grid.ColumnSpan="2" />
+                <Decorator Name="PART_Search" Grid.Row="1" Grid.ColumnSpan="3" />
                 <Decorator Name="PART_Grid" Grid.Row="2" />
                 <ScrollBar Name="PART_Vertical" Grid.Row="2" Grid.Column="1" Orientation="Vertical" AllowAutoHide="False" />
+                <Border Name="PART_Pane"
+                        Grid.Row="2"
+                        Grid.Column="2"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1,0,0,0" />
                 <Border Name="PART_Bottom"
                         Grid.Row="3"
-                        Grid.ColumnSpan="2"
+                        Grid.ColumnSpan="3"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="0,1,0,0">
                   <Grid ColumnDefinitions="3*,Auto,2*" Height="28">
@@ -157,7 +162,7 @@
                 </Border>
                 <Border Name="PART_StatusBar"
                         Grid.Row="4"
-                        Grid.ColumnSpan="2"
+                        Grid.ColumnSpan="3"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="0,1,0,0"

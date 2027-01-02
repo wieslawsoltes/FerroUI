@@ -17,7 +17,10 @@ pub(super) const FUNCTIONS: &[Function] = &[
         let (row, column) = (e.number(&a[0])?.trunc(), e.number(&a[1])?.trunc());
         let kind = e.number_or(a, 2, 1.0)?.trunc();
         let is_a1 = a.get(3).map_or(Ok(true), |value| if value.is_empty() { Ok(true) } else { boolean(value) })?;
-        if !(1.0..=f64::from(MAX_ROWS)).contains(&row) || !(1.0..=f64::from(MAX_COLUMNS)).contains(&column) || !(1.0..=4.0).contains(&kind) {
+        if !(1.0..=f64::from(MAX_ROWS)).contains(&row)
+            || !(1.0..=f64::from(MAX_COLUMNS)).contains(&column)
+            || !(1.0..=4.0).contains(&kind)
+        {
             return Err(ErrorKind::Value);
         }
         let address = address(CellRef::new(row as u32 - 1, column as u32 - 1), kind as i64, is_a1);
@@ -56,7 +59,11 @@ pub(super) const FUNCTIONS: &[Function] = &[
         }
         let padding = padding_of(e, a.get(3));
         Ok(Array::from_fn(rows as u32, columns as u32, |row, column| {
-            if row < array.rows() && column < array.columns() { array.get(row, column).clone() } else { padding.clone() }
+            if row < array.rows() && column < array.columns() {
+                array.get(row, column).clone()
+            } else {
+                padding.clone()
+            }
         })
         .into())
     }),
@@ -68,6 +75,7 @@ pub(super) const FUNCTIONS: &[Function] = &[
         let formula = sheet.cells.formula(cell).ok_or(ErrorKind::NotAvailable)?;
         Ok(format!("={}", formula.text(cell)).into())
     }),
+    values("GETPIVOTDATA", "sr|ss", 2, pivot_data),
     values("GROUPBY", "aaaaaaaa", 3, super::grouping::group_by),
     values("HLOOKUP", "saas", 3, |e, a| table_lookup(e, a, false)),
     values("HSTACK", "|a", 1, |e, a| stack(e, a, false)),
@@ -105,7 +113,11 @@ pub(super) const FUNCTIONS: &[Function] = &[
         }
         let cell = |(row, column): (f64, f64)| CellRef::new(row as u32, column as u32);
         let moved = AreaRef { sheet: area.sheet, range: RangeRef::new(cell(first), cell(last)) };
-        if e.is_pending(moved) { Err(ErrorKind::Reference) } else { Ok(Value::Area(moved)) }
+        if e.is_pending(moved) {
+            Err(ErrorKind::Reference)
+        } else {
+            Ok(Value::Area(moved))
+        }
     }),
     values("ROW", "a", 0, |e, a| match a.first() {
         None => Ok(f64::from(e.cell().row + 1).into()),
@@ -146,7 +158,10 @@ pub(super) const FUNCTIONS: &[Function] = &[
             let key = e.array(&pair[0])?;
             let is_row = key.rows() == 1 && array.rows() != 1;
             let length = if is_row { array.columns() } else { array.rows() };
-            if key.len() != length as usize || (key.rows() != 1 && key.columns() != 1) || *by_column.get_or_insert(is_row) != is_row {
+            if key.len() != length as usize
+                || (key.rows() != 1 && key.columns() != 1)
+                || *by_column.get_or_insert(is_row) != is_row
+            {
                 return Err(ErrorKind::Value);
             }
             keys.push((key.iter().cloned().collect(), orders_of(e, pair.get(1))?[0]));
@@ -192,13 +207,18 @@ pub(super) const FUNCTIONS: &[Function] = &[
         let rows: Vec<u32> = (0..array.rows())
             .filter(|&row| {
                 let key = &*keys[row as usize];
-                if once_only { counts[key] == 1 } else { seen.insert(key) }
+                if once_only {
+                    counts[key] == 1
+                } else {
+                    seen.insert(key)
+                }
             })
             .collect();
         if rows.is_empty() {
             return Err(ErrorKind::Calculation);
         }
-        let result = Array::from_fn(rows.len() as u32, array.columns(), |row, column| array.get(rows[row as usize], column).clone());
+        let result =
+            Array::from_fn(rows.len() as u32, array.columns(), |row, column| array.get(rows[row as usize], column).clone());
         Ok(if by_column { result.transposed() } else { result }.into())
     }),
     values("VLOOKUP", "saas", 3, |e, a| table_lookup(e, a, true)),
@@ -254,7 +274,11 @@ fn choose(e: &mut Evaluator, arguments: &[Expression]) -> Outcome {
     let choices = &arguments[1..];
     let place = |e: &Evaluator, value: &CellValue| {
         let index = e.number(value)?.trunc();
-        if index < 1.0 || index > choices.len() as f64 { Err(ErrorKind::Value) } else { Ok(index as usize - 1) }
+        if index < 1.0 || index > choices.len() as f64 {
+            Err(ErrorKind::Value)
+        } else {
+            Ok(index as usize - 1)
+        }
     };
     let Value::Array(indexes) = index else {
         let index = e.one(index);
@@ -402,7 +426,11 @@ fn find(e: &mut Evaluator, sought: &CellValue, line: &Line, search: Search) -> R
             Ok(bisect(line, count, |value| {
                 is_same_kind(value, sought).then(|| {
                     let order = compare(value, sought);
-                    if is_falling { order.is_ge() } else { order.is_le() }
+                    if is_falling {
+                        order.is_ge()
+                    } else {
+                        order.is_le()
+                    }
                 })
             }))
         }
@@ -410,7 +438,11 @@ fn find(e: &mut Evaluator, sought: &CellValue, line: &Line, search: Search) -> R
             let not_after = bisect(line, count, |value| {
                 is_same_kind(value, sought).then(|| {
                     let order = compare(value, sought);
-                    if is_falling { order.is_ge() } else { order.is_le() }
+                    if is_falling {
+                        order.is_ge()
+                    } else {
+                        order.is_le()
+                    }
                 })
             });
             if let Some(place) = not_after {
@@ -499,7 +531,9 @@ fn lookup(e: &mut Evaluator, a: &[Value]) -> Outcome {
         let is_vertical = array.rows() >= array.columns();
         let line = Line::Array { array: array.clone(), index: 0, is_column: is_vertical };
         let place = find(e, &sought, &line, Search::SortedUp)?.ok_or(ErrorKind::NotAvailable)?;
-        return Ok(Value::Single(if is_vertical { array.get(place, array.columns() - 1) } else { array.get(array.rows() - 1, place) }.clone()));
+        return Ok(Value::Single(
+            if is_vertical { array.get(place, array.columns() - 1) } else { array.get(array.rows() - 1, place) }.clone(),
+        ));
     };
     if array.rows() != 1 && array.columns() != 1 {
         return Err(ErrorKind::NotAvailable);
@@ -616,7 +650,10 @@ fn indirect(e: &mut Evaluator, a: &[Value]) -> Outcome {
     let is_a1 = e.flag_of(a, 1, true)?;
     let value = if is_a1 {
         let expression = parse_formula(&source).map_err(|_| ErrorKind::Reference)?;
-        let is_reference = matches!(expression, Expression::Reference(_) | Expression::Name { .. } | Expression::Table(_) | Expression::Spill(_));
+        let is_reference = matches!(
+            expression,
+            Expression::Reference(_) | Expression::Name { .. } | Expression::Table(_) | Expression::Spill(_)
+        );
         if !is_reference || source.trim_start().starts_with('=') {
             return Err(ErrorKind::Reference);
         }
@@ -635,7 +672,11 @@ fn indirect(e: &mut Evaluator, a: &[Value]) -> Outcome {
         Value::Area(AreaRef { sheet, range })
     };
     let Value::Area(area) = value else { return Err(ErrorKind::Reference) };
-    if e.is_pending(area) { Err(ErrorKind::Reference) } else { Ok(Value::Area(area)) }
+    if e.is_pending(area) {
+        Err(ErrorKind::Reference)
+    } else {
+        Ok(Value::Area(area))
+    }
 }
 
 /// `R1C1`, `R[-1]C`, `R2` or `R1C1:R3C3`.
@@ -709,7 +750,11 @@ fn orders_of(e: &mut Evaluator, value: Option<&Value>) -> Result<Vec<bool>, Erro
         _ => Err(ErrorKind::Value),
     };
     let orders = orders.iter().map(order).collect::<Result<Vec<_>, _>>()?;
-    if orders.is_empty() { Err(ErrorKind::Value) } else { Ok(orders) }
+    if orders.is_empty() {
+        Err(ErrorKind::Value)
+    } else {
+        Ok(orders)
+    }
 }
 
 /// The order of values in a sorted range: empty cells are last, whatever the direction is.
@@ -816,11 +861,14 @@ fn flattened(e: &mut Evaluator, a: &[Value]) -> Result<Vec<CellValue>, ErrorKind
         return Err(ErrorKind::Value);
     }
     let array = if e.flag_of(a, 2, false)? { Arc::new(array.transposed()) } else { array };
-    let is_kept = |value: &&CellValue| {
-        !(ignored & 1 != 0 && value.is_empty()) && !(ignored & 2 != 0 && value.as_error().is_some())
-    };
+    let is_kept =
+        |value: &&CellValue| !(ignored & 1 != 0 && value.is_empty()) && !(ignored & 2 != 0 && value.as_error().is_some());
     let values: Vec<CellValue> = array.iter().filter(is_kept).cloned().collect();
-    if values.is_empty() { Err(ErrorKind::Calculation) } else { Ok(values) }
+    if values.is_empty() {
+        Err(ErrorKind::Calculation)
+    } else {
+        Ok(values)
+    }
 }
 
 fn wrap(e: &mut Evaluator, a: &[Value], is_vertical: bool) -> Outcome {
@@ -843,6 +891,23 @@ fn wrap(e: &mut Evaluator, a: &[Value], is_vertical: bool) -> Outcome {
         Array::from_fn(lines as u32, size as u32, value)
     }
     .into())
+}
+
+/// `GETPIVOTDATA`: what a pivot table shows for the items of some fields.
+fn pivot_data(e: &mut Evaluator, a: &[Value]) -> Outcome {
+    let Value::Area(area) = a[1] else { return Err(ErrorKind::Reference) };
+    let name = e.one(a[0].clone()).to_string();
+    let mut items = Vec::with_capacity(a.len() / 2);
+    for pair in a[2..].chunks(2) {
+        let [field, item] = pair else { return Err(ErrorKind::Reference) };
+        items.push((e.one(field.clone()).to_string().into(), e.one(item.clone())));
+    }
+    let workbook = e.workbook;
+    let dates = e.dates();
+    let table = workbook.pivot_at(area.sheet, area.range.start).ok_or(ErrorKind::Reference)?;
+    let cache = workbook.pivot_cache(table.cache).ok_or(ErrorKind::Reference)?;
+    let cell = table.query(cache, &name, &items, dates).ok_or(ErrorKind::Reference)?;
+    Ok(e.read(area.sheet, cell).into())
 }
 
 #[cfg(test)]

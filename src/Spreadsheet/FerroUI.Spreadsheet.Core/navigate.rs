@@ -1,7 +1,7 @@
 //! Where the keys go from a cell: to the next one that is seen, and to the edge of the data.
 
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
-use crate::calc::{evaluate_area, Environment};
+use crate::calc::{evaluate_area, CalculationEnvironment};
 use crate::formula::tokens::reference_of;
 use crate::workbook::Workbook;
 use crate::worksheet::{SheetId, Worksheet};
@@ -37,7 +37,7 @@ impl Direction {
 impl Workbook {
     /// The cells that a text names: a reference such as `B2:C4` or `Sheet2!A1`, a name of the
     /// workbook, or a table.
-    pub fn place_named(&self, environment: &Environment, text: &str) -> Option<(SheetId, RangeRef)> {
+    pub fn place_named(&self, environment: &CalculationEnvironment, text: &str) -> Option<(SheetId, RangeRef)> {
         let (text, home) = (text.trim().trim_start_matches('='), self.active_sheet);
         let at = self.active().map_or(CellRef::new(0, 0), |sheet| sheet.view.active_cell);
         if let Some(reference) = reference_of(text) {

@@ -1,16 +1,22 @@
 //! Opening and saving, and pictures from files.
 
+use super::dialogs::Question;
 use super::SpreadsheetEditor;
-use crate::session::SpreadsheetSession;
+use crate::forms::Form;
+use crate::print::SpreadsheetPrintOptions;
+use crate::session::{SpreadsheetSession, WorkbookFileError};
 use ferroui_base::platform::storage::{
     FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, IStorageFile, IStorageItem, IStorageProvider,
 };
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
+use ferroui_openxml_encryption::compound::CompoundFile;
+use ferroui_printing::{PrintDialogOptions, PrintJob, PrintJobResult, PrintSettings, PrintTicket, TopLevelPrintExtensions};
 use ferroui_spreadsheet_core::Workbook;
 use ferroui_spreadsheet_xlsx::csv;
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
+use std::cell::Cell;
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -128,28 +134,64 @@ impl SpreadsheetEditor {
         true
     }
 
-    /// Runs something that throws the workbook away, after a question when it has changes.
-    fn leave(&self, run: impl Fn() + 'static) -> bool {
-        let is_modified = self.session().is_some_and(|session| session.read(|document| document.is_modified()));
-        if is_modified {
-            self.confirm("Unsaved Changes", "The workbook has changes that are not saved. They will be lost.", "Don't Save", run);
-        } else {
-            run();
+    /// Runs something that the workbook makes way for. One with changes can be saved first, and what
+    /// waits is not run when saving fails or nothing of it is wanted.
+    pub fn leave(&self, then: impl FnOnce(&Self) + 'static) -> bool {
+        if !self.grid().finish_edit() {
+            return false;
         }
-        true
+        let is_modified = self.session().is_some_and(|session| session.read(|document| document.is_modified()));
+        if !is_modified {
+            then(self);
+            return true;
+        }
+        let name = self.session().map(|session| session.title()).unwrap_or_default();
+        let form = Form::new();
+        form.note(&format!("Do you want to save the changes you made to {name}?"));
+        let waits = Rc::new(Cell::new(Some(then)));
+        let other = Rc::clone(&waits);
+        let question = Question::new("Save Changes", form)
+            .answer("Save", move |this| {
+                let waits = Rc::clone(&waits);
+                this.save_and(false, move |this| {
+                    if let Some(then) = waits.take() {
+                        then(this);
+                    }
+                });
+                true
+            })
+            .answer("Don't Save", move |this| {
+                if let Some(then) = other.take() {
+                    this.close_dialog();
+                    then(this);
+                }
+                false
+            });
+        self.ask(question)
     }
 
     pub(super) fn new_workbook(&self) -> bool {
-        let Some(session) = self.session() else {
-            return false;
-        };
-        self.leave(move || session.open(Workbook::default(), Source::default(), None))
+        self.leave(|this| {
+            if let Some(session) = this.session() {
+                session.open(Workbook::default(), Source::default(), None);
+            }
+        })
+    }
+
+    /// Opens a file of this computer. What was changed in the other one is asked for first.
+    pub fn open_path(&self, path: &Path) -> bool {
+        let path = path.to_owned();
+        self.leave(move |this| {
+            let Some(session) = this.session() else { return };
+            let data = std::fs::read(&path).map_err(|error| error.to_string());
+            if let Err(error) = data.and_then(|data| this.open_data(&session, data, &path)) {
+                this.tell("Open", &format!("{}: {error}", path.display()));
+            }
+        })
     }
 
     pub(super) fn open_file(&self) -> bool {
-        let weak = self.to_ref().downgrade();
-        self.leave(move || {
-            let Some(this) = weak.upgrade() else { return };
+        self.leave(|this| {
             this.run_files("Open", |this, session, storage| async move {
                 let options = FilePickerOpenOptions::new().with_file_type_filter(known_files());
                 let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
@@ -166,14 +208,27 @@ impl SpreadsheetEditor {
 
     /// Opens the contents of a file. One with a password asks for it.
     fn open_data(&self, session: &Rc<SpreadsheetSession>, data: Vec<u8>, path: &Path) -> Result<(), String> {
-        session.open_bytes(data, Some(path)).map_err(|error| error.to_string())?;
-        self.focus_cells();
+        let encrypted = CompoundFile::is_compound(&data).then(|| data.clone());
+        match (session.open_bytes(data, Some(path)), encrypted) {
+            (Ok(()), _) => self.focus_cells(),
+            (Err(WorkbookFileError::NeedsPassword), Some(data)) => {
+                let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                let (session, path) = (Rc::clone(session), path.to_owned());
+                self.ask_for_password(&name, move |_, password| session.open_protected(&data, Some(&path), password));
+            }
+            (Err(error), _) => return Err(error.to_string()),
+        }
         Ok(())
     }
 
     /// Saves to the file the workbook is from, or to another one.
     pub(super) fn save_file(&self, elsewhere: bool) -> bool {
-        self.run_files("Save", move |_, session, storage| async move {
+        self.save_and(elsewhere, |_| {})
+    }
+
+    /// Saves, and goes on when that was done.
+    fn save_and(&self, elsewhere: bool, then: impl FnOnce(&Self) + 'static) -> bool {
+        self.run_files("Save", move |this, session, storage| async move {
             let path = session.path();
             let known = path.as_ref().and_then(|path| format_of(&path.to_string_lossy()));
             // A template stays one: what was made from it is saved as a workbook.
@@ -183,6 +238,7 @@ impl SpreadsheetEditor {
             if let (Some(path), Some(format), true) = (path.clone(), known, is_kept && has_place && !elsewhere) {
                 write_path(&path, &contents(&session, format)?).map_err(|error| error.to_string())?;
                 session.saved_to(Some(&path));
+                then(&this);
                 return Ok(());
             }
             let has_macros = session.source().format().has_macros();
@@ -207,8 +263,70 @@ impl SpreadsheetEditor {
             }));
             write(&file, contents(&session, format)?).await?;
             session.saved_to(path_of(&file).as_deref());
+            then(&this);
             Ok(())
         })
+    }
+
+    /// What is printed, and what a PDF document gets.
+    pub fn print_options(&self) -> SpreadsheetPrintOptions {
+        self.print_options.borrow().clone()
+    }
+
+    pub fn set_print_options(&self, options: SpreadsheetPrintOptions) {
+        *self.print_options.borrow_mut() = options;
+    }
+
+    /// Writes the pages into a PDF document, which is asked for.
+    pub(super) fn export_pdf(&self) -> bool {
+        let print = self.print_options();
+        self.run_files("Export", move |_, session, storage| async move {
+            let mut options = FilePickerSaveOptions::new().with_default_extension("pdf").with_file_type_choices(vec![kind(
+                "PDF Document",
+                &["*.pdf"],
+                &["application/pdf"],
+            )]);
+            let name = session.title();
+            let stem = Path::new(&name).file_stem().map_or_else(|| name.clone(), |stem| stem.to_string_lossy().into_owned());
+            options.set_suggested_file_name(Some(format!("{stem}.pdf")));
+            let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            let data = session.pdf(&print).map_err(|error| error.to_string())?;
+            write(&file, data).await
+        })
+    }
+
+    /// Asks for a printer and its settings, with a preview of the pages, and prints. `ticket` is the
+    /// paper that is offered first; without one it is that of the worksheet.
+    pub fn print(&self, ticket: Option<PrintTicket>) -> bool {
+        let (Some(top_level), Some(session)) = (TopLevel::get_top_level(Some(self)), self.session()) else {
+            return false;
+        };
+        let (this, provider, name) = (self.to_ref(), top_level.print_provider(), session.title());
+        let ticket = ticket.unwrap_or_else(|| session.print_ticket());
+        let pages = session.print_pages(self.print_options());
+        let count = pages.paginate(&ticket).count();
+        if count == 0 {
+            self.tell("Print", "There is nothing to print.");
+            return true;
+        }
+        Dispatcher::ui_thread().spawn_local(async move {
+            let mut dialog = PrintDialogOptions::new()
+                .with_job_name(name.clone())
+                .with_initial_settings(PrintSettings::new(None, ticket))
+                .with_document(Rc::clone(&pages));
+            dialog.page_count = Some(count);
+            let settings = match provider.show_print_dialog_async(dialog).await {
+                Ok(Some(settings)) => settings,
+                Ok(None) => return,
+                Err(error) => return this.tell("Print", &error.to_string()),
+            };
+            let job = PrintJob::new(name, pages, settings);
+            if let PrintJobResult::Failed(error) = provider.print_async(job).await {
+                this.tell("Print", &error.to_string());
+            }
+        });
+        true
     }
 
     pub(super) fn insert_picture_files(&self) -> bool {

@@ -2,15 +2,14 @@
 //! of a render backend.
 
 use ferroui_compositor::drawing::RenderDataDrawingContext;
-use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, Layer, Scene};
+use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, Layer, Scene, SceneRecorder};
 use ferroui_geometry::{Matrix, Point, Rect, RoundedRect};
 use ferroui_rendering_contracts::media::effects::IEffect;
 use ferroui_rendering_contracts::media::imaging::Bitmap;
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
-use ferroui_rendering_contracts::media::{BoxShadows, GlyphTypeface, IBrush, IPen};
-use ferroui_rendering_contracts::platform::{
-    IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface,
-};
+use ferroui_rendering_contracts::media::{BoxShadows, GlyphInfoList, GlyphRun, GlyphTypeface, IBrush, IPen};
+use ferroui_rendering_contracts::platform::{IDrawingContextImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface};
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -18,12 +17,7 @@ use std::sync::Arc;
 pub trait Canvas {
     fn fill(&mut self, brush: &Rc<dyn IBrush>, area: Rect);
     fn line(&mut self, pen: &Rc<dyn IPen>, from: Point, to: Point);
-    fn geometry(
-        &mut self,
-        brush: Option<&Rc<dyn IBrush>>,
-        pen: Option<&Rc<dyn IPen>>,
-        geometry: &Arc<dyn IGeometryImpl>,
-    );
+    fn geometry(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Arc<dyn IGeometryImpl>);
     /// Glyphs one after the other, with the pen of the first at `origin`.
     fn glyphs(&mut self, brush: &Rc<dyn IBrush>, typeface: &Rc<GlyphTypeface>, size: f64, origin: Point, glyphs: &[GlyphInfo]);
     fn scene(&mut self, scene: &Scene);
@@ -55,12 +49,7 @@ impl Canvas for ImmediateCanvas<'_> {
         self.context.draw_line(Some(&**pen), from, to);
     }
 
-    fn geometry(
-        &mut self,
-        brush: Option<&Rc<dyn IBrush>>,
-        pen: Option<&Rc<dyn IPen>>,
-        geometry: &Arc<dyn IGeometryImpl>,
-    ) {
+    fn geometry(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Arc<dyn IGeometryImpl>) {
         self.context.draw_geometry(brush.map(|brush| &**brush), pen.map(|pen| &**pen), &**geometry);
     }
 
@@ -114,12 +103,7 @@ impl Canvas for RecordingCanvas<'_> {
         self.context.draw_line(pen, from, to);
     }
 
-    fn geometry(
-        &mut self,
-        brush: Option<&Rc<dyn IBrush>>,
-        pen: Option<&Rc<dyn IPen>>,
-        geometry: &Arc<dyn IGeometryImpl>,
-    ) {
+    fn geometry(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Arc<dyn IGeometryImpl>) {
         self.context.draw_geometry_impl(brush, pen, geometry);
     }
 
@@ -145,16 +129,65 @@ impl Canvas for RecordingCanvas<'_> {
     }
 }
 
+/// Keeps what is drawn as a scene, for a printer or a file with vector graphics.
+pub struct SceneCanvas<'a> {
+    recorder: SceneRecorder,
+    render: &'a dyn IPlatformRenderInterface,
+}
+
+impl<'a> SceneCanvas<'a> {
+    pub fn new(render: &'a dyn IPlatformRenderInterface) -> Self {
+        Self { recorder: SceneRecorder::new(), render }
+    }
+
+    /// What was drawn.
+    pub fn finish(self) -> Scene {
+        self.recorder.finish()
+    }
+}
+
+impl Canvas for SceneCanvas<'_> {
+    fn fill(&mut self, brush: &Rc<dyn IBrush>, area: Rect) {
+        self.recorder.draw_geometry(Some(brush), None, &self.render.create_rectangle_geometry(area));
+    }
+
+    fn line(&mut self, pen: &Rc<dyn IPen>, from: Point, to: Point) {
+        self.recorder.draw_geometry(None, Some(pen), &self.render.create_line_geometry(from, to));
+    }
+
+    fn geometry(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Arc<dyn IGeometryImpl>) {
+        self.recorder.draw_geometry(brush, pen, geometry);
+    }
+
+    fn glyphs(&mut self, brush: &Rc<dyn IBrush>, typeface: &Rc<GlyphTypeface>, size: f64, origin: Point, glyphs: &[GlyphInfo]) {
+        let glyphs = GlyphInfoList::from(glyphs.to_vec());
+        let source = GlyphRun::new(typeface.clone(), size, ReadOnlyMemory::empty(), glyphs, Some(origin), 0);
+        let run = source.platform_impl_with(self.render);
+        self.recorder.draw_glyph_run(brush, &run, &source);
+    }
+
+    fn scene(&mut self, scene: &Scene) {
+        scene.draw(&mut self.recorder);
+    }
+
+    fn push_clip(&mut self, area: Rect) {
+        self.recorder.push_clip(&self.render.create_rectangle_geometry(area));
+    }
+
+    fn push_transform(&mut self, matrix: Matrix) {
+        self.recorder.push_transform(matrix);
+    }
+
+    fn pop(&mut self) {
+        self.recorder.pop();
+    }
+}
+
 /// Records the scene of a picture, a shape or a chart.
 struct RecordingTarget<'a>(&'a mut RenderDataDrawingContext);
 
 impl DrawTarget for RecordingTarget<'_> {
-    fn draw_geometry(
-        &mut self,
-        brush: Option<&Rc<dyn IBrush>>,
-        pen: Option<&Rc<dyn IPen>>,
-        geometry: &Arc<dyn IGeometryImpl>,
-    ) {
+    fn draw_geometry(&mut self, brush: Option<&Rc<dyn IBrush>>, pen: Option<&Rc<dyn IPen>>, geometry: &Arc<dyn IGeometryImpl>) {
         self.0.draw_geometry_impl(brush, pen, geometry);
     }
 

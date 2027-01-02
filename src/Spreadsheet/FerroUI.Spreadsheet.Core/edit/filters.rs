@@ -2,7 +2,7 @@
 
 use super::{EditError, Result};
 use crate::address::{CellRef, RangeRef};
-use crate::calc::{Criteria, Environment, Pattern};
+use crate::calc::{CalculationEnvironment, Criteria, Pattern};
 use crate::conditional::Looks;
 use crate::date::DateSystem;
 use crate::filter::{AutoFilter, DateGroup, FilterColumn, FilterCondition, FilterCriteria};
@@ -111,7 +111,7 @@ impl Workbook {
     pub fn toggle_filter(&mut self, id: SheetId, range: RangeRef) -> Result {
         let sheet = self.allowed(id, |protection| protection.auto_filter)?;
         if let Some(number) = sheet.table_at(range.start).map(|table| table.id) {
-            let environment = Environment::default();
+            let environment = CalculationEnvironment::default();
             self.clear_filter(id, Some(number), &environment)?;
             let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
             let table = Arc::make_mut(&mut sheet.tables).iter_mut().find(|table| table.id == number);
@@ -128,7 +128,7 @@ impl Workbook {
             return Ok(());
         }
         if sheet.auto_filter.is_some() {
-            self.clear_filter(id, None, &Environment::default())?;
+            self.clear_filter(id, None, &CalculationEnvironment::default())?;
             if let Some(sheet) = self.sheet_mut(id) {
                 sheet.auto_filter = None;
             }
@@ -152,7 +152,7 @@ impl Workbook {
         table: Option<u32>,
         column: u32,
         criteria: Option<FilterCriteria>,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
     ) -> Result {
         self.allowed(id, |protection| protection.auto_filter)?;
         let filter = self.filter_mut(id, table).ok_or(EditError::NoData)?;
@@ -167,7 +167,7 @@ impl Workbook {
     }
 
     /// Shows all rows of a list.
-    pub fn clear_filter(&mut self, id: SheetId, table: Option<u32>, environment: &Environment) -> Result {
+    pub fn clear_filter(&mut self, id: SheetId, table: Option<u32>, environment: &CalculationEnvironment) -> Result {
         self.allowed(id, |protection| protection.auto_filter)?;
         let filter = self.filter_mut(id, table).ok_or(EditError::NoData);
         let Ok(filter) = filter else { return Ok(()) };
@@ -181,7 +181,7 @@ impl Workbook {
     }
 
     /// Hides the rows of a list that do not meet its conditions, and shows the others.
-    pub fn apply_filter(&mut self, id: SheetId, table: Option<u32>, environment: &Environment) -> Result {
+    pub fn apply_filter(&mut self, id: SheetId, table: Option<u32>, environment: &CalculationEnvironment) -> Result {
         let filter = self.filter(id, table).ok_or(EditError::NoData)?.clone();
         let first = filter.range.start.row + 1;
         let last = filter.range.end.row;
@@ -225,7 +225,14 @@ impl Workbook {
         Ok(())
     }
 
-    fn apply_test(&self, id: SheetId, test: &Test<'_>, cells: RangeRef, environment: &Environment, is_shown: &mut [bool]) {
+    fn apply_test(
+        &self,
+        id: SheetId,
+        test: &Test<'_>,
+        cells: RangeRef,
+        environment: &CalculationEnvironment,
+        is_shown: &mut [bool],
+    ) {
         let Some(sheet) = self.sheet(id) else { return };
         let looks = matches!(test, Test::Color { .. } | Test::Icon(_)).then(|| Looks::new(self, environment, id));
         for (at, shown) in is_shown.iter_mut().enumerate() {
@@ -298,7 +305,7 @@ impl Workbook {
         id: SheetId,
         criteria: &'a FilterCriteria,
         cells: RangeRef,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
     ) -> (Test<'a>, Option<(f64, Option<f64>)>) {
         let numbers = || {
             let mut numbers = Vec::new();
@@ -357,7 +364,13 @@ impl Workbook {
     }
 
     /// What the list of a column offers. Rows that other columns hide are not in it.
-    pub fn filter_items(&self, id: SheetId, table: Option<u32>, column: u32, environment: &Environment) -> FilterItems {
+    pub fn filter_items(
+        &self,
+        id: SheetId,
+        table: Option<u32>,
+        column: u32,
+        environment: &CalculationEnvironment,
+    ) -> FilterItems {
         let mut items = FilterItems::default();
         let (Some(filter), Some(sheet)) = (self.filter(id, table), self.sheet(id)) else {
             return items;
@@ -496,7 +509,7 @@ mod tests {
 
     fn rows(document: &mut Document, column: u32, criteria: Option<FilterCriteria>) -> Vec<u32> {
         let sheet = document.workbook().active_sheet;
-        let environment = Environment { now: 46_027.5, ..Default::default() };
+        let environment = CalculationEnvironment { now: 46_027.5, ..Default::default() };
         document.edit("", |workbook| workbook.set_filter(sheet, None, column, criteria, &environment)).unwrap();
         let sheet = document.workbook().sheet(sheet).unwrap();
         (1..5).filter(|row| !sheet.rows.get(*row).is_hidden).map(|row| row + 1).collect()
@@ -551,7 +564,7 @@ mod tests {
     fn a_menu_lists_what_cells_have() {
         let mut document = list();
         let sheet = document.workbook().active_sheet;
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         let names = document.workbook().filter_items(sheet, None, 0, &environment);
         assert_eq!(names.values, [("Ann".into(), true), ("Bob".into(), true)]);
         assert_eq!(names.blanks, Some(true));

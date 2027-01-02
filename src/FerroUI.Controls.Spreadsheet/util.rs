@@ -1,8 +1,8 @@
 //! Small things that several controls need.
 
 use ferroui_base::interactivity::{Interactive, RoutedEvent, RoutedEventHandlerToken};
-use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-use ferroui_base::media::{Color, IBrush};
+use ferroui_base::media::immutable::{ImmutableDashStyle, ImmutablePen, ImmutableSolidColorBrush};
+use ferroui_base::media::{Color, IBrush, IImmutableBrush, IPen, PenLineCap, PenLineJoin};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::HandlerList;
@@ -33,6 +33,17 @@ pub(crate) fn handled<E: 'static>(
         }
     });
     disposable.into()
+}
+
+pub(crate) fn dashed_pen(color: u32, thickness: f64, dashes: &[f64]) -> Rc<dyn IPen> {
+    let brush: Rc<dyn IImmutableBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(color)));
+    let dashes = (!dashes.is_empty()).then(|| Rc::new(ImmutableDashStyle::new(Some(dashes), 0.0)));
+    Rc::new(ImmutablePen::new(Some(brush), thickness, dashes, PenLineCap::Flat, PenLineJoin::Miter, 10.0))
+}
+
+/// A pen with a color `0xAARRGGBB`.
+pub(crate) fn pen(color: u32, thickness: f64) -> Rc<dyn IPen> {
+    dashed_pen(color, thickness, &[])
 }
 
 /// A brush with a color `0xAARRGGBB`.

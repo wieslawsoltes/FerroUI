@@ -19,11 +19,9 @@ use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
 use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift};
-use ferroui_spreadsheet_core::style::{
-    Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment,
-};
-use ferroui_spreadsheet_core::worksheet::{Comment, SheetView};
-use ferroui_spreadsheet_core::{Environment, SheetId, Workbook};
+use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment};
+use ferroui_spreadsheet_core::worksheet::{Comment, SheetView, ViewMode};
+use ferroui_spreadsheet_core::{CalculationEnvironment, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -102,9 +100,9 @@ impl Host {
 }
 
 /// Numbers that are the same in every run.
-struct Random(u64);
+struct RandomNumbers(u64);
 
-impl Random {
+impl RandomNumbers {
     fn below(&mut self, end: u32) -> u32 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
@@ -122,7 +120,7 @@ impl Random {
     }
 }
 
-fn change(random: &mut Random) -> StyleChange {
+fn change(random: &mut RandomNumbers) -> StyleChange {
     let mut change = StyleChange::default();
     match random.below(8) {
         0 => change.bold = Some(true),
@@ -142,7 +140,7 @@ fn change(random: &mut Random) -> StyleChange {
 }
 
 /// A drawing of one of the kinds, somewhere on the worksheet.
-fn drawing(document: &Document, sheet: SheetId, random: &mut Random) -> Drawing {
+fn drawing(document: &Document, sheet: SheetId, random: &mut RandomNumbers) -> Drawing {
     let from = Marker { cell: random.cell(), column_offset: i64::from(random.below(9)) * 9525, row_offset: 0 };
     let object = match random.below(5) {
         0 => DrawingObject::of_shape("wedgeRectCallout", "A shape with a text"),
@@ -190,7 +188,7 @@ fn drawing(document: &Document, sheet: SheetId, random: &mut Random) -> Drawing 
 }
 
 /// A change of the drawings of the worksheet.
-fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut Random) -> String {
+fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomNumbers) -> String {
     let drawings = &document.workbook().sheet(sheet).expect("the worksheet is there").drawings;
     let one = (!drawings.is_empty()).then(|| drawings[random.below(drawings.len() as u32) as usize].clone());
     let other = drawing(document, sheet, random);
@@ -199,9 +197,9 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut Random)
         (1, Some(one)) => document.edit("move", |book| {
             book.change_drawings(sheet, &[one.id], |one| (one.anchor, one.rotation) = (other.anchor, other.rotation))
         }),
-        (2, Some(one)) => document.edit("change", |book| {
-            book.change_drawings(sheet, &[one.id], |one| one.content = other.content.clone())
-        }),
+        (2, Some(one)) => {
+            document.edit("change", |book| book.change_drawings(sheet, &[one.id], |one| one.content = other.content.clone()))
+        }
         (3, Some(one)) => document.edit("delete", |book| book.remove_drawings(sheet, &[one.id])),
         (4, Some(one)) => document.edit("order", |book| book.arrange_drawings(sheet, &[one.id], Arrange::ToBack)),
         _ => document.edit("insert", |book| book.add_drawing(sheet, other).map(|_| ())),
@@ -210,7 +208,7 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut Random)
 }
 
 /// One step of the history, and what it was.
-fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawings: bool) -> String {
+fn step(document: &mut Document, sheet: SheetId, random: &mut RandomNumbers, has_drawings: bool) -> String {
     if has_drawings && random.below(3) == 0 {
         return change_drawings(document, sheet, random);
     }
@@ -222,11 +220,14 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawin
     let style = change(random);
     let result = match what {
         0..=4 => document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 45000.0 })),
-        5 => document.edit("clear", |book| book.clear(sheet, &[range], Clear { contents: true, formats: count > 1, ..Clear::default() })),
+        5 => document
+            .edit("clear", |book| book.clear(sheet, &[range], Clear { contents: true, formats: count > 1, ..Clear::default() })),
         6..=8 => document.edit("format", |book| book.format(sheet, &[range], &style)),
         9 => document.edit("merge", |book| book.merge(sheet, range, if count == 0 { Merge::None } else { Merge::Center })),
         10 => document.edit("insert", |book| book.insert_cells(sheet, RangeRef::rows(cell.row, cell.row + count), Shift::Rows)),
-        11 => document.edit("delete", |book| book.delete_cells(sheet, RangeRef::columns(cell.column, cell.column), Shift::Columns)),
+        11 => {
+            document.edit("delete", |book| book.delete_cells(sheet, RangeRef::columns(cell.column, cell.column), Shift::Columns))
+        }
         12 => document.edit("height", |book| {
             book.change_rows(sheet, cell.row, cell.row + count, |row| {
                 (row.size, row.is_custom_size) = (Some(10.0 + f64::from(count) * 13.0), true);
@@ -235,9 +236,8 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawin
         13 => document.edit("width", |book| {
             book.change_columns(sheet, cell.column, cell.column, |column| column.size = Some(3.0 + f64::from(count) * 5.0))
         }),
-        14 => document.edit("hide", |book| {
-            book.change_rows(sheet, cell.row, cell.row + count, |row| row.is_hidden = !row.is_hidden)
-        }),
+        14 => document
+            .edit("hide", |book| book.change_rows(sheet, cell.row, cell.row + count, |row| row.is_hidden = !row.is_hidden)),
         15 => document.edit("table", |book| {
             let range = RangeRef::new(cell, CellRef::new(cell.row + 5, cell.column + 2));
             book.create_table(sheet, range, true, Some("TableStyleMedium2".into())).map(|_| ())
@@ -255,7 +255,7 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawin
             let comment = Comment {
                 author: "a".into(),
                 text: "b".into(),
-                is_visible: false,
+                is_visible: count == 0,
                 bounds: None,
                 thread: Vec::new(),
                 is_resolved: false,
@@ -274,11 +274,11 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut Random, has_drawin
 fn check_history(seed: u64, view: impl Fn(&mut SheetView), zoom: f64, density: f64, has_drawings: bool) {
     let _dispatcher = Dispatcher::unit_test_scope();
     let host = Host::new();
-    let mut random = Random(seed);
+    let mut random = RandomNumbers(seed);
     let mut workbook = Workbook::default();
     let sheet = workbook.active_sheet;
     view(&mut workbook.sheet_mut(sheet).expect("a new workbook has a worksheet").view);
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let mut document = Document::new(workbook, environment.clone());
     for _ in 0..40 {
         step(&mut document, sheet, &mut random, has_drawings);
@@ -319,11 +319,12 @@ fn check_history(seed: u64, view: impl Fn(&mut SheetView), zoom: f64, density: f
 }
 
 /// The view for a seed, so that the seeds cover frozen panes, both directions and zoom.
-fn check_seed(seed: u64, has_drawings: bool) {
+fn check_seed(seed: u64, has_drawings: bool, mode: ViewMode) {
     let (zoom, density) = [(1.0, 1.0), (1.0, 1.0), (1.25, 1.0), (0.75, 2.0), (0.4, 1.0)][seed as usize % 5];
     let view = |view: &mut SheetView| {
         view.frozen = [(0, 0), (1, 1), (0, 0), (3, 0)][seed as usize % 4];
         view.right_to_left = seed.is_multiple_of(7);
+        view.mode = mode;
     };
     check_history(seed, view, zoom, density, has_drawings);
 }
@@ -332,10 +333,18 @@ fn check_seed(seed: u64, has_drawings: bool) {
 fn edits_and_scrolls_leave_the_picture_of_a_new_scene() {
     // Each of these found a mistake once.
     for seed in [106, 116, 192, 212, 542, 632] {
-        check_seed(seed, false);
+        check_seed(seed, false, ViewMode::Normal);
     }
     for seed in [1, 2, 7] {
-        check_seed(seed, true);
+        check_seed(seed, true, ViewMode::Normal);
+    }
+}
+
+#[test]
+fn edits_leave_the_pages_of_a_new_scene() {
+    for seed in [1, 7] {
+        check_seed(seed, true, ViewMode::PageBreakPreview);
+        check_seed(seed, true, ViewMode::PageLayout);
     }
 }
 
@@ -344,15 +353,17 @@ fn edits_and_scrolls_leave_the_picture_of_a_new_scene() {
 #[ignore = "takes a minute; for changes of the painter or of what an edit draws again"]
 fn many_histories() {
     let first = std::env::var("SEED").ok().and_then(|text| text.parse().ok()).unwrap_or(1000);
-    (first..first + 50).for_each(|seed| check_seed(seed, false));
-    (first..first + 50).for_each(|seed| check_seed(seed, true));
+    (first..first + 50).for_each(|seed| check_seed(seed, false, ViewMode::Normal));
+    (first..first + 50).for_each(|seed| check_seed(seed, true, ViewMode::Normal));
+    (first..first + 25).for_each(|seed| check_seed(seed, true, ViewMode::PageBreakPreview));
+    (first..first + 25).for_each(|seed| check_seed(seed, true, ViewMode::PageLayout));
 }
 
 #[test]
 fn an_edit_draws_little_again() {
     let _dispatcher = Dispatcher::unit_test_scope();
     let host = Host::new();
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let mut document = Document::new(Workbook::default(), environment.clone());
     let sheet = document.workbook().active_sheet;
     let size = Size::new(1600.0, 1200.0);

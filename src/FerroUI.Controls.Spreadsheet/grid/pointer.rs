@@ -15,9 +15,11 @@ use ferroui_base::{Point, Rect, Vector};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::edit::{Clip, FillMode, PasteOptions, PasteWhat, Shift};
 use ferroui_spreadsheet_core::navigate::Direction;
+use ferroui_spreadsheet_core::pivot::{PivotButton, PivotPart};
 use ferroui_spreadsheet_core::validation::ValidationKind;
+use ferroui_spreadsheet_core::worksheet::Worksheet;
 use ferroui_spreadsheet_core::EditError;
-use ferroui_spreadsheet_rendering::{fill_handle, filter_button, Frame, Hit};
+use ferroui_spreadsheet_rendering::{expand_button, fill_handle, filter_button, Frame, Hit, PageEdge, ViewLayout};
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
@@ -52,6 +54,12 @@ pub(super) enum Drag {
         /// In device pixels.
         size: i32,
         now: i32,
+    },
+    /// A line between pages, in front of a row or column.
+    Page {
+        edge: PageEdge,
+        from: u32,
+        to: u32,
     },
     Fill {
         source: RangeRef,
@@ -97,6 +105,13 @@ pub(super) enum Drag {
     Marquee {
         start: Point,
         now: Point,
+    },
+    /// A new shape, from one corner to the other.
+    Place {
+        start: Point,
+        now: Point,
+        /// Whether it is as wide as it is high.
+        is_even: bool,
     },
     /// A finger went down; what it does is known when it goes up.
     Touch(Point),
@@ -304,7 +319,7 @@ impl SpreadsheetGrid {
 
     fn press(&self, at: Point, clicks: i32, keys: Keys) {
         let Some(hit) = self.hit(at) else { return };
-        if self.press_drawing(at, clicks, keys) {
+        if self.press_new(at) || self.press_drawing(at, clicks, keys) {
             return;
         }
         if self.edit_mode().is_some() {
@@ -316,7 +331,7 @@ impl SpreadsheetGrid {
             }
         }
         self.focus_cells();
-        if self.press_fill_handle(at, clicks) || self.press_button(at) {
+        if self.press_page(at) || self.press_fill_handle(at, clicks) || self.press_button(at) {
             return;
         }
         match hit {
@@ -326,6 +341,10 @@ impl SpreadsheetGrid {
                 }
                 // With Control the cells are copied.
                 if !keys.shift && self.press_border(at, cell, clicks) {
+                    return;
+                }
+                if clicks == 2 && !self.is_read_only.get() && self.is_pivot_value(cell) {
+                    self.request(&GridRequest::PivotDetails(cell));
                     return;
                 }
                 if clicks == 2 && !keys.shift && !keys.command {
@@ -682,18 +701,49 @@ impl SpreadsheetGrid {
                 header && !filter.columns.iter().any(|own| own.column == column && !own.show_button)
             })
         })?;
-        if !has_button {
+        let has_button = has_button || matches!(self.pivot_button(cell), Some(PivotButton::Filter { .. } | PivotButton::Page(_)));
+        has_button
+            .then(|| (cell, self.button_place(&view, cell, filter_button(&view.sheet, cell))))
+            .filter(|(_, place)| place.inflate(1.0).contains(at))
+    }
+
+    /// The button of a pivot table in a cell.
+    pub(super) fn pivot_button(&self, cell: CellRef) -> Option<PivotButton> {
+        self.read(|_, sheet| sheet.pivots.iter().find(|table| table.contains(cell))?.button_at(cell))?
+    }
+
+    /// The button that shows what is inside of an item at a point.
+    fn expand_at(&self, at: Point) -> Option<CellRef> {
+        let view = self.layout()?;
+        let Hit::Cell { cell, is_inside: true } = view.hit(at) else {
             return None;
-        }
+        };
+        let Some(PivotButton::Expand { .. }) = self.pivot_button(cell) else {
+            return None;
+        };
+        let alignment = self.read(|workbook, sheet| workbook.styles.get(sheet.style(cell)).alignment)?;
+        let place = self.button_place(&view, cell, expand_button(&view.sheet, cell, &alignment));
+        place.inflate(2.0).contains(at).then_some(cell)
+    }
+
+    /// Where the pixels of a button are in the grid.
+    fn button_place(&self, view: &ViewLayout, cell: CellRef, pixels: [i64; 4]) -> Rect {
         let own = view.place(RangeRef::cell(cell));
-        let pixels = filter_button(&view.sheet, cell);
         let [left, top, ..] = view.sheet.pixels(RangeRef::cell(cell));
         let unit = view.unit();
         let (width, height) = ((pixels[2] - pixels[0]) as f64 * unit, (pixels[3] - pixels[1]) as f64 * unit);
         let x = (pixels[0] - left) as f64 * unit;
         let x = if view.sheet.is_mirrored { own.right() - x - width } else { own.x + x };
-        let place = Rect::new(x, own.y + (pixels[1] - top) as f64 * unit, width, height);
-        place.inflate(1.0).contains(at).then_some((cell, place))
+        Rect::new(x, own.y + (pixels[1] - top) as f64 * unit, width, height)
+    }
+
+    /// Whether a cell has a number of a pivot table.
+    fn is_pivot_value(&self, cell: CellRef) -> bool {
+        let has_value = |sheet: &Worksheet| {
+            let table = sheet.pivots.iter().find(|table| table.contains(cell))?;
+            Some(!table.is_empty() && matches!(table.part_at(cell), Some(PivotPart::Value { .. })))
+        };
+        self.read(|_, sheet| has_value(sheet)).flatten() == Some(true)
     }
 
     /// The place of the button that opens the list of the active cell.
@@ -722,6 +772,10 @@ impl SpreadsheetGrid {
         if let Some((cell, place)) = self.filter_at(at) {
             self.set_selection(vec![RangeRef::cell(cell)], cell, None);
             self.request(&GridRequest::Filter(cell, place));
+            return true;
+        }
+        if let Some(cell) = self.expand_at(at).filter(|_| !self.is_read_only.get()) {
+            self.request(&GridRequest::Expand(cell));
             return true;
         }
         if self.list_button().is_some_and(|place| place.contains(at)) {
@@ -773,6 +827,47 @@ impl SpreadsheetGrid {
     }
 
     // Rows and columns
+
+    /// The line between pages at a point, where the worksheet can be changed.
+    fn page_edge_at(&self, at: Point) -> Option<PageEdge> {
+        if self.is_read_only.get() {
+            return None;
+        }
+        self.scene.borrow().as_ref()?.page_edge_at(at)
+    }
+
+    fn header_at(&self, at: Point) -> Option<bool> {
+        if self.is_read_only.get() {
+            return None;
+        }
+        self.scene.borrow().as_ref()?.page_header_at(at)
+    }
+
+    /// A press on a line between pages, or beside the cells of a page.
+    fn press_page(&self, at: Point) -> bool {
+        if let Some(is_footer) = self.header_at(at) {
+            self.request(&GridRequest::Headers { is_footer });
+            return true;
+        }
+        let Some(edge) = self.page_edge_at(at) else {
+            return false;
+        };
+        let Some(from) = self.line_near(edge.is_rows(), at) else {
+            return false;
+        };
+        self.start_drag(Drag::Page { edge, from, to: from });
+        true
+    }
+
+    /// The row or column whose start is the nearest to a point.
+    fn line_near(&self, is_rows: bool, at: Point) -> Option<u32> {
+        let (layout, scene) = (self.sheet_layout()?, self.scene.borrow());
+        let (x, y) = scene.as_ref()?.to_sheet(at)?;
+        let (track, place) = if is_rows { (&layout.rows, y) } else { (&layout.columns, x) };
+        let index = track.at(place);
+        let is_behind = place - track.start(index) > track.end_of(index) - place;
+        Some(if is_behind { track.next_visible(index).unwrap_or(index) } else { index })
+    }
 
     fn press_edge(&self, is_rows: bool, index: u32, at: Point, clicks: i32) {
         if self.is_read_only.get() {
@@ -927,6 +1022,12 @@ impl SpreadsheetGrid {
                 *now = (*size + (moved * density).round() as i32).max(0);
                 Then::Draw
             }
+            Drag::Page { edge, to, .. } => {
+                if let Some(line) = self.line_near(edge.is_rows(), at) {
+                    *to = line;
+                }
+                Then::Draw
+            }
             Drag::Fill { source, target, is_moved } => {
                 let to = filled_range(*source, cell);
                 *is_moved |= to != *source;
@@ -976,6 +1077,10 @@ impl SpreadsheetGrid {
                 *now = at;
                 Then::Draw
             }
+            Drag::Place { now, is_even, .. } => {
+                (*now, *is_even) = (at, keys.shift);
+                Then::Draw
+            }
         };
         match then {
             Then::Nothing => {}
@@ -1004,6 +1109,7 @@ impl SpreadsheetGrid {
             &*self.drag.borrow(),
             Drag::Select { .. }
                 | Drag::Fill { .. }
+                | Drag::Page { .. }
                 | Drag::Move { .. }
                 | Drag::Point { .. }
                 | Drag::Reference { .. }
@@ -1074,6 +1180,14 @@ impl SpreadsheetGrid {
                 }
             }
             Drag::Resize { is_rows, index, size, now, .. } if size != now => self.apply_size(is_rows, index, now),
+            Drag::Page { edge, from, to } if from != to => {
+                let environment = session.environment();
+                let name = if matches!(edge, PageEdge::Side { .. }) { "Set Print Area" } else { "Move Page Break" };
+                session.edit(name, None, |workbook| match self.scene.borrow().as_ref() {
+                    Some(scene) => scene.move_page_edge(workbook, &environment, sheet, edge, to),
+                    None => Ok(()),
+                });
+            }
             Drag::Fill { source, target, is_moved } if is_moved => {
                 if source.contains_range(&target) && source != target {
                     // Back into the range: what is left out is emptied.
@@ -1100,6 +1214,7 @@ impl SpreadsheetGrid {
                 self.size_drawing(handle, start, now, keeps_shape, is_centered);
             }
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
+            Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}
         }
         self.update_overlay();
@@ -1218,10 +1333,19 @@ impl SpreadsheetGrid {
                 None => {}
             }
         } else {
+            if let Some(edge) = self.page_edge_at(at) {
+                return if edge.is_rows() { StandardCursorType::SizeNorthSouth } else { StandardCursorType::SizeWestEast };
+            }
+            if self.header_at(at).is_some() {
+                return StandardCursorType::Ibeam;
+            }
             if self.fill_place().is_some_and(|(_, place)| place.inflate(2.0).contains(at)) {
                 return StandardCursorType::Cross;
             }
-            if self.filter_at(at).is_some() || self.list_button().is_some_and(|place| place.contains(at)) {
+            if self.filter_at(at).is_some()
+                || self.expand_at(at).is_some()
+                || self.list_button().is_some_and(|place| place.contains(at))
+            {
                 return StandardCursorType::Arrow;
             }
             let is_plain = !keys.shift && !keys.command;

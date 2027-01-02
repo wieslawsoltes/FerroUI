@@ -51,11 +51,7 @@ impl Workbook {
             Shift::Horizontal => range.is_whole_rows(),
             Shift::Columns => false,
         };
-        let (at, count) = if is_rows {
-            (range.start.row, range.row_count())
-        } else {
-            (range.start.column, range.column_count())
-        };
+        let (at, count) = if is_rows { (range.start.row, range.row_count()) } else { (range.start.column, range.column_count()) };
         let change = match (is_rows, is_insertion) {
             (true, true) => StructureChange::InsertRows { at, count },
             (true, false) => StructureChange::DeleteRows { at, count },
@@ -71,8 +67,7 @@ impl Workbook {
             StructureChange::DeleteColumns { .. } => is_whole && protection.delete_columns,
         })?;
         if is_whole {
-            let whole =
-                if is_rows { RangeRef::rows(at, range.end.row) } else { RangeRef::columns(at, range.end.column) };
+            let whole = if is_rows { RangeRef::rows(at, range.end.row) } else { RangeRef::columns(at, range.end.column) };
             return Ok((whole, Relocation::Structure(change)));
         }
         // Inside of a table, all its columns or rows make room.
@@ -83,11 +78,7 @@ impl Workbook {
                 (range.start.row, range.end.row) = (table.range.start.row, table.range.end.row);
             }
         }
-        let (first, last) = if is_rows {
-            (range.start.column, range.end.column)
-        } else {
-            (range.start.row, range.end.row)
-        };
+        let (first, last) = if is_rows { (range.start.column, range.end.column) } else { (range.start.row, range.end.row) };
         Ok((range, Relocation::Band { change, first, last }))
     }
 
@@ -116,9 +107,7 @@ impl Workbook {
             return Ok(());
         };
         let moves = |other: &RangeRef| change.apply_to_range(*other) != Some(*other);
-        let is_torn = |other: &RangeRef| {
-            other.intersection(&lane).is_some_and(|common| common != *other && moves(&common))
-        };
+        let is_torn = |other: &RangeRef| other.intersection(&lane).is_some_and(|common| common != *other && moves(&common));
         if sheet.merges.iter().any(is_torn) {
             return Err(EditError::Merged);
         }
@@ -153,6 +142,9 @@ impl Workbook {
             sheet.cells.move_range(rest, rows, columns);
         }
         let inside = |range: &RangeRef| lane.contains_range(range);
+        if !sheet.pivots.is_empty() {
+            Arc::make_mut(&mut sheet.pivots).retain_mut(|table| !inside(&table.whole_range()) || table.change_structure(change));
+        }
         for merge in std::mem::take(Arc::make_mut(&mut sheet.merges)) {
             let moved = if inside(&merge) { change.apply_to_range(merge) } else { Some(merge) };
             Arc::make_mut(&mut sheet.merges).extend(moved.filter(|merge| !merge.is_single_cell()));
@@ -176,7 +168,11 @@ impl Workbook {
         let comments = std::mem::take(Arc::make_mut(&mut sheet.comments));
         let place = |cell: CellRef| {
             let at = RangeRef::cell(cell);
-            if inside(&at) { change.apply_to_range(at).map(|range| range.start) } else { Some(cell) }
+            if inside(&at) {
+                change.apply_to_range(at).map(|range| range.start)
+            } else {
+                Some(cell)
+            }
         };
         sheet.comments = Arc::new(comments.into_iter().filter_map(|(cell, comment)| Some((place(cell)?, comment))).collect());
         if !is_deletion {
@@ -204,8 +200,7 @@ impl Workbook {
         if sheet.merges.iter().any(|merge| is_torn(*merge, range)) {
             return Err(EditError::Merged);
         }
-        let moved_tables: Vec<Table> =
-            sheet.tables.iter().filter(|table| range.contains_range(&table.range)).cloned().collect();
+        let moved_tables: Vec<Table> = sheet.tables.iter().filter(|table| range.contains_range(&table.range)).cloned().collect();
         let goal_sheet = self.sheet(target).ok_or(WorkbookError::UnknownSheet)?;
         for merge in goal_sheet.merges.iter() {
             if is_torn(*merge, goal) && (is_other_sheet || !range.contains_range(merge)) {
@@ -315,13 +310,17 @@ fn shift_ranged<T: Ranged>(list: &mut Arc<Vec<T>>, change: StructureChange, lane
 /// Gives inserted cells the formats of those above them or to their left.
 fn copy_formats(sheet: &mut Worksheet, range: RangeRef, is_rows: bool) {
     let source = if is_rows {
-        range.start.row.checked_sub(1).map(|row| {
-            RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, range.end.column))
-        })
+        range
+            .start
+            .row
+            .checked_sub(1)
+            .map(|row| RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, range.end.column)))
     } else {
-        range.start.column.checked_sub(1).map(|column| {
-            RangeRef::new(CellRef::new(range.start.row, column), CellRef::new(range.end.row, column))
-        })
+        range
+            .start
+            .column
+            .checked_sub(1)
+            .map(|column| RangeRef::new(CellRef::new(range.start.row, column), CellRef::new(range.end.row, column)))
     };
     let Some(source) = source else { return };
     let mut styles = Vec::new();
@@ -349,6 +348,7 @@ struct Attached {
     validations: Vec<crate::validation::DataValidation>,
     formats: Vec<crate::conditional::ConditionalFormat>,
     tables: Vec<Table>,
+    pivots: Vec<crate::pivot::PivotTable>,
     sparklines: Vec<crate::drawing::Sparkline>,
     drawings: Vec<crate::drawing::Drawing>,
 }
@@ -391,6 +391,7 @@ impl Attached {
             validations,
             formats,
             tables: take_from(&mut sheet.tables, |table| range.contains_range(&table.range)),
+            pivots: take_from(&mut sheet.pivots, |table| range.contains_range(&table.whole_range())),
             sparklines: take_from(&mut sheet.sparklines, |line| range.contains(line.cell)),
             drawings: take_from(&mut sheet.drawings, |drawing| is_on(&drawing.anchor)),
         }
@@ -402,8 +403,7 @@ impl Attached {
         Arc::make_mut(&mut sheet.merges).extend(self.merges.into_iter().map(shifted));
         Arc::make_mut(&mut sheet.hyperlinks)
             .extend(self.hyperlinks.into_iter().map(|link| Hyperlink { range: shifted(link.range), ..link }));
-        Arc::make_mut(&mut sheet.comments)
-            .extend(self.comments.into_iter().map(|(cell, comment)| (moved(cell), comment)));
+        Arc::make_mut(&mut sheet.comments).extend(self.comments.into_iter().map(|(cell, comment)| (moved(cell), comment)));
         // The formulas were changed already: they are for the cell of the new place.
         for mut item in self.validations {
             item.ranges.iter_mut().for_each(|range| *range = shifted(*range));
@@ -412,6 +412,12 @@ impl Attached {
         for mut item in self.formats {
             item.ranges.iter_mut().for_each(|range| *range = shifted(*range));
             add(&mut sheet.conditional_formats, item, false);
+        }
+        if !self.pivots.is_empty() {
+            Arc::make_mut(&mut sheet.pivots).extend(self.pivots.into_iter().map(|mut table| {
+                table.range = shifted(table.range);
+                table
+            }));
         }
         Arc::make_mut(&mut sheet.tables).extend(self.tables.into_iter().map(|mut table| {
             table.range = shifted(table.range);
@@ -457,17 +463,19 @@ mod tests {
     #[test]
     fn references_follow_moved_cells() {
         let mut document = document(&[
-            ("A1", "1"), ("A2", "2"), ("A3", "3"),
-            ("C1", "=A1"), ("C2", "=SUM(A1:A3)"), ("C3", "=$A$3+E5"), ("C4", "=SUM(A1:B2)"),
+            ("A1", "1"),
+            ("A2", "2"),
+            ("A3", "3"),
+            ("C1", "=A1"),
+            ("C2", "=SUM(A1:A3)"),
+            ("C3", "=$A$3+E5"),
+            ("C4", "=SUM(A1:B2)"),
         ]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.move_cells(sheet, range("A3"), sheet, cell("A5"))).unwrap();
         assert_eq!(formulas(&document, &["A3", "A5", "C2", "C3"]), ["", "3", "=SUM(A1:A5)", "=$A$5+E5"]);
         document.edit("", |workbook| workbook.move_cells(sheet, range("A1:A5"), sheet, cell("E1"))).unwrap();
-        assert_eq!(
-            formulas(&document, &["C1", "C2", "C3", "C4"]),
-            ["=E1", "=SUM(E1:E5)", "=$E$5+#REF!", "=SUM(A1:B2)"],
-        );
+        assert_eq!(formulas(&document, &["C1", "C2", "C3", "C4"]), ["=E1", "=SUM(E1:E5)", "=$E$5+#REF!", "=SUM(A1:B2)"],);
         // A formula that moves reads the same cells as before.
         document.edit("", |workbook| workbook.move_cells(sheet, range("C1"), sheet, cell("G9"))).unwrap();
         assert_eq!(formulas(&document, &["G9"]), ["=E1"]);
@@ -493,8 +501,14 @@ mod tests {
     #[test]
     fn cells_make_room() {
         let mut document = document(&[
-            ("A1", "1"), ("A2", "2"), ("B1", "10"), ("B2", "20"),
-            ("D1", "=A2"), ("D2", "=B2"), ("D3", "=SUM(A1:A2)"), ("D4", "=SUM(A1:B2)"),
+            ("A1", "1"),
+            ("A2", "2"),
+            ("B1", "10"),
+            ("B2", "20"),
+            ("D1", "=A2"),
+            ("D2", "=B2"),
+            ("D3", "=SUM(A1:A2)"),
+            ("D4", "=SUM(A1:B2)"),
         ]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.insert_cells(sheet, range("A2"), Shift::Vertical)).unwrap();

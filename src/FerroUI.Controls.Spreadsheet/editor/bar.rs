@@ -4,6 +4,7 @@ use super::SpreadsheetEditor;
 use crate::commands::EditorCommand;
 use crate::grid::{CellEditMode, Extends, MAX_ZOOM, MIN_ZOOM};
 use ferroui_base::input::{Key, KeyEventArgs};
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::DispatcherPriority;
 use ferroui_base::Ref;
 use ferroui_controls::primitives::RangeBase;
@@ -177,8 +178,8 @@ impl SpreadsheetEditor {
         self.is_updating.set(false);
     }
 
-    /// What the left end of the status bar says.
-    fn mode_text(&self) -> String {
+    /// What the left end of the status bar says: what the cells are doing now.
+    pub fn mode_text(&self) -> String {
         let Some(session) = self.session() else {
             return String::new();
         };
@@ -229,7 +230,23 @@ impl SpreadsheetEditor {
             if let Some(summary) = &this.parts.borrow().summary {
                 summary.set_text(Some(&text));
             }
+            if this.summary.replace(text.clone()) != text {
+                for (_, handler) in this.summary_handlers.snapshot().iter() {
+                    handler();
+                }
+            }
         });
+    }
+
+    /// The sum and the like as the status bar shows it. It follows what is selected when there is
+    /// time for it.
+    pub fn summary(&self) -> String {
+        self.summary.borrow().clone()
+    }
+
+    /// Calls a handler when the [`summary`](Self::summary) is another one.
+    pub fn summary_changed(&self, handler: impl Fn() + 'static) -> Subscription {
+        crate::util::subscribe(&self.summary_handlers, Rc::new(handler))
     }
 
     /// The sum and the like of the selected cells, with the format of the active one.

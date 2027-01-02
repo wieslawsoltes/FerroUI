@@ -48,6 +48,7 @@ commands! {
     Save, "Save", "Ctrl+S";
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     Print, "Print…", "Ctrl+P";
+    ExportPdf, "Export as PDF…", "";
 
     // Steps and the clipboard
     Undo, "Undo", "Ctrl+Z";
@@ -164,6 +165,7 @@ commands! {
     NextSheet, "Next Sheet", "Ctrl+PageDown";
     PreviousSheet, "Previous Sheet", "Ctrl+PageUp";
     ProtectSheet, "Protect Sheet…", "";
+    EncryptWithPassword, "Encrypt with Password…", "";
     ProtectWorkbook, "Protect Workbook…", "";
 
     // Editing
@@ -207,6 +209,7 @@ commands! {
     SelectAll, "Select All", "";
 
     // Insert
+    InsertPivotTable, "PivotTable…", "";
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
     InsertPicture, "Pictures…", "";
     InsertChart, "Insert Chart…", "Alt+F1";
@@ -256,6 +259,8 @@ commands! {
     DeleteComment, "Delete Note", "";
     PreviousComment, "Previous Note", "";
     NextComment, "Next Note", "";
+    ShowComment, "Show/Hide Note", "";
+    ShowAllComments, "Show All Notes", "";
 
     // Page layout
     PageSetup, "Page Setup…", "";
@@ -301,6 +306,46 @@ commands! {
     InsertTableColumnLeft, "Table Column to the Left", "";
     DeleteTableRows, "Table Rows", "";
     DeleteTableColumns, "Table Columns", "";
+
+    // Pivot tables
+    PivotFields, "Field List", "";
+    PivotButtons, "+/- Buttons", "";
+    PivotHeaders, "Field Headers", "";
+    PivotQueries, "Generate GetPivotData", "";
+    PivotFieldSettings, "Field Settings…", "";
+    ExpandItem, "Expand", "";
+    CollapseItem, "Collapse", "";
+    ExpandField, "Expand Entire Field", "";
+    CollapseField, "Collapse Entire Field", "";
+    RefreshPivot, "Refresh", "Alt+F5";
+    RefreshAll, "Refresh All", "Ctrl+Alt+F5";
+    ChangePivotSource, "Change Data Source…", "";
+    ClearPivot, "Clear All", "";
+    ClearPivotFilters, "Clear Filters", "";
+    SelectPivot, "Entire PivotTable", "";
+    MovePivot, "Move PivotTable…", "";
+    DeletePivot, "Delete PivotTable", "";
+    CalculatedField, "Calculated Field…", "";
+    PivotOptions, "PivotTable Options…", "";
+    PivotDetails, "Show Details", "";
+    NoSubtotals, "Do Not Show Subtotals", "";
+    SubtotalsAtBottom, "Show all Subtotals at Bottom of Group", "";
+    SubtotalsAtTop, "Show all Subtotals at Top of Group", "";
+    NoGrandTotals, "Off for Rows and Columns", "";
+    GrandTotals, "On for Rows and Columns", "";
+    GrandTotalsOfRows, "On for Rows Only", "";
+    GrandTotalsOfColumns, "On for Columns Only", "";
+    CompactForm, "Show in Compact Form", "";
+    OutlineForm, "Show in Outline Form", "";
+    TabularForm, "Show in Tabular Form", "";
+    RepeatItemLabels, "Repeat All Item Labels", "";
+    DoNotRepeatItemLabels, "Do Not Repeat Item Labels", "";
+    InsertBlankRows, "Insert Blank Line after Each Item", "";
+    RemoveBlankRows, "Remove Blank Line after Each Item", "";
+    PivotRowHeaders, "Row Headers", "";
+    PivotColumnHeaders, "Column Headers", "";
+    PivotBandedRows, "Banded Rows", "";
+    PivotBandedColumns, "Banded Columns", "";
 
     // Drawings
     BringToFront, "Bring to Front", "";
@@ -355,6 +400,111 @@ impl EditorCommand {
         Self::ALL.iter().copied().find(|command| command.name() == name)
     }
 
+    /// The name of the icon of the command, one of
+    /// [`icon_text`](ferroui_controls_office::icon_text).
+    pub fn icon(self) -> Option<&'static str> {
+        use EditorCommand as C;
+        let name = match self {
+            C::NewWorkbook => "New",
+            C::PasteValues => "PasteText",
+            C::PasteFormats => "PasteSource",
+            C::FormatPainterLocked => "FormatPainter",
+            C::DoubleUnderline => "Underline",
+            C::WrapText => "WrapCells",
+            C::AlignTop => "TextTop",
+            C::AlignMiddle => "TextMiddle",
+            C::AlignBottom => "TextBottom",
+            C::AlignLeft => "AlignTextLeft",
+            C::AlignCenter => "AlignTextCenter",
+            C::AlignRight => "AlignTextRight",
+            C::MergeAndCenter | C::MergeAcross => "MergeCells",
+            C::UnmergeCells => "SplitCells",
+            C::AngleUp | C::AngleDown => "RotateText",
+            C::VerticalText | C::RotateTextUp | C::RotateTextDown => "TextDirection",
+            C::LeftToRightText => "LeftToRight",
+            C::RightToLeftText | C::RightToLeftSheet => "RightToLeft",
+            C::FormatAccounting => "FormatCurrency",
+            C::FormatShortDate | C::FormatLongDate => "InsertDate",
+            C::FormatTime => "Clock",
+            C::InsertCopiedCells => "InsertCells",
+            C::InsertRows | C::InsertTableRowAbove => "InsertRowAbove",
+            C::InsertColumns | C::InsertTableColumnLeft => "InsertColumnLeft",
+            C::DeleteTableRows => "DeleteRows",
+            C::DeleteTableColumns => "DeleteColumns",
+            C::AutoFitRows => "RowHeight",
+            C::AutoFitColumns | C::DefaultWidth => "ColumnWidth",
+            C::HideRows | C::HideColumns | C::HideSheet => "HideShape",
+            C::LockCells | C::EncryptWithPassword => "LockShape",
+            C::SelectComments => "Comments",
+            C::RenameTable => "DefineName",
+            C::MoveOrCopySheet => "Duplicate",
+            C::UnhideSheet => "ShowSheet",
+            C::RemoveSparklines => "ClearFormatting",
+            C::FillDown => "Fill",
+            C::ClearAll | C::ClearFormats => "ClearFormatting",
+            C::ClearLinks => "RemoveLink",
+            C::ClearComments => "DeleteComment",
+            C::ClearFilter => "FilterClear",
+            C::ReapplyFilter => "FilterReapply",
+            C::GoToSpecial => "GoTo",
+            C::SelectPrecedents => "TracePrecedents",
+            C::SelectDependents => "TraceDependents",
+            C::SelectInvalidCells => "ErrorCheck",
+            C::InsertPivotTable => "PivotTable",
+            C::PivotFields => "NavigationPane",
+            C::PivotButtons | C::ExpandItem | C::ExpandField => "ShowDetail",
+            C::CollapseItem | C::CollapseField => "HideDetail",
+            C::PivotHeaders | C::PivotColumnHeaders => "Header",
+            C::PivotFieldSettings => "Field",
+            C::RefreshPivot | C::RefreshAll => "Update",
+            C::ChangePivotSource => "PasteSource",
+            C::ClearPivot => "ClearFormatting",
+            C::ClearPivotFilters => "FilterClear",
+            C::SelectPivot => "SelectTable",
+            C::MovePivot => "ObjectPosition",
+            C::DeletePivot => "DeleteTable",
+            C::CalculatedField => "InsertFunction",
+            C::PivotOptions => "Settings",
+            C::PivotDetails => "Info",
+            C::InsertTable => "Table",
+            C::InsertChart => "Chart",
+            C::InsertTextBox | C::EditDrawingText => "TextBox",
+            C::OpenLink => "InsertLink",
+            C::CreateNames => "DefineName",
+            C::CalculateNow | C::CalculateAll => "Calculate",
+            C::GoalSeek | C::DataTable => "WhatIf",
+            C::NewFormatRule | C::ManageFormatRules => "ConditionalFormats",
+            C::EditComment => "NewComment",
+            C::ShowComment | C::ShowAllComments => "Comments",
+            C::PageSetup => "Settings",
+            C::Portrait => "Page",
+            C::Landscape => "PageOrientation",
+            C::SetPrintArea => "PrintArea",
+            C::InsertPageBreak => "PageBreak",
+            C::PageLayoutView => "NotesPage",
+            C::ShowGridlines => "Gridlines",
+            C::ShowHeadings => "Headings",
+            C::ShowFormulaBar => "FormulaBar",
+            C::ExportPdf => "Export",
+            C::FreezeTopRow | C::FreezeFirstColumn => "FreezePanes",
+            C::AlignDrawingsLeft => "AlignLeft",
+            C::AlignDrawingsCenter => "AlignCenter",
+            C::AlignDrawingsRight => "AlignRight",
+            C::AlignDrawingsTop => "AlignTop",
+            C::AlignDrawingsMiddle => "AlignMiddle",
+            C::AlignDrawingsBottom => "AlignBottom",
+            C::GroupDrawings => "Group",
+            C::UngroupDrawings => "Ungroup",
+            C::DeleteDrawings => "Delete",
+            C::ChangeChartType => "ChartType",
+            C::SelectChartData => "ChartSelectData",
+            C::SwitchRowsAndColumns => "ChartSwitch",
+            C::ChartDataLabels => "ChartLabels",
+            _ => self.name(),
+        };
+        ferroui_controls_office::icon_names().find(|icon| *icon == name)
+    }
+
     /// The keys that run the command on this platform.
     pub fn gestures(self) -> Vec<KeyGesture> {
         let command = platform_keys().command_modifiers;
@@ -376,7 +526,7 @@ impl EditorCommand {
     }
 
     /// The command for keys that are pressed.
-    pub(crate) fn for_keys(e: &KeyEventArgs) -> Option<Self> {
+    pub fn for_keys(e: &KeyEventArgs) -> Option<Self> {
         let command = platform_keys().command_modifiers;
         let runs = |keys: &str| gesture(keys, command).is_some_and(|gesture| gesture.matches(Some(e)));
         Self::ALL.iter().copied().find(|command| {
