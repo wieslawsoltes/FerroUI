@@ -169,6 +169,10 @@ mod uikit {
         rendering_mode: Option<IosRenderingMode>,
         timer: Option<Arc<DisplayLinkTimer>>,
         settings: Option<Rc<PlatformSettings>>,
+        screens: Option<Rc<dyn IScreenImpl>>,
+        windowing_platform: Option<Rc<dyn IWindowingPlatform>>,
+        cursor_factory: Option<Rc<dyn ICursorFactory>>,
+        icon_loader: Option<Rc<dyn IPlatformIconLoader>>,
     }
 
     ferroui_platform_core::ferro_thread_local! {
@@ -217,6 +221,37 @@ mod uikit {
                 state.options.as_ref()?;
                 Some(state.settings.get_or_insert_with(PlatformSettings::new).clone())
             })
+        }
+
+        /// Returns the iOS platform settings service, if initialized.
+        pub fn platform_settings() -> Option<Rc<dyn IPlatformSettings>> {
+            Self::settings().map(|settings| settings as Rc<dyn IPlatformSettings>)
+        }
+
+        /// Returns the iOS screens service, creating it lazily when needed without touching `FerroLocator`.
+        pub fn screens() -> Rc<dyn IScreenImpl> {
+            STATE.with(|state| {
+                let mut state = state.borrow_mut();
+                state
+                    .screens
+                    .get_or_insert_with(|| IosScreens::new() as Rc<dyn IScreenImpl>)
+                    .clone()
+            })
+        }
+
+        /// Returns the initialized iOS windowing platform stub, if registered.
+        pub fn windowing_platform() -> Option<Rc<dyn IWindowingPlatform>> {
+            STATE.with(|state| state.borrow().windowing_platform.clone())
+        }
+
+        /// Returns the initialized iOS cursor factory, if registered.
+        pub fn cursor_factory() -> Option<Rc<dyn ICursorFactory>> {
+            STATE.with(|state| state.borrow().cursor_factory.clone())
+        }
+
+        /// Returns the initialized iOS icon loader, if registered.
+        pub fn icon_loader() -> Option<Rc<dyn IPlatformIconLoader>> {
+            STATE.with(|state| state.borrow().icon_loader.clone())
         }
 
         /// Forwards a UIKit memory warning or background transition to the registered hook.
@@ -273,6 +308,13 @@ mod uikit {
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
 
+            STATE.with(|state| {
+                let mut state = state.borrow_mut();
+                state.windowing_platform = Some(windowing_platform.clone());
+                state.cursor_factory = Some(cursor_factory.clone());
+                state.icon_loader = Some(icon_loader.clone());
+            });
+
             let locator = FerroLocator::current_mutable();
             locator
                 .bind::<Arc<dyn IPlatformGraphics>>()
@@ -288,7 +330,7 @@ mod uikit {
                 .bind::<dyn IPlatformIconLoader>()
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
-                .to_lazy(|| Some(IosScreens::new() as Rc<dyn IScreenImpl>))
+                .to_lazy(|| Some(Platform::screens()))
                 .bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()))
                 .bind_to_self(Rc::new(KeyGestureFormatInfo::apple()))
                 .bind::<Arc<dyn IRenderLoop>>()

@@ -851,6 +851,18 @@ pub unsafe extern "C" fn ferro_skia_gpu_render_target_with_text_rendering(skia_g
     })
 }
 
+/// Calls `ferroui_skia::gpu::SkiaGpuRenderTarget::with_use_opacity_save_layer` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_gpu_render_target_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_skia::gpu::SkiaGpuRenderTarget>(this)?;
+        let result = ::ferroui_skia::gpu::SkiaGpuRenderTarget::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::gpu::SkiaGpuRenderTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::CombinedGeometryImpl::force_create` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_combined_geometry_impl_force_create(combine_mode: i32, g1: FerroHandle, g2: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1045,6 +1057,18 @@ pub unsafe extern "C" fn ferro_framebuffer_render_target_with_text_rendering(thi
     })
 }
 
+/// Calls `ferroui_skia::FramebufferRenderTarget::with_use_opacity_save_layer` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_framebuffer_render_target_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_skia::FramebufferRenderTarget>(this)?;
+        let result = ::ferroui_skia::FramebufferRenderTarget::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::FramebufferRenderTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::GeometryImplBase::new` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_geometry_impl_base_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1220,6 +1244,17 @@ pub unsafe extern "C" fn ferro_render_target_bitmap_impl_new(size: ::ferroui_cap
     })
 }
 
+/// Calls `ferroui_skia::RenderTargetBitmapImpl::with_use_opacity_save_layer` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_render_target_bitmap_impl_with_use_opacity_save_layer(size: ::ferroui_capi_base::FerroBasePixelSize, dpi: ::ferroui_capi_base::FerroBaseVector, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_skia::RenderTargetBitmapImpl::with_use_opacity_save_layer(size.into_rust()?, dpi.into_rust()?, use_opacity_save_layer);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::RenderTargetBitmapImpl>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_skia::RenderTargetBitmapImpl::is_corrupted` (generated; see `include/ferroui_skia.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_render_target_bitmap_impl_is_corrupted(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -1268,6 +1303,18 @@ pub unsafe extern "C" fn ferro_skia_context_new(gpu: FerroHandle, out: *mut Ferr
         let out = unsafe { shim::out(out) }?;
         let gpu = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_skia::gpu::ISkiaGpu>(gpu)?;
         let result = ::ferroui_skia::SkiaContext::new(gpu);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaContext>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SkiaContext::with_use_opacity_save_layer` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_skia_context_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_skia::SkiaContext>(this)?;
+        let result = ::ferroui_skia::SkiaContext::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SkiaContext>(result));
         Ok(())
     })
@@ -1473,6 +1520,18 @@ pub unsafe extern "C" fn ferro_surface_render_target_new(create_info: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let create_info = ::ferroui_capi_base::opaque::clone_value::<::ferroui_skia::SurfaceRenderTargetCreateInfo>(create_info)?;
         let result = ::ferroui_skia::SurfaceRenderTarget::new(create_info);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SurfaceRenderTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_skia::SurfaceRenderTarget::with_use_opacity_save_layer` (generated; see `include/ferroui_skia.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_surface_render_target_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_skia::SurfaceRenderTarget>(this)?;
+        let result = ::ferroui_skia::SurfaceRenderTarget::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_skia::SurfaceRenderTarget>(result));
         Ok(())
     })

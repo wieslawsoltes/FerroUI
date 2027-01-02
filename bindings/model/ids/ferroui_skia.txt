@@ -170,3 +170,8 @@
 169	struct ferroui_skia::RecordedLeases
 170	trait_method ferroui_skia::gpu::ISkiaSurface::move_pixels
 171	constructor ferroui_skia::PlatformRenderInterface::from_options
+172	method ferroui_skia::gpu::SkiaGpuRenderTarget::with_use_opacity_save_layer
+173	method ferroui_skia::FramebufferRenderTarget::with_use_opacity_save_layer
+174	constructor ferroui_skia::RenderTargetBitmapImpl::with_use_opacity_save_layer
+175	method ferroui_skia::SkiaContext::with_use_opacity_save_layer
+176	method ferroui_skia::SurfaceRenderTarget::with_use_opacity_save_layer

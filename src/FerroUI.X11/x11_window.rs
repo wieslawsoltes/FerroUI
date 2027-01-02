@@ -48,7 +48,7 @@ use ferroui_platform_core::platform::raw_window_handle::{
 };
 use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
 use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
-use ferroui_platform_core::{FerroLocator, IDisposable, LocatorExtensions};
+use ferroui_platform_core::IDisposable;
 use ferroui_rendering_contracts::platform::{request_memory_trim, MemoryTrimLevel};
 use ferroui_windowing_contracts::input::platform::{IClipboard, IPlatformClipboardManagerImpl};
 use ferroui_windowing_contracts::input::raw::{
@@ -2204,12 +2204,12 @@ impl IOptionalFeatureProvider for X11Window {
         }
 
         if feature_type == TypeId::of::<dyn IClipboard>() {
-            let clipboard = FerroLocator::current().get_required_service::<dyn IClipboard>();
+            let clipboard = self.platform.clipboard()?;
             return Some(Rc::new(clipboard));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformClipboardManagerImpl>() {
-            let manager = FerroLocator::current().get_required_service::<dyn IPlatformClipboardManagerImpl>();
+            let manager = self.platform.clipboard_manager()?;
             return Some(Rc::new(manager));
         }
 
