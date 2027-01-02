@@ -620,6 +620,7 @@ fn original_reveal_updates_content_and_completes_on_native_render_ticks() {
     use crate::controls::deferred_content_control::timeline_tests::{dispatcher_delay, ASSEMBLY};
     use ferroui_base::threading::CancellationToken;
     use ferroui_platform_integration::headless::{FerroHeadlessPlatform, HeadlessUnitTestSession};
+    use ferroui_base::Visual;
     use std::time::{Duration, Instant};
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch_task(
@@ -642,11 +643,17 @@ fn original_reveal_updates_content_and_completes_on_native_render_ticks() {
                 manual.0.flush_pending_batch_for_testing();
                 let presenter = host.presenter().unwrap();
                 assert_eq!(presenter.transitions().unwrap().count(), 1);
-                assert!(presenter.opacity() > 0.5);
+                // The reveal starts dimmed and goes to the full opacity, which is what stays: the
+                // value shown at the start of a transition would not tell where it goes.
+                let base = || presenter.get_base_value(Visual::opacity_property());
+                assert_eq!(presenter.opacity(), 0.85);
+                assert_eq!(base(), Some(1.0));
                 Dispatcher::ui_thread().run_jobs(None);
                 scene.0.update_layout();
                 assert_eq!(child_context(&host), "Second");
-                let until = Instant::now() + Duration::from_secs(2);
+                assert_eq!(base(), Some(1.0));
+                // Far more than the 50 ms it takes: a loaded machine plays a frame late.
+                let until = Instant::now() + Duration::from_secs(60);
                 loop {
                     Dispatcher::ui_thread().run_jobs(None);
                     scene.0.update_layout();
@@ -658,6 +665,7 @@ fn original_reveal_updates_content_and_completes_on_native_render_ticks() {
                     dispatcher_delay(Duration::from_millis(10)).await;
                 }
                 assert_eq!(presenter.opacity(), 1.0);
+                assert_eq!(base(), Some(1.0));
             },
             CancellationToken::none(),
         )

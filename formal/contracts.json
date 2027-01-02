@@ -1562,6 +1562,12 @@
       "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds"
     },
     {
+      "id": "src.ferro_ui_media_video_controls.symbols_have_an_owner",
+      "file": "src/FerroUI.Media.Video.Controls/media_transport_controls.rs",
+      "pattern": "if symbol\\.templated_parent\\(\\)\\.is_none\\(\\) \\{\\s*ferroui_controls::primitives::TemplatedControl::apply_templated_parent\\(&symbol, Some\\(&control\\)\\);",
+      "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.every_symbol_has_an_owner"
+    },
+    {
       "id": "src.ferro_ui_osprey_native.osprey_scene_data",
       "file": "src/FerroUI.OspreyNative/surface.rs",
       "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);",
@@ -47914,6 +47920,30 @@
       "pattern": "export\\ const\\ STICK_PRESS_THRESHOLD\\ =\\ 0\\.5;"
     },
     {
+      "id": "src.ferro_ui_browser.ts_paste_route_denied",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "if \\(this\\.clipboardReadDenied && this\\.pasteKeyDown\\) \\{\\s*return await this\\.readClipboardFromPaste\\(targetWin, pasteEventWait\\);"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_route_without_api",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "\\}\\s*return await this\\.readClipboardFromPaste\\(targetWin\\);\\s*\\} catch"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_route_wait",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "const pasteEventWait = 500;"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_answer_timeout",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_answer",
+      "pattern": "window\\.setTimeout\\(\\(\\) => this\\.completeClipboardPaste\\(paste, \\{ error: \"denied\" \\}\\), wait\\);"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_focus_preserves_document_scroll",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_focus_preserves_document_scroll",
@@ -57186,6 +57216,18 @@
       "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded"
     },
     {
+      "id": "src.ferro_dock.revealed_content_rests_at_the_full_opacity",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "post_local\\(move \\|\\| control\\.set_opacity\\(1\\.0\\), DispatcherPriority::BACKGROUND\\)",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.revealed_content_rests_at_the_full_opacity"
+    },
+    {
+      "id": "src.ferro_dock.reveal_starts_dimmed",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "if control\\.opacity\\(\\) != DIMMED \\{[\\s\\S]{0,260}?control\\.set_opacity\\(1\\.0\\);\\s*return;",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.reveal_starts_dimmed"
+    },
+    {
       "id": "src.ferro_dock.dock_recycling_key_requires_non_whitespace_id",
       "file": "src/Dock/FerroDock/controls/recycling/control_recycling.rs",
       "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{",
@@ -62957,6 +62999,12 @@
       "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.helper_permission_codes"
     },
     {
+      "id": "src.ferro_ui_browser.notification_function_kind",
+      "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AppNotifications.functions_of_one_kind_have_names_of_their_own",
+      "pattern": "type ActivatedFunction = Closure<dyn FnMut\\(String\\)>;"
+    },
+    {
       "id": "notifications.browser.show_buttons",
       "file": "src/Browser/FerroUI.Browser/browser_app_notification_manager.rs",
       "pattern": "button\\.content\\.clone\\(\\),\\s*button\\.argument\\.clone\\(\\),\\s*text\\(\\&button\\.icon\\),\\s*text\\(\\&button\\.invoke_uri\\),\\s*if button\\.background \\{ \"1\" \\} else \\{ \"\" \\}\\.to_string\\(\\),",
@@ -67022,6 +67070,31 @@
       "pattern": "context\\.permissions\\.allow_property_writes",
       "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
       "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_walk",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_visible\\(\\) && !visual\\.is_shown_by_composition\\(\\) \\{\\s*return false;\\s*\\}\\s*at = visual\\.visual_parent\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_visible",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_visible_is_drawn",
+      "pattern": "self\\.is_effectively_visible\\(\\) \\|\\| self\\.is_kept_drawn\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_recorded",
+      "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_drawn\\(\\) \\{\\s*if visual\\.is_deferred_offscreen\\(\\) \\{"
+    },
+    {
+      "id": "src.ferro_ui_host_capi.store_display_list_contract",
+      "file": "src/FerroUI.Host.CApi/src/store.rs",
+      "pattern": "pub fn display_list\\(&self, h: FerroHostHandle\\)",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.store_module_contract",
+      "description": "HostStore generational handle lookup for immutable v1.4 HostDisplayList handles."
     }
   ]
 }

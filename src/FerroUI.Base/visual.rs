@@ -969,7 +969,7 @@ impl VisualImpl for Visual {
         }
         let size = crate::Vector::new(bounds.width, bounds.height);
         if comp.size() != size { comp.set_size(size); }
-        let visible = (this.is_effectively_visible() || this.is_shown_by_composition())
+        let visible = (this.is_drawn() || this.is_shown_by_composition())
             && !this.is_hidden_by_composition() && !this.is_render_suppressed();
         if comp.visible() != visible { comp.set_visible(visible); }
         // The styled values the composition visual follows, read from the value store once per
@@ -3009,7 +3009,7 @@ impl Visual {
         let item = item.unwrap_or_else(|| {
             let offset = self.composition_item_offset(true);
             let item = CompositionDrawItem::new_for_visual(self, None, offset, self.composition_item_clip());
-            item.set_visible(self.is_effectively_visible());
+            item.set_visible(self.is_drawn());
             self.set_composition_item(Some(item.clone()));
             out.insert(at, CompositionEntry::Item(self.to_ref(), item.clone()));
             item
@@ -3682,12 +3682,67 @@ impl Visual {
     pub fn add_composition_show_request(&self) {
         self.with_composition_extras(|extras| extras.show_requests += 1);
         self.invalidate_visual();
+        self.show_requests_changed();
     }
 
     /// Ends a request of [`add_composition_show_request`](Self::add_composition_show_request).
     pub fn remove_composition_show_request(&self) {
+        let was_shown = self.is_shown_by_composition();
         self.change_composition_extras(|extras| extras.show_requests = extras.show_requests.saturating_sub(1));
         self.invalidate_visual();
+        if was_shown {
+            self.show_requests_changed();
+        }
+    }
+
+    /// Whether the visual is drawn as far as visibility goes: it and everything it is in are
+    /// visible, or are kept visible by a request of
+    /// [`add_composition_show_request`](Self::add_composition_show_request). What is in an
+    /// element that plays its hide animation is drawn until that completes, although none of it
+    /// is effectively visible.
+    pub(crate) fn is_drawn(&self) -> bool {
+        self.is_effectively_visible() || self.is_kept_drawn()
+    }
+
+    /// The walk stops at the first visual that hides what it has, which is the visual itself or
+    /// is near it for all but the content of an element that is hiding.
+    fn is_kept_drawn(&self) -> bool {
+        let mut at = Some(self.to_ref());
+        while let Some(visual) = at {
+            if !visual.is_visible() && !visual.is_shown_by_composition() {
+                return false;
+            }
+            at = visual.visual_parent();
+        }
+        true
+    }
+
+    /// The composition API keeps the visual visible from now on, or no longer: what is in it and
+    /// is drawn with it follows. A visual that is visible without that changes nothing.
+    fn show_requests_changed(&self) {
+        if !self.is_visible() && self.visual_parent().is_none_or(|parent| parent.is_drawn()) {
+            self.update_is_drawn(self.is_shown_by_composition());
+        }
+    }
+
+    fn update_is_drawn(&self, is_drawn: bool) {
+        if let Some(item) = self.composition_item.get() {
+            item.set_visible(is_drawn);
+        }
+        if self.own_composition_visual().is_some() {
+            self.invalidate_composition_properties();
+        }
+        if is_drawn && self.elided_state.get() & ELIDED_SKIPPED_HIDDEN_RENDER != 0 {
+            self.elided_state.set(self.elided_state.get() & !ELIDED_SKIPPED_HIDDEN_RENDER);
+            self.invalidate_visual();
+        }
+        if let Some(children) = self.visual_children.get() {
+            for child in children.snapshot().iter() {
+                if child.is_visible() || child.is_shown_by_composition() {
+                    child.update_is_drawn(is_drawn);
+                }
+            }
+        }
     }
 
     /// A composition visual shown above the children of the visual and above its child
