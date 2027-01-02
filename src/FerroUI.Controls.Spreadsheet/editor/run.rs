@@ -1609,7 +1609,9 @@ impl SpreadsheetEditor {
             C::ClearValidationCircles => grid.clear_circles(),
             C::CopyAsPicture => self.copy_as_picture(),
             #[cfg(feature = "macros")]
-            C::ShowMacros
+            C::VisualBasic
+            | C::ViewCode
+            | C::ShowMacros
             | C::RecordMacro
             | C::StopRecording
             | C::UseRelativeReferences
@@ -1617,7 +1619,9 @@ impl SpreadsheetEditor {
             | C::MacroSecurity
             | C::EnableMacros => self.run_for_macros(command),
             #[cfg(not(feature = "macros"))]
-            C::ShowMacros
+            C::VisualBasic
+            | C::ViewCode
+            | C::ShowMacros
             | C::RecordMacro
             | C::StopRecording
             | C::UseRelativeReferences

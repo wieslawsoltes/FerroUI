@@ -124,7 +124,7 @@ impl SpreadsheetMacros {
     }
 
     /// The workbooks with their names, and the place of the one that is shown.
-    fn documents(&self) -> (Vec<(String, Rc<ferroui_visualbasic_host::Macros>)>, usize) {
+    pub(super) fn documents(&self) -> (Vec<(String, Rc<ferroui_visualbasic_host::Macros>)>, usize) {
         let active = self.active_book();
         let books = self.books.borrow();
         let is_active = |book: &Rc<SessionBook>| active.as_ref().is_some_and(|active| Rc::ptr_eq(active, book));
@@ -135,7 +135,11 @@ impl SpreadsheetMacros {
     /// Shows the dialog with the macros of the open workbooks.
     pub fn show_list(&self) -> bool {
         let (documents, current) = self.documents();
-        MacroList::show(&self.runner, MacroListOptions { documents, current, ..MacroListOptions::default() }).is_some()
+        #[cfg(feature = "visual-basic-editor")]
+        let act = Some(self.place_for_editor().actions());
+        #[cfg(not(feature = "visual-basic-editor"))]
+        let act = None;
+        MacroList::show(&self.runner, MacroListOptions { documents, current, act, ..MacroListOptions::default() }).is_some()
     }
 
     /// Lets the user choose a macro for a button or a shape. `done` gets its name, which is empty

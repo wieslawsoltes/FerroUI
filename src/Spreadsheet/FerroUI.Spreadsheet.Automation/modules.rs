@@ -80,6 +80,23 @@ impl SheetModules {
 }
 
 impl Excel {
+    /// The user gave a module another name. Where it belongs to a worksheet or to the workbook, that
+    /// has the name as well.
+    pub fn module_renamed(&self, book: &Rc<dyn Book>, old: &str, new: &str) {
+        let state = self.state_of(book.id());
+        let mut renamed: Vec<(SheetId, Arc<str>)> = Vec::new();
+        for (id, name) in &mut state.modules.borrow_mut().names {
+            if name.eq_ignore_ascii_case(old) {
+                *name = new.into();
+                renamed.push((*id, name.clone()));
+            }
+        }
+        let workbook = name_of_book(&**book);
+        if !renamed.is_empty() || workbook.eq_ignore_ascii_case(new) {
+            book.with(&mut |document| document.set_code_names(&workbook, &renamed));
+        }
+    }
+
     /// Gives the worksheets of a workbook their modules in its project, and takes those of deleted
     /// ones out. `makes_project` makes one where the workbook has none yet. What runs goes on. Says
     /// whether the project is another one now.

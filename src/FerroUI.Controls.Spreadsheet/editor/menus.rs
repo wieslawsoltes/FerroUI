@@ -299,6 +299,9 @@ impl SpreadsheetEditor {
         use EditorCommand as C;
         let mut entries = commands(&[C::InsertSheet, C::DeleteSheet, C::RenameSheet, C::MoveOrCopySheet]);
         entries.push(Entry::Line);
+        if self.status().is_some_and(|status| status.has_visual_basic) {
+            entries.push(C::ViewCode.into());
+        }
         entries.push(C::ProtectSheet.into());
         if !self.is_read_only() {
             entries.push(Entry::Other("Tab Color…".to_owned(), false, Rc::new(Self::show_tab_colors)));

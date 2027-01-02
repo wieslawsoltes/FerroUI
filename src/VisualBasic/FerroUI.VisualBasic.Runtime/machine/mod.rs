@@ -3,6 +3,7 @@
 mod calls;
 mod debug;
 mod errors;
+mod inspect;
 mod places;
 mod run;
 mod simple;
@@ -11,6 +12,7 @@ mod tests;
 
 pub use calls::{Call, Continuation, Finished, Planned, Then};
 pub use debug::{FrameInfo, Step as DebugStep, Variable};
+pub use inspect::Part;
 pub use places::Place;
 
 use crate::object::Graveyard;
@@ -102,10 +104,7 @@ pub struct Machine {
     states: FxHashMap<TypeId, Box<dyn Any>>,
     breakpoints: FxHashSet<(u16, u32)>,
     step: debug::Step,
-    /// The step that a paused program goes on with, which does not pause again.
-    passes: Option<(usize, u16)>,
-    /// The program stands at `Stop`, and goes on behind it.
-    stands: bool,
+    stand: debug::Stand,
     /// The places of classes that were looked up for objects of the host.
     known: FxHashMap<(usize, usize), (usize, usize)>,
 }
@@ -132,8 +131,7 @@ impl Machine {
             states: FxHashMap::default(),
             breakpoints: FxHashSet::default(),
             step: debug::Step::Run,
-            passes: None,
-            stands: false,
+            stand: debug::Stand::default(),
             known: FxHashMap::default(),
         };
         machine.reset();

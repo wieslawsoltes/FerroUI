@@ -2846,6 +2846,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-edit",
  "ferroui-headless",
  "ferroui-platform-integration",
  "ferroui-themes-fluent",
@@ -2854,6 +2855,7 @@ dependencies = [
  "ferroui-visualbasic-project",
  "ferroui-visualbasic-runtime",
  "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]

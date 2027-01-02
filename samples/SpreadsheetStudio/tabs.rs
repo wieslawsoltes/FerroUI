@@ -938,6 +938,7 @@ const DEVELOPER: Groups = &[
         "Macros",
         60,
         &[
+            Command(C::VisualBasic, Large),
             Command(C::ShowMacros, Large),
             Command(C::RecordMacro, Medium),
             Command(C::StopRecording, Medium),
@@ -954,6 +955,7 @@ const DEVELOPER: Groups = &[
             Flyout(F::FormControls, Large),
             Command(C::FormatControl, Large),
             Command(C::AssignMacro, Large),
+            Command(C::ViewCode, Large),
         ],
     ),
     group(

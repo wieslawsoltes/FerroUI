@@ -521,8 +521,9 @@ impl<'a> Body<'a> {
             Arguments::None => return Bound::Place(spot),
         };
         spot.steps.push(Step::Item { first, count });
+        // Each element of `list(1 To 3) As New Person` is made when it is used.
+        spot.new = spot.new.filter(|_| matches!(kind, Type::Class(_)));
         spot.kind = kind;
-        spot.new = None;
         spot.has_events = false;
         Bound::Place(spot)
     }
@@ -530,8 +531,17 @@ impl<'a> Body<'a> {
     /// The variable that a function gives its result with.
     fn result_spot(&self, of: &Use<'a>) -> Option<Spot> {
         let What::Procedure(set) = of.what else { return None };
-        let is_own = matches!(of.arguments, Arguments::None) && self.is_own(&Entity::Procedure(set));
-        is_own.then(|| self.info.result.clone()).flatten().map(|kind| Spot::new(Base::Register(0), kind))
+        if !matches!(of.arguments, Arguments::None) {
+            return None;
+        }
+        if let Some((_, kind)) = self.inside.as_ref().filter(|(at, _)| set.call == Some(*at)) {
+            let first = 1 + u16::from(self.info.has_object);
+            return Some(Spot::new(Base::Followed(first), kind.clone()));
+        }
+        self.is_own(&Entity::Procedure(set))
+            .then(|| self.info.result.clone())
+            .flatten()
+            .map(|kind| Spot::new(Base::Register(0), kind))
     }
 
     /// The place that an expression leads to, where it is one.
@@ -545,7 +555,7 @@ impl<'a> Body<'a> {
 
     /// Makes the object of `As New` where it is not there yet.
     pub(super) fn ensure(&mut self, spot: &Spot) {
-        let Some(class) = spot.new else { return };
+        let Some(class) = spot.new.filter(|_| matches!(spot.kind, Type::Class(_))) else { return };
         let done = self.label();
         let mark = self.free;
         let held = match (spot.base, spot.steps.is_empty()) {

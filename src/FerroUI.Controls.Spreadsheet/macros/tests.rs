@@ -508,3 +508,115 @@ fn workbooks_and_macros_are_recorded() {
         made.close();
     });
 }
+
+#[cfg(feature = "visual-basic-editor")]
+mod visual_basic {
+    use super::*;
+    use ferroui_controls::{TopLevel, Window};
+    use ferroui_controls_visualbasic::{VisualBasicCommand as V, VisualBasicEditor};
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
+    use ferroui_spreadsheet_core::Visibility;
+
+    fn window_of(editor: &Rc<VisualBasicEditor>) -> Ref<Window> {
+        TopLevel::get_top_level(Some(&editor.control())).and_then(|top| top.cast::<Window>()).expect("the editor has a window")
+    }
+
+    fn write(editor: &Rc<VisualBasicEditor>, text: &str) {
+        for character in text.chars() {
+            window_of(editor).key_text_input(&character.to_string());
+            settle();
+        }
+    }
+
+    fn texts_of(editor: &Rc<VisualBasicEditor>) -> Vec<String> {
+        let of = |text: &Ref<TextBlock>| text.text().map(|text| text.to_string());
+        all_of::<TextBlock>(&editor.control()).iter().filter_map(of).filter(|text| !text.is_empty()).collect()
+    }
+
+    #[test]
+    fn macros_are_written_in_the_editor() {
+        run(|| {
+            let made = stage(&[("A1", "4")], MacroOptions::default());
+            let session = made.session();
+            session.saved_to(None);
+            assert!(made.home.place_for_editor().made().is_none());
+            assert!(made.stage.control.execute(C::ViewCode));
+            settle();
+            let editor = made.home.visual_basic();
+            assert!(editor.is_shown());
+            let texts = texts_of(&editor);
+            for text in ["VBAProject (Book1)", "Sheet1", "ThisWorkbook"] {
+                assert!(texts.iter().any(|own| own == text), "{text}: {texts:?}");
+            }
+            // To look at the code is no change of the workbook.
+            assert!(!session.read(|document| document.is_modified()));
+            editor.execute(V::InsertModule);
+            settle();
+            write(&editor, "Sub Twice()");
+            window_of(&editor).key_press(Key::Enter, NONE, ferroui_base::input::PhysicalKey::None, None);
+            settle();
+            write(&editor, "Range(\"A1\") = Range(\"A1\") * 2");
+            editor.execute(V::Run);
+            settle();
+            assert_eq!(made.shown("A1"), "8", "{:?}", texts_of(&editor));
+            let macros = made.home.macros_of(&session).unwrap();
+            assert_eq!(macros.list().len(), 1);
+            assert!(session.read(|document| document.is_modified()));
+
+            // Names and properties of worksheets.
+            session.try_edit("Rename Sheet", None, |workbook| Ok(workbook.rename_sheet(workbook.active_sheet, "Data")?)).unwrap();
+            settle();
+            assert!(texts_of(&editor).iter().any(|own| own == "Sheet1 (Data)"), "{:?}", texts_of(&editor));
+            let host = editor.host().clone();
+            let of_sheet = |name: &str| {
+                let list = host.properties_of(&macros, "Sheet1");
+                list.into_iter().find(|own| own.name == name).map(|own| own.value).unwrap_or_default()
+            };
+            assert_eq!((of_sheet("Name"), of_sheet("Visible")), ("Data".to_owned(), "-1 - xlSheetVisible".to_owned()));
+            host.set_property(&macros, "Sheet1", "Name", "Sales").unwrap();
+            assert!(host.set_property(&macros, "Sheet1", "Name", "a/b").is_err());
+            // The last worksheet that is visible stays so.
+            assert!(host.set_property(&macros, "Sheet1", "Visible", "0 - xlSheetHidden").is_err());
+            assert_eq!(
+                session.read_sheet(|_, sheet| (sheet.name.to_string(), sheet.visibility)),
+                Some(("Sales".into(), Visibility::Visible))
+            );
+            // A worksheet keeps its module when that gets another name.
+            macros.change_project(|project| project.module_mut("Sheet1").unwrap().name = "SalesSheet".into());
+            host.module_renamed(&macros, "Sheet1", "SalesSheet");
+            settle();
+            assert_eq!(
+                session.read_sheet(|_, sheet| sheet.code_name.as_deref().map(str::to_owned)).flatten().as_deref(),
+                Some("SalesSheet")
+            );
+            assert!(texts_of(&editor).iter().any(|own| own == "SalesSheet (Sales)"), "{:?}", texts_of(&editor));
+            made.close();
+        });
+    }
+
+    #[test]
+    fn errors_open_the_editor() {
+        run(|| {
+            let code = "Sub Fails()\nDebug.Print \"before\"\nRange(\"A1\") = 1 / 0\nEnd Sub\n";
+            let made = with_macros(&[("A1", "4")], &[("Module1", code)]);
+            made.run("Fails");
+            assert!(made.home.place_for_editor().made().is_none());
+            made.press("Debug");
+            let editor = made.home.visual_basic();
+            assert!(editor.is_shown() && made.home.runner().is_standing());
+            assert!(!editor.is_enabled(V::InsertModule));
+            editor.execute(V::Reset);
+            settle();
+            assert!(!made.home.runner().is_running());
+
+            // The button of the list shows the code of a macro.
+            editor.hide();
+            settle();
+            made.home.show_list();
+            settle();
+            made.press("Edit");
+            assert!(editor.is_shown() && editor.is_enabled(V::InsertModule));
+            made.close();
+        });
+    }
+}

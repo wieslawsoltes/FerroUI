@@ -75,6 +75,8 @@ pub struct EditorStatus {
     pub has_traces: bool,
     /// The macros of workbooks can run here.
     pub has_macros: bool,
+    /// The editor for Visual Basic can be opened.
+    pub has_visual_basic: bool,
     /// The macros of the workbook wait for the user to enable them.
     pub has_blocked_macros: bool,
     /// What the user does is recorded as a macro.
@@ -251,6 +253,10 @@ impl EditorStatus {
                 has_macros: owner.macros().is_some_and(|macros| !macros.runner().is_running()),
                 #[cfg(not(feature = "macros"))]
                 has_macros: false,
+                #[cfg(feature = "visual-basic-editor")]
+                has_visual_basic: owner.macros().is_some(),
+                #[cfg(not(feature = "visual-basic-editor"))]
+                has_visual_basic: false,
                 #[cfg(feature = "macros")]
                 has_blocked_macros: owner.macros().is_some_and(|macros| macros.is_blocked()),
                 #[cfg(not(feature = "macros"))]
@@ -474,6 +480,8 @@ impl EditorStatus {
                 | C::Copy
                 | C::CopyAsPicture
                 | C::SaveAsPicture
+                | C::VisualBasic
+                | C::ViewCode
                 | C::ShowMacros
                 | C::RecordMacro
                 | C::StopRecording
@@ -619,6 +627,8 @@ impl EditorStatus {
                 | C::Copy
                 | C::CopyAsPicture
                 | C::SaveAsPicture
+                | C::VisualBasic
+                | C::ViewCode
                 | C::ShowMacros
                 | C::RecordMacro
                 | C::StopRecording
@@ -714,6 +724,7 @@ impl EditorStatus {
             | C::InsertCopiedCells => self.has_copied,
             C::RemoveArrows | C::RemovePrecedentArrows | C::RemoveDependentArrows => self.has_traces,
             C::ClearValidationCircles => self.has_circles,
+            C::VisualBasic | C::ViewCode => self.has_visual_basic,
             C::ShowMacros | C::MacroSecurity => self.has_macros,
             C::AssignMacro => self.has_macros && self.drawings.len() == 1 && self.slicer.is_none(),
             C::EnableMacros => self.has_blocked_macros,

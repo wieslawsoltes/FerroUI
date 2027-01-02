@@ -11,9 +11,9 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::DateTime;
 use ferroui_base::{Ref, WeakRef};
-use ferroui_controls::{TextBox, TopLevel};
+use ferroui_controls::{TextBox, TopLevel, Window};
 use ferroui_visualbasic_host::{FileFilter, FileRequest, FileRequestKind, MacroError, Macros, Prompt, Question};
-use ferroui_visualbasic_runtime::{ErrorInfo, Fault, Object, Outcome, Progress, Request, Value};
+use ferroui_visualbasic_runtime::{DebugStep, ErrorInfo, Fault, Object, Outcome, Progress, Request, Value};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -46,6 +46,12 @@ pub trait MacroSurface {
     /// Everything that was started is done.
     fn finished(&self) {}
 
+    /// Where boxes are shown now, such as above a show that fills the screen. Without one they are
+    /// in the window that the user works in.
+    fn desk(&self) -> Option<Ref<Desk>> {
+        None
+    }
+
     /// Something that only the application knows is asked for. Says whether the answer comes with
     /// [`MacroRunner::answer`].
     fn ask(&self, _runner: &Rc<MacroRunner>, _macros: &Rc<Macros>, _request: &Rc<dyn Any>) -> bool {
@@ -61,6 +67,24 @@ pub trait MacroSurface {
 
 /// What a debugger does when macros stop on their way.
 pub trait MacroDebugger {
+    /// Whether the user can see the source of a project. Errors offer no debugger where not.
+    fn can_show(&self, _macros: &Rc<Macros>) -> bool {
+        true
+    }
+
+    /// Macros of a project begin to run.
+    fn started(&self, _macros: &Rc<Macros>) {}
+
+    /// The program stopped at a statement: says whether it goes on at once.
+    fn passes(&self, _macros: &Rc<Macros>) -> bool {
+        false
+    }
+
+    /// The user stops the program: it shall stand at its next statement.
+    fn breaks(&self, macros: &Rc<Macros>) {
+        macros.with_machine(|machine| machine.set_step(DebugStep::Into));
+    }
+
     /// The program stands at a breakpoint, after a step or at `Stop`.
     fn paused(&self, macros: &Rc<Macros>);
 
@@ -73,8 +97,17 @@ pub trait MacroDebugger {
     /// The program goes on, or is over.
     fn resumed(&self, _macros: &Rc<Macros>) {}
 
+    /// No macro runs any more.
+    fn finished(&self) {}
+
     /// The output of `Debug.Print`.
     fn print(&self, _macros: &Rc<Macros>, _text: &str) {}
+}
+
+impl Running {
+    fn is_of(&self, macros: &Rc<Macros>) -> bool {
+        Rc::ptr_eq(&self.macros, macros)
+    }
 }
 
 /// What is done with the value of a macro, or with its error.
@@ -84,11 +117,15 @@ type Done = Box<dyn FnOnce(Result<Value, ErrorInfo>)>;
 struct Running {
     macros: Rc<Macros>,
     done: Option<Done>,
+    /// What is below it stood in the debugger when this began, and does so again after it.
+    is_over_standing: bool,
 }
 
 /// Runs the macros of an application and of its documents.
 pub struct MacroRunner {
+    /// The desk of the application, and those of other windows that can show boxes.
     desk: WeakRef<Desk>,
+    others: RefCell<Vec<WeakRef<Desk>>>,
     surface: Rc<dyn MacroSurface>,
     own: Weak<MacroRunner>,
     debugger: RefCell<Option<Rc<dyn MacroDebugger>>>,
@@ -135,6 +172,7 @@ impl MacroRunner {
     pub fn new(desk: &Ref<Desk>, surface: Rc<dyn MacroSurface>) -> Rc<Self> {
         Rc::new_cyclic(|own| Self {
             desk: desk.downgrade(),
+            others: RefCell::default(),
             surface,
             own: own.clone(),
             debugger: RefCell::default(),
@@ -147,8 +185,27 @@ impl MacroRunner {
         })
     }
 
+    /// The desk that boxes are shown on now: that of the window that the user works in.
     pub fn desk(&self) -> Option<Ref<Desk>> {
+        if let Some(own) = self.surface.desk() {
+            return Some(own);
+        }
+        let others: Vec<Ref<Desk>> = self.others.borrow().iter().filter_map(WeakRef::upgrade).collect();
+        let window_of = |desk: &Ref<Desk>| TopLevel::get_top_level(Some(desk)).and_then(|top| top.cast::<Window>());
+        let active = others.into_iter().find(|desk| window_of(desk).is_some_and(|window| window.is_active()));
+        active.or_else(|| self.main_desk())
+    }
+
+    /// The desk of the application.
+    pub fn main_desk(&self) -> Option<Ref<Desk>> {
         self.desk.upgrade()
+    }
+
+    /// Lets boxes be shown on the desk of another window while the user works in it.
+    pub fn add_desk(&self, desk: &Ref<Desk>) {
+        let mut others = self.others.borrow_mut();
+        others.retain(|own| own.upgrade().is_some_and(|own| own != *desk));
+        others.push(desk.downgrade());
     }
 
     pub fn surface(&self) -> &Rc<dyn MacroSurface> {
@@ -229,20 +286,24 @@ impl MacroRunner {
     }
 
     fn follow(&self, macros: &Rc<Macros>, done: Option<Done>) {
-        let is_first = {
+        let is_over_standing = self.is_standing();
+        let (is_first, is_new) = {
             let mut running = self.running.borrow_mut();
-            let is_first = running.is_empty();
-            let is_there = running.last().is_some_and(|own| Rc::ptr_eq(&own.macros, macros));
-            if !is_there || done.is_some() {
-                running.push(Running { macros: macros.clone(), done });
+            let (is_first, is_new) = (running.is_empty(), !running.iter().any(|own| own.is_of(macros)));
+            let is_there = running.last().is_some_and(|own| own.is_of(macros));
+            if !is_there || done.is_some() || is_over_standing {
+                running.push(Running { macros: macros.clone(), done, is_over_standing });
             }
-            is_first
+            (is_first, is_new)
         };
         if is_first {
             self.surface.began();
         }
         // What waited for the user or for time still does, behind what was started now.
         self.waits.take();
+        if let Some(debugger) = self.debugger().filter(|_| is_new) {
+            debugger.started(macros);
+        }
         if !self.is_stepping.get() {
             self.turn();
         }
@@ -271,6 +332,30 @@ impl MacroRunner {
         }
     }
 
+    /// Whether the program stands in the debugger.
+    pub fn is_standing(&self) -> bool {
+        matches!(*self.waits.borrow(), Waits::Debugger)
+    }
+
+    /// Lets the program that runs stand at its next statement.
+    pub fn break_off(&self) {
+        let Some((macros, debugger)) = self.current().zip(self.debugger()) else { return };
+        if !matches!(*self.waits.borrow(), Waits::Nothing | Waits::Time(_)) {
+            return;
+        }
+        if !debugger.can_show(&macros) {
+            return self.interrupt();
+        }
+        debugger.breaks(&macros);
+        if matches!(self.waits.take(), Waits::Time(_)) {
+            macros.answer(Ok(Value::TRUE));
+        }
+        self.next.take();
+        if !self.is_stepping.get() {
+            self.turn();
+        }
+    }
+
     /// Ends the macros that run.
     pub fn stop(&self) {
         let running = self.running.take();
@@ -284,8 +369,16 @@ impl MacroRunner {
             }
         }
         if !running.is_empty() {
-            self.show_running(false);
-            self.surface.finished();
+            self.finish();
+        }
+    }
+
+    /// Nothing runs any more.
+    fn finish(&self) {
+        self.show_running(false);
+        self.surface.finished();
+        if let Some(debugger) = self.debugger() {
+            debugger.finished();
         }
     }
 
@@ -302,8 +395,7 @@ impl MacroRunner {
         self.next.take();
         self.show_running(false);
         self.surface.paused(&macros);
-        let has_debugger = self.debugger.borrow().is_some();
-        let names: &[&str] = if has_debugger { &["Continue", "End", "Debug"] } else { &["Continue", "End"] };
+        let names: &[&str] = if self.can_debug(&macros) { &["Continue", "End", "Debug"] } else { &["Continue", "End"] };
         let own = self.own.clone();
         desk.choose(&self.surface.title(), "Code execution has been interrupted", None, (names, 0, Some(0)), move |button| {
             let Some(this) = own.upgrade() else { return };
@@ -313,9 +405,21 @@ impl MacroRunner {
                     None => this.resume(),
                 },
                 1 => this.stop(),
-                _ => this.stand(&macros),
+                _ => {
+                    if let Some(debugger) = this.debugger() {
+                        debugger.breaks(&macros);
+                    }
+                    if time.is_some() {
+                        macros.answer(Ok(Value::TRUE));
+                    }
+                    this.resume();
+                }
             }
         });
+    }
+
+    fn can_debug(&self, macros: &Rc<Macros>) -> bool {
+        self.debugger().is_some_and(|debugger| debugger.can_show(macros))
     }
 
     /// Gives the program to the debugger.
@@ -329,7 +433,7 @@ impl MacroRunner {
 
     /// While macros run the user cannot change the document below them; Escape stops them.
     fn show_running(&self, is_running: bool) {
-        if let Some(desk) = self.desk() {
+        if let Some(desk) = self.main_desk() {
             let own = self.own.clone();
             desk.set_shield(is_running.then(|| {
                 let interrupt: Rc<dyn Fn()> = Rc::new(move || {
@@ -411,8 +515,7 @@ impl MacroRunner {
         }
         self.is_stepping.set(false);
         if !self.is_running() {
-            self.show_running(false);
-            self.surface.finished();
+            self.finish();
         }
     }
 
@@ -430,21 +533,16 @@ impl MacroRunner {
                 self.schedule(PAUSE);
                 false
             }
-            Progress::Finished(value) => {
-                self.done(macros, Ok(value));
-                true
-            }
-            Progress::Idle => {
-                self.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, macros));
-                true
-            }
+            Progress::Finished(value) => self.done(macros, Ok(value)),
+            Progress::Idle => self.leave(macros),
             Progress::Ended => {
                 macros.reset();
-                self.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, macros));
-                true
+                self.leave(macros)
             }
-            Progress::Paused if self.debugger.borrow().is_none() => true,
             Progress::Paused => {
+                if self.debugger().is_none_or(|debugger| debugger.passes(macros)) {
+                    return !self.is_time_for_others() || self.goes_on(macros, Progress::Yielded);
+                }
                 self.surface.paused(macros);
                 self.stand(macros);
                 false
@@ -463,19 +561,48 @@ impl MacroRunner {
         }
     }
 
-    /// The last macro that somebody waits for is done.
-    fn done(&self, macros: &Rc<Macros>, result: Result<Value, ErrorInfo>) {
-        let mut running = self.running.borrow_mut();
-        let own = running.last_mut().filter(|own| Rc::ptr_eq(&own.macros, macros));
-        let done = own.and_then(|own| own.done.take());
-        // One entry for each macro: what is below it in the same project goes on.
-        if running.len() > 1 && Rc::ptr_eq(&running[running.len() - 2].macros, macros) {
-            running.pop();
+    /// The last macro that somebody waits for is done. Says whether what is below it goes on.
+    fn done(&self, macros: &Rc<Macros>, result: Result<Value, ErrorInfo>) -> bool {
+        let (done, stands) = {
+            let mut running = self.running.borrow_mut();
+            let Some(own) = running.last_mut().filter(|own| own.is_of(macros)) else { return true };
+            let (done, is_over_standing) = (own.done.take(), own.is_over_standing);
+            // One entry for each macro: what is below it in the same project goes on.
+            let is_over = running.len() > 1 && running[running.len() - 2].is_of(macros);
+            if is_over {
+                running.pop();
+            }
+            (done, is_over && is_over_standing)
+        };
+        if stands {
+            *self.waits.borrow_mut() = Waits::Debugger;
         }
-        drop(running);
         if let Some(done) = done {
             done(result);
         }
+        !(stands && self.stand_again())
+    }
+
+    /// Nothing of a project runs any more. Says whether what is below it goes on.
+    fn leave(&self, macros: &Rc<Macros>) -> bool {
+        let stands = {
+            let mut running = self.running.borrow_mut();
+            let stands = running.iter().find(|own| own.is_of(macros)).is_some_and(|own| own.is_over_standing);
+            running.retain(|own| !own.is_of(macros));
+            stands && !running.is_empty()
+        };
+        if stands {
+            *self.waits.borrow_mut() = Waits::Debugger;
+        }
+        !(stands && self.stand_again())
+    }
+
+    /// The program stands where it did, unless something else was started meanwhile.
+    fn stand_again(&self) -> bool {
+        let Some(macros) = self.current().filter(|_| self.is_standing()) else { return false };
+        self.surface.paused(&macros);
+        self.stand(&macros);
+        true
     }
 
     /// An error that no procedure handled.
@@ -483,18 +610,31 @@ impl MacroRunner {
         *self.waits.borrow_mut() = Waits::User;
         self.show_running(false);
         let Some(desk) = self.desk() else { return self.stop() };
-        let has_debugger = self.debugger.borrow().is_some();
-        let names: &[&str] = if has_debugger { &["End", "Debug"] } else { &["End"] };
         let (own, macros) = (self.own.clone(), macros.clone());
+        // An error of a line in the window for immediate results ends nothing but that line.
+        let is_line = macros.with_machine(|machine| machine.calls().first().is_some_and(|own| own.procedure == u16::MAX));
+        if is_line == Some(true) {
+            desk.message(&self.surface.title(), &text_of(&error), &MessageOptions::of(48), move |_| {
+                let Some(this) = own.upgrade() else { return };
+                macros.abandon();
+                if this.done(&macros, Err(error)) {
+                    this.resume();
+                }
+            });
+            return;
+        }
+        let names: &[&str] = if self.can_debug(&macros) { &["End", "Debug"] } else { &["End"] };
         desk.choose(&self.surface.title(), &text_of(&error), None, (names, names.len() - 1, Some(0)), move |button| {
             let Some(this) = own.upgrade() else { return };
             if button == 0 {
                 macros.reset();
                 this.done(&macros, Err(error));
-                this.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, &macros));
-                this.resume();
+                if this.leave(&macros) {
+                    this.resume();
+                }
             } else {
                 *this.waits.borrow_mut() = Waits::Debugger;
+                macros.with_machine(|machine| machine.stand_at_error());
                 if let Some(debugger) = this.debugger() {
                     debugger.failed(&macros, &error);
                 }

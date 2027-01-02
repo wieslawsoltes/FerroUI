@@ -71,7 +71,7 @@ impl Machine {
             }
             if self.frames.len() <= activation.frames {
                 let result = std::mem::take(&mut activation.result);
-                self.activations.pop();
+                self.end_activation();
                 return Progress::Finished(result);
             }
             if let Some(progress) = self.turn() {
@@ -125,8 +125,8 @@ impl Machine {
             self.steps::<true>(&code, base, &mut step)
         } else {
             // What was passed is over, unless the program still waits behind other code.
-            if !self.stands && self.passes.is_some_and(|(depth, _)| depth == self.frames.len()) {
-                self.passes = None;
+            if !self.stand.is_at_stop && self.stand.passes.is_some_and(|(depth, _)| depth == self.frames.len()) {
+                self.stand.passes = None;
             }
             self.steps::<false>(&code, base, &mut step)
         };
@@ -884,14 +884,14 @@ impl Machine {
                 }
                 Op::End {} => return Err(Fault::end()),
                 Op::Stop {} => {
-                    if std::mem::take(&mut self.stands) {
-                        self.passes = None;
+                    if std::mem::take(&mut self.stand.is_at_stop) {
+                        self.stand.passes = None;
                         continue;
                     }
                     let stop = *step - 1;
                     self.mark(stop);
                     self.pause(stop);
-                    self.stands = true;
+                    self.stand.is_at_stop = true;
                     return Ok(Turn::Paused);
                 }
             }

@@ -321,6 +321,8 @@ commands! {
     ZoomToSelection, "Zoom to Selection", "";
 
     // Macros
+    VisualBasic, "Visual Basic", "Alt+F11";
+    ViewCode, "View Code", "";
     ShowMacros, "Macros…", "Alt+F8";
     RecordMacro, "Record Macro…", "";
     StopRecording, "Stop Recording", "";
@@ -475,6 +477,7 @@ impl EditorCommand {
         use EditorCommand as C;
         let name = match self {
             C::NewWorkbook => "New",
+            C::ViewCode => "VisualBasic",
             C::ShowMacros | C::EnableMacros => "Macros",
             C::AssignMacro => "AssignMacro",
             C::UseRelativeReferences => "RelativeReferences",

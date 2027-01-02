@@ -19,14 +19,21 @@ autobenches = false
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+# The editor for Visual Basic: projects, code with help while writing, and the debugger.
+editor = ["dep:ferroui-edit", "dep:rustc-hash"]
+
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+ferroui-edit = { workspace = true, optional = true }
 ferroui-visualbasic-compiler.workspace = true
 ferroui-visualbasic-host.workspace = true
 ferroui-visualbasic-project.workspace = true
 ferroui-visualbasic-runtime.workspace = true
 ferroui-visualbasic-syntax.workspace = true
+rustc-hash = { workspace = true, optional = true }
 
 [build-dependencies]
 ferroui-build-scan.workspace = true
@@ -42,3 +49,8 @@ ferroui-themes-fluent.workspace = true
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
 group = "controls"
+
+[[example]]
+name = "render_editor"
+path = "examples/render_editor.rs"
+required-features = ["editor"]

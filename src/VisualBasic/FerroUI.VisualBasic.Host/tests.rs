@@ -138,11 +138,13 @@ fn bars_and_properties_are_shared() {
         Set button = own.Controls.Add(msoControlButton)\nbutton.Caption = \"Go\": button.OnAction = \"Module1.Go\"\n\
         button.BeginGroup = True: button.State = msoButtonDown\n\
         Debug.Print CommandBars(\"Cell\").Controls(\"My tools\").Controls(1).Caption, TypeName(own)\n\
-        Properties(\"Title\") = \"New\"\nDebug.Print Properties(1).Name & \"=\" & Properties(\"title\")\nEnd Sub\n";
+        Properties(\"Title\") = \"New\"\nDebug.Print Properties(1).Name & \"=\" & Properties(\"title\")\n\
+        Dim late As Object\nSet late = Properties\nlate(\"Title\") = \"Later\"\nlate.Item(1) = late(1) & \"!\"\n\
+        Debug.Print Properties(1)\nEnd Sub\n";
     let (world, macros) = world(vec![ProjectModule::standard("Module1", code)]);
     let progress = run(&macros, "Main");
     assert!(matches!(progress, Progress::Finished(_)), "{progress:?} {:?}", macros.compilation().problems);
-    assert_eq!(world.lines.take(), ["Go            CommandBarPopup", "Title=New"]);
+    assert_eq!(world.lines.take(), ["Go            CommandBarPopup", "Title=New", "Later!"]);
     let commands = world.bars.bar("cell").unwrap().commands();
     let menu = commands[0].menu.as_ref().unwrap().commands();
     assert_eq!((menu[0].macro_name(), menu[0].is_down(), menu[0].begins_group()), ("Module1.Go".into(), true, true));

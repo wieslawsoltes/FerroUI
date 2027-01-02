@@ -48,7 +48,7 @@ pub use library::{
     TypeInfo,
 };
 pub use machine::{
-    Call, Continuation, DebugStep, Finished, FrameInfo, Machine, Place, Planned, Progress, Request, Then, Variable,
+    Call, Continuation, DebugStep, Finished, FrameInfo, Machine, Part, Place, Planned, Progress, Request, Then, Variable,
 };
 #[cfg(feature = "native")]
 pub use native::{settings_folder, NativeEnvironment, NativeFiles};

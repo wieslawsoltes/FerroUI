@@ -33,6 +33,8 @@ macros = [
     "dep:ferroui-visualbasic-project",
     "dep:ferroui-visualbasic-runtime",
 ]
+# The editor for Visual Basic with its debugger, for these macros.
+visual-basic-editor = ["macros", "ferroui-controls-visualbasic/editor"]
 
 [dependencies]
 # The compiled markup of the crate calls the typed functions of the declared members.

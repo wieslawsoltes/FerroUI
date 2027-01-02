@@ -42,7 +42,7 @@ preview = ["dep:ferroui-headless", "dep:ferroui-platform-integration"]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-controls-office.workspace = true
-ferroui-controls-spreadsheet = { workspace = true, features = ["macros"] }
+ferroui-controls-spreadsheet = { workspace = true, features = ["visual-basic-editor"] }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-openxml.workspace = true

@@ -401,10 +401,11 @@ impl Document {
         self.workbook.group_sheets(sheets);
     }
 
-    /// Gives worksheets names for macros, and the workbook one that has none. Undo does not take
-    /// them back.
+    /// Gives the workbook and worksheets their names for macros. Undo does not take them back.
     pub fn set_code_names(&mut self, workbook: &str, sheets: &[(SheetId, Arc<str>)]) {
-        self.workbook.code_name.get_or_insert_with(|| workbook.into());
+        if self.workbook.code_name.as_deref() != Some(workbook) {
+            self.workbook.code_name = Some(workbook.into());
+        }
         for (id, name) in sheets {
             if let Some(sheet) = self.workbook.sheet_mut(*id) {
                 sheet.code_name = Some(name.clone());

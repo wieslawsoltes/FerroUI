@@ -8,6 +8,8 @@ mod keys;
 mod recording;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "visual-basic-editor")]
+mod visual_basic;
 
 use crate::editor::SpreadsheetEditor;
 use crate::session::{SessionChange, SpreadsheetSession};
@@ -86,6 +88,8 @@ pub struct SpreadsheetMacros {
     /// Macros are recorded with relative references.
     is_relative: Cell<bool>,
     handlers: Rc<HandlerList<dyn Fn()>>,
+    #[cfg(feature = "visual-basic-editor")]
+    visual_basic: std::cell::OnceCell<Rc<ferroui_controls_visualbasic::EditorOnDemand>>,
 }
 
 /// What a dialog of the editor does when it is closed.
@@ -97,6 +101,8 @@ impl SpreadsheetEditor {
     pub fn enable_macros(&self, options: MacroOptions) -> Rc<SpreadsheetMacros> {
         let macros = SpreadsheetMacros::new(self, options);
         self.set_macros(&macros);
+        #[cfg(feature = "visual-basic-editor")]
+        macros.place_for_editor();
         if let Some(session) = self.session() {
             macros.follow(&session);
         }
@@ -130,6 +136,8 @@ impl SpreadsheetMacros {
                 recording: RefCell::default(),
                 is_relative: Cell::default(),
                 handlers: Rc::default(),
+                #[cfg(feature = "visual-basic-editor")]
+                visual_basic: Default::default(),
             }
         })
     }
@@ -178,6 +186,13 @@ impl SpreadsheetMacros {
         if let Some(editor) = self.editor() {
             editor.post_status();
         }
+        self.refresh_editor();
+    }
+
+    /// Lets the editor for Visual Basic follow the workbooks.
+    fn refresh_editor(&self) {
+        #[cfg(feature = "visual-basic-editor")]
+        self.place_for_editor().refresh();
     }
 
     /// How macros want the window to look.
@@ -405,6 +420,7 @@ impl SpreadsheetMacros {
                 self.later(move |this| {
                     book.is_compared.set(false);
                     events::compare(this, &book);
+                    this.refresh_editor();
                 });
             }
         }

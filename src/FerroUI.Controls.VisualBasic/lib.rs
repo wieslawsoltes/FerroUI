@@ -10,6 +10,8 @@ extern crate self as ferroui_controls_visualbasic;
 
 mod boxes;
 mod desk;
+#[cfg(feature = "editor")]
+mod editor;
 mod environment;
 mod list;
 mod record;
@@ -23,6 +25,11 @@ mod tests;
 
 pub use boxes::{MessageButton, MessageIcon, MessageOptions};
 pub use desk::{Desk, DeskWindow, WindowOptions};
+#[cfg(feature = "editor")]
+pub use editor::{
+    CodeOptions, EditorDocument, EditorHost, EditorOnDemand, EditorPane, EditorProperty, MarkMargin, VisualBasicCommand,
+    VisualBasicEditor, VisualBasicIcon,
+};
 pub use environment::RunnerEnvironment;
 pub use list::{MacroAction, MacroList, MacroListOptions};
 pub use record::{NameCheck, NewMacro, RecordOptions};

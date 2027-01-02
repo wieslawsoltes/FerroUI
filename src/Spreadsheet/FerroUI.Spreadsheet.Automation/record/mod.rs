@@ -552,7 +552,7 @@ impl Shadow {
         // Nobody has to agree when something is deleted.
         self.excel.0.shows_alerts.set(false);
         let macros = self.book.macros();
-        macros.start_statements(Scope::Module(0), &lines.join("\n")).ok()?;
+        macros.start_statements(Scope::Module(0), 0, &lines.join("\n")).ok()?;
         let result = loop {
             match macros.step(1_000_000) {
                 Progress::Yielded | Progress::Paused => {}

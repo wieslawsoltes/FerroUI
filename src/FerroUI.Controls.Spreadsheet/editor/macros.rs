@@ -61,6 +61,10 @@ impl SpreadsheetEditor {
     pub(super) fn run_for_macros(&self, command: EditorCommand) -> bool {
         let Some(macros) = self.macros() else { return false };
         match command {
+            #[cfg(feature = "visual-basic-editor")]
+            EditorCommand::VisualBasic => macros.show_visual_basic(),
+            #[cfg(feature = "visual-basic-editor")]
+            EditorCommand::ViewCode => macros.show_code(self.session().map(|session| session.active_sheet())),
             EditorCommand::ShowMacros => macros.show_list(),
             EditorCommand::EnableMacros => macros.enable_content(),
             EditorCommand::MacroSecurity => {
