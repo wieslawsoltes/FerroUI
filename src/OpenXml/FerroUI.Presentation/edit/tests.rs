@@ -1,5 +1,6 @@
 use super::*;
-use crate::model::{Connection, Design, PasteLook, PlaceholderKind, Shape, ShapeContent};
+use crate::model::{Connection, Design, MediaCut, PasteLook, PlaceholderKind, Shape, ShapeContent};
+use crate::timing::{Effect, MediaCommand, Preset, Timing, Trigger};
 use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
@@ -928,6 +929,87 @@ fn pictures_go_into_placeholders() {
     editor.duplicate();
     assert_eq!(editor.timing().media.len(), 2, "the animations come along");
     check(&editor);
+}
+
+fn sound(is_video: bool) -> MediaFile {
+    MediaFile {
+        data: vec![0, 1, 2, 3].into(),
+        extension: if is_video { "mp4" } else { "mp3" }.into(),
+        content_type: if is_video { "video/mp4" } else { "audio/mpeg" }.into(),
+        is_video,
+        size: ferroui_geometry::Size::new(320.0, 180.0),
+        poster: picture(),
+    }
+}
+
+#[test]
+fn sounds_and_videos_play_as_they_are_told() {
+    let mut editor = deck(&["a"]);
+    assert!(editor.media_playback().is_none() && !editor.play_in_background(true));
+    let video = editor.insert_media(&sound(true), "clip", None).unwrap();
+    let playback = editor.media_playback().unwrap();
+    assert_eq!((playback.start, playback.slides, playback.cut), (MediaStart::WhenClicked, 1, MediaCut::default()));
+    assert!(!editor.change_media_playback("Nothing", |_| {}), "it plays like that already");
+    let cut = MediaCut { start: 1_500.0, end: 250.5, fade_in: 500.0, fade_out: 0.0 };
+    assert!(editor.change_media_playback("Everything", |playback| {
+        *playback = MediaPlayback {
+            start: MediaStart::Automatically,
+            volume: 0.3,
+            is_mute: true,
+            is_looped: true,
+            rewinds: true,
+            is_full_screen: true,
+            is_hidden: true,
+            slides: 3,
+            cut,
+        };
+    }));
+    let changed = editor.media_playback().unwrap();
+    assert_eq!((changed.start, changed.slides, changed.cut), (MediaStart::Automatically, 3, cut));
+    assert!(changed.is_mute && changed.is_looped && changed.rewinds && changed.is_full_screen && changed.is_hidden);
+    assert_eq!(editor.timing().effects.len(), 1);
+
+    // It is the same in the file, and one step to undo.
+    let back = check(&editor);
+    let slide = back.slide(0);
+    assert_eq!(slide.shape(video).unwrap().media().unwrap().cut, cut);
+    let timing = Timing::read(slide.timing.as_deref().unwrap());
+    assert_eq!(timing, editor.timing());
+    editor.undo();
+    assert_eq!(editor.media_playback().unwrap(), playback);
+    editor.redo();
+
+    // What starts it can change, and a click on it does in any case.
+    editor.change_media_playback("Start", |playback| playback.start = MediaStart::InClickSequence);
+    assert_eq!(editor.timing().effects[0].trigger, Trigger::Click);
+    editor.change_media_playback("Start", |playback| playback.start = MediaStart::WhenClicked);
+    assert!(editor.timing().effects.is_empty() && editor.timing().interactions.len() == 1);
+    editor.change_media_playback("Trim", |playback| playback.cut = MediaCut::default());
+    assert!(!editor.sheet().shape(video).unwrap().application_properties().to_xml().contains("trim"));
+
+    // An effect of the gallery does not stop it from playing, and commands are effects too.
+    editor.change_media_playback("Start", |playback| playback.start = MediaStart::Automatically);
+    let fade = Preset::all().iter().find(|preset| preset.name == "Fade").unwrap();
+    assert!(editor.animate(Some(fade), None, false));
+    assert_eq!(editor.media_playback().unwrap().start, MediaStart::Automatically);
+    assert!(editor.animate_media(MediaCommand::Stop, true));
+    assert_eq!(editor.timing().effects.iter().map(Effect::name).collect::<Vec<_>>(), ["Play", "Fade", "Stop"]);
+    assert!(editor.animate_media(MediaCommand::Play, false));
+    assert_eq!(editor.media_playback().unwrap().start, MediaStart::InClickSequence);
+
+    // Two at once, of which each keeps what is not changed.
+    let audio = editor.insert_media(&sound(false), "music", None).unwrap();
+    assert!(editor.play_in_background(true) && editor.plays_in_background());
+    assert_eq!(editor.media_playback().unwrap().slides, MediaPlayback::ALL_SLIDES);
+    editor.select(Selection::shapes(vec![video, audio]));
+    assert_eq!(editor.selected_media(), [(video, true), (audio, false)]);
+    assert!(editor.change_media_playback("Loop", |playback| playback.is_looped = false));
+    let timing = editor.timing();
+    assert_eq!([&timing.media[0], &timing.media[1]].map(|media| media.volume), [0.3, 0.8]);
+    check(&editor);
+    editor.select(Selection::shape(audio));
+    assert!(!editor.change_media_playback("Full Screen", |playback| playback.is_full_screen = true), "a sound");
+    assert!(editor.play_in_background(true) && editor.play_in_background(false) && !editor.plays_in_background());
 }
 
 #[test]

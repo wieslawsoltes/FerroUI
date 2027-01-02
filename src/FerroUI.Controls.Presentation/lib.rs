@@ -73,7 +73,7 @@ pub use clipboard::PasteOption;
 pub use commands::EditorCommand;
 pub use editor::{
     ChartStatus, DiagramStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, FormatSection,
-    PresentationEditor, Protection,
+    MediaStatus, PresentationEditor, Protection,
 };
 pub use export::{ExportOptions, PictureFormat};
 pub use ferroui_controls_office::{GradientBar, StopChange};

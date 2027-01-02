@@ -15,7 +15,9 @@ use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_presentation::edit::{Editor, EffectBuild};
 use ferroui_presentation::model::Shape;
-use ferroui_presentation::timing::{EffectClass, EffectOption, Moment, Preset, Target, Timeline, Trigger};
+use ferroui_presentation::timing::{
+    Effect, EffectClass, EffectOption, MediaCommand, Moment, Preset, Target, Timeline, Trigger,
+};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -41,6 +43,27 @@ fn stars(editor: &Editor) -> Rc<Samples> {
             shape
         };
         CLASSES.iter().map(star).collect()
+    })
+}
+
+/// The signs of players, one for each of the commands for sounds and videos.
+fn signs(editor: &Editor) -> Rc<Samples> {
+    Samples::new(editor, AREA, |_, _| {
+        // A triangle that points to the right, two lines that stand, and a square.
+        let sign = |(name, turn): (&str, f64)| {
+            let mut place = inside(AREA, 9.0);
+            (place.x, place.width) = (place.x + (place.width - place.height) / 2, place.height);
+            let mut shape = Shape::new(Geometry::of_name(name), place);
+            if let Some(mut transform) = shape.transform() {
+                transform.rotation = (turn * 60_000.0) as i32;
+                shape.set_transform(Some(transform));
+            }
+            let properties = shape.properties_mut();
+            properties.fill = Some(Fill::Solid(DrawingColor::rgb(0x2B_7CD3)));
+            properties.line = Some(Arc::new(Line::none()));
+            shape
+        };
+        [("triangle", 90.0), ("mathEqual", 90.0), ("rect", 0.0)].into_iter().map(sign).collect()
     })
 }
 
@@ -82,6 +105,27 @@ pub(super) fn effect_gallery(editor: &PresentationEditor, adds: bool) -> Option<
             });
             gallery = gallery.part("", vec![none]);
             (selected, count) = (current.is_empty().then_some(0), 1);
+        }
+        if !editor.selected_media().is_empty() {
+            let signs = signs(editor);
+            let choices = MediaCommand::ALL.into_iter().enumerate().map(|(index, command)| {
+                if current.first().and_then(Effect::media_command) == Some(command) && !adds {
+                    selected = Some(count);
+                }
+                count += 1;
+                let signs = Rc::clone(&signs);
+                let scene = move || {
+                    let mut scene = Scene::new();
+                    if let Some(laid) = signs.sheet().shapes.get(index) {
+                        scene.append(&signs.renderer.drawn_look(signs.sheet(), laid, &[]));
+                    }
+                    scene
+                };
+                Choice::new(command.name(), scene_tile(scene, AREA), move |editor: &mut Editor| {
+                    editor.animate_media(command, adds);
+                })
+            });
+            gallery = gallery.part("Media", choices.collect());
         }
         for (index, (class, title, _)) in CLASSES.into_iter().enumerate() {
             let choices: Vec<Choice> = Preset::all()

@@ -6,7 +6,7 @@ use crate::{
 };
 use ferroui_base::input::{Key, MouseButton, PhysicalKey, RawInputModifiers};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
-use ferroui_base::{IntoRef, Point, Rect, Ref, Vector};
+use ferroui_base::{IntoRef, ObjectType, Point, Rect, Ref, Size, StaticType, Vector, Visual};
 use ferroui_controls::{AppBuilder, Application, Control, Window};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
@@ -18,11 +18,33 @@ use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_presentation::edit::{ConnectorKind, Selection, TextPlace};
+use ferroui_presentation::edit::{ConnectorKind, MediaFile, Selection, TextPlace};
 use ferroui_presentation::model::{Presentation, Shape, ShapeContent, SheetRef};
 use ferroui_themes_fluent::FluentTheme;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
+
+/// A file that stands for a video.
+pub(crate) fn video() -> MediaFile {
+    MediaFile {
+        data: Arc::from(&b"not really a video"[..]),
+        extension: "mp4".into(),
+        content_type: "video/mp4".into(),
+        is_video: true,
+        size: Size::new(400.0, 300.0),
+        poster: Arc::from(PICTURE),
+    }
+}
+
+/// All controls of a kind in something, as the tree has them.
+pub(crate) fn all<T: ObjectType + StaticType>(root: &Ref<Visual>, found: &mut Vec<Ref<T>>) {
+    for child in root.visual_children().to_vec() {
+        if let Some(one) = child.cast::<T>() {
+            found.push(one);
+        }
+        all(&child, found);
+    }
+}
 
 /// Runs a test in the one application of the tests, one after the other.
 #[track_caller]
@@ -89,7 +111,14 @@ fn stage() -> Stage<SlideEditor> {
     Stage { window, control, session }
 }
 
-impl<T: ferroui_base::ObjectType> Stage<T> {
+impl<T: ObjectType> Stage<T> {
+    /// All controls of a kind in the window.
+    pub fn all<U: ObjectType + StaticType>(&self) -> Vec<Ref<U>> {
+        let mut found = Vec::new();
+        all(&self.window.clone().upcast::<Visual>(), &mut found);
+        found
+    }
+
     pub fn key(&self, key: Key, modifiers: RawInputModifiers) {
         self.window.key_press(key, modifiers, PhysicalKey::None, None);
         self.window.key_release(key, modifiers, PhysicalKey::None, None);

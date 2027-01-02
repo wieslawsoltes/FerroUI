@@ -288,6 +288,9 @@ impl Inner {
             // A picture is a shape too, with a tab of its own.
             let are_pictures = status.has_pictures();
             contexts.push(if are_pictures { Context::Picture } else { Context::Shape });
+            if status.media.is_some() {
+                contexts.push(Context::Media);
+            }
         }
         if status.equation.is_some() {
             contexts.push(Context::Equation);

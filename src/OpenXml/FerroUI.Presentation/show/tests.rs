@@ -350,3 +350,29 @@ fn shapes_move_without_being_drawn_again() {
     let (next, _) = show.look_after_next(&renderer).unwrap();
     assert!(!Rc::ptr_eq(&next, &sheet));
 }
+
+#[test]
+fn a_video_hides_until_it_plays() {
+    let (_, renderer) = renderer();
+    let (mut presentation, square) = slides(2);
+    let mut timing = Timing::default();
+    let mut video = MediaNode::new(square, true);
+    video.shows_when_stopped = false;
+    timing.media.push(video);
+    set_timing(&mut presentation, 0, &timing);
+    let mut show = show(presentation);
+    show.start(&renderer, 0, 0.0);
+    let is_seen = |show: &mut SlideShow| match show.look(&renderer) {
+        ShowLook::Slide(_, states) => states.get(&Target::Shape(square)).is_none_or(|state| !state.is_gone()),
+        _ => panic!("no slide"),
+    };
+    assert!(show.animated_shapes().contains(&square));
+    assert!(!is_seen(&mut show));
+    show.set_playing(vec![square]);
+    assert!(is_seen(&mut show));
+    show.set_playing(Vec::new());
+    assert!(!is_seen(&mut show));
+    assert!(show.media(square).is_some());
+    show.next(&renderer);
+    assert!(is_seen(&mut show) && show.media(square).is_none());
+}

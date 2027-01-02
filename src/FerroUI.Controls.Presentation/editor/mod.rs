@@ -45,7 +45,7 @@ use ferroui_presentation::model::SheetRef;
 use protection::Notice;
 pub use protection::Protection;
 pub(crate) use reuse::SlideSource;
-pub use status::{ChartStatus, DiagramStatus, EditorStatus, EquationStatus};
+pub use status::{ChartStatus, DiagramStatus, EditorStatus, EquationStatus, MediaStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -87,6 +87,8 @@ pub enum FormatSection {
     TextFill,
     Shadow,
     Picture,
+    /// How a sound or a video plays.
+    Playback,
     Rotation,
     Size,
     Font,
@@ -106,6 +108,7 @@ impl FormatSection {
             Self::TextFill => "Text Fill and Outline",
             Self::Shadow => "Shadow",
             Self::Picture => "Picture",
+            Self::Playback => "Playback",
             Self::Rotation => "3-D Rotation",
             Self::Size => "Size & Position",
             Self::Font => "Font",

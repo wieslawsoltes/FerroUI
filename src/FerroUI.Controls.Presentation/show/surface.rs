@@ -4,19 +4,20 @@
 //! of its visual. Only what an effect draws differently, such as a wipe, is recorded in each frame,
 //! and nothing else of the slide with it.
 
-use super::session::ShowSession;
+use super::session::{OpenPlayer, ShowSession};
+use crate::slide_view::fit;
 use crate::surface::{Content, SlideLayer, CHUNK};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::ImmutableTransform;
-use ferroui_base::media::ITransform;
+use ferroui_base::media::{Brushes, ITransform};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref, Size, StyledElementImpl,
-    VisualImpl,
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref, RelativePoint, Size,
+    StyledElementImpl, VisualImpl,
 };
 use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
+use ferroui_controls::{Border, Canvas, Control, ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::render::{LaidSheet, ShapeLook, SlideRenderer, States};
 use ferroui_presentation::show::ShowLook;
 use ferroui_presentation::timing::{State, Target};
@@ -41,6 +42,9 @@ pub struct ShowSurface {
     behind: Ref<SlideLayer>,
     /// The two slides of a transition.
     passing: Ref<SlideLayer>,
+    /// The videos, over everything else, and behind them what hides the slide when one covers it.
+    players: Ref<Canvas>,
+    cover: Ref<Border>,
     sheet: RefCell<Option<Rc<LaidSheet>>>,
     animated: RefCell<FxHashSet<u32>>,
     slots: RefCell<Vec<Slot>>,
@@ -84,6 +88,8 @@ impl ShowSurface {
             base: Panel::construct(),
             behind: SlideLayer::of_show(),
             passing: SlideLayer::of_show(),
+            players: Canvas::new(),
+            cover: Border::new(),
             sheet: RefCell::default(),
             animated: RefCell::default(),
             slots: RefCell::default(),
@@ -98,6 +104,9 @@ impl ShowSurface {
         this.set_is_hit_test_visible(false);
         this.children().add(this.behind.clone());
         this.children().add(this.passing.clone());
+        this.children().add(this.players.clone());
+        this.cover.set_background(Some(Brushes::black()));
+        this.cover.set_z_index(1);
         this
     }
 
@@ -173,6 +182,60 @@ impl ShowSurface {
         }
     }
 
+    /// Puts the videos that are open where their shapes are, and the players of sounds that need a
+    /// place in the window where nobody sees them.
+    pub(crate) fn show_players(&self, session: &ShowSession) {
+        let children = self.players.children();
+        let open: Vec<(OpenPlayer, Ref<Control>)> = session
+            .players()
+            .into_iter()
+            .filter_map(|open| open.player.control().map(|control| (open, control)))
+            .collect();
+        let cover = self.cover.clone().upcast::<Control>();
+        let is_covered = open.iter().any(|(open, _)| open.is_full_screen);
+        for child in children.to_vec() {
+            let is_cover = is_covered && Ref::ptr_eq(&cover, &child);
+            if !is_cover && !open.iter().any(|(_, control)| Ref::ptr_eq(control, &child)) {
+                children.remove(child);
+            }
+        }
+        let whole = session.slide_size();
+        if is_covered {
+            self.cover.set_width(whole.width);
+            self.cover.set_height(whole.height);
+            if !children.to_vec().iter().any(|child| Ref::ptr_eq(child, &cover)) {
+                children.add(cover);
+            }
+        }
+        for (open, control) in open {
+            control.set_opacity(f64::from(u8::from(open.is_seen)));
+            if let Some(laid) = &open.shape {
+                let size = laid.size();
+                let (size, place) = match fit(size, whole).filter(|_| open.is_full_screen) {
+                    Some(scale) => {
+                        let size = Size::new(size.width * scale, size.height * scale);
+                        let (left, top) = ((whole.width - size.width) / 2.0, (whole.height - size.height) / 2.0);
+                        (size, Matrix::create_translation(left, top))
+                    }
+                    None => (size, laid.to_sheet()),
+                };
+                control.set_width(size.width);
+                control.set_height(size.height);
+                control.set_z_index(if open.is_full_screen { 2 } else { 0 });
+                control.set_render_transform_origin(RelativePoint::TOP_LEFT);
+                let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(place));
+                control.set_render_transform(Some(transform));
+            }
+            if !children.to_vec().iter().any(|child| Ref::ptr_eq(child, &control)) {
+                children.add(control);
+            }
+        }
+    }
+
+    pub(crate) fn hide_players(&self) {
+        self.players.children().clear();
+    }
+
     fn count_record(&self) {
         self.recorded.set(self.recorded.get() + 1);
     }
@@ -181,8 +244,8 @@ impl ShowSurface {
         *self.sheet.borrow_mut() = None;
         self.slots.borrow_mut().clear();
         let children = self.children();
-        while children.count() > 2 {
-            children.remove_at(children.count() - 2);
+        while children.count() > 3 {
+            children.remove_at(children.count() - 3);
         }
     }
 
@@ -194,7 +257,7 @@ impl ShowSurface {
         self.behind.set(renderer, Content::Behind(Rc::clone(sheet)), false);
         let animated = self.animated.borrow();
         let children = self.children();
-        let add = |layer: &Ref<SlideLayer>| children.insert(children.count() - 1, layer.clone().upcast::<Control>());
+        let add = |layer: &Ref<SlideLayer>| children.insert(children.count() - 2, layer.clone().upcast::<Control>());
         let mut slots = Vec::new();
         let mut from = 0;
         for index in 0..=sheet.shapes.len() {

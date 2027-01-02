@@ -5,11 +5,11 @@ use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEdi
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
-use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
+use crate::tests::{all, run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
-use ferroui_base::{ObjectType, Point, Ref, Visual};
+use ferroui_base::{Point, Ref, Visual};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
@@ -44,28 +44,12 @@ fn stage() -> Stage<PresentationEditor> {
     Stage { window, control, session }
 }
 
-/// All controls of a kind in something, as the tree has them.
-fn all<T: ObjectType + ferroui_base::StaticType>(root: &Ref<Visual>, found: &mut Vec<Ref<T>>) {
-    for child in root.visual_children().to_vec() {
-        if let Some(one) = child.cast::<T>() {
-            found.push(one);
-        }
-        all(&child, found);
-    }
-}
-
 /// The middle of something in its own coordinates.
 fn middle(visual: &Visual) -> Point {
     Point::new(visual.bounds().width / 2.0, visual.bounds().height / 2.0)
 }
 
 impl Stage<PresentationEditor> {
-    fn all<T: ObjectType + ferroui_base::StaticType>(&self) -> Vec<Ref<T>> {
-        let mut found = Vec::new();
-        all(&self.window.clone().upcast::<Visual>(), &mut found);
-        found
-    }
-
     fn add(&self, text: &str) -> u32 {
         let emu = pixels_to_emu;
         let shape = PresetShape::from_name("rect").unwrap();

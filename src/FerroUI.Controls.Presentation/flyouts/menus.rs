@@ -12,7 +12,7 @@ use ferroui_drawingml::table::BorderSides;
 use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml_math::Alphabet;
-use ferroui_presentation::edit::Editor;
+use ferroui_presentation::edit::{Editor, MediaStart};
 use ferroui_presentation::model::{PlaceholderKind, SheetRef, SizeMode};
 use ferroui_presentation::timing::Trigger;
 use std::rc::Rc;
@@ -149,6 +149,29 @@ fn starts(editor: &PresentationEditor) -> Vec<Entry> {
     STARTS.into_iter().map(entry).collect()
 }
 
+/// What can start the selected sound or video.
+pub(crate) fn media_starts(editor: &PresentationEditor) -> Vec<Entry> {
+    let now = editor.status().and_then(|status| status.media).map(|media| media.playback.start);
+    let entry = |start: MediaStart| {
+        edit(start.name(), now == Some(start), move |editor| {
+            editor.change_media_playback("Start", |playback| playback.start = start);
+        })
+    };
+    MediaStart::ALL.into_iter().map(entry).collect()
+}
+
+fn media_volumes(editor: &PresentationEditor) -> Vec<Entry> {
+    const VOLUMES: [(&str, f64); 3] = [("Low", 0.3), ("Medium", 0.6), ("High", 1.0)];
+    let now = editor.status().and_then(|status| status.media).map(|media| media.playback);
+    let now = now.filter(|playback| !playback.is_mute).map(|playback| playback.volume);
+    let entry = |(name, volume): (&str, f64)| {
+        edit(name, now.is_some_and(|now| (now - volume).abs() < 0.01), move |editor| {
+            editor.change_media_playback("Volume", |playback| (playback.volume, playback.is_mute) = (volume, false));
+        })
+    };
+    VOLUMES.into_iter().map(entry).chain([C::MuteMedia.into()]).collect()
+}
+
 fn triggers(editor: &PresentationEditor) -> Vec<Entry> {
     let Some(session) = editor.session() else { return Vec::new() };
     session.read(|editor| {
@@ -243,6 +266,8 @@ impl PresentationEditor {
             F::Borders => borders(),
             F::ResetPicture => commands(&[C::ResetPicture, C::ResetPictureSize]),
             F::AnimationStart => starts(self),
+            F::MediaStart => media_starts(self),
+            F::MediaVolume => media_volumes(self),
             F::AnimationTrigger => triggers(self),
             F::Guides => {
                 let mut menu = commands(&[C::ShowGuides, C::AddVerticalGuide, C::AddHorizontalGuide]);
@@ -330,6 +355,7 @@ impl EditorStatus {
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => {
                 is_open && status.has_pictures()
             }
+            F::MediaStart | F::MediaVolume => is_open && status.media.is_some(),
             F::CharacterSpacing => has(&[C::Bold]),
             // A menu is there for its commands.
             F::PasteOptions => has(&[C::Paste]),

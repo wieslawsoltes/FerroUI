@@ -108,7 +108,7 @@ fn rows_of(editor: &Editor) -> Vec<Row> {
             click,
             trigger: effect.trigger,
             class: effect.class,
-            name: Preset::of(effect).map_or("Custom", |preset| preset.name).to_owned(),
+            name: effect.name().to_owned(),
             target: target_name(editor, &effect.target),
             begin: start,
             duration,
@@ -284,8 +284,7 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
     part.add(name);
     part.on_update(move |editor| {
         let effect = read(editor);
-        let name = effect.as_ref().and_then(Preset::of).map_or("Custom", |preset| preset.name);
-        own.set_text(Some(name));
+        own.set_text(Some(effect.as_ref().map_or("Custom", Effect::name)));
     });
     let (read, write) = (Rc::clone(&get), Rc::clone(&change));
     part.choice(

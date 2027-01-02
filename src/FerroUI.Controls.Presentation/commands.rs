@@ -260,6 +260,20 @@ commands! {
     /// Makes the color of the picture that is clicked transparent.
     SetTransparentColor, "Set Transparent Color", "";
 
+    // Sounds and videos
+    /// Plays what is selected over the slide, or stops it.
+    PlayMedia, "Play", "";
+    /// Opens the pane with what is cut off, and how the sound begins and ends.
+    TrimMedia, "Trim and Fade…", "";
+    /// A sound that starts with the slide, goes on over the slides that follow, and is not seen.
+    PlayInBackground, "Play in Background", "";
+    PlayAcrossSlides, "Play Across Slides", "";
+    LoopMedia, "Loop until Stopped", "";
+    RewindMedia, "Rewind after Playing", "";
+    HideMedia, "Hide While Not Playing", "";
+    PlayFullScreen, "Play Full Screen", "";
+    MuteMedia, "Mute", "";
+
     // Tables
     InsertRowAbove, "Insert Above", "";
     InsertRowBelow, "Insert Below", "";

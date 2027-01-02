@@ -15,6 +15,7 @@ use std::sync::Arc;
 /// What plays over the slide that is edited.
 pub(super) struct Preview {
     session: Rc<ShowSession>,
+    kind: ShowPreview,
     _changes: [Subscription; 2],
 }
 
@@ -25,6 +26,27 @@ impl PresentationEditor {
 
     pub(super) fn preview_animations(&self) -> bool {
         self.play(ShowPreview::Animations)
+    }
+
+    /// Whether there is something that plays sounds and videos.
+    pub(super) fn can_play_media(&self) -> bool {
+        self.show_media.borrow().is_some()
+    }
+
+    /// Whether a sound or a video is played over the slide.
+    pub(super) fn is_playing_media(&self) -> bool {
+        let preview = self.preview.borrow();
+        preview.as_ref().is_some_and(|preview| matches!(preview.kind, ShowPreview::Media(_)))
+    }
+
+    /// Plays the selected sound or video over the slide, or stops it.
+    pub(super) fn play_media(&self) -> bool {
+        if self.is_playing_media() {
+            self.stop_preview();
+            return true;
+        }
+        let media = self.session().and_then(|session| session.read(|editor| editor.selected_media().first().copied()));
+        media.is_some_and(|(shape, _)| self.play(ShowPreview::Media(shape)))
     }
 
     /// Plays something of the slide over the slide that is edited. An edit or another slide ends
@@ -39,15 +61,23 @@ impl PresentationEditor {
             return false;
         };
         session.edit(|editor| editor.leave_text());
-        let show = ShowSession::preview(session.renderer(), Arc::new(session.document()), slide, preview);
+        let media = self.show_media.borrow().clone();
+        let show = ShowSession::preview(session.renderer(), Arc::new(session.document()), slide, preview, media);
+        if matches!(preview, ShowPreview::Media(_)) && show.players().is_empty() {
+            return false;
+        }
         let surface = ShowSurface::new();
         surface.show(&show);
+        surface.show_players(&show);
         self.canvas().set_preview(Some(&surface));
         let (weak, shown, of) = (self.to_ref().downgrade(), surface.downgrade(), Rc::downgrade(&show));
         let played = show.changed(move |change| {
             if let (Some(surface), Some(show)) = (shown.upgrade(), of.upgrade()) {
                 if change.look || change.slide {
                     surface.show(&show);
+                }
+                if change.media {
+                    surface.show_players(&show);
                 }
             }
             if change.ended {
@@ -66,7 +96,10 @@ impl PresentationEditor {
                 this.stop_preview();
             }
         });
-        *self.preview.borrow_mut() = Some(Preview { session: show, _changes: [played, edited] });
+        if matches!(preview, ShowPreview::Media(_)) {
+            self.post_status();
+        }
+        *self.preview.borrow_mut() = Some(Preview { session: show, kind: preview, _changes: [played, edited] });
         true
     }
 
@@ -80,6 +113,9 @@ impl PresentationEditor {
         if let Some(preview) = self.preview.take() {
             self.canvas().set_preview(None);
             drop(preview.session);
+            if matches!(preview.kind, ShowPreview::Media(_)) {
+                self.post_status();
+            }
         }
     }
 

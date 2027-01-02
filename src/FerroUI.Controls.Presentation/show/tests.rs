@@ -1,8 +1,8 @@
 //! Tests of running shows with the keys and the pointer of their windows.
 
 use super::*;
-use crate::tests::{run, settle, window_with, Stage, CONTROL, NONE};
-use crate::{PresentationEditor, PresentationSession};
+use crate::tests::{run, settle, video, window_with, Stage, CONTROL, NONE};
+use crate::{EditorStatus, PresentationEditor, PresentationSession};
 use ferroui_base::input::{Key, MouseButton, RawInputModifiers};
 use ferroui_base::media::Color;
 use ferroui_base::{Point, Ref, Visual};
@@ -14,12 +14,13 @@ use ferroui_drawingml::text::Hyperlink;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
-use ferroui_presentation::model::{Presentation, Shape};
+use ferroui_presentation::edit::MediaStart;
+use ferroui_presentation::model::{MediaCut, Presentation, Shape};
 use ferroui_presentation::show::{Curtain, ShowLook, ShowSettings};
 use ferroui_presentation::timing::{EffectClass, Preset, Target, Timing, Trigger};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -420,14 +421,24 @@ fn a_slide_is_chosen_from_all_slides() {
     });
 }
 
-/// What was done with a player.
+/// What was done with the players, and the last one of them.
 #[derive(Default)]
-struct Log(RefCell<Vec<String>>);
+struct Log(RefCell<Vec<String>>, RefCell<Weak<TestPlayer>>);
+
+impl TestPlayer {
+    /// The video is over.
+    fn end(&self) {
+        self.is_playing.set(false);
+        let changed = self.changed.borrow().clone();
+        changed.unwrap()();
+    }
+}
 
 struct TestPlayer {
     log: Rc<Log>,
     control: Ref<Control>,
     is_playing: Cell<bool>,
+    changed: RefCell<Option<Rc<dyn Fn()>>>,
 }
 
 impl ShowMedia for Log {
@@ -441,8 +452,17 @@ struct TestMedia(Rc<Log>);
 impl ShowMedia for TestMedia {
     fn open(&self, file: &ShowMediaFile) -> Option<Rc<dyn ShowPlayer>> {
         self.0 .0.borrow_mut().push(format!("open {} {}", file.content_type, file.data.len()));
-        let control = ferroui_controls::Border::new().upcast();
-        Some(Rc::new(TestPlayer { log: Rc::clone(&self.0), control, is_playing: Cell::new(false) }))
+        let control = ferroui_controls::Border::new();
+        control.set_name(Some("Player".to_owned()));
+        let control = control.upcast();
+        let player = Rc::new(TestPlayer {
+            log: Rc::clone(&self.0),
+            control,
+            is_playing: Cell::new(false),
+            changed: RefCell::default(),
+        });
+        *self.0 .1.borrow_mut() = Rc::downgrade(&player);
+        Some(player)
     }
 }
 
@@ -464,6 +484,10 @@ impl ShowPlayer for TestPlayer {
     fn is_playing(&self) -> bool {
         self.is_playing.get()
     }
+
+    fn set_on_change(&self, changed: Rc<dyn Fn()>) {
+        *self.changed.borrow_mut() = Some(changed);
+    }
 }
 
 impl Drop for TestPlayer {
@@ -476,15 +500,7 @@ impl Drop for TestPlayer {
 fn a_video_plays_on_its_slide() {
     run(|| {
         let session = PresentationSession::new(slides(2).0);
-        let media = ferroui_presentation::edit::MediaFile {
-            data: Arc::from(&b"not really a video"[..]),
-            extension: "mp4".into(),
-            content_type: "video/mp4".into(),
-            is_video: true,
-            size: ferroui_base::Size::new(400.0, 300.0),
-            poster: Arc::from(crate::tests::PICTURE),
-        };
-        session.edit(|editor| editor.insert_media(&media, "Video", None));
+        session.edit(|editor| editor.insert_media(&video(), "Video", None));
         let log = Rc::new(Log::default());
         let players: Rc<dyn ShowMedia> = Rc::new(TestMedia(Rc::clone(&log)));
         let running = Running::with(session.document(), |show| show.set_media(Some(players)));
@@ -650,7 +666,8 @@ fn a_preview_ends_by_itself() {
         let (mut document, square) = slides(1);
         animate(&mut document, 0, square, &[(EffectClass::Entrance, "Fly In"), (EffectClass::Exit, "Fade")]);
         let session = PresentationSession::new(document);
-        let show = ShowSession::preview(session.renderer(), Arc::new(session.document()), 0, ShowPreview::Animations);
+        let show =
+            ShowSession::preview(session.renderer(), Arc::new(session.document()), 0, ShowPreview::Animations, None);
         let clock = Rc::new(Cell::new(1.0e9));
         let time = Rc::clone(&clock);
         show.set_clock(Some(Rc::new(move || time.get())));
@@ -689,5 +706,128 @@ fn settings_choose_the_slides_and_the_pen() {
         running.key(Key::End);
         assert_eq!(running.show.slide(), Some(2));
         running.close();
+    });
+}
+
+#[test]
+fn a_video_is_cut_and_fades() {
+    let milliseconds = Duration::from_millis;
+    let cut = MediaCut { start: 1_000.0, end: 2_000.0, fade_in: 500.0, fade_out: 1_000.0 };
+    let file = ShowMediaFile {
+        name: "/ppt/media/media1.mp4".to_owned(),
+        content_type: "video/mp4".to_owned(),
+        data: Arc::default(),
+        is_video: true,
+        is_looped: false,
+        volume: 0.8,
+        cut,
+        rewinds: false,
+    };
+    let length = milliseconds(10_000);
+    assert_eq!((file.start(), file.end(length)), (milliseconds(1_000), milliseconds(8_000)));
+    let volume = |time| (file.volume_at(milliseconds(time), Some(length)) * 100.0).round();
+    assert_eq!([1_000, 1_250, 1_500, 5_000, 7_500, 8_000].map(volume), [0.0, 40.0, 80.0, 80.0, 40.0, 0.0]);
+    assert_eq!(file.volume_at(milliseconds(7_500), None), 0.8, "the length is not known yet");
+    // What is cut off can be longer than the file.
+    assert_eq!(file.end(milliseconds(500)), file.start());
+}
+
+/// The opacity and the width of the players that are in the window.
+fn seen_players(stage: &Stage<SlideShowView>) -> Vec<(f64, f64)> {
+    let all = stage.all::<ferroui_controls::Border>();
+    let players = all.iter().filter(|border| border.name().as_deref() == Some("Player"));
+    players.map(|border| (border.opacity(), border.bounds().width)).collect()
+}
+
+#[test]
+fn a_video_fills_the_slide_while_it_plays() {
+    run(|| {
+        let session = PresentationSession::new(slides(2).0);
+        session.edit(|editor| {
+            editor.insert_media(&video(), "Video", None);
+            editor.change_media_playback("All", |playback| {
+                (playback.is_full_screen, playback.is_hidden) = (true, true);
+                playback.start = MediaStart::Automatically;
+                playback.cut.start = 1_500.0;
+            })
+        });
+        let log = Rc::new(Log::default());
+        let players = Rc::new(TestMedia(Rc::clone(&log)));
+        let running = Running::with(session.document(), |show| show.set_media(Some(players)));
+        running.pass(50.0);
+        assert_eq!(*log.0.borrow(), ["open video/mp4 18", "play Some(1.5s)"]);
+        let size = running.show.slide_size();
+        assert_eq!(seen_players(&running.stage), [(1.0, size.height * 4.0 / 3.0)]);
+        // It ends by itself, and is not seen any more, until a key goes on with it.
+        let player = log.1.borrow().upgrade().unwrap();
+        player.end();
+        settle();
+        assert_eq!(seen_players(&running.stage), [(0.0, 400.0)]);
+        running.stage.key(Key::P, RawInputModifiers::ALT);
+        assert_eq!(seen_players(&running.stage)[0].0, 1.0);
+        running.close();
+    });
+}
+
+#[test]
+fn a_video_plays_in_the_editor() {
+    run(|| {
+        use crate::EditorCommand as C;
+        let stage = editor(slides(1).0);
+        stage.session.edit(|editor| editor.insert_media(&video(), "Video", None));
+        settle();
+        assert!(!stage.control.execute(C::PlayMedia), "nothing can play it");
+        let log = Rc::new(Log::default());
+        stage.control.set_show_media(Some(Rc::new(TestMedia(Rc::clone(&log)))));
+        assert!(stage.control.execute(C::PlayMedia));
+        settle();
+        assert!(stage.control.is_playing() && stage.control.status().unwrap().is_checked(C::PlayMedia));
+        assert!(stage.control.execute(C::PlayMedia));
+        settle();
+        assert!(!stage.control.is_playing() && !stage.control.status().unwrap().is_checked(C::PlayMedia));
+        assert_eq!(*log.0.borrow(), ["open video/mp4 18", "play Some(0ns)", "close"]);
+
+        for command in
+            [C::PlayAcrossSlides, C::LoopMedia, C::RewindMedia, C::HideMedia, C::PlayFullScreen, C::MuteMedia]
+        {
+            let status = || stage.control.status().unwrap();
+            assert!(status().is_enabled(command) && !status().is_checked(command), "{command:?}");
+            assert!(EditorStatus::is_toggle(command));
+            for is_on in [true, false] {
+                assert!(stage.control.execute(command));
+                assert_eq!(status().is_checked(command), is_on, "{command:?}");
+            }
+        }
+        assert!(!stage.control.status().unwrap().is_enabled(C::PlayInBackground), "it is no sound");
+        stage.close();
+    });
+}
+
+#[test]
+fn the_preview_of_a_video_ends_with_it() {
+    run(|| {
+        let session = PresentationSession::new(slides(1).0);
+        let shape = session.edit(|editor| editor.insert_media(&video(), "Video", None)).unwrap();
+        let log = Rc::new(Log::default());
+        let media: Rc<dyn ShowMedia> = Rc::new(TestMedia(Rc::clone(&log)));
+        let preview = ShowPreview::Media(shape);
+        let show = ShowSession::preview(session.renderer(), Arc::new(session.document()), 0, preview, Some(media));
+        let clock = Rc::new(Cell::new(1.0e9));
+        let time = Rc::clone(&clock);
+        show.set_clock(Some(Rc::new(move || time.get())));
+        let ended = Rc::new(Cell::new(false));
+        let has_ended = Rc::clone(&ended);
+        let _changes = show.changed(move |change| has_ended.set(has_ended.get() | change.ended));
+        let pass = |time: f64| {
+            clock.set(clock.get() + time);
+            show.tick();
+        };
+        pass(10_000.0);
+        assert!(!ended.get());
+        log.1.borrow().upgrade().unwrap().end();
+        pass(100.0);
+        assert!(!ended.get(), "its end is seen for a moment");
+        pass(1_000.0);
+        assert!(ended.get());
     });
 }

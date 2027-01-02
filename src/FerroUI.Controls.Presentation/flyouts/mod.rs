@@ -17,6 +17,7 @@ mod text;
 pub(crate) use charts::chart_menu;
 pub(crate) use diagrams::diagram_menu;
 pub use gallery::{FlyoutChoices, FlyoutRow};
+pub(crate) use menus::media_starts;
 pub use slides::slide_tile;
 
 use crate::commands::EditorCommand;
@@ -155,6 +156,10 @@ flyouts! {
     PictureColor, "Color", "PictureColor";
     PictureTransparency, "Transparency", "Transparency";
     ResetPicture, "Reset Picture", "ResetPicture";
+    // Sounds and videos
+    /// What starts the sound or the video.
+    MediaStart, "Start", "Clock";
+    MediaVolume, "Volume", "InsertAudio";
     // Tables
     TableStyles, "Table Styles", "TableStyles";
     CellShading, "Shading", "ShapeFill";

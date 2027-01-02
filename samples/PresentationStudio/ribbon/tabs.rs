@@ -71,6 +71,8 @@ impl Group {
 pub enum Context {
     Shape,
     Picture,
+    /// Sounds and videos.
+    Media,
     Table,
     Chart,
     Diagram,
@@ -81,12 +83,13 @@ pub enum Context {
 }
 
 impl Context {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Master,
         Self::Paper,
         Self::Diagram,
         Self::Shape,
         Self::Picture,
+        Self::Media,
         Self::Table,
         Self::Chart,
         Self::Equation,
@@ -96,6 +99,7 @@ impl Context {
         match self {
             Self::Shape => "shape",
             Self::Picture => "picture",
+            Self::Media => "media",
             Self::Table => "table",
             Self::Chart => "chart",
             Self::Diagram => "diagram",
@@ -109,6 +113,7 @@ impl Context {
         match self {
             Self::Shape => "Drawing Tools",
             Self::Picture => "Picture Tools",
+            Self::Media => "Media Tools",
             Self::Table => "Table Tools",
             Self::Chart => "Chart Tools",
             Self::Diagram => "SmartArt Tools",
@@ -653,6 +658,37 @@ pub const TABS: &[Tab] = &[
                 ],
             )
             .more(C::SizeOptions),
+        ],
+    ),
+    context(
+        Context::Media,
+        "playback",
+        "Playback",
+        "JB",
+        &[
+            group("Preview", "PlayMedia", 70, &[Command(C::PlayMedia, Large)]),
+            group(
+                "Editing",
+                "TrimMedia",
+                50,
+                &[Command(C::TrimMedia, Large), Item::Number(Number::FadeIn), Item::Number(Number::FadeOut)],
+            ),
+            group(
+                "Options",
+                "Clock",
+                80,
+                &[
+                    Flyout(F::MediaVolume, Large),
+                    Flyout(F::MediaStart, Large),
+                    Check(C::PlayAcrossSlides),
+                    Check(C::LoopMedia),
+                    Check(C::RewindMedia),
+                    Check(C::HideMedia),
+                    Check(C::PlayFullScreen),
+                ],
+            )
+            .more(C::TrimMedia),
+            group("Audio Styles", "PlayInBackground", 60, &[Command(C::PlayInBackground, Large)]),
         ],
     ),
     context(

@@ -18,7 +18,7 @@ use ferroui_drawingml::text::{
 };
 use ferroui_openxml_diagram::NodePlace;
 use ferroui_presentation::edit::{
-    Alignment, ConnectorKind, Editor, EquationForm, LetterCase, Order, Selection, SnapOptions,
+    Alignment, ConnectorKind, Editor, EquationForm, LetterCase, MediaPlayback, Order, Selection, SnapOptions,
 };
 use ferroui_presentation::model::{Guide, PlaceholderKind, ShapeLock, SheetRef};
 use std::rc::Rc;
@@ -113,6 +113,13 @@ fn move_effects(editor: &mut Editor, later: bool) -> bool {
             }
         }
     })
+}
+
+/// Turns something of how the selected sounds and videos play on or off.
+fn toggle_playback(editor: &mut Editor, name: &'static str, part: impl Fn(&mut MediaPlayback) -> &mut bool) -> bool {
+    let Some(mut now) = editor.media_playback() else { return false };
+    let value = !*part(&mut now);
+    editor.change_media_playback(name, |playback| *part(playback) = value)
 }
 
 /// Makes a color of the selected pictures transparent, beside the ones that are already.
@@ -485,6 +492,24 @@ impl PresentationEditor {
             C::ResetPicture => edit(&|editor| reset_pictures(editor, false)),
             C::ResetPictureSize => edit(&|editor| reset_pictures(editor, true)),
             C::CompressPictures => self.ask_to_compress(),
+            // Sounds and videos
+            C::PlayMedia => self.play_media(),
+            C::TrimMedia => self.show_format(FormatSection::Playback),
+            C::PlayInBackground => edit(&|editor| editor.play_in_background(!editor.plays_in_background())),
+            C::PlayAcrossSlides => edit(&|editor| {
+                let slides = match editor.media_playback() {
+                    Some(playback) if playback.slides > 1 => 1,
+                    _ => MediaPlayback::ALL_SLIDES,
+                };
+                editor.change_media_playback("Play Across Slides", |playback| playback.slides = slides)
+            }),
+            C::LoopMedia => edit(&|editor| toggle_playback(editor, "Loop", |playback| &mut playback.is_looped)),
+            C::RewindMedia => edit(&|editor| toggle_playback(editor, "Rewind", |playback| &mut playback.rewinds)),
+            C::HideMedia => edit(&|editor| toggle_playback(editor, "Hide", |playback| &mut playback.is_hidden)),
+            C::PlayFullScreen => {
+                edit(&|editor| toggle_playback(editor, "Play Full Screen", |playback| &mut playback.is_full_screen))
+            }
+            C::MuteMedia => edit(&|editor| toggle_playback(editor, "Mute", |playback| &mut playback.is_mute)),
             C::SetTransparentColor => {
                 let weak = Rc::downgrade(session);
                 session.pick_color(Rc::new(move |color| {
