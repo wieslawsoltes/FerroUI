@@ -47,15 +47,37 @@ fn toward(distance: i64, direction: i32, turn: f64) -> Point {
 pub(crate) struct EffectInput<'a> {
     /// The rectangle of the shape.
     pub bounds: Rect,
-    /// The outline that is filled, for what is drawn only inside the shape.
+    /// The outline that is filled, for what is drawn only inside the shape: an overlay.
     pub outline: Option<Arc<dyn IGeometryImpl>>,
     /// How far the shape is turned, in radians: shadows of most shapes do not turn with them.
     pub turn: f64,
+    /// Whether the shape is three-dimensional.
+    pub is_solid: bool,
     pub effects: &'a Styled<Arc<Effects>>,
 }
 
 impl Painter<'_> {
-    /// Draws a shape with its effects.
+    /// Draws the inner shadow over the fill of a form. What can be seen through `alpha` of the fill is in
+    /// the shadow as well.
+    pub(crate) fn inner_shadow(
+        &self,
+        scene: &mut Scene,
+        effects: &Styled<Arc<Effects>>,
+        outline: &Arc<dyn IGeometryImpl>,
+        alpha: f64,
+        turn: f64,
+    ) {
+        let Some(shadow) = effects.value.inner_shadow.as_deref() else { return };
+        let color = shadow.color.resolve(&self.context.colors(effects.placeholder));
+        let with_alpha = |part: f64| Rgba { alpha: color.alpha * part, ..color };
+        if alpha < 1.0 {
+            scene.geometry(outline, Some(solid_brush(with_alpha(alpha * (1.0 - alpha)))), None);
+        }
+        let shift = toward(shadow.distance, shadow.direction, turn);
+        scene.group(self.inside_shadow(outline, shift, emu_to_pixels(shadow.blur), with_alpha(alpha * alpha)));
+    }
+
+    /// Draws a shape with its effects, without the inner shadow.
     pub(crate) fn apply_effects(&self, body: Scene, input: &EffectInput<'_>) -> Scene {
         let effects = &*input.effects.value;
         let colors = self.context.colors(input.effects.placeholder);
@@ -82,15 +104,9 @@ impl Painter<'_> {
                 body = isolated(mixed);
             }
         }
-        if let (Some(shadow), Some(outline)) = (effects.inner_shadow.as_deref(), &input.outline) {
-            let shift = toward(shadow.distance, shadow.direction, input.turn);
-            let radius = emu_to_pixels(shadow.blur);
-            let mut shaded = Scene::new();
-            shaded.append(&body);
-            shaded.group(self.inside_shadow(outline, shift, radius, resolve(&shadow.color)));
-            body = Rc::new(shaded);
-        }
-        if let Some(radius) = effects.soft_edge.map(emu_to_pixels).filter(|radius| *radius > 0.0) {
+        // PowerPoint leaves the edges of a solid hard.
+        let soft_edge = effects.soft_edge.filter(|_| !input.is_solid);
+        if let Some(radius) = soft_edge.map(emu_to_pixels).filter(|radius| *radius > 0.0) {
             body = self.soft_edge(&body, radius);
         }
         if let Some((radius, _)) = effects.blur {
@@ -173,7 +189,8 @@ impl Painter<'_> {
             transform: Some(placement(input.bounds, shadow.alignment, shadow.scale, shadow.skew, shift)),
             layer: (color.alpha < 1.0).then_some(Layer { blend: BitmapBlendingMode::SourceOver, opacity: color.alpha }),
             effect: blur(emu_to_pixels(shadow.blur)),
-            content: Rc::new(self.silhouette(body, color, 0.0)),
+            // The shadow of a thing that can be seen through is as light as the thing.
+            content: Rc::new(body.in_color(Rgba { alpha: 1.0, ..color }, self.render)),
             ..Group::default()
         });
     }

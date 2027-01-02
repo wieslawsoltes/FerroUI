@@ -1,7 +1,7 @@
 //! Fills: solid colors, gradients, patterns and pictures (ECMA-376 Part 1, 20.1.8).
 
-use crate::color::DrawingColor;
-use crate::picture::PictureFill;
+use crate::color::{ColorContext, DrawingColor, Rgba};
+use crate::picture::{PictureFill, PictureMode};
 use crate::xml::{a, named_enum, ElementExt, Named};
 use ferroui_openxml::{Element, Ns};
 
@@ -28,7 +28,12 @@ impl Fill {
             // Without a color the fill is there and shows nothing.
             "solidFill" => DrawingColor::find(element).map_or(Fill::None, Fill::Solid),
             "gradFill" => Fill::Gradient(Box::new(GradientFill::read(element))),
-            "blipFill" => Fill::Picture(Box::new(PictureFill::read(element))),
+            "blipFill" => {
+                let mut picture = PictureFill::read(element);
+                // A picture that does not say how it covers a shape is repeated, unlike one that is a shape.
+                picture.mode.get_or_insert(PictureMode::REPEATED);
+                Fill::Picture(Box::new(picture))
+            }
             "pattFill" => Fill::Pattern(Box::new(PatternFill::read(element))),
             "grpFill" => Fill::Group,
             _ => return None,
@@ -38,6 +43,25 @@ impl Fill {
     /// The fill inside an element such as `p:spPr`, `a:ln` or `a:rPr`.
     pub fn find(parent: &Element) -> Option<Self> {
         parent.elements().find_map(Self::read)
+    }
+
+    /// The fill with each of its colors through a function. The ones of a picture stay.
+    pub(crate) fn with_colors(&self, colors: &ColorContext<'_>, change: impl Fn(Rgba) -> Rgba) -> Self {
+        let change = |color: &DrawingColor| DrawingColor::from(change(color.resolve(colors)));
+        match self {
+            Fill::Solid(color) => Fill::Solid(change(color)),
+            Fill::Gradient(gradient) => {
+                let stops = gradient.stops.iter();
+                let stops = stops.map(|stop| GradientStop { color: change(&stop.color), ..*stop }).collect();
+                Fill::Gradient(Box::new(GradientFill { stops, ..(**gradient).clone() }))
+            }
+            Fill::Pattern(pattern) => Fill::Pattern(Box::new(PatternFill {
+                foreground: change(&pattern.foreground),
+                background: change(&pattern.background),
+                kind: pattern.kind,
+            })),
+            fill => fill.clone(),
+        }
     }
 
     pub fn write(&self) -> Element {

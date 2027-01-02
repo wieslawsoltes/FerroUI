@@ -24,15 +24,16 @@ theorem package_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/mod.rs`: its 31 public items have different names. -/
+/-- `edit/mod.rs`: its 32 public items have different names. -/
 theorem edit_mod_public_items : ([
     "OutlineEntry", "NodePlace", "ShapeChange", "DataModel::empty", "Diagram::create", "Diagram::outline",
     "Diagram::set_outline", "Diagram::add_node", "Diagram::delete_node", "Diagram::delete_branch",
     "Diagram::promote", "Diagram::demote", "Diagram::move_up", "Diagram::move_down", "Diagram::text",
-    "Diagram::set_text", "Diagram::set_text_body", "Diagram::set_layout", "Diagram::set_layout_definition",
-    "Diagram::set_style", "Diagram::set_colors", "Diagram::is_reversed", "Diagram::can_be_reversed",
-    "Diagram::set_reversed", "Diagram::branch_layout", "Diagram::set_branch_layout", "Diagram::picture",
-    "Diagram::can_have_picture", "Diagram::set_picture", "Diagram::change_shape", "Diagram::reset_shapes"] : List String).Nodup := by
+    "Diagram::set_text", "Diagram::set_text_body", "Diagram::keep_text_size", "Diagram::set_layout",
+    "Diagram::set_layout_definition", "Diagram::set_style", "Diagram::set_colors", "Diagram::is_reversed",
+    "Diagram::can_be_reversed", "Diagram::set_reversed", "Diagram::branch_layout", "Diagram::set_branch_layout",
+    "Diagram::picture", "Diagram::can_have_picture", "Diagram::set_picture", "Diagram::change_shape",
+    "Diagram::reset_shapes"] : List String).Nodup := by
   decide
 
 /-- `edit/rebuild.rs`: its 7 public items have different names. -/
@@ -65,9 +66,9 @@ theorem gallery_styles_public_items : ([
     "style"] : List String).Nodup := by
   decide
 
-/-- `layout/connector.rs`: its 5 public items have different names. -/
+/-- `layout/connector.rs`: its 6 public items have different names. -/
 theorem layout_connector_public_items : ([
-    "Placed", "Placed::center", "ConnectorShape", "Connector", "Solver::connector"] : List String).Nodup := by
+    "Placed", "Placed::center", "ConnectorShape", "Connector", "Solver::share_distances", "Solver::connector"] : List String).Nodup := by
   decide
 
 /-- `layout/cycle.rs`: its 4 public items have different names. -/
@@ -80,9 +81,9 @@ theorem layout_hierarchy_public_items : ([
     "Solver::hierarchy_root", "Solver::hierarchy_child"] : List String).Nodup := by
   decide
 
-/-- `layout/linear.rs`: its 4 public items have different names. -/
+/-- `layout/linear.rs`: its 5 public items have different names. -/
 theorem layout_linear_public_items : ([
-    "Solver::placed_children", "Solver::composite", "Solver::linear", "Solver::snake"] : List String).Nodup := by
+    "Solver::placed_children", "Solver::line_scale", "Solver::composite", "Solver::linear", "Solver::snake"] : List String).Nodup := by
   decide
 
 /-- `layout/mod.rs`: its 3 public items have different names. -/
@@ -101,12 +102,14 @@ theorem layout_pyramid_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `layout/solve.rs`: its 26 public items have different names. -/
+/-- `layout/solve.rs`: its 33 public items have different names. -/
 theorem layout_solve_public_items : ([
-    "Length2", "Value", "Solver", "Solver::new", "Solver::node", "Solver::value", "Solver::extent",
-    "Solver::set", "Solver::font_group", "Solver::font_sizes", "Solver::insets", "Solver::apply",
-    "Solver::apply_behind", "Solver::solve", "Solver::arrange", "Solver::attempt", "Solver::restore",
-    "Solver::is_text_turned", "Solver::text_area", "Solver::quarter_turns", "Solver::geometry",
+    "Length2", "Value", "PresentationNode::is_endless", "PresentationNode::custom_scale",
+    "PresentationNode::grows", "Solver", "Solver::new", "Solver::node", "Solver::value", "Solver::is_given",
+    "Solver::extent", "Solver::set", "Solver::font_group", "Solver::font_sizes", "Solver::insets",
+    "Solver::apply", "Solver::apply_behind", "Solver::solve", "Solver::arrange", "Solver::attempt",
+    "Solver::saved", "Solver::restore_part", "Solver::restore", "Solver::is_text_turned",
+    "Solver::text_quarters", "Solver::text_area", "Solver::quarter_turns", "Solver::geometry",
     "Solver::fit_group", "step_down", "finite", "is_vertical", "alignment"] : List String).Nodup := by
   decide
 
@@ -116,11 +119,11 @@ theorem layout_text_public_items : ([
     "NodeText::measure", "NodeText::fits", "NodeText::write"] : List String).Nodup := by
   decide
 
-/-- `layout/tree.rs`: its 11 public items have different names. -/
+/-- `layout/tree.rs`: its 12 public items have different names. -/
 theorem layout_tree_public_items : ([
     "Custom", "PresentationNode", "PresentationNode::kind", "PresentationNode::parameter",
     "PresentationNode::has_visible_shape", "Resolved", "Tree", "Tree::new", "Tree::rules_for",
-    "Tree::rule_targets", "Tree::siblings"] : List String).Nodup := by
+    "Tree::rule_targets", "Tree::siblings", "is_form"] : List String).Nodup := by
   decide
 
 /-- `model/colors.rs`: its 8 public items have different names. -/
@@ -129,10 +132,10 @@ theorem model_colors_public_items : ([
     "ColorsDefinition::id", "ColorsDefinition::element", "ColorsDefinition::label"] : List String).Nodup := by
   decide
 
-/-- `model/data.rs`: its 18 public items have different names. -/
+/-- `model/data.rs`: its 19 public items have different names. -/
 theorem model_data_public_items : ([
-    "Point", "Point::new", "Point::is_node", "Point::property", "Point::set_property", "Connection",
-    "Connection::new", "DataModel", "DataModel::parse", "DataModel::read", "DataModel::write",
+    "Point", "Point::new", "Point::is_node", "Point::property", "Point::keeps_text_size", "Point::set_property",
+    "Connection", "Connection::new", "DataModel", "DataModel::parse", "DataModel::read", "DataModel::write",
     "DataModel::document", "DataModel::document_mut", "DataModel::point", "DataModel::point_mut",
     "DataModel::index", "DataModel::drawing_relationship", "DataModel::set_drawing_relationship"] : List String).Nodup := by
   decide

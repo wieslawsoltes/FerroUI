@@ -50,7 +50,7 @@ static STYLES: [BuiltInStyle; 74] = [
     style(F::Themed1, 4, "{775DCB02-9BB8-47FD-8907-85C794F793BA}"),
     style(F::Themed1, 5, "{35758FB7-9AC5-4552-8A53-C91805E547FA}"),
     style(F::Themed1, 6, "{08FB837D-C827-4EFA-A057-4D05807E0F7C}"),
-    style(F::NoStyleTableGrid, 0, "{5940675A-B579-460E-94D1-54222C63F5DA}"),
+    style(F::NoStyleTableGrid, 0, BuiltInStyle::TABLE_GRID),
     style(F::Themed2, 1, "{D113A9D2-9D6B-4929-AA2D-F23B5EE8CBE7}"),
     style(F::Themed2, 2, "{18603FDC-E32A-4AB5-989C-0864C3EAD2B8}"),
     style(F::Themed2, 3, "{306799F8-075E-4A3A-A7F6-7FBC6576F1A4}"),
@@ -191,6 +191,9 @@ fn part(text: Option<PartText>, borders: Borders, fill: Option<Themed<Fill>>) ->
 impl BuiltInStyle {
     /// The style of a new table.
     pub const DEFAULT: &'static str = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+
+    /// The identifier of the style with nothing but lines.
+    pub const TABLE_GRID: &'static str = "{5940675A-B579-460E-94D1-54222C63F5DA}";
 
     /// The styles in the order of the gallery.
     pub fn all() -> &'static [BuiltInStyle] {

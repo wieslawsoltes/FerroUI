@@ -116,7 +116,10 @@ impl SheetContext {
             Some(font_style(CharacterProperties { fill, ..CharacterProperties::default() }))
         };
         styles.inherit(&color_of(shape).unwrap_or_default());
-        for (base, sheet) in self.bases(shape).into_iter().zip([&self.layout, &self.master]) {
+        let bases = self.bases(shape);
+        let is_based_on_title =
+            bases[0].and_then(|base| base.placeholder.as_ref()).is_some_and(|base| base.kind.is_title());
+        for (base, sheet) in bases.into_iter().zip([&self.layout, &self.master]) {
             let (Some(base), Some(sheet)) = (base, sheet) else { continue };
             if let Some(text) = &base.text {
                 styles.inherit(&of_sheet(&text.list_style, sheet));
@@ -129,7 +132,7 @@ impl SheetContext {
                 let TextStyles { title, body, other } = &**master;
                 let is_notes = matches!(self.sheet.kind, SheetKind::Notes | SheetKind::NotesMaster);
                 let of_kind = match placeholder.kind {
-                    kind if kind.is_title() => title,
+                    kind if kind.is_title() || is_based_on_title => title,
                     kind if kind.is_body() || is_notes => body,
                     _ => other,
                 };

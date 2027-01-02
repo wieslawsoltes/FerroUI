@@ -14,7 +14,8 @@ Output, in `src/OpenXml/FerroUI.DrawingML/geometry/`:
   preset_names.rs                     the sorted names and where each definition starts
 
 The file of the standard holds `upDownArrow` twice and no `upArrow`, which the schema
-(`ST_ShapeType`) has. `upArrow` is derived here from `downArrow`, mirrored top to bottom.
+(`ST_ShapeType`) has. `upArrow` is derived here from `downArrow`, mirrored top to bottom. The text
+area of `pie` has its right side and its top the wrong way around there.
 """
 import copy
 import pathlib
@@ -219,6 +220,9 @@ def main():
     shapes = definitions(source / "presetShapeDefinitions.xml")
     if "upArrow" not in shapes:
         shapes["upArrow"] = up_arrow(shapes["downArrow"])
+    area = shapes["pie"].find(A + "rect")
+    if area.attrib == {"l": "il", "t": "ir", "r": "it", "b": "ib"}:
+        area.attrib.update({"t": "it", "r": "ir"})
     warps = definitions(source / "presetTextWarpDefinitions.xml")
     shape_blob, shape_names = table(
         "PRESET_SHAPES", "The preset shapes (`ST_ShapeType`) by name, with the offset of each definition.", shapes

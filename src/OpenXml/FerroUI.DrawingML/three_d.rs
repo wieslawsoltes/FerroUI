@@ -36,6 +36,10 @@ impl Rotation3D {
     pub fn is_zero(self) -> bool {
         self == Self::default()
     }
+
+    pub(crate) fn to_degrees(angle: i32) -> f64 {
+        f64::from(angle) / 60_000.0
+    }
 }
 
 /// `a:scene3d`: from where a shape is seen, and how it is lit.
@@ -114,14 +118,14 @@ impl Scene3D {
     /// The rotation and the angle of view in degrees: those of the camera, or those of its preset.
     fn view(&self) -> (Rotation3D, f64) {
         let (latitude, longitude, revolution, field_of_view) = match &*self.camera {
-            "isometricTopUp" => (324.736, 45.0, 60.0, 0.0),
-            "isometricTopDown" => (35.264, 45.0, 300.0, 0.0),
+            "isometricTopUp" => (324.736, 315.0, 60.0, 0.0),
+            "isometricTopDown" => (324.736, 45.0, 300.0, 0.0),
             "isometricLeftUp" => (324.736, 45.0, 0.0, 0.0),
             "isometricLeftDown" => (35.264, 45.0, 0.0, 0.0),
             "isometricRightUp" => (35.264, 315.0, 0.0, 0.0),
             "isometricRightDown" => (324.736, 315.0, 0.0, 0.0),
-            "isometricBottomUp" => (35.264, 315.0, 60.0, 0.0),
-            "isometricBottomDown" => (324.736, 315.0, 300.0, 0.0),
+            "isometricBottomUp" => (35.264, 45.0, 60.0, 0.0),
+            "isometricBottomDown" => (35.264, 315.0, 300.0, 0.0),
             "isometricOffAxis1Left" => (18.0, 64.0, 0.0, 0.0),
             "isometricOffAxis1Right" => (18.0, 334.0, 0.0, 0.0),
             "isometricOffAxis1Top" => (301.3, 306.5, 57.7, 0.0),
@@ -137,8 +141,8 @@ impl Scene3D {
             "perspectiveFront" => (0.0, 0.0, 0.0, 45.0),
             "perspectiveLeft" => (0.0, 20.0, 0.0, 45.0),
             "perspectiveRight" => (0.0, 340.0, 0.0, 45.0),
-            "perspectiveAbove" => (340.0, 0.0, 0.0, 45.0),
-            "perspectiveBelow" => (20.0, 0.0, 0.0, 45.0),
+            "perspectiveAbove" => (20.0, 0.0, 0.0, 45.0),
+            "perspectiveBelow" => (340.0, 0.0, 0.0, 45.0),
             "perspectiveAboveLeftFacing" => (20.0, 45.0, 0.0, 45.0),
             "perspectiveAboveRightFacing" => (20.0, 315.0, 0.0, 45.0),
             "perspectiveContrastingLeftFacing" => (10.4, 43.9, 356.4, 45.0),
@@ -155,46 +159,55 @@ impl Scene3D {
         (rotation, self.field_of_view.map_or(field_of_view, |angle| f64::from(angle) / 60_000.0))
     }
 
+    /// How the camera turns a flat thing of this size, as far as that can be said without a
+    /// perspective.
+    pub fn turn(&self, bounds: Rect) -> Option<Matrix> {
+        self.projection(bounds, 0.0).map(|matrix| without_perspective(matrix, bounds.center()))
+    }
+
+    /// Where the camera sees the axes of the shape: each one as x to the right, y down and z to the
+    /// viewer. The axes are the same directions in the shape.
+    pub(crate) fn axes(&self) -> [[f64; 3]; 3] {
+        let rotation = self.view().0;
+        let turn = |angle: i32| Rotation3D::to_degrees(angle).to_radians().sin_cos();
+        let (sin_lat, cos_lat) = turn(rotation.latitude);
+        let (sin_lon, cos_lon) = turn(rotation.longitude);
+        let (sin_rev, cos_rev) = turn(-rotation.revolution);
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|[x, y, z]| {
+            let (x, z) = (x * cos_lon - z * sin_lon, x * sin_lon + z * cos_lon);
+            let (y, z) = (y * cos_lat + z * sin_lat, -y * sin_lat + z * cos_lat);
+            [x * cos_rev - y * sin_rev, x * sin_rev + y * cos_rev, z]
+        })
+    }
+
     /// The matrix that shows the plane `depth` behind (or, negative, before) the face of a shape as
     /// the camera sees it. `None` when the shape is seen from the front without a change.
     pub fn projection(&self, bounds: Rect, depth: f64) -> Option<Matrix> {
         let (rotation, field_of_view) = self.view();
         let oblique = self.oblique();
-        if rotation.is_zero() && oblique == (0.0, 0.0) && (field_of_view == 0.0 || depth == 0.0) {
+        if rotation.is_zero() && ((oblique == (0.0, 0.0) && field_of_view == 0.0) || depth == 0.0) {
             return None;
         }
-        let radians = |angle: i32| (f64::from(angle) / 60_000.0).to_radians();
-        let (sin_lat, cos_lat) = radians(rotation.latitude).sin_cos();
-        let (sin_lon, cos_lon) = radians(rotation.longitude).sin_cos();
-        let (sin_rev, cos_rev) = radians(-rotation.revolution).sin_cos();
-        // Where the unit vectors of the shape go: x to the right, y down, z away from the viewer.
-        let rotate = |x: f64, y: f64, z: f64| {
-            let (x, z) = (x * cos_lon + z * sin_lon, -x * sin_lon + z * cos_lon);
-            let (y, z) = (y * cos_lat + z * sin_lat, -y * sin_lat + z * cos_lat);
-            (x * cos_rev - y * sin_rev, x * sin_rev + y * cos_rev, z)
-        };
-        let center = bounds.center();
-        let (ax, ay, az) = rotate(1.0, 0.0, 0.0);
-        let (bx, by, bz) = rotate(0.0, 1.0, 0.0);
-        let (cx, cy, cz) = rotate(0.0, 0.0, depth);
-        let (cx, cy) = (cx + oblique.0 * depth, cy + oblique.1 * depth);
-        // The eye is where the shape fills the angle of view.
+        // An oblique camera moves what is behind to a side.
+        let [x, y, z] = self.axes().map(|[x, y, z]| [x - oblique.0 * z, y - oblique.1 * z, z]);
+        // The eye has the same distance from every shape. The shape does not fill the angle of view.
         let inverse_distance = if field_of_view > 0.0 {
-            2.0 * (field_of_view.min(170.0) / 2.0).to_radians().tan() / bounds.width.max(bounds.height).max(1.0)
+            2.0 * (field_of_view.min(170.0) / 2.0).to_radians().tan() / SEEN_WIDTH
         } else {
             0.0
         };
         let plane = Matrix::new_3x3(
-            ax,
-            ay,
-            az * inverse_distance,
-            bx,
-            by,
-            bz * inverse_distance,
-            cx,
-            cy,
-            1.0 + cz * inverse_distance,
+            x[0],
+            x[1],
+            -x[2] * inverse_distance,
+            y[0],
+            y[1],
+            -y[2] * inverse_distance,
+            -z[0] * depth,
+            -z[1] * depth,
+            1.0 + z[2] * depth * inverse_distance,
         );
+        let center = bounds.center();
         Some(Matrix::create_translation(-center.x, -center.y) * plane * Matrix::create_translation(center.x, center.y))
     }
 
@@ -203,39 +216,16 @@ impl Scene3D {
         let Some(direction) = self.camera.find("blique").map(|index| &self.camera[index + 6..]) else {
             return (0.0, 0.0);
         };
-        let x = if direction.ends_with("Left") {
-            -0.35
-        } else if direction.ends_with("Right") {
-            0.35
-        } else {
-            0.0
+        let shift = if self.camera.starts_with("legacy") { 0.283 } else { 0.22 };
+        let toward = |low: bool, high: bool| match (low, high) {
+            (true, _) => -shift,
+            (_, true) => shift,
+            _ => 0.0,
         };
-        let y = if direction.starts_with("Top") {
-            -0.35
-        } else if direction.starts_with("Bottom") {
-            0.35
-        } else {
-            0.0
-        };
-        (x, y)
-    }
-
-    /// The direction the light comes from, in the plane of the shape: x to the right, y down.
-    pub fn light_vector(&self) -> Point {
-        let (x, y) = match &*self.light_direction {
-            "tl" => (-1.0, -1.0),
-            "tr" => (1.0, -1.0),
-            "l" => (-1.0, 0.0),
-            "r" => (1.0, 0.0),
-            "bl" => (-1.0, 1.0),
-            "b" => (0.0, 1.0),
-            "br" => (1.0, 1.0),
-            _ => (0.0, -1.0),
-        };
-        let turn = self.light_rotation.map_or(0.0, |rotation| (f64::from(rotation.revolution) / 60_000.0).to_radians());
-        let (sin, cos) = turn.sin_cos();
-        let length = f64::hypot(x, y);
-        Point::new((x * cos - y * sin) / length, (x * sin + y * cos) / length)
+        (
+            toward(direction.ends_with("Left"), direction.ends_with("Right")),
+            toward(direction.starts_with("Top"), direction.starts_with("Bottom")),
+        )
     }
 }
 
@@ -325,6 +315,21 @@ impl Shape3D {
     pub fn is_flat(&self) -> bool {
         self.depth == 0 && self.contour_width == 0 && self.top_bevel.is_none() && self.bottom_bevel.is_none()
     }
+}
+
+/// How much a camera with a perspective sees in the plane of the slide, in device-independent
+/// pixels: measured in pictures that PowerPoint made.
+const SEEN_WIDTH: f64 = 1160.0;
+
+/// The flat transform that is nearest to a projection at a point.
+pub(crate) fn without_perspective(matrix: Matrix, center: Point) -> Matrix {
+    if !matrix.contains_perspective() {
+        return matrix;
+    }
+    let (origin, x, y) =
+        (center * matrix, Point::new(center.x + 1.0, center.y) * matrix, Point::new(center.x, center.y + 1.0) * matrix);
+    Matrix::create_translation(-center.x, -center.y)
+        * Matrix::new(x.x - origin.x, x.y - origin.y, y.x - origin.x, y.y - origin.y, origin.x, origin.y)
 }
 
 #[cfg(test)]

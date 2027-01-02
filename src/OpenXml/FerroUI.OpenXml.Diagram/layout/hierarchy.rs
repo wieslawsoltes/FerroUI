@@ -13,6 +13,36 @@ fn turn(size: Length2, turned: bool) -> Length2 {
     }
 }
 
+/// How far what is between two heights of a tree goes to both sides.
+#[derive(Clone, Copy, Debug)]
+struct Row {
+    top: f64,
+    bottom: f64,
+    first: f64,
+    last: f64,
+}
+
+impl Row {
+    /// Whether two rows have a height in common.
+    fn is_beside(&self, other: &Self) -> bool {
+        self.top < other.bottom - 1e-6 && other.top < self.bottom - 1e-6
+    }
+
+    /// Adds a row to the others, or to the one that is as high.
+    fn add_to(self, rows: &mut Vec<Self>) {
+        let is_same = |other: &&mut Self| {
+            (self.top - other.top).abs() < 1e-6 && (self.bottom - other.bottom).abs() < 1e-6
+        };
+        match rows.iter_mut().find(is_same) {
+            Some(row) => {
+                row.first = row.first.min(self.first);
+                row.last = row.last.max(self.last);
+            }
+            None => rows.push(self),
+        }
+    }
+}
+
 impl Solver<'_> {
     /// A parent and the blocks of its children: those beside its line first (the assistants, which
     /// are the second block), and then the others.
@@ -112,14 +142,15 @@ impl Solver<'_> {
         let direction = found
             .parameter(ParameterKind::LinearDirection)
             .unwrap_or("fromL");
+        let down = is_vertical(found);
         if found
             .parameter(ParameterKind::SecondaryLinearDirection)
             .is_some()
         {
             let gap_below = length(ConstraintKind::SecondarySiblingSpacing).unwrap_or(gap);
-            return self.hang(node, &children, gap, gap_below, direction == "fromR");
+            let is_backward = matches!(direction, "fromR" | "fromB");
+            return self.hang(node, &children, (gap, gap_below), is_backward, down);
         }
-        let down = is_vertical(found);
         if matches!(direction, "fromR" | "fromB") {
             children.reverse();
         }
@@ -132,21 +163,65 @@ impl Solver<'_> {
             Some("ctr" | "mid") => 0.5,
             _ => 0.0,
         };
-        let mut at = 0.0;
-        for (index, &child) in children.iter().enumerate() {
-            let (long, high) = turn(self.sizes[child], down);
-            if index > 0 {
-                at += gap;
+        // The next tree is as near as its rows let it: it can reach under the one before.
+        let mut before: Vec<Row> = Vec::new();
+        let (mut low, mut high) = (0.0_f64, 0.0_f64);
+        for &child in &children {
+            let (long, across) = turn(self.sizes[child], down);
+            let across = (width - across) * side;
+            let mut rows = Vec::new();
+            self.tree_rows(child, (0.0, across), down, &mut rows);
+            let pairs = rows
+                .iter()
+                .flat_map(|row| before.iter().map(move |other| (row, other)));
+            let at = pairs
+                .filter(|(row, other)| row.is_beside(other))
+                .map(|(row, other)| other.last + gap - row.first)
+                .reduce(f64::max);
+            let at = at.unwrap_or(if before.is_empty() { 0.0 } else { high + gap });
+            self.places[child] = turn((at, across), down);
+            for mut row in rows {
+                row.first += at;
+                row.last += at;
+                row.add_to(&mut before);
             }
-            self.places[child] = turn((at, (width - high) * side), down);
-            at += long;
+            (low, high) = (low.min(at), high.max(at + long));
+        }
+        for &child in &children {
+            let (at, across) = turn(self.places[child], down);
+            self.places[child] = turn((at - low, across), down);
         }
         // The parent is in the middle between the first and the last child.
         let middle =
             |child: usize| turn(self.places[child], down).0 + turn(self.anchor(child), down).0;
         let (first, last) = (children[0], children[children.len() - 1]);
         self.anchors[node] = turn(((middle(first) + middle(last)) / 2.0, width / 2.0), down);
-        turn((at, width), down)
+        turn((high - low, width), down)
+    }
+
+    /// What is in the rows of a tree that is at a place.
+    fn tree_rows(&self, node: usize, at: Length2, turned: bool, rows: &mut Vec<Row>) {
+        let found = self.node(node);
+        if matches!(
+            found.kind(),
+            AlgorithmKind::HierarchyRoot | AlgorithmKind::HierarchyChild
+        ) {
+            for child in self.placed_children(node) {
+                let place = turn(self.places[child], turned);
+                self.tree_rows(child, (at.0 + place.0, at.1 + place.1), turned, rows);
+            }
+            return;
+        }
+        let (long, across) = turn(self.sizes[node], turned);
+        if long > 0.0 && across > 0.0 {
+            Row {
+                top: at.1,
+                bottom: at.1 + across,
+                first: at.0,
+                last: at.0 + long,
+            }
+            .add_to(rows);
+        }
     }
 
     /// The middle of the parent in a node of a tree.
@@ -157,20 +232,21 @@ impl Solver<'_> {
         }
     }
 
-    /// Children on both sides of the line from their parent.
+    /// Children on both sides of the line from their parent, which goes down, or to the side when it is
+    /// turned.
     fn hang(
         &mut self,
         node: usize,
         children: &[usize],
-        gap: f64,
-        gap_below: f64,
+        (gap, gap_below): Length2,
         backward: bool,
+        turned: bool,
     ) -> Length2 {
         let side = |index: usize| (index % 2 == 1) != backward;
         let mut widths = [0.0_f64; 2];
         for (index, &child) in children.iter().enumerate() {
             let width = &mut widths[usize::from(side(index))];
-            *width = width.max(self.sizes[child].0);
+            *width = width.max(turn(self.sizes[child], turned).0);
         }
         let center = widths[0] + gap / 2.0;
         let mut down = 0.0;
@@ -180,18 +256,18 @@ impl Solver<'_> {
             }
             let mut height = 0.0_f64;
             for (index, &child) in pair.iter().enumerate() {
-                let size = self.sizes[child];
+                let size = turn(self.sizes[child], turned);
                 let x = if side(index) {
                     center + gap / 2.0
                 } else {
                     center - gap / 2.0 - size.0
                 };
-                self.places[child] = (x, down);
+                self.places[child] = turn((x, down), turned);
                 height = height.max(size.1);
             }
             down += height;
         }
-        self.anchors[node] = (center, down / 2.0);
+        self.anchors[node] = turn((center, down / 2.0), turned);
         // The line from the parent is there also when nothing is on its other side.
         let width = if widths[1] > 0.0 {
             center + gap / 2.0 + widths[1]
@@ -199,12 +275,13 @@ impl Solver<'_> {
             center
         };
         if widths[0] > 0.0 {
-            return (width, down);
+            return turn((width, down), turned);
         }
         for &child in children {
-            self.places[child].0 -= center;
+            let (x, y) = turn(self.places[child], turned);
+            self.places[child] = turn((x - center, y), turned);
         }
-        self.anchors[node].0 = 0.0;
-        (width - center, down)
+        self.anchors[node] = turn((0.0, down / 2.0), turned);
+        turn((width - center, down), turned)
     }
 }

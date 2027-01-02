@@ -433,8 +433,9 @@ impl TableStyleList {
         true
     }
 
-    /// The style of a table.
+    /// The style of a table. One that says nothing has the lines of a grid.
     pub fn of(&self, properties: &TableProperties) -> Option<Arc<TableStyle>> {
-        properties.own_style.clone().or_else(|| self.find(properties.style.as_deref()?))
+        let id = properties.style.as_deref().unwrap_or(super::BuiltInStyle::TABLE_GRID);
+        properties.own_style.clone().or_else(|| self.find(id))
     }
 }

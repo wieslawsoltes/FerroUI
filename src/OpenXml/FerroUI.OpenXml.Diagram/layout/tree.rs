@@ -5,9 +5,10 @@ use super::graph::{matches, Graph};
 use crate::model::{
     Algorithm, AlgorithmKind, AxisKind, AxisStep, ConnectionKind, Constraint, ConstraintKind,
     ConstraintOperator, DataModel, ElementKind, ForEach, LayoutDefinition, LayoutItem, LayoutNode,
-    ParameterKind, PointKind, Relationship, Rule, ShapeTemplate, Target, Variables,
+    ParameterKind, Point, PointKind, Relationship, Rule, ShapeTemplate, Target, Variables,
 };
 use ferroui_openxml::{units, Ns};
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 /// How many layout nodes a diagram can have, how deep they can be, and how many items of the
@@ -27,6 +28,8 @@ pub(crate) struct Custom {
     pub size: (Option<f64>, Option<f64>),
     /// Moved by parts of the own size.
     pub offset: (f64, f64),
+    /// Moved by parts of the room to the shape beside it, or of the own size where there is none.
+    pub neighbor_offset: (f64, f64),
     /// Turned, in degrees.
     pub angle: f64,
     pub flips: (bool, bool),
@@ -82,7 +85,7 @@ impl PresentationNode<'_> {
 /// A constraint with the nodes it is about.
 #[derive(Clone, Debug)]
 pub(crate) struct Resolved<'d> {
-    pub constraint: &'d Constraint,
+    pub constraint: Cow<'d, Constraint>,
     pub targets: Vec<u32>,
     /// The node with the measure it depends on.
     pub reference: Option<u32>,
@@ -213,6 +216,11 @@ impl<'d> Tree<'d> {
         let is_target = |&node: &usize| {
             let found = &self.nodes[node];
             let kind = graph.nodes[found.context].kind;
+            // What is made once for the whole diagram is of the kind of what it shows.
+            let kind = match found.shown.first() {
+                Some(&shown) if kind == PointKind::Document => graph.nodes[shown].kind,
+                _ => kind,
+            };
             target
                 .name
                 .as_ref()
@@ -238,19 +246,41 @@ impl<'d> Tree<'d> {
             let mut resolved = Vec::with_capacity(self.nodes[owner].constraints.len());
             // The constraints for the same nodes follow each other.
             let mut last: Option<(&Target, Vec<u32>)> = None;
-            for &constraint in &self.nodes[owner].constraints {
+            let all = &self.nodes[owner].constraints;
+            for &constraint in all {
                 let targets = match &last {
                     Some((target, found)) if **target == constraint.target => found.clone(),
                     _ => self.targets(graph, owner, &constraint.target, left),
                 };
                 last = Some((&constraint.target, targets.clone()));
-                let reference = match constraint.reference_kind {
-                    ConstraintKind::None => None,
-                    _ => self
-                        .targets(graph, owner, &constraint.reference, 1)
-                        .first()
-                        .copied(),
-                };
+                let mut constraint = Cow::Borrowed(constraint);
+                let mut reference = None;
+                // Names that no node has here are only variables: what depends on them depends on
+                // what they are measured on.
+                for _ in 0..8 {
+                    if constraint.reference_kind == ConstraintKind::None {
+                        break;
+                    }
+                    let found = self.targets(graph, owner, &constraint.reference, 1);
+                    reference = found.first().copied();
+                    if reference.is_some() || constraint.reference.name.is_none() {
+                        break;
+                    }
+                    let is_given = |one: &&Constraint| {
+                        one.kind == constraint.reference_kind
+                            && one.target == constraint.reference
+                            && one.operator.is_plain()
+                            && (one.reference_kind != ConstraintKind::None || one.value != 0.0)
+                    };
+                    let Some(given) = all.iter().copied().find(is_given) else {
+                        break;
+                    };
+                    let next = constraint.to_mut();
+                    next.reference_kind = given.reference_kind;
+                    next.reference = given.reference.clone();
+                    next.value = given.value * next.factor;
+                    next.factor *= given.factor;
+                }
                 left = left.saturating_sub(targets.len());
                 resolved.push(Resolved {
                     constraint,
@@ -266,14 +296,14 @@ impl<'d> Tree<'d> {
             let opposed: Vec<bool> = resolved
                 .iter()
                 .map(|one| {
-                    let one = one.constraint;
+                    let one = &*one.constraint;
                     let opposite = match one.operator {
                         ConstraintOperator::AtLeast => ConstraintOperator::AtMost,
                         ConstraintOperator::AtMost => ConstraintOperator::AtLeast,
                         _ => return false,
                     };
                     resolved.iter().any(|other| {
-                        let other = other.constraint;
+                        let other = &*other.constraint;
                         limits(other, opposite)
                             && other.kind == one.kind
                             && other.target == one.target
@@ -285,15 +315,28 @@ impl<'d> Tree<'d> {
                 .collect();
             let mut opposed = opposed.into_iter();
             resolved.retain(|_| !opposed.next().unwrap_or(false));
-            let limited: Vec<(ConstraintKind, &Target)> = resolved
-                .iter()
-                .map(|one| one.constraint)
-                .filter(|one| limits(one, ConstraintOperator::AtMost))
-                .map(|one| (one.kind, &one.target))
-                .take(64)
-                .collect();
+            let limits = resolved.iter().map(|one| &*one.constraint);
+            let limits = limits.filter(|one| limits_a_part(one)).take(64);
+            let mut limited: Vec<(ConstraintKind, Target)> =
+                limits.map(|one| (one.kind, one.target.clone())).collect();
+            for one in resolved.iter().filter(|one| is_form(&one.constraint)) {
+                // What limits one side of a form limits the other one.
+                let other = (one.constraint.kind, one.constraint.target.clone());
+                let this = (one.constraint.reference_kind, other.1.clone());
+                let is_inside = one.constraint.target.relationship != Relationship::Itself;
+                match (limited.contains(&this), limited.contains(&other)) {
+                    (true, false) => limited.push(other),
+                    (false, true) => limited.push(this),
+                    // The node around it limits it, too.
+                    (false, false) if is_inside => limited.extend([this, other]),
+                    _ => {}
+                }
+            }
             for one in &mut resolved {
-                one.is_limited = limited.contains(&(one.constraint.kind, &one.constraint.target));
+                let constraint = &one.constraint;
+                one.is_limited = limited
+                    .iter()
+                    .any(|(kind, target)| *kind == constraint.kind && *target == constraint.target);
             }
             self.constraints.push(resolved);
         }
@@ -319,6 +362,24 @@ impl<'d> Tree<'d> {
             .parent
             .map_or(&[], |parent| &self.nodes[parent].children)
     }
+}
+
+/// Whether a constraint says how big a measure can be at most, as a part of another one.
+fn limits_a_part(constraint: &Constraint) -> bool {
+    constraint.operator == ConstraintOperator::AtMost
+        && constraint.reference_kind != ConstraintKind::None
+}
+
+/// Whether a constraint says what part of its width the height of a node is, or the other way round.
+pub(crate) fn is_form(constraint: &Constraint) -> bool {
+    constraint.operator == ConstraintOperator::Equal
+        && constraint.factor > 0.0
+        && constraint.target == constraint.reference
+        && matches!(
+            (constraint.kind, constraint.reference_kind),
+            (ConstraintKind::Width, ConstraintKind::Height)
+                | (ConstraintKind::Height, ConstraintKind::Width)
+        )
 }
 
 fn collect_loops<'d>(items: &'d [LayoutItem], loops: &mut HashMap<&'d str, &'d ForEach>) {
@@ -398,6 +459,16 @@ impl<'d> Builder<'d, '_> {
         if parent.is_some() && !self.is_told[index] {
             self.show_as_saved(index);
         }
+        let points = self.nodes[index]
+            .shown
+            .iter()
+            .filter_map(|&shown| self.graph.nodes[shown].point);
+        let mut texts = points
+            .map(|point| &self.data.points[point])
+            .filter(|point| point.text.is_some())
+            .peekable();
+        let keeps_text = texts.peek().is_some() && texts.all(Point::keeps_text_size);
+        self.nodes[index].custom.keeps_text |= keeps_text;
         self.nodes[index].end = self.nodes.len();
     }
 
@@ -506,7 +577,7 @@ fn read_custom(point: &crate::model::Point) -> Custom {
         (value > 0.0).then_some(value)
     };
     let scale = (percent("custScaleX"), percent("custScaleY"));
-    let offset = |own, neighbor| percent(own).unwrap_or(0.0) + percent(neighbor).unwrap_or(0.0);
+    let offset = |x, y| (percent(x).unwrap_or(0.0), percent(y).unwrap_or(0.0));
     let angle = properties
         .attr("custAng")
         .and_then(|angle| angle.trim().parse::<f64>().ok());
@@ -518,10 +589,8 @@ fn read_custom(point: &crate::model::Point) -> Custom {
             )
         }),
         size: (length("custSzX"), length("custSzY")),
-        offset: (
-            offset("custLinFactX", "custLinFactNeighborX"),
-            offset("custLinFactY", "custLinFactNeighborY"),
-        ),
+        offset: offset("custLinFactX", "custLinFactY"),
+        neighbor_offset: offset("custLinFactNeighborX", "custLinFactNeighborY"),
         angle: angle.filter(|angle| angle.is_finite()).unwrap_or(0.0) / 60_000.0,
         flips: (flag("custFlipHor"), flag("custFlipVert")),
         keeps_text: flag("custT"),

@@ -200,6 +200,21 @@ fn placeholders_get_their_place_and_their_text_from_the_layout_and_the_master() 
 }
 
 #[test]
+fn a_placeholder_that_says_nothing_is_the_title_of_its_layout() {
+    let mut presentation = with_slides(2);
+    presentation.change_slide(1, |sheet| {
+        let id = sheet.title_shape().unwrap().id;
+        sheet.change_shape(id, |shape| shape.placeholder = Some(Placeholder::new(PlaceholderKind::Object, 0)));
+    });
+    let slide = presentation.slide(1);
+    let context = presentation.context(&slide);
+    let shape = &slide.shapes[0];
+    assert_eq!(context.transform(shape).unwrap().bounds, EmuRect::new(838_200, 365_125, 10_515_600, 1_325_563));
+    let styles = context.text_styles(shape);
+    assert_eq!(styles.levels[0].as_ref().unwrap().characters.as_ref().unwrap().size, Some(4_400));
+}
+
+#[test]
 fn slides_are_read_when_they_are_needed_and_kept_when_they_are_not() {
     let mut presentation = reopened(&with_slides(4));
     let before = presentation.clone();

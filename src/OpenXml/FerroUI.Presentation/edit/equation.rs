@@ -177,7 +177,7 @@ impl Editor {
     }
 
     /// Calls `read` with the equation that is edited as it is laid out.
-    fn with_laid<T>(&self, read: impl FnOnce(&LaidEquation, &LaidObject) -> T) -> Option<T> {
+    pub(super) fn with_laid<T>(&self, read: impl FnOnce(&LaidEquation, &LaidObject) -> T) -> Option<T> {
         let edited = self.state.selection.equation()?;
         let view = self.text_view(self.state.selection.text_place()?)?;
         let object = view.layout()?.object_at(edited.at)?;

@@ -51,6 +51,18 @@ fn only_metafiles_are_read() {
 }
 
 #[test]
+fn the_header_for_the_place_may_be_filled_up_to_double_words() {
+    let file = Wmf::placed([0, 0, 1000, 500], 480)
+        .no_pen(0)
+        .rectangle(100, 100, 200, 200)
+        .build();
+    let mut filled = file.clone();
+    filled.splice(22..22, [0, 0]);
+    assert!(is_metafile(&filled));
+    assert_eq!(describe(&filled), describe(&file));
+}
+
+#[test]
 fn the_window_is_mapped_to_the_picture() {
     let file = Wmf::placed([0, 0, 1000, 500], 480).no_pen(0);
     // By the header alone.
@@ -420,6 +432,8 @@ fn text_is_read_in_the_code_page_of_its_font() {
     };
     assert_eq!(read(0, "Arial", b"\x80 \xE4\x93"), "€ ä“");
     assert_eq!(read(2, "Symbol", b"a"), "\u{F061}");
+    assert_eq!(read(1, "Symbol", b"\xE5"), "\u{F0E5}");
+    assert_eq!(read(0, "Symbol", b"a"), "a");
     if cfg!(feature = "codepages") {
         assert_eq!(read(204, "Arial", b"\xCF\xF0\xE8"), "При");
         assert_eq!(read(238, "Arial", b"\xB9\xE8"), "ąč");

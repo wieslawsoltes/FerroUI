@@ -227,3 +227,16 @@ fn forms_and_structures_of_equations() {
     assert!(!editor.is_in_equation());
     assert_eq!(text(&editor), "");
 }
+
+#[test]
+fn the_lines_of_a_long_equation_begin_below_each_other() {
+    let mut editor = editor();
+    let shape = Shape::drawn(Geometry::rectangle(), EmuRect::new(0, 0, 6_096_000, 3_048_000));
+    let id = editor.insert_shape("Insert Shape", shape, "Rectangle").unwrap();
+    editor.select(Selection { text: Some(TextSelection::caret(TextPosition::default())), ..Selection::shape(id) });
+    let long = format!("x={}", ["abc"; 60].join("+"));
+    assert!(editor.insert_equation(Some(Math::from_linear(&long, true))));
+    let lines = editor.with_laid(|equation, _| equation.layout.lines.clone()).unwrap();
+    assert!(lines.len() > 1, "{lines:?}");
+    assert!(lines.iter().all(|line| (line.x - lines[0].x).abs() < 1e-6), "{lines:?}");
+}

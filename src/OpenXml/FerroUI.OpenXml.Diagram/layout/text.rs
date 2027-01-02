@@ -61,8 +61,9 @@ pub(crate) struct NodeText {
     parent_alignment: TextAlignment,
     spacing: Spacing,
     pub vertical: Option<ferroui_drawingml::text::VerticalText>,
-    /// The characters keep their sizes.
+    /// The characters keep their sizes: those of all paragraphs, and those of each.
     pub keeps_sizes: bool,
+    kept: Vec<bool>,
     measured: Vec<MeasuredParagraph>,
 }
 
@@ -91,7 +92,6 @@ impl NodeText {
         context: &TextContext,
         fonts: &FontScheme,
     ) -> Option<Self> {
-        let keeps_sizes = node.custom.keeps_text;
         let depth = |&shown: &usize| graph.nodes[shown].depth;
         let first = node.shown.iter().map(depth).min()?;
         let number = |kind, default: i32| {
@@ -104,19 +104,19 @@ impl NodeText {
         // can start with a bullet at once.
         let bullet_level = number(ParameterKind::StartBulletLevel, 2).clamp(1, 9) as usize;
         let shift = 2_usize.saturating_sub(bullet_level);
-        let (mut paragraphs, mut levels) = (Vec::new(), Vec::new());
+        let (mut paragraphs, mut levels, mut kept) = (Vec::new(), Vec::new(), Vec::new());
         for &shown in &node.shown {
             let found = &graph.nodes[shown];
-            let Some(text) = found
-                .point
-                .and_then(|point| data.points[point].text.as_ref())
-            else {
+            let Some(point) = found.point.map(|point| &data.points[point]) else {
                 continue;
             };
+            let Some(text) = &point.text else { continue };
+            let keeps = node.custom.keeps_text || point.keeps_text_size();
             let level = (found.depth - first + shift).min(8);
             for paragraph in &text.paragraphs {
-                paragraphs.push(own_paragraph(paragraph, level, keeps_sizes));
+                paragraphs.push(own_paragraph(paragraph, level, keeps));
                 levels.push(level);
+                kept.push(keeps);
             }
         }
         if levels.is_empty() {
@@ -161,7 +161,8 @@ impl NodeText {
                 after_children: number(ParameterKind::ParagraphSpacingChildren, 15) * 1_000,
             },
             vertical: None,
-            keeps_sizes,
+            keeps_sizes: node.custom.keeps_text,
+            kept,
             measured: Vec::new(),
         };
         text.measure_at_reference(context, fonts);
@@ -234,10 +235,25 @@ impl NodeText {
         styles
     }
 
-    /// Shapes the paragraphs at the reference size.
+    /// Shapes the paragraphs at the reference size, and those that keep their sizes with them.
     fn measure_at_reference(&mut self, context: &TextContext, fonts: &FontScheme) {
-        // Characters that keep their sizes are measured with them, and the others as most are.
-        let size = if self.keeps_sizes { 18.0 } else { REFERENCE };
+        self.measured = self.measure_with(REFERENCE, context, fonts);
+        if self.kept.contains(&true) {
+            // Characters without a size have the one that most texts have.
+            let own = self.measure_with(18.0, context, fonts);
+            let places = self.measured.iter_mut().zip(own).zip(&self.kept);
+            for ((place, own), _) in places.filter(|(_, keeps)| **keeps) {
+                *place = own;
+            }
+        }
+    }
+
+    fn measure_with(
+        &self,
+        size: f64,
+        context: &TextContext,
+        fonts: &FontScheme,
+    ) -> Vec<MeasuredParagraph> {
         let styles = self.styles(FontSizes::new(size, Some(size)));
         let properties = BodyProperties::default();
         let layout = TextLayout::new(
@@ -266,7 +282,7 @@ impl NodeText {
                 paragraph.natural = paragraph.natural.max(line.ascent + line.descent);
             }
         }
-        self.measured = measured;
+        measured
     }
 
     /// The room that the text takes between edges that are `width` pixels apart.
@@ -280,7 +296,7 @@ impl NodeText {
             let level = self.levels[index];
             let size = self.size_of(level, sizes);
             // Characters that keep their sizes were measured with them.
-            let scale = if self.keeps_sizes {
+            let scale = if self.kept[index] {
                 1.0
             } else {
                 size / REFERENCE

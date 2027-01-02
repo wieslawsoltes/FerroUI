@@ -1,6 +1,6 @@
 //! The images of a document: decoding, the effects on their colors, and a cache of the results.
 
-use super::{tiff, Scene};
+use super::{tiff, PictureHead, Scene};
 use crate::color::ColorContext;
 use crate::color::{DrawingColor, Rgba};
 use crate::picture::PictureEffect;
@@ -173,6 +173,15 @@ impl ImageCache {
         })
     }
 
+    /// The size of an image in the resolution that its file says, in device-independent pixels.
+    pub fn natural_size(&self, image: &Image, render: &dyn IPlatformRenderInterface) -> Option<Size> {
+        let content = self.decode(image, render)?;
+        let ImageContent::Bitmap(bitmap) = &content else { return Some(content.size()) };
+        let pixels = bitmap.pixel_size();
+        let (across, down) = PictureHead::read(&image.data).resolution.unwrap_or((96.0, 96.0));
+        Some(Size::new(f64::from(pixels.width) * 96.0 / across, f64::from(pixels.height) * 96.0 / down))
+    }
+
     /// The image with the effects of a picture, other than its opacity and its blur, which are
     /// applied when it is drawn.
     pub fn with_effects(
@@ -184,15 +193,17 @@ impl ImageCache {
     ) -> Option<ImageContent> {
         let operations: Vec<_> = effects.iter().filter_map(|effect| PixelOperation::new(effect, colors)).collect();
         let content = self.decode(image, render)?;
-        let ImageContent::Bitmap(bitmap) = &content else { return Some(content) };
         if operations.is_empty() {
             return Some(content);
         }
-        self.cached(&image.data, &format!("{operations:?}"), || {
-            change_pixels(bitmap, render, |color| {
-                operations.iter().fold(color, |color, operation| operation.apply(color))
-            })
-            .map(|bitmap| ImageContent::Bitmap(Rc::new(bitmap)))
+        let change = |color| operations.iter().fold(color, |color, operation| operation.apply(color));
+        self.cached(&image.data, &format!("{operations:?}"), || match &content {
+            ImageContent::Bitmap(bitmap) => {
+                change_pixels(bitmap, render, change).map(|bitmap| ImageContent::Bitmap(Rc::new(bitmap)))
+            }
+            ImageContent::Vector(scene, size) => {
+                Some(ImageContent::Vector(Rc::new(scene.with_colors(&change, render)), *size))
+            }
         })
     }
 

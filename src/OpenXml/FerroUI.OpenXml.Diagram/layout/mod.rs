@@ -69,7 +69,19 @@ impl Diagram {
             return DiagramLayout::default();
         }
         let mut solver = Solver::new(&self.data, &graph, &tree, context, &theme.theme.fonts);
-        solver.solve(clamp(width), clamp(height));
-        output::shapes(self, &mut solver, theme)
+        let frame = (clamp(width), clamp(height));
+        solver.solve(frame.0, frame.1);
+        if !solver.widened.is_empty() {
+            // Wider shapes are only worth it when their texts are bigger.
+            let mut narrow = Solver::new(&self.data, &graph, &tree, context, &theme.theme.fonts);
+            narrow.never_widens = true;
+            narrow.solve(frame.0, frame.1);
+            let is_bigger =
+                |&node: &usize| solver.font_sizes(node).primary > narrow.font_sizes(node).primary;
+            if !solver.widened.iter().any(is_bigger) {
+                solver = narrow;
+            }
+        }
+        output::shapes(self, &mut solver, theme, frame)
     }
 }

@@ -228,6 +228,17 @@ compositor of its own:
 - **Transitions** draw each of the two slides once, and then only mix and move the two pictures.
 - **Lists** hold only the slides in view.
 
+How PowerPoint draws what the specification leaves open was measured in the pictures of their first
+slides that it saved in 502 public files, and is drawn the same way here:
+
+- **Lines of text** are 1.2 times as high as their letters in every font, and a text that is made
+  smaller to fit has sizes in whole points.
+- **Gradients** with two colors are mixed as light, and those with more colors as numbers.
+- **Shapes with a depth** have a camera, lights, materials and bevelled edges. Their sides are flat
+  surfaces with the color that the light gives them.
+- **SmartArt** is laid out with the rules that were found in the drawings that PowerPoint saves with it.
+- **WordArt** fills its form with the letters themselves, and each line of a text has its own effects.
+
 The cost of a change does not depend on the size of the presentation: an edit shares everything that
 it does not touch with the state before it, which is also what undo goes back to.
 
@@ -288,3 +299,5 @@ video on a slide shows and says is not in it: the slide shows its first picture.
 - The commands of the ribbon of `samples/PresentationStudio` are about the presentation around an object.
   The editor of the object has its own menus and keys.
 - Cameos and 3-D models are shown by their pictures.
+- The letters of WordArt have no depth of their own. The lights `threePt`, `twoPt` and `harsh` were
+  measured in pictures of PowerPoint; the others are near to how they look there.

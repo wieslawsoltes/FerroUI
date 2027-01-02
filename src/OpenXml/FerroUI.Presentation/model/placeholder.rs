@@ -112,7 +112,11 @@ impl Placeholder {
             .or_else(|| {
                 // A title and the footers are there once, whatever their index is. So is a body
                 // that got to a slide with another layout.
-                let by_index = candidates().find(|(_, other)| other.index == self.index && self.index != 0);
+                // One without a kind and an index is the title where nothing else has no index.
+                let is_bare = self.kind == PlaceholderKind::Object && self.index == 0;
+                let by_index = candidates().find(|(_, other)| {
+                    other.index == self.index && (self.index != 0 || is_bare && other.kind.is_title())
+                });
                 if self.kind.is_body() {
                     by_index
                 } else {

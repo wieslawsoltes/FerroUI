@@ -271,9 +271,16 @@ impl SheetWriter<'_, '_> {
                 3 => LinkAction::Last,
                 6 => self.show(&location, false),
                 7 => {
-                    // The identifier of the slide, its number and its title.
+                    // The identifier of the slide, its number and its title. Some files only have a name
+                    // such as `Slide 3`.
                     let id = location.split(',').next().and_then(|id| id.trim().parse().ok());
-                    id.and_then(|id| self.source.slide(id)).map_or(LinkAction::None, LinkAction::Slide)
+                    let by_id = id.and_then(|id| self.source.slide(id));
+                    let named = || {
+                        let name = record.filter(|_| location.is_empty())?.string(0)?;
+                        let number: usize = name.rsplit(' ').next()?.parse().ok()?;
+                        number.checked_sub(1).filter(|index| *index < self.source.slides.len())
+                    };
+                    by_id.or_else(named).map_or(LinkAction::None, LinkAction::Slide)
                 }
                 _ if target.is_empty() && location.is_empty() => LinkAction::None,
                 _ if location.is_empty() => LinkAction::Open(address(&target)),

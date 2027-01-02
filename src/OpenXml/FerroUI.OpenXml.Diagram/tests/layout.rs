@@ -4,9 +4,11 @@
 mod common;
 
 use common::{bounds, font_size, lay_out, shape_of};
+use ferroui_drawingml::diagram::DiagramShape;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_openxml_diagram::model::LayoutDefinition;
 use ferroui_openxml_diagram::{Diagram, DiagramLayout, LayoutKind, NodePlace, ShapeChange};
+use std::sync::Arc;
 
 /// A diagram with one root layout node, whose elements are without a prefix.
 fn diagram(node: &str, texts: &[(usize, &str)]) -> Diagram {
@@ -578,8 +580,9 @@ fn what_a_user_changed_of_a_shape_counts() {
         ..ShapeChange::default()
     };
     assert!(diagram.change_shape(&first, change));
+    // It is moved by its height without the scale.
     let boxes = places(&lay_out(&diagram, frame), "box");
-    assert_eq!(boxes[0], [0.0, 32.5, 20.0, 15.0]);
+    assert_eq!(boxes[0], [0.0, 27.5, 20.0, 15.0]);
     // The next one moves aside.
     assert_eq!(boxes[1], [20.0, 20.0, 10.0, 10.0]);
 }
@@ -673,4 +676,471 @@ fn shapes_without_a_label_get_one_for_their_kind() {
             "node1 1/2"
         ]
     );
+}
+
+#[test]
+fn the_order_of_children_is_also_that_of_the_nodes_below_them() {
+    let order = |outer: &str, inner: &str| {
+        let node = format!(
+            r#"<layoutNode name="root" {outer}><alg type="composite"/><shape r:blip=""><adjLst/>
+            </shape><presOf/>{}<layoutNode name="line" {inner}><alg type="lin"/><shape r:blip="">
+            <adjLst/></shape><presOf/>{}{}</layoutNode></layoutNode>"#,
+            part("a", r#"type="rect""#),
+            part("b", r#"type="rect""#),
+            part("c", r#"type="rect""#)
+        );
+        let layout = laid(&node, &[], 50, 50);
+        let names = layout.sources.iter().map(|source| &*source.name);
+        names.collect::<String>()
+    };
+    assert_eq!(order("", ""), "abc");
+    assert_eq!(order(r#"chOrder="t""#, ""), "cba");
+    assert_eq!(order("", r#"chOrder="t""#), "acb");
+    assert_eq!(order(r#"chOrder="t""#, r#"chOrder="b""#), "bca");
+}
+
+/// A node with a shape and nothing in it.
+fn part(name: &str, shape: &str) -> String {
+    format!(
+        r#"<layoutNode name="{name}"><alg type="sp"/><shape {shape} r:blip=""><adjLst/></shape>
+        <presOf/></layoutNode>"#
+    )
+}
+
+/// A line from the top to the bottom with one block of two parts for each node, and room between
+/// the blocks.
+fn blocks(constraints: &str, inside: &str) -> String {
+    format!(
+        r#"<layoutNode name="root"><alg type="lin"><param type="linDir" val="fromT"/></alg>
+        <shape r:blip=""><adjLst/></shape><presOf/><constrLst>
+            <constr type="w" for="ch" forName="block" refType="w"/>
+            <constr type="h" for="ch" forName="block" refType="h"/>
+            {constraints}
+        </constrLst><forEach axis="ch" ptType="node">
+        <layoutNode name="block"><alg type="composite"/><shape r:blip=""><adjLst/></shape><presOf/>
+            <constrLst>{inside}</constrLst>{}{}</layoutNode>
+        <forEach axis="followSib" ptType="sibTrans" cnt="1">{}</forEach></forEach></layoutNode>"#,
+        part("picture", r#"type="rect""#),
+        part("words", r#"type="rect""#),
+        part("space", "")
+    )
+}
+
+#[test]
+fn a_line_is_made_smaller_by_halves_until_it_is_full() {
+    let sizes = r#"<constr type="w" for="ch" forName="box" refType="w"/>
+        <constr type="h" for="ch" forName="box" val="10"/>"#;
+    let layout = laid(
+        &with_boxes(r#"<alg type="lin"/>"#, sizes),
+        &FOUR[..3],
+        1_000,
+        50,
+    );
+    // 341 parts of 1024 leave less than an eighth of a percent of the line.
+    let widths = places(&layout, "box").into_iter().map(|place| place[2]);
+    assert_eq!(widths.collect::<Vec<_>>(), [333.0; 3]);
+}
+
+#[test]
+fn what_is_in_a_line_is_measured_before_it_is_made_smaller() {
+    let constraints = r#"<constr type="h" for="ch" forName="space" refType="h" refFor="ch"
+            refForName="block" fact="0.25"/>
+        <constr type="h" for="ch" forName="space" refType="w" op="lte" fact="0.1"/>"#;
+    let inside = r#"<constr type="w" for="ch" forName="picture" refType="w" fact="0.5"/>
+        <constr type="h" for="ch" forName="picture" refType="w" refFor="ch" refForName="picture"
+            op="equ"/>
+        <constr type="h" for="ch" forName="picture" refType="h" op="lte"/>
+        <constr type="l" for="ch" forName="words" refType="w" refFor="ch" refForName="picture"
+            fact="0.5"/>
+        <constr type="w" for="ch" forName="words" refType="w" fact="0.4"/>
+        <constr type="h" for="ch" forName="words" refType="h" refFor="ch" refForName="picture"
+            op="equ"/>"#;
+    let two = [(0, "A"), (0, "B")];
+    let layout = laid(&blocks(constraints, inside), &two, 200, 110);
+    // Two squares of 100 and a space of 20 would be as high as 220.
+    let pictures = places(&layout, "picture");
+    assert_eq!((pictures[0][2], pictures[0][3]), (50.0, 50.0));
+    assert_eq!(pictures[1][1] - pictures[0][1], 60.0);
+    // The place of the words comes after that, and their width stays.
+    let words = places(&layout, "words");
+    assert_eq!((words[0][2], words[0][3]), (80.0, 50.0));
+    assert_eq!(words[0][0] - pictures[0][0], 25.0);
+}
+
+#[test]
+fn what_a_user_scaled_keeps_its_middle_beside_another_shape() {
+    let inside = r#"<constr type="w" for="ch" forName="picture" val="20"/>
+        <constr type="h" for="ch" forName="picture" val="20"/>
+        <constr type="l" for="ch" forName="words" refType="w" refFor="ch" refForName="picture"/>
+        <constr type="w" for="ch" forName="words" val="40"/>
+        <constr type="h" for="ch" forName="words" val="20"/>"#;
+    let mut diagram = diagram(&blocks("", inside), &FOUR[..1]);
+    let frame = (100 * 36_000, 50 * 36_000);
+    let layout = lay_out(&diagram, frame);
+    assert_eq!(places(&layout, "words"), [[40.0, 15.0, 40.0, 20.0]]);
+    let words = layout.sources.iter().find(|source| source.name == "words");
+    let words = words.unwrap().presentation.clone().unwrap();
+    let change = ShapeChange {
+        scale: (1.5, 1.0),
+        ..ShapeChange::default()
+    };
+    assert!(diagram.change_shape(&words, change));
+    // Half of what it is wider is over the picture, and the block is in the middle again.
+    let layout = lay_out(&diagram, frame);
+    assert_eq!(places(&layout, "picture"), [[15.0, 15.0, 20.0, 20.0]]);
+    assert_eq!(places(&layout, "words"), [[25.0, 15.0, 60.0, 20.0]]);
+}
+
+#[test]
+fn a_zero_without_a_reference_is_only_a_default() {
+    let node = format!(
+        r#"<layoutNode name="root"><alg type="composite"/><shape r:blip=""><adjLst/></shape>
+        <presOf/><constrLst>
+            <constr type="w" for="des" forName="inner"/>
+            <constr type="h" for="des" forName="inner" val="10"/>
+        </constrLst>
+        <layoutNode name="outer"><alg type="composite"/><shape r:blip=""><adjLst/></shape><presOf/>
+            <constrLst><constr type="w" for="ch" forName="inner" val="30"/></constrLst>{}
+        </layoutNode></layoutNode>"#,
+        part("inner", r#"type="rect""#)
+    );
+    let layout = laid(&node, &[], 100, 50);
+    assert_eq!(places(&layout, "inner"), [[35.0, 20.0, 30.0, 10.0]]);
+}
+
+#[test]
+fn a_form_in_a_node_is_not_bigger_than_the_node() {
+    let node = format!(
+        r#"<layoutNode name="root"><alg type="composite"/><shape r:blip=""><adjLst/></shape>
+        <presOf/><constrLst>
+            <constr type="w" for="ch" forName="round" refType="w"/>
+            <constr type="h" for="ch" forName="round" refType="w" refFor="ch" refForName="round"
+                op="equ"/>
+        </constrLst>{}</layoutNode>"#,
+        part("round", r#"type="ellipse""#)
+    );
+    let layout = laid(&node, &[], 100, 40);
+    assert_eq!(places(&layout, "round"), [[30.0, 0.0, 40.0, 40.0]]);
+}
+
+#[test]
+fn a_turned_shape_fits_into_its_place() {
+    let node = format!(
+        r#"<layoutNode name="root"><alg type="composite"/><shape r:blip=""><adjLst/></shape>
+        <presOf/><constrLst>
+            <constr type="w" for="ch" forName="a" val="40"/>
+            <constr type="h" for="ch" forName="a" val="40"/>
+            <constr type="l" for="ch" forName="b" val="50"/>
+            <constr type="w" for="ch" forName="b" val="40"/>
+            <constr type="h" for="ch" forName="b" val="10"/>
+        </constrLst>{}{}</layoutNode>"#,
+        part("a", r#"type="gear6" rot="-15""#),
+        part("b", r#"type="rect" rot="90""#)
+    );
+    let layout = laid(&node, &[], 90, 40);
+    assert_eq!(places(&layout, "a"), [[0.0, 0.0, 40.0, 40.0]]);
+    assert_eq!(places(&layout, "b"), [[50.0, 0.0, 40.0, 10.0]]);
+    let transform = layout.shapes[0].properties.transform.unwrap();
+    assert!((transform.bounds.width as f64 / 36_000.0 - 32.66).abs() < 0.01);
+}
+
+#[test]
+fn trees_reach_under_the_ones_beside_them() {
+    // The children are a little to the right of the left side of their parent.
+    let hanging = chart(
+        r#"<alg type="hierChild"><param type="linDir" val="fromT"/><param type="chAlign" val="l"/>
+        </alg>"#,
+    )
+    .replace(
+        r#"<alg type="hierRoot"/>"#,
+        r#"<alg type="hierRoot"><param type="hierAlign" val="tL"/></alg>"#,
+    );
+    let beside = hanging.replacen(
+        r#"<alg type="hierChild"/>"#,
+        r#"<alg type="hierChild"><param type="linDir" val="fromL"/></alg>"#,
+        1,
+    );
+    let nodes = [(0, "A"), (1, "B"), (0, "C"), (1, "D")];
+    let layout = laid(&beside, &nodes, 100, 100);
+    let boxes = places(&layout, "box");
+    let [a, b, c, d] = boxes[..] else {
+        panic!("{boxes:?}")
+    };
+    // Each row has the gap of 4, and the lower one of the first tree goes under the second one.
+    assert_eq!((b[0] - a[0], d[0] - c[0]), (10.0, 10.0));
+    assert_eq!((c[0] - a[0], d[0] - b[0]), (24.0, 24.0));
+}
+
+#[test]
+fn arrows_along_a_circle_are_presets_around_the_whole_circle() {
+    let around = |style: &str| {
+        let parameters = format!(r#"<param type="connRout" val="curve"/>{style}"#);
+        let constraints = r#"<constr type="diam" val="60"/><constr type="h" val="10"/>
+            <constr type="begPad"/><constr type="endPad"/>"#;
+        let layout = connected(&parameters, constraints);
+        let index = layout.sources.iter().position(|one| one.name == "arrow");
+        let shape = &layout.shapes[index.unwrap()];
+        let Some(Geometry::Preset(preset)) = &shape.properties.geometry else {
+            panic!("{:?}", shape.properties.geometry);
+        };
+        let adjusts: Vec<f64> = preset.adjusts.iter().map(|one| one.1).collect();
+        (preset.shape.name().to_owned(), adjusts, bounds(shape))
+    };
+    // The band is a little inside of the circle, with the head around it.
+    let (name, adjusts, place) = around("");
+    assert_eq!(name, "circularArrow");
+    assert_eq!(place.width, 73.0 * 36_000.0);
+    assert!((adjusts[0] - 6.0 / 73.0 * 100_000.0).abs() < 1.0);
+    assert!((adjusts[4] - 7.0 / 73.0 * 100_000.0).abs() < 1.0);
+    let head = 2.0 * (5.0_f64 / 60.0).asin().to_degrees() * 60_000.0;
+    assert!((adjusts[1] - head).abs() < 1.0);
+    let both = r#"<param type="begSty" val="arr"/>"#;
+    assert_eq!(around(both).0, "leftRightCircularArrow");
+    let (name, adjusts, place) = around(r#"<param type="endSty" val="noArr"/>"#);
+    assert_eq!((name.as_str(), adjusts.len()), ("blockArc", 3));
+    assert_eq!(place.width, 63.0 * 36_000.0);
+}
+
+#[test]
+fn a_move_by_the_neighbour_is_a_part_of_the_gap_and_ends_at_the_frame() {
+    let node = format!(
+        r#"<layoutNode name="root"><alg type="lin"/><shape r:blip=""><adjLst/></shape><presOf/>
+        <constrLst><constr type="w" for="ch" forName="box" val="20"/>
+            <constr type="h" for="ch" forName="box" val="20"/>
+            <constr type="w" for="ch" forName="space" val="10"/></constrLst>
+        <forEach axis="ch" ptType="node"><layoutNode name="box"><alg type="sp"/>
+            <shape type="rect" r:blip=""><adjLst/></shape><presOf axis="self"/></layoutNode>
+        <forEach axis="followSib" ptType="sibTrans" cnt="1">{}</forEach></forEach></layoutNode>"#,
+        part("space", "")
+    );
+    let mut diagram = diagram(&node, &FOUR[..2]);
+    let frame = (60 * 36_000, 40 * 36_000);
+    let first = lay_out(&diagram, frame).sources[0]
+        .presentation
+        .clone()
+        .unwrap();
+    let mut moved = |x: &str, y: &str| {
+        let point = diagram.data.points.iter_mut();
+        let point = point.into_iter().find(|point| point.id == first).unwrap();
+        point.set_property("custLinFactNeighborX", Some(x));
+        point.set_property("custLinFactNeighborY", Some(y));
+        places(&lay_out(&diagram, frame), "box")
+    };
+    // Half of the gap to the side, and half of its own height down.
+    let boxes = moved("50000", "50000");
+    assert_eq!(boxes[0], [10.0, 20.0, 20.0, 20.0]);
+    assert_eq!(boxes[1], [35.0, 10.0, 20.0, 20.0]);
+    assert_eq!(moved("-90000", "200000")[0], [0.0, 20.0, 20.0, 20.0]);
+}
+
+#[test]
+fn equal_connectors_are_as_long_as_the_shortest_one() {
+    let node = |constraint: &str| {
+        format!(
+            r#"<layoutNode name="root"><alg type="composite"/><shape r:blip=""><adjLst/></shape>
+            <presOf/><constrLst>
+                <constr type="w" for="ch" forName="a" val="10"/>
+                <constr type="h" for="ch" forName="a" val="10"/>
+                <constr type="l" for="ch" forName="b" val="20"/>
+                <constr type="w" for="ch" forName="b" val="10"/>
+                <constr type="h" for="ch" forName="b" val="10"/>
+                <constr type="l" for="ch" forName="c" val="70"/>
+                <constr type="w" for="ch" forName="c" val="10"/>
+                <constr type="h" for="ch" forName="c" val="10"/>{constraint}
+            </constrLst>{}{}{}{}{}</layoutNode>"#,
+            part("a", r#"type="rect""#),
+            part("b", r#"type="rect""#),
+            part("c", r#"type="rect""#),
+            between("a", "b"),
+            between("b", "c")
+        )
+    };
+    fn between(from: &str, to: &str) -> String {
+        format!(
+            r#"<layoutNode name="arrow"><alg type="conn"><param type="srcNode" val="{from}"/>
+            <param type="dstNode" val="{to}"/></alg><shape type="conn" r:blip=""><adjLst/></shape>
+            <presOf/><constrLst><constr type="h" val="4"/><constr type="connDist"/>
+            <constr type="begPad"/><constr type="endPad"/></constrLst></layoutNode>"#
+        )
+    }
+    let arrows = |constraint: &str| places(&laid(&node(constraint), &[], 80, 10), "arrow");
+    assert_eq!(arrows(""), [[10.0, 3.0, 10.0, 4.0], [30.0, 3.0, 40.0, 4.0]]);
+    // The longer way has the same arrow in its middle.
+    let equal = arrows(r#"<constr type="connDist" for="ch" forName="arrow" op="equ"/>"#);
+    assert_eq!(equal, [[10.0, 3.0, 10.0, 4.0], [45.0, 3.0, 10.0, 4.0]]);
+}
+
+#[test]
+fn texts_with_equal_heights_are_as_high_as_the_highest() {
+    let node = r#"<layoutNode name="root"><alg type="lin"/><shape r:blip=""><adjLst/></shape>
+        <presOf/><constrLst><constr type="w" for="ch" forName="box" val="40"/>
+            <constr type="h" for="ch" forName="box" op="equ"/>
+            <constr type="h" for="ch" forName="box" val="10"/>
+            <constr type="primFontSz" for="ch" forName="box" val="20"/></constrLst>
+        <forEach axis="ch" ptType="node"><layoutNode name="box"><alg type="tx"/>
+            <shape type="rect" r:blip=""><adjLst/></shape><presOf axis="self"/>
+            <ruleLst><rule type="h" val="INF" fact="NaN" max="NaN"/></ruleLst>
+        </layoutNode></forEach></layoutNode>"#;
+    let long = "A text that needs several lines in a box that is not wide";
+    let layout = laid(node, &[(0, "A"), (0, long), (0, "B")], 200, 200);
+    let heights: Vec<f64> = places(&layout, "box")
+        .iter()
+        .map(|place| place[3])
+        .collect();
+    assert!(heights[0] > 20.0, "{heights:?}");
+    assert_eq!((heights[1], heights[2]), (heights[0], heights[0]));
+}
+
+#[test]
+fn boxes_only_get_wider_for_bigger_texts() {
+    let rules = r#"<rule type="w" val="NaN" fact="0.4" max="NaN"/>
+        <rule type="primFontSz" val="5" fact="NaN" max="NaN"/>"#;
+    let node = text_boxes(rules).replace(
+        r#"<constr type="w" for="ch" forName="box" refType="w"/>"#,
+        r#"<constr type="userA" for="ch" forName="box" refType="w"/>"#,
+    );
+    let node = node.replace(
+        r#"<constr type="lMarg""#,
+        r#"<constr type="userA"/><constr type="w" refType="userA" fact="0.1"/>
+        <constr type="lMarg""#,
+    );
+    let first = |text: &str, height: i64| {
+        let layout = laid(&node, &[(0, text), (0, "B")], 200, height);
+        (
+            places(&layout, "box")[0][2],
+            font_size(shape_of(&layout, text)),
+        )
+    };
+    assert_eq!(first("A", 20), (20.0, 40.0));
+    // Words that are too much for the box also when it is as wide as it can be.
+    let long = "A text with quite a few words for such a low box, that has to become smaller";
+    let (width, size) = first(long, 20);
+    assert!(width == 80.0 && size < 40.0, "{width} {size}");
+    // In a low box the height is what makes the text small.
+    let (width, size) = first("A", 8);
+    assert!(width == 20.0 && size < 20.0, "{width} {size}");
+}
+
+#[test]
+fn an_odd_number_of_nodes_on_a_circle_fills_the_place() {
+    let sizes = r#"<constr type="w" for="ch" forName="box" refType="w"/>
+        <constr type="h" for="ch" forName="box" refType="w" refFor="ch" refForName="box"/>
+        <constr type="sibSp" refType="w" refFor="ch" refForName="box" fact="0.5"/>"#;
+    let layout = laid(
+        &with_boxes(r#"<alg type="cycle"/>"#, sizes),
+        &FOUR[..3],
+        400,
+        100,
+    );
+    let boxes = places(&layout, "box");
+    // What is left of the circle below the two lower boxes is not kept free.
+    assert!(boxes[0][1].abs() < 0.3, "{boxes:?}");
+    assert!((boxes[1][1] + boxes[1][3] - 100.0).abs() < 0.3, "{boxes:?}");
+}
+
+/// The places of boxes of a width of 10 around a circle, which are turned with it and overlap by 4,
+/// and how far they and their texts are turned.
+fn turned_boxes(count: usize) -> Vec<((f64, f64), f64, f64)> {
+    let node = r#"<layoutNode name="root"><alg type="cycle">
+            <param type="rotPath" val="alongPath"/></alg>
+        <shape r:blip=""><adjLst/></shape><presOf/>
+        <constrLst><constr type="w" for="ch" forName="box" val="10"/>
+            <constr type="h" for="ch" forName="box" val="10"/>
+            <constr type="sibSp" val="-4"/></constrLst>
+        <forEach axis="ch" ptType="node"><layoutNode name="box"><alg type="tx"/>
+            <shape type="ellipse" r:blip=""><adjLst/></shape><presOf axis="self"/>
+        </layoutNode></forEach></layoutNode>"#;
+    let nodes = vec![(0, "A"); count];
+    let layout = laid(node, &nodes, 200, 200);
+    let of = |shape: &DiagramShape| {
+        let (own, text) = (
+            shape.properties.transform.unwrap(),
+            shape.text_transform.unwrap(),
+        );
+        let center = |part: i64, size: i64| (part as f64 + size as f64 / 2.0) / 36_000.0;
+        let degrees = |angle: i32| f64::from(angle) / 60_000.0;
+        let bounds = own.bounds;
+        let middle = (
+            center(bounds.x, bounds.width),
+            center(bounds.y, bounds.height),
+        );
+        (middle, degrees(own.rotation), degrees(text.rotation))
+    };
+    layout.shapes.iter().map(of).collect()
+}
+
+#[test]
+fn nodes_around_a_circle_do_not_cover_its_middle() {
+    let distance = |count: usize| {
+        let boxes = turned_boxes(count);
+        let ((one, ..), (two, ..)) = (boxes[0], boxes[1]);
+        f64::hypot(one.0 - two.0, one.1 - two.1)
+    };
+    // Many nodes overlap as they should, and three would be over each other.
+    assert!((distance(12) - 6.0).abs() < 0.1, "{}", distance(12));
+    assert!((distance(3) - 10.0).abs() < 0.1, "{}", distance(3));
+}
+
+#[test]
+fn a_text_in_a_turned_shape_is_as_upright_as_its_edges_allow() {
+    let angles = |count: usize| -> Vec<(f64, f64)> {
+        let boxes = turned_boxes(count).into_iter();
+        boxes.map(|(_, shape, text)| (shape, text)).collect()
+    };
+    assert_eq!(angles(3), [(0.0, 0.0), (120.0, 30.0), (240.0, 330.0)]);
+    for (shape, text) in angles(16) {
+        let from_shape = (text - shape).rem_euclid(90.0);
+        assert!(from_shape.min(90.0 - from_shape) < 1e-3, "{shape} {text}");
+        assert!(text.min(360.0 - text) < 45.0 + 1e-3, "{shape} {text}");
+    }
+}
+
+#[test]
+fn shapes_for_one_node_have_the_sizes_of_texts_of_nodes() {
+    // No loop goes over the nodes here: each shape says which one it shows.
+    let part = |number: u32| {
+        format!(
+            r#"<layoutNode name="text{number}"><alg type="tx"/><shape type="rect" r:blip=""><adjLst/>
+            </shape><presOf axis="ch" ptType="node" st="{number}" cnt="1"/>
+            <ruleLst><rule type="primFontSz" val="5" fact="NaN" max="NaN"/></ruleLst></layoutNode>"#
+        )
+    };
+    let node = format!(
+        r#"<layoutNode name="root"><alg type="lin"/><shape r:blip=""><adjLst/></shape><presOf/>
+        <constrLst><constr type="w" for="ch" refType="w"/><constr type="h" for="ch" refType="h"/>
+            <constr type="primFontSz" for="des" ptType="node" op="equ" val="40"/>
+        </constrLst>{}{}</layoutNode>"#,
+        part(1),
+        part(2)
+    );
+    let long = "A text with many more words than there is a place for in a box of this size";
+    let layout = laid(&node, &[(0, "A"), (0, long)], 160, 40);
+    let size = font_size(shape_of(&layout, long));
+    assert!((5.0..40.0).contains(&size), "{size}");
+    assert_eq!(font_size(shape_of(&layout, "A")), size);
+}
+
+#[test]
+fn a_node_keeps_the_sizes_that_a_user_gave_its_text() {
+    let rules = r#"<rule type="primFontSz" val="5" fact="NaN" max="NaN"/>"#;
+    let long = "A text with many more words than there is a place for in a box of this size";
+    let mut diagram = diagram(&text_boxes(rules), &[(0, "A"), (0, long)]);
+    let node = diagram.outline()[0].id.clone();
+    let mut text = diagram.text(&node).unwrap().clone();
+    let run = &mut Arc::make_mut(&mut text.paragraphs[0]).runs[0];
+    Arc::make_mut(&mut run.properties).size = Some(3_300);
+    let sizes = |diagram: &Diagram| {
+        let layout = lay_out(diagram, (160 * 36_000, 40 * 36_000));
+        (
+            font_size(shape_of(&layout, "A")),
+            font_size(shape_of(&layout, long)),
+        )
+    };
+    assert!(diagram.set_text_body(&node, text));
+    assert!(diagram.keep_text_size(&node, true));
+    let (kept, other) = sizes(&diagram);
+    assert!(kept == 33.0 && other < 30.0, "{kept} {other}");
+    assert!(diagram.keep_text_size(&node, false));
+    let (fitted, other) = sizes(&diagram);
+    assert_eq!(fitted, other);
 }

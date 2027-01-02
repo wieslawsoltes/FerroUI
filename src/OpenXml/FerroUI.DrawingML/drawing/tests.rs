@@ -137,6 +137,9 @@ fn a_picture_is_cropped_stretched_and_tiled() {
     let page = draw(&picture(r#"<a:tile tx="0" ty="0" sx="250000" sy="250000" flip="x" algn="tl"/>"#), 0.0);
     let row: Vec<bool> = [5, 15, 25, 35, 45].iter().map(|x| page.at(*x, 5)[0] > 200).collect();
     assert_eq!(row, [true, false, false, true, true]);
+    // Without a word about how it covers the shape, it is repeated in its own size.
+    let (page, tiles) = (draw(&picture(""), 0.0), draw(&picture(r#"<a:tile algn="tl"/>"#), 0.0));
+    assert!(page.0 == tiles.0 && page.0 != draw(&picture(stretch), 0.0).0);
     // A missing picture draws nothing.
     let page = draw(&picture(stretch).replace("rId1", "rId2"), 0.0);
     assert!(page.is_white(50, 30));
@@ -150,6 +153,32 @@ fn the_effects_of_a_picture_change_its_colors() {
     );
     assert!(page.is_white(10, 30));
     assert_eq!(page.at(90, 30), [0, 0, 255]);
+}
+
+#[test]
+fn the_effects_of_a_vector_picture_change_its_colors_too() {
+    let recolored = r#"<a:blip><a:clrChange><a:clrFrom><a:srgbClr val="FF0000"/></a:clrFrom><a:clrTo><a:srgbClr val="00FF00"/></a:clrTo></a:clrChange></a:blip>"#;
+    let blip = crate::picture::Blip::read(&parse(recolored));
+    let page = draw_as("<a:noFill/>", 0.0, |_, renderer| {
+        let render = &**renderer.render_interface();
+        let images = ImageCache::default();
+        images.add_vector_reader(Box::new(|_, render| {
+            let mut scene = Scene::new();
+            for (x, red) in [(20.0, 1.0), (70.0, 0.0)] {
+                let half = scene::rectangle_path(Rect::new(x, 20.0, 50.0, 60.0)).to_geometry(render);
+                let color = crate::color::Rgba { red, green: 0.0, blue: 1.0 - red, alpha: 1.0 };
+                scene.geometry(&half, Some(solid_brush(color)), None);
+            }
+            Some((Rc::new(scene), SIZE))
+        }));
+        let (theme, map) = (Theme::office(), ColorMap::default());
+        let context = ThemeContext { theme: &theme, map: &map };
+        let image = Image { data: b"any".as_slice().into(), content_type: "image/x-emf".into() };
+        let content = images.with_effects(&image, &blip.effects, &context.colors(None), render);
+        let Some(ImageContent::Vector(scene, SIZE)) = content else { panic!("no vector picture") };
+        Scene::clone(&scene)
+    });
+    assert_eq!((page.at(10, 30), page.at(90, 30)), ([0, 255, 0], [0, 0, 255]));
 }
 
 #[test]
@@ -302,4 +331,125 @@ fn a_picture_that_is_made_much_smaller_is_even() {
     let drawn = target.read_pixels();
     let row = &drawn.pixels[32 * drawn.stride..][..64 * 4];
     assert!(row.as_chunks::<4>().0.iter().all(|pixel| (50..=80).contains(&pixel[0])), "{row:?}");
+}
+
+#[test]
+fn the_shadow_of_a_fill_to_see_through_is_light() {
+    const SHADOW: &str = r#"<a:effectLst><a:outerShdw dist="95250" dir="5400000" rotWithShape="0"><a:srgbClr val="000000"/></a:outerShdw></a:effectLst>"#;
+    let solid = |alpha: u32| {
+        format!(r#"<a:solidFill><a:srgbClr val="FFFFFF"><a:alpha val="{alpha}"/></a:srgbClr></a:solidFill>{SHADOW}"#)
+    };
+    assert_eq!(draw(&solid(100_000), 0.0).at(50, 65), [0, 0, 0]);
+    let light = draw(&solid(40_000), 0.0).at(50, 65)[0];
+    assert!((light as i32 - 153).abs() <= 2, "{light}");
+    let fading = format!(
+        r#"<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="FF0000"/></a:gs><a:gs pos="100000"><a:srgbClr val="FF0000"><a:alpha val="0"/></a:srgbClr></a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>{SHADOW}"#
+    );
+    let page = draw(&fading, 0.0);
+    let (dark, light) = (page.at(5, 65)[0], page.at(95, 65)[0]);
+    assert!(dark < 40 && light > 215, "{dark} {light}");
+}
+
+/// A red rectangle before a camera, without a line.
+fn solid(camera: &str, light: &str, depth: &str) -> Page {
+    let turned = r#"<a:camera prst="orthographicFront"><a:rot lat="0" lon="LON" rev="0"/></a:camera>"#;
+    let camera = match camera.parse::<u32>() {
+        Ok(degrees) => turned.replace("LON", &(degrees * 60_000).to_string()),
+        Err(_) => format!(r#"<a:camera prst="{camera}"/>"#),
+    };
+    let scene = format!(r#"<a:scene3d>{camera}<a:lightRig rig="{light}" dir="t"/></a:scene3d>"#);
+    draw(&format!(r#"<a:prstGeom prst="rect"/>{RED}<a:ln><a:noFill/></a:ln>{scene}{depth}"#), 0.0)
+}
+
+#[test]
+fn a_solid_shows_the_side_that_the_camera_sees() {
+    const DEPTH: &str = r#"<a:sp3d extrusionH="254000"/>"#;
+    let page = solid("60", "threePt", DEPTH);
+    // Half of the width, and the side behind it, which has less light.
+    assert_eq!(page.at(50, 30), [255, 0, 0]);
+    assert!(page.is_white(20, 30) && page.is_white(99, 30));
+    let side = page.at(85, 30);
+    assert!((20..100).contains(&side[0]) && side[1] == 0, "{side:?}");
+    // A color of its own, in a light that changes no color.
+    let green = r#"<a:sp3d extrusionH="254000"><a:extrusionClr><a:srgbClr val="00FF00"/></a:extrusionClr></a:sp3d>"#;
+    let page = solid("60", "flat", green);
+    assert_eq!((page.at(50, 30), page.at(85, 30)), ([255, 0, 0], [0, 255, 0]));
+    // From the front there is no side, and from behind there is a dark back.
+    let page = solid("orthographicFront", "threePt", DEPTH);
+    assert!(page.at(50, 30) == [255, 0, 0] && page.is_white(-2, 30) && page.is_white(102, 30));
+    let back = solid("180", "threePt", DEPTH).at(50, 30);
+    assert!((20..100).contains(&back[0]), "{back:?}");
+}
+
+#[test]
+fn the_far_side_of_a_solid_in_perspective_is_smaller() {
+    let height_at = |page: &Page, x: i32| (-15..75).filter(|y| !page.is_white(x, *y)).count();
+    let page = solid("perspectiveRight", "flat", "");
+    assert!(height_at(&page, 10).abs_diff(height_at(&page, 85)) > 0, "a perspective");
+    let page = solid("60", "flat", "");
+    assert_eq!(height_at(&page, 30), height_at(&page, 70));
+}
+
+#[test]
+fn a_bevel_is_light_where_the_light_comes_from() {
+    let page = solid("orthographicFront", "threePt", r#"<a:sp3d><a:bevelT w="95250" h="95250"/></a:sp3d>"#);
+    let brightness = |x: i32, y: i32| page.at(x, y).iter().map(|part| u32::from(*part)).sum::<u32>();
+    assert_eq!(page.at(50, 30), [255, 0, 0]);
+    assert!(brightness(50, 4) > 255 && brightness(97, 30) < 255 && brightness(0, 30) < 255);
+}
+
+#[test]
+fn a_solid_of_wire_has_only_its_edges() {
+    let page = solid("60", "threePt", r#"<a:sp3d extrusionH="254000" prstMaterial="legacyWireframe"/>"#);
+    assert!(page.is_white(50, 30) && page.is_white(85, 30));
+    let edges = (0..115).filter(|x| !page.is_white(*x, 30)).count();
+    assert!((3..=8).contains(&edges), "{edges}");
+}
+
+#[test]
+fn a_solid_has_no_soft_edges() {
+    let effects = r#"<a:effectLst><a:softEdge rad="127000"/></a:effectLst>"#;
+    let camera = r#"<a:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></a:scene3d>"#;
+    let bevel = r#"<a:sp3d><a:bevelT w="12700" h="12700"/></a:sp3d>"#;
+    assert!(draw(&format!("{RED}{effects}"), 0.0).at(3, 30)[1] > 150);
+    assert!(draw(&format!("{RED}{effects}{camera}{bevel}"), 0.0).at(3, 30)[1] < 60);
+}
+
+#[test]
+fn two_colors_are_mixed_as_light_and_more_of_them_as_numbers() {
+    let fill = |stops: &str| format!(r#"<a:gradFill><a:gsLst>{stops}</a:gsLst><a:lin ang="0"/></a:gradFill>"#);
+    let stop = |at: u32, color: &str| format!(r#"<a:gs pos="{at}"><a:srgbClr val="{color}"/></a:gs>"#);
+    let two = draw(&fill(&(stop(0, "000000") + &stop(100_000, "FFFFFF"))), 0.0).at(50, 30)[0];
+    assert!((180..=195).contains(&two), "{two}");
+    let all = stop(0, "000000") + &stop(50_000, "808080") + &stop(100_000, "FFFFFF");
+    let three = draw(&fill(&all), 0.0).at(50, 30)[0];
+    assert!((124..=132).contains(&three), "{three}");
+}
+
+#[test]
+fn a_scaled_angle_goes_along_with_the_form_of_the_shape() {
+    let fill = |is_scaled: u8| {
+        format!(
+            r#"<a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="000000"/></a:gs><a:gs pos="100000"><a:srgbClr val="FFFFFF"/></a:gs></a:gsLst><a:lin ang="2700000" scaled="{is_scaled}"/></a:gradFill>"#
+        )
+    };
+    // The line with one color through the middle goes to the two other corners only when scaled.
+    let difference = |page: &Page| (i32::from(page.at(3, 57)[0]) - i32::from(page.at(50, 30)[0])).abs();
+    assert!(difference(&draw(&fill(1), 0.0)) < 12);
+    assert!(difference(&draw(&fill(0), 0.0)) > 30);
+}
+
+#[test]
+fn an_inner_shadow_is_below_the_line_and_as_strong_as_the_fill() {
+    let shadow = r#"<a:effectLst><a:innerShdw blurRad="0" dist="127000" dir="0"><a:srgbClr val="000000"/></a:innerShdw></a:effectLst>"#;
+    let fill = |alpha: u32| {
+        format!(r#"<a:solidFill><a:srgbClr val="FF0000"><a:alpha val="{alpha}"/></a:srgbClr></a:solidFill>"#)
+    };
+    let line = r#"<a:ln w="38100"><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>"#;
+    let page = draw(&format!("{}{line}{shadow}", fill(100_000)), 0.0);
+    assert_eq!((page.at(0, 30), page.at(5, 30), page.at(50, 30)), ([0, 0, 255], [0, 0, 0], [255, 0, 0]));
+    // The half of a fill has a quarter of the shadow everywhere.
+    let page = draw(&format!("{}{shadow}", fill(50_000)), 0.0);
+    let (edge, inside) = (page.at(5, 30)[0], page.at(50, 30)[0]);
+    assert!((189..=193).contains(&inside) && (138..=148).contains(&edge), "{edge} {inside}");
 }

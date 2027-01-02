@@ -232,20 +232,21 @@ theorem edit_diagram_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/equation.rs`: its 41 public items have different names. -/
+/-- `edit/equation.rs`: its 42 public items have different names. -/
 theorem edit_equation_public_items : ([
     "EquationSelection", "Selection::equation", "EquationForm", "EquationMarks", "Editor::is_in_equation",
-    "Editor::equation", "Editor::equation_at", "Editor::caret_line", "Editor::equation_marks",
-    "Editor::enter_equation", "Editor::equation_hit", "Editor::equation_position", "Editor::select_in_equation",
-    "Editor::leave_equation", "Editor::insert_equation", "Editor::insert_equation_template",
-    "Editor::insert_equation_sign", "Editor::type_in_equation", "Editor::delete_in_equation",
-    "Editor::break_in_equation", "Editor::move_in_equation", "Editor::select_beside", "Editor::enter_beside",
-    "Editor::next_in_equation", "Editor::select_equation", "Editor::select_argument",
-    "Editor::copy_in_equation", "Editor::paste_in_equation", "Editor::equation_format",
-    "Editor::format_equation", "Editor::is_equation_text", "Editor::toggle_equation_text",
-    "Editor::equation_alphabet", "Editor::set_equation_alphabet", "Editor::set_equation_form",
-    "Editor::is_equation_display", "Editor::set_equation_display", "Editor::is_in_equation_grid",
-    "Editor::insert_equation_cells", "Editor::delete_equation_cells", "Editor::align_equation"] : List String).Nodup := by
+    "Editor::equation", "Editor::equation_at", "Editor::with_laid", "Editor::caret_line",
+    "Editor::equation_marks", "Editor::enter_equation", "Editor::equation_hit", "Editor::equation_position",
+    "Editor::select_in_equation", "Editor::leave_equation", "Editor::insert_equation",
+    "Editor::insert_equation_template", "Editor::insert_equation_sign", "Editor::type_in_equation",
+    "Editor::delete_in_equation", "Editor::break_in_equation", "Editor::move_in_equation",
+    "Editor::select_beside", "Editor::enter_beside", "Editor::next_in_equation", "Editor::select_equation",
+    "Editor::select_argument", "Editor::copy_in_equation", "Editor::paste_in_equation",
+    "Editor::equation_format", "Editor::format_equation", "Editor::is_equation_text",
+    "Editor::toggle_equation_text", "Editor::equation_alphabet", "Editor::set_equation_alphabet",
+    "Editor::set_equation_form", "Editor::is_equation_display", "Editor::set_equation_display",
+    "Editor::is_in_equation_grid", "Editor::insert_equation_cells", "Editor::delete_equation_cells",
+    "Editor::align_equation"] : List String).Nodup := by
   decide
 
 /-- `edit/find.rs`: its 11 public items have different names. -/

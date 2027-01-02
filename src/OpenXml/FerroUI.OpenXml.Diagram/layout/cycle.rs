@@ -93,14 +93,14 @@ impl Solver<'_> {
         // The smallest circle where the nodes have the distance they want from each other.
         let space = |kind| self.value(node, kind).filter(|value| value.is_finite());
         let gap = space(ConstraintKind::SiblingSpacing).unwrap_or(0.0);
-        let mut radius = 0.0_f64;
         let pairs = if is_closed {
             count
         } else {
             count.saturating_sub(1)
         };
-        if count > 1 {
-            for index in 0..pairs {
+        let radius_with = |gap: f64| {
+            let mut radius = 0.0_f64;
+            for index in 0..if count > 1 { pairs } else { 0 } {
                 let other = (index + 1) % count;
                 let half = (step / 2.0).to_radians().sin().abs();
                 let (one, two) = (
@@ -117,6 +117,14 @@ impl Solver<'_> {
                 let distance = reach(ring[index]) + reach(ring[other]) + gap;
                 radius = radius.max(distance / (2.0 * half));
             }
+            radius
+        };
+        let mut radius = radius_with(gap);
+        // Nodes can overlap their neighbors, but not so far that they cover the middle.
+        let sizes = ring.iter().map(|&child| self.sizes[child]);
+        let half = sizes.fold(0.0_f64, |most, size| most.max(size.0.min(size.1) / 2.0));
+        if gap < 0.0 && center.is_none() && radius < half {
+            radius = radius_with(0.0);
         }
         if let Some(center) = center {
             let gap = space(ConstraintKind::Spacing).unwrap_or(0.0);
@@ -128,31 +136,13 @@ impl Solver<'_> {
             }
         }
         if let Some(diameter) = space(ConstraintKind::Diameter) {
-            // A rule can let the circle grow; without one its size is given.
-            let can_grow = found
-                .rules
-                .iter()
-                .any(|rule| rule.kind == ConstraintKind::Diameter);
-            radius = if can_grow {
-                radius.max(diameter / 2.0)
-            } else {
-                diameter / 2.0
-            };
+            radius = radius.max(diameter / 2.0);
         }
 
         let (mut low, mut high) = (
             (f64::INFINITY, f64::INFINITY),
             (f64::NEG_INFINITY, f64::NEG_INFINITY),
         );
-        if is_closed && count > 1 {
-            // The room is that of the whole circle, also where no node is at its bottom.
-            let sizes = ring.iter().map(|&child| self.sizes[child]);
-            let most = sizes.fold((0.0_f64, 0.0_f64), |most, size| {
-                (most.0.max(size.0), most.1.max(size.1))
-            });
-            high = (radius + most.0 / 2.0, radius + most.1 / 2.0);
-            low = (-high.0, -high.1);
-        }
         let mut put = |solver: &mut Self, child: usize, middle: Length2| {
             let size = solver.sizes[child];
             let place = (middle.0 - size.0 / 2.0, middle.1 - size.1 / 2.0);

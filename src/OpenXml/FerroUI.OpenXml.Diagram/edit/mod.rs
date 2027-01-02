@@ -49,12 +49,10 @@ pub enum NodePlace {
 pub struct ShapeChange {
     /// Factors of the size that the layout gives.
     pub scale: (f64, f64),
-    /// The way from the place that the layout gives, in parts of the size.
+    /// The way from the place that the layout gives, in parts of the size that it gives.
     pub offset: (f64, f64),
     /// The rotation in degrees, clockwise.
     pub angle: f64,
-    /// Whether the sizes of the characters are those in the text, and not fitted ones.
-    pub keeps_text_size: bool,
 }
 
 impl Default for ShapeChange {
@@ -63,7 +61,6 @@ impl Default for ShapeChange {
             scale: (1.0, 1.0),
             offset: (0.0, 0.0),
             angle: 0.0,
-            keeps_text_size: false,
         }
     }
 }
@@ -522,6 +519,16 @@ impl Diagram {
         true
     }
 
+    /// Chooses whether the characters of a node have the sizes that are in its text, and not ones that
+    /// are fitted to the shape.
+    pub fn keep_text_size(&mut self, id: &str, keeps: bool) -> bool {
+        let Some(point) = self.data.point_mut(id).filter(|point| point.is_node()) else {
+            return false;
+        };
+        point.set_property("custT", keeps.then_some("1"));
+        true
+    }
+
     /// Changes the layout to one of the gallery.
     pub fn set_layout(&mut self, kind: LayoutKind) {
         self.set_layout_definition(kind.definition());
@@ -712,7 +719,6 @@ impl Diagram {
             ("custLinFactNeighborX", None),
             ("custLinFactNeighborY", None),
             ("custAng", angle.map(|angle| format!("{angle}"))),
-            ("custT", change.keeps_text_size.then(|| "1".to_owned())),
         ];
         for (name, value) in values {
             point.set_property(name, value.as_deref());
@@ -720,8 +726,8 @@ impl Diagram {
         true
     }
 
-    /// Takes back what a user changed of the shapes: their sizes, places and looks. The texts and
-    /// the pictures stay.
+    /// Takes back what a user changed of the shapes: their sizes, places and looks, and the sizes of
+    /// their characters. The texts and the pictures stay.
     pub fn reset_shapes(&mut self) {
         let pictures = self.pictures();
         for point in &mut self.data.points {
@@ -734,6 +740,7 @@ impl Diagram {
                 }
             } else if point.is_node() {
                 point.shape = None;
+                point.set_property("custT", None);
             }
         }
         for (id, picture) in pictures {

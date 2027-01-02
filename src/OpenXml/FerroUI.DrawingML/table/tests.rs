@@ -203,6 +203,17 @@ fn the_part_that_counts_most_gives_the_look() {
 }
 
 #[test]
+fn a_table_without_a_style_has_the_lines_of_a_grid() {
+    let styles = TableStyleList::default();
+    let mut properties = named(2, 2).properties;
+    properties.style = None;
+    assert_eq!(styles.of(&properties).unwrap().id, styles.find(BuiltInStyle::TABLE_GRID).unwrap().id);
+    // One that nobody knows has nothing.
+    properties.style = Some("{00000000-0000-0000-0000-000000000000}".into());
+    assert!(styles.of(&properties).is_none());
+}
+
+#[test]
 fn every_style_is_drawn() {
     with_context(|context, renderer| {
         let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());

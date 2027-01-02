@@ -161,9 +161,9 @@ named_enum! {
 named_enum! {
     /// Which of the children of a layout node is on top (`ST_ChildOrderType`).
     pub enum ChildOrder {
-        /// The first one.
+        /// The last one: the first one is at the bottom.
         Bottom = "b",
-        /// The last one.
+        /// The first one.
         Top = "t",
     }
 }

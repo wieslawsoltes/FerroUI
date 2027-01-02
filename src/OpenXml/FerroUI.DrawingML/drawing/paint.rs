@@ -79,7 +79,32 @@ fn stops(gradient: &GradientFill, colors: &ColorContext<'_>) -> Vec<(f64, Rgba)>
         .map(|stop| ((f64::from(stop.position) / 100_000.0).clamp(0.0, 1.0), stop.color.resolve(colors)))
         .collect();
     stops.sort_by(|a, b| a.0.total_cmp(&b.0));
-    stops
+    match stops[..] {
+        [from, to] if from.0 < to.0 && from.1 != to.1 => between_two(from, to),
+        _ => stops,
+    }
+}
+
+/// The colors between the two of a gradient that has no others: PowerPoint mixes them as light, with
+/// a soft start and a soft end. Measured in pictures that it made; with more than two colors it
+/// mixes the numbers of each pair, as the brushes do.
+fn between_two((start, from): (f64, Rgba), (end, to): (f64, Rgba)) -> Vec<(f64, Rgba)> {
+    const STEPS: u32 = 24;
+    const GAMMA: f64 = 2.2;
+    (0..=STEPS)
+        .map(|step| {
+            let t = f64::from(step) / f64::from(STEPS);
+            let soft = t * t * (3.0 - 2.0 * t);
+            let mix = |a: f64, b: f64| (a.powf(GAMMA) * (1.0 - soft) + b.powf(GAMMA) * soft).powf(1.0 / GAMMA);
+            let color = Rgba {
+                red: mix(from.red, to.red),
+                green: mix(from.green, to.green),
+                blue: mix(from.blue, to.blue),
+                alpha: from.alpha + (to.alpha - from.alpha) * soft,
+            };
+            (start + (end - start) * t, color)
+        })
+        .collect()
 }
 
 fn color_at(stops: &[(f64, Rgba)], position: f64) -> Rgba {
@@ -130,8 +155,9 @@ fn gradient_brush(
         GradientKind::Linear { angle, is_scaled } => {
             let mut angle = (f64::from(angle) / 60_000.0).to_radians();
             if is_scaled && tile.width > 0.0 {
-                // The angle of a square, stretched with it to the shape.
-                angle = (angle.sin() * tile.height).atan2(angle.cos() * tile.width);
+                // The gradient of a square, stretched with it to the shape: its lines of one color
+                // are stretched, and the gradient goes across them.
+                angle = (angle.sin() * tile.width).atan2(angle.cos() * tile.height);
             }
             let (sin, cos) = angle.sin_cos();
             // The first and the last color go through the corners.
@@ -456,8 +482,10 @@ fn picture_brush(
     colors: &ColorContext<'_>,
     area: &PaintArea<'_>,
 ) -> Option<Rc<dyn IImmutableBrush>> {
-    let ImageContent::Bitmap(bitmap) = painter.picture_in(&picture.blip, colors)? else { return None };
-    if let Some((first, mode)) = tile(picture, bitmap.size(), area.bounds) {
+    let content = painter.picture_in(&picture.blip, colors)?;
+    let natural = painter.natural_size(&picture.blip, &content);
+    let ImageContent::Bitmap(bitmap) = content else { return None };
+    if let Some((first, mode)) = tile(picture, natural, area.bounds) {
         // Twice the size of the tile is enough for a slide on a dense display.
         let largest = Size::new(first.width * 2.0, first.height * 2.0);
         let bitmap = painter.images.part(&bitmap, crop(picture.crop, first).0, largest, painter.render);

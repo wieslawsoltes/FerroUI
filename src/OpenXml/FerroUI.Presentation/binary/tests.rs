@@ -178,6 +178,11 @@ fn slide() -> Vec<u8> {
 }
 
 fn document() -> Vec<u8> {
+    document_with("www.example.com", 8)
+}
+
+/// The document with the name of its link and the number of what the link goes to.
+fn document_with(link: &str, to: u8) -> Vec<u8> {
     let size = [5_760, 4_320, 4_320, 5_760, 1, 2, 0, 0].map(|value: u32| value);
     let head = [longs(&size), shorts(&[1, 0]), vec![0; 4]].concat();
     let mut font = wide("Arial");
@@ -186,12 +191,12 @@ fn document() -> Vec<u8> {
     let link = container(
         kind::HYPERLINK,
         0,
-        &[atom(kind::HYPERLINK_ATOM, 0, &longs(&[7])), atom(kind::STRING, 0, &wide("www.example.com"))],
+        &[atom(kind::HYPERLINK_ATOM, 0, &longs(&[7])), atom(kind::STRING, 0, &wide(link))],
     );
     let persist = |part: u32, id: u32| atom(kind::SLIDE_PERSIST, 0, &longs(&[part, 4, 2, id, 0]));
     // Two paragraphs, the second one a level deeper and bold.
     let styles = [longs(&[6]), shorts(&[0]), longs(&[0, 7]), shorts(&[1]), longs(&[0, 6, 0, 7, 1]), shorts(&[1])];
-    let interaction = [longs(&[0, 7]), vec![4, 0, 0, 0, 8, 0, 0, 0]].concat();
+    let interaction = [longs(&[0, 7]), vec![4, 0, 0, 0, to, 0, 0, 0]].concat();
     let slides = [
         persist(3, 256),
         atom(kind::TEXT_HEADER, 0, &longs(&[0])),
@@ -300,6 +305,19 @@ fn an_old_file_becomes_a_presentation_of_today() {
         assert!(matches!(ellipse.properties.fill, Some(Fill::Solid(_))));
         assert_eq!(ellipse.properties.line.as_ref().unwrap().width, Some(25_400));
     }
+}
+
+#[test]
+fn a_link_that_only_has_the_name_of_a_slide_goes_there() {
+    let action = |name: &str| {
+        let presentation = Presentation::open(file(&[document_with(name, 7), master(), slide()], None)).unwrap();
+        let text = shape_with(&presentation, 2_051).text.clone().unwrap();
+        let sheet = presentation.sheet(SheetRef::Slide(0)).unwrap();
+        text.paragraphs[0].runs[0].properties.click.as_ref().map(|link| LinkAction::of(link, &sheet, &presentation))
+    };
+    assert_eq!(action("Slide 1"), Some(LinkAction::Slide(0)));
+    assert_eq!(action("Slide 2"), None);
+    assert_eq!(action("Overview"), None);
 }
 
 #[test]

@@ -14,7 +14,7 @@ use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::ShapeProperties;
-use ferroui_drawingml::text::{Bullet, Paragraph, ParagraphProperties, TextBody};
+use ferroui_drawingml::text::{Bullet, Paragraph, ParagraphProperties, Run, TextBody};
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{ct, rel, relative_target, resolve_target, Element, Ns, Package, Relationships, SmallStr};
@@ -118,6 +118,20 @@ fn with_sizes(paragraph: &mut Paragraph, text: &TextBody) {
             Arc::make_mut(&mut run.properties).size = given;
         }
     }
+    if paragraph.runs.is_empty() && given.is_some() {
+        let end = paragraph.end.get_or_insert_default();
+        if end.size.is_none() {
+            Arc::make_mut(end).size = given;
+        }
+    }
+}
+
+/// Takes the sizes out of characters that are fitted to their shape.
+fn without_sizes(paragraph: &mut Paragraph) {
+    let characters = paragraph.runs.iter_mut().map(|run| &mut run.properties).chain(&mut paragraph.end);
+    for characters in characters.filter(|characters| characters.size.is_some()) {
+        Arc::make_mut(characters).size = None;
+    }
 }
 
 /// Writes a changed text of a shape into the nodes whose texts are in it. A paragraph that is new
@@ -142,16 +156,15 @@ fn change_text(
             for paragraph in &mut text.paragraphs {
                 Arc::make_mut(paragraph).properties = Arc::default();
             }
+            let has_size = |paragraph: &Arc<Paragraph>| paragraph.runs.iter().any(|run| run.properties.size.is_some());
+            let keeps_size = text.paragraphs.iter().any(has_size);
             diagram.set_text_body(&first, text);
+            if keeps_size {
+                diagram.keep_text_size(&first, true);
+            }
         }
         return;
     }
-    let has_own_sizes = |text: &TextBody| {
-        let mut runs = text.paragraphs.iter().flat_map(|paragraph| &paragraph.runs);
-        runs.any(|run| run.properties.size.is_some())
-    };
-    let keeps_sizes =
-        diagram.data.point(shape).is_some_and(|point| point.property("custT") == Some("1")) || has_own_sizes(after);
     // The paragraphs at both ends that stayed as they were belong to who they belonged to.
     let start = old.iter().zip(new).take_while(|(old, new)| old == new).count();
     let most = old.len().min(new.len()) - start;
@@ -168,6 +181,17 @@ fn change_text(
             (None, (old.len() - end).saturating_sub(1))
         }
     };
+    // The nodes whose characters have sizes that a user gave them, now or before.
+    let mut sized: Vec<SmallStr> =
+        shown.iter().filter(|point| point.keeps_text_size()).map(|point| point.id.clone()).collect();
+    for (index, paragraph) in new.iter().enumerate() {
+        let like = owner_of(index).1;
+        let was = |size| old[like].runs.iter().any(|run| run.properties.size == size);
+        let is_new = |run: &Run| run.properties.size.is_some() && !was(run.properties.size);
+        if paragraph.runs.iter().any(is_new) && !sized.contains(&owners[like].0) {
+            sized.push(owners[like].0.clone());
+        }
+    }
     let mut texts: Vec<(SmallStr, Vec<Arc<Paragraph>>)> = Vec::new();
     // New nodes, each behind another one.
     let mut added: Vec<(SmallStr, Arc<Paragraph>)> = Vec::new();
@@ -175,8 +199,10 @@ fn change_text(
         let (known, like) = owner_of(index);
         let (owner, place) = &owners[like];
         let mut own = Paragraph::clone(paragraph);
-        if keeps_sizes {
+        if sized.contains(owner) {
             with_sizes(&mut own, after);
+        } else {
+            without_sizes(&mut own);
         }
         let saved = diagram.text(owner).and_then(|text| text.paragraphs.get(*place)).cloned().unwrap_or_default();
         let mut properties = ParagraphProperties::clone(&saved.properties);
@@ -197,11 +223,8 @@ fn change_text(
     let mut gone: Vec<SmallStr> = owners.iter().map(|(owner, _)| owner.clone()).collect();
     gone.dedup();
     gone.retain(|owner| texts.iter().all(|(id, _)| id != owner));
-    let shape = SmallStr::from(shape);
-    if keeps_sizes {
-        if let Some(point) = diagram.data.point_mut(&shape) {
-            point.set_property("custT", Some("1"));
-        }
+    for id in &sized {
+        diagram.keep_text_size(id, true);
     }
     for (id, paragraphs) in texts {
         let text = diagram.text(&id).cloned().unwrap_or_default();
@@ -213,6 +236,7 @@ fn change_text(
     for (behind, paragraph) in added.into_iter().rev() {
         if let Some(id) = diagram.add_node(Some(&behind), NodePlace::After, "") {
             diagram.set_text_body(&id, TextBody { paragraphs: vec![paragraph], ..TextBody::default() });
+            diagram.keep_text_size(&id, sized.contains(&behind));
         }
     }
     for id in gone {
@@ -234,7 +258,6 @@ fn change_of(point: &Point) -> ShapeChange {
             number("custLinFactY") + number("custLinFactNeighborY"),
         ),
         angle: number("custAng") * 100_000.0 / 60_000.0,
-        keeps_text_size: point.property("custT") == Some("1"),
     }
 }
 

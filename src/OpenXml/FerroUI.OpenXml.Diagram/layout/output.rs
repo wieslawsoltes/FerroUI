@@ -3,7 +3,7 @@
 use super::connector::{Connector, ConnectorShape, Placed};
 use super::graph::Graph;
 use super::look::{LabelPlace, Looks};
-use super::solve::Solver;
+use super::solve::{is_vertical, Length2, Solver};
 use super::tree::Tree;
 use super::{DiagramLayout, ShapeSource, EMU};
 use crate::model::{AlgorithmKind, ChildOrder, ParameterKind, PointKind};
@@ -95,25 +95,73 @@ fn bounds(place: &Placed) -> EmuRect {
     )
 }
 
+/// How much room there is to the node beside another one in a line: that of what is between them.
+fn neighbor_room(solver: &Solver<'_>, node: usize) -> Length2 {
+    let (scale, size) = (solver.node(node).custom_scale(), solver.sizes[node]);
+    let own = (size.0 / scale.0, size.1 / scale.1);
+    let Some(parent) = solver.node(node).parent.map(|parent| solver.node(parent)) else {
+        return own;
+    };
+    if parent.kind() != AlgorithmKind::Linear {
+        return own;
+    }
+    let siblings = &parent.children;
+    let at = siblings.iter().position(|&one| one == node).unwrap_or(0);
+    let down = is_vertical(parent);
+    let room = |index: Option<usize>| {
+        let &beside = siblings.get(index?)?;
+        let size = solver.sizes[beside];
+        let size = if down { size.1 } else { size.0 };
+        let is_space = solver.node(beside).kind() == AlgorithmKind::Space;
+        (is_space && !solver.node(beside).has_visible_shape() && size > 0.0).then_some(size)
+    };
+    let room = room(Some(at + 1)).or_else(|| room(at.checked_sub(1)));
+    match (room, down) {
+        (Some(room), true) => (own.0, room),
+        (Some(room), false) => (room, own.1),
+        (None, _) => own,
+    }
+}
+
 /// The places of all nodes in the frame, with what the user moved.
-fn places(solver: &Solver<'_>) -> Vec<Placed> {
-    let mut places: Vec<Placed> = Vec::with_capacity(solver.tree.nodes.len());
+fn places(solver: &Solver<'_>, frame: Length2) -> Vec<Placed> {
+    let count = solver.tree.nodes.len();
+    let mut places: Vec<Placed> = Vec::with_capacity(count);
+    let mut moved = vec![(0.0, 0.0); count];
     for (index, node) in solver.tree.nodes.iter().enumerate() {
         let origin = node
             .parent
             .map_or((0.0, 0.0), |parent| (places[parent].x, places[parent].y));
         let size = solver.sizes[index];
         let (mut x, mut y) = solver.places[index];
-        x += origin.0 + node.custom.offset.0 * size.0;
-        y += origin.1 + node.custom.offset.1 * size.1;
+        x += origin.0;
+        y += origin.1;
+        let (own, beside) = (node.custom.offset, node.custom.neighbor_offset);
+        if own != (0.0, 0.0) || beside != (0.0, 0.0) {
+            let room = neighbor_room(solver, index);
+            // What is moved stays in the frame.
+            let way = |at: f64, by: f64, size: f64, frame: f64| match by == 0.0 {
+                true => 0.0,
+                false => (at + by).min(frame - size).max(0.0) - at,
+            };
+            let scale = node.custom_scale();
+            let across = own.0 * size.0 / scale.0 + beside.0 * room.0;
+            let down = own.1 * size.1 / scale.1 + beside.1 * room.1;
+            moved[index] = (
+                way(x, across, size.0, frame.0),
+                way(y, down, size.1, frame.1),
+            );
+            x += moved[index].0;
+            y += moved[index].1;
+        }
         if let Some(name) = &node.definition.moves_with {
             let siblings = solver.tree.siblings(index).iter();
             let leader = siblings
                 .copied()
                 .find(|&one| solver.node(one).definition.name == *name);
             if let Some(leader) = leader.filter(|&leader| leader != index) {
-                x += solver.node(leader).custom.offset.0 * solver.sizes[leader].0;
-                y += solver.node(leader).custom.offset.1 * solver.sizes[leader].1;
+                x += moved[leader].0;
+                y += moved[leader].1;
             }
         }
         places.push(Placed {
@@ -141,8 +189,10 @@ pub(super) fn shapes(
     diagram: &Diagram,
     solver: &mut Solver<'_>,
     theme: ThemeContext<'_>,
+    frame: Length2,
 ) -> DiagramLayout {
-    let mut places = places(solver);
+    let mut places = places(solver, frame);
+    solver.share_distances(&places);
     let mut connectors = HashMap::new();
     let mut texts: HashMap<usize, Vec<usize>> = HashMap::new();
     for node in 0..solver.tree.nodes.len() {
@@ -194,7 +244,7 @@ fn place_labels(
     // A text without a size of its own is as big as the arrow.
     let size = match connector.shape {
         ConnectorShape::Arrow { .. } => (connector.place.width, connector.place.height),
-        ConnectorShape::Path { .. } => (0.0, 0.0),
+        ConnectorShape::Round { .. } | ConnectorShape::Path { .. } => (0.0, 0.0),
     };
     solver.set(node, K::Width, size.0);
     solver.set(node, K::Height, size.1);
@@ -224,30 +274,36 @@ impl Output<'_, '_> {
     fn visit(&mut self) {
         let nodes = &self.solver.tree.nodes;
         let mut order = Vec::with_capacity(nodes.len());
-        // The nodes that are not done, the next one last.
-        let mut open = vec![0];
-        while let Some(node) = open.pop() {
+        // The nodes that are not done, the next one last, each with the order of the node above it.
+        let mut open = vec![(0, ChildOrder::Bottom)];
+        while let Some((node, above)) = open.pop() {
             order.push(node);
             let found = &nodes[node];
             if found.kind() == AlgorithmKind::Connector {
                 continue;
             }
-            // The first child is at the back, or at the front.
-            if found.definition.child_order == Some(ChildOrder::Top) {
-                open.extend(&found.children);
+            // The first child is at the back, or at the front. That is also so for the nodes below
+            // the children, as long as they do not say something else.
+            let own = found.definition.child_order.unwrap_or(above);
+            let children = found.children.iter().map(|&child| (child, own));
+            if own == ChildOrder::Top {
+                open.extend(children);
             } else {
-                open.extend(found.children.iter().rev());
+                open.extend(children.rev());
             }
         }
-        // Shapes can be moved over others. All nodes count, also those that are not seen.
-        let mut keys: Vec<(i64, i64, usize)> = (0_i64..)
+        // Shapes can be moved over others. All nodes count, also those that are not seen. One after
+        // the other goes to its place, where it is under what was there when it came from above.
+        let mut keys: Vec<(i64, i64, i64, usize)> = (0_i64..)
             .zip(order)
             .map(|(index, node)| {
                 let offset = nodes[node].shape.map_or(0, |shape| shape.order_offset);
-                (index + i64::from(offset), i64::from(offset.signum()), node)
+                let moved = i64::from(offset.signum());
+                let last = if moved < 0 { -index } else { index };
+                ((index + i64::from(offset)).max(0), moved, last, node)
             })
             .collect();
-        keys.sort_by_key(|&(at, moved, _)| (at, moved));
+        keys.sort_unstable();
         for (.., node) in keys {
             self.shape(node);
         }
@@ -321,7 +377,7 @@ impl Output<'_, '_> {
                 height: place.width,
             }
         } else {
-            place
+            turned_inside(&place, template.rotation)
         };
         let turned = found.custom.angle + self.solver.turns[node];
         let mut transform = Transform2D::new(bounds(&upright));
@@ -354,17 +410,22 @@ impl Output<'_, '_> {
             shape.text = Some(text.write(sizes, self.solver.insets(node, sizes)));
             let area = self.solver.text_area(node, place.width, place.height).0;
             let is_turned = self.solver.is_text_turned(node);
+            let quarters = self.solver.text_quarters(node);
             let around = if is_turned { &upright } else { &place };
+            let (width, height) = match quarters % 2 {
+                0 => (around.width, around.height),
+                _ => (around.height, around.width),
+            };
             let area = Placed {
-                x: around.x + area.x,
-                y: around.y + area.y,
+                x: center.0 - width / 2.0 + area.x,
+                y: center.1 - height / 2.0 + area.y,
                 width: area.width,
                 height: area.height,
             };
             let angle = if is_turned {
                 template.rotation + turned
             } else {
-                found.custom.angle
+                turned - 90.0 * f64::from(quarters)
             };
             let mut place = turned_about(&area, center, angle);
             let is_upside_down = (90.0 + 1e-6..270.0 - 1e-6).contains(&angle.rem_euclid(360.0));
@@ -385,15 +446,27 @@ impl Output<'_, '_> {
             ConnectorShape::Arrow { shape, angle, stem } => {
                 let preset = PresetShape::from_name(shape);
                 let geometry = preset.map_or_else(Geometry::rectangle, |shape| {
-                    let adjusts = match shape.name() {
-                        "rect" => Vec::new(),
-                        _ => vec![("adj1".into(), stem * 100_000.0), ("adj2".into(), 50_000.0)],
+                    let adjusts = match shape.name().ends_with("Arrow") {
+                        false => Vec::new(),
+                        true => vec![("adj1".into(), stem * 100_000.0), ("adj2".into(), 50_000.0)],
                     };
                     Geometry::Preset(PresetGeometry { shape, adjusts })
                 });
                 let mut transform = Transform2D::new(bounds(&connector.place));
                 transform.set_rotation_degrees(*angle);
                 (geometry, transform, false)
+            }
+            ConnectorShape::Round { shape, adjusts } => {
+                let geometry =
+                    PresetShape::from_name(shape).map_or_else(Geometry::rectangle, |shape| {
+                        let adjusts = adjusts.iter();
+                        let adjusts = adjusts.map(|&(name, value)| (name.into(), value.round()));
+                        Geometry::Preset(PresetGeometry {
+                            shape,
+                            adjusts: adjusts.collect(),
+                        })
+                    });
+                (geometry, Transform2D::new(bounds(&connector.place)), false)
             }
             ConnectorShape::Path {
                 commands,
@@ -473,6 +546,38 @@ impl Output<'_, '_> {
     }
 }
 
+/// The box that is as big as a place after it is turned by an angle that is not a quarter turn.
+fn turned_inside(place: &Placed, angle: f64) -> Placed {
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let (sin, cos) = (sin.abs(), cos.abs());
+    let both = cos * cos - sin * sin;
+    if sin < 1e-3 || cos < 1e-3 {
+        return *place;
+    }
+    let (width, height) = (place.width, place.height);
+    let size = (
+        (width * cos - height * sin) / both,
+        (height * cos - width * sin) / both,
+    );
+    // Long places, and those turned by half of a quarter, get a box of their own form.
+    let is_found = both.abs() > 1e-3 && size.0 > 0.0 && size.1 > 0.0;
+    let size = match is_found {
+        true => size,
+        false => {
+            let part =
+                (width / (width * cos + height * sin)).min(height / (width * sin + height * cos));
+            (width * part, height * part)
+        }
+    };
+    let center = place.center();
+    Placed {
+        x: center.0 - size.0 / 2.0,
+        y: center.1 - size.1 / 2.0,
+        width: size.0,
+        height: size.1,
+    }
+}
+
 /// A part of a shape that is turned with the shape about its middle.
 fn turned_about(area: &Placed, center: (f64, f64), angle: f64) -> Transform2D {
     let (x, y) = area.center();
@@ -500,8 +605,10 @@ fn custom(
     is_closed: bool,
 ) -> (Geometry, EmuRect) {
     const LEAST: f64 = 0.5;
+    // As wide as Office makes it, a tenth of an inch.
+    const STRAIGHT: f64 = 2.54;
     let wide = |start: f64, length: f64| match length < LEAST {
-        true => (start + length / 2.0 - LEAST / 2.0, LEAST),
+        true => (start + length / 2.0 - STRAIGHT / 2.0, STRAIGHT),
         false => (start, length),
     };
     let (x, width) = wide(place.x, place.width);

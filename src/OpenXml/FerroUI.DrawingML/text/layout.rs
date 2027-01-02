@@ -3,7 +3,7 @@
 use super::{
     Autofit, BodyProperties, Bullet, BulletFont, BulletSize, CharacterProperties, Field, ListStyle, ObjectInput,
     Paragraph, ParagraphProperties, RunContent, TabAlignment, TextAlignment, TextAnchor, TextBody, TextCaps,
-    TextObject, TextObjects, TextPosition, TextRange, TextSpacing, VerticalText, WarpReference,
+    TextObject, TextObjects, TextOverflow, TextPosition, TextRange, TextSpacing, VerticalText, WarpReference,
 };
 use crate::theme::FontScheme;
 use ferroui_document_text::{
@@ -15,6 +15,13 @@ use ferroui_openxml::units::emu_to_pixels;
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// How far lines are from each other, for letters of size 1: the same for all fonts. Measured in
+/// pictures that PowerPoint made, and in the heights of shapes that fit their text.
+const LINE_HEIGHT: f64 = 1.2;
+
+/// The part of what wider lines add that is below the letters, measured there too.
+const MORE_BELOW: f64 = 0.3;
 
 /// Pixels in a hundredth of a point.
 const PIXELS: f64 = 96.0 / 7_200.0;
@@ -100,6 +107,8 @@ pub struct LaidParagraph {
     /// The properties of each run of `shaped`, which are those of the document in their order.
     pub runs: Vec<Arc<CharacterProperties>>,
     pub bullet: Option<LaidBullet>,
+    /// The sizes of the characters in pixels, each with the end of its run. An object has none.
+    sizes: Vec<(usize, f64)>,
     /// The objects in the text, with the indices of their runs.
     objects: Vec<(usize, Rc<dyn TextObject>)>,
     /// The offsets in the document and on the screen where they differ: a field shows another text
@@ -132,6 +141,36 @@ pub struct LaidObject {
     pub object: Rc<dyn TextObject>,
     /// Its left edge on the baseline, in the coordinates of the text.
     pub origin: Point,
+}
+
+impl LaidParagraph {
+    /// The room above and below the baseline of a line. Lines are as far from each other as the
+    /// size of their letters asks, whatever the font wants: only where the baseline is between
+    /// them comes from the font.
+    fn room(&self, line: &Line) -> (f64, f64) {
+        let (start, end) = (line.start as usize, line.end as usize);
+        let mut from = 0;
+        let mut size: f64 = 0.0;
+        let mut objects: Option<(f64, f64)> = None;
+        for (run, &(to, own)) in self.sizes.iter().enumerate() {
+            let is_on_line = if start == end { from <= start && start <= to } else { from < end && start < to };
+            from = to;
+            if !is_on_line {
+                continue;
+            }
+            size = size.max(own);
+            if let Some((_, object)) = self.objects.iter().find(|(index, _)| *index == run) {
+                let room = object.room();
+                let (above, below) = objects.unwrap_or_default();
+                objects = Some((above.max(room.ascent), below.max(room.descent)));
+            }
+        }
+        let (above, below) = (f64::from(line.ascent), f64::from(line.descent));
+        let part = if objects.is_some() || above + below <= 0.0 { 0.22 } else { below / (above + below) };
+        let whole = size * LINE_HEIGHT;
+        let (above, below) = objects.unwrap_or_default();
+        (above.max(whole * (1.0 - part)), below.max(whole * part))
+    }
 }
 
 /// A line with its place in the coordinates of the text, which [`TextLayout::transform`] takes to
@@ -170,6 +209,8 @@ pub struct TextLayout {
     /// The form the text is bent into when it is drawn. Carets and hits are those of the lines as
     /// they are here, which is how a text looks while it is edited.
     pub warp: Option<Arc<WarpReference>>,
+    /// Whether what is below the room is not seen.
+    pub is_cut: bool,
 }
 
 impl LaidParagraph {
@@ -234,10 +275,18 @@ impl Builder<'_> {
         f64::from(self.step.font_scale) / 100_000.0
     }
 
+    /// The size of characters in pixels, before they are raised or lowered. Text that was made
+    /// smaller for its shape has whole points.
+    fn size(&self, properties: &CharacterProperties) -> f64 {
+        let size = properties.points();
+        let size = if self.step.font_scale < 100_000 { (size * self.font_scale()).round().max(1.0) } else { size };
+        size * 100.0 * PIXELS
+    }
+
     /// The fonts and the size of characters.
     fn style(&self, properties: &CharacterProperties, text: &str) -> Rc<TextStyle> {
         let baseline = f64::from(properties.baseline.unwrap_or(0)) / 100_000.0;
-        let full = properties.points() * 100.0 * PIXELS * self.font_scale();
+        let full = self.size(properties);
         let size = if baseline == 0.0 { full } else { full * SCRIPT_SIZE };
         let language = properties.language.as_deref();
         let latin = properties.latin.as_ref().map_or("+mn-lt", |font| &font.typeface);
@@ -379,8 +428,20 @@ impl Builder<'_> {
         source.right_to_left = properties.right_to_left == Some(true);
         let shaped = self.context.shape(&source);
         let bullet = self.bullet(&properties, level, resolved.first().filter(|_| !text.is_empty()));
+        let mut at = 0;
+        let mut sizes: Vec<(usize, f64)> = Vec::with_capacity(runs.len().max(1));
+        for (run, properties) in runs.iter().zip(&resolved) {
+            at += run.length;
+            sizes.push((at, self.size(properties)));
+        }
+        for (run, _) in &objects {
+            sizes[*run].1 = 0.0;
+        }
+        if text.is_empty() {
+            sizes = vec![(0, self.size(&end))];
+        }
         properties.characters = Some(base);
-        LaidParagraph { shaped, properties, runs: resolved, bullet, objects, fields }
+        LaidParagraph { shaped, properties, runs: resolved, bullet, sizes, objects, fields }
     }
 
     /// The bullet of a paragraph, which has one only with text.
@@ -434,9 +495,11 @@ impl Builder<'_> {
             own.east_asian = Some(font.clone());
             own.complex = Some(font.clone());
         }
-        let size = own.points() * 100.0 * PIXELS * self.font_scale();
+        let size = self.size(&own);
         let characters = Arc::clone(characters);
         if text.is_empty() {
+            // A picture is as high as a capital letter.
+            let size = size * 0.7;
             return Some(LaidBullet { text: None, x: 0.0, width: size, size, characters });
         }
         let units: Vec<u16> = text.encode_utf16().collect();
@@ -505,13 +568,13 @@ impl Builder<'_> {
             let Some(line) = paragraph.shaped.break_line(self.context, start, &options) else { break };
             start = line.end as usize;
             let is_last = line.ends == LineEnd::Paragraph;
-            let (ascent, descent) = (f64::from(line.ascent + line.gap), f64::from(line.descent));
+            let (ascent, descent) = paragraph.room(&line);
             let natural = ascent + descent;
             let height = match properties.line_spacing {
                 Some(TextSpacing::Percent(part)) => {
                     natural * (f64::from(part - self.step.line_reduction) / 100_000.0).max(0.1)
                 }
-                Some(TextSpacing::Points(points)) => f64::from(points) * PIXELS * self.font_scale(),
+                Some(TextSpacing::Points(points)) => f64::from(points) * PIXELS,
                 None => natural * (1.0 - f64::from(self.step.line_reduction) / 100_000.0),
             };
             lines.push(LaidLine {
@@ -519,8 +582,8 @@ impl Builder<'_> {
                 x: if is_rtl { end_margin } else { edge },
                 top: 0.0,
                 height,
-                // The room between the lines is above them.
-                baseline: height - descent,
+                // What is left out is above the letters, and the larger part of what is added.
+                baseline: height - descent - (height - natural).max(0.0) * MORE_BELOW,
                 ascent,
                 descent,
                 is_first,
@@ -540,7 +603,7 @@ impl Builder<'_> {
                 let part = f64::from(part) / 100_000.0 * (1.0 - f64::from(self.step.line_reduction) / 100_000.0);
                 (line.ascent + line.descent) * part
             }
-            Some(TextSpacing::Points(points)) => f64::from(points) * PIXELS * self.font_scale(),
+            Some(TextSpacing::Points(points)) => f64::from(points) * PIXELS,
             None => 0.0,
         }
     }
@@ -641,12 +704,13 @@ impl TextLayout {
             (inset(properties.left, BodyProperties::INSETS.0), inset(properties.top, BodyProperties::INSETS.1));
         let (right, bottom) =
             (inset(properties.right, BodyProperties::INSETS.0), inset(properties.bottom, BodyProperties::INSETS.1));
-        let area = Rect::new(
-            input.area.x + left,
-            input.area.y + top,
-            (input.area.width - left - right).max(0.0),
-            (input.area.height - top - bottom).max(0.0),
-        );
+        // Where there is less than nothing left, the text stands in the middle between both edges.
+        let rest = |size: f64, before: f64, after: f64| {
+            let rest = size - before - after;
+            (before + rest.min(0.0) / 2.0, rest.max(0.0))
+        };
+        let ((x, width), (y, height)) = (rest(input.area.width, left, right), rest(input.area.height, top, bottom));
+        let area = Rect::new(input.area.x + x, input.area.y + y, width, height);
         let is_turned = matches!(
             vertical,
             VerticalText::Rotated90 | VerticalText::Rotated270 | VerticalText::EastAsian | VerticalText::Mongolian
@@ -665,7 +729,9 @@ impl TextLayout {
 
         // A text that does not wrap is as wide as its widest line.
         let mut shift = (slack > 0.0 && columns == 1).then_some(room.width - column_width);
-        if !is_stacked && (!properties.wraps() || properties.bent().is_some()) {
+        // Nothing can be told to fit into a shape without a width.
+        let wraps = properties.wraps() && (if is_turned { input.area.height } else { input.area.width }) > 0.0;
+        if !is_stacked && (!wraps || properties.bent().is_some()) {
             let mut widest = 0.0_f64;
             for (index, paragraph) in paragraphs.iter().enumerate() {
                 for line in builder.lines(index, paragraph, UNLIMITED) {
@@ -724,6 +790,9 @@ impl TextLayout {
             vertical,
             step,
             warp: properties.bent().cloned().filter(|_| !is_turned && !is_stacked),
+            is_cut: properties.vertical_overflow == Some(TextOverflow::Clip)
+                && !is_stacked
+                && lowest > room.height + 0.5,
         };
         if is_stacked {
             layout.stack(vertical == VerticalText::StackedRightToLeft);
@@ -731,6 +800,11 @@ impl TextLayout {
         layout.place_bullets();
         layout.anchor(properties, is_stacked);
         layout.transform = text_transform(vertical, area, properties);
+        // A camera of its own turns the text in its shape: about the center of what is written.
+        let bounds = layout.bounds();
+        if let Some(turn) = properties.scene.as_ref().and_then(|scene| scene.turn(bounds)) {
+            layout.transform *= turn;
+        }
         layout
     }
 
@@ -814,6 +888,8 @@ impl TextLayout {
             dx = (self.room.width - (high - low)) / 2.0 - low;
         }
         let part = match properties.anchor() {
+            // Of a text that is cut the beginning is seen.
+            _ if self.is_cut => 0.0,
             TextAnchor::Top | TextAnchor::Justify | TextAnchor::Distribute => 0.0,
             TextAnchor::Center => 0.5,
             TextAnchor::Bottom => 1.0,

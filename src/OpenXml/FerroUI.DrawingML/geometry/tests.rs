@@ -243,3 +243,16 @@ fn a_custom_geometry_is_the_same_after_it_is_saved() {
         }
     }
 }
+
+#[test]
+fn the_text_of_every_shape_has_room() {
+    for shape in super::PresetShape::all() {
+        let area = shape.definition().evaluate(300.0, 200.0, &[]).text_rectangle;
+        assert!(area.width > 10.0 && area.height > 10.0, "{} {area:?}", shape.name());
+        assert!(
+            ferroui_geometry::Rect::new(0.0, 0.0, 300.0, 200.0).inflate(0.5).contains_rect(area),
+            "{}",
+            shape.name()
+        );
+    }
+}

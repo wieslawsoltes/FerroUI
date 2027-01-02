@@ -26,12 +26,13 @@ theorem effect_public_items : ([
     "Effects::read", "Effects::write", "Effects::is_empty", "Effects::shadow"] : List String).Nodup := by
   decide
 
-/-- `fill.rs`: its 21 public items have different names. -/
+/-- `fill.rs`: its 22 public items have different names. -/
 theorem fill_public_items : ([
-    "Fill", "Fill::read", "Fill::find", "Fill::write", "GradientStop", "GradientPath", "GradientKind",
-    "TileFlip", "RelativeInsets", "RelativeInsets::read", "RelativeInsets::write", "RelativeInsets::within",
-    "GradientFill", "GradientFill::linear", "GradientFill::read", "GradientFill::write", "PatternKind",
-    "PatternKind::rows", "PatternFill", "PatternFill::read", "PatternFill::write"] : List String).Nodup := by
+    "Fill", "Fill::read", "Fill::find", "Fill::with_colors", "Fill::write", "GradientStop", "GradientPath",
+    "GradientKind", "TileFlip", "RelativeInsets", "RelativeInsets::read", "RelativeInsets::write",
+    "RelativeInsets::within", "GradientFill", "GradientFill::linear", "GradientFill::read",
+    "GradientFill::write", "PatternKind", "PatternKind::rows", "PatternFill", "PatternFill::read",
+    "PatternFill::write"] : List String).Nodup := by
   decide
 
 /-- `lib.rs`: its 18 items have different names. -/
@@ -93,11 +94,11 @@ theorem theme_public_items : ([
     "Theme::set_object_default", "Theme::custom_colors", "is_fill"] : List String).Nodup := by
   decide
 
-/-- `three_d.rs`: its 14 public items have different names. -/
+/-- `three_d.rs`: its 17 public items have different names. -/
 theorem three_d_public_items : ([
-    "Rotation3D", "Rotation3D::is_zero", "Scene3D", "Scene3D::read", "Scene3D::write", "Scene3D::seen_rotation",
-    "Scene3D::projection", "Scene3D::light_vector", "BevelKind", "Bevel", "Shape3D", "Shape3D::read",
-    "Shape3D::write", "Shape3D::is_flat"] : List String).Nodup := by
+    "Rotation3D", "Rotation3D::is_zero", "Rotation3D::to_degrees", "Scene3D", "Scene3D::read", "Scene3D::write",
+    "Scene3D::seen_rotation", "Scene3D::turn", "Scene3D::axes", "Scene3D::projection", "BevelKind", "Bevel",
+    "Shape3D", "Shape3D::read", "Shape3D::write", "Shape3D::is_flat", "without_perspective"] : List String).Nodup := by
   decide
 
 /-- `xml.rs`: its 7 public items have different names. -/
@@ -132,22 +133,34 @@ theorem color_xml_public_items : ([
     "ColorScheme::read", "ColorScheme::write", "ColorMap::read", "ColorMap::write"] : List String).Nodup := by
   decide
 
-/-- `drawing/effects.rs`: its 3 public items have different names. -/
+/-- `drawing/effects.rs`: its 4 public items have different names. -/
 theorem drawing_effects_public_items : ([
-    "EffectInput", "Painter::apply_effects", "Painter::inside_shadow"] : List String).Nodup := by
+    "EffectInput", "Painter::inner_shadow", "Painter::apply_effects", "Painter::inside_shadow"] : List String).Nodup := by
   decide
 
-/-- `drawing/images.rs`: its 18 public items have different names. -/
+/-- `drawing/head.rs`: its 2 public items have different names. -/
+theorem drawing_head_public_items : ([
+    "PictureHead", "PictureHead::read"] : List String).Nodup := by
+  decide
+
+/-- `drawing/images.rs`: its 19 public items have different names. -/
 theorem drawing_images_public_items : ([
     "Image", "ImageSource", "NoImages", "ImageContent", "ImageContent::size", "VectorReader", "ImageCache",
     "ImageCache::new", "ImageCache::add_vector_reader", "ImageCache::bytes", "ImageCache::clear",
-    "ImageCache::decode", "ImageCache::with_effects", "ImageCache::part", "ImageCache::mask", "read_pixels",
-    "make_bitmap", "change_pixels"] : List String).Nodup := by
+    "ImageCache::decode", "ImageCache::natural_size", "ImageCache::with_effects", "ImageCache::part",
+    "ImageCache::mask", "read_pixels", "make_bitmap", "change_pixels"] : List String).Nodup := by
   decide
 
-/-- `drawing/mod.rs`: its 11 items have different names. -/
+/-- `drawing/light.rs`: its 8 public items have different names. -/
+theorem drawing_light_public_items : ([
+    "Vector", "Lighting", "normalized", "Lighting::new", "Lighting::on", "Lighting::shade", "Lighting::face",
+    "Lighting::cover"] : List String).Nodup := by
+  decide
+
+/-- `drawing/mod.rs`: its 14 items have different names. -/
 theorem drawing_mod_items : ([
-    "effects", "images", "paint", "print", "scene", "shape", "stroke", "svg", "tests", "tiff", "tones"] : List String).Nodup := by
+    "effects", "head", "images", "light", "paint", "print", "scene", "shape", "solid", "stroke", "svg", "tests",
+    "tiff", "tones"] : List String).Nodup := by
   decide
 
 /-- `drawing/paint.rs`: its 8 public items have different names. -/
@@ -161,18 +174,24 @@ theorem drawing_print_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `drawing/scene.rs`: its 26 public items have different names. -/
+/-- `drawing/scene.rs`: its 27 public items have different names. -/
 theorem drawing_scene_public_items : ([
     "DrawCommand", "Layer", "Group", "Scene", "Scene::new", "Scene::is_empty", "Scene::commands",
     "Scene::bounds", "Scene::count", "Scene::push", "Scene::geometry", "Scene::image", "Scene::glyphs",
-    "Scene::glyph_run", "Scene::group", "Scene::transformed", "Scene::append", "Scene::silhouette",
-    "Scene::draw", "Scene::draw_to", "Group::bounds", "DrawTarget", "with_smooth_pictures", "ImmediateTarget",
-    "ImmediateTarget::new", "rectangle_path"] : List String).Nodup := by
+    "Scene::glyph_run", "Scene::group", "Scene::transformed", "Scene::bent", "Scene::append",
+    "Scene::silhouette", "Scene::draw", "Scene::draw_to", "Group::bounds", "DrawTarget", "with_smooth_pictures",
+    "ImmediateTarget", "ImmediateTarget::new", "rectangle_path"] : List String).Nodup := by
   decide
 
-/-- `drawing/shape.rs`: its 6 public items have different names. -/
+/-- `drawing/shape.rs`: its 7 public items have different names. -/
 theorem drawing_shape_public_items : ([
-    "Painter", "ShapeInput", "Painter::picture", "Painter::picture_in", "Painter::shape", "place"] : List String).Nodup := by
+    "Painter", "ShapeInput", "Painter::picture", "Painter::picture_in", "Painter::natural_size",
+    "Painter::shape", "place"] : List String).Nodup := by
+  decide
+
+/-- `drawing/solid.rs`: its 6 public items have different names. -/
+theorem drawing_solid_public_items : ([
+    "Solid", "Sides", "Solid::new", "Solid::draw_sides", "Solid::wires", "Solid::draw_bevel"] : List String).Nodup := by
   decide
 
 /-- `drawing/stroke.rs`: its 3 public items have different names. -/
@@ -185,14 +204,14 @@ theorem drawing_svg_public_items : ([
     "Scene::to_svg"] : List String).Nodup := by
   decide
 
-/-- `drawing/tiff.rs`: its 2 public items have different names. -/
+/-- `drawing/tiff.rs`: its 3 public items have different names. -/
 theorem drawing_tiff_public_items : ([
-    "Picture", "read"] : List String).Nodup := by
+    "Picture", "head", "read"] : List String).Nodup := by
   decide
 
-/-- `drawing/tones.rs`: its 4 public items have different names. -/
+/-- `drawing/tones.rs`: its 6 public items have different names. -/
 theorem drawing_tones_public_items : ([
-    "Tone", "Tones", "Tones::all", "Scene::toned"] : List String).Nodup := by
+    "Tone", "Tones", "Tones::all", "Scene::toned", "Scene::in_color", "Scene::with_colors"] : List String).Nodup := by
   decide
 
 /-- `geometry/combine.rs`: its 2 public items have different names. -/
@@ -229,32 +248,11 @@ theorem geometry_nodes_public_items : ([
     "Outline::open", "Outline::close", "Outline::nearest"] : List String).Nodup := by
   decide
 
-/-- `geometry/path.rs`: its 10 public items have different names. -/
+/-- `geometry/path.rs`: its 11 public items have different names. -/
 theorem geometry_path_public_items : ([
-    "PathFill", "PathCommand", "ShapePath", "PathCommand::map", "ShapePath::map", "ShapePath::transformed",
-    "ShapePath::bounds", "ShapePath::is_closed", "ShapePath::to_geometry", "build_geometry"] : List String).Nodup := by
-  decide
-
-/-- `geometry/xml.rs`: its 4 public items have different names. -/
-theorem geometry_xml_public_items : ([
-    "GeometryDefinition::read", "GeometryDefinition::of_paths", "GeometryDefinition::write", "custom_geometry"] : List String).Nodup := by
-  decide
-
-/-- `table/layout.rs`: its 15 public items have different names. -/
-theorem table_layout_public_items : ([
-    "TableInput", "CellText", "LaidCell", "LaidBorder", "TableLayout", "TableLayout::new", "TableLayout::size",
-    "TableLayout::row_count", "TableLayout::range_bounds", "TableLayout::cell", "TableLayout::cell_at",
-    "TableLayout::nearest", "TableLayout::column_line_at", "TableLayout::row_line_at", "Painter::table"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `table/mod.rs`: its 25 public items have different names. -/
-theorem table_mod_public_items : ([
-    "TableProperties", "TableProperties::read", "TableProperties::write", "TableColumn", "CellBorders",
-    "CellProperties", "CellProperties::read", "CellProperties::write", "CellProperties::body", "TableCell",
-    "TableCell::new", "TableCell::read", "TableCell::write", "TableCell::is_merged",
-    "TableCell::properties_mut", "TableCell::text_mut", "TableRow", "Table", "Table::new", "Table::read",
-    "Table::write", "Table::cell", "Table::width", "Table::height", "Table::text"] : List String).Nodup := by
+    "PathFill", "PathCommand", "ShapePath", "PathCommand::map", "ShapePath::polygon", "ShapePath::map",
+    "ShapePath::transformed", "ShapePath::bounds", "ShapePath::is_closed", "ShapePath::to_geometry",
+    "build_geometry"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIDrawingML.PublicItemsPart01

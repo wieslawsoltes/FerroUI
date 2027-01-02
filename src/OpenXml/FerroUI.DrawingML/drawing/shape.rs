@@ -2,20 +2,23 @@
 
 use super::effects::EffectInput;
 use super::images::{Image, ImageCache, ImageContent, ImageSource};
+use super::light::{normalized, Lighting, FRONT};
 use super::paint::{crop, fill_brush, path_gradient, solid_brush, tile, PaintArea};
 use super::scene::{rectangle_path, Group, Layer, Scene};
+use super::solid::{Sides, Solid};
 use super::stroke::stroke_path;
 use crate::color::{ColorContext, Rgba};
 use crate::fill::{Fill, RelativeInsets};
 use crate::geometry::{build_geometry, PathCommand, PathFill, ShapeGeometry, ShapePath};
 use crate::picture::{Blip, PictureEffect, PictureFill, PictureMode};
 use crate::properties::{Appearance, Styled, ThemeContext};
-use crate::three_d::{Scene3D, Shape3D};
+use crate::three_d::{without_perspective, Scene3D, Shape3D};
 use ferroui_geometry::{Matrix, Point, Rect, Size};
 use ferroui_openxml::units::emu_to_pixels;
 use ferroui_rendering_contracts::media::effects::{IEffect, ImmutableBlurEffect};
 use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
 use ferroui_rendering_contracts::platform::{IGeometryImpl, IPlatformRenderInterface};
+use std::borrow::Cow;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -50,15 +53,23 @@ impl Painter<'_> {
 
     /// A picture whose effects have the colors of a style of the theme.
     pub fn picture_in(&self, blip: &Blip, colors: &ColorContext<'_>) -> Option<ImageContent> {
+        let read = |image: Image| self.images.with_effects(&image, &blip.effects, colors, self.render);
         // The vector form is the better one where there is a reader for it.
-        let svg = blip.svg().and_then(|id| self.source.image(id)).and_then(|image| {
-            self.images.decode(&image, self.render).filter(|content| matches!(content, ImageContent::Vector(..)))
-        });
-        if svg.is_some() {
+        let svg = blip.svg().and_then(|id| self.source.image(id)).and_then(read);
+        if svg.as_ref().is_some_and(|content| matches!(content, ImageContent::Vector(..))) {
             return svg;
         }
-        let image: Image = blip.embed.as_deref().or(blip.link.as_deref()).and_then(|id| self.source.image(id))?;
-        self.images.with_effects(&image, &blip.effects, colors, self.render)
+        blip.embed.as_deref().or(blip.link.as_deref()).and_then(|id| self.source.image(id)).and_then(read)
+    }
+
+    /// The size that a picture has where nothing stretches it, in device-independent pixels.
+    pub(super) fn natural_size(&self, blip: &Blip, content: &ImageContent) -> Size {
+        let image = || self.source.image(blip.embed.as_deref().or(blip.link.as_deref())?);
+        match content {
+            ImageContent::Vector(_, size) => Some(*size),
+            ImageContent::Bitmap(_) => image().and_then(|image| self.images.natural_size(&image, self.render)),
+        }
+        .unwrap_or_else(|| content.size())
     }
 
     /// Draws a shape.
@@ -67,44 +78,96 @@ impl Painter<'_> {
         let bounds = Rect::new(0.0, 0.0, input.size.width, input.size.height);
         let fill = appearance.fill.as_ref().filter(|fill| fill.value != Fill::None);
         let line = appearance.line.as_ref().filter(|line| line.value.is_visible());
-        let flat = appearance.shape.as_deref().is_none_or(Shape3D::is_flat);
+        let solid = appearance.shape.as_deref().filter(|shape| !shape.is_flat());
         let camera = appearance.scene.as_deref();
+        let (elevation, depth) =
+            solid.map_or((0.0, 0.0), |shape| (emu_to_pixels(shape.elevation), emu_to_pixels(shape.depth)));
+        let seen = camera.map(|camera| Seen::new(camera, bounds, elevation, depth)).unwrap_or_default();
+        let lighting = (solid.is_some() || seen.face.is_some())
+            .then(|| {
+                let material = appearance.shape.as_ref().and_then(|shape| shape.material.as_deref());
+                Lighting::new(camera.unwrap_or(&Scene3D::default()), material)
+            })
+            .flatten();
 
-        let mut body = Scene::new();
-        let projection = camera.and_then(|camera| camera.projection(bounds, 0.0));
-        let geometry: std::borrow::Cow<'_, ShapeGeometry> = match &projection {
-            Some(matrix) => std::borrow::Cow::Owned(projected(input.geometry, *matrix)),
-            None => std::borrow::Cow::Borrowed(input.geometry),
-        };
-        // The face as it is seen, which the fill is spread over.
-        let face = projection.map_or(bounds, |matrix| bounds.transform_to_aabb(matrix));
-        if let (false, Some(shape)) = (flat, appearance.shape.as_deref()) {
-            self.depth(&mut body, input, shape, camera, bounds);
-        }
         // Upright fills need to know how the shape is turned.
         let rotation = Some(input.transform).filter(|matrix| matrix.m12 != 0.0 || matrix.m21 != 0.0);
-        for path in &geometry.paths {
-            if let Some(fill) = fill.filter(|_| path.fill != PathFill::None) {
-                self.fill_path(&mut body, path, fill, face, rotation);
+        let mut face = Scene::new();
+        let normal = if seen.is_back { [0.0, 0.0, -1.0] } else { FRONT };
+        let lit = |styled: Option<&Fill>, placeholder: Option<Rgba>| match (styled, &lighting) {
+            (Some(fill), Some(lighting)) => {
+                Some(fill.with_colors(&self.context.colors(placeholder), |color| lighting.face(normal, color)))
+            }
+            (fill, _) => fill.cloned(),
+        };
+        let is_wireframe =
+            solid.is_some_and(|shape| shape.depth > 0 && shape.material.as_deref() == Some("legacyWireframe"));
+        let fill = fill.filter(|_| !is_wireframe).map(|fill| Styled {
+            value: lit(Some(&fill.value), fill.placeholder).unwrap_or(Fill::None),
+            placeholder: fill.placeholder,
+        });
+        let bent: Cow<'_, ShapeGeometry> = match seen.bend {
+            Some(bend) => {
+                let paths = input.geometry.paths.iter().map(|path| path.transformed(bend)).collect();
+                Cow::Owned(ShapeGeometry { paths, ..input.geometry.clone() })
+            }
+            None => Cow::Borrowed(input.geometry),
+        };
+        let turn = input.transform.m12.atan2(input.transform.m11);
+        // An inner shadow is on the fill and below the line.
+        let inner = appearance.effects.as_ref().filter(|effects| effects.value.inner_shadow.is_some());
+        let mut edges = Scene::new();
+        for path in bent.paths.iter().filter(|_| !is_wireframe) {
+            if let Some(fill) = fill.as_ref().filter(|_| path.fill != PathFill::None) {
+                self.fill_path(&mut face, path, fill, bounds, (rotation, seen.bend));
+                // The colors of a picture stay, so that less light is a shadow over it.
+                let dark = lighting.as_ref().map_or(0.0, |lighting| 1.0 - lighting.on(normal).0);
+                if let (Fill::Picture(_), true) = (&fill.value, dark > 0.0) {
+                    let shadow = solid_brush(Rgba { alpha: dark, ..Rgba::BLACK });
+                    face.geometry(&path.to_geometry(self.render), Some(shadow), None);
+                }
             }
             if let Some(line) = line.filter(|_| path.is_stroked) {
                 let colors = self.context.colors(line.placeholder);
                 let target = path.bounds().unwrap_or(bounds);
-                let area = PaintArea { target, rotation, ..PaintArea::new(face) };
-                if let Some(brush) = line.value.fill.as_ref().and_then(|fill| fill_brush(self, fill, &colors, &area)) {
-                    stroke_path(&mut body, self.render, path, &line.value, &brush);
+                let area = PaintArea { target, rotation, ..PaintArea::new(bounds) };
+                let brush = lit(line.value.fill.as_ref(), line.placeholder);
+                if let Some(brush) = brush.and_then(|fill| fill_brush(self, &fill, &colors, &area)) {
+                    let scene = if inner.is_some() { &mut edges } else { &mut face };
+                    stroke_path(scene, self.render, path, &line.value, &brush);
                 }
             }
         }
-        if let (false, Some(shape)) = (flat, appearance.shape.as_deref()) {
-            self.bevel(&mut body, &geometry, shape, camera);
+        if let (Some(effects), Some(fill)) = (inner, &fill) {
+            let filled: Vec<&ShapePath> = bent.paths.iter().filter(|path| path.fill != PathFill::None).collect();
+            if !filled.is_empty() {
+                let alpha = match &fill.value {
+                    Fill::Solid(color) => color.resolve(&self.context.colors(fill.placeholder)).alpha,
+                    _ => 1.0,
+                };
+                let outline = build_geometry(self.render, filled, true);
+                self.inner_shadow(&mut face, effects, &outline, alpha, turn);
+            }
+        }
+        face.append(&edges);
+        if let Some(shape) = solid.filter(|_| !is_wireframe && !seen.is_back) {
+            self.bevel(&mut face, (input, &bent.paths), shape, lighting.as_ref(), seen.bend);
+        }
+        let mut body = Scene::new();
+        if let (Some(_), Some(camera)) = (solid.filter(|shape| shape.depth > 0), camera) {
+            self.sides(&mut body, input, &seen, (camera, depth), lighting.as_ref(), is_wireframe);
+        }
+        match seen.flat {
+            Some(matrix) => body.transformed(&Rc::new(face), matrix),
+            None => body.append(&face),
         }
 
         // The text has the effects of a shape that is nothing but its text.
-        let mut content = input.content.clone().map(|content| match projection {
+        let content = input.content.clone().filter(|_| !(seen.is_back && depth > 0.0));
+        let mut content = content.map(|content| match seen.face {
             Some(matrix) => {
                 let mut turned = Scene::new();
-                turned.transformed(&content, affine(matrix, bounds.center()));
+                turned.bent(&content, matrix, self.render);
                 Rc::new(turned)
             }
             None => content,
@@ -115,10 +178,16 @@ impl Painter<'_> {
             }
         }
         if let Some(effects) = appearance.effects.as_ref().filter(|_| !body.is_empty()) {
-            let filled: Vec<&ShapePath> = geometry.paths.iter().filter(|path| path.fill != PathFill::None).collect();
-            let outline = (fill.is_some() && !filled.is_empty()).then(|| build_geometry(self.render, filled, true));
-            let turn = input.transform.m12.atan2(input.transform.m11);
-            body = self.apply_effects(body, &EffectInput { bounds, outline, turn, effects });
+            let filled: Vec<ShapePath> = input
+                .geometry
+                .paths
+                .iter()
+                .filter(|path| path.fill != PathFill::None)
+                .map(|path| seen.face.map_or_else(|| path.clone(), |matrix| path.transformed(matrix)))
+                .collect();
+            let outline = (fill.is_some() && !filled.is_empty()).then(|| build_geometry(self.render, &filled, true));
+            let is_solid = solid.is_some();
+            body = self.apply_effects(body, &EffectInput { bounds, outline, turn, is_solid, effects });
         }
         if let Some(content) = content {
             body.append(&content);
@@ -132,7 +201,7 @@ impl Painter<'_> {
         path: &ShapePath,
         fill: &Styled<Fill>,
         bounds: Rect,
-        rotation: Option<Matrix>,
+        (rotation, bend): (Option<Matrix>, Option<Matrix>),
     ) {
         let Some(target) = path.bounds() else { return };
         let geometry = path.to_geometry(self.render);
@@ -159,8 +228,8 @@ impl Painter<'_> {
             }
             (Fill::Picture(picture), _) => {
                 let rotation = rotation.filter(|_| picture.rotates_with_shape == Some(false));
-                let clip = (!is_rectangle(path, bounds)).then_some(&geometry);
-                self.picture_fill(scene, picture, &colors, bounds, clip, rotation);
+                let clip = (bend.is_some() || !is_rectangle(path, bounds)).then_some(&geometry);
+                self.picture_fill(scene, picture, &colors, bounds, clip, (rotation, bend));
             }
             (value, _) => {
                 let area = PaintArea { bounds, target, rotation, outline: Some(path) };
@@ -195,7 +264,7 @@ impl Painter<'_> {
         colors: &ColorContext<'_>,
         area: Rect,
         clip: Option<&Arc<dyn IGeometryImpl>>,
-        rotation: Option<Matrix>,
+        (rotation, bend): (Option<Matrix>, Option<Matrix>),
     ) {
         let Some(content) = self.picture_in(&picture.blip, colors) else { return };
         // An upright picture covers the turned shape.
@@ -204,7 +273,7 @@ impl Painter<'_> {
             None => (area, None),
         };
         let mut drawn = Scene::new();
-        if let Some((first, _)) = tile(picture, content.size(), area) {
+        if let Some((first, _)) = tile(picture, self.natural_size(&picture.blip, &content), area) {
             self.tiles(&mut drawn, picture, &content, colors, first, area);
         } else {
             let insets = match picture.mode {
@@ -225,6 +294,11 @@ impl Painter<'_> {
             let mut turned = Scene::new();
             turned.transformed(&Rc::new(drawn), back);
             drawn = turned;
+        }
+        if let Some(bend) = bend {
+            let mut bent = Scene::new();
+            bent.bent(&Rc::new(drawn), bend, self.render);
+            drawn = bent;
         }
         if clip.is_none() && opacity >= 1.0 && effect.is_none() {
             scene.append(&drawn);
@@ -280,87 +354,126 @@ impl Painter<'_> {
     }
 
     /// Draws what is behind the face of a shape that has a depth.
-    fn depth(
+    fn sides(
         &self,
         scene: &mut Scene,
         input: &ShapeInput<'_>,
-        shape: &Shape3D,
-        camera: Option<&Scene3D>,
-        bounds: Rect,
+        seen: &Seen,
+        (camera, depth): (&Scene3D, f64),
+        lighting: Option<&Lighting>,
+        is_wireframe: bool,
     ) {
-        let Some(camera) = camera else { return };
-        let depth = emu_to_pixels(shape.depth);
-        let (Some(front), Some(back)) =
-            (camera.projection(bounds, 0.0).or(Some(Matrix::IDENTITY)), camera.projection(bounds, depth))
-        else {
-            return;
-        };
-        let center = bounds.center();
-        let (from, to) = (center * front, center * back);
-        let length = f64::hypot(to.x - from.x, to.y - from.y);
-        if depth <= 0.0 || length < 0.5 {
-            return;
-        }
-        let colors: ColorContext<'_> = self.context.colors(None);
-        let color = match (&shape.depth_color, &input.appearance.fill) {
-            (Some(color), _) => color.resolve(&colors),
-            (None, Some(Styled { value: Fill::Solid(color), placeholder })) => {
-                color.resolve(&self.context.colors(*placeholder))
+        let (face, back) = (seen.front.unwrap_or(Matrix::IDENTITY), seen.rear.unwrap_or(Matrix::IDENTITY));
+        let Appearance { shape, line, fill, .. } = input.appearance;
+        let own = shape.as_ref().and_then(|shape| shape.depth_color.as_ref());
+        let of_fill = |fill: &Fill, placeholder: Option<Rgba>| {
+            let colors = self.context.colors(placeholder);
+            match fill {
+                Fill::Solid(color) => Some(color.resolve(&colors)),
+                Fill::Gradient(gradient) => gradient.stops.last().map(|stop| stop.color.resolve(&colors)),
+                _ => None,
             }
-            _ => Rgba { red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0 },
         };
-        // The sides are darker than the face: less light falls on them.
-        let side = |factor: f64| {
-            solid_brush(Rgba {
-                red: color.red * factor,
-                green: color.green * factor,
-                blue: color.blue * factor,
-                alpha: color.alpha,
+        // The sides have the color of the line, where there is one.
+        let color = own
+            .map(|color| color.resolve(&self.context.colors(None)))
+            .or_else(|| {
+                let line = line.as_ref().filter(|line| line.value.is_visible())?;
+                of_fill(line.value.fill.as_ref()?, line.placeholder)
             })
-        };
-        let paths = |matrix: Matrix| {
-            let geometry = projected(input.geometry, matrix);
-            let filled: Vec<ShapePath> = geometry
-                .paths
-                .into_iter()
-                .filter(|path| path.is_extrusion_allowed && path.fill != PathFill::None)
-                .collect();
-            build_geometry(self.render, &filled, true)
-        };
-        let steps = length.ceil().min(96.0);
-        for step in (1..=steps as u32).rev() {
-            let t = f64::from(step) / steps;
-            let Some(matrix) = camera.projection(bounds, depth * t) else { break };
-            scene.geometry(&paths(matrix), Some(side(0.78 - 0.18 * t)), None);
+            .or_else(|| fill.as_ref().and_then(|fill| of_fill(&fill.value, fill.placeholder)))
+            .unwrap_or(Rgba { red: 0.6, green: 0.6, blue: 0.6, alpha: 1.0 });
+        let solid = Solid::new(&input.geometry.paths, 0.07);
+        if is_wireframe {
+            let line = crate::line::Line { width: Some(9_525), ..crate::line::Line::default() };
+            stroke_path(scene, self.render, &solid.wires(face, back), &line, &solid_brush(color));
+            return;
         }
+        let sides = Sides {
+            face,
+            back,
+            depth,
+            view: camera.axes().map(|axis| axis[2]),
+            is_back_seen: seen.is_back,
+            color: &|normal, is_curved| lighting.map_or(color, |lighting| lighting.shade(normal, is_curved, color)),
+        };
+        solid.draw_sides(scene, self.render, &sides);
     }
 
     /// Draws the light and the dark sides of a bevelled edge, and the contour.
-    fn bevel(&self, scene: &mut Scene, geometry: &ShapeGeometry, shape: &Shape3D, camera: Option<&Scene3D>) {
-        let filled: Vec<&ShapePath> = geometry.paths.iter().filter(|path| path.fill != PathFill::None).collect();
+    fn bevel(
+        &self,
+        scene: &mut Scene,
+        (input, paths): (&ShapeInput<'_>, &[ShapePath]),
+        shape: &Shape3D,
+        lighting: Option<&Lighting>,
+        bend: Option<Matrix>,
+    ) {
+        let filled: Vec<&ShapePath> = paths.iter().filter(|path| path.fill != PathFill::None).collect();
         if filled.is_empty() {
             return;
         }
-        let outline = build_geometry(self.render, filled, true);
-        if let Some(bevel) = shape.top_bevel.filter(|bevel| bevel.width > 0 && bevel.height > 0) {
-            let light = camera.map_or(Point::new(0.0, -1.0), Scene3D::light_vector);
-            let width = emu_to_pixels(bevel.width);
-            let shift = width * 0.5;
-            let strength = (emu_to_pixels(bevel.height) / width).clamp(0.3, 1.0);
-            let lit = Rgba { alpha: 0.55 * strength, ..Rgba::WHITE };
-            let dark = Rgba { alpha: 0.45 * strength, ..Rgba::BLACK };
-            let toward = |factor: f64| Point::new(-light.x * shift * factor, -light.y * shift * factor);
-            scene.group(self.inside_shadow(&outline, toward(-1.0), width, dark));
-            scene.group(self.inside_shadow(&outline, toward(1.0), width, lit));
+        let bevel = shape.top_bevel.filter(|bevel| bevel.width > 0 && bevel.height > 0);
+        if let (Some(bevel), Some(lighting)) = (bevel, lighting) {
+            let color = match &input.appearance.fill {
+                Some(Styled { value: Fill::Solid(color), placeholder }) => {
+                    color.resolve(&self.context.colors(*placeholder))
+                }
+                _ => Rgba { red: 0.5, green: 0.5, blue: 0.5, alpha: 1.0 },
+            };
+            let width = emu_to_pixels(bevel.width).min(input.size.width.min(input.size.height) / 2.0);
+            let height = emu_to_pixels(bevel.height);
+            let solid = Solid::new(&input.geometry.paths, 0.25);
+            let bend = bend.unwrap_or(Matrix::IDENTITY);
+            let cover = |normal| lighting.cover(normal, color);
+            if !solid.draw_bevel(scene, self.render, (bevel.kind, width, height), bend, &cover) {
+                // An edge that is wider than the curves of the outline: light and dark that fade out.
+                let outline = build_geometry(self.render, filled.iter().copied(), true);
+                let slope = height / width;
+                for [x, y] in [[0.0, -1.0], [-1.0, 0.0], [1.0, 0.0], [0.0, 1.0]] {
+                    let color = cover(normalized([x * slope, y * slope, 1.0]));
+                    let shift = Point::new(-x * width * 0.5, -y * width * 0.5);
+                    scene.group(self.inside_shadow(&outline, shift, width * 0.5, color));
+                }
+            }
         }
         if shape.contour_width > 0 {
             let colors = self.context.colors(None);
             let color = shape.contour_color.as_ref().map_or(Rgba::BLACK, |color| color.resolve(&colors));
             let line = crate::line::Line { width: Some(shape.contour_width), ..crate::line::Line::default() };
-            for path in geometry.paths.iter().filter(|path| path.fill != PathFill::None) {
+            for path in filled {
                 stroke_path(scene, self.render, path, &line, &solid_brush(color));
             }
         }
+    }
+}
+
+/// Where a camera sees a shape.
+#[derive(Default)]
+struct Seen {
+    /// What is seen from the front or from behind: the face or the back.
+    face: Option<Matrix>,
+    /// The same without its perspective, which `bend` adds before it.
+    flat: Option<Matrix>,
+    bend: Option<Matrix>,
+    front: Option<Matrix>,
+    rear: Option<Matrix>,
+    is_back: bool,
+}
+
+impl Seen {
+    fn new(camera: &Scene3D, bounds: Rect, elevation: f64, depth: f64) -> Self {
+        let front = camera.projection(bounds, -elevation);
+        let rear = camera.projection(bounds, depth - elevation);
+        let center = bounds.center();
+        let is_back = front.is_some_and(|front| {
+            let front = without_perspective(front, center);
+            front.m11 * front.m22 - front.m12 * front.m21 < 0.0
+        });
+        let face = if is_back { rear } else { front };
+        let flat = face.map(|face| without_perspective(face, center));
+        let bend = face.filter(Matrix::contains_perspective).and_then(|face| Some(face * flat?.try_invert()?));
+        Self { face, flat, bend, front, rear, is_back }
     }
 }
 
@@ -412,25 +525,4 @@ fn is_rectangle(path: &ShapePath, rect: Rect) -> bool {
             PathCommand::CubicTo(..) => false,
             PathCommand::Close => true,
         })
-}
-
-/// The outlines as a camera sees them. A perspective keeps lines straight, and moves the control
-/// points of a curve, which is close to the curve it makes.
-fn projected(geometry: &ShapeGeometry, matrix: Matrix) -> ShapeGeometry {
-    let mut result = geometry.clone();
-    for path in &mut result.paths {
-        *path = path.transformed(matrix);
-    }
-    result
-}
-
-/// The flat transform that is nearest to a projection at a point.
-fn affine(matrix: Matrix, center: Point) -> Matrix {
-    if !matrix.contains_perspective() {
-        return matrix;
-    }
-    let (origin, x, y) =
-        (center * matrix, Point::new(center.x + 1.0, center.y) * matrix, Point::new(center.x, center.y + 1.0) * matrix);
-    Matrix::create_translation(-center.x, -center.y)
-        * Matrix::new(x.x - origin.x, x.y - origin.y, y.x - origin.x, y.y - origin.y, origin.x, origin.y)
 }

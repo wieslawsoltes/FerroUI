@@ -26,13 +26,19 @@ const LARGEST_GUESS: f64 = 960.0;
 /// The largest picture, in 1/96 inch.
 const LARGEST: f64 = 100_000.0;
 
+/// The file without the header for its place. In an EMF+ picture two more bytes fill it up to whole
+/// double words.
+fn after_place(data: &[u8]) -> &[u8] {
+    if !data.starts_with(&PLACEABLE_KEY) {
+        return data;
+    }
+    let rest = data.get(PLACEABLE_SIZE..).unwrap_or_default();
+    rest.strip_prefix(&[0, 0]).unwrap_or(rest)
+}
+
 /// Whether the data begins like a Windows metafile, with or without the header for its place.
 pub(crate) fn is_wmf(data: &[u8]) -> bool {
-    let header = match data.strip_prefix(&PLACEABLE_KEY) {
-        Some(_) => data.get(PLACEABLE_SIZE..),
-        None => Some(data),
-    };
-    matches!(header, Some([1 | 2, 0, 9, 0, 0, 1 | 3, ..]))
+    matches!(after_place(data), [1 | 2, 0, 9, 0, 0, 1 | 3, ..])
 }
 
 /// The records of a file: the number of each and its parameters.
@@ -161,12 +167,7 @@ impl Layout {
 }
 
 fn records(data: &[u8]) -> Records<'_> {
-    let start = if data.starts_with(&PLACEABLE_KEY) {
-        PLACEABLE_SIZE
-    } else {
-        0
-    } + HEADER_SIZE;
-    Records(data.get(start..).unwrap_or_default())
+    Records(after_place(data).get(HEADER_SIZE..).unwrap_or_default())
 }
 
 /// Reads a Windows metafile, for a picture in `out`.

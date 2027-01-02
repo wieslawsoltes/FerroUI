@@ -3,9 +3,10 @@
 
 use super::cycle::reach;
 use super::solve::{finite, Length2, Solver};
-use crate::model::{AlgorithmKind, ConstraintKind, ParameterKind, PointKind};
+use crate::model::{AlgorithmKind, ConstraintKind, ConstraintOperator, ParameterKind, PointKind};
 use ferroui_drawingml::geometry::{PathCommand, PathFill, ShapePath};
 use ferroui_geometry::Point;
+use ferroui_openxml::SmallStr;
 
 /// The room at both ends of an arrow that no constraint gives, as parts of the distance.
 const BEGIN_PADDING: f64 = 0.25;
@@ -41,9 +42,15 @@ impl Placed {
 pub(crate) enum ConnectorShape {
     /// A block arrow: a preset shape, turned clockwise by an angle in degrees.
     Arrow {
-        shape: &'static str,
+        shape: SmallStr,
         angle: f64,
         stem: f64,
+    },
+    /// A block arrow or a band along a circle: a preset shape with its adjustments. Its box is the
+    /// one around the whole circle.
+    Round {
+        shape: &'static str,
+        adjusts: Vec<(&'static str, f64)>,
     },
     /// Lines or curves through the frame, in millimetres.
     Path {
@@ -160,6 +167,19 @@ impl Solver<'_> {
             let ends = (inner(before, names.0), inner(after, names.1));
             return (ends.0 != ends.1).then_some(ends);
         }
+        // Nodes beside the connector that stand for no point, such as the ends of an arc.
+        if let (PointKind::Document | PointKind::Node, (Some(from), Some(to))) =
+            (context.kind, names)
+        {
+            let siblings = self.tree.siblings(connector).iter().copied();
+            let named = |name: &str| {
+                let is_named = |&node: &usize| *self.node(node).definition.name == *name;
+                siblings.clone().find(is_named)
+            };
+            if let (Some(from), Some(to)) = (named(from), named(to)) {
+                return (from != to).then_some((from, to));
+            }
+        }
         let (source, destination) = match context.kind {
             PointKind::ParentTransition => (context.parent?, sibling(1)?),
             PointKind::SiblingTransition => {
@@ -207,6 +227,37 @@ impl Solver<'_> {
         })
     }
 
+    /// Finds the length of the ways that constraints make equal: that of the shortest one.
+    pub(crate) fn share_distances(&mut self, places: &[Placed]) {
+        let tree = self.tree;
+        for one in tree.constraints.iter().flatten() {
+            let constraint = &one.constraint;
+            if constraint.kind != ConstraintKind::ConnectionDistance
+                || constraint.operator != ConstraintOperator::Equal
+            {
+                continue;
+            }
+            let length = |node: usize| {
+                let (source, destination) = self.ends(node)?;
+                let (from, to) = (places[source], places[destination]);
+                let (begin, end) = self.sites(node, (source, from), (destination, to));
+                let way = minus(end.point, begin.point);
+                Some(way.0.hypot(way.1))
+            };
+            let connectors = one.targets.iter().map(|&target| target as usize);
+            let connectors: Vec<usize> = connectors
+                .filter(|&node| self.node(node).kind() == AlgorithmKind::Connector)
+                .collect();
+            let lengths = connectors.iter().filter_map(|&node| length(node));
+            let shortest = lengths.fold(f64::INFINITY, f64::min);
+            if shortest.is_finite() {
+                for node in connectors {
+                    self.distances[node] = Some(shortest);
+                }
+            }
+        }
+    }
+
     /// The shape of a connector between nodes that have their places.
     pub(crate) fn connector(&mut self, node: usize, places: &[Placed]) -> Option<Connector> {
         let (source, destination) = self.ends(node)?;
@@ -229,7 +280,9 @@ impl Solver<'_> {
 
         let (begin, end) = self.sites(node, (source, from), (destination, to));
         let way = minus(end.point, begin.point);
-        let distance = way.0.hypot(way.1);
+        let whole = way.0.hypot(way.1);
+        // Connectors of equal length are all as long as the shortest one, in the middle of their way.
+        let distance = self.distances[node].map_or(whole, |distance| distance.min(whole));
         self.set(node, ConstraintKind::ConnectionDistance, distance);
         self.apply(node);
         if is_curve {
@@ -253,20 +306,37 @@ impl Solver<'_> {
             if long <= 0.0 {
                 return None;
             }
-            let high = finite(extent.1, 0.0);
-            let middle = along(begin.point, direction, begin_padding + long / 2.0);
+            let head = length(ConstraintKind::ArrowheadHeight).filter(|head| *head > 0.0);
+            let high = head.unwrap_or(finite(extent.1, 0.0));
+            let before = (whole - distance) / 2.0 + begin_padding;
+            let middle = along(begin.point, direction, before + long / 2.0);
             let stem = length(ConstraintKind::StemThickness).filter(|_| high > 0.0);
+            // A shape of its own can be turned, such as a triangle that points to the right then.
+            let template = found.shape.filter(|shape| {
+                let kind = shape.kind.as_deref();
+                kind.is_some_and(|kind| kind != "conn" && kind != "none")
+            });
+            let (shape, turn) = match template.and_then(|shape| shape.kind.clone()) {
+                Some(kind) => (kind, template.map_or(0.0, |shape| shape.rotation)),
+                None => (arrow_shape(arrows).into(), 0.0),
+            };
+            let is_across = (turn / 90.0).round().rem_euclid(2.0) == 1.0;
+            let size = if is_across {
+                (high, long)
+            } else {
+                (long, high)
+            };
             return Some(Connector {
                 shape: ConnectorShape::Arrow {
-                    shape: arrow_shape(arrows),
-                    angle: way.1.atan2(way.0).to_degrees().rem_euclid(360.0),
+                    shape,
+                    angle: (way.1.atan2(way.0).to_degrees() + turn).rem_euclid(360.0),
                     stem: stem.map_or(0.6, |stem| (stem / high).clamp(0.0, 1.0)),
                 },
                 place: Placed {
-                    x: middle.0 - long / 2.0,
-                    y: middle.1 - high / 2.0,
-                    width: long,
-                    height: high,
+                    x: middle.0 - size.0 / 2.0,
+                    y: middle.1 - size.1 / 2.0,
+                    width: size.0,
+                    height: size.1,
                 },
                 middle,
                 begins_with_arrow: false,
@@ -544,37 +614,66 @@ impl Solver<'_> {
             arc_to(&mut commands, center, radius, begin, end);
             return Some(Self::path(commands, middle, arrows, distance, false));
         }
-        // A band along the circle with a head at its end.
-        let stem = finite(self.extent(node).1, 0.0).min(radius);
-        // The head is as wide as it is said to be, or the whole is as wide as the node.
-        let head_width =
-            value(ConstraintKind::ArrowheadHeight).map(|width| stem + width * 4.0 / 3.0);
-        let thickness = head_width.unwrap_or(stem).min(radius);
-        let stem = if head_width.is_some() {
-            stem
+        // Office makes the stem thinner and the head wider than the node is high, and the middle of
+        // both is a little inside of the circle.
+        let high = finite(self.extent(node).1, 0.0).min(radius);
+        let head_width = value(ConstraintKind::ArrowheadHeight);
+        let has_head = arrows.0 || arrows.1;
+        let (stem, thickness, inside) = match head_width {
+            Some(width) => (high, high + width * 4.0 / 3.0, 0.0),
+            None if has_head => (high * 0.6, high * 1.4, high * 0.05),
+            None => (high * 0.6, high * 0.6, high * 0.15),
+        };
+        let stem = value(ConstraintKind::StemThickness).unwrap_or(stem);
+        let (stem, thickness) = (stem.min(thickness), thickness.min(radius));
+        let head = value(ConstraintKind::ArrowheadWidth).unwrap_or(match head_width {
+            Some(_) => thickness * 0.4,
+            None => high * 0.5,
+        });
+        let head = 2.0 * (head / (2.0 * radius)).clamp(0.0, 1.0).asin();
+        let head = head.to_degrees().min((end - begin).abs() * 0.6);
+        let round = radius - inside + thickness / 2.0;
+        let (stem, wide) = (stem / (2.0 * round), thickness / (4.0 * round));
+        // The ends in the direction of a clock.
+        let (first, last) = if whole < 0.0 {
+            (end, begin)
         } else {
-            stem * 3.0 / 7.0
+            (begin, end)
         };
-        let stem = value(ConstraintKind::StemThickness)
-            .unwrap_or(stem)
-            .min(thickness);
-        let head = value(ConstraintKind::ArrowheadWidth).unwrap_or(thickness * 0.4);
-        let head = (head / radius).to_degrees().min((end - begin).abs() * 0.6);
-        let neck = end - head * whole.signum();
-        let on = |radius: f64, angle: f64| {
-            let (sin, cos) = angle.to_radians().sin_cos();
-            to_point((center.0 + cos * radius, center.1 + sin * radius))
+        let (shape, first, last) = match arrows {
+            (false, false) => ("blockArc", first, last),
+            (true, true) => ("leftRightCircularArrow", first + head, last - head),
+            _ if whole < 0.0 => ("leftCircularArrow", last, first + head),
+            _ => ("circularArrow", first, last - head),
         };
-        let (outer, inner) = (radius + stem / 2.0, radius - stem / 2.0);
-        let mut commands = vec![PathCommand::MoveTo(on(outer, begin))];
-        arc_to(&mut commands, center, outer, begin, neck);
-        commands.push(PathCommand::LineTo(on(radius + thickness / 2.0, neck)));
-        commands.push(PathCommand::LineTo(on(radius, end)));
-        commands.push(PathCommand::LineTo(on(radius - thickness / 2.0, neck)));
-        commands.push(PathCommand::LineTo(on(inner, neck)));
-        arc_to(&mut commands, center, inner, neck, begin);
-        commands.push(PathCommand::Close);
-        Some(Self::path(commands, middle, arrows, distance, true))
+        let angle = |angle: f64| (angle.rem_euclid(360.0) * 60_000.0).min(21_599_999.0);
+        let adjusts = match shape {
+            "blockArc" => vec![
+                ("adj1", angle(first)),
+                ("adj2", angle(last)),
+                ("adj3", stem * 100_000.0),
+            ],
+            _ => vec![
+                ("adj1", stem * 100_000.0),
+                ("adj2", head * 60_000.0),
+                ("adj3", angle(last)),
+                ("adj4", angle(first)),
+                ("adj5", wide * 100_000.0),
+            ],
+        };
+        Some(Connector {
+            shape: ConnectorShape::Round { shape, adjusts },
+            place: Placed {
+                x: center.0 - round,
+                y: center.1 - round,
+                width: round * 2.0,
+                height: round * 2.0,
+            },
+            middle,
+            begins_with_arrow: false,
+            ends_with_arrow: false,
+            distance,
+        })
     }
 }
 

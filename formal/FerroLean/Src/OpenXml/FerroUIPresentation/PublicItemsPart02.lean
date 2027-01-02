@@ -13,14 +13,15 @@ theorem edit_fit_public_items : ([
     "resized", "Editor::fit"] : List String).Nodup := by
   decide
 
-/-- `edit/insert.rs`: its 21 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `edit/insert.rs`: its 25 public items have different names. -/
 theorem edit_insert_public_items : ([
-    "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::picture_blip",
-    "Editor::insert_picture", "Editor::paste_picture", "Editor::free_place", "Editor::free_placeholder",
-    "Editor::replace_picture", "Editor::change_pictures", "Editor::correct_pictures", "Editor::crop_picture",
-    "Editor::fill_with_picture", "Editor::set_background_picture", "Editor::insert_media",
-    "Editor::insert_action_button", "Editor::link", "Editor::hover_link", "Editor::set_link",
-    "Editor::hyperlink"] : List String).Nodup := by
+    "image_type", "MediaFile", "Photo", "Photo::seen", "Photo::place", "Editor::image_size", "Editor::photo",
+    "Editor::picture_size", "Editor::picture_blip", "Editor::insert_picture", "Editor::paste_picture",
+    "Editor::free_place", "Editor::free_placeholder", "Editor::replace_picture", "Editor::change_pictures",
+    "Editor::correct_pictures", "Editor::crop_picture", "Editor::fill_with_picture",
+    "Editor::set_background_picture", "Editor::insert_media", "Editor::insert_action_button", "Editor::link",
+    "Editor::hover_link", "Editor::set_link", "Editor::hyperlink"] : List String).Nodup := by
   decide
 
 /-- `edit/inspect.rs`: its 3 public items have different names. -/

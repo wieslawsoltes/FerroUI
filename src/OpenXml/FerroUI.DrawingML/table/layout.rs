@@ -580,7 +580,9 @@ impl Painter<'_> {
             }
         }
         match &layout.effects {
-            Some(effects) => self.apply_effects(scene, &EffectInput { bounds, outline: None, turn, effects }),
+            Some(effects) => {
+                self.apply_effects(scene, &EffectInput { bounds, outline: None, turn, is_solid: false, effects })
+            }
             None => scene,
         }
     }

@@ -1,6 +1,7 @@
 //! Text that is not Unicode, by the character sets of its fonts.
 
 /// The character sets of fonts that have a meaning here.
+const DEFAULT_CHARSET: u8 = 1;
 pub(crate) const SYMBOL_CHARSET: u8 = 2;
 const GREEK_CHARSET: u8 = 161;
 const TURKISH_CHARSET: u8 = 162;
@@ -39,7 +40,19 @@ pub(crate) fn split_family(name: &str, charset: u8) -> (&str, u8) {
             return (family, if charset <= 1 { other } else { charset });
         }
     }
-    (name, charset)
+    // Symbols keep their places when the font is asked for in the character set of the system.
+    const SYMBOLS: [&str; 7] = [
+        "Symbol",
+        "Wingdings",
+        "Wingdings 2",
+        "Wingdings 3",
+        "Webdings",
+        "Marlett",
+        "MT Extra",
+    ];
+    let is_symbol =
+        charset == DEFAULT_CHARSET && SYMBOLS.iter().any(|font| font.eq_ignore_ascii_case(name));
+    (name, if is_symbol { SYMBOL_CHARSET } else { charset })
 }
 
 /// The text in the character set of its font. The characters of symbol fonts are at U+F000.

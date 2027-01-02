@@ -1,5 +1,7 @@
 //! A scene: commands in a tree, and the places it is drawn to.
 
+use crate::geometry::ShapePath;
+use crate::three_d::without_perspective;
 use ferroui_geometry::{Matrix, Point, Rect};
 use ferroui_rendering_contracts::media::effects::{EffectExtensions, IEffect};
 use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapBlendingMode, BitmapInterpolationMode};
@@ -139,6 +141,43 @@ impl Scene {
     /// Adds a scene under a transform.
     pub fn transformed(&mut self, content: &Rc<Scene>, transform: Matrix) {
         self.group(Group { transform: Some(transform), content: Rc::clone(content), ..Group::default() });
+    }
+
+    /// Adds a scene as a matrix with a perspective shows it. No backend has to know how to draw with
+    /// a perspective: the scene is drawn in stripes in which nearly nothing of it is left.
+    pub(super) fn bent(&mut self, content: &Rc<Scene>, matrix: Matrix, render: &dyn IPlatformRenderInterface) {
+        if !matrix.contains_perspective() {
+            self.transformed(content, matrix);
+            return;
+        }
+        let (area, slope) = (content.bounds(), f64::hypot(matrix.m13, matrix.m23));
+        let center = area.center();
+        if slope < 1e-12 || area.width <= 0.0 || area.height <= 0.0 {
+            self.transformed(content, without_perspective(matrix, center));
+            return;
+        }
+        // The stripes lie side by side in the direction in which things get smaller.
+        let (x, y) = (matrix.m13 / slope, matrix.m23 / slope);
+        let reach = (x.abs() * area.width + y.abs() * area.height) / 2.0;
+        let across = f64::hypot(area.width, area.height);
+        let weight = center.x * matrix.m13 + center.y * matrix.m23 + matrix.m33;
+        let change = 2.0 * reach * slope / weight.abs().max(1e-3);
+        let count = (change * across / 3.0).ceil().clamp(1.0, 64.0);
+        let step = 2.0 * reach / count;
+        for index in 0..count as u32 {
+            let from = f64::from(index) * step - reach;
+            let at =
+                |along: f64, side: f64| Point::new(center.x + x * along - y * side, center.y + y * along + x * side);
+            // Each one reaches a little under the next one, so that nothing shines through between them.
+            let to = from + step + 0.7;
+            let corners = [at(from, -across), at(to, -across), at(to, across), at(from, across)];
+            self.group(Group {
+                transform: Some(without_perspective(matrix, at(from + step / 2.0, 0.0))),
+                clip: Some(ShapePath::polygon(corners).to_geometry(render)),
+                content: Rc::clone(content),
+                ..Group::default()
+            });
+        }
     }
 
     /// Adds the commands of another scene.

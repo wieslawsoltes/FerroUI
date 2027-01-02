@@ -1,15 +1,21 @@
 //! Charts in slides, and their parts in animations.
 
-use super::lay_out::LaidShape;
+use super::lay_out::{LaidShape, PartImages};
 use super::SlideRenderer;
 use crate::timing::ChartStep;
-use ferroui_drawingml::drawing::{Group, Scene};
+use ferroui_drawingml::drawing::{Group, Painter, Scene};
+use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::geometry::build_geometry;
+use ferroui_drawingml::line::Line;
+use ferroui_drawingml::properties::{ShapeProperties, ThemeContext};
 use ferroui_geometry::{Rect, Size};
 use ferroui_openxml::properties::ExtendedProperties;
+use ferroui_openxml::{rel, Element};
+use ferroui_openxml_charts::figure::{plain_styles, FigurePainter};
 use ferroui_openxml_charts::model::ChartSpace;
-use ferroui_openxml_charts::{ChartDrawing, Defaults, Part, Region};
+use ferroui_openxml_charts::{ChartDrawing, Defaults, DrawnPart, Part, Region};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use super::animated::outline;
 use crate::model::{ShapeContent, SheetContext};
@@ -107,6 +113,19 @@ impl SlideChart {
     }
 }
 
+/// A chart in a slide has no ground and no frame where it does not say what they look like, unlike one
+/// on a worksheet.
+fn without_ground(space: &mut ChartSpace) {
+    let clear = |properties: &mut ShapeProperties| {
+        properties.fill.get_or_insert(Fill::None);
+        if properties.line.as_ref().is_none_or(|line| line.fill.is_none()) {
+            properties.line = Some(Arc::new(Line::none()));
+        }
+    };
+    clear(&mut space.properties);
+    clear(&mut space.chart.plot.properties);
+}
+
 impl SlideRenderer {
     /// The chart of a shape; `None` for other shapes, and for a chart that cannot be read.
     pub fn chart(&self, laid: &LaidShape) -> Option<Rc<SlideChart>> {
@@ -115,8 +134,10 @@ impl SlideRenderer {
 
     /// Draws a chart that is not in a shape as the sheets with a context would show it.
     pub fn draw_chart_sample(&self, context: &SheetContext, space: &ChartSpace, size: Size) -> ChartDrawing {
-        let images = super::lay_out::PartImages::of_sheet(&context.package, &context.sheet);
-        ferroui_openxml_charts::draw(space, size, &self.painter(context, &images), &self.text)
+        let images = PartImages::of_sheet(&context.package, &context.sheet);
+        let mut space = space.clone();
+        without_ground(&mut space);
+        ferroui_openxml_charts::draw(&space, size, &self.painter(context, &images), &self.text)
     }
 
     fn draw_chart(&self, laid: &LaidShape) -> Option<SlideChart> {
@@ -126,11 +147,39 @@ impl SlideRenderer {
         let part = context.package.part(&uri)?;
         let version = ExtendedProperties::read(&context.package).ok().and_then(|known| known.get("AppVersion"));
         let defaults = Defaults::of_version(version.as_deref());
-        let space = ChartSpace::parse(&part.data().ok()?, defaults).ok()?;
+        let mut space = ChartSpace::parse(&part.data().ok()?, defaults).ok()?;
+        without_ground(&mut space);
+        let related = |rel_type: &str| {
+            let uri = context.package.related(&uri, rel_type)?;
+            let element = context.package.part(&uri)?.element().ok()?;
+            Some((uri, element))
+        };
         // The pictures in a chart are those of its own part.
-        let images = super::lay_out::PartImages::of_part(&context.package, &uri);
-        let drawing = ferroui_openxml_charts::draw(&space, laid.size(), &self.painter(context, &images), &self.text);
+        let images = PartImages::of_part(&context.package, &uri);
+        let painter = self.painter(context, &images);
+        // A chart from another document keeps the colors and the fonts it had there.
+        let theme = related(rel::THEME_OVERRIDE).map(|(_, own)| painter.context.theme.with_override(&own));
+        let theme = theme.as_ref().unwrap_or(painter.context.theme);
+        let painter = Painter { context: ThemeContext { theme, ..painter.context }, ..painter };
+        let mut drawing = ferroui_openxml_charts::draw(&space, laid.size(), &painter, &self.text);
+        if let Some((uri, shapes)) = related(rel::CHART_DRAWING) {
+            let images = PartImages::of_part(&context.package, &uri);
+            let scene = self.shapes_in_chart(Painter { source: &images, ..painter }, &shapes, laid.size());
+            drawing.parts.push(DrawnPart { part: Part::ChartArea, scene, region: Region::None });
+        }
         Some(SlideChart { uri, space, drawing })
+    }
+
+    /// The shapes that were drawn into a chart.
+    fn shapes_in_chart(&self, painter: Painter<'_>, shapes: &Element, size: Size) -> Scene {
+        let painter = FigurePainter {
+            painter,
+            text: &self.text,
+            styles: &plain_styles(18.0),
+            field: &|_, _| None,
+            graphic: &|_, _| None,
+        };
+        painter.user_shapes(shapes, size)
     }
 
     /// What comes with each of the steps of an animation, and what comes with none of them.

@@ -49,6 +49,16 @@ impl PathCommand {
 }
 
 impl ShapePath {
+    /// A closed line through points, filled and without a line around it.
+    pub fn polygon(corners: impl IntoIterator<Item = Point>) -> Self {
+        let mut commands: Vec<PathCommand> = corners.into_iter().map(PathCommand::LineTo).collect();
+        if let Some(PathCommand::LineTo(start)) = commands.first().copied() {
+            commands[0] = PathCommand::MoveTo(start);
+            commands.push(PathCommand::Close);
+        }
+        Self { commands, ..Self::default() }
+    }
+
     /// The path with every point through `map`.
     pub fn map(&self, mut map: impl FnMut(Point) -> Point) -> Self {
         Self { commands: self.commands.iter().map(|command| command.map(&mut map)).collect(), ..*self }

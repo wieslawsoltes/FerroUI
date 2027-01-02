@@ -32,10 +32,20 @@ impl Tone {
         let value = self.0 + (self.1 - self.0) * luma.clamp(0.0, 1.0);
         Rgba { red: value, green: value, blue: value, alpha: color.alpha }
     }
+}
 
-    fn of_color(self, color: Color) -> Color {
+/// What the colors of a drawing become.
+struct Change<'a> {
+    color: &'a dyn Fn(Rgba) -> Rgba,
+    /// All colors become the same, apart from how much can be seen through them.
+    is_flat: bool,
+}
+
+impl Change<'_> {
+    fn of(&self, color: Color) -> Color {
         let unit = |channel: u8| f64::from(channel) / 255.0;
-        self.of(Rgba { red: unit(color.r), green: unit(color.g), blue: unit(color.b), alpha: unit(color.a) }).to_color()
+        let color = Rgba { red: unit(color.r), green: unit(color.g), blue: unit(color.b), alpha: unit(color.a) };
+        (self.color)(color).to_color()
     }
 }
 
@@ -61,27 +71,51 @@ impl Tones {
 impl Scene {
     /// The same scene in other tones.
     pub fn toned(&self, tones: &Tones, render: &dyn IPlatformRenderInterface) -> Scene {
+        fn change(tone: &Tone) -> impl Fn(Rgba) -> Rgba + '_ {
+            |color| tone.of(color)
+        }
+        let all = [&tones.fill, &tones.line, &tones.text, &tones.picture];
+        let maps = all.map(change);
+        let [fill, line, text, picture] =
+            std::array::from_fn(|index| Change { color: &maps[index], is_flat: all[index].0 == all[index].1 });
+        self.changed([&fill, &line, &text, &picture], render)
+    }
+
+    /// The same scene in one color. What can be seen through stays so, as in a shadow.
+    pub(super) fn in_color(&self, color: Rgba, render: &dyn IPlatformRenderInterface) -> Scene {
+        let map = |own: Rgba| Rgba { alpha: own.alpha * color.alpha, ..color };
+        self.changed([&Change { color: &map, is_flat: true }; 4], render)
+    }
+
+    /// The same scene with every color changed.
+    pub(super) fn with_colors(&self, color: &dyn Fn(Rgba) -> Rgba, render: &dyn IPlatformRenderInterface) -> Scene {
+        self.changed([&Change { color, is_flat: false }; 4], render)
+    }
+
+    /// The scene with other colors of what is filled, of lines, of letters and of pictures.
+    fn changed(&self, changes: [&Change<'_>; 4], render: &dyn IPlatformRenderInterface) -> Scene {
+        let [fill, line, text, picture] = changes;
         let mut out = Scene::new();
         for command in self.commands() {
             out.push(match command {
                 DrawCommand::Geometry { geometry, brush, pen } => DrawCommand::Geometry {
                     geometry: geometry.clone(),
-                    brush: brush.as_ref().map(|brush| toned_brush(brush, tones.fill, render)),
-                    pen: pen.as_ref().map(|pen| toned_pen(pen, tones, render)),
+                    brush: brush.as_ref().map(|brush| toned_brush(brush, fill, render)),
+                    pen: pen.as_ref().map(|pen| toned_pen(pen, line, render)),
                 },
                 DrawCommand::Image { bitmap, opacity, source, target } => DrawCommand::Image {
-                    bitmap: toned_bitmap(bitmap, tones.picture, render),
+                    bitmap: toned_bitmap(bitmap, picture, render),
                     opacity: *opacity,
                     source: *source,
                     target: *target,
                 },
                 DrawCommand::Glyphs { run, brush, source } => DrawCommand::Glyphs {
                     run: run.clone(),
-                    brush: toned_brush(brush, tones.text, render),
+                    brush: toned_brush(brush, text, render),
                     source: source.clone(),
                 },
                 DrawCommand::Group(group) => DrawCommand::Group(Rc::new(Group {
-                    content: Rc::new(group.content.toned(tones, render)),
+                    content: Rc::new(group.content.changed(changes, render)),
                     ..Group::clone(group)
                 })),
             });
@@ -90,24 +124,28 @@ impl Scene {
     }
 }
 
-fn toned_bitmap(bitmap: &Rc<Bitmap>, tone: Tone, render: &dyn IPlatformRenderInterface) -> Rc<Bitmap> {
-    change_pixels(bitmap, render, |color| tone.of(color)).map_or_else(|| Rc::clone(bitmap), Rc::new)
+fn toned_bitmap(bitmap: &Rc<Bitmap>, change: &Change<'_>, render: &dyn IPlatformRenderInterface) -> Rc<Bitmap> {
+    change_pixels(bitmap, render, change.color).map_or_else(|| Rc::clone(bitmap), Rc::new)
 }
 
-fn toned_pen(pen: &Rc<dyn IPen>, tones: &Tones, render: &dyn IPlatformRenderInterface) -> Rc<dyn IPen> {
-    let brush = pen.brush().and_then(|brush| toned(&brush, tones.line, render));
+fn toned_pen(pen: &Rc<dyn IPen>, change: &Change<'_>, render: &dyn IPlatformRenderInterface) -> Rc<dyn IPen> {
+    let brush = pen.brush().and_then(|brush| toned(&brush, change, render));
     let dashes =
         pen.dash_style().map(|style| Rc::new(ImmutableDashStyle::new(style.dashes().as_deref(), style.offset())));
     let Some(brush) = brush else { return Rc::clone(pen) };
     Rc::new(ImmutablePen::new(Some(brush), pen.thickness(), dashes, pen.line_cap(), pen.line_join(), pen.miter_limit()))
 }
 
-fn toned_brush(brush: &Rc<dyn IBrush>, tone: Tone, render: &dyn IPlatformRenderInterface) -> Rc<dyn IBrush> {
-    toned(brush, tone, render).map_or_else(|| Rc::clone(brush), |brush| brush as Rc<dyn IBrush>)
+fn toned_brush(brush: &Rc<dyn IBrush>, change: &Change<'_>, render: &dyn IPlatformRenderInterface) -> Rc<dyn IBrush> {
+    toned(brush, change, render).map_or_else(|| Rc::clone(brush), |brush| brush as Rc<dyn IBrush>)
 }
 
-/// A brush in another tone; `None` for one of a kind that no scene is made with.
-fn toned(brush: &Rc<dyn IBrush>, tone: Tone, render: &dyn IPlatformRenderInterface) -> Option<Rc<dyn IImmutableBrush>> {
+/// A brush with other colors; `None` for one of a kind that no scene is made with.
+fn toned(
+    brush: &Rc<dyn IBrush>,
+    change: &Change<'_>,
+    render: &dyn IPlatformRenderInterface,
+) -> Option<Rc<dyn IImmutableBrush>> {
     let opacity = brush.opacity();
     let matrix = |transform: Option<Rc<dyn ferroui_rendering_contracts::media::ITransform>>| {
         transform.map(|transform| Rc::new(ImmutableTransform::new(transform.value())))
@@ -115,14 +153,14 @@ fn toned(brush: &Rc<dyn IBrush>, tone: Tone, render: &dyn IPlatformRenderInterfa
     let (transform, relative) = (matrix(brush.transform()), matrix(brush.relative_transform()));
     let origin = brush.transform_origin();
     if let Some(solid) = brush.as_solid_color_brush() {
-        let color = tone.of_color(solid.color());
+        let color = change.of(solid.color());
         return Some(Rc::new(ImmutableSolidColorBrush::with_opacity(color, opacity)));
     }
     if let Some(gradient) = brush.as_gradient_brush() {
         let stops = gradient.gradient_stops();
         let stops: Vec<_> =
-            stops.iter().map(|stop| ImmutableGradientStop::new(stop.offset(), tone.of_color(stop.color()))).collect();
-        if tone.0 == tone.1 && stops.windows(2).all(|pair| pair[0].color().a == pair[1].color().a) {
+            stops.iter().map(|stop| ImmutableGradientStop::new(stop.offset(), change.of(stop.color()))).collect();
+        if change.is_flat && stops.windows(2).all(|pair| pair[0].color().a == pair[1].color().a) {
             let color = stops.first()?.color();
             return Some(Rc::new(ImmutableSolidColorBrush::with_opacity(color, opacity)));
         }
@@ -156,11 +194,11 @@ fn toned(brush: &Rc<dyn IBrush>, tone: Tone, render: &dyn IPlatformRenderInterfa
     let (tile, image) = (brush.as_tile_brush()?, brush.as_image_brush()?);
     let bitmap = Rc::new(Bitmap::from_ref(&image.source()?.clone_bitmap_ref()?));
     // A fill of one tone has no pattern or picture either.
-    if tone.0 == tone.1 {
-        return Some(solid_brush(Rgba { alpha: opacity, ..tone.of(Rgba::BLACK) }));
+    if change.is_flat {
+        return Some(solid_brush(Rgba { alpha: opacity, ..(change.color)(Rgba::BLACK) }));
     }
     Some(Rc::new(ImmutableImageBrush::new(
-        Some(toned_bitmap(&bitmap, tone, render)),
+        Some(toned_bitmap(&bitmap, change, render)),
         tile.alignment_x(),
         tile.alignment_y(),
         Some(tile.destination_rect()),

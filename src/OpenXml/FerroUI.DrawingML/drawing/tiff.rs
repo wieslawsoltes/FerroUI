@@ -84,6 +84,22 @@ impl Reader<'_> {
     }
 }
 
+/// The resolution and the orientation that a file says. The data of a camera in a photo has the same
+/// form.
+pub(super) fn head(data: &[u8]) -> Option<(Option<(f64, f64)>, u32)> {
+    let reader = Reader { data, is_big: data.starts_with(b"MM") };
+    let fields = reader.fields()?;
+    let field = |tag: u16| fields.iter().find(|field| field.tag == tag);
+    let number = |tag: u16| field(tag).and_then(|field| reader.values(field).first().copied());
+    let unit = match number(296) {
+        Some(1) => None,
+        Some(3) => Some(2.54),
+        _ => Some(1.0),
+    };
+    let resolution = |tag: u16| Some(field(tag).and_then(|field| reader.ratio(field))? * unit?);
+    Some((resolution(282).zip(resolution(283)), number(274).unwrap_or(1)))
+}
+
 fn unpack_bits(data: &[u8], length: usize) -> Vec<u8> {
     let mut result = Vec::with_capacity(length);
     let mut rest = data.iter().copied();
@@ -321,12 +337,9 @@ pub(super) fn read(data: &[u8]) -> Option<Picture> {
         }
         pixels.extend([color[0], color[1], color[2], alpha]);
     }
-    let unit = if number(296) == Some(3) { 2.54 } else { 1.0 };
-    let resolution = |tag: u16| {
-        let value = field(tag).and_then(|field| reader.ratio(field)).filter(|value| *value > 0.0);
-        value.filter(|_| number(296) != Some(1)).map_or(96.0, |value| value * unit)
-    };
-    Some(Picture { width, height, pixels, resolution: (resolution(282), resolution(283)) })
+    let resolution = head(data).and_then(|(resolution, _)| resolution);
+    let resolution = resolution.filter(|(across, down)| *across > 0.0 && *down > 0.0).unwrap_or((96.0, 96.0));
+    Some(Picture { width, height, pixels, resolution })
 }
 
 #[cfg(test)]

@@ -7,7 +7,8 @@ use super::{
 };
 use crate::color::{DrawingColor, SchemeColor, SchemeSlot};
 use crate::drawing::{
-    fill_brush, solid_brush, stroke_path, DrawCommand, EffectInput, Group, ImageContent, PaintArea, Painter, Scene,
+    fill_brush, rectangle_path, solid_brush, stroke_path, DrawCommand, EffectInput, Group, ImageContent, PaintArea,
+    Painter, Scene,
 };
 use crate::effect::Effects;
 use crate::fill::{Fill, RelativeInsets};
@@ -299,9 +300,17 @@ impl TextPainter<'_, '_> {
             let center = x + glyph.glyph_advance / 2.0;
             let Some(place) = bender.follow(index, line.baseline, center) else { continue };
             let single = single_glyph(glyphs, glyph, Point::new(x, origin.y));
-            let mut letter = Scene::new();
-            self.glyphs(&mut letter, &single, properties);
-            scene.transformed(&Rc::new(letter), place);
+            let is_plain = matches!(self.fill_of(properties), Some(Fill::Solid(_)) | None);
+            if is_plain {
+                let mut letter = Scene::new();
+                self.glyphs(&mut letter, &single, properties);
+                scene.transformed(&Rc::new(letter), place);
+            } else {
+                // Colors that change go over the whole text and do not turn with each letter.
+                let turned: Arc<dyn IGeometryImpl> =
+                    single.build_geometry_impl_with(self.painter.render).with_transform(place);
+                self.outline(scene, &turned, properties);
+            }
             x += glyph.glyph_advance;
         }
     }
@@ -314,7 +323,7 @@ impl TextPainter<'_, '_> {
                 let Some(content) = self.painter.picture(blip) else { return };
                 let size = content.size();
                 let scale = bullet.size / size.height.max(1.0);
-                let target = Rect::new(bullet.x, line.baseline - bullet.size * 0.8, size.width * scale, bullet.size);
+                let target = Rect::new(bullet.x, line.baseline - bullet.size, size.width * scale, bullet.size);
                 place_image(scene, self.painter, &content, target);
             }
             return;
@@ -391,16 +400,19 @@ impl Painter<'_> {
             .transform
             .try_invert()
             .map_or_else(Rect::default, |inverse| layout.bounds().transform_to_aabb(inverse));
-        let bender = layout.warp.as_ref().and_then(|warp| Bender::new(warp, layout, layout.room));
-        // Text that is stretched into a form fills its room.
+        let bender = layout.warp.as_ref().and_then(|warp| Bender::new(warp, layout, layout.room, self.render));
+        // Text that is stretched into a form fills its room, and one that goes along a path is where its
+        // letters are.
         let bounds = match &bender {
             Some(bender) if bender.stretches() => Rect::from_size(layout.room),
-            _ => bounds,
+            Some(bender) => bender.bounds(layout).unwrap_or(bounds),
+            None => bounds,
         };
         let text = TextPainter { painter: self, layout, bounds, bender };
         let mut scene = Scene::new();
-        // Text with the same effects has them together: letters do not shade each other.
-        let mut parts: Vec<(Arc<Effects>, Scene)> = Vec::new();
+        // The text of a line with the same effects has them together: its letters do not shade each
+        // other. Every line has its own shadow: a flat one lies at the feet of its letters.
+        let mut parts: Vec<(usize, Arc<Effects>, Scene)> = Vec::new();
         let lines = layout.lines.iter().enumerate();
         for (index, line) in lines.filter(|(_, line)| paragraphs.contains(&line.paragraph)) {
             if line.is_first {
@@ -411,27 +423,37 @@ impl Painter<'_> {
                 let Some(properties) = paragraph.runs.get(run.run) else { continue };
                 let target = match properties.effects.as_ref().filter(|effects| !effects.is_empty()) {
                     Some(effects) => {
-                        let index = parts.iter().position(|(known, _)| known == effects).unwrap_or_else(|| {
-                            parts.push((Arc::clone(effects), Scene::new()));
+                        let known = |part: &(usize, Arc<Effects>, Scene)| part.0 == index && part.1 == *effects;
+                        let place = parts.iter().position(known).unwrap_or_else(|| {
+                            parts.push((index, Arc::clone(effects), Scene::new()));
                             parts.len() - 1
                         });
-                        &mut parts[index].1
+                        &mut parts[place].2
                     }
                     None => &mut scene,
                 };
                 text.run(target, (index, line), &run, properties);
             }
         }
-        for (effects, body) in parts {
+        for (_, effects, mut body) in parts {
             // The effects are around the letters themselves, not around their lines.
+            let bounds = body.bounds();
             let outline = effects.inner_shadow.as_ref().and_then(|_| letters(&body, self.render));
-            let input = EffectInput {
-                bounds: body.bounds(),
-                outline,
-                turn,
-                effects: &Styled { value: effects, placeholder: None },
-            };
+            let effects = &Styled { value: effects, placeholder: None };
+            if let Some(outline) = &outline {
+                self.inner_shadow(&mut body, effects, outline, 1.0, turn);
+            }
+            let input = EffectInput { bounds, outline, turn, is_solid: false, effects };
             scene.append(&self.apply_effects(body, &input));
+        }
+        if layout.is_cut {
+            // The lines go as far to the sides as they do without it.
+            let all = scene.bounds();
+            let seen = Rect::new(all.x, all.y, all.width, (layout.room.height - all.y).max(0.0));
+            let clip = Some(rectangle_path(seen).to_geometry(self.render));
+            let mut cut = Scene::new();
+            cut.group(Group { clip, content: Rc::new(scene), ..Group::default() });
+            scene = cut;
         }
         let mut result = Scene::new();
         if layout.transform == Matrix::IDENTITY {

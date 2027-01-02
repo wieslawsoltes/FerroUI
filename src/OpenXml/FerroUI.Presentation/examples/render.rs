@@ -2,7 +2,7 @@
 //!
 //! `cargo run --release -p ferroui-presentation --example render -- deck.pptx out/slide 1280`
 //!
-//! `--gray` and `--black-and-white` draw the slides as they are printed without colors.
+//! `--slide=3` draws only one slide. `--gray` and `--black-and-white` draw the slides as they are printed without colors.
 //!
 //! `--new` in place of the file draws a new presentation, and `--design=Horizon` one in a design, with
 //! a slide for each layout.
@@ -46,6 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let width: f64 = rest.first().map_or(Ok(1280.0), |width| width.parse())?;
     let has = |name: &str| rest.iter().any(|argument| argument == name);
     let shows_prompts = has("--prompts");
+    let only = rest.iter().find_map(|argument| argument.strip_prefix("--slide=")?.parse::<usize>().ok());
     let colors = match (has("--gray"), has("--black-and-white")) {
         (true, _) => SheetColors::Grayscale,
         (_, true) => SheetColors::BlackAndWhite,
@@ -63,7 +64,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => Presentation::open(std::fs::read(path)?)?,
     };
     let scale = width / ferroui_openxml::units::emu_to_pixels(presentation.slide_size().0);
-    for (index, slide) in presentation.slides().enumerate() {
+    let is_wanted = |index: usize| only.is_none_or(|only| index + 1 == only);
+    for (index, slide) in presentation.slides().enumerate().filter(|(index, _)| is_wanted(*index)) {
         let start = Instant::now();
         let fields = FieldValues { number: Some(presentation.first_number() + index as i32), ..FieldValues::default() };
         let options = RenderOptions { fields, shows_prompts, colors };

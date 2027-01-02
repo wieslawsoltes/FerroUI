@@ -9,9 +9,15 @@ use ferroui_drawingml::properties::ThemeContext;
 use ferroui_drawingml::text::{CharacterProperties, ObjectInput, StrikeKind, TextObject, TextObjects, UnderlineKind};
 use ferroui_geometry::{Matrix, Point};
 use ferroui_openxml::{Element, Ns};
-use ferroui_openxml_math::{Formats, LayoutOptions, Math, MathContext, MathLayout, RunFormat};
+use ferroui_openxml_math::{Formats, LayoutOptions, Math, MathContext, MathDefaults, MathLayout, RunFormat};
 use std::any::Any;
 use std::rc::Rc;
+use std::sync::LazyLock;
+
+/// The settings of equations in presentations, which no file can change. The lines after the first
+/// one begin where that begins.
+static DEFAULTS: LazyLock<MathDefaults> =
+    LazyLock::new(|| MathDefaults { wrap_indent: Some(0), ..MathDefaults::default() });
 
 /// An equation that is laid out in a text.
 pub struct LaidEquation {
@@ -53,6 +59,7 @@ impl TextObjects for Equations<'_> {
         let looks = Looks { input, theme: self.context.theme_context() };
         let options = LayoutOptions {
             formats: &looks,
+            defaults: &DEFAULTS,
             placeholders: self.shows_empty,
             width: if math.is_display { input.width } else { f64::INFINITY },
             ..LayoutOptions::new(looks.look(input.properties))

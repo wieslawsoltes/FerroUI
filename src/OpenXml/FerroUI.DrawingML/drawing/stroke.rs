@@ -14,10 +14,10 @@ use ferroui_rendering_contracts::platform::{IGeometryImpl, IPlatformRenderInterf
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The width of a line in device-independent pixels. A line without a width is as thin as it can be
-/// seen.
+/// The width of a line in device-independent pixels. A line that is thinner than half of one, or has
+/// the width 0, is as thin as it can be seen.
 pub(super) fn line_width(line: &Line) -> f64 {
-    emu_to_pixels(line.width.unwrap_or(Line::DEFAULT_WIDTH)).max(0.25)
+    emu_to_pixels(line.width.unwrap_or(Line::DEFAULT_WIDTH)).max(0.5)
 }
 
 fn pen(line: &Line, brush: &Rc<dyn IImmutableBrush>, width: f64) -> Rc<dyn IPen> {

@@ -105,8 +105,8 @@ impl Editor {
     /// Inserts the slides of an album behind the selected ones. Returns whether all of its pictures
     /// can be shown; nothing is changed when one can not.
     pub fn insert_album(&mut self, album: &Album) -> bool {
-        let sizes: Option<Vec<_>> = album.pictures.iter().map(|(data, _)| self.image_size(data)).collect();
-        let Some(sizes) = sizes.filter(|sizes| !sizes.is_empty()) else { return false };
+        let photos: Option<Vec<_>> = album.pictures.iter().map(|(data, _)| self.photo(data)).collect();
+        let Some(photos) = photos.filter(|photos| !photos.is_empty()) else { return false };
         let (width, height) = self.document().slide_size();
         let margin = if album.layout == AlbumLayout::Fit { 0 } else { width.min(height) / 16 };
         let caption = if album.has_captions { EMU_PER_INCH * 2 / 5 } else { 0 };
@@ -139,17 +139,18 @@ impl Editor {
                 });
             }
             let blank = layout_of(editor, "blank").or_else(|| layout_of(editor, "titleOnly")).unwrap_or(0);
-            let pictures: Vec<_> = album.pictures.iter().zip(&sizes).collect();
+            let pictures: Vec<_> = album.pictures.iter().zip(&photos).collect();
             for chunk in pictures.chunks((columns * rows) as usize) {
                 if !editor.new_slide(Some((master, blank))) {
                     return false;
                 }
-                for (index, ((data, name), size)) in chunk.iter().enumerate() {
+                for (index, ((data, name), photo)) in chunk.iter().enumerate() {
                     let (column, row) = (index as i64 % columns, index as i64 / columns);
                     let (x, y) = (margin + column * (cell.0 + margin), margin + row * (cell.1 + margin));
-                    let place = fitted(**size, EmuRect::new(x, y, cell.0, cell.1 - caption));
+                    let place = fitted(photo.seen(), EmuRect::new(x, y, cell.0, cell.1 - caption));
                     let Some(blip) = editor.picture_blip(data) else { return false };
                     let mut picture = Shape::picture(blip, place);
+                    picture.set_transform(Some(photo.place(place)));
                     album.frame.put_around(&mut picture);
                     picture.name = name.as_str().into();
                     editor.change_sheet(|sheet| sheet.add_shape(picture, "Picture"));

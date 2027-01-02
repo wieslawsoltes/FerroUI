@@ -5,7 +5,7 @@ use super::values::{ConnectionKind, PointKind};
 use super::{expect, wrong};
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::xml::{ElementExt, Named};
-use ferroui_openxml::{Element, Ns, Result, SmallStr};
+use ferroui_openxml::{units, Element, Ns, Result, SmallStr};
 use std::collections::HashMap;
 
 /// A point of the data (`dgm:pt`).
@@ -44,6 +44,12 @@ impl Point {
     /// An attribute of the properties, such as `presName`.
     pub fn property(&self, name: &str) -> Option<&str> {
         self.properties.as_ref()?.attr(name)
+    }
+
+    /// Whether a user gave the characters their sizes, so that they are not fitted to the shape.
+    pub fn keeps_text_size(&self) -> bool {
+        self.property("custT")
+            .is_some_and(|value| units::on_off(Some(value)))
     }
 
     /// Sets an attribute of the properties, or removes it.

@@ -5,9 +5,9 @@
 
 use super::graph::Graph;
 use super::text::{FontSizes, NodeText};
-use super::tree::{PresentationNode, Tree};
+use super::tree::{is_form, PresentationNode, Resolved, Tree};
 use crate::model::{
-    AlgorithmKind, ConstraintKind, ConstraintOperator, DataModel, ParameterKind, Rule,
+    AlgorithmKind, ConstraintKind, ConstraintOperator, DataModel, ParameterKind, Relationship, Rule,
 };
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::geometry::PresetShape;
@@ -20,8 +20,8 @@ use ferroui_geometry::{Rect, Size};
 pub(super) const PIXELS: f64 = 96.0 / 25.4;
 /// Pixels for a point.
 const POINT: f64 = 96.0 / 72.0;
-/// Contents are made smaller in steps of this.
-const SCALE_STEPS: f64 = 2_048.0;
+/// The part of the room that may be left when contents are made smaller.
+const TOLERANCE: f64 = 0.00125;
 /// A text makes its shape higher in steps of this part of the height it had.
 const GROWTH_STEPS: f64 = 32.0;
 /// Shapes that a rule lets become wider do so in this many steps.
@@ -50,6 +50,23 @@ const UNSET: Value = Value {
     owner: NONE,
 };
 
+/// A measure of a node that a constraint depends on and that has no value, and whether the
+/// constraint is only a limit.
+type Missing = (usize, ConstraintKind, bool);
+
+/// Why the constraints of a node are applied.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pass {
+    /// To find what everything is measured on. Limits that depend on something without a value wait.
+    First,
+    /// What has no value is as big as the node around it.
+    Unknown,
+    /// What has a limit is not made bigger again.
+    Limits,
+    /// Only what is not a width or a height, and limits.
+    Places,
+}
+
 /// The direction that a measure is in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Direction {
@@ -66,7 +83,12 @@ fn directions(tree: &Tree<'_>) -> [Direction; KINDS] {
     for &(kind, _) in ConstraintKind::NAMES {
         directions[kind as usize] = direction(kind);
     }
-    let constraints = || tree.constraints.iter().flatten().map(|one| one.constraint);
+    let constraints = || {
+        tree.constraints
+            .iter()
+            .flatten()
+            .map(|one| &*one.constraint)
+    };
     for constraint in constraints() {
         let found = direction(constraint.reference_kind);
         if is_variable(constraint.kind) && matches!(found, Direction::X | Direction::Y) {
@@ -74,6 +96,36 @@ fn directions(tree: &Tree<'_>) -> [Direction; KINDS] {
         }
     }
     directions
+}
+
+impl PresentationNode<'_> {
+    /// Whether a line becomes as long as what is in it.
+    pub(super) fn is_endless(&self) -> bool {
+        let along = match is_vertical(self) {
+            true => ConstraintKind::Height,
+            false => ConstraintKind::Width,
+        };
+        let is_endless = |rule: &&Rule| {
+            rule.kind == along
+                && rule.target.relationship == Relationship::Itself
+                && rule.value.or(rule.maximum).is_some_and(f64::is_infinite)
+                && rule.factor.is_none()
+        };
+        self.kind() == AlgorithmKind::Linear && self.rules.iter().any(is_endless)
+    }
+
+    /// What a user scaled a shape by.
+    pub(super) fn custom_scale(&self) -> Length2 {
+        let (x, y) = self.custom.scale.unwrap_or((1.0, 1.0));
+        (if x > 0.0 { x } else { 1.0 }, if y > 0.0 { y } else { 1.0 })
+    }
+
+    /// Whether a text first makes its shape higher, before its characters are made smaller.
+    pub(super) fn grows(&self) -> bool {
+        self.kind() == AlgorithmKind::Text
+            && !self.custom.keeps_text
+            && self.rules.first().is_some_and(|rule| is_growth(rule))
+    }
 }
 
 /// Whether a measure only means what a definition does with it.
@@ -137,7 +189,7 @@ pub(super) struct Solver<'a> {
     width: usize,
     values: Vec<Value>,
     /// How much smaller the contents of a node are made.
-    scales: Vec<Length2>,
+    pub scales: Vec<Length2>,
     /// Factors that rules found for a measure of a node.
     factors: Vec<(u32, ConstraintKind, f64)>,
     /// The nodes whose font sizes are equal, and the largest size of each group.
@@ -146,11 +198,18 @@ pub(super) struct Solver<'a> {
     /// The nodes whose heights are equal, and the smallest height of each group.
     height_groups: Vec<u32>,
     heights: Vec<f64>,
+    /// The groups of equal heights that the constraints of a node make of texts that grow.
+    growing: Vec<Vec<u32>>,
+    /// The height that the texts of a group have at least, and the greatest one that one of them
+    /// needs.
+    grown: Vec<Length2>,
     /// For each inset that is in proportion to a font size of its text, which one it is and what
     /// part of it.
     relative_margins: Vec<[Option<(ConstraintKind, f64)>; 4]>,
     /// For the first and the second font size of a node, what part of the other one it is.
     follows: Vec<[Option<f64>; 2]>,
+    /// What part of its width the height of a node is, or of its height the width.
+    forms: Vec<Option<(ConstraintKind, f64)>>,
     pub texts: Vec<Option<NodeText>>,
     /// The size of what is in a node.
     pub sizes: Vec<Length2>,
@@ -162,6 +221,16 @@ pub(super) struct Solver<'a> {
     pub turns: Vec<f64>,
     /// Adjust values that the algorithm of a node around it gives.
     pub adjusts: Vec<Option<f64>>,
+    /// The length of a connector that is as long as others.
+    pub distances: Vec<Option<f64>>,
+    /// How big a node with a form can be at most.
+    pub caps: Vec<Length2>,
+    /// The size of the nodes with a form in a line that is not made smaller.
+    pub whole: Vec<Length2>,
+    /// The texts whose shapes are as wide as their rules allow, and that do not fit for that.
+    pub widened: Vec<usize>,
+    /// Whether no shape is made wider for its text.
+    pub never_widens: bool,
     spent: usize,
     /// Whether something was made smaller or bigger than its constraints said.
     pub is_changed: bool,
@@ -201,10 +270,13 @@ impl<'a> Solver<'a> {
         for (index, node) in tree.nodes.iter().enumerate() {
             by_context[node.context].push(index);
         }
+        let height_groups = groups(tree, |kind| kind == ConstraintKind::Height);
         Self {
             graph,
             tree,
             context,
+            growing: growing(tree, &height_groups),
+            grown: vec![(f64::NEG_INFINITY, f64::NEG_INFINITY); count],
             by_context,
             columns,
             width,
@@ -213,10 +285,11 @@ impl<'a> Solver<'a> {
             factors: Vec::new(),
             font_groups: groups(tree, is_font_size),
             font_limits: vec![[f64::INFINITY; 2]; count],
-            height_groups: groups(tree, |kind| kind == ConstraintKind::Height),
+            height_groups,
             heights: vec![f64::NEG_INFINITY; count],
             relative_margins: vec![[None; 4]; count],
             follows: vec![[None; 2]; count],
+            forms: vec![None; count],
             directions,
             texts,
             sizes: vec![(0.0, 0.0); count],
@@ -224,6 +297,11 @@ impl<'a> Solver<'a> {
             anchors: vec![(0.0, 0.0); count],
             turns: vec![0.0; count],
             adjusts: vec![None; count],
+            distances: vec![None; count],
+            caps: vec![(f64::INFINITY, f64::INFINITY); count],
+            whole: vec![(0.0, 0.0); count],
+            widened: Vec::new(),
+            never_widens: false,
             spent: 0,
             is_changed: false,
         }
@@ -245,6 +323,13 @@ impl<'a> Solver<'a> {
         }
         let value = self.values[node * self.width + usize::from(column)].value;
         (!value.is_nan()).then_some(value)
+    }
+
+    /// Whether a constraint gives a measure, and not only says that it is 0 when nothing else does.
+    pub fn is_given(&self, node: usize, kind: ConstraintKind) -> bool {
+        let column = self.columns[kind as usize];
+        let value = || self.values[node * self.width + usize::from(column)];
+        column != u8::MAX && value().owner != NONE && !value().value.is_nan()
     }
 
     fn slot(&mut self, node: usize, kind: ConstraintKind) -> Option<&mut Value> {
@@ -292,8 +377,11 @@ impl<'a> Solver<'a> {
 
     /// The length that two edges of a node give.
     fn between_edges(&self, node: usize, kind: ConstraintKind) -> Option<f64> {
-        let edge = |kind| self.value(node, kind).filter(|value| value.is_finite());
-        let [near, center, far] = edges(kind);
+        let edge = |(kind, offset)| {
+            let value = self.value(node, kind).filter(|value| value.is_finite())?;
+            Some(value + self.value(node, offset).unwrap_or(0.0))
+        };
+        let [near, center, far] = edges(kind).map(|kind| (kind, offset_of(kind)));
         match (edge(near), edge(center), edge(far)) {
             (Some(near), _, Some(far)) => Some(far - near),
             (Some(near), Some(center), _) => Some((center - near) * 2.0),
@@ -398,25 +486,102 @@ impl<'a> Solver<'a> {
     /// Applies the constraints of a node to it and to what is in it.
     pub fn apply(&mut self, owner: usize) {
         self.apply_behind(owner, owner);
+        // What the user scaled is as if the constraints had said it.
+        let custom = self.node(owner).custom;
+        if custom.scale.is_some() || custom.size != (None, None) {
+            let extent = self.extent(owner);
+            let (x, y) = custom.scale.unwrap_or((1.0, 1.0));
+            let width = custom.size.0.map_or(extent.0 * x, |width| width / 36_000.0);
+            let height = custom
+                .size
+                .1
+                .map_or(extent.1 * y, |height| height / 36_000.0);
+            self.set(owner, ConstraintKind::Width, width);
+            self.set(owner, ConstraintKind::Height, height);
+            if !self.node(owner).children.is_empty() {
+                self.apply_behind(owner, owner);
+            }
+        }
     }
 
     /// Applies the constraints of a node again, when what is in it up to the node `done` has its
     /// place. What is measured on that may be smaller now.
     pub fn apply_behind(&mut self, owner: usize, done: usize) {
+        let (x, y) = self.block_scale(owner);
+        if (x, y) == (1.0, 1.0) {
+            self.apply_whole(owner, done);
+            return;
+        }
+        // What is in a line that is made smaller has its measures first, and is made smaller then.
+        self.scale_measures(owner, (1.0 / x, 1.0 / y));
+        self.apply_whole(owner, done);
+        self.scale_measures(owner, (x, y));
+        let smaller = if x < y {
+            ConstraintKind::Width
+        } else {
+            ConstraintKind::Height
+        };
+        for &child in &self.tree.nodes[owner].children {
+            if child >= done || done == owner {
+                self.keep_form(child, smaller, owner);
+            }
+        }
+        self.apply_once(owner, done, Pass::Places);
+    }
+
+    /// How much smaller a block in a line is made.
+    fn block_scale(&self, node: usize) -> Length2 {
+        if self.node(node).kind() != AlgorithmKind::Composite {
+            return (1.0, 1.0);
+        }
+        let scale = self.line_scale(node);
+        match self.node(node).parameter(ParameterKind::AspectRatio) {
+            Some(_) => (scale.0.min(scale.1), scale.0.min(scale.1)),
+            None => scale,
+        }
+    }
+
+    /// Makes the measures of a node and of everything in it bigger or smaller.
+    fn scale_measures(&mut self, node: usize, scale: Length2) {
+        for &(kind, _) in ConstraintKind::NAMES {
+            let column = self.columns[kind as usize];
+            let factor = match self.direction(kind) {
+                Direction::X => scale.0,
+                Direction::Y => scale.1,
+                Direction::Both => scale.0.min(scale.1),
+                Direction::None => 1.0,
+            };
+            if column == u8::MAX || factor == 1.0 {
+                continue;
+            }
+            for inner in node..self.tree.nodes[node].end {
+                self.values[inner * self.width + usize::from(column)].value *= factor;
+            }
+        }
+    }
+
+    fn apply_whole(&mut self, owner: usize, done: usize) {
+        let mut missing = Vec::new();
         for _ in 0..4 {
-            let missing = self.apply_once(owner, done, false);
-            let is_known = |&(node, kind)| self.own_value(node, kind).is_some();
+            missing = self.apply_once(owner, done, Pass::First);
+            let is_known = |&(node, kind, _): &Missing| self.own_value(node, kind).is_some();
             if !missing.iter().any(is_known) {
                 break;
             }
             // A constraint came before the one that it depends on.
+        }
+        if missing.iter().any(|&(.., is_limit)| is_limit) {
+            self.apply_once(owner, done, Pass::Unknown);
+        }
+        if self.node(owner).kind() == AlgorithmKind::Composite {
+            self.keep_forms_inside(owner, done);
         }
         if self.tree.constraints[owner]
             .iter()
             .any(|one| one.is_limited)
         {
             // What is measured on something that a limit made smaller later is so, too.
-            self.apply_once(owner, done, true);
+            self.apply_once(owner, done, Pass::Limits);
         }
     }
 
@@ -434,12 +599,7 @@ impl<'a> Solver<'a> {
 
     /// Applies the constraints of a node in their order, and gives the measures that some of them
     /// depend on and that have no values.
-    fn apply_once(
-        &mut self,
-        owner: usize,
-        done: usize,
-        again: bool,
-    ) -> Vec<(usize, ConstraintKind)> {
+    fn apply_once(&mut self, owner: usize, done: usize, pass: Pass) -> Vec<Missing> {
         let mut missing = Vec::new();
         let tree = self.tree;
         let scale = self.scales[owner];
@@ -447,9 +607,16 @@ impl<'a> Solver<'a> {
         // The measures of the node itself that are about what is in it, and are as small as that.
         let mut from_inside = [false; KINDS];
         for resolved in &tree.constraints[owner] {
-            let constraint = resolved.constraint;
+            let constraint = &*resolved.constraint;
+            let is_limit = matches!(
+                constraint.operator,
+                ConstraintOperator::AtLeast | ConstraintOperator::AtMost
+            );
+            if pass == Pass::Places && is_side(constraint.kind) && !is_limit {
+                continue;
+            }
             let mut operator = constraint.operator;
-            if again && resolved.is_limited && operator.is_plain() {
+            if pass == Pass::Limits && resolved.is_limited && operator.is_plain() {
                 operator = ConstraintOperator::AtMost;
             }
             let mut value = constraint.value;
@@ -463,7 +630,11 @@ impl<'a> Solver<'a> {
                 let reference = reference as usize;
                 let kind = constraint.reference_kind;
                 if !is_font_size(kind) && self.own_value(reference, kind).is_none() {
-                    missing.push((reference, kind));
+                    let is_limit = !operator.is_plain();
+                    missing.push((reference, kind, is_limit));
+                    if is_limit && pass == Pass::First {
+                        continue;
+                    }
                 }
                 let Some(found) = self.measured_value(reference, kind) else {
                     continue;
@@ -526,7 +697,23 @@ impl<'a> Solver<'a> {
                         Direction::None => 1.0,
                     };
                 }
+                let is_zero = constraint.reference_kind == ConstraintKind::None && value == 0.0;
+                if is_zero && target != owner && operator.is_plain() {
+                    // Nothing is said about the measure but that it is 0 when no other node gives it.
+                    self.assign_if_unset(target, constraint.kind);
+                    continue;
+                }
+                if operator != constraint.operator
+                    && self.is_given_outside(target, constraint.kind, owner)
+                {
+                    continue;
+                }
                 let is_set = self.assign(target, constraint.kind, scaled, operator, owner);
+                if is_form(constraint) && resolved.reference == Some(target as u32) {
+                    self.forms[target] = Some((constraint.kind, constraint.factor));
+                } else if operator == ConstraintOperator::AtMost {
+                    self.keep_form(target, constraint.kind, owner);
+                }
                 if is_set && is_font_size(constraint.kind) && constraint.operator.is_plain() {
                     let level = usize::from(constraint.kind == ConstraintKind::SecondaryFontSize);
                     let is_other = is_font_size(constraint.reference_kind)
@@ -541,20 +728,63 @@ impl<'a> Solver<'a> {
                 }
             }
         }
-        // What the user scaled is as if the constraints had said it.
-        let custom = self.node(owner).custom;
-        if custom.scale.is_some() || custom.size != (None, None) {
-            let extent = self.extent(owner);
-            let (x, y) = custom.scale.unwrap_or((1.0, 1.0));
-            let width = custom.size.0.map_or(extent.0 * x, |width| width / 36_000.0);
-            let height = custom
-                .size
-                .1
-                .map_or(extent.1 * y, |height| height / 36_000.0);
-            self.set(owner, ConstraintKind::Width, width);
-            self.set(owner, ConstraintKind::Height, height);
-        }
         missing
+    }
+
+    /// Makes what has to keep its form, such as a circle, as small as the node around it.
+    fn keep_forms_inside(&mut self, node: usize, done: usize) {
+        let (width, height) = self.extent(node);
+        for &child in &self.tree.nodes[node].children {
+            if self.forms[child].is_none() || child < done && done > node {
+                continue;
+            }
+            let sides = [
+                (ConstraintKind::Width, width),
+                (ConstraintKind::Height, height),
+            ];
+            for (kind, room) in sides {
+                let value = self.value(child, kind);
+                if room > 0.0 && value.is_some_and(|value| value > room * (1.0 + 1e-9)) {
+                    self.assign(child, kind, room, ConstraintOperator::AtMost, node);
+                    self.keep_form(child, kind, node);
+                }
+            }
+        }
+    }
+
+    /// Makes the other side of a node as small as a limit made one, when its constraints say what
+    /// part of each other they are.
+    fn keep_form(&mut self, node: usize, limited: ConstraintKind, owner: usize) {
+        let Some((kind, factor)) = self.forms[node] else {
+            return;
+        };
+        let Some(value) = self.value(node, limited) else {
+            return;
+        };
+        let (other, value) = match limited {
+            ConstraintKind::Width if kind == ConstraintKind::Height => (kind, value * factor),
+            ConstraintKind::Height if kind == ConstraintKind::Width => (kind, value * factor),
+            ConstraintKind::Width => (ConstraintKind::Height, value / factor),
+            ConstraintKind::Height => (ConstraintKind::Width, value / factor),
+            _ => return,
+        };
+        self.assign(node, other, value, ConstraintOperator::AtMost, owner);
+    }
+
+    /// Makes a measure 0 that has no value, which every constraint for it replaces.
+    fn assign_if_unset(&mut self, node: usize, kind: ConstraintKind) {
+        if let Some(slot) = self.slot(node, kind).filter(|slot| slot.value.is_nan()) {
+            *slot = Value {
+                value: 0.0,
+                owner: NONE,
+            };
+        }
+    }
+
+    /// Whether a node around another one gives a measure.
+    fn is_given_outside(&mut self, node: usize, kind: ConstraintKind, owner: usize) -> bool {
+        let value = self.slot(node, kind);
+        value.is_some_and(|value| value.owner != NONE && value.owner < owner as u32)
     }
 
     fn assign(
@@ -570,17 +800,27 @@ impl<'a> Solver<'a> {
         {
             value *= factor;
         }
+        let length = if is_side(kind) {
+            self.length(node, kind)
+        } else {
+            0.0
+        };
         let Some(&mut old) = self.slot(node, kind) else {
             return false;
         };
+        let mut old = old;
+        if old.value.is_nan() && is_side(kind) && !operator.is_plain() {
+            old.value = length;
+        }
         let mut giver = owner as u32;
         match operator {
             // What a node around says counts more than what the node says itself.
             ConstraintOperator::None | ConstraintOperator::Equal => {
-                if old.owner != NONE && old.owner < giver {
+                if self.is_given_outside(node, kind, owner) {
                     return false;
                 }
             }
+            _ if owner == node && self.is_given_outside(node, kind, owner) => return false,
             ConstraintOperator::AtLeast if !old.value.is_nan() => {
                 value = old.value.max(value);
                 giver = old.owner;
@@ -625,7 +865,39 @@ impl<'a> Solver<'a> {
 
     /// Places what is in a node, and finds its size.
     pub fn arrange(&mut self, node: usize) {
-        let range = node * self.width..self.tree.nodes[node].end * self.width;
+        let found = self.node(node);
+        if found.children.is_empty() || found.kind() != AlgorithmKind::Linear {
+            self.arrange_inside(node);
+            return;
+        }
+        let saved = self.saved(node);
+        self.arrange_inside(node);
+        // What has a form is not bigger than the line is across.
+        let extent = self.extent(node);
+        let down = is_vertical(found);
+        let across = |size: Length2| if down { size.0 } else { size.1 };
+        let room = across(extent);
+        let mut is_capped = false;
+        for &child in &found.children {
+            let has_form = self.node(child).parameter(ParameterKind::AspectRatio);
+            if has_form.is_some() && across(self.sizes[child]) > room * (1.0 + 1e-9) {
+                self.caps[child] = if down {
+                    (room, f64::INFINITY)
+                } else {
+                    (f64::INFINITY, room)
+                };
+                is_capped = true;
+            }
+        }
+        if is_capped {
+            self.attempt(node, &saved, self.scales[node]);
+            for &child in &found.children {
+                self.caps[child] = (f64::INFINITY, f64::INFINITY);
+            }
+        }
+    }
+
+    fn arrange_inside(&mut self, node: usize) {
         self.spent += self.tree.nodes[node].end - node;
         let found = self.node(node);
         if found.children.is_empty() || found.kind() == AlgorithmKind::Connector {
@@ -633,9 +905,9 @@ impl<'a> Solver<'a> {
             self.sizes[node] = self.size_of_leaf(node);
             return;
         }
-        let saved: Vec<Value> = self.values[range].to_vec();
+        let saved = self.saved(node);
         self.attempt(node, &saved, (1.0, 1.0));
-        if self.overflow(node).is_none() {
+        if self.fits(node) {
             return;
         }
         self.is_changed = true;
@@ -654,6 +926,30 @@ impl<'a> Solver<'a> {
 
     /// Places what is in a node when it is made smaller by a factor.
     pub fn attempt(&mut self, node: usize, saved: &[Value], scale: Length2) {
+        let tree = self.tree;
+        let groups = std::mem::take(&mut self.growing[node]);
+        for &group in &groups {
+            self.grown[group as usize] = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+        }
+        self.attempt_once(node, saved, scale);
+        // Texts that grow for themselves are as high as the highest one then.
+        for &group in &groups {
+            self.grown[group as usize].0 = self.grown[group as usize].1;
+        }
+        let is_uneven = (node..tree.nodes[node].end).any(|inner| {
+            let group = self.height_groups[inner];
+            groups.contains(&group)
+                && self.node(inner).grows()
+                && self.sizes[inner].1
+                    < self.grown[group as usize].0 * self.node(inner).custom_scale().1 - 1e-9
+        });
+        if is_uneven {
+            self.attempt_once(node, saved, scale);
+        }
+        self.growing[node] = groups;
+    }
+
+    fn attempt_once(&mut self, node: usize, saved: &[Value], scale: Length2) {
         self.restore(node, saved, scale);
         self.apply(node);
         let content = match self.node(node).kind() {
@@ -681,6 +977,19 @@ impl<'a> Solver<'a> {
         }
     }
 
+    /// The measures of a node and of everything in it.
+    pub fn saved(&self, node: usize) -> Vec<Value> {
+        self.values[node * self.width..self.tree.nodes[node].end * self.width].to_vec()
+    }
+
+    /// Brings the measures of one child back to what they were when those of its parent were saved.
+    pub fn restore_part(&mut self, node: usize, child: usize, saved: &[Value]) {
+        let start = (child - node) * self.width;
+        let length = (self.tree.nodes[child].end - child) * self.width;
+        let own = child * self.width;
+        self.values[own..own + length].copy_from_slice(&saved[start..start + length]);
+    }
+
     /// Brings the measures in a node back to what they were before it was placed, made smaller.
     pub fn restore(&mut self, node: usize, saved: &[Value], scale: Length2) {
         let start = node * self.width;
@@ -706,11 +1015,15 @@ impl<'a> Solver<'a> {
         }
     }
 
-    /// The factors that bring the contents of a node into it, when they are too big.
-    fn overflow(&self, node: usize) -> Option<Length2> {
-        let found = self.node(node);
+    /// What would bring the contents of a node into it in each direction; 1 where they are not too big.
+    fn excess(&self, node: usize) -> Length2 {
         let (width, height) = self.extent(node);
         let content = self.sizes[node];
+        let (width, height) = match self.node(node).is_endless() {
+            true if is_vertical(self.node(node)) => (width, f64::INFINITY),
+            true => (f64::INFINITY, height),
+            false => (width, height),
+        };
         let part = |room: f64, size: f64| {
             if size > room * (1.0 + 1e-9) && size > 0.0 && room.is_finite() {
                 room / size
@@ -718,7 +1031,40 @@ impl<'a> Solver<'a> {
                 1.0
             }
         };
-        let (x, y) = (part(width, content.0), part(height, content.1));
+        (part(width, content.0), part(height, content.1))
+    }
+
+    /// The part of the length of a line that nothing is in, or nothing when it is too long. What goes
+    /// back, to put something behind the others, does not count.
+    fn room_left(&self, node: usize) -> f64 {
+        let down = is_vertical(self.node(node));
+        let along = |size: Length2| if down { size.1 } else { size.0 };
+        let children = self.node(node).children.iter();
+        let lengths = children.map(|&child| along(self.sizes[child]));
+        let size: f64 = lengths.take_while(|length| *length >= 0.0).sum();
+        let room = along(self.extent(node));
+        if size > room * (1.0 + 1e-9) {
+            f64::INFINITY
+        } else {
+            (room - size) / room
+        }
+    }
+
+    /// Whether no rule of a node has anything to do. A line that has rules also changes what is too big
+    /// beside it, while it is never made smaller for that.
+    fn fits(&self, node: usize) -> bool {
+        let found = self.node(node);
+        let is_ruled_line = found.kind() == AlgorithmKind::Linear && !found.rules.is_empty();
+        if is_ruled_line && !self.is_line_in_line(node) {
+            return self.excess(node) == (1.0, 1.0);
+        }
+        self.overflow(node).is_none()
+    }
+
+    /// The factors that bring the contents of a node into it, when they are too big.
+    fn overflow(&self, node: usize) -> Option<Length2> {
+        let found = self.node(node);
+        let (x, y) = self.excess(node);
         let both = (x.min(y), x.min(y));
         let factors = match found.kind() {
             AlgorithmKind::Linear => {
@@ -799,15 +1145,19 @@ impl<'a> Solver<'a> {
             }
             AlgorithmKind::Text => {
                 let width = finite(width, 0.0);
-                let grows = found
-                    .rules
-                    .first()
-                    .is_some_and(|rule| is_growth(rule) && !found.custom.keeps_text);
+                let grows = found.grows();
                 let height = finite(height, 0.0);
                 if !grows {
                     return (width, height);
                 }
-                let grown = self.grown_height(node, width, height, self.font_sizes(node));
+                // What the user scaled is that much higher than the others.
+                let scale = found.custom_scale().1;
+                let group = self.height_groups[node] as usize;
+                let plain = height / scale;
+                let grown = self.grown_height(node, width, plain, self.font_sizes(node));
+                let grown = grown.max(self.grown[group].0);
+                self.grown[group].1 = self.grown[group].1.max(grown);
+                let grown = grown * scale;
                 self.is_changed |= grown != height;
                 let height = grown;
                 self.set(node, ConstraintKind::Height, height);
@@ -869,11 +1219,23 @@ impl<'a> Solver<'a> {
         matches!(rotation, Some("grav" | "none"))
     }
 
+    /// How many quarter turns a text is turned back by in a shape that turns with its path, so that
+    /// it is as upright as it can be along the edges of the shape.
+    pub fn text_quarters(&self, node: usize) -> u32 {
+        if self.is_text_turned(node) {
+            return 0;
+        }
+        (self.turns[node] / 90.0).round().rem_euclid(4.0) as u32
+    }
+
     /// The part of a node where its text can be, before the insets, and whether that is all of it.
     /// The place is relative to the node, or to its shape before that is turned when the text is
-    /// turned with it.
+    /// turned with it. In a shape that turns with its path it is relative to the box that is turned
+    /// by the quarters of the text.
     pub fn text_area(&self, node: usize, width: f64, height: f64) -> (Rect, bool) {
-        let (width, height) = match self.is_text_turned(node) && self.quarter_turns(node) % 2 == 1 {
+        let quarters = self.text_quarters(node);
+        let is_turned = self.is_text_turned(node) && self.quarter_turns(node) % 2 == 1;
+        let (width, height) = match is_turned || quarters % 2 == 1 {
             true => (height, width),
             false => (width, height),
         };
@@ -884,7 +1246,7 @@ impl<'a> Solver<'a> {
         let quarter = if self.is_text_turned(node) {
             0
         } else {
-            self.quarter_turns(node)
+            (self.quarter_turns(node) + quarters) % 4
         };
         let size = if quarter % 2 == 1 {
             Size::new(height, width)
@@ -1029,13 +1391,13 @@ impl<'a> Solver<'a> {
         let (mut low, mut high) = (least as i64, most as i64 - 1);
         let mut best = None;
         let mut tried = most as i64;
-        let (before, limits) = (self.overflow(node), self.font_limits.clone());
+        let (before, limits) = (self.excess(node), self.font_limits.clone());
         while low <= high && self.spent <= BUDGET {
             let middle = (low + high + 1) / 2;
             self.limit_fonts(&groups, middle as f64);
             self.attempt(node, saved, (1.0, 1.0));
             tried = middle;
-            let fits = self.overflow(node).is_none()
+            let fits = self.fits(node)
                 && targets.iter().all(|&target| {
                     // Texts with rules of their own are fitted when the sizes are known.
                     !self.node(target).rules.is_empty()
@@ -1055,8 +1417,8 @@ impl<'a> Solver<'a> {
         }
         if best.is_none() {
             // Smaller characters are of no use when the texts are not what is too big.
-            let room = |found: Option<Length2>| found.map_or(1.0, |(x, y)| x.min(y));
-            if room(self.overflow(node)) <= room(before) + 1e-6 {
+            let after = self.excess(node);
+            if after.0.min(after.1) <= before.0.min(before.1) + 1e-6 {
                 self.font_limits = limits;
                 self.attempt(node, saved, (1.0, 1.0));
             }
@@ -1088,6 +1450,23 @@ impl<'a> Solver<'a> {
         self.factors.retain(|(target, kind, _)| {
             *kind != rule.kind || !targets.contains(&(*target as usize))
         });
+        // A width has nothing to do with what is too high, and the other way round.
+        let is_enough = |solver: &Self| match (rule.kind, solver.excess(node)) {
+            (ConstraintKind::Width, (x, _))
+                if solver.node(node).kind() == AlgorithmKind::Linear =>
+            {
+                x == 1.0
+            }
+            (ConstraintKind::Height, (_, y))
+                if solver.node(node).kind() == AlgorithmKind::Linear =>
+            {
+                y == 1.0
+            }
+            _ => solver.fits(node),
+        };
+        if is_enough(self) {
+            return false;
+        }
         let start = self.factors.len();
         self.factors.extend(
             targets
@@ -1100,14 +1479,16 @@ impl<'a> Solver<'a> {
                 .iter_mut()
                 .for_each(|one| one.2 = factor);
             solver.attempt(node, saved, (1.0, 1.0));
-            solver.overflow(node).is_none()
+            is_enough(solver)
         };
         if !change(self, 1.0) {
             return false;
         }
+        // Along a line it is enough when nearly nothing of its room is left.
+        let is_along = is_along(self.node(node), rule.kind);
         let (mut low, mut high) = (0.0, 1.0);
-        for _ in 0..10 {
-            if self.spent > BUDGET {
+        for _ in 0..if is_along { 16 } else { 10 } {
+            if self.spent > BUDGET || is_along && self.room_left(node) <= TOLERANCE {
                 break;
             }
             let middle = (low + high) / 2.0;
@@ -1117,7 +1498,8 @@ impl<'a> Solver<'a> {
                 low = middle;
             }
         }
-        change(self, high)
+        change(self, high);
+        self.fits(node)
     }
 
     /// The factor that a rule lets a measure of a node go to.
@@ -1208,15 +1590,19 @@ impl<'a> Solver<'a> {
         // Another font size changes something only where a size or another text depends on it.
         let is_smaller = self.font_limits[index] != before;
         let is_used = || {
-            tree.constraints.iter().flatten().any(|one| {
-                let constraint = one.constraint;
-                is_font_size(constraint.reference_kind)
-                    && (direction(constraint.kind) != Direction::None
-                        || is_font_size(constraint.kind))
-                    && one.reference.is_some_and(|reference| {
-                        self.font_groups[reference as usize] as usize == index
-                    })
-            })
+            let mut nodes = 0..tree.nodes.len();
+            let is_grown =
+                |node: usize| self.font_groups[node] as usize == index && self.node(node).grows();
+            nodes.any(is_grown)
+                || tree.constraints.iter().flatten().any(|one| {
+                    let constraint = &*one.constraint;
+                    is_font_size(constraint.reference_kind)
+                        && (direction(constraint.kind) != Direction::None
+                            || is_font_size(constraint.kind))
+                        && one.reference.is_some_and(|reference| {
+                            self.font_groups[reference as usize] as usize == index
+                        })
+                })
         };
         is_moved || is_smaller && is_used()
     }
@@ -1302,7 +1688,7 @@ impl<'a> Solver<'a> {
         let is_done = |&(target, kind, _): &(u32, ConstraintKind, f64)| {
             kind == ConstraintKind::Width && target as usize == ruled
         };
-        if rule.factor.is_none() || self.factors.iter().any(is_done) {
+        if self.never_widens || rule.factor.is_none() || self.factors.iter().any(is_done) {
             return false;
         }
         let Some(limit) = self
@@ -1318,6 +1704,9 @@ impl<'a> Solver<'a> {
                 self.fits_at(node, self.font_sizes(node), (size.0 * factor(step), size.1))
             })
         });
+        if step.is_none() {
+            self.widened.push(ruled);
+        }
         let factor = factor(step.unwrap_or(WIDENING_STEPS));
         for &node in group {
             self.factors
@@ -1348,7 +1737,7 @@ fn groups(tree: &Tree<'_>, is_kind: fn(ConstraintKind) -> bool) -> Vec<u32> {
         };
         let head = find(&mut first, head);
         // The sizes of characters are also equal to that of another node.
-        let constraint = one.constraint;
+        let constraint = &*one.constraint;
         let is_same = is_font_size(constraint.kind)
             && constraint.reference_kind == constraint.kind
             && constraint.factor == 1.0;
@@ -1362,6 +1751,56 @@ fn groups(tree: &Tree<'_>, is_kind: fn(ConstraintKind) -> bool) -> Vec<u32> {
     (0..first.len() as u32)
         .map(|node| find(&mut first, node))
         .collect()
+}
+
+/// For each node, the groups of equal heights that its constraints make of texts that grow.
+fn growing(tree: &Tree<'_>, groups: &[u32]) -> Vec<Vec<u32>> {
+    let own = |constraints: &Vec<Resolved<'_>>| {
+        let mut found: Vec<u32> = constraints
+            .iter()
+            .filter(|one| {
+                one.constraint.kind == ConstraintKind::Height
+                    && one.constraint.operator == ConstraintOperator::Equal
+                    && one.targets.len() > 1
+            })
+            .filter_map(|one| {
+                let target = one.targets.iter();
+                let target = target.map(|&target| target as usize);
+                let mut growing = target.filter(|&target| tree.nodes[target].grows());
+                growing.next().map(|target| groups[target])
+            })
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    };
+    tree.constraints.iter().map(own).collect()
+}
+
+/// Whether a measure is the one in the direction of a line.
+fn is_along(node: &PresentationNode<'_>, kind: ConstraintKind) -> bool {
+    node.kind() == AlgorithmKind::Linear
+        && match is_vertical(node) {
+            true => kind == ConstraintKind::Height,
+            false => kind == ConstraintKind::Width,
+        }
+}
+
+fn is_side(kind: ConstraintKind) -> bool {
+    matches!(kind, ConstraintKind::Width | ConstraintKind::Height)
+}
+
+/// What an edge or the middle is moved by.
+fn offset_of(kind: ConstraintKind) -> ConstraintKind {
+    use ConstraintKind as K;
+    match kind {
+        K::Left => K::LeftOffset,
+        K::CenterX => K::CenterXOffset,
+        K::Right => K::RightOffset,
+        K::Top => K::TopOffset,
+        K::CenterY => K::CenterYOffset,
+        _ => K::BottomOffset,
+    }
 }
 
 /// The edges and the middle that a width or a height is between.
@@ -1395,14 +1834,19 @@ fn is_growth(rule: &Rule) -> bool {
         && rule.factor.is_none()
 }
 
-/// The next smaller scale that Office tries.
+/// The scale that Office finds: it halves the range until what is too big fits with little room left.
 pub(super) fn step_down(scale: f64) -> f64 {
-    let steps = (scale * SCALE_STEPS + 1e-6).floor();
-    if steps < 8.0 || scale >= 1.0 {
-        scale
-    } else {
-        steps / SCALE_STEPS
+    if !(1e-3..1.0).contains(&scale) {
+        return scale;
     }
+    let (mut found, mut step) = (0.0, 0.5);
+    while found < scale * (1.0 - TOLERANCE) {
+        if found + step <= scale + 1e-9 {
+            found += step;
+        }
+        step /= 2.0;
+    }
+    found
 }
 
 pub(super) fn finite(value: f64, other: f64) -> f64 {

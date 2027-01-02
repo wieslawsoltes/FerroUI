@@ -1,6 +1,6 @@
 //! Text bent into a form (WordArt): along a path, or between two of them.
 
-use super::{TextAlignment, TextLayout, WarpReference};
+use super::{LaidLine, TextAlignment, TextLayout, WarpReference};
 use crate::geometry::{PathCommand, ShapePath};
 use ferroui_geometry::{Matrix, Point, Rect, Size};
 use ferroui_rendering_contracts::media::{FillRule, GeometryPathSegment};
@@ -35,6 +35,10 @@ impl Rail {
                 PathCommand::Close => {}
             }
         }
+        Self::of_points(points)
+    }
+
+    fn of_points(points: Vec<Point>) -> Option<Self> {
         let mut lengths = Vec::with_capacity(points.len());
         let mut way = 0.0;
         for (index, point) in points.iter().enumerate() {
@@ -44,6 +48,28 @@ impl Rail {
             lengths.push(way);
         }
         (points.len() > 1 && way > 0.0).then_some(Self { points, lengths })
+    }
+
+    /// Which way the path turns: positive for clockwise, and 0 for a straight line.
+    fn turn(&self) -> f64 {
+        let cross = |p: &[Point]| (p[1].x - p[0].x) * (p[2].y - p[1].y) - (p[1].y - p[0].y) * (p[2].x - p[1].x);
+        let turn: f64 = self.points.windows(3).map(cross).sum();
+        if turn.abs() < 1e-6 {
+            0.0
+        } else {
+            turn
+        }
+    }
+
+    /// The path beside this one, above the letters that go along it.
+    fn beside(&self, distance: f64) -> Option<Self> {
+        let last = self.points.len() - 1;
+        let moved = self.points.iter().enumerate().map(|(index, point)| {
+            let (from, to) = (self.points[index.saturating_sub(1)], self.points[(index + 1).min(last)]);
+            let length = f64::hypot(to.x - from.x, to.y - from.y).max(1e-9);
+            Point::new(point.x + (to.y - from.y) / length * distance, point.y - (to.x - from.x) / length * distance)
+        });
+        Self::of_points(moved.collect())
     }
 
     fn length(&self) -> f64 {
@@ -64,8 +90,9 @@ impl Rail {
 
 /// What bends the lines of a text.
 pub(super) struct Bender {
+    /// The paths of the warp, or one for each line when the text goes along them and is not stretched
+    /// between two of them.
     rails: Vec<Rail>,
-    /// The text goes along each path, and is not stretched between two of them.
     follows: bool,
     /// The box of the lines of each path or pair of paths.
     bands: Vec<Rect>,
@@ -73,11 +100,78 @@ pub(super) struct Bender {
     of_line: Vec<usize>,
     /// The part of the free way along a path that is in front of the text, by its alignment.
     start: f64,
+    /// A text that is longer than its path gets smaller.
+    scales: Vec<f64>,
+}
+
+/// A path for each line that goes along one, and the scale of the letters on each path of the warp.
+/// The lines are outside of a bend: the last one is on the path of an arch, and the first one on a path
+/// along the bottom.
+fn lanes(
+    layout: &TextLayout,
+    paths: &[Rail],
+    of_line: &[usize],
+    bands: &[Option<Rect>],
+) -> Option<(Vec<Rail>, Vec<f64>)> {
+    let scales: Vec<f64> = paths
+        .iter()
+        .zip(bands)
+        .map(|(path, band)| band.map_or(1.0, |band| (path.length() / band.width.max(1e-6)).min(1.0)))
+        .collect();
+    let on_path: Vec<f64> = (0..paths.len())
+        .map(|index| {
+            let mut lines = layout.lines.iter().zip(of_line).filter(|(_, path)| **path == index);
+            let first = lines.next().map_or(0.0, |(line, _)| line.baseline);
+            let last = lines.next_back().map_or(first, |(line, _)| line.baseline);
+            match paths[index].turn() {
+                turn if turn > 0.0 => last,
+                turn if turn < 0.0 => first,
+                _ => (first + last) / 2.0,
+            }
+        })
+        .collect();
+    let rails: Option<Vec<Rail>> = layout
+        .lines
+        .iter()
+        .zip(of_line)
+        .map(|(line, path)| paths[*path].beside((on_path[*path] - line.baseline) * scales[*path]))
+        .collect();
+    Some((rails?, scales))
+}
+
+/// The box of the letters of a line as they are drawn: a text that is stretched into a form touches
+/// its edges with them.
+fn ink(layout: &TextLayout, line: &LaidLine, render: &dyn IPlatformRenderInterface) -> Option<Rect> {
+    let paragraph = &layout.paragraphs[line.paragraph];
+    let mut ink: Option<Rect> = None;
+    for run in paragraph.shaped.visual_runs(&line.line) {
+        let rect = match (run.glyph_run(0.0), paragraph.object(run.run)) {
+            (_, Some(object)) => {
+                let room = object.room();
+                Rect::new(line.x + run.x, line.baseline - room.ascent, room.width, room.ascent + room.descent)
+            }
+            (Some(glyphs), None) => {
+                let origin = glyphs.baseline_origin();
+                glyphs.set_baseline_origin(Point::new(line.x + origin.x, line.baseline + origin.y));
+                glyphs.build_geometry_impl_with(render).bounds()
+            }
+            (None, None) => continue,
+        };
+        if rect.width > 0.0 && rect.height > 0.0 {
+            ink = Some(ink.map_or(rect, |ink| ink.union(rect)));
+        }
+    }
+    ink
 }
 
 impl Bender {
     /// The way lines bend for a warp. `size` is the one of the room of the text.
-    pub(super) fn new(reference: &WarpReference, layout: &TextLayout, size: Size) -> Option<Self> {
+    pub(super) fn new(
+        reference: &WarpReference,
+        layout: &TextLayout,
+        size: Size,
+        render: &dyn IPlatformRenderInterface,
+    ) -> Option<Self> {
         if size.width <= 0.0 || size.height <= 0.0 || layout.lines.is_empty() {
             return None;
         }
@@ -98,18 +192,26 @@ impl Bender {
         let of_line: Vec<usize> = layout.lines.iter().map(|line| line.paragraph.min(count - 1)).collect();
         let mut bands: Vec<Option<Rect>> = vec![None; count];
         for (line, band) in layout.lines.iter().zip(&of_line) {
-            let left = line.x + line.line.offset;
-            let rect = Rect::new(left, line.baseline - line.ascent, line.line.width, line.ascent + line.descent);
+            let rect = if follows {
+                let left = line.x + line.line.offset;
+                Some(Rect::new(left, line.baseline - line.ascent, line.line.width, line.ascent + line.descent))
+            } else {
+                ink(layout, line, render)
+            };
             let band = &mut bands[*band];
-            *band = Some(band.map_or(rect, |band| band.union(rect)));
+            *band = match (*band, rect) {
+                (Some(band), Some(rect)) => Some(band.union(rect)),
+                (band, rect) => band.or(rect),
+            };
         }
         let start = match layout.paragraphs.first().and_then(|paragraph| paragraph.properties.alignment) {
             Some(TextAlignment::Center) => 0.5,
             Some(TextAlignment::Right) => 1.0,
             _ => 0.0,
         };
+        let (rails, scales) = if follows { lanes(layout, &rails, &of_line, &bands)? } else { (rails, Vec::new()) };
         let bands = bands.into_iter().map(Option::unwrap_or_default).collect();
-        Some(Self { rails, follows, bands, of_line, start })
+        Some(Self { rails, follows, bands, of_line, start, scales })
     }
 
     /// Whether the letters are stretched and do not keep their form.
@@ -135,9 +237,7 @@ impl Bender {
             return None;
         }
         let index = self.of_line[line];
-        let (rail, band) = (&self.rails[index], self.bands[index]);
-        // A text that is longer than its path gets smaller.
-        let scale = (rail.length() / band.width.max(1e-6)).min(1.0);
+        let (rail, band, scale) = (&self.rails[line], self.bands[index], self.scales[index]);
         let start = (rail.length() - band.width * scale) * self.start;
         let (point, direction) = rail.at(start + (center - band.x) * scale);
         Some(
@@ -145,6 +245,24 @@ impl Bender {
                 * Matrix::create_scale(scale, scale)
                 * Matrix::new(direction.x, direction.y, -direction.y, direction.x, point.x, point.y),
         )
+    }
+
+    /// The box of a text that goes along paths, where its letters are.
+    pub(super) fn bounds(&self, layout: &TextLayout) -> Option<Rect> {
+        const STEPS: u32 = 32;
+        let (mut from, mut to) = (Point::new(f64::MAX, f64::MAX), Point::new(f64::MIN, f64::MIN));
+        for (index, line) in layout.lines.iter().enumerate() {
+            for step in 0..=STEPS {
+                let center = line.x + line.line.offset + line.line.width * f64::from(step) / f64::from(STEPS);
+                let place = self.follow(index, line.baseline, center)?;
+                for y in [line.baseline - line.ascent, line.baseline + line.descent] {
+                    let corner = Point::new(center, y).transform(place);
+                    from = Point::new(from.x.min(corner.x), from.y.min(corner.y));
+                    to = Point::new(to.x.max(corner.x), to.y.max(corner.y));
+                }
+            }
+        }
+        (from.x < to.x && from.y < to.y).then(|| Rect::from_points(from, to))
     }
 
     /// The outline of letters, bent.

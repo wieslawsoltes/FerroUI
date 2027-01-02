@@ -4,13 +4,13 @@ use super::{Editor, Selection, TextPlace};
 use crate::model::{Background, PlaceholderKind as K, Presentation, Shape, ShapeContent, SheetRef};
 use crate::show::LinkAction;
 use crate::timing::{Effect, MediaCommand, MediaNode, Trigger};
-use ferroui_drawingml::drawing::{Image, ImageContent};
+use ferroui_drawingml::drawing::{Image, ImageContent, PictureHead};
 use ferroui_drawingml::fill::{Fill, RelativeInsets};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::picture::{Blip, PictureEffect, PictureFill};
 use ferroui_drawingml::properties::{Geometry, PresetGeometry};
 use ferroui_drawingml::text::Hyperlink;
-use ferroui_drawingml::transform::EmuRect;
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_geometry::{Point, Size};
 use ferroui_openxml::units::pixels_to_emu;
 use ferroui_openxml::{ct, rel, resolve_target};
@@ -53,27 +53,72 @@ pub struct MediaFile {
     pub poster: Arc<[u8]>,
 }
 
+/// How large a picture is and how it has to be turned, so that it is seen as its camera saw it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Photo {
+    /// The size of the picture in its file, in EMU.
+    size: (i64, i64),
+    head: PictureHead,
+}
+
+impl Photo {
+    fn of_size(size: (i64, i64)) -> Self {
+        Self { size, head: PictureHead::default() }
+    }
+
+    /// Whether its width and its height are the other way around when it is seen.
+    fn is_sideways(self) -> bool {
+        self.head.quarters % 2 == 1
+    }
+
+    /// The size of what is seen.
+    pub(super) fn seen(self) -> (i64, i64) {
+        if self.is_sideways() {
+            (self.size.1, self.size.0)
+        } else {
+            self.size
+        }
+    }
+
+    /// The place of a picture that is seen in a rectangle.
+    pub(super) fn place(self, seen: EmuRect) -> Transform2D {
+        let bounds = if self.is_sideways() {
+            let (width, height) = (seen.height, seen.width);
+            EmuRect::new(seen.x + (seen.width - width) / 2, seen.y + (seen.height - height) / 2, width, height)
+        } else {
+            seen
+        };
+        let rotation = i32::from(self.head.quarters) * 90 * 60_000;
+        Transform2D { rotation, flips_horizontally: self.head.is_mirrored, ..Transform2D::new(bounds) }
+    }
+}
+
 impl Editor {
     /// The size of an image in EMU, in the resolution it says. `None` when nothing can show it.
     pub fn image_size(&self, data: &Arc<[u8]>) -> Option<(i64, i64)> {
         let (content_type, _) = image_type(data)?;
         let image = Image { data: Arc::clone(data), content_type: content_type.into() };
-        let content = self.renderer().images().decode(&image, &**self.renderer().render_interface())?;
-        let size = match &content {
-            ImageContent::Bitmap(bitmap) => bitmap.size(),
-            ImageContent::Vector(_, size) => *size,
-        };
+        let size = self.renderer().images().natural_size(&image, &**self.renderer().render_interface())?;
         Some((pixels_to_emu(size.width).max(1), pixels_to_emu(size.height).max(1)))
+    }
+
+    /// What an image file says about its size and its camera. `None` when nothing can show it.
+    pub(super) fn photo(&self, data: &Arc<[u8]>) -> Option<Photo> {
+        Some(Photo { size: self.image_size(data)?, head: PictureHead::read(data) })
     }
 
     /// The size a picture on the sheet has without being scaled or cropped, in EMU.
     pub fn picture_size(&self, id: u32) -> Option<(i64, i64)> {
+        self.image_size(&self.picture_file(id)?)
+    }
+
+    fn picture_file(&self, id: u32) -> Option<Arc<[u8]>> {
         let sheet = self.sheet();
         let blip = &sheet.shape(id)?.picture_fill()?.blip;
         let relationship =
             sheet.relationships.get(blip.embed.as_deref()?).filter(|relationship| !relationship.external)?;
         let uri = resolve_target(&sheet.uri, &relationship.target);
-        self.image_size(&self.document().package().part(&uri)?.data().ok()?)
+        self.document().package().part(&uri)?.data().ok()
     }
 
     /// A vector image as a PNG file.
@@ -111,8 +156,8 @@ impl Editor {
     /// Puts a picture on the sheet: into the selected or the first empty placeholder for one, and
     /// else into the middle, no larger than the slide. `at` is its middle where it was dropped.
     pub fn insert_picture(&mut self, data: &Arc<[u8]>, name: &str, at: Option<Point>) -> Option<u32> {
-        let size = self.image_size(data)?;
-        self.insert_picture_of_size("Insert Picture", data, size, name, at)
+        let photo = self.photo(data)?;
+        self.insert_photo("Insert Picture", data, photo, name, at)
     }
 
     /// Pastes a drawing of something as a picture, in the size that it had: its file can have any
@@ -120,14 +165,14 @@ impl Editor {
     pub fn paste_picture(&mut self, data: &Arc<[u8]>, size: Size) -> Option<u32> {
         self.image_size(data)?;
         let size = (pixels_to_emu(size.width).max(1), pixels_to_emu(size.height).max(1));
-        self.insert_picture_of_size("Paste", data, size, "", None)
+        self.insert_photo("Paste", data, Photo::of_size(size), "", None)
     }
 
-    fn insert_picture_of_size(
+    fn insert_photo(
         &mut self,
         step: &'static str,
         data: &Arc<[u8]>,
-        size: (i64, i64),
+        photo: Photo,
         name: &str,
         at: Option<Point>,
     ) -> Option<u32> {
@@ -136,7 +181,7 @@ impl Editor {
             let Some(blip) = editor.picture_blip(data) else { return false };
             if let Some(place) = editor.free_placeholder(&[K::Object, K::Picture, K::ClipArt]).filter(|_| at.is_none())
             {
-                editor.fill_placeholder(place, size, |shape, crop| {
+                editor.fill_placeholder(place, photo, |shape, crop| {
                     let fill = PictureFill { crop, ..PictureFill::stretched(blip.clone()) };
                     let mut picture = Shape::picture(blip.clone(), EmuRect::default());
                     picture.content = ShapeContent::Picture(Arc::new(fill));
@@ -146,8 +191,9 @@ impl Editor {
                 });
                 id = Some(place);
             } else {
-                let bounds = editor.free_place(size, at);
+                let bounds = editor.free_place(photo.seen(), at);
                 let mut shape = Shape::picture(blip, bounds);
+                shape.set_transform(Some(photo.place(bounds)));
                 // The name of a file says too little to stand for a description.
                 shape.name = name.into();
                 id = editor.change_sheet(|sheet| sheet.add_shape(shape, "Picture"));
@@ -183,23 +229,26 @@ impl Editor {
     }
 
     /// Puts something into a placeholder. `make` gets the placeholder, and what has to be cut off.
-    fn fill_placeholder(&mut self, id: u32, size: (i64, i64), make: impl FnOnce(&Shape, RelativeInsets) -> Shape) {
+    fn fill_placeholder(&mut self, id: u32, photo: Photo, make: impl FnOnce(&Shape, RelativeInsets) -> Shape) {
         let laid = self.laid();
         let Some(place) = laid.shape(id) else { return };
         let bounds = place.transform.bounds;
         let (width, height) = (bounds.width.max(1) as f64, bounds.height.max(1) as f64);
-        let (own_width, own_height) = (size.0 as f64, size.1 as f64);
+        let seen = photo.seen();
+        let (own_width, own_height) = (seen.0 as f64, seen.1 as f64);
         let is_picture = place.shape.placeholder.as_ref().is_some_and(|place| place.kind == K::Picture);
         let mut crop = RelativeInsets::ZERO;
-        let mut inner = None;
+        // A picture that is not turned stays in the place of the layout.
+        let mut inner = (photo.head.quarters != 0 || photo.head.is_mirrored).then_some(bounds);
         if is_picture {
             // A placeholder for pictures is filled as a whole.
             let (own, wanted) = (own_width / own_height, width / height);
             let part = |rest: f64| ((1.0 - rest) / 2.0 * 100_000.0).round() as i32;
-            if own > wanted {
-                (crop.left, crop.right) = (part(wanted / own), part(wanted / own));
+            let (is_wide, part) = if own > wanted { (true, part(wanted / own)) } else { (false, part(own / wanted)) };
+            if is_wide != photo.is_sideways() {
+                (crop.left, crop.right) = (part, part);
             } else {
-                (crop.top, crop.bottom) = (part(own / wanted), part(own / wanted));
+                (crop.top, crop.bottom) = (part, part);
             }
         } else {
             let scale = (width / own_width).min(height / own_height);
@@ -214,7 +263,7 @@ impl Editor {
         let mut shape = make(&place.shape, crop);
         (shape.id, shape.name) = (id, place.shape.name.clone());
         if let Some(bounds) = inner {
-            shape.set_transform(Some(ferroui_drawingml::transform::Transform2D::new(bounds)));
+            shape.set_transform(Some(photo.place(bounds)));
         }
         self.change_sheet(|sheet| {
             sheet.change_shape(id, |known| *known = shape);
@@ -223,8 +272,11 @@ impl Editor {
 
     /// Shows another picture in the place of the selected one.
     pub fn replace_picture(&mut self, data: &Arc<[u8]>) -> bool {
-        let Some(size) = self.image_size(data) else { return false };
+        let Some(photo) = self.photo(data) else { return false };
         let Some(id) = self.state.selection.single() else { return false };
+        // What the user turned is not what the camera of the old picture did.
+        let old = self.picture_file(id).map_or(PictureHead::default(), |file| PictureHead::read(&file));
+        let old = Photo { size: (1, 1), head: old };
         self.run("Change Picture", None, |editor| {
             let Some(blip) = editor.picture_blip(data) else { return false };
             let changed = editor.change_sheet(|sheet| {
@@ -234,11 +286,20 @@ impl Editor {
                     let fill = Arc::make_mut(fill);
                     (fill.blip, fill.crop) = (Blip { effects, ..blip }, RelativeInsets::ZERO);
                     // The width stays, and the height follows the new picture.
-                    if let Some(mut place) = shape.transform() {
-                        let height = place.bounds.width as f64 * size.1 as f64 / size.0 as f64;
-                        place.bounds.y += (place.bounds.height - height as i64) / 2;
-                        place.bounds.height = height as i64;
-                        shape.set_transform(Some(place));
+                    if let Some(place) = shape.transform() {
+                        let (size, mut bounds) = (photo.seen(), old.place(place.bounds).bounds);
+                        let height = (bounds.width as f64 * size.1 as f64 / size.0 as f64) as i64;
+                        bounds.y += (bounds.height - height) / 2;
+                        bounds.height = height;
+                        let (from, to) = (old.place(bounds), photo.place(bounds));
+                        shape.set_transform(Some(Transform2D {
+                            bounds: to.bounds,
+                            rotation: (place.rotation - from.rotation + to.rotation).rem_euclid(360 * 60_000),
+                            flips_horizontally: place.flips_horizontally
+                                ^ from.flips_horizontally
+                                ^ to.flips_horizontally,
+                            ..place
+                        }));
                     }
                     if let Some(zoom) = &mut shape.zoom {
                         // The picture is not one of its slide any more.
@@ -441,3 +502,90 @@ const EMPTY_PNG: &[u8] = b"\
     \x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\
     \xc4\x89\x00\x00\x00\x0bIDATx\xdac`\x00\x02\x00\x00\x05\x00\x01\xe9\xfa\xdc\xd8\x00\x00\x00\x00IEND\xaeB\
     `\x82";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::edit::tests::{check, editor, picture};
+
+    /// Two pixels beside each other, which a camera saw in some way.
+    fn photo(orientation: u8) -> Arc<[u8]> {
+        let mut data = b"II*\0\x08\0\0\0\x0B\0".to_vec();
+        let mut tag = |tag: u16, kind: u8, value: u8| {
+            data.extend(tag.to_le_bytes());
+            data.extend([kind, 0, 1, 0, 0, 0, value, 0, 0, 0]);
+        };
+        // The values that are longer stand behind the directory.
+        let after = 8 + 2 + 11 * 12 + 4;
+        [(256, 2), (257, 1), (258, 8), (259, 1), (262, 2), (273, after + 8), (274, orientation), (277, 3), (279, 6)]
+            .into_iter()
+            .for_each(|(name, value)| tag(name, 3, value));
+        tag(282, 5, after);
+        tag(283, 5, after);
+        data.extend([0; 4]);
+        data.extend([48, 0, 0, 0, 1, 0, 0, 0, 255, 0, 0, 0, 255, 0]);
+        data.into()
+    }
+
+    /// The place, the quarter turns and the mirroring of a shape.
+    fn place_of(editor: &Editor, id: u32) -> ([i64; 4], i32, bool) {
+        let place = editor.laid().shape(id).unwrap().transform;
+        let bounds = place.bounds;
+        ([bounds.x, bounds.y, bounds.width, bounds.height], place.rotation / 5_400_000, place.flips_horizontally)
+    }
+
+    #[test]
+    fn photos_are_upright_and_as_large_as_they_say() {
+        let mut editor = editor();
+        // Two pixels of 48 for each inch.
+        let size = (pixels_to_emu(4.0), pixels_to_emu(2.0));
+        assert_eq!(editor.image_size(&photo(1)), Some(size));
+        let at = Some(Point::new(100.0, 100.0));
+        let (x, y) = (pixels_to_emu(100.0), pixels_to_emu(100.0));
+        let lying = [x - size.0 / 2, y - size.1 / 2, size.0, size.1];
+        for (orientation, turns, is_mirrored) in
+            [(1, 0, false), (2, 0, true), (3, 2, false), (6, 1, false), (7, 1, true)]
+        {
+            let id = editor.insert_picture(&photo(orientation), "photo", at).unwrap();
+            let (place, quarters, mirrored) = place_of(&editor, id);
+            assert_eq!((quarters, mirrored), (turns, is_mirrored), "{orientation}");
+            assert!(place.iter().zip(lying).all(|(one, other)| (one - other).abs() <= 1), "{place:?} {lying:?}");
+        }
+        check(&editor);
+    }
+
+    #[test]
+    fn a_photo_fills_its_placeholder_upright() {
+        let mut editor = editor();
+        editor.show_masters(true);
+        assert!(editor.insert_layout());
+        let SheetRef::Layout(master, layout) = editor.view() else { panic!("not a layout") };
+        let bounds = EmuRect::new(1_000_000, 1_000_000, 1_000_000, 1_000_000);
+        editor.insert_placeholder(K::Picture, false, bounds).unwrap();
+        editor.show_masters(false);
+        let mut crop_of = |orientation: u8| {
+            editor.new_slide(Some((master, layout)));
+            let id = editor.insert_picture(&photo(orientation), "photo", None).unwrap();
+            let (place, turns, _) = place_of(&editor, id);
+            assert_eq!(place, [1_000_000; 4]);
+            let crop = editor.sheet().shape(id).unwrap().picture_fill().unwrap().crop;
+            (turns, [crop.left, crop.top, crop.right, crop.bottom])
+        };
+        // A half of the picture is cut off, which is always at the ends of its two pixels.
+        assert_eq!(crop_of(1), (0, [25_000, 0, 25_000, 0]));
+        assert_eq!(crop_of(6), (1, [25_000, 0, 25_000, 0]));
+    }
+
+    #[test]
+    fn another_photo_is_upright_too() {
+        let mut editor = editor();
+        let id = editor.insert_picture(&picture(), "upright", Some(Point::new(200.0, 200.0))).unwrap();
+        let before = place_of(&editor, id);
+        assert!(editor.replace_picture(&photo(6)));
+        let (place, turns, _) = place_of(&editor, id);
+        // What is seen is as wide as before, and twice as high.
+        assert_eq!((place[3], place[2], turns), (before.0[2], before.0[2] * 2, 1));
+        assert!(editor.replace_picture(&picture()));
+        assert_eq!(place_of(&editor, id), before);
+    }
+}

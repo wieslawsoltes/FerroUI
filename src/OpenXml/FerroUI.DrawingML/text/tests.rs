@@ -396,6 +396,126 @@ fn every_warp_draws_the_text() {
 }
 
 #[test]
+fn the_lines_along_a_bend_are_beside_each_other() {
+    with_context(|context, renderer| {
+        let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
+        let painter = Painter {
+            render: &**renderer.render_interface(),
+            images: &images,
+            source: &NoImages,
+            context: ThemeContext { theme: &theme, map: &map },
+        };
+        let bounds = |warp: &str, lines: usize| {
+            let text = body(&format!(
+                r#"<a:bodyPr><a:prstTxWarp prst="{warp}"><a:avLst/></a:prstTxWarp></a:bodyPr>{}"#,
+                r#"<a:p><a:pPr algn="ctr"/><a:r><a:t>HHHH</a:t></a:r></a:p>"#.repeat(lines)
+            ));
+            let scene = painter.text(&layout(context, &text), 0.0);
+            scene.bounds()
+        };
+        // The last line is on an arch, and the first one on a path along the bottom.
+        let (one, two) = (bounds("textArchUp", 1), bounds("textArchUp", 2));
+        assert!(two.y < one.y - 15.0 && (two.bottom() - one.bottom()).abs() < 1.0, "{one:?} {two:?}");
+        let (one, two) = (bounds("textArchDown", 1), bounds("textArchDown", 2));
+        assert!(two.bottom() > one.bottom() + 15.0 && (two.y - one.y).abs() < 1.0, "{one:?} {two:?}");
+    });
+}
+
+#[test]
+fn a_text_that_is_cut_shows_its_beginning() {
+    with_context(|context, renderer| {
+        let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
+        let painter = Painter {
+            render: &**renderer.render_interface(),
+            images: &images,
+            source: &NoImages,
+            context: ThemeContext { theme: &theme, map: &map },
+        };
+        let area = Rect::new(0.0, 0.0, 200.0, 100.0);
+        let bounds = |overflow: &str, lines: usize| {
+            let text = body(&format!(
+                r#"<a:bodyPr anchor="ctr" tIns="0" bIns="0" {overflow}/>{}"#,
+                "<a:p><a:r><a:t>H</a:t></a:r></a:p>".repeat(lines)
+            ));
+            painter.text(&layout_in(context, &text, area), 0.0).bounds()
+        };
+        let (cut, whole) = (bounds(r#"vertOverflow="clip""#, 10), bounds("", 10));
+        assert!(whole.y < -50.0 && whole.bottom() > 150.0, "{whole:?}");
+        assert!(cut.y > 0.0 && (cut.bottom() - 100.0).abs() < 1e-6, "{cut:?}");
+        // A text with enough room stays in the middle.
+        assert_eq!(bounds(r#"vertOverflow="clip""#, 2), bounds("", 2));
+    });
+}
+
+#[test]
+fn a_text_stays_between_edges_that_overlap() {
+    with_context(|context, _| {
+        let area = Rect::new(0.0, 0.0, 200.0, 100.0);
+        let bounds = |anchor: &str, top: i64, bottom: i64| {
+            let insets = format!(r#"<a:bodyPr anchor="{anchor}" tIns="{}" bIns="{}"/>"#, top * 9525, bottom * 9525);
+            layout_in(context, &body(&format!("{insets}<a:p><a:r><a:t>H</a:t></a:r></a:p>")), area).bounds()
+        };
+        // The top edge is at 120 and the bottom edge at 60: the middle is at 90.
+        assert!((bounds("t", 120, 40).y - 90.0).abs() < 1e-6);
+        assert!((bounds("ctr", 120, 40).center().y - 90.0).abs() < 1e-6);
+        assert!((bounds("b", 120, 40).bottom() - 90.0).abs() < 1e-6);
+        assert!((bounds("t", 40, 60).y - 40.0).abs() < 1e-6);
+    });
+}
+
+#[test]
+fn a_text_in_a_shape_without_a_width_has_one_line() {
+    with_context(|context, _| {
+        let text = body(r#"<a:bodyPr/><a:p><a:pPr algn="ctr"/><a:r><a:t>two words</a:t></a:r></a:p>"#);
+        let at = |width: f64| layout_in(context, &text, Rect::new(50.0, 0.0, width, 0.0));
+        assert_eq!(at(0.0).lines.len(), 1);
+        assert!((at(0.0).bounds().center().x - 50.0).abs() < 1.0);
+        assert!(at(1.0).lines.len() > 1);
+    });
+}
+
+#[test]
+fn a_picture_as_a_bullet_stands_on_the_line() {
+    with_context(|context, _| {
+        let text = body(
+            r#"<a:bodyPr/><a:p><a:pPr><a:buBlip><a:blip/></a:buBlip></a:pPr><a:r><a:rPr sz="3000"/><a:t>H</a:t></a:r></a:p>"#,
+        );
+        let layout = layout_in(context, &text, Rect::new(0.0, 0.0, 200.0, 100.0));
+        let bullet = layout.paragraphs[0].bullet.as_ref().unwrap();
+        assert!(bullet.text.is_none());
+        // 70 % of 30 points.
+        assert!((bullet.size - 28.0).abs() < 1e-6 && bullet.width == bullet.size, "{}", bullet.size);
+        assert!((layout.lines[0].x + layout.lines[0].line.offset - bullet.width).abs() < 1.0);
+    });
+}
+
+#[test]
+fn a_text_has_a_camera_of_its_own() {
+    with_context(|context, _| {
+        let area = Rect::new(0.0, 0.0, 200.0, 100.0);
+        let bounds = |properties: &str| {
+            layout_in(context, &body(&format!("{properties}<a:p><a:r><a:t>HHHHHH</a:t></a:r></a:p>")), area).bounds()
+        };
+        let seen = |camera: &str| {
+            bounds(&format!(
+                r#"<a:bodyPr><a:scene3d>{camera}<a:lightRig rig="threePt" dir="t"/></a:scene3d></a:bodyPr>"#
+            ))
+        };
+        let plain = bounds("<a:bodyPr/>");
+        let is_same = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        // A camera that is turned to the right turns the text to the left, about its middle.
+        let turned = seen(r#"<a:camera prst="orthographicFront"><a:rot lat="0" lon="0" rev="5400000"/></a:camera>"#);
+        assert!(is_same(turned.width, plain.height) && is_same(turned.height, plain.width), "{turned:?}");
+        let (from, to) = (plain.center(), turned.center());
+        assert!(is_same(from.x, to.x) && is_same(from.y, to.y), "{from:?} {to:?}");
+        // One that sees it from the side sees less of it.
+        let narrow = seen(r#"<a:camera prst="orthographicFront"><a:rot lat="0" lon="3600000" rev="0"/></a:camera>"#);
+        assert!((narrow.width - plain.width / 2.0).abs() < 1e-6, "{narrow:?}");
+        assert_eq!(seen(r#"<a:camera prst="orthographicFront"/>"#), plain);
+    });
+}
+
+#[test]
 fn effects_follow_the_letters() {
     with_context(|context, renderer| {
         let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
@@ -466,5 +586,88 @@ fn symbols_between_letters_have_a_font_of_their_own() {
             layout(context, &text).paragraphs[0].runs.len()
         };
         assert_eq!((runs("ab"), runs("\u{F0A7}"), runs("a\u{F0A7}\u{F0A8} b")), (1, 1, 3));
+    });
+}
+
+#[test]
+fn all_fonts_have_lines_of_the_same_height() {
+    with_context(|context, _| {
+        let lines = |paragraph: &str, characters: &str, scale: &str| {
+            let text = body(&format!(
+                r#"<a:bodyPr>{scale}</a:bodyPr><a:p><a:pPr>{paragraph}</a:pPr><a:r><a:rPr {characters}</a:rPr><a:t>Hg</a:t></a:r><a:br><a:rPr {characters}</a:rPr></a:br><a:r><a:rPr {characters}</a:rPr><a:t>Hg</a:t></a:r></a:p>"#
+            ));
+            let layout = layout(context, &text);
+            assert_eq!(layout.lines.len(), 2);
+            let between = layout.lines[1].baseline - layout.lines[0].baseline;
+            (layout.lines[0].height, between, layout.lines[0].baseline)
+        };
+        let is_near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        // 20 points are 26 2/3 pixels, and a line is 32 pixels high.
+        let (height, between, first) = lines("", r#"sz="2000">"#, "");
+        assert!(is_near(height, 32.0) && is_near(between, 32.0), "{height} {between}");
+        let other = lines("", r#"sz="2000"><a:latin typeface="Courier New"/>"#, "");
+        assert!(is_near(other.0, 32.0) && is_near(other.1, 32.0), "{other:?}");
+        // What narrow lines leave out is above the letters, and 30 % of what wide ones add is below.
+        let spacing = |percent: u32| format!(r#"<a:lnSpc><a:spcPct val="{}"/></a:lnSpc>"#, percent * 1000);
+        let narrow = lines(&spacing(80), r#"sz="2000">"#, "");
+        assert!(is_near(narrow.1, 25.6) && is_near(first - narrow.2, 6.4), "{narrow:?} {first}");
+        let wide = lines(&spacing(150), r#"sz="2000">"#, "");
+        assert!(is_near(wide.1, 48.0) && is_near(wide.2 - first, 16.0 * 0.7), "{wide:?} {first}");
+        // A scaled size is a whole number of points: 62.5 % of 20 points are 13.
+        let scaled = lines("", r#"sz="2000">"#, r#"<a:normAutofit fontScale="62500"/>"#);
+        assert!(is_near(scaled.1, 13.0 * 1.6), "{scaled:?}");
+    });
+}
+
+#[test]
+fn an_end_of_a_line_in_a_text_is_a_line_break() {
+    let text = body("<a:p><a:r><a:rPr b=\"1\"/><a:t>one\r\ntwo\n</a:t></a:r><a:r><a:t>three</a:t></a:r></a:p>");
+    assert_eq!(text.text(), "one\u{B}two\u{B}three");
+    assert_eq!(runs(&text, 0), ["one*", "*", "two*", "*", "three"]);
+}
+
+/// The place of the letters in a picture of a text.
+fn drawn(context: &TextContext, renderer: &Renderer, markup: &str) -> Rect {
+    let (theme, map, images) = (Theme::office(), ColorMap::default(), ImageCache::default());
+    let painter = Painter {
+        render: &**renderer.render_interface(),
+        images: &images,
+        source: &NoImages,
+        context: ThemeContext { theme: &theme, map: &map },
+    };
+    painter.text(&layout(context, &body(markup)), 0.0).bounds()
+}
+
+#[test]
+fn letters_in_a_form_fill_it() {
+    with_context(|context, renderer| {
+        let warp = |text: &str| {
+            let markup = format!(
+                r#"<a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"><a:prstTxWarp prst="textPlain"><a:avLst/></a:prstTxWarp></a:bodyPr><a:p><a:r><a:t>{text}</a:t></a:r></a:p>"#
+            );
+            drawn(context, renderer, &markup)
+        };
+        // Small letters fill the form as much as high ones.
+        for text in ["HHH", "xxx"] {
+            let bounds = warp(text);
+            assert!((bounds.height - AREA.height).abs() < 2.0 && bounds.y.abs() < 2.0, "{text} {bounds:?}");
+            assert!((bounds.width - AREA.width).abs() < 2.0, "{text} {bounds:?}");
+        }
+    });
+}
+
+#[test]
+fn every_line_has_its_own_mirror_image() {
+    with_context(|context, renderer| {
+        let mirror = r#"<a:reflection stA="50000" endPos="100000" dir="5400000" sy="-100000" algn="bl"/>"#;
+        let text = |effects: &str| {
+            let run = format!("<a:r><a:rPr><a:effectLst>{effects}</a:effectLst></a:rPr><a:t>HHH</a:t></a:r>");
+            format!("<a:p>{run}</a:p><a:p>{run}</a:p>")
+        };
+        let plain = drawn(context, renderer, &text(""));
+        let mirrored = drawn(context, renderer, &text(mirror));
+        // One line is mirrored below the other one, and not the whole text below itself.
+        let below = mirrored.bottom() - plain.bottom();
+        assert!(below > 5.0 && below < plain.height * 0.6, "{plain:?} {mirrored:?}");
     });
 }

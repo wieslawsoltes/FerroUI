@@ -22,6 +22,13 @@ impl Solver<'_> {
             .collect()
     }
 
+    /// How much smaller the contents of the line around a node are made.
+    pub(super) fn line_scale(&self, node: usize) -> Length2 {
+        let parent = self.node(node).parent;
+        let line = parent.filter(|&parent| self.node(parent).kind() == AlgorithmKind::Linear);
+        line.map_or((1.0, 1.0), |line| self.scales[line])
+    }
+
     /// Every child is where its own constraints put it.
     pub(super) fn composite(&mut self, node: usize) -> Length2 {
         let (mut width, mut height) = self.extent(node);
@@ -32,18 +39,29 @@ impl Solver<'_> {
             let (old_width, old_height) = (width, height);
             width = width.min(height * ratio);
             height = height.min(width / ratio);
+            // A line is made smaller after its nodes have their forms.
+            match self.line_scale(node) {
+                (1.0, 1.0) => self.whole[node] = (width, height),
+                scale => {
+                    let (scale, whole) = (scale.0.min(scale.1), self.whole[node]);
+                    (width, height) = (whole.0 * scale, whole.1 * scale);
+                }
+            }
+            let cap = self.caps[node];
+            width = width.min(cap.0).min(cap.1 * ratio);
+            height = height.min(cap.1).min(cap.0 / ratio);
             if (width, height) != (old_width, old_height) {
                 self.set(node, ConstraintKind::Width, width);
                 self.set(node, ConstraintKind::Height, height);
-                self.apply(node);
+                self.apply_behind(node, node);
             }
         }
         let children = self.placed_children(node);
         for &child in &children {
             self.is_changed = false;
             self.arrange(child);
-            if self.is_changed {
-                // Others can be measured on what was made smaller.
+            if self.is_changed || self.node(child).custom_scale() != (1.0, 1.0) {
+                // Others can be measured on what was made smaller, or what the user scaled.
                 self.apply_behind(node, self.tree.nodes[child].end);
             }
             let content = self.sizes[child];
@@ -51,7 +69,19 @@ impl Solver<'_> {
             let value = |kind| self.value(child, kind).filter(|value| value.is_finite());
             use ConstraintKind as K;
             let place = |near: K, center: K, far: K, offsets: [K; 3], size: f64| {
-                let offset = |kind| value(kind).unwrap_or(0.0);
+                // Two of them give the size, which has their offsets then.
+                let is_between =
+                    value(if near == K::Left { K::Width } else { K::Height }).is_none();
+                let count = [near, center, far].map(value).iter().flatten().count();
+                let offsets = match (is_between && count > 1, value(near).is_some()) {
+                    (false, _) => offsets,
+                    (true, true) => [offsets[0], K::None, K::None],
+                    (true, false) => [K::None, offsets[1], K::None],
+                };
+                let offset = |kind| match kind {
+                    K::None => 0.0,
+                    kind => value(kind).unwrap_or(0.0),
+                };
                 let [near_offset, center_offset, far_offset] = offsets.map(offset);
                 let start = match (value(near), value(center), value(far)) {
                     (Some(near), ..) => near,
@@ -80,12 +110,42 @@ impl Solver<'_> {
             let (dx, dy) = alignment(self.node(child), (box_width, box_height), content);
             self.places[child] = (x + dx, y + dy);
         }
-        if self.node(node).has_visible_shape() {
+        self.keep_centers(&children);
+        // The arrows in it have all of it.
+        let has_connector = children.len() < self.node(node).children.len();
+        if self.node(node).has_visible_shape() || has_connector {
             return (finite(width, 0.0), finite(height, 0.0));
         }
         // It is as big as what is in it, and not as its constraints say.
         self.shrink_to_contents(node);
         self.sizes[node]
+    }
+
+    /// What the user scaled and another shape says the place of is around the middle of what it would
+    /// be otherwise.
+    fn keep_centers(&mut self, children: &[usize]) {
+        for &child in children {
+            let scale = self.node(child).custom_scale();
+            if scale == (1.0, 1.0) {
+                continue;
+            }
+            let size = self.sizes[child];
+            use ConstraintKind as K;
+            let way = |size: f64, scale: f64, near, center, far| {
+                let more = (size - size / scale) / 2.0;
+                match [near, center, far].map(|kind| self.is_given(child, kind)) {
+                    [true, ..] => -more,
+                    [false, false, true] => more,
+                    _ => 0.0,
+                }
+            };
+            let way = (
+                way(size.0, scale.0, K::Left, K::CenterX, K::Right),
+                way(size.1, scale.1, K::Top, K::CenterY, K::Bottom),
+            );
+            self.places[child].0 += way.0;
+            self.places[child].1 += way.1;
+        }
     }
 
     /// Makes a node as big as what is in it, which starts at its corner then.
@@ -122,8 +182,17 @@ impl Solver<'_> {
     pub(super) fn linear(&mut self, node: usize) -> Length2 {
         let found = self.node(node);
         let children = self.tree.nodes[node].children.clone();
+        let can_grow = |&child: &usize| {
+            let child = self.node(child);
+            child.is_endless() || child.grows()
+        };
+        let can_grow = children.len() > 1 && children.iter().any(can_grow);
+        let before = can_grow.then(|| self.saved(node));
         for &child in &children {
             self.arrange(child);
+        }
+        if let Some(before) = before {
+            self.follow_grown(node, &children, &before);
         }
         let down = is_vertical(found);
         let backward = matches!(
@@ -168,6 +237,50 @@ impl Solver<'_> {
             (across, high - low)
         } else {
             (high - low, across)
+        }
+    }
+
+    /// Places the children again that are measured on one beside them, when that became longer than
+    /// it was said to be: a line as long as what is in it, or a text that made its shape higher. The
+    /// measures are those from before the children had their places.
+    fn follow_grown(&mut self, node: usize, children: &[usize], before: &[Value]) {
+        let mut longer = Vec::new();
+        for &child in children {
+            let found = self.node(child);
+            let is_higher = found.grows() || found.is_endless() && is_vertical(found);
+            if !is_higher && !found.is_endless() {
+                continue;
+            }
+            self.restore_part(node, child, before);
+            let (content, extent) = (self.sizes[child], self.extent(child));
+            let (kind, content, extent) = match is_higher {
+                true => (ConstraintKind::Height, content.1, extent.1),
+                false => (ConstraintKind::Width, content.0, extent.0),
+            };
+            if content > extent {
+                longer.push((child, kind, content));
+            }
+            self.set(child, kind, content.max(extent));
+        }
+        if longer.is_empty() {
+            return;
+        }
+        let others = children.iter().copied();
+        let others: Vec<usize> = others
+            .filter(|&child| !self.node(child).is_endless() && !self.node(child).grows())
+            .collect();
+        for &child in &others {
+            self.restore_part(node, child, before);
+        }
+        let extents: Vec<Length2> = others.iter().map(|&child| self.extent(child)).collect();
+        for (child, kind, length) in longer {
+            self.set(child, kind, length);
+        }
+        self.apply_behind(node, node);
+        for (child, before) in others.into_iter().zip(extents) {
+            if self.extent(child) != before {
+                self.arrange(child);
+            }
         }
     }
 
@@ -295,8 +408,11 @@ impl Solver<'_> {
             (from_right, from_bottom)
         };
         let turns = found.parameter(ParameterKind::ContinueDirection) == Some("revDir");
-        // The last row can be in the middle.
-        let centered = found.parameter(ParameterKind::Offset) != Some("off");
+        // The last row can be in the middle, unless the way goes on where the row before it ends.
+        let centered = match found.parameter(ParameterKind::Offset) {
+            Some(offset) => offset != "off",
+            None => !turns,
+        };
         for (row, &(first, size, length, offset, height)) in lines.iter().enumerate() {
             let reverse = along_back != (turns && row % 2 == 1);
             let mut at = if centered {

@@ -33,13 +33,9 @@ pub(crate) fn color_at(
         ColorMethod::Repeat => Some(list.colors[place.index % count].clone()),
         // To the last color and back to the first one.
         ColorMethod::Cycle => {
-            let part = place.index as f64 / place.count.saturating_sub(1).max(1) as f64;
-            let part = if place.count < 3 {
-                part
-            } else {
-                1.0 - (2.0 * part - 1.0).abs()
-            };
-            Some(between(list, part, theme))
+            // The last shape is next to the first one again, so that the way back ends one further.
+            let part = place.index as f64 / place.count.max(1) as f64;
+            Some(between(list, 1.0 - (2.0 * part - 1.0).abs(), theme))
         }
         ColorMethod::Span => {
             let part = place.index as f64 / place.count.saturating_sub(1).max(1) as f64;
@@ -275,5 +271,34 @@ impl Looks<'_> {
             font_color: text.or(base.font_color),
         };
         (properties, style)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_drawingml::color::ColorMap;
+    use ferroui_drawingml::theme::Theme;
+
+    #[test]
+    fn colors_go_to_the_last_one_and_back() {
+        let gray = |part: u8| DrawingColor::rgb(u32::from(part) * 0x1_0101);
+        let list = ColorList {
+            method: ColorMethod::Cycle,
+            colors: vec![gray(0), gray(255)],
+            direction: HueDirection::Clockwise,
+        };
+        let (theme, map) = (Theme::office(), ColorMap::default());
+        let context = ThemeContext {
+            theme: &theme,
+            map: &map,
+        };
+        let of = |index, count| color_at(&list, LabelPlace { index, count }, &context).unwrap();
+        assert_eq!([of(0, 4), of(2, 4)], [gray(0), gray(255)]);
+        assert_eq!(of(1, 4), of(3, 4));
+        // The way back ends at the first shape, and not at the last one.
+        assert_eq!(of(1, 2), gray(255));
+        assert_eq!(of(1, 3), of(2, 3));
+        assert_eq!(of(0, 1), gray(0));
     }
 }

@@ -258,6 +258,22 @@ pub(crate) fn links_to_sheet(shapes: &mut [Arc<Shape>], sheet: &mut Sheet, uri: 
     sheet.relationships = Arc::new(related);
 }
 
+/// Gives the texts of saved shapes the colors that the colors of the diagram say. A saved shape has the
+/// color of its style alone, such as white on a shape that the colors make white too.
+fn set_text_colors(shapes: &mut [DiagramShape], data: &DataModel, colors: &ColorsDefinition) {
+    let index = data.index();
+    for shape in shapes {
+        set_text_colors(&mut shape.children, data, colors);
+        let point = index.get(&*shape.model_id).map(|at| &data.points[*at]);
+        let label = point.and_then(|point| point.property("presStyleLbl")).and_then(|name| colors.label(name));
+        let (Some(style), Some(label)) = (&mut shape.style, label) else { continue };
+        let place = point.and_then(|point| point.property("presStyleIdx")?.parse().ok()).unwrap_or(0_usize);
+        if let Some(color) = label.text_fill.colors.iter().cycle().nth(place % label.text_fill.colors.len().max(1)) {
+            style.font_color = Some(color.clone());
+        }
+    }
+}
+
 /// Takes the shapes of the diagrams that do not have them yet out of their saved drawings.
 pub(super) fn load(sheet: &mut Sheet, package: &Package) {
     let mut missing = Vec::new();
@@ -275,7 +291,13 @@ pub(super) fn load(sheet: &mut Sheet, package: &Package) {
         let shapes = drawing.and_then(|uri| package.part(&uri)?.element().ok());
         let own = Arc::make_mut(&mut frame);
         own.images = images.map(Arc::from);
-        own.shapes = shapes.map(|drawing| shapes_of(drawing::read(&drawing), &data, &[])).unwrap_or_default();
+        if let Some(mut made) = shapes.map(|drawing| drawing::read(&drawing)) {
+            let colors = own.part(sheet, PARTS[3]).and_then(|uri| package.part(&uri)?.element().ok());
+            if let Some(colors) = colors.and_then(|colors| ColorsDefinition::read(colors).ok()) {
+                set_text_colors(&mut made, &data, &colors);
+            }
+            own.shapes = shapes_of(made, &data, &[]);
+        }
         if let Some(uri) = own.images.clone() {
             links_to_sheet(&mut own.shapes, sheet, &uri, package.rels(&uri));
         }

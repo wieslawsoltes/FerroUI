@@ -5,11 +5,14 @@
 //! whatever implements [`DrawTarget`], such as the recorder of the compositor.
 
 mod effects;
+mod head;
 mod images;
+mod light;
 mod paint;
 mod print;
 mod scene;
 mod shape;
+mod solid;
 mod stroke;
 mod svg;
 #[cfg(test)]
@@ -17,6 +20,7 @@ mod tests;
 mod tiff;
 mod tones;
 
+pub use head::PictureHead;
 pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages, VectorReader};
 pub use paint::{fill_brush, solid_brush, PaintArea};
 pub use print::SceneRecorder;

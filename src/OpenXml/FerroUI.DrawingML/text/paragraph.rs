@@ -314,20 +314,25 @@ impl Run {
         self.len() == 0
     }
 
-    fn read(element: &Element) -> Option<Self> {
+    /// The runs that an element stands for. Ends of lines in its text are line breaks.
+    fn read(element: &Element) -> Vec<Self> {
         let properties = Arc::new(element.child_local("rPr").map(CharacterProperties::read).unwrap_or_default());
-        let text = || -> Arc<str> {
-            let text = element.child_local("t").map(Element::text).unwrap_or_default();
-            // A line break in the text is one of the markup and not of the document.
-            if text.contains(['\n', '\r']) {
-                text.replace(['\n', '\r'], "").into()
-            } else {
-                (&*text).into()
+        let text = element.child_local("t").map(Element::text).unwrap_or_default();
+        let run = match &*element.local {
+            "pPr" | "endParaRPr" => return Vec::new(),
+            "r" if text.contains(['\n', '\r']) => {
+                let mut runs = Vec::new();
+                for (index, line) in text.replace("\r\n", "\n").split(['\n', '\r']).enumerate() {
+                    if index > 0 {
+                        runs.push(Self::line_break(properties.clone()));
+                    }
+                    if !line.is_empty() {
+                        runs.push(Self::text(line, properties.clone()));
+                    }
+                }
+                return runs;
             }
-        };
-        Some(match &*element.local {
-            "pPr" | "endParaRPr" => return None,
-            "r" => Self { content: RunContent::Text, text: text(), properties },
+            "r" => Self::text(&text, properties),
             "br" => Self::line_break(properties),
             "fld" => {
                 let field = Field {
@@ -335,10 +340,12 @@ impl Run {
                     kind: element.attr("type").map(SmallStr::new),
                     paragraph: element.child_local("pPr").map(|own| Arc::new(ParagraphProperties::read(own))),
                 };
-                Self { content: RunContent::Field(Arc::new(field)), text: text(), properties }
+                let text = text.replace(['\n', '\r'], "");
+                Self { content: RunContent::Field(Arc::new(field)), text: text.into(), properties }
             }
             _ => Self::object(element.clone()),
-        })
+        };
+        vec![run]
     }
 
     /// Something that is no text: an equation (`a14:m`).
@@ -403,7 +410,7 @@ impl Paragraph {
     pub fn read(element: &Element) -> Self {
         Self {
             properties: Arc::new(element.child_local("pPr").map(ParagraphProperties::read).unwrap_or_default()),
-            runs: element.elements().filter_map(Run::read).collect(),
+            runs: element.elements().flat_map(Run::read).collect(),
             end: element.child_local("endParaRPr").map(|end| Arc::new(CharacterProperties::read(end))),
         }
     }

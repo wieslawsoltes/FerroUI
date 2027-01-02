@@ -1,5 +1,6 @@
 use super::*;
 use crate::model::{Placeholder, Presentation, Shape, SheetRef};
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, Table};
@@ -163,6 +164,22 @@ fn empty_placeholders_are_seen_only_in_an_editor() {
     let edited = lay_out(&renderer, &presentation, options, None);
     let title = edited.shapes[0].text.as_ref().unwrap();
     assert!(title.is_prompt && !title.layout.lines.is_empty());
+}
+
+#[test]
+fn an_empty_placeholder_with_a_fill_is_seen_in_a_show() {
+    let (_, renderer) = renderer();
+    let mut presentation = Presentation::new();
+    presentation.change_slide(0, |sheet| {
+        let id = sheet.shapes[0].id;
+        sheet.change_shape(id, |shape| {
+            shape.properties_mut().fill = Some(Fill::Solid(DrawingColor::rgb(0xFF_0000)));
+        });
+    });
+    let shown = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let left_out: Vec<bool> = shown.shapes.iter().map(|laid| laid.is_left_out).collect();
+    assert_eq!(left_out, [false, true]);
+    assert!(shown.shapes[0].text.as_ref().is_none_or(|text| !text.is_prompt));
 }
 
 #[test]
@@ -366,6 +383,61 @@ fn a_chart_is_drawn_and_built_up_by_its_parts() {
     let without_points = count(Target::Chart(id, ChartStep::Points));
     assert!(without_series < everything && without_category < everything, "{without_series} {everything}");
     assert!(without_points < without_series && without_points < without_category);
+}
+
+#[test]
+fn a_chart_has_the_colors_of_its_own_document_and_what_was_drawn_into_it() {
+    use ferroui_openxml::{ct, rel, Relationships};
+    const A: &str = r#"xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main""#;
+    let (_, renderer) = renderer();
+    let color = |name: &str, value: &str| format!(r#"<a:{name}><a:srgbClr val="{value}"/></a:{name}>"#);
+    let accents = ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
+    let colors: String =
+        ["dk1", "lt1", "dk2", "lt2"].into_iter().chain(accents).map(|name| color(name, "123456")).collect();
+    let theme = format!(r#"<a:themeOverride {A}><a:clrScheme name="Other">{colors}</a:clrScheme></a:themeOverride>"#);
+    let shapes = format!(
+        r#"<c:userShapes xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" {A}>
+        <cdr:relSizeAnchor xmlns:cdr="http://schemas.openxmlformats.org/drawingml/2006/chartDrawing">
+        <cdr:from><cdr:x>0.5</cdr:x><cdr:y>0.25</cdr:y></cdr:from><cdr:to><cdr:x>1</cdr:x><cdr:y>0.5</cdr:y></cdr:to>
+        <cdr:sp><cdr:nvSpPr><cdr:cNvPr id="2" name="Box"/><cdr:cNvSpPr/></cdr:nvSpPr><cdr:spPr>
+        <a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FF00FF"/></a:solidFill>
+        </cdr:spPr></cdr:sp></cdr:relSizeAnchor></c:userShapes>"#
+    );
+    let series = r#"<c:ser><c:idx val="0"/><c:order val="0"/>
+        <c:spPr><a:solidFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:schemeClr val="accent1"/></a:solidFill></c:spPr>
+        <c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser>"#;
+    let mut presentation = with_shapes(Vec::new());
+    presentation.add_part("/ppt/theme/themeOverride1.xml", ct::THEME_OVERRIDE, theme.into_bytes(), None);
+    presentation.add_part("/ppt/drawings/drawing1.xml", ct::CHART_DRAWING, shapes.into_bytes(), None);
+    let mut related = Relationships::default();
+    related.add(rel::THEME_OVERRIDE, "../theme/themeOverride1.xml", false);
+    related.add(rel::CHART_DRAWING, "../drawings/drawing1.xml", false);
+    let data = CHART.replace("SERIES", series).into_bytes();
+    presentation.add_part("/ppt/charts/chart1.xml", ct::CHART, data, Some(related));
+    presentation.change_slide(0, |sheet| {
+        let id = sheet.relate(rel::CHART, "/ppt/charts/chart1.xml");
+        sheet.add_shape(Shape::chart(&id, tenths(10, 10, 60, 40)), "Chart");
+    });
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let mut found = Vec::new();
+    paints(&renderer.scene(&sheet.shapes[0]), &mut found);
+    assert!(found.contains(&("fill", 0x12_3456)), "{found:?}");
+    assert_eq!(found.last(), Some(&("fill", 0xFF00FF)));
+    // A chart in a slide that says nothing about its ground lets the slide through.
+    assert!(!found.contains(&("fill", 0xFFFFFF)), "{found:?}");
+    // The next chart has the colors of the slide.
+    let space = ferroui_openxml_charts::model::ChartSpace::parse(
+        CHART.replace("SERIES", series).as_bytes(),
+        ferroui_openxml_charts::Defaults::of_version(None),
+    );
+    let sample = renderer.draw_chart_sample(
+        &sheet.shapes[0].context,
+        &space.unwrap(),
+        ferroui_geometry::Size::new(300.0, 200.0),
+    );
+    let mut found = Vec::new();
+    sample.parts.iter().for_each(|part| paints(&part.scene, &mut found));
+    assert!(!found.contains(&("fill", 0x12_3456)) && !found.contains(&("fill", 0xFFFFFF)), "{found:?}");
 }
 
 /// The colors that a scene is painted with, from the back to the front: of fills, of lines and of

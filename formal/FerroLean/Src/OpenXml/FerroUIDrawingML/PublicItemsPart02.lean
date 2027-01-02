@@ -8,6 +8,28 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIDrawingML.PublicItemsPart02
 
+/-- `geometry/xml.rs`: its 4 public items have different names. -/
+theorem geometry_xml_public_items : ([
+    "GeometryDefinition::read", "GeometryDefinition::of_paths", "GeometryDefinition::write", "custom_geometry"] : List String).Nodup := by
+  decide
+
+/-- `table/layout.rs`: its 15 public items have different names. -/
+theorem table_layout_public_items : ([
+    "TableInput", "CellText", "LaidCell", "LaidBorder", "TableLayout", "TableLayout::new", "TableLayout::size",
+    "TableLayout::row_count", "TableLayout::range_bounds", "TableLayout::cell", "TableLayout::cell_at",
+    "TableLayout::nearest", "TableLayout::column_line_at", "TableLayout::row_line_at", "Painter::table"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `table/mod.rs`: its 25 public items have different names. -/
+theorem table_mod_public_items : ([
+    "TableProperties", "TableProperties::read", "TableProperties::write", "TableColumn", "CellBorders",
+    "CellProperties", "CellProperties::read", "CellProperties::write", "CellProperties::body", "TableCell",
+    "TableCell::new", "TableCell::read", "TableCell::write", "TableCell::is_merged",
+    "TableCell::properties_mut", "TableCell::text_mut", "TableRow", "Table", "Table::new", "Table::read",
+    "Table::write", "Table::cell", "Table::width", "Table::height", "Table::text"] : List String).Nodup := by
+  decide
+
 /-- `table/style.rs`: its 20 public items have different names. -/
 theorem table_style_public_items : ([
     "Themed", "Themed::resolve", "TableFont", "PartText", "PartText::characters", "PartBorders", "TablePart",
@@ -101,9 +123,9 @@ theorem text_paragraph_public_items : ([
     "Paragraph::read", "Paragraph::write", "Paragraph::len", "Paragraph::is_empty", "Paragraph::text"] : List String).Nodup := by
   decide
 
-/-- `text/warp.rs`: its 5 public items have different names. -/
+/-- `text/warp.rs`: its 6 public items have different names. -/
 theorem text_warp_public_items : ([
-    "Bender", "Bender::new", "Bender::stretches", "Bender::follow", "Bender::geometry"] : List String).Nodup := by
+    "Bender", "Bender::new", "Bender::stretches", "Bender::follow", "Bender::bounds", "Bender::geometry"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIDrawingML.PublicItemsPart02

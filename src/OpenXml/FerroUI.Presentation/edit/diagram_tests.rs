@@ -5,7 +5,7 @@ use crate::model::{PasteLook, Shape, ShapeContent};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::Geometry;
-use ferroui_drawingml::text::{TextBody, TextPosition};
+use ferroui_drawingml::text::{Paragraph, TextBody, TextPosition};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml_diagram::{ColorsKind, LayoutKind, NodePlace, StyleKind};
 
@@ -115,6 +115,47 @@ fn a_new_paragraph_under_a_bullet_is_a_node() {
     assert!(editor.insert_text("\nmost"));
     assert_eq!(outline(&editor, id).len(), 3);
     assert_eq!(editor.sheet().shape(top).unwrap().text.as_ref().unwrap().paragraphs.len(), 2);
+}
+
+#[test]
+fn a_size_that_a_user_chose_stays_with_its_node() {
+    let (mut editor, id) = with(LayoutKind::VerticalBulletList, &[(0, "Top"), (1, "First"), (1, "Last")]);
+    let shape = editor.part_of(id, "First");
+    let selected = TextSelection { focus: TextPosition::new(0, 5), ..TextSelection::caret(TextPosition::default()) };
+    editor.select(Selection { text: Some(selected), ..Selection::shape(shape) });
+    assert!(editor.set_font_size(9.0));
+    let kept = |editor: &Editor| -> Vec<(String, bool)> {
+        let data = data_of(editor, id).unwrap();
+        let nodes = data.points.iter().filter(|point| point.is_node());
+        nodes.map(|point| (point.text.as_ref().unwrap().text(), point.keeps_text_size())).collect()
+    };
+    let named = |names: &[(&str, bool)]| -> Vec<(String, bool)> {
+        names.iter().map(|(name, keeps)| ((*name).to_owned(), *keeps)).collect()
+    };
+    assert_eq!(kept(&editor), named(&[("Top", false), ("First", true), ("Last", false)]));
+    // The shape shows that size, and the other line has the one that fits.
+    let sizes = |editor: &Editor| -> Vec<Option<i32>> {
+        let text = editor.sheet().shape(editor.part_of(id, "First")).unwrap().text.clone().unwrap();
+        let of_level = |level: u8| {
+            let style = text.list_style.levels[usize::from(level)].as_ref()?;
+            style.characters.as_ref()?.size
+        };
+        let size = |paragraph: &Arc<Paragraph>| {
+            paragraph.runs[0].properties.size.or_else(|| of_level(paragraph.properties.level.unwrap_or(0)))
+        };
+        text.paragraphs.iter().map(size).collect()
+    };
+    let before = sizes(&editor);
+    assert!(before[0] == Some(900) && before[1] != Some(900), "{before:?}");
+    // A line that is added behind it has the same size.
+    editor.write_in(editor.part_of(id, "First"), TextPosition::new(0, 5));
+    assert!(editor.insert_text("\n") && editor.insert_text("More"));
+    let names = [("Top", false), ("First", true), ("More", true), ("Last", false)];
+    let mut nodes = kept(&editor);
+    nodes.sort_by_key(|(name, _)| names.iter().position(|(other, _)| other == name));
+    assert_eq!(nodes, named(&names));
+    assert_eq!(sizes(&editor)[..2], [Some(900); 2]);
+    check(&editor);
 }
 
 #[test]
@@ -351,6 +392,35 @@ fn shapes_without_a_saved_drawing_are_laid_out() {
     assert!(!again.is_modified());
     assert_eq!(again.sheet().shape(id).unwrap().parts().len(), editor.sheet().shape(id).unwrap().parts().len());
     assert_eq!(again.laid().shape(id).unwrap().children.len(), again.sheet().shape(id).unwrap().parts().len());
+}
+
+#[test]
+fn the_texts_of_saved_shapes_have_the_colors_of_the_diagram() {
+    use ferroui_openxml::{rel, Package};
+    let (editor, id) = with(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two"), (0, "Three")]);
+    let mut package = Package::open(editor.document().save().unwrap()).unwrap();
+    let uri = package.parts().iter().map(|part| part.uri()).find(|uri| uri.contains("/colors")).unwrap().to_owned();
+    let part = package.part(&uri).unwrap();
+    let text = String::from_utf8(part.data().unwrap().to_vec()).unwrap();
+    // The nodes get two colors in turn.
+    let node = text.find(r#"name="node1""#).unwrap();
+    let from = node + text[node..].find("<dgm:txFillClrLst").unwrap();
+    let end = from + text[from..].find("<dgm:txEffectClrLst").unwrap();
+    let colors =
+        r#"<dgm:txFillClrLst meth="repeat"><a:srgbClr val="123456"/><a:srgbClr val="654321"/></dgm:txFillClrLst>"#;
+    let changed = format!("{}{colors}{}", &text[..from], &text[end..]);
+    let kind = part.content_type().to_owned();
+    package.add_part(&uri, &kind, changed.into_bytes());
+    let document = Presentation::open(package.save().unwrap()).unwrap();
+    assert!(document.slide(0).relationships.iter().any(|known| known.rel_type == rel::DIAGRAM_PERSIST_LAYOUT));
+    let sheet = document.slide(0);
+    let color = |text: &str| {
+        let has = |shape: &&Arc<Shape>| shape.text.as_ref().is_some_and(|own| own.text() == text);
+        let shape = sheet.shape(id).unwrap().parts().iter().find(has).unwrap();
+        shape.style.as_ref().unwrap().font_color.clone()
+    };
+    let (first, second) = (DrawingColor::rgb(0x12_3456), DrawingColor::rgb(0x65_4321));
+    assert_eq!([color("One"), color("Two"), color("Three")], [Some(first.clone()), Some(second), Some(first)]);
 }
 
 #[test]

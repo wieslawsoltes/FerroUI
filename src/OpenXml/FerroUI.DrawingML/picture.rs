@@ -247,6 +247,12 @@ pub enum PictureMode {
     },
 }
 
+impl PictureMode {
+    /// As many times as needed from the corner at the top on the left, in the size of the picture.
+    pub const REPEATED: Self =
+        Self::Tile { offset: (0, 0), scale: (100_000, 100_000), flip: TileFlip::None, alignment: Alignment::TopLeft };
+}
+
 /// `a:blipFill`, `p:blipFill` and `pic:blipFill`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureFill {
