@@ -56,8 +56,11 @@ repeater = ["dep:ferroui-controls-repeater"]
 inking = ["dep:ferroui-controls-inking"]
 pretext = ["dep:ferroui-pretext", "dep:ferroui-pretext-layout", "dep:ferroui-pretext-media"]
 livecharts = ["dep:ferroui-livecharts", "dep:ferroui-controls-livecharts"]
-treedatagrid = ["dep:ferroui-controls-treedatagrid", "dep:ferroui-treedatagrid-core"]
+treedatagrid = ["dep:ferroui-controls-treedatagrid", "dep:ferroui-treedatagrid-core", "ferroui-crdt?/treedatagrid"]
 dialogs = ["dep:ferroui-dialogs"]
+# Framework-level CRDT & multiplayer state crate: fine-grained state sync, TableView/TreeDataGrid
+# collaborative models, multi-user cursors/presence, and conflict-free undo/redo.
+crdt = ["dep:ferroui-crdt", "ferroui-crdt/controls"]
 # The components (docs/release-components.md, section 3): the Ribbon, and the FerroBoard on-screen
 # keyboard. The FerroBoard crates are Apache-2.0, not MIT: an application that turns on `board`
 # ships code under that licence (its LICENSE and NOTICE are in the packages of those crates).
@@ -147,6 +150,7 @@ ferroui-controls-livecharts = { workspace = true, optional = true }
 ferroui-controls-treedatagrid = { workspace = true, optional = true }
 ferroui-treedatagrid-core = { workspace = true, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
+ferroui-crdt = { workspace = true, optional = true }
 ferroribbon = { workspace = true, optional = true }
 ferroribbon-core = { workspace = true, optional = true }
 ferroboard-controls = { workspace = true, optional = true }
@@ -193,7 +197,7 @@ required-features = ["desktop", "fluent"]
 # docs.rs documents the default features with the libraries that need no more than the host
 # (docs/release.md, section 7).
 [package.metadata.docs.rs]
-features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer"]
+features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "crdt", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

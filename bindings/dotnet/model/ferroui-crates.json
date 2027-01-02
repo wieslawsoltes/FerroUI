@@ -1,9 +1,9 @@
 {
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
-  "crate_count": 213,
-  "total_public_types": 13738,
-  "total_public_functions": 78724,
+  "crate_count": 217,
+  "total_public_types": 13900,
+  "total_public_functions": 79281,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -13,7 +13,7 @@
     "fonts": 3,
     "framework": 14,
     "media-and-text": 42,
-    "other": 55,
+    "other": 59,
     "rendering-backend": 10,
     "theme": 6,
     "tooling-and-diagnostics": 17,
@@ -23,7 +23,7 @@
     "FerroUI.DotNet": 14,
     "FerroUI.DotNet.Backends": 15,
     "FerroUI.DotNet.Controls.ColorPicker": 1,
-    "FerroUI.DotNet.Crates": 166,
+    "FerroUI.DotNet.Crates": 170,
     "FerroUI.DotNet.Desktop": 6,
     "FerroUI.DotNet.Fonts.Inter": 3,
     "FerroUI.DotNet.Headless": 2,
@@ -189,7 +189,7 @@
         "simple"
       ],
       "rs_files": 455,
-      "source_lines": 84524,
+      "source_lines": 84543,
       "public_type_count": 310,
       "public_fn_count": 793,
       "sample_types": [
@@ -598,6 +598,7 @@
         "browser-vello",
         "charts",
         "color-picker",
+        "crdt",
         "default",
         "designer",
         "desktop",
@@ -642,7 +643,7 @@
         "xaml"
       ],
       "rs_files": 1,
-      "source_lines": 315,
+      "source_lines": 318,
       "public_type_count": 0,
       "public_fn_count": 0,
       "sample_types": [],
@@ -749,7 +750,7 @@
         "vulkan"
       ],
       "rs_files": 99,
-      "source_lines": 30869,
+      "source_lines": 31241,
       "public_type_count": 80,
       "public_fn_count": 195,
       "sample_types": [
@@ -1103,7 +1104,7 @@
         "values-on-any-thread"
       ],
       "rs_files": 934,
-      "source_lines": 287507,
+      "source_lines": 287614,
       "public_type_count": 942,
       "public_fn_count": 2867,
       "sample_types": [
@@ -1197,7 +1198,7 @@
         "vello"
       ],
       "rs_files": 94,
-      "source_lines": 29379,
+      "source_lines": 29415,
       "public_type_count": 118,
       "public_fn_count": 493,
       "sample_types": [
@@ -1763,9 +1764,9 @@
         "region"
       ],
       "rs_files": 10,
-      "source_lines": 180776,
+      "source_lines": 181724,
       "public_type_count": 216,
-      "public_fn_count": 12341,
+      "public_fn_count": 12407,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1831,8 +1832,8 @@
         "animation_iteration_behavior_to",
         "animation_stop_behavior_from",
         "animation_stop_behavior_to",
-        "app_notification_button_style_from",
-        "app_notification_button_style_to"
+        "app_notification_activation_type_from",
+        "app_notification_activation_type_to"
       ]
     },
     {
@@ -2082,9 +2083,9 @@
         "xaml-interactivity"
       ],
       "rs_files": 104,
-      "source_lines": 88562,
+      "source_lines": 88637,
       "public_type_count": 97,
-      "public_fn_count": 6165,
+      "public_fn_count": 6171,
       "sample_types": [
         "FerroDependencyInjectionServiceProviderOptions",
         "FerroDynamicDataBindingOptions",
@@ -2376,6 +2377,36 @@
       ]
     },
     {
+      "name": "ferroui-cli",
+      "pascal_name": "FerroUICli",
+      "path": "src/tools/FerroUI.Cli",
+      "description": "Unified FerroUI developer CLI: environment doctor, guided setup wizard, project scaffolding, workspace sync, secure self-updater, and MCP server",
+      "category": "other",
+      "nuget_package": "FerroUI.DotNet.Crates",
+      "features": [],
+      "rs_files": 5,
+      "source_lines": 1749,
+      "public_type_count": 3,
+      "public_fn_count": 10,
+      "sample_types": [
+        "BrowserWizardServer",
+        "Shell",
+        "TuiSetupOptions"
+      ],
+      "sample_functions": [
+        "generate_completions",
+        "launch_url",
+        "parse",
+        "print_remediation_event",
+        "run",
+        "run_browser_wizard",
+        "run_tui_setup",
+        "start_browser_wizard_server",
+        "stop",
+        "wait"
+      ]
+    },
+    {
       "name": "ferroui-compositor",
       "pascal_name": "FerroUICompositor",
       "path": "src/FerroUI.Compositor",
@@ -2483,7 +2514,7 @@
         "text-menu"
       ],
       "rs_files": 1195,
-      "source_lines": 451363,
+      "source_lines": 451409,
       "public_type_count": 1040,
       "public_fn_count": 4950,
       "sample_types": [
@@ -3853,6 +3884,95 @@
       ]
     },
     {
+      "name": "ferroui-crdt",
+      "pascal_name": "FerroUICrdt",
+      "path": "src/FerroUI.Crdt",
+      "description": "Framework-level CRDT and multiplayer state engine wired into FerroUI signals, TableView, TreeDataGrid, presence cursors, and conflict-free undo/redo for desktop and WASM",
+      "category": "other",
+      "nuget_package": "FerroUI.DotNet.Crates",
+      "features": [
+        "controls",
+        "default",
+        "full",
+        "signals",
+        "treedatagrid",
+        "view",
+        "wasm-broadcast"
+      ],
+      "rs_files": 22,
+      "source_lines": 11574,
+      "public_type_count": 86,
+      "public_fn_count": 312,
+      "sample_types": [
+        "ActorId",
+        "AnchorBias",
+        "AwarenessMessage",
+        "AwarenessPayload",
+        "CallbackTransport",
+        "ChangeSet",
+        "CharId",
+        "ConflictPolicy",
+        "CrdtCounterSignal",
+        "CrdtDataGridModel",
+        "CrdtDoc",
+        "CrdtEdit",
+        "CrdtError",
+        "CrdtFlatGridModel",
+        "CrdtGridRow",
+        "CrdtHierarchicalGridModel",
+        "CrdtListSignal",
+        "CrdtMapSignal",
+        "CrdtSignal",
+        "CrdtTableModel",
+        "CrdtTableRow",
+        "CrdtTextSignal",
+        "CrdtTreeRow",
+        "CrdtUndoHandle",
+        "CrdtValue",
+        "CursorInterpolator",
+        "CursorTrackerGuard",
+        "DocumentSnapshot",
+        "FromCrdtCounter",
+        "FromCrdtSignal",
+        "FromCrdtText",
+        "FromCrdtValue",
+        "GridSelectionPresenceGuard",
+        "GridSelectionRange",
+        "InMemoryHub",
+        "InMemoryTransport",
+        "InterpolatedCursor",
+        "IntoCrdtValue",
+        "ItemId",
+        "JsonCrdt"
+      ],
+      "sample_functions": [
+        "active_peers",
+        "active_peers_default",
+        "actor",
+        "advance",
+        "after",
+        "anchor_at",
+        "append_row",
+        "apply",
+        "apply_awareness",
+        "apply_delta",
+        "apply_field",
+        "apply_insert",
+        "apply_message",
+        "apply_move",
+        "apply_set_alive",
+        "apply_set_deleted",
+        "apply_set_value",
+        "as_bool",
+        "as_bytes",
+        "as_f64",
+        "as_i64",
+        "as_map",
+        "as_str",
+        "attach_cursor_tracker"
+      ]
+    },
+    {
       "name": "ferroui-dawn",
       "pascal_name": "FerroUIDawn",
       "path": "src/FerroUI.Dawn",
@@ -4815,7 +4935,7 @@
         "vulkan"
       ],
       "rs_files": 2,
-      "source_lines": 412,
+      "source_lines": 417,
       "public_type_count": 1,
       "public_fn_count": 1,
       "sample_types": [
@@ -5500,15 +5620,16 @@
         "thin-dbus",
         "zbus"
       ],
-      "rs_files": 78,
-      "source_lines": 21217,
-      "public_type_count": 62,
+      "rs_files": 80,
+      "source_lines": 21652,
+      "public_type_count": 63,
       "public_fn_count": 76,
       "sample_types": [
         "AtSpiAccessibilityWatcher",
         "AtSpiServer",
         "CancellationFlag",
         "DBusAppNotificationManager",
+        "DBusBadgeNotificationManager",
         "DBusCallError",
         "DBusCallQueue",
         "DBusHelper",
@@ -5543,8 +5664,7 @@
         "IX11InputMethodFactory",
         "IconConverter",
         "InputContext",
-        "InputContext1",
-        "InputMethod"
+        "InputContext1"
       ],
       "sample_functions": [
         "add_disposable",
@@ -6279,9 +6399,9 @@
         "x11-vulkan"
       ],
       "rs_files": 8,
-      "source_lines": 11485,
-      "public_type_count": 36,
-      "public_fn_count": 191,
+      "source_lines": 13340,
+      "public_type_count": 45,
+      "public_fn_count": 205,
       "sample_types": [
         "DrawCmd",
         "FerroHostApi",
@@ -6304,8 +6424,12 @@
         "FerroHostThemeInfo",
         "FerroHostWindowDesc",
         "FerroHostWindowMetrics",
+        "GradientGeometryData",
         "HostBitmap",
+        "HostBitmapData",
         "HostCompositor",
+        "HostDisplayList",
+        "HostDisplayListData",
         "HostEventLoop",
         "HostFont",
         "HostGeometry",
@@ -6316,14 +6440,15 @@
         "HostTarget",
         "HostUserEvent",
         "HostWindow",
-        "VisualDropShadow",
-        "VisualKind",
-        "VisualNode"
+        "LinearGradientRectData",
+        "OpacityMaskGradientData",
+        "RadialGradientRectData"
       ],
       "sample_functions": [
         "any_renderer",
         "attach_platform_graphics",
         "bitmap",
+        "bitmap_mutation_epoch",
         "bounds",
         "checkin_target",
         "checkout_target",
@@ -6343,8 +6468,7 @@
         "create_path_geometry",
         "create_window",
         "decode_bitmap",
-        "encode_png",
-        "enqueue_deferred_release"
+        "decode_display_list_ring"
       ]
     },
     {
@@ -6584,8 +6708,8 @@
         "share",
         "system-pickers"
       ],
-      "rs_files": 59,
-      "source_lines": 23389,
+      "rs_files": 60,
+      "source_lines": 23914,
       "public_type_count": 121,
       "public_fn_count": 240,
       "sample_types": [
@@ -7184,7 +7308,7 @@
       "nuget_package": "FerroUI.DotNet",
       "features": [],
       "rs_files": 13,
-      "source_lines": 4838,
+      "source_lines": 4859,
       "public_type_count": 13,
       "public_fn_count": 16,
       "sample_types": [
@@ -7228,10 +7352,13 @@
       "description": "Opt-in application inspection MCP server for FerroUI",
       "category": "tooling-and-diagnostics",
       "nuget_package": "FerroUI.DotNet.Crates",
-      "features": [],
-      "rs_files": 7,
-      "source_lines": 2334,
-      "public_type_count": 8,
+      "features": [
+        "default",
+        "setup-tools"
+      ],
+      "rs_files": 8,
+      "source_lines": 2430,
+      "public_type_count": 9,
       "public_fn_count": 25,
       "sample_types": [
         "Options",
@@ -7239,6 +7366,7 @@
         "ServerHandle",
         "ServiceToolProvider",
         "Session",
+        "SetupToolsServiceProvider",
         "Transport",
         "UiServerHandle",
         "UiToolProvider"
@@ -8105,7 +8233,7 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 3957,
+      "source_lines": 4001,
       "public_type_count": 7,
       "public_fn_count": 137,
       "sample_types": [
@@ -8603,8 +8731,8 @@
         "text-menu",
         "trackpad-scroll"
       ],
-      "rs_files": 69,
-      "source_lines": 24557,
+      "rs_files": 70,
+      "source_lines": 25084,
       "public_type_count": 61,
       "public_fn_count": 137,
       "sample_types": [
@@ -10849,6 +10977,116 @@
       "sample_functions": []
     },
     {
+      "name": "ferroui-setup-core",
+      "pascal_name": "FerroUISetupCore",
+      "path": "src/tools/FerroUI.Setup.Core",
+      "description": "Core diagnostic probes, remediation planner, global config, project scaffolding, workspace sync, and secure self-updater for the FerroUI CLI",
+      "category": "other",
+      "nuget_package": "FerroUI.DotNet.Crates",
+      "features": [],
+      "rs_files": 12,
+      "source_lines": 9461,
+      "public_type_count": 53,
+      "public_fn_count": 104,
+      "sample_types": [
+        "AddItemKind",
+        "AddTargetKind",
+        "AuthorConfig",
+        "CliConfig",
+        "CommandOutput",
+        "CrossConfig",
+        "CurlHttpTransport",
+        "DefaultsConfig",
+        "DependencyMode",
+        "DoctorOptions",
+        "DoctorReport",
+        "DoctorSummary",
+        "ExecutionOptions",
+        "ExecutionSummary",
+        "GlobalConfig",
+        "HttpRequest",
+        "HttpResponse",
+        "HttpTransport",
+        "InitOptions",
+        "InitResult",
+        "ManagedInstallKind",
+        "ManagedTool",
+        "MockProbeEnv",
+        "PackageManager",
+        "Probe",
+        "ProbeCategory",
+        "ProbeContext",
+        "ProbeEnv",
+        "ProbeReport",
+        "ProbeStatus",
+        "ReleaseArtifact",
+        "ReleaseManifest",
+        "RemediationAction",
+        "RemediationEvent",
+        "RemediationPlan",
+        "RendererKind",
+        "SemVer",
+        "SigningConfig",
+        "SyncResult",
+        "SystemProbeEnv"
+      ],
+      "sample_functions": [
+        "add_item",
+        "apply_synced_block",
+        "as_str",
+        "atomic_replace_binary",
+        "atomic_write",
+        "badge",
+        "base64_decode",
+        "base64_encode",
+        "blake2b_512",
+        "cleanup_stale_old_binary",
+        "clone_and_copy_remote_template",
+        "collect_plans",
+        "config_dir",
+        "config_dir_for_os",
+        "config_file_path",
+        "constant_time_eq",
+        "copy_template_tree_safe",
+        "crate_name",
+        "current_target_triple",
+        "default_browser_tools_dir",
+        "default_manifest_url",
+        "detect_managed_install",
+        "detect_package_manager",
+        "detect_workspace"
+      ]
+    },
+    {
+      "name": "ferroui-setup-ui",
+      "pascal_name": "FerroUISetupUI",
+      "path": "src/tools/FerroUI.Setup.Ui",
+      "description": "Native FerroUI desktop GUI setup wizard dogfooding ferroui-view over ferroui-setup-core",
+      "category": "other",
+      "nuget_package": "FerroUI.DotNet.Crates",
+      "features": [
+        "default",
+        "skia",
+        "vello",
+        "vello-gpu",
+        "vello-hybrid"
+      ],
+      "rs_files": 2,
+      "source_lines": 343,
+      "public_type_count": 1,
+      "public_fn_count": 5,
+      "sample_types": [
+        "SetupUiOptions"
+      ],
+      "sample_functions": [
+        "failing_probe_count",
+        "format_step_body",
+        "host_theme_style",
+        "launch_setup_ui",
+        "setup_wizard_view"
+      ]
+    },
+    {
       "name": "ferroui-skia",
       "pascal_name": "FerroUISkia",
       "path": "src/Skia/FerroUI.Skia",
@@ -12597,7 +12835,7 @@
         "vulkan"
       ],
       "rs_files": 169,
-      "source_lines": 58896,
+      "source_lines": 59210,
       "public_type_count": 243,
       "public_fn_count": 562,
       "sample_types": [
@@ -12786,10 +13024,10 @@
         "testing",
         "trackpad-scroll"
       ],
-      "rs_files": 170,
-      "source_lines": 23993,
-      "public_type_count": 340,
-      "public_fn_count": 502,
+      "rs_files": 171,
+      "source_lines": 24723,
+      "public_type_count": 348,
+      "public_fn_count": 533,
       "sample_types": [
         "AccentColorShades",
         "AcrylicPlatformCompensationLevels",
@@ -12798,13 +13036,21 @@
         "ActivationKind",
         "AppNotification",
         "AppNotificationActivatedEventArgs",
+        "AppNotificationActivationType",
         "AppNotificationBuilder",
         "AppNotificationButton",
         "AppNotificationButtonStyle",
+        "AppNotificationChannel",
+        "AppNotificationChannelImportance",
         "AppNotificationComboBox",
+        "AppNotificationConversation",
+        "AppNotificationDeferral",
         "AppNotificationError",
+        "AppNotificationHeader",
         "AppNotificationImageCrop",
         "AppNotificationManager",
+        "AppNotificationMessage",
+        "AppNotificationPerson",
         "AppNotificationPriority",
         "AppNotificationProgressBar",
         "AppNotificationScenario",
@@ -12822,26 +13068,21 @@
         "BackGestureTransition",
         "BadgeNotificationGlyph",
         "BadgeNotificationManager",
-        "BclLauncher",
-        "BclStorageFile",
-        "BclStorageFolder",
-        "BclStorageItem",
-        "BclStorageItemHandle",
-        "BclStorageProvider",
-        "ChromiumClipboard",
-        "Clipboard",
-        "ClipboardContentOptions"
+        "BclLauncher"
       ],
       "sample_functions": [
         "accent_color2",
         "accent_color3",
         "access_denied",
+        "activation_type",
         "add",
         "add_argument",
         "add_button",
         "add_combo_box",
         "add_encoded_arguments",
+        "add_header",
         "add_item",
+        "add_message",
         "add_progress_bar",
         "add_text",
         "add_text_box",
@@ -12853,10 +13094,7 @@
         "app_logo_override",
         "app_logo_override_alternate_text",
         "app_notification_manager_impl",
-        "apple",
-        "apple_uniform_type_identifiers",
-        "application_link",
-        "application_name"
+        "apple"
       ]
     },
     {
@@ -13185,9 +13423,9 @@
         "default"
       ],
       "rs_files": 403,
-      "source_lines": 36629,
+      "source_lines": 36685,
       "public_type_count": 345,
-      "public_fn_count": 583,
+      "public_fn_count": 592,
       "sample_types": [
         "ActiveScreenBehavior",
         "ActualThemeVariantChangedBehavior",
@@ -13237,6 +13475,8 @@
         "action_type_property",
         "actions",
         "actions_property",
+        "activation_type",
+        "activation_type_property",
         "active_screen",
         "active_screen_property",
         "added_actions",
@@ -13252,9 +13492,7 @@
         "applies_to_property",
         "argument",
         "argument_property",
-        "arguments",
-        "arguments_property",
-        "as_image"
+        "arguments"
       ]
     },
     {
@@ -13746,5 +13984,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "8d33aa59174af527"
+  "catalog_fingerprint": "3b6f711c8dfc6718"
 }
