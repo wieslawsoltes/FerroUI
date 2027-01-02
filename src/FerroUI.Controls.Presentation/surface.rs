@@ -6,11 +6,12 @@
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::imaging::BitmapInterpolationMode;
 use ferroui_base::media::immutable::ImmutableTransform;
-use ferroui_base::media::{DrawingContext, ITransform};
+use ferroui_base::media::{DrawingContext, ITransform, RenderOptions};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref, RelativePoint, Size,
-    StyledElementImpl, VisualImpl,
+    StyledElementImpl, Visual, VisualImpl,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
 use ferroui_controls_office::SceneTarget;
@@ -82,6 +83,8 @@ impl SlideLayer {
     pub fn new() -> Ref<Self> {
         let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
+        // Pictures are mostly shown much smaller than they are.
+        RenderOptions::set_bitmap_interpolation_mode::<Visual>(&this, BitmapInterpolationMode::MediumQuality);
         this
     }
 

@@ -41,18 +41,24 @@ None of them is part of the facade, so an application without presentations does
 
 A presentation keeps what it does not know. Only the parts that were changed are written again; all
 others are copied from the file as they are, without being unpacked. In a part that is written again,
-extensions and elements that are not known stay with the shape or the property they belong to.
+extensions and elements that are not known stay with the shape or the property they belong to. A test
+writes all sheets of the presentations in a folder again and compares them with what was read:
+
+```bash
+FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored folder
+```
+
 `Presentation::save_as` writes a presentation as a template or a show, and leaves out its macros when
 the kind of file has none.
 
 | Part | Read and written |
 |------|------------------|
 | Slides, layouts, masters, notes, handouts | All of them, with sections, comments (both kinds), custom shows, guides, headers and footers. |
-| Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures (also SVG, WMF and EMF) with crop and effects, tables with styles, charts with their workbooks, equations, ink, video and audio. |
+| Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures (also SVG, TIFF, WMF and EMF) with crop and effects, tables with styles, charts with their workbooks, equations, ink, video and audio. |
 | SmartArt | Shown from the drawing that is saved with it until it is changed; then it is laid out anew, and its data and drawing are written. |
 | Transitions | Every transition of PowerPoint, with Morph. |
 | Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
-| What is kept only | Macros, ActiveX controls, embedded OLE objects (their picture is shown), 3-D models. |
+| What is kept only | Macros, and ActiveX controls, embedded OLE objects and 3-D models, whose picture is shown. |
 
 ## 3. Controls
 
@@ -95,8 +101,8 @@ history until it is taken.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
   and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
   eyedropper takes a color from the slide.
-- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt, equations, and what is
-  corrected while one types.
+- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt and the forms that it is
+  bent into, equations, and what is corrected while one types.
 - **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
   data in a grid below the slide.
 - **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its

@@ -255,6 +255,7 @@ impl SlideRenderer {
             }
             behind[1] = self.behind(&context, SheetKind::Layout, options, &background);
         }
+        let last = previous.map(|previous| &previous.behind[1]);
         let context = Rc::new(context);
         let frame = Frame {
             renderer: self,
@@ -271,6 +272,16 @@ impl SlideRenderer {
                 .filter(|previous| Rc::ptr_eq(&previous.background, &background))
                 .map_or(&[][..], |previous| &previous.shapes),
         };
+        if !context.sheet.controls.is_empty() {
+            // The pictures of the controls are of this slide and not of the layout.
+            let around = Around { matrix: Matrix::IDENTITY, fill: None, previous: last.map_or(&[][..], |last| last) };
+            let controls = context.sheet.controls.iter().map(|control| frame.shape(control, &around));
+            let list: Vec<_> = behind[1].iter().cloned().chain(controls).collect();
+            let is_same = |last: &&Rc<[Rc<LaidShape>]>| {
+                last.len() == list.len() && last.iter().zip(&list).all(|(one, two)| Rc::ptr_eq(one, two))
+            };
+            behind[1] = last.filter(is_same).cloned().unwrap_or_else(|| list.into());
+        }
         let shapes = context.sheet.shapes.iter().map(|shape| frame.shape(shape, &around)).collect();
         LaidSheet { size: pixels, context, options, behind, shapes, background, slide_image: None }
     }

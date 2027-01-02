@@ -45,6 +45,11 @@ impl Painter<'_> {
     /// The image of a picture with the effects on its colors. `None` when it is missing or cannot
     /// be read.
     pub fn picture(&self, blip: &Blip) -> Option<ImageContent> {
+        self.picture_in(blip, &self.context.colors(None))
+    }
+
+    /// A picture whose effects have the colors of a style of the theme.
+    pub fn picture_in(&self, blip: &Blip, colors: &ColorContext<'_>) -> Option<ImageContent> {
         // The vector form is the better one where there is a reader for it.
         let svg = blip.svg().and_then(|id| self.source.image(id)).and_then(|image| {
             self.images.decode(&image, self.render).filter(|content| matches!(content, ImageContent::Vector(..)))
@@ -53,7 +58,7 @@ impl Painter<'_> {
             return svg;
         }
         let image: Image = blip.embed.as_deref().or(blip.link.as_deref()).and_then(|id| self.source.image(id))?;
-        self.images.with_effects(&image, &blip.effects, self.context, self.render)
+        self.images.with_effects(&image, &blip.effects, colors, self.render)
     }
 
     /// Draws a shape.
@@ -155,7 +160,7 @@ impl Painter<'_> {
             (Fill::Picture(picture), _) => {
                 let rotation = rotation.filter(|_| picture.rotates_with_shape == Some(false));
                 let clip = (!is_rectangle(path, bounds)).then_some(&geometry);
-                self.picture_fill(scene, picture, bounds, clip, rotation);
+                self.picture_fill(scene, picture, &colors, bounds, clip, rotation);
             }
             (value, _) => {
                 let area = PaintArea { bounds, target, rotation, outline: Some(path) };
@@ -187,11 +192,12 @@ impl Painter<'_> {
         &self,
         scene: &mut Scene,
         picture: &PictureFill,
+        colors: &ColorContext<'_>,
         area: Rect,
         clip: Option<&Arc<dyn IGeometryImpl>>,
         rotation: Option<Matrix>,
     ) {
-        let Some(content) = self.picture(&picture.blip) else { return };
+        let Some(content) = self.picture_in(&picture.blip, colors) else { return };
         // An upright picture covers the turned shape.
         let (area, turn_back) = match rotation.and_then(|rotation| Some((rotation, rotation.try_invert()?))) {
             Some((rotation, back)) => (area.transform_to_aabb(rotation), Some(back)),
@@ -199,7 +205,7 @@ impl Painter<'_> {
         };
         let mut drawn = Scene::new();
         if let Some((first, _)) = tile(picture, content.size(), area) {
-            self.tiles(&mut drawn, picture, &content, first, area);
+            self.tiles(&mut drawn, picture, &content, colors, first, area);
         } else {
             let insets = match picture.mode {
                 Some(PictureMode::Stretch(insets)) => insets,
@@ -233,14 +239,21 @@ impl Painter<'_> {
         });
     }
 
-    fn tiles(&self, scene: &mut Scene, picture: &PictureFill, content: &ImageContent, first: Rect, area: Rect) {
+    fn tiles(
+        &self,
+        scene: &mut Scene,
+        picture: &PictureFill,
+        content: &ImageContent,
+        colors: &ColorContext<'_>,
+        first: Rect,
+        area: Rect,
+    ) {
         if let ImageContent::Bitmap(_) = content {
             let fill = Fill::Picture(Box::new(PictureFill { crop: picture.crop, ..picture.clone() }));
             // The brush covers a rectangle at the origin: where a tile begins does not depend on
             // how a backend places an absolute rectangle then.
             let local = Rect::new(0.0, 0.0, area.width, area.height);
-            let colors = self.context.colors(None);
-            if let Some(brush) = fill_brush(self, &fill, &colors, &PaintArea::new(local)) {
+            if let Some(brush) = fill_brush(self, &fill, colors, &PaintArea::new(local)) {
                 let mut tiled = Scene::new();
                 tiled.geometry(&rectangle_path(local).to_geometry(self.render), Some(brush), None);
                 scene.transformed(&Rc::new(tiled), Matrix::create_translation(area.x, area.y));

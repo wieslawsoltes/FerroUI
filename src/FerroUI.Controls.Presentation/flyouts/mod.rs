@@ -87,6 +87,8 @@ flyouts! {
     TextOutline, "Text Outline", "ShapeOutline";
     TextStyles, "WordArt Styles", "WordArt";
     TextEffects, "Text Effects", "TextEffects";
+    /// The forms that a text is bent into.
+    TextTransform, "Transform", "TextTransform";
     CharacterSpacing, "Character Spacing", "CharacterSpacing";
     ChangeCase, "Change Case", "ChangeCase";
     Bullets, "Bullets", "Bullets";
@@ -216,6 +218,7 @@ impl PresentationEditor {
             F::TransitionOptions => slides::transition_options(this),
             F::TextStyles => text::style_gallery(this),
             F::TextEffects => text::effect_gallery(this),
+            F::TextTransform => text::transform_gallery(this),
             F::WordArt => text::insert_gallery(this),
             F::Symbols => text::symbol_gallery(this),
             F::Languages => text::language_gallery(this),

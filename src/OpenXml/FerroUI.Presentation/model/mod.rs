@@ -7,6 +7,7 @@ pub(crate) mod diagram;
 mod equation;
 mod file_kind;
 mod import;
+mod legacy;
 mod lists;
 mod placeholder;
 mod presentation;

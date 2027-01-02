@@ -5,9 +5,11 @@ use crate::model::ShapeContent;
 use crate::render::LaidShape;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, CharacterProperties, Field, Paragraph, ParagraphProperties, Run, RunContent,
     TextAlignment, TextAnchor, TextBody, TextFont, TextLayout, TextPosition, TextRange, UnderlineKind, VerticalText,
+    WarpReference,
 };
 use ferroui_geometry::{Matrix, Point};
 use ferroui_openxml_math::Justification;
@@ -856,6 +858,17 @@ impl Editor {
             shapes.dedup();
             editor.fit(&shapes);
             !places.is_empty()
+        })
+    }
+
+    /// Bends the selected texts into a form, or makes them straight.
+    pub fn bend_text(&mut self, warp: Option<TextWarp>) -> bool {
+        self.change_text_box("Transform Text", |body| {
+            body.warp = Some(Arc::new(WarpReference::new(warp)));
+            // The form fills the shape, so the shape does not follow the size of the text.
+            if warp.is_some() {
+                body.autofit = Some(Autofit::None);
+            }
         })
     }
 

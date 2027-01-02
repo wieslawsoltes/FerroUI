@@ -67,7 +67,7 @@ pub fn fill_brush(
         }
         Fill::Gradient(gradient) => gradient_brush(painter, gradient, colors, area),
         Fill::Pattern(pattern) => Some(pattern_brush(painter, pattern, colors)),
-        Fill::Picture(picture) => picture_brush(painter, picture, area),
+        Fill::Picture(picture) => picture_brush(painter, picture, colors, area),
     }
 }
 
@@ -450,9 +450,10 @@ pub(super) fn tile(picture: &PictureFill, natural: Size, bounds: Rect) -> Option
 fn picture_brush(
     painter: &Painter<'_>,
     picture: &PictureFill,
+    colors: &ColorContext<'_>,
     area: &PaintArea<'_>,
 ) -> Option<Rc<dyn IImmutableBrush>> {
-    let ImageContent::Bitmap(bitmap) = painter.picture(&picture.blip)? else { return None };
+    let ImageContent::Bitmap(bitmap) = painter.picture_in(&picture.blip, colors)? else { return None };
     if let Some((first, mode)) = tile(picture, bitmap.size(), area.bounds) {
         // Twice the size of the tile is enough for a slide on a dense display.
         let largest = Size::new(first.width * 2.0, first.height * 2.0);

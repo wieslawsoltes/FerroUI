@@ -14,8 +14,8 @@ use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Appearance, Geometry, Styled};
 use ferroui_geometry::{Matrix, PixelSize, Rect, Size, Vector};
 use ferroui_openxml::Package;
-use ferroui_rendering_contracts::media::imaging::Bitmap;
-use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::media::imaging::{Bitmap, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{Color, RenderOptions as MediaOptions};
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -362,7 +362,10 @@ impl SlideRenderer {
             f64::from(pixel_size.width) / size.width,
             f64::from(pixel_size.height) / size.height,
         ));
+        let smooth = BitmapInterpolationMode::MediumQuality;
+        context.push_render_options(MediaOptions { bitmap_interpolation_mode: smooth, ..MediaOptions::default() });
         scene.draw_to(&mut *context);
+        context.pop_render_options();
         // The bitmap has its pixels only when the context is finished.
         context.dispose();
         Bitmap::from_impl(target)

@@ -3240,6 +3240,7 @@ dependencies = [
  "ferroui-platform-core",
  "ferroui-render",
  "ferroui-rendering-contracts",
+ "flate2",
  "kurbo",
  "linesweeper",
  "smallvec",

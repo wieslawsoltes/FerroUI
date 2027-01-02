@@ -14,6 +14,7 @@ mod stroke;
 mod svg;
 #[cfg(test)]
 mod tests;
+mod tiff;
 
 pub use images::{Image, ImageCache, ImageContent, ImageSource, NoImages, VectorReader};
 pub use paint::{fill_brush, solid_brush, PaintArea};

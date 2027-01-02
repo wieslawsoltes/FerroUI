@@ -182,13 +182,12 @@ impl GradientFill {
         let mut element = a("gradFill");
         element.put_named("flip", (self.flip != TileFlip::None).then_some(self.flip));
         element.put_flag("rotWithShape", self.rotates_with_shape);
-        element.push(
-            a("gsLst").with_children(
-                self.stops
-                    .iter()
-                    .map(|stop| a("gs").with_attr("pos", stop.position.to_string()).with_child(stop.color.write())),
-            ),
-        );
+        if !self.stops.is_empty() {
+            let stop = |stop: &GradientStop| {
+                a("gs").with_attr("pos", stop.position.to_string()).with_child(stop.color.write())
+            };
+            element.push(a("gsLst").with_children(self.stops.iter().map(stop)));
+        }
         element.push(match self.kind {
             GradientKind::Linear { angle, is_scaled } => {
                 a("lin").with_attr("ang", angle.to_string()).with_attr("scaled", if is_scaled { "1" } else { "0" })
@@ -330,6 +329,7 @@ mod tests {
             r#"<a:solidFill><a:schemeClr val="accent1"><a:lumMod val="75000"/><a:alpha val="40000"/></a:schemeClr></a:solidFill>"#,
             r#"<a:gradFill flip="xy" rotWithShape="1"><a:gsLst><a:gs pos="0"><a:srgbClr val="FF0000"/></a:gs><a:gs pos="100000"><a:prstClr val="blue"/></a:gs></a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>"#,
             r#"<a:gradFill><a:gsLst><a:gs pos="0"><a:sysClr val="window" lastClr="FFFFFF"/></a:gs></a:gsLst><a:path path="circle"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path><a:tileRect r="-100000" b="-100000"/></a:gradFill>"#,
+            r#"<a:gradFill rotWithShape="1"><a:lin ang="0" scaled="0"/></a:gradFill>"#,
             r#"<a:pattFill prst="ltUpDiag"><a:fgClr><a:srgbClr val="010203"/></a:fgClr><a:bgClr><a:srgbClr val="FFFFFF"/></a:bgClr></a:pattFill>"#,
             r#"<a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="rId2"><a:alphaModFix amt="50000"/></a:blip><a:srcRect l="10000" b="-5000"/><a:tile tx="0" ty="0" sx="100000" sy="100000" flip="none" algn="tl"/></a:blipFill>"#,
             r#"<a:grpFill/>"#,

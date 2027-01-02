@@ -6,7 +6,7 @@ use super::shape::Shape;
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::properties::StyleReference;
+use ferroui_drawingml::properties::{BlackWhiteMode, StyleReference};
 use ferroui_drawingml::text::ListStyle;
 use ferroui_drawingml::xml::{set_child, ElementExt};
 use ferroui_openxml::{ct, rel, resolve_target, Element, Ns, Package, Relationships, Result, SmallStr};
@@ -145,8 +145,13 @@ pub struct Sheet {
     /// The name of a layout.
     pub name: String,
     pub background: Option<Background>,
+    /// How the background is shown without colors.
+    pub background_mode: Option<BlackWhiteMode>,
     /// The shapes from the back to the front.
     pub shapes: Vec<Arc<Shape>>,
+    /// The pictures of its ActiveX controls, which are seen behind the shapes. What the file says
+    /// about the controls is kept as it is.
+    pub controls: Vec<Arc<Shape>>,
     /// The colors of a master, or those a slide has instead of the ones of its master.
     pub colors: Option<ColorMap>,
     pub text_styles: Option<Arc<TextStyles>>,
@@ -191,7 +196,9 @@ impl Sheet {
             uri: uri.into(),
             name: String::new(),
             background: None,
+            background_mode: None,
             shapes: Vec::new(),
+            controls: Vec::new(),
             colors: None,
             text_styles: None,
             relationships: Arc::default(),
@@ -213,7 +220,18 @@ impl Sheet {
         let relationships = Arc::new(package.rels(uri).clone());
         let mut sheet = Self::from_element(kind, uri, part.element()?, relationships);
         super::diagram::load(&mut sheet, package);
+        super::legacy::load(&mut sheet, package);
         Ok(sheet)
+    }
+
+    /// The elements of its controls.
+    pub(super) fn control_elements(&self) -> impl Iterator<Item = &Element> {
+        let common = self.root.child(Ns::P, "cSld");
+        let mut list = common.and_then(|common| common.child(Ns::P, "controls"));
+        // A list with pictures is in a choice, for programs that do not know them.
+        let choice = common.and_then(|common| common.child(Ns::MC, "AlternateContent"));
+        list = list.or_else(|| choice?.child(Ns::MC, "Fallback")?.child(Ns::P, "controls"));
+        list.into_iter().flat_map(Element::elements)
     }
 
     pub(super) fn from_element(
@@ -225,7 +243,9 @@ impl Sheet {
         let mut sheet = Self { relationships, ..Self::new(kind, uri) };
         if let Some(common) = root.child_mut(Ns::P, "cSld") {
             sheet.name = common.attr("name").unwrap_or_default().to_owned();
-            sheet.background = common.child_local("bg").and_then(Background::read);
+            let background = common.child_local("bg");
+            sheet.background_mode = background.and_then(|background| background.named("bwMode"));
+            sheet.background = background.and_then(Background::read);
             set_child(common, &COMMON_ORDER, &["bg"], None);
             if let Some(tree) = common.child_mut(Ns::P, "spTree") {
                 sheet.shapes = Shape::read_all(tree);
@@ -277,7 +297,10 @@ impl Sheet {
         let mut root = Element::clone(&self.root);
         if let Some(common) = root.child_mut(Ns::P, "cSld") {
             common.put("name", (!self.name.is_empty()).then_some(&self.name));
-            let background = self.background.as_ref().map(Background::write);
+            let mut background = self.background.as_ref().map(Background::write);
+            if let Some(background) = &mut background {
+                background.put_named("bwMode", self.background_mode);
+            }
             set_child(common, &COMMON_ORDER, &["bg"], background);
             if let Some(tree) = common.child_mut(Ns::P, "spTree") {
                 let extensions = tree.child_local("extLst").cloned();

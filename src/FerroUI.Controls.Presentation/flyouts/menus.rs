@@ -317,6 +317,7 @@ impl EditorStatus {
             F::ShapeFill | F::ShapeOutline | F::ShapeEffects => has_shapes && status.table.is_none(),
             F::TextStyles
             | F::TextEffects
+            | F::TextTransform
             | F::FontColor
             | F::TextOutline
             | F::Highlight

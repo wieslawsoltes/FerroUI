@@ -391,7 +391,7 @@ impl Presentation {
 
     /// Inserts a slide that has its part and its relationships already.
     pub(super) fn insert_sheet(&mut self, index: usize, sheet: Sheet) -> u32 {
-        let id = self.slides.iter().map(|entry| entry.id + 1).max().unwrap_or(0).max(FIRST_SLIDE_ID);
+        let id = free_id(self.slides.iter().map(|entry| entry.id), FIRST_SLIDE_ID..FIRST_MASTER_ID);
         let index = index.min(self.slides.len());
         self.slides.insert(index, SheetEntry::changed(id, Arc::new(sheet)));
         id
@@ -565,8 +565,7 @@ impl Presentation {
     }
 
     pub(super) fn free_master_id(&self) -> u32 {
-        let masters = self.entries().filter(|entry| entry.id >= FIRST_MASTER_ID);
-        masters.map(|entry| entry.id + 1).max().unwrap_or(FIRST_MASTER_ID)
+        free_id(self.entries().map(|entry| entry.id), FIRST_MASTER_ID..u32::MAX)
     }
 
     /// The master and the layout of a slide.
@@ -987,7 +986,7 @@ impl Presentation {
                     relationships.add(kind, &ferroui_openxml::relative_target(&self.uri, &entry.uri), false)
                 });
                 let mut child = Element::new(Ns::P, item);
-                child.put("id", has_id.then_some(entry.id));
+                child.put("id", (has_id && entry.id != 0).then_some(entry.id));
                 element.push(child.with_attr_ns(Ns::R, "id", id));
             }
             let is_empty = element.elements().next().is_none();
@@ -1100,13 +1099,26 @@ fn write_sheet(package: &mut Package, sheet: &Sheet) {
     *package.rels_mut(&sheet.uri) = relationships;
 }
 
+/// A number of a range that no sheet has: the one after the highest, when there is one.
+fn free_id(used: impl Iterator<Item = u32>, range: std::ops::Range<u32>) -> u32 {
+    let used: FxHashSet<u32> = used.filter(|id| range.contains(id)).collect();
+    let next = used.iter().max().map_or(range.start, |id| id + 1);
+    if range.contains(&next) {
+        return next;
+    }
+    range.into_iter().find(|id| !used.contains(id)).unwrap_or(next)
+}
+
 /// Writes the list of the layouts to a master, when it is not the same as in the file.
 fn write_layout_list(package: &mut Package, master: &Master) {
     let Some(mut sheet) = Sheet::read(package, &master.entry.uri, SheetKind::Master).ok() else { return };
     let mut list = Element::new(Ns::P, "sldLayoutIdLst");
     for layout in &master.layouts {
         let id = sheet.relate(rel::SLIDE_LAYOUT, &layout.uri);
-        let item = Element::new(Ns::P, "sldLayoutId").with_attr("id", layout.id.to_string());
+        let mut item = Element::new(Ns::P, "sldLayoutId");
+        if layout.id != 0 {
+            item = item.with_attr("id", layout.id.to_string());
+        }
         list.push(item.with_attr_ns(Ns::R, "id", id));
     }
     let ids = |list: &Element| -> Vec<(String, String)> {

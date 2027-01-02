@@ -7,7 +7,7 @@ use super::{Presentation, Shape, ShapeContent, SheetContext, SheetRef};
 use crate::timing::Timing;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::properties::{ShapeProperties, Styled};
+use ferroui_drawingml::properties::Styled;
 use ferroui_drawingml::text::{ListStyle, TextBody};
 use ferroui_drawingml::xml::ElementExt;
 use ferroui_openxml::{rel, resolve_target, Element, Ns, Relationships, SmallStr};
@@ -175,16 +175,19 @@ pub(super) fn baked(shape: &Shape, context: &SheetContext) -> Shape {
 /// and fonts are still those of a theme.
 pub(super) fn released(shape: &Shape, context: &SheetContext) -> Shape {
     let mut free = shape.clone();
-    let chain: Vec<&ShapeProperties> = std::iter::once(shape)
-        .chain(context.bases(shape).into_iter().flatten().map(|base| &**base))
-        .map(|shape| &*shape.properties)
-        .collect();
     let properties = free.properties_mut();
     properties.transform = context.transform(shape);
     properties.geometry = context.geometry(shape);
-    properties.fill = chain.iter().find_map(|properties| properties.fill.clone());
-    properties.line = chain.iter().find_map(|properties| properties.line.clone());
-    free.style = context.style(shape).cloned();
+    for base in context.bases(shape).into_iter().flatten() {
+        // A style comes before everything that is inherited.
+        if free.style.is_some() {
+            break;
+        }
+        free.style.clone_from(&base.style);
+        let properties = free.properties_mut();
+        properties.fill = properties.fill.take().or_else(|| base.properties.fill.clone());
+        properties.line = properties.line.take().or_else(|| base.properties.line.clone());
+    }
     if let Some(text) = &shape.text {
         let mut text = TextBody::clone(text);
         text.properties = Arc::new(context.body_properties(shape));

@@ -10,11 +10,13 @@ use ferroui_base::{Point, Ref, Size};
 use ferroui_controls::{Control, StackPanel};
 use ferroui_controls_office::{language_name, DrawTile, PaletteColor, TileLabels, LANGUAGES};
 use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::looks::{EffectGroup, EffectPreset, TextLook};
 use ferroui_drawingml::text::{
     Autofit, BodyProperties, BulletFont, CharacterProperties, ParagraphProperties, TextAlignment, TextAnchor, TextBody,
-    TextFont, TextWrap,
+    TextFont, TextWrap, WarpReference,
 };
+use ferroui_drawingml::transform::Transform2D;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_presentation::edit::{Editor, ListKind, TextPlace};
 use ferroui_presentation::model::Shape;
@@ -143,6 +145,82 @@ pub(super) fn effect_gallery(editor: &PresentationEditor) -> Option<Gallery> {
             gallery = gallery.part(title, choices.collect());
         }
         Some(gallery)
+    })
+}
+
+/// The forms for a text, with the names they have in PowerPoint.
+const PATHS: [(&str, &str); 4] =
+    [("Arch", "textArchUp"), ("Arch: Down", "textArchDown"), ("Circle", "textCircle"), ("Button", "textButton")];
+const WARPS: [(&str, &str); 36] = [
+    ("Square", "textPlain"),
+    ("Stop", "textStop"),
+    ("Triangle: Up", "textTriangle"),
+    ("Triangle: Down", "textTriangleInverted"),
+    ("Chevron: Up", "textChevron"),
+    ("Chevron: Down", "textChevronInverted"),
+    ("Ring: Inside", "textRingInside"),
+    ("Ring: Outside", "textRingOutside"),
+    ("Arch: Up, Pour", "textArchUpPour"),
+    ("Arch: Down, Pour", "textArchDownPour"),
+    ("Circle: Pour", "textCirclePour"),
+    ("Button: Pour", "textButtonPour"),
+    ("Curve: Up", "textCurveUp"),
+    ("Curve: Down", "textCurveDown"),
+    ("Can: Up", "textCanUp"),
+    ("Can: Down", "textCanDown"),
+    ("Wave: Down", "textWave1"),
+    ("Wave: Up", "textWave2"),
+    ("Double Wave: Down, Up", "textDoubleWave1"),
+    ("Double Wave: Up, Down", "textWave4"),
+    ("Inflate", "textInflate"),
+    ("Deflate", "textDeflate"),
+    ("Inflate: Bottom", "textInflateBottom"),
+    ("Deflate: Bottom", "textDeflateBottom"),
+    ("Inflate: Top", "textInflateTop"),
+    ("Deflate: Top", "textDeflateTop"),
+    ("Deflate, Inflate", "textDeflateInflate"),
+    ("Deflate, Inflate, Deflate", "textDeflateInflateDeflate"),
+    ("Fade: Right", "textFadeRight"),
+    ("Fade: Left", "textFadeLeft"),
+    ("Fade: Up", "textFadeUp"),
+    ("Fade: Down", "textFadeDown"),
+    ("Slant: Up", "textSlantUp"),
+    ("Slant: Down", "textSlantDown"),
+    ("Cascade: Up", "textCascadeUp"),
+    ("Cascade: Down", "textCascadeDown"),
+];
+
+/// What a text is bent into.
+pub(super) fn transform_gallery(editor: &PresentationEditor) -> Option<Gallery> {
+    editor.session()?.read(|editor| {
+        let area = Size::new(96.0, 72.0);
+        // Letters that follow a path are outside of it, so that one has more room around it.
+        let forms = |forms: &'static [(&'static str, &'static str)], text: &'static str, size: i32, margin: f64| {
+            let place = Transform2D::new(inside(area, margin));
+            let samples = Samples::new(editor, area, move |_, _| {
+                let sample = |(_, name): &(&str, &str)| {
+                    let properties = CharacterProperties { size: Some(size), ..CharacterProperties::default() };
+                    let mut shape = text_sample(area, text, &properties);
+                    shape.set_transform(Some(place));
+                    let body = Arc::make_mut(&mut shape.text_mut().properties);
+                    body.warp = Some(Arc::new(WarpReference::new(TextWarp::from_name(name))));
+                    shape
+                };
+                forms.iter().map(sample).collect()
+            });
+            let choice = |(index, (name, form)): (usize, &(&str, &'static str))| {
+                let form = TextWarp::from_name(form);
+                Choice::new(*name, samples.tile(index), move |editor: &mut Editor| {
+                    editor.bend_text(form);
+                })
+            };
+            forms.iter().enumerate().map(choice).collect::<Vec<_>>()
+        };
+        let straight = forms(&[("No Transform", "")], "abc", 1_800, 0.0);
+        let gallery = Gallery::new((64.0, 48.0), 6);
+        let gallery =
+            gallery.part("No Transform", straight).part("Follow Path", forms(&PATHS, "along a path", 1_200, 16.0));
+        Some(gallery.part("Warp", forms(&WARPS, "abcde", 1_800, 6.0)))
     })
 }
 

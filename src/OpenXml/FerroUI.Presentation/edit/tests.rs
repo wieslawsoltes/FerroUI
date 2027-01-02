@@ -1,5 +1,6 @@
 use super::*;
 use crate::model::{Connection, Design, PasteLook, PlaceholderKind, Shape, ShapeContent};
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
 use ferroui_drawingml::text::{Autofit, Bullet, TextBody, TextPosition, TextRange};
@@ -247,6 +248,28 @@ fn text_boxes_follow_their_text() {
     editor.leave_text();
     assert!(editor.sheet().shape(free).is_none());
     check(&editor);
+}
+
+#[test]
+fn a_text_is_bent_into_a_form() {
+    let mut editor = editor();
+    let id = editor
+        .insert_shape("Insert", Shape::text_box(TextBody::new("Bent"), place(100, 100, 400, 100)), "Text")
+        .unwrap();
+    let drawn = |editor: &Editor| {
+        let laid = editor.laid();
+        editor.renderer().scene(laid.shape(id).unwrap()).bounds()
+    };
+    let straight = drawn(&editor);
+    let wave = TextWarp::from_name("textWave1");
+    assert!(editor.bend_text(wave));
+    let bent = drawn(&editor);
+    assert!(bent.width > straight.width * 1.5 && bent.height > straight.height, "{straight:?} {bent:?}");
+    check(&editor);
+    assert!(editor.bend_text(None));
+    assert_eq!(drawn(&editor), straight);
+    let body = editor.sheet().shape(id).unwrap().text.as_ref().unwrap().properties.write().to_xml();
+    assert!(body.contains("textNoShape"), "{body}");
 }
 
 #[test]
