@@ -44,6 +44,13 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Added
 
+- **Word documents** (#2630, part of #2625, [docs/word.md](docs/word.md)): Word files (`.docx`, `.docm`, `.dotx`, `.dotm` and Word XML) are opened, shown on pages, edited, printed and exported, and rich text, web pages and text too.
+  - `ferroui-word-model`: the model of a document, which writes again what it does not know; every edit with undo and, where wanted, as a tracked change; fields, styles, lists, notes, comments, citations, mail merge, data in content controls and the comparison of two versions.
+  - `ferroui-word-layout`: pages, columns, tables, floating objects, notes, line numbers and equations, laid out again only where something changed, and drawn through the rendering contracts.
+  - `ferroui-openxml`, `ferroui-openxml-math`, `ferroui-openxml-diagram` and `ferroui-metafile`: what all Office files have in common: their packages and markup with the checks of the schemas, equations, SmartArt and the pictures of Windows.
+  - `ferroui-document-text`: shaping, line breaking, hyphenation and numbers for the text of documents.
+  - `ferroui-controls-word`: `WordEditor`, `WordCanvas` and `WordSession`, with panes, dialogs, galleries and a theme for each theme of FerroUI; spelling, screen readers, touch, and rich text from and to `RichTextDocument`.
+  - `samples/DocumentStudio`: a complete application made of them and FerroRibbon.
 - **Presentations** (#2632, part of #2625, [docs/presentation.md](docs/presentation.md)): PowerPoint files (`.pptx`, `.pptm`, `.potx`, `.ppsx` and their like) are opened, shown, edited, played, printed and exported.
   - `ferroui-presentation`: the model of a presentation, which writes again what it does not know; slides drawn through the rendering contracts; every change with undo; transitions, animations and the slide show.
   - `ferroui-drawingml`: shapes, fills, lines, effects, text, tables, themes and pictures, as the drawings of all Office documents have them, with merged shapes and the editing of points.

@@ -91,6 +91,62 @@
       "reason": "Opt-in spell checker for dictionaries in the Hunspell format, added after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_openxml",
+      "reason": "Reader and writer of Office Open XML packages and their markup, added in #2626 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_math",
+      "reason": "Equations of Office files, added in #2627 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_diagram",
+      "reason": "Layout and editing of the SmartArt of Office files, added in #2627 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_charts",
+      "reason": "Document model and drawing of the charts of Office files, added in #2628 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_encryption",
+      "reason": "Office files with a password, added in #2629 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_metafile",
+      "reason": "Player of the Windows metafiles in Office files, added in #2627 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_document_text",
+      "reason": "Shaping and line breaking for the text of Office files, added in #2630 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_word_model",
+      "reason": "Document model of Word documents, added in #2630 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_word_layout",
+      "reason": "Page layout of Word documents, added in #2630 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_word",
+      "reason": "Editor of Word documents, added in #2630 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_core",
+      "reason": "Document model and calculation of spreadsheets, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_xlsx",
+      "reason": "Reader and writer of spreadsheet files, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_rendering",
+      "reason": "Drawing of spreadsheets, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_spreadsheet",
+      "reason": "Editor of spreadsheets, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_drawingml",
       "reason": "Document model of the drawings of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
