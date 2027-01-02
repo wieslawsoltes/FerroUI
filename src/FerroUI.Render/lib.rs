@@ -11,6 +11,7 @@
 pub mod bitmap;
 pub mod canvas;
 pub mod error;
+pub mod external_texture;
 pub mod geom;
 pub mod paint;
 pub mod renderer;
@@ -20,6 +21,10 @@ pub mod text;
 pub use bitmap::Bitmap;
 pub use canvas::{AsBitmapImpl, AsGeometryImpl, AsGlyphRunImpl, Canvas};
 pub use error::{RenderError, Result};
+pub use external_texture::{
+    ExternalTextureDescriptor, ExternalTextureHandleKind, ExternalTextureLease,
+    MAX_EXTERNAL_TEXTURE_SIDE,
+};
 pub use geom::Geometry;
 pub use paint::{
     BrushSpec, ConicGradient, GradientStop, ImageBrush, LinearGradient, Paint, PathBuilder, Pen, RadialGradient,
@@ -54,6 +59,8 @@ pub use ferroui_rendering_contracts::{
 
 #[cfg(feature = "harfbuzz")]
 pub use ferroui_harfbuzz as harfbuzz;
+#[cfg(feature = "progpu")]
+pub use ferroui_progpu as progpu;
 #[cfg(feature = "skia")]
 pub use ferroui_skia as skia;
 #[cfg(feature = "vello-cpu")]
@@ -76,6 +83,13 @@ pub struct StandaloneRenderBackend {
 }
 
 impl StandaloneRenderBackend {
+    /// Creates a standalone hardware-accelerated ProGPU backend.
+    #[cfg(feature = "progpu")]
+    pub fn progpu() -> Self {
+        let (render_interface, font_manager, text_shaper) = ferroui_progpu::create_standalone();
+        Self { render_interface, font_manager, text_shaper: Some(text_shaper) }
+    }
+
     /// Creates a standalone Skia backend paired with HarfBuzz (when `harfbuzz` is enabled).
     #[cfg(feature = "skia")]
     pub fn skia(options: ferroui_skia::SkiaOptions) -> Self {

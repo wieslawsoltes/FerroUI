@@ -2055,3 +2055,548 @@ fn spatial_grid_dirty_rect_and_clipped_leaf_in_place_move() {
     let batch = [target_h, comp_h, ren_h];
     assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
 }
+
+#[test]
+fn v1_5_abi_layout_capability_and_table_slots() {
+    let _guard = lock_test();
+
+    // Verify frozen 96-byte, 8-byte aligned FerroHostExternalTextureDesc and every field offset.
+    assert_eq!(size_of::<FerroHostExternalTextureDesc>(), 96);
+    assert_eq!(std::mem::align_of::<FerroHostExternalTextureDesc>(), 8);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, struct_size), 0);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, handle_kind), 4);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, pixel_format), 8);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, color_space), 12);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, width), 16);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, height), 20);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, primary_handle), 24);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, secondary_handle), 32);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, primary_stride), 40);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, secondary_stride), 44);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, drm_fourcc), 48);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, fence_kind), 52);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, drm_modifier), 56);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, fence_handle), 64);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, acquire_key), 72);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, release_key), 80);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, hdr_max_luminance_nits), 88);
+    assert_eq!(std::mem::offset_of!(FerroHostExternalTextureDesc, flags), 92);
+
+    assert_eq!(FerroHostExternalTextureDesc::default().struct_size, 96);
+
+    // Verify FerroHostApi size = 8 + 80 * sizeof(usize) and non-null slots 77..80.
+    assert_eq!(size_of::<FerroHostApi>(), 8 + 80 * size_of::<usize>());
+
+    let api_ptr = ferro_host_get_api(FERRO_HOST_ABI_VERSION);
+    assert!(!api_ptr.is_null());
+    let api = unsafe { &*api_ptr };
+    assert_eq!(api.abi_version, FERRO_HOST_ABI_VERSION);
+    assert_eq!(api.struct_size as usize, size_of::<FerroHostApi>());
+
+    assert_ne!(api.external_texture_import as usize, 0);
+    assert_ne!(api.external_texture_update_lease as usize, 0);
+    assert_ne!(api.external_texture_release as usize, 0);
+    assert_ne!(api.target_hit_test_rect as usize, 0);
+
+    // Verify FERRO_HOST_CAP_EXTERNAL_TEXTURES (1 << 31) is emitted.
+    let caps = ferro_host_capabilities();
+    assert_ne!(caps & FERRO_HOST_CAP_EXTERNAL_TEXTURES, 0);
+    assert_eq!(caps, (api.capabilities)());
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn v1_5_external_texture_import_update_lease_draw_and_release() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut ren2_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren2_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 128, 128, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Invalid descriptor checks must return FERRO_HOST_ERR_INVALID_ARG with diagnostic message.
+    let mut bad_handle = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.external_texture_import)(ren_h, ptr::null(), &mut bad_handle) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    let bad_desc = FerroHostExternalTextureDesc {
+        struct_size: 48,
+        handle_kind: FERRO_HOST_EXT_TEX_HANDLE_IOSURFACE,
+        pixel_format: FERRO_HOST_EXT_TEX_FORMAT_BGRA8,
+        width: 128,
+        height: 128,
+        primary_handle: 0x1000,
+        ..Default::default()
+    };
+    assert_eq!(
+        unsafe { (api.external_texture_import)(ren_h, &bad_desc, &mut bad_handle) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    let mut err_buf = [0u8; 256];
+    let err_len = unsafe { (api.last_error_utf8)(err_buf.as_mut_ptr(), err_buf.len() as u32) };
+    assert!(err_len > 0);
+
+    let zero_handle_desc = FerroHostExternalTextureDesc {
+        handle_kind: FERRO_HOST_EXT_TEX_HANDLE_DXGI_SHARED_HANDLE,
+        pixel_format: FERRO_HOST_EXT_TEX_FORMAT_BGRA8,
+        width: 640,
+        height: 480,
+        primary_handle: 0,
+        ..Default::default()
+    };
+    assert_eq!(
+        unsafe { (api.external_texture_import)(ren_h, &zero_handle_desc, &mut bad_handle) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    // Import an 8K external texture descriptor — zero CPU RGBA8 allocation!
+    let desc1 = FerroHostExternalTextureDesc {
+        handle_kind: FERRO_HOST_EXT_TEX_HANDLE_DMABUF,
+        pixel_format: FERRO_HOST_EXT_TEX_FORMAT_NV12,
+        color_space: FERRO_HOST_EXT_TEX_COLOR_BT709_LIMITED,
+        width: 7680,
+        height: 4320,
+        primary_handle: 77,
+        secondary_handle: 78,
+        primary_stride: 7680,
+        secondary_stride: 7680,
+        drm_fourcc: 0x3231_564E, // 'NV12'
+        fence_kind: FERRO_HOST_EXT_TEX_FENCE_SYNC_FD,
+        fence_handle: 79,
+        flags: FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED | FERRO_HOST_EXT_TEX_FLAG_UNFILTERABLE_PLANAR,
+        ..Default::default()
+    };
+    let mut ext_bmp = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.external_texture_import)(ren_h, &desc1, &mut ext_bmp) },
+        FERRO_HOST_OK
+    );
+    assert_ne!(ext_bmp, FERRO_HOST_HANDLE_NULL);
+
+    // bitmap_get_size returns descriptor dimensions.
+    let (mut bw, mut bh) = (0u32, 0u32);
+    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+    assert_eq!((bw, bh), (7680, 4320));
+
+    // CPU RGBA upload against an external texture must be rejected.
+    let rgba = [255u8; 16];
+    assert_eq!(
+        unsafe {
+            (api.bitmap_update_rgba)(ren_h, ext_bmp, 0, 0, 2, 2, 8, rgba.as_ptr(), rgba.len() as u32)
+        },
+        FERRO_HOST_ERR_UNSUPPORTED
+    );
+
+    // Ordinary RGBA bitmap cannot be passed to external_texture_update_lease or external_texture_release.
+    let mut cpu_bmp = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.bitmap_create_rgba)(ren_h, 2, 2, 8, rgba.as_ptr(), 16, &mut cpu_bmp) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(
+        unsafe { (api.external_texture_update_lease)(ren_h, cpu_bmp, &desc1) },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    assert_eq!(
+        (api.external_texture_release)(ren_h, cpu_bmp),
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+
+    // Wrong renderer cannot update or release another renderer's external texture.
+    assert_eq!(
+        unsafe { (api.external_texture_update_lease)(ren2_h, ext_bmp, &desc1) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+    assert_eq!(
+        (api.external_texture_release)(ren2_h, ext_bmp),
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
+    // Submit a retained scene referencing the external texture via OP_DRAW_BITMAP and render cleanly.
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(15, 25, 35, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_DRAW_LIST)
+        .set_bounds(1, 0.0, 0.0, 128.0, 128.0)
+        .set_root(1)
+        .begin_draw_list(1);
+    ring.begin_cmd(OP_DRAW_BITMAP, 44);
+    ring.push_u64(ext_bmp);
+    ring.push_f32(0.0);
+    ring.push_f32(0.0);
+    ring.push_f32(7680.0);
+    ring.push_f32(4320.0);
+    ring.push_f32(8.0);
+    ring.push_f32(8.0);
+    ring.push_f32(112.0);
+    ring.push_f32(112.0);
+    ring.push_f32(1.0);
+    ring.end_draw_list();
+    let ring_bytes = ring.finish();
+
+    let mut stats1 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h,
+                target_h,
+                ring_bytes.as_ptr(),
+                ring_bytes.len() as u32,
+                0.0,
+                &mut stats1,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // In-place update_lease preserves handle & updates dimensions and descriptor metadata.
+    let desc2 = FerroHostExternalTextureDesc {
+        handle_kind: FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW,
+        pixel_format: FERRO_HOST_EXT_TEX_FORMAT_RGBA16F,
+        color_space: FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_FULL,
+        width: 3840,
+        height: 2160,
+        primary_handle: 0xDEAD_BEEF_0001,
+        hdr_max_luminance_nits: 1000.0,
+        flags: FERRO_HOST_EXT_TEX_FLAG_PREMULTIPLIED_ALPHA | FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED,
+        ..Default::default()
+    };
+    assert_eq!(
+        unsafe { (api.external_texture_update_lease)(ren_h, ext_bmp, &desc2) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+    assert_eq!((bw, bh), (3840, 2160));
+
+    // Retained compositor re-renders cleanly after lease update without re-recording draw list.
+    let mut stats2 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.016, &mut stats2) },
+        FERRO_HOST_OK
+    );
+    assert!(stats2.dirty_rect_count >= 1, "update_lease must dirty visuals sampling the external texture");
+
+    // Release frees handle; subsequent calls must fail with FERRO_HOST_ERR_INVALID_HANDLE.
+    assert_eq!((api.external_texture_release)(ren_h, ext_bmp), FERRO_HOST_OK);
+    assert_eq!(
+        unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+    assert_eq!(
+        unsafe { (api.external_texture_update_lease)(ren_h, ext_bmp, &desc2) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+    assert_eq!(
+        (api.external_texture_release)(ren_h, ext_bmp),
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
+    let batch = [cpu_bmp, target_h, comp_h, ren2_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn v1_5_target_hit_test_rect_window_crossing_truncation_and_validation() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 600, 400, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Scene:
+    //   1 (Root container, hit_test_visible=false)
+    //     ├── 10 (z=1): [120..180, 120..180] fully inside marquee [100..300, 100..300]
+    //     ├── 20 (z=5): [200..280, 140..220] fully inside marquee [100..300, 100..300]
+    //     ├── 30 (z=3): [260..360, 160..240] partially overlapping right edge
+    //     └── 40 (z=9): [420..500, 260..340] completely outside marquee
+    let mut ring = TestSceneRing::new();
+    ring.create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 600.0, 400.0)
+        .set_hit_test_visible(1, false)
+        .set_root(1)
+        .create_visual(10, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(10, 120.0, 120.0, 60.0, 60.0)
+        .set_tag(10, 0xA010)
+        .add_child(1, 10, 1)
+        .create_visual(20, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(20, 200.0, 140.0, 80.0, 80.0)
+        .set_tag(20, 0xA020)
+        .add_child(1, 20, 5)
+        .create_visual(30, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(30, 260.0, 160.0, 100.0, 80.0)
+        .set_tag(30, 0xA030)
+        .add_child(1, 30, 3)
+        .create_visual(40, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(40, 420.0, 260.0, 80.0, 80.0)
+        .set_tag(40, 0xA040)
+        .add_child(1, 40, 9);
+    let ring_bytes = ring.finish();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_ring)(comp_h, target_h, ring_bytes.as_ptr(), ring_bytes.len() as u32)
+        },
+        FERRO_HOST_OK
+    );
+
+    // 1. Window mode (crossing_mode = 0): only fully enclosed visuals [20, 10] front-to-back.
+    let mut hits = [FerroHostHitResult::default(); 8];
+    let mut total = 0u32;
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                100.0,
+                100.0,
+                200.0,
+                200.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 2);
+    assert_eq!(hits[0].visual_id, 20);
+    assert_eq!(hits[0].user_tag, 0xA020);
+    assert_eq!(hits[1].visual_id, 10);
+    assert_eq!(hits[1].user_tag, 0xA010);
+
+    // 2. Crossing mode (crossing_mode = 1): includes partially overlapping visual 30 -> [20, 30, 10].
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                100.0,
+                100.0,
+                200.0,
+                200.0,
+                FERRO_HOST_HIT_TEST_RECT_CROSSING,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(total, 3);
+    assert_eq!(hits[0].visual_id, 20);
+    assert_eq!(hits[1].visual_id, 30);
+    assert_eq!(hits[1].user_tag, 0xA030);
+    assert_eq!(hits[2].visual_id, 10);
+
+    // 3. Capacity truncation + count-only query (matching target_hit_test_point convention: returns OK + full total).
+    let mut count_only = 0u32;
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                100.0,
+                100.0,
+                200.0,
+                200.0,
+                FERRO_HOST_HIT_TEST_RECT_CROSSING,
+                ptr::null_mut(),
+                0,
+                &mut count_only,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(count_only, 3);
+
+    let mut trunc = [FerroHostHitResult::default(); 2];
+    let mut trunc_total = 0u32;
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                100.0,
+                100.0,
+                200.0,
+                200.0,
+                FERRO_HOST_HIT_TEST_RECT_CROSSING,
+                trunc.as_mut_ptr(),
+                trunc.len() as u32,
+                &mut trunc_total,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(trunc_total, 3);
+    assert_eq!(trunc[0].visual_id, 20);
+    assert_eq!(trunc[1].visual_id, 30);
+
+    // 4. Invalid arguments & invalid handle rejection.
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                f32::NAN,
+                0.0,
+                10.0,
+                10.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                1,
+                &mut total,
+            )
+        },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                0.0,
+                0.0,
+                -10.0,
+                10.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                1,
+                &mut total,
+            )
+        },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                2,
+                hits.as_mut_ptr(),
+                1,
+                &mut total,
+            )
+        },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                target_h,
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                ptr::null_mut(),
+                4,
+                &mut total,
+            )
+        },
+        FERRO_HOST_ERR_INVALID_ARG
+    );
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_rect)(
+                FERRO_HOST_HANDLE_NULL,
+                0.0,
+                0.0,
+                10.0,
+                10.0,
+                FERRO_HOST_HIT_TEST_RECT_WINDOW,
+                hits.as_mut_ptr(),
+                1,
+                &mut total,
+            )
+        },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
+    let batch = [target_h, comp_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+}
+
+#[cfg(feature = "progpu")]
+#[test]
+fn v1_5_progpu_external_texture_and_marquee_hit_test_e2e() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    assert_ne!((api.capabilities)() & FERRO_HOST_CAP_EXTERNAL_TEXTURES, 0);
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_PROGPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) }, FERRO_HOST_OK);
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 256, 256, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    let desc = FerroHostExternalTextureDesc {
+        handle_kind: FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW,
+        pixel_format: FERRO_HOST_EXT_TEX_FORMAT_RGBA8,
+        color_space: FERRO_HOST_EXT_TEX_COLOR_SRGB,
+        width: 1920,
+        height: 1080,
+        primary_handle: 0x1000_0001,
+        flags: FERRO_HOST_EXT_TEX_FLAG_PREMULTIPLIED_ALPHA | FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED,
+        ..Default::default()
+    };
+    let mut ext_bmp = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.external_texture_import)(ren_h, &desc, &mut ext_bmp) },
+        FERRO_HOST_OK
+    );
+    let (mut bw, mut bh) = (0u32, 0u32);
+    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+    assert_eq!((bw, bh), (1920, 1080));
+
+    let desc_updated = FerroHostExternalTextureDesc {
+        width: 1280,
+        height: 720,
+        primary_handle: 0x1000_0002,
+        ..desc
+    };
+    assert_eq!(
+        unsafe { (api.external_texture_update_lease)(ren_h, ext_bmp, &desc_updated) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+    assert_eq!((bw, bh), (1280, 720));
+
+    assert_eq!((api.external_texture_release)(ren_h, ext_bmp), FERRO_HOST_OK);
+    assert_eq!(
+        unsafe { (api.bitmap_get_size)(ext_bmp, &mut bw, &mut bh) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
+    let batch = [target_h, comp_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+}

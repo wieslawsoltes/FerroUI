@@ -191,10 +191,20 @@ fn a_frame_of_groups_draws_the_pixels_of_its_commands() {
     let reordered = frames.draw(true, |context| assert_eq!(3, scene(context, &mut kept, [2, 0, 1])));
     assert!(reordered == reordered_whole, "the groups moved draw in their new order");
 
-    // A fragment is not drawn under another transform: it is made again.
-    let moved = frames.draw(true, |context| {
+    // Stage 2: a pure 2D translation updates group properties without re-encoding geometry;
+    // a non-axis-aligned transform (rotation) is still refused and falls back to re-encoding.
+    let translated_whole = frames.draw(false, |context| {
+        visual(context, &mut None, (7.0, 6.0), &red);
+    });
+    let translated = frames.draw(true, |context| {
         context.set_transform(Matrix::create_translation(7.0, 6.0));
-        assert!(!context.draw_fragment(kept[0].as_ref().unwrap()), "refused at another transform");
+        assert!(context.draw_fragment(kept[0].as_ref().unwrap()), "accepted at pure 2D translation via Stage 2");
+    });
+    assert!(translated == translated_whole, "Stage 2 translated fragment draws the same pixels");
+
+    let moved = frames.draw(true, |context| {
+        context.set_transform(Matrix::create_rotation(0.25));
+        assert!(!context.draw_fragment(kept[0].as_ref().unwrap()), "refused at non-axis-aligned rotation");
         context.set_transform(Matrix::IDENTITY);
         assert_eq!(3, scene(context, &mut kept, [1, 2, 0]), "drawn from the fragments at their own transforms");
     });

@@ -25,7 +25,9 @@
 //! | [`base`] | `ferroui-base` | always | |
 //! | [`controls`] | `ferroui-controls` | always | |
 //! | [`markup`] | `ferroui-markup` | always | |
-//! | `desktop`, `skia`, `harfbuzz`; `native` on macOS, `win32` on Windows, `x11` on Linux | `ferroui-desktop` and the crates it selects among | `desktop` | yes |
+//! | `desktop`, `progpu`; `native` on macOS, `win32` on Windows, `x11` on Linux | `ferroui-desktop` and the crates it selects among (zero-Skia ProGPU default) | `desktop` | yes |
+//! | `progpu` | `ferroui-progpu` | `progpu` | via `desktop` |
+//! | `skia`, `harfbuzz` | `ferroui-skia`, `ferroui-harfbuzz` (opt-in legacy Skia renderer) | `skia`, `desktop-skia`, `browser-skia` | no |
 //! | `themes_fluent` | `ferroui-themes-fluent` | `fluent` | yes |
 //! | `themes_simple` | `ferroui-themes-simple` | `simple` | no |
 //! | `themes_winui` | `ferroui-themes-winui` | `winui-theme` | no |
@@ -47,7 +49,7 @@
 //! | `system`, `reactive` | `ferroui-system`, `ferroui-reactive` (Rx) | `reactive` | no |
 //! | `dynamic_data` | `ferroui-dynamic-data` (DynamicData) | `dynamic-data` | no |
 //! | `splat`, `reactiveui`, `reactiveui_controls` | `ferroui-splat`, `ferroui-reactiveui`, `ferroui-reactiveui-controls` (ReactiveUI and its integration) | `reactiveui` | no |
-//! | `browser`, `skia`, `harfbuzz` | `ferroui-browser` | `browser` | no |
+//! | `browser`, `progpu` | `ferroui-browser` (WebGPU ProGPU default; `browser-skia` for Skia, `browser-vello` for Vello) | `browser` | no |
 //! | `vello` | `ferroui-vello`; its GPU modes with `vello-hybrid` and `vello-gpu` | `vello` | no |
 //! | `headless` | `ferroui-headless` | `headless` | no |
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
@@ -134,7 +136,8 @@
 //!
 //! The application builder of the facade is the one of the crates it
 //! re-exports: on the desktop, platform detection selects the platform of
-//! the operating system, Skia and HarfBuzz, and nothing is initialised until
+//! the operating system and ProGPU for rendering and text shaping (with no
+//! Skia or HarfBuzz in the default build), and nothing is initialised until
 //! the application is set up.
 //!
 //! ```
@@ -143,8 +146,8 @@
 //! use ferroui::prelude::*;
 //!
 //! let builder = AppBuilder::configure::<Application>().use_platform_detect();
-//! assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Skia"));
-//! assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("HarfBuzz"));
+//! assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
+//! assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("ProGPU"));
 //! assert!(builder.instance().is_none());
 //! # }
 //! ```
@@ -163,9 +166,11 @@ pub use ferroui_native as native;
 pub use ferroui_win32 as win32;
 #[cfg(all(feature = "desktop", target_os = "linux"))]
 pub use ferroui_x11 as x11;
-#[cfg(any(feature = "desktop", feature = "browser"))]
+#[cfg(any(feature = "progpu", feature = "desktop", feature = "browser"))]
+pub use ferroui_progpu as progpu;
+#[cfg(any(feature = "skia", feature = "desktop-skia", feature = "browser-skia", feature = "browser-vello"))]
 pub use ferroui_harfbuzz as harfbuzz;
-#[cfg(any(feature = "desktop", feature = "browser"))]
+#[cfg(any(feature = "skia", feature = "desktop-skia", feature = "browser-skia"))]
 pub use ferroui_skia as skia;
 
 #[cfg(feature = "fluent")]
@@ -238,7 +243,7 @@ pub use ferroui_reactiveui as reactiveui;
 #[cfg(feature = "reactiveui")]
 pub use ferroui_reactiveui_controls as reactiveui_controls;
 
-#[cfg(any(feature = "browser", feature = "browser-vello"))]
+#[cfg(any(feature = "browser", feature = "browser-skia", feature = "browser-vello"))]
 pub use ferroui_platform_integration::browser;
 #[cfg(feature = "headless")]
 pub use ferroui_headless as headless;

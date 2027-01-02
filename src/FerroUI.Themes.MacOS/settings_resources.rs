@@ -9,7 +9,10 @@ use ferroui_base::animation::{IterationCount, PageSlide, SlideAxis, SignedDurati
 use ferroui_base::animation::DoubleTransition;
 use ferroui_base::animation::easings::Easing;
 use ferroui_base::controls::{ResourceKey, ResourceValue};
-use ferroui_base::media::{AcrylicBackgroundSource, AcrylicBrush, BoxShadows, Color, ExperimentalAcrylicMaterial, SolidColorBrush};
+use ferroui_base::media::{
+    AcrylicBackgroundSource, AcrylicBrush, BoxShadows, Color, ExperimentalAcrylicMaterial,
+    LiquidGlassMaterial, LiquidGlassRole, SolidColorBrush,
+};
 use ferroui_base::metadata::{from_markup_value, into_markup_value};
 use ferroui_base::styling::{Styles, ThemeVariant};
 use ferroui_base::{CornerRadius, Rect, Thickness, Visual};
@@ -66,6 +69,43 @@ fn shadow_margin(shadows: &BoxShadows) -> Thickness {
 
 fn solid(value: Color) -> ResourceValue { into_markup_value(SolidColorBrush::with_color(value)) }
 fn color(value: u32) -> ResourceValue { into_markup_value(Color::from_uint32(value)) }
+
+/// Builds a macOS 26 [`LiquidGlassMaterial`] for `role` honoring light/dark,
+/// Reduce Transparency, Increase Contrast, and active-window state.
+#[inline(never)]
+fn build_liquid_glass_material(
+    role: LiquidGlassRole,
+    dark: bool,
+    reduce_transparency: bool,
+    increase_contrast: bool,
+    window_active: bool,
+) -> LiquidGlassMaterial {
+    let fallback = if increase_contrast {
+        Color::from_uint32(if dark { 0xFF1C1C1E } else { 0xFFFFFFFF })
+    } else {
+        Color::from_uint32(if dark { 0xFF2C2C2E } else { 0xFFF5F5F7 })
+    };
+    LiquidGlassMaterial::for_role(role, dark)
+        .with_fallback_color(fallback)
+        .with_accessibility(reduce_transparency, increase_contrast, window_active)
+}
+
+/// Resolves the live macOS 26 [`LiquidGlassMaterial`] for `role` under `theme` and `variant`.
+pub(crate) fn resolve_liquid_glass_material(
+    theme: &MacOSTheme,
+    role: LiquidGlassRole,
+    variant: Option<&ThemeVariant>,
+) -> LiquidGlassMaterial {
+    let dark = is_dark(variant);
+    let contrast = theme.effective_increase_contrast() || is_high_contrast(variant);
+    build_liquid_glass_material(
+        role,
+        dark,
+        theme.effective_reduce_transparency(),
+        contrast,
+        theme.window_active(),
+    )
+}
 
 pub(crate) fn resolve(theme: &MacOSTheme, key: &ResourceKey, variant: Option<&ThemeVariant>) -> Option<ResourceValue> {
     let name = key.as_str()?;
@@ -174,6 +214,20 @@ pub(crate) fn resolve(theme: &MacOSTheme, key: &ResourceKey, variant: Option<&Th
                 match name { "MacOSTrafficLightCloseBrush" => 0xFFFF5F57, "MacOSTrafficLightMinimizeBrush" => 0xFFFEBC2E, _ => 0xFF28C840 }
             };
             return Some(solid(Color::from_uint32(value)));
+        }
+        "MacOSRegularLiquidGlassMaterial"
+        | "MacOSSidebarLiquidGlassMaterial"
+        | "MacOSMenuLiquidGlassMaterial"
+        | "MacOSToolbarLiquidGlassMaterial"
+        | "MacOSClearLiquidGlassMaterial" => {
+            let role = match name {
+                "MacOSSidebarLiquidGlassMaterial" => LiquidGlassRole::Sidebar,
+                "MacOSMenuLiquidGlassMaterial" => LiquidGlassRole::Menu,
+                "MacOSToolbarLiquidGlassMaterial" => LiquidGlassRole::Toolbar,
+                "MacOSClearLiquidGlassMaterial" => LiquidGlassRole::Clear,
+                _ => LiquidGlassRole::Regular,
+            };
+            return Some(into_markup_value(resolve_liquid_glass_material(theme, role, variant)));
         }
         "MacOSRegularGlassMaterial" | "MacOSSidebarGlassMaterial" | "MacOSMenuGlassMaterial" | "MacOSToolbarGlassMaterial" | "MacOSClearGlassMaterial"
         | "MacOSMenuBackdropBrush" | "MacOSToolbarBackdropBrush" => {

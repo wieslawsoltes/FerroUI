@@ -22,12 +22,14 @@ path = "lib.rs"
 ferroui-rendering-contracts.workspace = true
 ferroui-skia-core = { workspace = true, default-features = false }
 ferroui-opengl = { workspace = true, optional = true }
-ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 ferroui-dawn = { workspace = true, optional = true }
 ferroui-skia-graphite = { workspace = true, default-features = false, optional = true }
 ferroui-skia-dawn = { workspace = true, default-features = false, optional = true }
 ferroui-skia-ganesh = { workspace = true, default-features = false, optional = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+ferroui-metal = { workspace = true, optional = true }
 
 # Default GPU driver crate per target, matching published prebuilt `skia-bindings` archives:
 # Graphite on Metal for Apple platforms, Ganesh on OpenGL + Vulkan for Linux, Ganesh on OpenGL/ES

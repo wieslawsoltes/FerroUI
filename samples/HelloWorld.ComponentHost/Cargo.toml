@@ -26,9 +26,10 @@ path = "program.rs"
 # Only what the application uses: the framework, the compiled markup and its runtime library,
 # ferroui-view for the component, the WinUI theme and the desktop entry point.
 [features]
-default = ["skia"]
+default = ["progpu"]
+progpu = ["ferroui-desktop/progpu"]
 skia = ["ferroui-desktop/skia"]
-# Vello instead of Skia, which is then not linked: `--no-default-features --features vello-gpu`
+# Vello instead of ProGPU/Skia: `--no-default-features --features vello-gpu`
 # (or `vello`, its CPU mode, and `vello-hybrid`), the features of `ferroui-desktop`.
 vello = ["ferroui-desktop/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]

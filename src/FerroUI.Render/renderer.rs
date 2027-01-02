@@ -90,6 +90,15 @@ impl Renderer {
         #[cfg(all(
             not(feature = "vello-cpu"),
             not(feature = "skia"),
+            feature = "progpu"
+        ))]
+        {
+            return Ok(Self::progpu());
+        }
+        #[cfg(all(
+            not(feature = "vello-cpu"),
+            not(feature = "skia"),
+            not(feature = "progpu"),
             feature = "quartz",
             any(target_os = "macos", target_os = "ios")
         ))]
@@ -99,6 +108,7 @@ impl Renderer {
         #[cfg(all(
             not(feature = "vello-cpu"),
             not(feature = "skia"),
+            not(feature = "progpu"),
             not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
             feature = "direct2d",
             windows
@@ -108,6 +118,20 @@ impl Renderer {
         }
         #[allow(unreachable_code)]
         Err(RenderError::NoBackendEnabled)
+    }
+
+    /// Creates a standalone hardware-accelerated ProGPU WebGPU renderer paired with its native
+    /// font manager and text shaper (`feature = "progpu"`).
+    #[cfg(feature = "progpu")]
+    pub fn progpu() -> Self {
+        let (render_interface, font_manager, text_shaper) = ferroui_progpu::create_standalone();
+        Self::from_parts(
+            RenderBackendKind::ProGpu,
+            render_interface,
+            font_manager,
+            Some(text_shaper),
+            None,
+        )
     }
 
     /// Creates a standalone pure-Rust Vello CPU renderer paired with HarfBuzz (when enabled).

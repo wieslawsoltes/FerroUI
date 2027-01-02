@@ -1093,6 +1093,40 @@ impl SceneBuilder {
         )
     }
 
+    /// Draws an image resource with an attached `progpu_native_scene_image_effect` suffix
+    /// (`PROGPU_NATIVE_SCENE_IMAGE_EFFECT`) for single-pass planar YUV (`NV12`/`P010`) or fused
+    /// image color effects.
+    pub fn draw_image_with_effect(
+        &mut self,
+        image_index: u32,
+        image: &progpu_native_scene_image_draw,
+        effect: &progpu_native_scene_image_effect,
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if !finite_rect(bounds) || image_index as usize >= self.resources.len() {
+            return Err(Self::err("draw_image", 1));
+        }
+        let mut record = *image;
+        record.struct_size = size_of::<progpu_native_scene_image_draw>() as u32;
+        // `resolve_image_vertex_color` encodes `SOURCE_ALPHA_IGNORE` as `color.b = -1.0` for
+        // `Texture.wgsl`, which `ImageEffect.wgsl` multiplies straight into the blue channel.
+        // Planar YUV in `ImageEffect.wgsl` already emits `alpha = 1.0`, so clear that flag here.
+        record.flags = (record.flags & !PROGPU_NATIVE_SCENE_IMAGE_SOURCE_ALPHA_IGNORE)
+            | PROGPU_NATIVE_SCENE_IMAGE_EFFECT;
+        let mut effect_record = *effect;
+        effect_record.struct_size = size_of::<progpu_native_scene_image_effect>() as u32;
+        let (off, sz) = self.arena_append_two(as_bytes(&record), as_bytes(&effect_record));
+        self.push_command(
+            "draw_image",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_IMAGE,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED,
+            (state_index, image_index),
+            (off, sz),
+            bounds,
+        )
+    }
+
     /// Adds glyph outlines (design units, Y up).
     pub fn add_glyph_outlines(
         &mut self,

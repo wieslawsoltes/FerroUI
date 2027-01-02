@@ -31,6 +31,7 @@ use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapInte
 use ferroui_rendering_contracts::media::{BoxShadows, Color, EdgeMode, GeometryCombineMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_rendering_contracts::media::effects::{IEffect, ImmutableBlurEffect, ImmutableCustomEffect};
 use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+use ferroui_rendering_contracts::media::liquid_glass_material::{LiquidGlassMaterial, LiquidGlassShape};
 use ferroui_rendering_contracts::media::{
     AcrylicBackgroundSource, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, IExperimentalAcrylicMaterial,
     ImmutableLuminanceToAlphaEffect, TileMode,
@@ -44,6 +45,9 @@ use ferroui_rendering_contracts::platform::{
 };
 #[cfg(any(not(target_os = "emscripten"), test))]
 use ferroui_rendering_contracts::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+    CompiledWgslEffectGraph, IDrawingContextImplWithEffectGraph, WgslPassInput, WgslPixelFormat,
+};
 use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
 use ferroui_rendering_contracts::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
 use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame;
@@ -5053,6 +5057,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         Some(self)
     }
 
+    fn as_drawing_context_impl_with_effect_graph(&mut self) -> Option<&mut dyn IDrawingContextImplWithEffectGraph> {
+        Some(self)
+    }
+
     fn prefers_primitive_batches(&self) -> bool {
         // ProGPU performs its own scene-wide analytic, glyph, and retained-group coalescing
         // (`pending_bg`, `deferred_fg_analytic`, `pending_glyphs`, `pending_rrect4`). Going through
@@ -7185,6 +7193,392 @@ impl IDrawingContextWithAcrylicLikeSupport for ProGpuDrawingContext {
             }
         }
         self.pop_clip();
+    }
+}
+
+impl ProGpuDrawingContext {
+    fn resolve_effect_graph_bitmap_view(
+        gpu: &Rc<Gpu>,
+        source: &dyn IBitmapImpl,
+    ) -> Option<(Option<Rc<GpuTexture>>, wgpu::TextureView, Option<wgpu::TextureView>)> {
+        let any = source.as_any();
+        if let Some(layer) = any.downcast_ref::<ProGpuLayer>() {
+            let texture = layer.texture()?;
+            if !Rc::ptr_eq(gpu.device(), texture.device()) {
+                return None;
+            }
+            let view = texture.view().clone();
+            return Some((Some(texture.clone()), view, None));
+        }
+        if let Some(frame) = any.downcast_ref::<crate::external_objects::ProGpuRustSharedFrameBitmap>() {
+            let views = frame.same_device_views()?;
+            return Some((None, views.primary.clone(), views.chroma.clone()));
+        }
+        if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
+            let size = bitmap.pixel_size();
+            if size.width <= 0 || size.height <= 0 {
+                return None;
+            }
+            let (width, height) = (size.width as u32, size.height as u32);
+            let tex = gpu.texture_of_size(width, height);
+            let format = bitmap.pixel_format();
+            let row_bytes = bitmap.row_bytes();
+            let tight_row = (width as usize) * 4;
+            match format {
+                PixelFormat::RGB565 => {
+                    let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                        crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, row_bytes)
+                    });
+                    tex.write(&rgba);
+                }
+                PixelFormat::BGRA8888 => {
+                    let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                        let mut out = vec![0u8; tight_row * height as usize];
+                        for y in 0..height as usize {
+                            let src_row = &pixels[y * row_bytes..y * row_bytes + tight_row];
+                            let dst_row = &mut out[y * tight_row..(y + 1) * tight_row];
+                            for (dst_px, src_px) in dst_row.chunks_exact_mut(4).zip(src_row.chunks_exact(4)) {
+                                dst_px[0] = src_px[2];
+                                dst_px[1] = src_px[1];
+                                dst_px[2] = src_px[0];
+                                dst_px[3] = src_px[3];
+                            }
+                        }
+                        out
+                    });
+                    tex.write(&rgba);
+                }
+                _ => {
+                    if row_bytes == tight_row {
+                        bitmap.with_pixels_for_upload(|pixels| tex.write(pixels));
+                    } else {
+                        let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                            let mut out = vec![0u8; tight_row * height as usize];
+                            for y in 0..height as usize {
+                                let src_row = &pixels[y * row_bytes..y * row_bytes + tight_row];
+                                out[y * tight_row..(y + 1) * tight_row].copy_from_slice(src_row);
+                            }
+                            out
+                        });
+                        tex.write(&rgba);
+                    }
+                }
+            }
+            let view = tex.view().clone();
+            return Some((Some(tex), view, None));
+        }
+        None
+    }
+
+    fn allocate_effect_graph_output_texture(
+        gpu: &Rc<Gpu>,
+        width: u32,
+        height: u32,
+        format: WgslPixelFormat,
+    ) -> Rc<GpuTexture> {
+        match format {
+            WgslPixelFormat::Rgba8Unorm => gpu.texture_of_size(width, height),
+            #[cfg(not(target_os = "emscripten"))]
+            WgslPixelFormat::Bgra8Unorm => {
+                GpuTexture::new_with_format(gpu.device(), width, height, wgpu::TextureFormat::Bgra8Unorm)
+            }
+            #[cfg(not(target_os = "emscripten"))]
+            WgslPixelFormat::Rgba16Float => {
+                GpuTexture::new_with_format(gpu.device(), width, height, wgpu::TextureFormat::Rgba16Float)
+            }
+            #[cfg(target_os = "emscripten")]
+            _ => gpu.texture_of_size(width, height),
+        }
+    }
+
+    fn composite_effect_graph_output(&mut self, output: Rc<GpuTexture>, dest_rect: Rect, opacity: f32) {
+        self.refuse_fragment();
+        self.mark_has_effects();
+        let bounds = transform_bounds(dest_rect, &self.current.transform);
+        if self.clipped_out(bounds) {
+            return;
+        }
+        let Some(image) = self.sampled_texture(&output, false) else {
+            return;
+        };
+        let draw = progpu_native_scene_image_draw {
+            struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
+            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED,
+            image_width: image.tex_width,
+            image_height: image.tex_height,
+            row_bytes: image.row_bytes,
+            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR,
+            source_rect: image_rect(Rect::new(0.0, 0.0, image.width as f64, image.height as f64)),
+            destination_rect: image_rect(dest_rect),
+            transform: identity(),
+            opacity: opacity.clamp(0.0, 1.0),
+            max_anisotropy: 1,
+        };
+        let region_clip = if self.clip_region.is_some() {
+            match self.region_hits(bounds) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => Some(r),
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| {
+                        if let Some(state) = ctx.state_for_bounds(bounds) {
+                            let result = ctx.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+                            ctx.record(result);
+                        }
+                    });
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        if let Some(state) = self.state_for_bounds_with_clip(bounds, region_clip) {
+            let result = self.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+            self.record(result);
+        }
+    }
+}
+
+impl IDrawingContextImplWithEffectGraph for ProGpuDrawingContext {
+    fn supports_compiled_effect_graph(&self, compiled: &CompiledWgslEffectGraph) -> bool {
+        self.gpu.is_some()
+            && !compiled.passes.is_empty()
+            && !compiled
+                .source_parameters
+                .iter()
+                .any(|param| param.eq_ignore_ascii_case("Backdrop"))
+    }
+
+    fn draw_compiled_effect_graph(
+        &mut self,
+        bounds: Rect,
+        compiled: &CompiledWgslEffectGraph,
+        pass_uniform_overrides: &[&[f32]],
+        child_bitmaps: &[&dyn IBitmapImpl],
+        opacity: f64,
+    ) -> bool {
+        if !self.supports_compiled_effect_graph(compiled) {
+            return false;
+        }
+        if !bounds.width.is_finite()
+            || !bounds.height.is_finite()
+            || bounds.width <= 0.0
+            || bounds.height <= 0.0
+            || !opacity.is_finite()
+            || opacity <= 0.0
+        {
+            return true;
+        }
+        let device_bounds = transform_bounds(bounds, &self.current.transform);
+        if self.clipped_out(device_bounds) {
+            return true;
+        }
+        let width = (device_bounds.width.ceil().max(1.0) as u32).min(4096);
+        let height = (device_bounds.height.ceil().max(1.0) as u32).min(4096);
+        let Some(gpu) = self.gpu.clone() else {
+            return false;
+        };
+
+        let mut kept_textures = Vec::with_capacity(child_bitmaps.len());
+        let mut primary_views = Vec::with_capacity(child_bitmaps.len());
+        let mut planar_chroma_view: Option<wgpu::TextureView> = None;
+        for &bitmap in child_bitmaps {
+            let Some((tex, view, chroma)) = Self::resolve_effect_graph_bitmap_view(&gpu, bitmap) else {
+                return false;
+            };
+            if let Some(t) = tex {
+                kept_textures.push(t);
+            }
+            if planar_chroma_view.is_none() {
+                planar_chroma_view = chroma;
+            }
+            primary_views.push(view);
+        }
+
+        let mut uses_content = false;
+        let mut uses_backdrop = false;
+        let mut uses_child_image = false;
+        let mut uses_planar_luma = false;
+        let mut max_child_slot = 0u32;
+        for pass in &compiled.passes {
+            for binding in &pass.inputs {
+                match binding.input {
+                    WgslPassInput::Content => uses_content = true,
+                    WgslPassInput::Backdrop => uses_backdrop = true,
+                    WgslPassInput::ChildImage(slot) => {
+                        uses_child_image = true;
+                        max_child_slot = max_child_slot.max(slot);
+                    }
+                    WgslPassInput::PlanarLuma => uses_planar_luma = true,
+                    WgslPassInput::PlanarChroma | WgslPassInput::IntermediateSlot(_) => {}
+                }
+            }
+        }
+
+        let child_opts: Vec<Option<&wgpu::TextureView>> = primary_views.iter().map(Some).collect();
+        let (content_view, backdrop_view, child_slice): (
+            Option<&wgpu::TextureView>,
+            Option<&wgpu::TextureView>,
+            &[Option<&wgpu::TextureView>],
+        ) = if uses_content {
+            if uses_child_image
+                && (primary_views.len() > (max_child_slot as usize + 1)
+                    || !compiled.source_parameters.is_empty())
+            {
+                (
+                    primary_views.first(),
+                    None,
+                    if child_opts.len() > 1 { &child_opts[1..] } else { &[] },
+                )
+            } else {
+                (primary_views.first(), None, child_opts.as_slice())
+            }
+        } else if uses_backdrop && !uses_child_image && !primary_views.is_empty() {
+            (None, primary_views.first(), &[])
+        } else {
+            (None, None, child_opts.as_slice())
+        };
+
+        let inputs = crate::effect_graph::ProGpuRustPassInputs {
+            content: content_view,
+            backdrop: backdrop_view,
+            child_images: child_slice,
+            planar_luma: if uses_planar_luma { primary_views.first() } else { None },
+            planar_chroma: planar_chroma_view.as_ref(),
+        };
+
+        let output =
+            Self::allocate_effect_graph_output_texture(&gpu, width, height, compiled.output_format);
+        let overrides = if pass_uniform_overrides.is_empty() {
+            None
+        } else {
+            Some(pass_uniform_overrides)
+        };
+        let executed = crate::effect_graph::with_device_material_executor(gpu.device(), |executor| {
+            executor.execute_contracts_on_device(
+                gpu.device(),
+                compiled,
+                overrides,
+                &inputs,
+                output.view(),
+                width,
+                height,
+            )
+        });
+        drop(kept_textures);
+        if executed.is_err() {
+            return false;
+        }
+        output.changed();
+        self.composite_effect_graph_output(output, bounds, opacity.clamp(0.0, 1.0) as f32);
+        true
+    }
+
+    fn draw_liquid_glass(&mut self, bounds: RoundedRect, material: &LiquidGlassMaterial) -> bool {
+        if !bounds.rect.width.is_finite()
+            || !bounds.rect.height.is_finite()
+            || bounds.rect.width <= 0.0
+            || bounds.rect.height <= 0.0
+            || !material.opacity.is_finite()
+            || material.opacity <= 0.0
+        {
+            return true;
+        }
+        let device_bounds = transform_bounds(bounds.rect, &self.current.transform);
+        if self.clipped_out(device_bounds) {
+            return true;
+        }
+
+        if material.uses_opaque_fallback() {
+            let fallback_rrect = if material.shape == LiquidGlassShape::Capsule {
+                let r = bounds.rect.width.min(bounds.rect.height) * 0.5;
+                RoundedRect::from_radius(bounds.rect, r)
+            } else if bounds.is_rounded() {
+                bounds
+            } else if material.corner_radii.iter().any(|&r| r > 0.0) {
+                let c = material.corner_radii;
+                RoundedRect::new(
+                    bounds.rect,
+                    Vector::new(f64::from(c[0]), f64::from(c[0])),
+                    Vector::new(f64::from(c[1]), f64::from(c[1])),
+                    Vector::new(f64::from(c[2]), f64::from(c[2])),
+                    Vector::new(f64::from(c[3]), f64::from(c[3])),
+                )
+            } else {
+                bounds
+            };
+            let fill = ImmutableSolidColorBrush::with_opacity(
+                material.fallback_color,
+                f64::from(material.opacity.clamp(0.0, 1.0)),
+            );
+            let border_pen = if material.increase_contrast {
+                let border_color = if material.dark_mode {
+                    Color::from_argb(0xCC, 0xFF, 0xFF, 0xFF)
+                } else {
+                    Color::from_argb(0xCC, 0x1C, 0x1C, 0x1E)
+                };
+                let brush = Rc::new(ImmutableSolidColorBrush::with_opacity(
+                    border_color,
+                    f64::from(material.opacity.clamp(0.0, 1.0)),
+                ));
+                Some(ferroui_rendering_contracts::media::immutable::ImmutablePen::new(
+                    Some(brush),
+                    1.0,
+                    None,
+                    ferroui_rendering_contracts::media::PenLineCap::Flat,
+                    PenLineJoin::Miter,
+                    10.0,
+                ))
+            } else {
+                None
+            };
+            self.draw_rectangle(
+                Some(&fill),
+                border_pen.as_ref().map(|p| p as &dyn IPen),
+                fallback_rrect,
+                &BoxShadows::default(),
+            );
+            return true;
+        }
+
+        let Some(gpu) = self.gpu.clone() else {
+            return false;
+        };
+        let width = (device_bounds.width.ceil().max(1.0) as u32).min(4096);
+        let height = (device_bounds.height.ceil().max(1.0) as u32).min(4096);
+        let effective_material = if material.shape == LiquidGlassShape::RoundedRect
+            && bounds.is_rounded()
+            && material.corner_radii.iter().all(|&r| r <= 0.0)
+        {
+            let mut m = material.clone();
+            m.corner_radii = [
+                bounds.radii_top_left.x as f32,
+                bounds.radii_top_right.x as f32,
+                bounds.radii_bottom_right.x as f32,
+                bounds.radii_bottom_left.x as f32,
+            ];
+            m
+        } else {
+            material.clone()
+        };
+
+        let output = gpu.texture_of_size(width, height);
+        let executed = crate::effect_graph::with_device_material_executor(gpu.device(), |executor| {
+            executor.execute_liquid_glass_on_device(
+                gpu.device(),
+                &effective_material,
+                WgslPixelFormat::Rgba8Unorm,
+                None,
+                output.view(),
+                width,
+                height,
+            )
+        });
+        if executed.is_err() {
+            return false;
+        }
+        output.changed();
+        self.composite_effect_graph_output(output, bounds.rect, material.opacity.clamp(0.0, 1.0));
+        true
     }
 }
 

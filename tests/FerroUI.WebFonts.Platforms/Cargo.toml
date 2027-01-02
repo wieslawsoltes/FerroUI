@@ -27,6 +27,7 @@ ferroui-fonts-web.workspace = true
 # The WOFF2 encoder of the tests of the decoder makes the WOFF2 face from the TTF of Inter.
 ferroui-fonts-web-core = { workspace = true, features = ["testing"] }
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-progpu = { path = "../../src/ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 
@@ -40,6 +41,7 @@ ferroui-direct2d = { workspace = true, optional = true }
 # workspace in CI then builds the crate without changing the features of the web fonts it tests.
 [features]
 default = []
+progpu = ["dep:ferroui-progpu", "ferroui-fonts-web/woff2"]
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-fonts-web/woff2"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-fonts-web/woff2"]
 direct2d = ["dep:ferroui-direct2d", "ferroui-fonts-web/woff2"]

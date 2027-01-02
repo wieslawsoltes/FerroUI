@@ -90,6 +90,7 @@ harfbuzz = ["dep:ferroui-harfbuzz", "dep:ferroui-platform-integration", "ferroui
 opengl = ["dep:ferroui-opengl", "dep:ferroui-controls-opengl", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
 metal = ["dep:ferroui-metal", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
 vulkan = ["dep:ferroui-vulkan", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-capi-controls", "dep:ferroui-controls"]
 skia = ["dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/skia", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-controls-extra", "ferroui-capi-controls-extra/render3d", "dep:ferroui-render3d", "opengl", "vulkan"]
 android = ["dep:ferroui-android", "dep:ferroui-platform-integration", "ferroui-platform-integration/android-skia", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "opengl", "skia", "vulkan"]
 ferroboard-controls = ["dep:ferroboard-controls", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroboard-core", "ferroboard-core-ferro"]
@@ -198,6 +199,7 @@ ferroui-pretext = { workspace = true, optional = true }
 ferroui-pretext-contracts = { workspace = true, optional = true }
 ferroui-pretext-layout = { workspace = true, optional = true }
 ferroui-pretext-media = { workspace = true, optional = true }
+ferroui-progpu = { path = "../ProGPU/FerroUI.ProGPU", version = "=0.7.0-preview.1", optional = true, default-features = false }
 ferroui-reactive = { workspace = true, optional = true }
 ferroui-reactive-testing = { workspace = true, optional = true }
 ferroui-reactiveui = { workspace = true, optional = true }

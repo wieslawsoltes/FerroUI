@@ -19,6 +19,7 @@ mod dma_buf_external_objects;
 mod drawing_context;
 mod dxbc_cache;
 mod dxbc_libraries;
+pub mod effect_graph;
 mod effects;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 mod external_objects;
@@ -44,6 +45,7 @@ mod region;
 mod scene;
 mod scene3d;
 mod shared_frame;
+pub mod spatial_index;
 mod targets;
 mod text_shaper;
 mod typeface;
@@ -58,7 +60,13 @@ pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use dxbc_cache::{dxbc_cache_stats, DxbcCacheStats};
 pub use dxbc_libraries::register_dxbc_libraries;
-pub use font_manager::ProGpuFontManager;
+pub use effect_graph::{
+    liquid_glass_structural_cache_key, liquid_glass_to_native_desc, pack_acrylic_uniforms,
+    pack_liquid_glass_uniforms, pack_mica_uniforms, pack_transition_uniforms,
+    transition_to_native_desc, validate_compiled_desc, AcrylicEffectParams, MicaEffectParams,
+    ProGpuCompiledEffectGraph, ProGpuEffectGraphCache, DEFAULT_EFFECT_GRAPH_CACHE_CAPACITY,
+};
+pub use font_manager::{typeface_simulator_of, ProGpuFontManager};
 pub use gaming::{
     ColorVisionMode, ColorVisionOptions, FrameAllocStats, FsrUpscaleMode, HdrColorSpace,
     HdrCompositeMode, HdrOptions, MemoryBudgetOptions, UpscaleOptions, VideoColorMatrix,
@@ -78,7 +86,10 @@ pub use scene3d::{
     scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu, Scene3DHdrConfig, Scene3DHostDepthInterop,
     Scene3DOutputFormat, Scene3DVideoBrushBinding,
 };
-pub use shared_frame::ProGpuSharedFrameBitmap;
+pub use shared_frame::{
+    DirectExternalFrameBinding, DirectExternalFrameOrientation, ProGpuSharedFrameBitmap,
+};
+pub use spatial_index::ProGpuSpatialIndex;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
 

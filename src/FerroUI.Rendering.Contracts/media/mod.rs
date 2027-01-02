@@ -9,8 +9,11 @@ pub mod effects;
 pub mod fonts;
 pub mod imaging;
 pub mod immutable;
+pub mod liquid_glass_material;
 pub mod text_formatting;
 pub mod transformation;
+
+pub use liquid_glass_material::{LiquidGlassMaterial, LiquidGlassRole, LiquidGlassShape};
 
 mod acrylic_background_source;
 mod acrylic_effect;

@@ -6,6 +6,7 @@ mod custom_effect_painting;
 pub mod effect_graph;
 mod effect_prewarm;
 mod graphics_effects;
+pub mod wgsl_effect_graph;
 
 pub use composition_effect_factory_error::{CompositionEffectFactoryError, CompositionEffectFactoryLoadStatus};
 pub use custom_effect_painting::{
@@ -29,4 +30,15 @@ pub use graphics_effects::{
     ConvolveMatrixEffect, CrossFadeEffect, EffectBorderMode, EffectOptimization, GaussianBlurEffect, GraphicsEffect,
     GraphicsEffectSource, GrayscaleEffect, InvertEffect, LinearTransferEffect, LuminanceToAlphaEffect, OpacityEffect,
     SaturationEffect, SceneLightingEffect, SepiaEffect, ShadowEffect, TintEffect,
+};
+pub use wgsl_effect_graph::{
+    compile_wgsl_effect_graph, lower_effect_graph_to_wgsl, lower_graphics_effect_to_wgsl,
+    validate_wgsl_effect_graph, CompiledWgslEffectGraph, CompiledWgslPass, IDrawingContextImplWithEffectGraph,
+    LiquidGlassPreset, MaterialEffectPreset, NamedUniformAlias, PipelineCacheKey, PlanarYuvVideoFilterPreset,
+    ShaderTransitionPreset, UniformSlotBinding, WgslBlendMode, WgslCompositeOp, WgslEffectGraph,
+    WgslEffectGraphBuilder, WgslEffectNode, WgslEffectNodeKind, WgslEffectValidationError, WgslGlassShapeKind,
+    WgslPassInput, WgslPassInputBinding, WgslPixelFormat, WgslSamplerMode, WgslTransferFunction, WgslTransitionKind,
+    WgslYuvColorSpace, WinUiAcrylicPreset, WinUiMicaPreset, MAX_DEPTH, MAX_NODES, WGSL_EFFECT_MAX_CONVOLVE_ELEMENTS,
+    WGSL_EFFECT_MAX_DEPTH, WGSL_EFFECT_MAX_DUAL_KAWASE_ITERATIONS, WGSL_EFFECT_MAX_EXTRA_INPUTS, WGSL_EFFECT_MAX_NODES,
+    WGSL_EFFECT_MAX_PASS_INPUTS,
 };

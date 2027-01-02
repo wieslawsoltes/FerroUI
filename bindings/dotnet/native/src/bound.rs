@@ -928,17 +928,17 @@ static TABLE: [Bound; 1783] = [
     Bound(absent::ferro_dotnet_gtk_interop_helper_run_on_glib_thread as *const ()),
     #[cfg(all(target_os = "linux", feature = "x11"))]
     Bound(crate::members_x11::ferro_dotnet_gtk_interop_helper_run_on_glib_thread as *const ()),
-    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
     Bound(absent::ferro_dotnet_harf_buzz_text_shaper_create_typeface as *const ()),
-    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello"))]
     Bound(crate::members_harfbuzz::ferro_dotnet_harf_buzz_text_shaper_create_typeface as *const ()),
-    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
     Bound(absent::ferro_dotnet_harf_buzz_text_shaper_new as *const ()),
-    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello"))]
     Bound(crate::members_harfbuzz::ferro_dotnet_harf_buzz_text_shaper_new as *const ()),
-    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+    #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
     Bound(absent::ferro_dotnet_harf_buzz_text_shaper_shape_text as *const ()),
-    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+    #[cfg(any(feature = "headless", feature = "skia", feature = "vello"))]
     Bound(crate::members_harfbuzz::ferro_dotnet_harf_buzz_text_shaper_shape_text as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_dotnet_headless_window_extensions_capture_rendered_frame as *const ()),
@@ -3060,11 +3060,11 @@ mod absent {
         ferro_dotnet_ferro_view_top_level,
         #[cfg(not(all(target_os = "linux", feature = "x11")))]
         ferro_dotnet_gtk_interop_helper_run_on_glib_thread,
-        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
         ferro_dotnet_harf_buzz_text_shaper_create_typeface,
-        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
         ferro_dotnet_harf_buzz_text_shaper_new,
-        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust")))]
+        #[cfg(not(any(feature = "headless", feature = "skia", feature = "vello")))]
         ferro_dotnet_harf_buzz_text_shaper_shape_text,
         #[cfg(not(feature = "headless"))]
         ferro_dotnet_headless_window_extensions_capture_rendered_frame,

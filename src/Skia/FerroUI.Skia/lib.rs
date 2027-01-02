@@ -13,7 +13,7 @@
 //! `ferroui-skia-core` plus any combination of the GPU driver crates.
 
 pub mod gpu;
-#[cfg(feature = "metal")]
+#[cfg(all(feature = "metal", target_vendor = "apple"))]
 pub mod metal;
 
 pub use ferroui_skia_core::helpers;

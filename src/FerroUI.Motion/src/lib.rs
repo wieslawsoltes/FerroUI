@@ -7,6 +7,7 @@ pub mod codegen;
 pub mod compositor;
 pub mod draggable;
 pub mod eases;
+pub mod effect_uniform_animation;
 pub mod engine;
 pub mod layout;
 pub mod path;
@@ -33,6 +34,10 @@ pub use compositor::{
 };
 pub use draggable::{DragAxisLock, DragBounds, DraggableOptions, MotionDraggable};
 pub use eases::{ease_presets, ease_presets_slice, EaseMode, EasePreset, LinearStop, MotionEase};
+pub use effect_uniform_animation::{
+    AnimatedEffectUniformBinding, EffectUniformBufferSet, EffectUniformSlotRef,
+    EffectUniformTarget, EffectUniformTrack, EffectUniformValue,
+};
 pub use engine::{
     MotionEngine, MotionObjectKind, MotionObjectRef, MotionSnapshot, MotionStats, MotionVersion,
 };

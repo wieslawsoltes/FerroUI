@@ -5,6 +5,14 @@
 use crate::abi::*;
 use crate::store::set_last_error;
 use ferroui_geometry::{PixelSize, Point, Size, Vector};
+use ferroui_graphics_contracts::platform::{
+    CompositionGpuImportedImageSynchronizationCapabilities,
+    IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
+    IPlatformRenderInterfaceImportedImage, KnownPlatformGraphicsExternalImageHandleTypes,
+    KnownPlatformGraphicsExternalSemaphoreHandleTypes,
+    PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageDmaBufProperties,
+    PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, PlatformHandle,
+};
 use ferroui_graphics_contracts::{AlphaFormat, IPlatformGraphics, PixelFormat};
 use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_render::{RenderBackendKind, Renderer};
@@ -14,8 +22,11 @@ use ferroui_rendering_contracts::media::{
     FillRule, FontStretch, FontStyle, FontWeight, GeometryCombineMode, GlyphTypeface, SweepDirection,
 };
 use ferroui_rendering_contracts::{IGeometryImpl, IGlyphRunImpl, SharedBitmapImpl};
+use std::any::TypeId;
 use std::cell::RefCell;
 use std::io::Cursor;
+use std::mem::size_of;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -32,13 +43,45 @@ pub struct HostRenderer {
     pub active_backend: u32,
 }
 
+/// Zero-copy external GPU texture lease state carried by a `HostBitmap` created via
+/// `ferro_host_external_texture_import`.
+///
+/// Strictly avoids CPU staging or RGBA8 readback (`rgba_shadow` is always `None`).
+pub struct HostExternalTexture {
+    pub owner_renderer: FerroHostHandle,
+    pub desc: FerroHostExternalTextureDesc,
+    pub generation: u64,
+    pub imported_image: Option<Rc<dyn IPlatformRenderInterfaceImportedImage>>,
+    pub imported_bitmap: Option<Arc<SharedBitmapImpl>>,
+}
+
+impl HostExternalTexture {
+    pub fn dispose_gpu_resources(&mut self) {
+        self.imported_bitmap = None;
+        if let Some(imported) = self.imported_image.take() {
+            imported.dispose();
+        }
+    }
+}
+
+impl Drop for HostExternalTexture {
+    fn drop(&mut self) {
+        self.dispose_gpu_resources();
+    }
+}
+
 pub struct HostBitmapData {
-    pub bitmap: Arc<SharedBitmapImpl>,
+    /// Backing bitmap for CPU-uploaded/decoded bitmaps (`Some(...)`), or `None` for external
+    /// textures (whose optional live GPU bitmap resides in `external_texture.imported_bitmap`).
+    pub bitmap: Option<Arc<SharedBitmapImpl>>,
     pub width: u32,
     pub height: u32,
     /// Optional straight RGBA8 shadow buffer populated on sub-rect updates so partial uploads
     /// stay exact across all backends without destroying/recreating the external bitmap handle.
+    /// Always `None` for external textures (zero CPU buffer allocation / zero readback).
     pub rgba_shadow: Option<Vec<u8>>,
+    /// Present for Host C ABI v1.5 zero-copy external texture bitmap handles.
+    pub external_texture: Option<HostExternalTexture>,
 }
 
 #[derive(Clone)]
@@ -52,22 +95,49 @@ impl HostBitmap {
         let sz = bitmap.pixel_size();
         Self {
             data: Rc::new(RefCell::new(HostBitmapData {
-                bitmap,
+                bitmap: Some(bitmap),
                 width: sz.width.max(0) as u32,
                 height: sz.height.max(0) as u32,
                 rgba_shadow,
+                external_texture: None,
             })),
         }
     }
 
     #[inline]
-    pub fn shared_bitmap(&self) -> Arc<SharedBitmapImpl> {
-        Arc::clone(&self.data.borrow().bitmap)
+    pub fn from_external(external: HostExternalTexture) -> Self {
+        let width = external.desc.width;
+        let height = external.desc.height;
+        Self {
+            data: Rc::new(RefCell::new(HostBitmapData {
+                bitmap: None,
+                width,
+                height,
+                rgba_shadow: None,
+                external_texture: Some(external),
+            })),
+        }
+    }
+
+    #[inline]
+    pub fn shared_bitmap(&self) -> Option<Arc<SharedBitmapImpl>> {
+        let data = self.data.borrow();
+        if let Some(ref ext) = data.external_texture {
+            return ext.imported_bitmap.as_ref().map(Arc::clone);
+        }
+        data.bitmap.as_ref().map(Arc::clone)
     }
 
     #[inline]
     pub fn pixel_size(&self) -> PixelSize {
-        self.data.borrow().bitmap.pixel_size()
+        let data = self.data.borrow();
+        if let Some(ref ext) = data.external_texture {
+            return PixelSize::new(ext.desc.width as i32, ext.desc.height as i32);
+        }
+        if let Some(ref bmp) = data.bitmap {
+            return bmp.pixel_size();
+        }
+        PixelSize::new(data.width as i32, data.height as i32)
     }
 }
 
@@ -602,10 +672,14 @@ impl HostRenderer {
         }
 
         let mut data = target.data.borrow_mut();
+        if data.external_texture.is_some() {
+            set_last_error("cannot apply CPU RGBA update to a zero-copy external texture bitmap");
+            return FERRO_HOST_ERR_UNSUPPORTED;
+        }
         let is_full_replace = x == 0 && y == 0 && width == data.width && height == data.height;
         if is_full_replace {
             let new_bmp = self.load_rgba_bitmap(width, height, effective_stride as u32, rgba);
-            data.bitmap = new_bmp;
+            data.bitmap = Some(new_bmp);
             if let Some(ref mut shadow) = data.rgba_shadow {
                 let tight_bytes = min_row.saturating_mul(height as usize);
                 if shadow.len() == tight_bytes {
@@ -648,9 +722,457 @@ impl HostRenderer {
             shadow[dst_off..dst_off + min_row].copy_from_slice(src);
         }
         let new_bmp = self.load_rgba_bitmap(data_w, data_h, full_stride as u32, shadow);
-        data.bitmap = new_bmp;
+        data.bitmap = Some(new_bmp);
         BITMAP_MUTATION_EPOCH.fetch_add(1, Ordering::Relaxed);
         FERRO_HOST_OK
+    }
+
+    /// Validates a Host C ABI v1.5 `FerroHostExternalTextureDesc`.
+    pub fn validate_external_texture_desc(
+        desc: &FerroHostExternalTextureDesc,
+    ) -> Result<(), FerroHostStatus> {
+        let expected_size = size_of::<FerroHostExternalTextureDesc>() as u32;
+        if desc.struct_size != expected_size {
+            set_last_error(format!(
+                "invalid FerroHostExternalTextureDesc.struct_size: got {}, expected {expected_size}",
+                desc.struct_size
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if !(FERRO_HOST_EXT_TEX_HANDLE_IOSURFACE..=FERRO_HOST_EXT_TEX_HANDLE_WEBGPU_VIDEO_FRAME)
+            .contains(&desc.handle_kind)
+        {
+            set_last_error(format!(
+                "invalid external texture handle_kind: {} (expected 1..=7)",
+                desc.handle_kind
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if !(FERRO_HOST_EXT_TEX_FORMAT_RGBA8..=FERRO_HOST_EXT_TEX_FORMAT_RGBA16F)
+            .contains(&desc.pixel_format)
+        {
+            set_last_error(format!(
+                "invalid external texture pixel_format: {} (expected 1..=5)",
+                desc.pixel_format
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if desc.color_space > FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_FULL {
+            set_last_error(format!(
+                "invalid external texture color_space: {} (expected 0..=6)",
+                desc.color_space
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if desc.fence_kind > FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE {
+            set_last_error(format!(
+                "invalid external texture fence_kind: {} (expected 0..=5)",
+                desc.fence_kind
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if desc.width == 0
+            || desc.height == 0
+            || desc.width > i32::MAX as u32
+            || desc.height > i32::MAX as u32
+        {
+            set_last_error(format!(
+                "external texture dimensions must be positive and within i32::MAX (got {}x{})",
+                desc.width, desc.height
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if !desc.hdr_max_luminance_nits.is_finite() || desc.hdr_max_luminance_nits < 0.0 {
+            set_last_error(format!(
+                "external texture hdr_max_luminance_nits must be finite and non-negative (got {})",
+                desc.hdr_max_luminance_nits
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if desc.primary_handle == 0 {
+            set_last_error("external texture primary_handle must be non-zero");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+
+        let is_planar = matches!(
+            desc.pixel_format,
+            FERRO_HOST_EXT_TEX_FORMAT_NV12 | FERRO_HOST_EXT_TEX_FORMAT_P010
+        );
+        if is_planar
+            && (desc.width < 2
+                || desc.height < 2
+                || (desc.width & 1) != 0
+                || (desc.height & 1) != 0)
+        {
+            set_last_error(format!(
+                "planar NV12/P010 external texture requires even width and height >= 2 (got {}x{})",
+                desc.width, desc.height
+            ));
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+
+        if desc.handle_kind == FERRO_HOST_EXT_TEX_HANDLE_DMABUF {
+            if desc.primary_handle == u64::MAX {
+                set_last_error("DMA-BUF primary_handle must not be invalid fd (-1)");
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+            if is_planar && desc.secondary_handle == u64::MAX {
+                set_last_error(
+                    "planar DMA-BUF secondary_handle must be a valid fd or 0 (single multi-plane fd)",
+                );
+                return Err(FERRO_HOST_ERR_INVALID_ARG);
+            }
+        }
+
+        let uses_keyed_mutex = (desc.flags & FERRO_HOST_EXT_TEX_FLAG_USES_KEYED_MUTEX) != 0;
+        if (uses_keyed_mutex || desc.fence_kind == FERRO_HOST_EXT_TEX_FENCE_DXGI_KEYED_MUTEX)
+            && desc.handle_kind != FERRO_HOST_EXT_TEX_HANDLE_DXGI_SHARED_HANDLE
+        {
+            set_last_error("DXGI keyed mutex synchronization is only valid for DXGI_SHARED_HANDLE");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if desc.fence_kind == FERRO_HOST_EXT_TEX_FENCE_SYNC_FD && desc.fence_handle == u64::MAX {
+            set_last_error("SYNC_FD fence_handle must not be invalid fd (-1)");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+        if matches!(
+            desc.fence_kind,
+            FERRO_HOST_EXT_TEX_FENCE_METAL_SHARED_EVENT
+                | FERRO_HOST_EXT_TEX_FENCE_D3D12_FENCE_NT_HANDLE
+                | FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE
+        ) && desc.fence_handle == 0
+        {
+            set_last_error("external texture fence_kind requires a non-zero fence_handle");
+            return Err(FERRO_HOST_ERR_INVALID_ARG);
+        }
+
+        Ok(())
+    }
+
+    /// Attempts to import `desc` directly into the active GPU backend's
+    /// `IExternalObjectsRenderInterfaceContextFeature` with zero CPU copies.
+    ///
+    /// Returns `(None, None)` cleanly on headless/software backends or when the active GPU context
+    /// does not support `desc.handle_kind`, preserving a zero-CPU-copy lease descriptor handle.
+    fn try_import_live_external_texture(
+        &self,
+        desc: &FerroHostExternalTextureDesc,
+    ) -> (
+        Option<Rc<dyn IPlatformRenderInterfaceImportedImage>>,
+        Option<Arc<SharedBitmapImpl>>,
+    ) {
+        if matches!(
+            self.active_backend,
+            FERRO_HOST_REN_VELLO_CPU | FERRO_HOST_REN_SOFTWARE_HEADLESS
+        ) {
+            return (None, None);
+        }
+
+        let backend_ctx = self.renderer.backend_context();
+        let Some(feature_any) = backend_ctx
+            .try_get_feature(TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>())
+        else {
+            return (None, None);
+        };
+        let Some(feature) = feature_any
+            .downcast_ref::<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>()
+            .cloned()
+        else {
+            return (None, None);
+        };
+
+        let supported = feature.supported_image_handle_types();
+        let handle_type: &str = match desc.handle_kind {
+            FERRO_HOST_EXT_TEX_HANDLE_IOSURFACE => {
+                KnownPlatformGraphicsExternalImageHandleTypes::IO_SURFACE_REF
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_DMABUF => {
+                KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_AHARDWAREBUFFER => {
+                KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_DXGI_SHARED_HANDLE => {
+                if supported.iter().any(|t| {
+                    t == KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
+                }) {
+                    KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
+                } else {
+                    KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE
+                }
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_DAWN_SHARED_MEMORY => {
+                KnownPlatformGraphicsExternalImageHandleTypes::DAWN_SHARED_TEXTURE_MEMORY
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW => {
+                KnownPlatformGraphicsExternalImageHandleTypes::SAME_DEVICE_WEBGPU_TEXTURE
+            }
+            FERRO_HOST_EXT_TEX_HANDLE_WEBGPU_VIDEO_FRAME => {
+                KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME
+            }
+            _ => return (None, None),
+        };
+        if !supported.iter().any(|t| t == handle_type) {
+            return (None, None);
+        }
+
+        let is_planar = matches!(
+            desc.pixel_format,
+            FERRO_HOST_EXT_TEX_FORMAT_NV12 | FERRO_HOST_EXT_TEX_FORMAT_P010
+        );
+        let drm_format = if desc.drm_fourcc != 0 {
+            desc.drm_fourcc
+        } else {
+            default_drm_fourcc(desc.pixel_format)
+        };
+        if desc.handle_kind == FERRO_HOST_EXT_TEX_HANDLE_DMABUF {
+            if let Some(formats) = feature.supported_dma_buf_formats() {
+                if !formats.contains(&PlatformGraphicsDrmFormat::new(drm_format, desc.drm_modifier)) {
+                    return (None, None);
+                }
+            }
+        }
+
+        let format = match desc.pixel_format {
+            FERRO_HOST_EXT_TEX_FORMAT_BGRA8 => PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+            _ => PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+        };
+        let dma_buf_properties = if desc.handle_kind == FERRO_HOST_EXT_TEX_HANDLE_DMABUF || is_planar
+        {
+            let primary_fd = desc.primary_handle as i32;
+            if is_planar {
+                let secondary_fd = if desc.secondary_handle != 0 {
+                    desc.secondary_handle as i32
+                } else {
+                    primary_fd
+                };
+                let y_stride = if desc.primary_stride != 0 {
+                    desc.primary_stride
+                } else if desc.pixel_format == FERRO_HOST_EXT_TEX_FORMAT_P010 {
+                    desc.width.saturating_mul(2)
+                } else {
+                    desc.width
+                };
+                let uv_stride = if desc.secondary_stride != 0 {
+                    desc.secondary_stride
+                } else {
+                    y_stride
+                };
+                let uv_offset = if desc.secondary_handle == 0 {
+                    y_stride.saturating_mul(desc.height)
+                } else {
+                    0
+                };
+                Some(PlatformGraphicsExternalImageDmaBufProperties {
+                    drm_format,
+                    drm_modifier: desc.drm_modifier,
+                    plane_count: 2,
+                    plane_fds: Some(vec![primary_fd, secondary_fd]),
+                    plane_strides: Some(vec![y_stride, uv_stride]),
+                    plane_offsets: Some(vec![0, uv_offset]),
+                })
+            } else {
+                let stride = if desc.primary_stride != 0 {
+                    desc.primary_stride
+                } else {
+                    desc.width.saturating_mul(4)
+                };
+                Some(PlatformGraphicsExternalImageDmaBufProperties {
+                    drm_format,
+                    drm_modifier: desc.drm_modifier,
+                    plane_count: 1,
+                    plane_fds: Some(vec![primary_fd]),
+                    plane_strides: Some(vec![stride]),
+                    plane_offsets: Some(vec![0]),
+                })
+            }
+        } else {
+            None
+        };
+
+        let memory_size = match &dma_buf_properties {
+            Some(dma) => match dma.plane_strides.as_deref() {
+                Some([y_stride, uv_stride]) => (*y_stride as u64)
+                    .saturating_mul(desc.height as u64)
+                    .saturating_add((*uv_stride as u64).saturating_mul((desc.height / 2) as u64)),
+                Some([stride]) => (*stride as u64).saturating_mul(desc.height as u64),
+                _ => 0,
+            },
+            None => 0,
+        };
+
+        let properties = PlatformGraphicsExternalImageProperties {
+            width: desc.width as i32,
+            height: desc.height as i32,
+            format,
+            memory_size,
+            memory_offset: 0,
+            top_left_origin: (desc.flags & FERRO_HOST_EXT_TEX_FLAG_ORIGIN_BOTTOM_LEFT) == 0,
+            vulkan_properties: None,
+            dma_buf_properties,
+        };
+        let handle: Rc<dyn IPlatformHandle> = Rc::new(PlatformHandle::new(
+            desc.primary_handle as usize as isize,
+            Some(handle_type),
+        ));
+
+        let imported = match catch_unwind(AssertUnwindSafe(|| {
+            feature.import_image(handle, properties)
+        })) {
+            Ok(img) => img,
+            Err(_) => return (None, None),
+        };
+
+        let sync_caps = feature.get_synchronization_capabilities(handle_type);
+        let sem_types = feature.supported_semaphore_types();
+
+        let snapshot_res = catch_unwind(AssertUnwindSafe(|| -> Option<Arc<SharedBitmapImpl>> {
+            let uses_keyed_mutex = (desc.flags & FERRO_HOST_EXT_TEX_FLAG_USES_KEYED_MUTEX) != 0
+                || desc.fence_kind == FERRO_HOST_EXT_TEX_FENCE_DXGI_KEYED_MUTEX;
+            if uses_keyed_mutex
+                && sync_caps.contains(CompositionGpuImportedImageSynchronizationCapabilities::KEYED_MUTEX)
+            {
+                return Some(imported.snapshot_with_keyed_mutex(
+                    desc.acquire_key as u32,
+                    desc.release_key as u32,
+                ));
+            }
+            if let Some(sem_type) = external_fence_semaphore_type(desc.fence_kind) {
+                if desc.fence_handle != 0 && sem_types.iter().any(|t| t == sem_type) {
+                    let sem_handle: Rc<dyn IPlatformHandle> = Rc::new(PlatformHandle::new(
+                        desc.fence_handle as usize as isize,
+                        Some(sem_type),
+                    ));
+                    let sem = feature.import_semaphore(sem_handle);
+                    let bmp = if sync_caps.contains(
+                        CompositionGpuImportedImageSynchronizationCapabilities::TIMELINE_SEMAPHORES,
+                    ) && matches!(
+                        desc.fence_kind,
+                        FERRO_HOST_EXT_TEX_FENCE_METAL_SHARED_EVENT
+                            | FERRO_HOST_EXT_TEX_FENCE_D3D12_FENCE_NT_HANDLE
+                            | FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE
+                    ) {
+                        imported
+                            .try_snapshot_with_timeline_semaphores(
+                                &sem,
+                                desc.acquire_key,
+                                &sem,
+                                desc.release_key,
+                            )
+                            .ok()
+                    } else if sync_caps.contains(
+                        CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES,
+                    ) {
+                        Some(imported.snapshot_with_semaphores(&sem, &sem))
+                    } else {
+                        None
+                    };
+                    sem.dispose();
+                    if bmp.is_some() {
+                        return bmp;
+                    }
+                }
+            }
+            if sync_caps.contains(CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC) {
+                return Some(imported.snapshot_with_automatic_sync());
+            }
+            None
+        }));
+
+        match snapshot_res {
+            Ok(Some(shared_bmp)) => (Some(imported), Some(shared_bmp)),
+            _ => {
+                imported.dispose();
+                (None, None)
+            }
+        }
+    }
+
+    /// Imports a zero-copy external GPU texture descriptor into a `HostBitmap` with zero CPU
+    /// staging (`rgba_shadow: None`).
+    pub fn import_external_texture(
+        &self,
+        owner_renderer: FerroHostHandle,
+        desc: &FerroHostExternalTextureDesc,
+    ) -> Result<HostBitmap, FerroHostStatus> {
+        Self::validate_external_texture_desc(desc)?;
+        let (imported_image, imported_bitmap) = self.try_import_live_external_texture(desc);
+        let ext = HostExternalTexture {
+            owner_renderer,
+            desc: *desc,
+            generation: 1,
+            imported_image,
+            imported_bitmap,
+        };
+        Ok(HostBitmap::from_external(ext))
+    }
+
+    /// Updates an existing imported external texture bitmap handle in place with a new descriptor
+    /// lease, preserving the `FerroHostHandle` across retained draw lists and bumping mutation
+    /// epoch without allocating any CPU shadow buffer.
+    pub fn update_external_texture_lease(
+        &self,
+        owner_renderer: FerroHostHandle,
+        target: &HostBitmap,
+        desc: &FerroHostExternalTextureDesc,
+    ) -> FerroHostStatus {
+        if let Err(code) = Self::validate_external_texture_desc(desc) {
+            return code;
+        }
+        {
+            let data = target.data.borrow();
+            match data.external_texture.as_ref() {
+                None => {
+                    set_last_error("bitmap handle is not an imported external texture");
+                    return FERRO_HOST_ERR_INVALID_ARG;
+                }
+                Some(ext) if ext.owner_renderer != owner_renderer => {
+                    set_last_error("external texture does not belong to the specified renderer");
+                    return FERRO_HOST_ERR_INVALID_HANDLE;
+                }
+                Some(_) => {}
+            }
+        }
+
+        let (new_imported_image, new_imported_bitmap) = self.try_import_live_external_texture(desc);
+
+        let mut data = target.data.borrow_mut();
+        data.width = desc.width;
+        data.height = desc.height;
+        data.rgba_shadow = None;
+        if let Some(ref mut ext) = data.external_texture {
+            ext.dispose_gpu_resources();
+            ext.desc = *desc;
+            ext.generation = ext.generation.wrapping_add(1);
+            ext.imported_image = new_imported_image;
+            ext.imported_bitmap = new_imported_bitmap;
+        }
+        BITMAP_MUTATION_EPOCH.fetch_add(1, Ordering::Relaxed);
+        FERRO_HOST_OK
+    }
+
+    /// Validates ownership and deterministically disposes GPU resources on an imported external
+    /// texture bitmap prior to handle removal.
+    pub fn prepare_release_external_texture(
+        owner_renderer: FerroHostHandle,
+        target: &HostBitmap,
+    ) -> FerroHostStatus {
+        let mut data = target.data.borrow_mut();
+        match data.external_texture.as_mut() {
+            None => {
+                set_last_error("bitmap handle is not an imported external texture");
+                FERRO_HOST_ERR_INVALID_ARG
+            }
+            Some(ext) if ext.owner_renderer != owner_renderer => {
+                set_last_error("external texture does not belong to the specified renderer");
+                FERRO_HOST_ERR_INVALID_HANDLE
+            }
+            Some(ext) => {
+                ext.dispose_gpu_resources();
+                BITMAP_MUTATION_EPOCH.fetch_add(1, Ordering::Relaxed);
+                FERRO_HOST_OK
+            }
+        }
     }
 
     pub fn decode_bitmap(&self, encoded: &[u8]) -> Result<HostBitmap, FerroHostStatus> {
@@ -1180,6 +1702,41 @@ pub(crate) fn extract_ttc_face<'a>(
     Ok(std::borrow::Cow::Owned(out))
 }
 
+const DRM_FORMAT_ARGB8888: u32 = 0x3432_5241; // 'AR24'
+const DRM_FORMAT_ABGR8888: u32 = 0x3432_4241; // 'AB24'
+const DRM_FORMAT_NV12: u32 = 0x3231_564E; // 'NV12'
+const DRM_FORMAT_P010: u32 = 0x3031_3050; // 'P010'
+const DRM_FORMAT_ABGR16161616F: u32 = 0x4834_4241; // 'AB4H'
+
+fn default_drm_fourcc(pixel_format: u32) -> u32 {
+    match pixel_format {
+        FERRO_HOST_EXT_TEX_FORMAT_RGBA8 => DRM_FORMAT_ABGR8888,
+        FERRO_HOST_EXT_TEX_FORMAT_BGRA8 => DRM_FORMAT_ARGB8888,
+        FERRO_HOST_EXT_TEX_FORMAT_NV12 => DRM_FORMAT_NV12,
+        FERRO_HOST_EXT_TEX_FORMAT_P010 => DRM_FORMAT_P010,
+        FERRO_HOST_EXT_TEX_FORMAT_RGBA16F => DRM_FORMAT_ABGR16161616F,
+        _ => 0,
+    }
+}
+
+fn external_fence_semaphore_type(fence_kind: u32) -> Option<&'static str> {
+    match fence_kind {
+        FERRO_HOST_EXT_TEX_FENCE_METAL_SHARED_EVENT => {
+            Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::METAL_SHARED_EVENT)
+        }
+        FERRO_HOST_EXT_TEX_FENCE_SYNC_FD => {
+            Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD)
+        }
+        FERRO_HOST_EXT_TEX_FENCE_D3D12_FENCE_NT_HANDLE => {
+            Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::DIRECT3D12_FENCE_NT_HANDLE)
+        }
+        FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE => {
+            Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::DAWN_SHARED_FENCE)
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod ttc_tests {
     use super::extract_ttc_face;
@@ -1245,6 +1802,206 @@ mod ttc_tests {
         let out = extract_ttc_face(raw, 0).expect("non-ttc face 0");
         assert_eq!(&out[..], &raw[..]);
         assert_eq!(extract_ttc_face(raw, 1).unwrap_err(), FERRO_HOST_ERR_INVALID_ARG);
+    }
+}
+
+#[cfg(test)]
+mod external_texture_tests {
+    use super::*;
+
+    fn valid_desc() -> FerroHostExternalTextureDesc {
+        FerroHostExternalTextureDesc {
+            struct_size: 96,
+            handle_kind: FERRO_HOST_EXT_TEX_HANDLE_DMABUF,
+            pixel_format: FERRO_HOST_EXT_TEX_FORMAT_BGRA8,
+            color_space: FERRO_HOST_EXT_TEX_COLOR_SRGB,
+            width: 1920,
+            height: 1080,
+            primary_handle: 42,
+            secondary_handle: 0,
+            primary_stride: 1920 * 4,
+            secondary_stride: 0,
+            drm_fourcc: DRM_FORMAT_ARGB8888,
+            fence_kind: FERRO_HOST_EXT_TEX_FENCE_NONE,
+            drm_modifier: 0,
+            fence_handle: 0,
+            acquire_key: 0,
+            release_key: 0,
+            hdr_max_luminance_nits: 0.0,
+            flags: FERRO_HOST_EXT_TEX_FLAG_PREMULTIPLIED_ALPHA
+                | FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED,
+        }
+    }
+
+    #[test]
+    fn external_texture_desc_validation_rejects_invalid_fields() {
+        assert!(HostRenderer::validate_external_texture_desc(&valid_desc()).is_ok());
+
+        let mut bad = valid_desc();
+        bad.struct_size = 64;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.handle_kind = FERRO_HOST_EXT_TEX_HANDLE_NONE;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.handle_kind = 8;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.pixel_format = FERRO_HOST_EXT_TEX_FORMAT_UNKNOWN;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.pixel_format = 6;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.color_space = 7;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.fence_kind = 6;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.width = 0;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.height = 0;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut bad = valid_desc();
+        bad.primary_handle = 0;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&bad).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        // Planar NV12/P010 with DMA-BUF: single multi-plane fd (secondary_handle == 0) & dual fd accepted,
+        // invalid fd (-1) and odd dimensions rejected.
+        let mut nv12_single = valid_desc();
+        nv12_single.pixel_format = FERRO_HOST_EXT_TEX_FORMAT_NV12;
+        nv12_single.color_space = FERRO_HOST_EXT_TEX_COLOR_BT709_LIMITED;
+        nv12_single.drm_fourcc = DRM_FORMAT_NV12;
+        nv12_single.secondary_handle = 0;
+        assert!(HostRenderer::validate_external_texture_desc(&nv12_single).is_ok());
+
+        let mut nv12_dual = nv12_single;
+        nv12_dual.secondary_handle = 43;
+        assert!(HostRenderer::validate_external_texture_desc(&nv12_dual).is_ok());
+
+        let mut nv12_bad_sec = nv12_single;
+        nv12_bad_sec.secondary_handle = u64::MAX;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&nv12_bad_sec).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+
+        let mut nv12_odd = nv12_single;
+        nv12_odd.width = 1919;
+        assert_eq!(
+            HostRenderer::validate_external_texture_desc(&nv12_odd).unwrap_err(),
+            FERRO_HOST_ERR_INVALID_ARG
+        );
+    }
+
+    #[cfg(feature = "vello-cpu")]
+    #[test]
+    fn external_texture_import_and_update_never_allocates_rgba_shadow() {
+        let renderer = HostRenderer::create(FERRO_HOST_REN_VELLO_CPU, None).expect("vello-cpu");
+        let owner_handle: FerroHostHandle = 0x0000_0001_0000_0001;
+        let desc1 = FerroHostExternalTextureDesc {
+            width: 8192,
+            height: 4320,
+            ..valid_desc()
+        };
+        let bmp = renderer
+            .import_external_texture(owner_handle, &desc1)
+            .expect("zero-copy external texture import");
+
+        assert_eq!(bmp.pixel_size(), PixelSize::new(8192, 4320));
+        {
+            let data = bmp.data.borrow();
+            assert!(data.rgba_shadow.is_none(), "external texture must never allocate rgba_shadow");
+            assert!(data.bitmap.is_none());
+            let ext = data.external_texture.as_ref().expect("external_texture metadata");
+            assert_eq!(ext.owner_renderer, owner_handle);
+            assert_eq!(ext.generation, 1);
+            assert_eq!(ext.desc, desc1);
+        }
+
+        // Updating in place preserves zero rgba_shadow, bumps generation, and updates dimensions.
+        let desc2 = FerroHostExternalTextureDesc {
+            width: 3840,
+            height: 2160,
+            primary_handle: 99,
+            ..valid_desc()
+        };
+        assert_eq!(
+            renderer.update_external_texture_lease(owner_handle, &bmp, &desc2),
+            FERRO_HOST_OK
+        );
+        assert_eq!(bmp.pixel_size(), PixelSize::new(3840, 2160));
+        {
+            let data = bmp.data.borrow();
+            assert!(data.rgba_shadow.is_none(), "update_lease must never allocate rgba_shadow");
+            let ext = data.external_texture.as_ref().expect("external_texture metadata");
+            assert_eq!(ext.generation, 2);
+            assert_eq!(ext.desc, desc2);
+        }
+
+        // Wrong owner renderer handle must be rejected.
+        assert_eq!(
+            renderer.update_external_texture_lease(owner_handle + 1, &bmp, &desc1),
+            FERRO_HOST_ERR_INVALID_HANDLE
+        );
+        assert_eq!(
+            HostRenderer::prepare_release_external_texture(owner_handle + 1, &bmp),
+            FERRO_HOST_ERR_INVALID_HANDLE
+        );
+
+        // CPU RGBA update on external texture must be rejected with UNSUPPORTED.
+        let rgba = [255u8; 16];
+        assert_eq!(
+            renderer.update_bitmap_rgba(&bmp, 0, 0, 2, 2, 8, &rgba),
+            FERRO_HOST_ERR_UNSUPPORTED
+        );
+
+        // Matching owner release succeeds cleanly.
+        assert_eq!(
+            HostRenderer::prepare_release_external_texture(owner_handle, &bmp),
+            FERRO_HOST_OK
+        );
     }
 }
 

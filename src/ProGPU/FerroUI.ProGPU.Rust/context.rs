@@ -1,23 +1,31 @@
 //! The backend context: the device the frames of a compositor are rendered on, and the render
 //! targets and layers made on it.
 
+use crate::device::ProGpuDevice;
 use crate::gpu::Gpu;
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::targets::{FramebufferRenderTarget, UnavailableRenderTarget};
-use crate::device::ProGpuDevice;
 use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_rendering_contracts::platform::{
-    IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+    IDrawingContextLayerImpl, IExternalObjectsRenderInterfaceContextFeature,
+    IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
+    IRenderTarget,
 };
 use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// The largest side of a target of the engine, in pixels.
 const MAX_TARGET_SIDE: i32 = 16384;
+
+/// Monotonic generation of composition GPU interop contexts so stale media frames from a
+/// previous device are refused.
+static NEXT_CONTEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 /// The backend context. With the Metal device of the platform its WebGPU device is on that Metal
 /// device and its command queue, and the Metal surface of a window is drawn into directly;
@@ -28,6 +36,7 @@ pub struct ProGpuContext {
     graphics: Option<Rc<dyn IPlatformGraphicsContext>>,
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal: Option<Rc<dyn ferroui_metal::IMetalDevice>>,
+    external_objects: Option<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>,
     #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     window_display: std::cell::OnceCell<Option<Rc<crate::window_surface::WindowDisplay>>>,
     disposed: Cell<bool>,
@@ -77,11 +86,22 @@ impl ProGpuContext {
                 let _ = gpu.offscreen();
             }
         }
+
+        let generation = NEXT_CONTEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
+        let external_objects: Option<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>> =
+            gpu.as_ref().map(|gpu| {
+                Rc::new(crate::external_objects::ProGpuRustExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                )) as Rc<dyn IExternalObjectsRenderInterfaceContextFeature>
+            });
+
         ProGpuContext {
             gpu,
             graphics,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal,
+            external_objects,
             #[cfg(any(target_os = "linux", windows, target_os = "android"))]
             window_display: std::cell::OnceCell::new(),
             disposed: Cell::new(false),
@@ -95,12 +115,28 @@ impl ProGpuContext {
 }
 
 impl IOptionalFeatureProvider for ProGpuContext {
-    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature = self.external_objects.clone()?;
+            return Some(Rc::new(feature));
+        }
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if feature_type == TypeId::of::<dyn ferroui_metal::IMetalDevice>() {
+            let metal = self.metal.clone()?;
+            return Some(Rc::new(metal));
+        }
         None
     }
 }
 
 impl IPlatformRenderInterfaceContext for ProGpuContext {
+    fn public_features(&self) -> HashMap<TypeId, Rc<dyn Any>> {
+        [TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>()]
+            .into_iter()
+            .filter_map(|kind| self.try_get_feature(kind).map(|feature| (kind, feature)))
+            .collect()
+    }
+
     fn create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         let Some(gpu) = self.gpu.as_ref().filter(|_| !self.disposed.get()) else {
             return Rc::new(UnavailableRenderTarget);

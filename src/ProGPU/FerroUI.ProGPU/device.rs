@@ -612,8 +612,7 @@ impl ProGpuDevice {
             }
             let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
             dev_desc.requiredLimits = &limits;
-            #[cfg(windows)]
-            let passthrough_features = [WGPUNativeFeature_PassthroughShaders as WGPUFeatureName];
+            let mut required_features: Vec<WGPUFeatureName> = Vec::new();
             #[cfg(windows)]
             let has_passthrough = wgpuAdapterHasFeature(
                 adapter,
@@ -621,8 +620,18 @@ impl ProGpuDevice {
             ) != 0;
             #[cfg(windows)]
             if has_passthrough {
-                dev_desc.requiredFeatureCount = passthrough_features.len();
-                dev_desc.requiredFeatures = passthrough_features.as_ptr();
+                required_features.push(WGPUNativeFeature_PassthroughShaders as WGPUFeatureName);
+            }
+            if wgpuAdapterHasFeature(
+                adapter,
+                WGPUNativeFeature_TextureFormat16bitNorm as WGPUFeatureName,
+            ) != 0
+            {
+                required_features.push(WGPUNativeFeature_TextureFormat16bitNorm as WGPUFeatureName);
+            }
+            if !required_features.is_empty() {
+                dev_desc.requiredFeatureCount = required_features.len();
+                dev_desc.requiredFeatures = required_features.as_ptr();
             }
             // Linux DRM DMA-BUF Vulkan device helper is Linux-only (Android uses AHardwareBuffer).
             #[cfg(target_os = "linux")]
@@ -645,23 +654,31 @@ impl ProGpuDevice {
             }
             #[cfg(windows)]
             let mut passthrough_enabled = has_passthrough && !device.is_null();
-            #[cfg(windows)]
             if device.is_null() && dev_desc.requiredFeatureCount > 0 {
                 dev_desc.requiredFeatureCount = 0;
                 dev_desc.requiredFeatures = ptr::null();
-                wgpuAdapterRequestDevice(
-                    adapter,
-                    &dev_desc,
-                    WGPURequestDeviceCallbackInfo {
-                        nextInChain: ptr::null_mut(),
-                        mode: WGPUCallbackMode_AllowSpontaneous,
-                        callback: Some(on_device),
-                        userdata1: &mut device as *mut _ as *mut c_void,
-                        userdata2: ptr::null_mut(),
-                    },
-                );
-                wgpuInstanceProcessEvents(instance);
-                passthrough_enabled = false;
+                #[cfg(target_os = "linux")]
+                {
+                    device = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
+                }
+                if device.is_null() {
+                    wgpuAdapterRequestDevice(
+                        adapter,
+                        &dev_desc,
+                        WGPURequestDeviceCallbackInfo {
+                            nextInChain: ptr::null_mut(),
+                            mode: WGPUCallbackMode_AllowSpontaneous,
+                            callback: Some(on_device),
+                            userdata1: &mut device as *mut _ as *mut c_void,
+                            userdata2: ptr::null_mut(),
+                        },
+                    );
+                    wgpuInstanceProcessEvents(instance);
+                }
+                #[cfg(windows)]
+                {
+                    passthrough_enabled = false;
+                }
             }
             if device.is_null() {
                 wgpuAdapterRelease(adapter);
@@ -1237,6 +1254,14 @@ impl ProGpuDevice {
     /// Creates a 2D target texture of `format` that can be rendered to, copied and sampled.
     pub fn create_target_with_format(&self, width: u32, height: u32, format: WGPUTextureFormat) -> (WGPUTexture, WGPUTextureView) {
         self.enter();
+        let usage = if format == WGPUTextureFormat_R16Unorm || format == WGPUTextureFormat_RG16Unorm {
+            WGPUTextureUsage_CopySrc | WGPUTextureUsage_CopyDst | WGPUTextureUsage_TextureBinding
+        } else {
+            WGPUTextureUsage_RenderAttachment
+                | WGPUTextureUsage_CopySrc
+                | WGPUTextureUsage_CopyDst
+                | WGPUTextureUsage_TextureBinding
+        };
         // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
         unsafe {
             let texture = wgpuDeviceCreateTexture(
@@ -1244,10 +1269,7 @@ impl ProGpuDevice {
                 &WGPUTextureDescriptor {
                     nextInChain: ptr::null_mut(),
                     label: no_label(),
-                    usage: WGPUTextureUsage_RenderAttachment
-                        | WGPUTextureUsage_CopySrc
-                        | WGPUTextureUsage_CopyDst
-                        | WGPUTextureUsage_TextureBinding,
+                    usage,
                     dimension: WGPUTextureDimension_2D,
                     size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
                     format,
@@ -2064,9 +2086,20 @@ impl ProGpuEngine {
                 reserved1: 0,
             })
             .collect();
+        self.bind_external_image_bindings(&bindings)
+    }
+
+    /// Binds role-tagged same-device external image views (`PRIMARY`, `CHROMA`, `MASK`), ordered
+    /// strictly ascending by `(resource_id, flags)`.
+    pub(crate) fn bind_external_image_bindings(
+        &self,
+        bindings: &[progpu_native_scene_external_image_binding],
+    ) -> Result<(), String> {
         // SAFETY: the engine is alive; the table is borrowed for the call and the engine retains
         // the views of it.
-        let status = unsafe { progpu_native_engine_bind_scene_external_images(self.enter(), bindings.as_ptr(), bindings.len()) };
+        let status = unsafe {
+            progpu_native_engine_bind_scene_external_images(self.enter(), bindings.as_ptr(), bindings.len())
+        };
         if status == PROGPU_NATIVE_STATUS_SUCCESS {
             Ok(())
         } else {

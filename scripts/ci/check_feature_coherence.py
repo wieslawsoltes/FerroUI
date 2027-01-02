@@ -53,7 +53,13 @@ DEFAULT_GROUPS: list[tuple[str, list[str]]] = [
 WASM_FORBIDDEN_FEATURES: dict[str, set[str]] = {
     "bitflags": {"std"},
     "percent-encoding": {"default"},
+    "num-traits": {"libm"},
+    "smallvec": {"union"},
 }
+
+# No desktop-only target feature deltas are permitted now that `FerroUI.Platform.Core` unifies
+# native leaf features (`smallvec/union`, `num-traits/libm`) under `cfg(not(target_os = "emscripten"))`.
+DESKTOP_PROGPU_ALLOWED_DELTAS: dict[str, set[str]] = {}
 
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -200,6 +206,24 @@ def parse_group_arg(spec: str) -> tuple[str, list[str]]:
     return name, pkgs
 
 
+def normalize_allowed_group_deltas(
+    tree: dict[str, set[str]],
+    allowed_deltas: dict[str, set[str]],
+) -> dict[str, set[str]]:
+    """Strip expected desktop-backend-only leaf features before cross-group comparison."""
+    normalized: dict[str, set[str]] = {}
+    for pkg, feat_sets in tree.items():
+        drop = allowed_deltas.get(crate_name(pkg))
+        if not drop:
+            normalized[pkg] = feat_sets
+            continue
+        normalized[pkg] = {
+            ",".join(sorted(feature_tokens(feat_csv) - drop))
+            for feat_csv in feat_sets
+        }
+    return normalized
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -262,8 +286,13 @@ def main(argv: list[str] | None = None) -> int:
     normal_trees: dict[str, dict[str, set[str]]] = {}
     full_trees: dict[str, dict[str, set[str]]] = {}
     for name, pkgs in groups:
-        normal_trees[name] = run_cargo_tree(workspace, pkgs, "normal,no-proc-macro", args.target, locked)
-        full_trees[name] = run_cargo_tree(workspace, pkgs, "normal,build", args.target, locked)
+        normal_tree = run_cargo_tree(workspace, pkgs, "normal,no-proc-macro", args.target, locked)
+        full_tree = run_cargo_tree(workspace, pkgs, "normal,build", args.target, locked)
+        if name == "desktop" and "ferroui-desktop" in pkgs:
+            normal_tree = normalize_allowed_group_deltas(normal_tree, DESKTOP_PROGPU_ALLOWED_DELTAS)
+            full_tree = normalize_allowed_group_deltas(full_tree, DESKTOP_PROGPU_ALLOWED_DELTAS)
+        normal_trees[name] = normal_tree
+        full_trees[name] = full_tree
 
     reference_group = groups[0][0]
     problems: list[str] = []

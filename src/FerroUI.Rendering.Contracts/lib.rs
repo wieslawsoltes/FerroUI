@@ -44,16 +44,22 @@ mod styled_value;
 pub use pixel_region::{
     PixelRegion, PixelRegionBand, PixelRegionBands, PixelRegionLtrbRects, PixelRegionOp, PixelRegionRects,
 };
+pub use media::{LiquidGlassMaterial, LiquidGlassRole, LiquidGlassShape};
 pub use platform::{
-    IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments,
-    IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextLayerImpl,
-    IDrawingContextLayerWithRenderContextAffinityImpl, IDrawingContextWithAcrylicLikeSupport, IDrawingFragment,
-    IFontFallbackMapper, IFontManagerImpl, IGeometryContext, IGeometryImpl, IGlyphRunImpl, IHitTestGeometry,
-    IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl,
-    IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITextShaperImpl, ITransformedGeometryImpl,
-    IWriteableBitmapImpl, MemoryTrimLevel, PlatformPixelRegion, PlatformRenderTargetState,
-    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
-    SharedBitmapImpl,
+    matrix_to_spatial_affine, IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffectGraph,
+    IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects,
+    IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingContextLayerWithRenderContextAffinityImpl,
+    IDrawingContextWithAcrylicLikeSupport, IDrawingFragment, IFontFallbackMapper, IFontManagerImpl, IGeometryContext,
+    IGeometryImpl, IGlyphRunImpl, IHitTestGeometry, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    IPlatformRenderInterfaceRegion, IReadableBitmapImpl, IRenderTarget, IRenderTargetBitmapImpl, ISpatialHitTestTarget,
+    IStreamGeometryBuilder, ITextShaperImpl, ITransformedGeometryImpl, IWriteableBitmapImpl, MemoryTrimLevel,
+    PlatformPixelRegion, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
+    RenderTargetProperties, RenderTargetSceneInfo, SharedBitmapImpl, SpatialEntityKind, SpatialEntityRecord,
+    SpatialGroupInstanceRecord, SpatialHitMatch, SpatialIndexStats, SpatialMarqueeMode, SpatialMarqueeShape,
+    SpatialSegmentKind, SpatialSegmentRecord, SPATIAL_CATEGORY_MASK, SPATIAL_INVALID_INDEX,
+};
+pub use rendering::composition::effects::wgsl_effect_graph::{
+    compile_wgsl_effect_graph, CompiledWgslEffectGraph, MaterialEffectPreset, WgslEffectGraph,
 };
 pub use rendering::composition::drawing::{RenderOpArena, RenderOpArenaStats, RenderSlice};
 pub use rendering::composition::server::{

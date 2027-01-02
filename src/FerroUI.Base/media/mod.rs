@@ -30,8 +30,9 @@ pub use ferroui_rendering_contracts::media::{
     PenLineJoin, RoundedRectKeypoints, SharedBrush, SharedPen, StreamGeometryContext, Stretch, StretchDirection,
     StringSplitOptions, SweepDirection, TextAlignment, TextDecorationLocation, TextDecorationUnit, TextHintingMode,
     TextHitTestResult, TextLineBounds, TextRenderingMode, TextWrapping, TileMode, TransformExtensions, Typeface,
-    TypefaceSimulatorOf, UnicodeRange, UnicodeRangeSegment, LUMINANCE_WEIGHTS, register_typeface_simulator,
-    shared_brush_of, shared_pen_of, split_respecting_brackets, typeface_simulator,
+    TypefaceSimulatorOf, UnicodeRange, UnicodeRangeSegment, LiquidGlassMaterial, LiquidGlassRole, LiquidGlassShape,
+    LUMINANCE_WEIGHTS, register_typeface_simulator, shared_brush_of, shared_pen_of, split_respecting_brackets,
+    typeface_simulator,
 };
 #[cfg(any(test, feature = "testing"))]
 pub use ferroui_rendering_contracts::media::testing;

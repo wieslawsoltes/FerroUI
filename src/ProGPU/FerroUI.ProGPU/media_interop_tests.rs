@@ -150,7 +150,11 @@ fn shared_frame_conversion_and_nv12_shaders_render_and_retire_on_gpu() {
         assert_eq!(255, drawn[3]);
 
         let snap = counters.snapshot();
-        assert_eq!(1, snap.gpu_conversions, "{color:?}: converted once for two draws");
+        let expected_conversions = if color == FrameColor::Srgb && top_left_origin { 0 } else { 1 };
+        assert_eq!(
+            expected_conversions, snap.gpu_conversions,
+            "{color:?} top_left={top_left_origin}: expected {expected_conversions} GPU conversion(s) for two draws"
+        );
         assert_eq!(0, snap.preview.attempts, "{color:?}: zero CPU pixel transfers");
 
         bitmap.dispose();

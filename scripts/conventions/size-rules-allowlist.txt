@@ -15,3 +15,6 @@ embedded src/FerroUI.Designer.Language/schema.rs src/FerroUI.Designer.Language/s
 
 # Crates in two versions (`--duplicates`).
 duplicate browser miniz_oxide | png 0.18.1 (through `image`, a dependency of the ControlCatalog sample alone) needs 0.8, flate2 1.1 (the dictionaries of the FerroBoard component the catalog shows) 0.9; no library of the framework has either
+duplicate desktop hashbrown | default `ferroui-progpu` links `wgpu-native` (`wgpu-hal 30.0.1`), where `gpu-allocator 0.28.0` requires `hashbrown 0.16` while `wgpu-core`/`naga 30.0.1` require `hashbrown 0.17`
+duplicate desktop jni-sys | default `ferroui-progpu` (`--target all`) pulls `wgpu-hal 30.0.1` -> `ndk-sys 0.6.0` -> `jni-sys 0.3.1` (compatibility shim re-exporting `jni-sys 0.4.1`) on Android only
+duplicate desktop rustc-hash | default `ferroui-progpu` links `wgpu-native` (`wgpu-core`/`naga 30.0.1`), which upstream pins to `rustc-hash 1.1`, while FerroUI core crates use `rustc-hash 2.1`

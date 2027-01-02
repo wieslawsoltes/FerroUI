@@ -1,7 +1,7 @@
 //! The GPU objects the parts of a backend context share: the device, the engine of the offscreen
 //! targets, the textures and the rendering of a recorded scene.
 
-use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
+use crate::device::{ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
 #[cfg(any(not(target_os = "emscripten"), test))]
 use crate::groups::{GroupFrame, GroupTree};
@@ -177,13 +177,63 @@ impl Drop for GpuTexture {
 }
 
 /// A texture a recorded scene samples: the identity of its resource in the scene, the texture
-/// kept alive until the frame is rendered, and optional atlas-tile lease tokens pinning any
+/// kept alive until the frame is rendered, optional secondary chroma plane (`NV12`/`P010` UV),
+/// optional native platform import owner, and optional atlas-tile lease tokens pinning any
 /// sub-rectangles referenced by retained `GroupContent` fragments.
 pub(crate) struct SampledTexture {
     pub(crate) texture: Rc<GpuTexture>,
+    pub(crate) chroma: Option<Rc<GpuTexture>>,
+    pub(crate) _owner: Option<Rc<dyn std::any::Any>>,
+    pub(crate) frame_lease:
+        RefCell<Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease>>,
     pub(crate) resource_id: u64,
     pub(crate) generation: u64,
     pub(crate) tile_pins: Vec<Rc<()>>,
+}
+
+impl SampledTexture {
+    /// Takes the retained producer media frame lease, if any, for async GPU completion retirement.
+    pub(crate) fn take_frame_lease(
+        &self,
+    ) -> Option<ferroui_rendering_contracts::rendering::composition::frames::FrameLease> {
+        self.frame_lease.borrow_mut().take()
+    }
+
+    /// Appends `PRIMARY` (and `CHROMA` for dual-plane planar YUV) native scene external-image
+    /// bindings for this sampled texture.
+    pub(crate) fn push_native_bindings(
+        &self,
+        out: &mut Vec<progpu_native_sys::progpu::progpu_native_scene_external_image_binding>,
+    ) {
+        use progpu_native_sys::progpu::{
+            progpu_native_scene_external_image_binding, PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA,
+            PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+        };
+        out.push(progpu_native_scene_external_image_binding {
+            struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
+            flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
+            resource_id: self.resource_id,
+            generation: self.generation,
+            texture_view: self.texture.view() as usize,
+            width: self.texture.width(),
+            height: self.texture.height(),
+            reserved0: 0,
+            reserved1: 0,
+        });
+        if let Some(chroma) = &self.chroma {
+            out.push(progpu_native_scene_external_image_binding {
+                struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_CHROMA,
+                resource_id: self.resource_id,
+                generation: self.generation,
+                texture_view: chroma.view() as usize,
+                width: chroma.width(),
+                height: chroma.height(),
+                reserved0: 0,
+                reserved1: 0,
+            });
+        }
+    }
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -242,6 +292,30 @@ pub(crate) struct Recording {
 }
 
 impl Recording {
+    /// Schedules non-blocking GPU completion retirement for any direct zero-copy external media
+    /// frame leases sampled during this recording.
+    fn release_frame_leases<'a>(
+        engine: &ProGpuEngine,
+        images: impl IntoIterator<Item = &'a SampledTexture>,
+    ) {
+        let mut completion: Option<
+            ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion,
+        > = None;
+        for image in images {
+            if let Some(lease) = image.take_frame_lease() {
+                let c = completion.get_or_insert_with(
+                    ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion::new,
+                );
+                if c.retain(lease).is_err() {
+                    c.mark_indeterminate();
+                }
+            }
+        }
+        if let Some(completion) = completion {
+            engine.device().release_frames_after_submitted_work(completion);
+        }
+    }
+
     /// Renders the recording into `view` from the groups of `tree` when it was recorded as
     /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
     #[cfg(any(not(target_os = "emscripten"), test))]
@@ -256,10 +330,13 @@ impl Recording {
         }
         if frame.unsupported {
             crate::perf::groups_drawn_apart();
-            return crate::groups::render_pieces(tree, frame, engine, view, width, height);
+            let res = crate::groups::render_pieces(tree, frame, engine, view, width, height);
+            Self::release_frame_leases(engine, frame.images().into_iter().chain(self.images.iter()));
+            return res;
         }
         let started = crate::perf::enabled().then(Instant::now);
         let counts = crate::groups::render_groups(tree, frame, engine, view, width, height)?;
+        Self::release_frame_leases(engine, frame.images().into_iter().chain(self.images.iter()));
         if let Some(started) = started {
             crate::perf::groups(&counts, started.elapsed());
         }
@@ -276,20 +353,14 @@ impl Recording {
         let stream = self.scene.build().map_err(|error| error.to_string())?;
         let stream_bytes = stream.len();
         let started = crate::perf::enabled().then(Instant::now);
-        // The table of the engine is ordered by the identifiers of the resources.
-        let mut images: Vec<ExternalImage> = self
-            .images
-            .iter()
-            .map(|image| ExternalImage {
-                resource_id: image.resource_id,
-                generation: image.generation,
-                view: image.texture.view(),
-                width: image.texture.width(),
-                height: image.texture.height(),
-            })
-            .collect();
-        images.sort_by_key(|image| image.resource_id);
-        engine.bind_external_images(&images)?;
+        // The table of the engine is ordered strictly ascending by `(resource_id, role)`.
+        let mut bindings = Vec::with_capacity(self.images.len());
+        for image in &self.images {
+            image.push_native_bindings(&mut bindings);
+        }
+        bindings.sort_by_key(|binding| (binding.resource_id, binding.flags));
+        bindings.dedup_by_key(|binding| (binding.resource_id, binding.flags));
+        engine.bind_external_image_bindings(&bindings)?;
         let rendering = started.map(|_| Instant::now());
         let (effective_preserve, clear) = match self.frame_clear {
             Some(clear) => (
@@ -313,6 +384,7 @@ impl Recording {
             effective_preserve,
             clear,
         )?;
+        Self::release_frame_leases(engine, self.images.iter());
         if let (Some(started), Some(rendering)) = (started, rendering) {
             let scene_metrics: progpu_native_sys::progpu::progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
             crate::perf::scene(stream_bytes, rendering - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
@@ -455,6 +527,9 @@ pub(crate) struct Gpu {
     /// The layer effects of the offscreen engine (declared first: dropped before the engine,
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
+    /// LRU cache of compiled native WGSL effect graphs, cleared in `Drop` before `offscreen` so
+    /// native handles are destroyed while the owning engine is still alive.
+    effect_graphs: RefCell<crate::effect_graph::ProGpuEffectGraphCache>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// Shared `BGRA8Unorm` engine reused across window targets and backing layers so resizing a
     /// window or opening the first Metal/swapchain target reuses prewarmed pipelines and glyph
@@ -477,11 +552,20 @@ pub(crate) struct Gpu {
     scenes_3d: crate::scene3d::Scene3DPasses,
 }
 
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        // Destroy compiled native effect graphs while the offscreen engine and WebGPU device are
+        // still alive.
+        self.effect_graphs.get_mut().clear();
+    }
+}
+
 impl Gpu {
     pub(crate) fn new(device: ProGpuDevice) -> Rc<Self> {
         Rc::new(Self {
             device: Rc::new(device),
             effects: OnceCell::new(),
+            effect_graphs: RefCell::new(crate::effect_graph::ProGpuEffectGraphCache::default()),
             offscreen: OnceCell::new(),
             #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android", target_os = "emscripten"))]
             bgra_layer: OnceCell::new(),
@@ -494,6 +578,11 @@ impl Gpu {
             scenes: RefCell::new(Vec::new()),
             scenes_3d: crate::scene3d::Scene3DPasses::default(),
         })
+    }
+
+    /// LRU cache of compiled native WGSL effect graphs bound to this device's offscreen engine.
+    pub(crate) fn effect_graphs(&self) -> &RefCell<crate::effect_graph::ProGpuEffectGraphCache> {
+        &self.effect_graphs
     }
 
     /// The GPU 3D scene pass cache of this device (`Viewport3D`).
@@ -681,6 +770,9 @@ impl Gpu {
                 crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
+                }
+                if matches!(level, MemoryTrimLevel::Critical) {
+                    self.effect_graphs.borrow_mut().clear();
                 }
                 if let Some(Some(engine)) = self.offscreen.get() {
                     engine.trim_memory();

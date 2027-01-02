@@ -296,6 +296,7 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
         .with(move |b: &Ref<Border>| {
             let vis: Ref<Visual> = b.clone().upcast();
             st_m.node_visuals.borrow_mut().insert(nid, vis.downgrade());
+            st_m.invalidate_spatial_index();
             st_m.invalidate_wires();
         })
         .on_pointer_pressed(move |e| {
@@ -434,6 +435,7 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
                     }
                 }
             }
+            st_mv.invalidate_spatial_index();
             st_mv.invalidate_wires();
         })
         .on_pointer_released(move |e| {
@@ -453,6 +455,9 @@ pub fn build_node_visual(state: VisualGraphState, nid: NodeId) -> Element {
                 if changed && st_r.eval_rev.is_alive() {
                     st_r.eval_rev
                         .update(|revision| *revision = revision.wrapping_add(1));
+                }
+                if changed {
+                    st_r.invalidate_spatial_index();
                 }
                 st_r.invalidate_wires();
             }
@@ -527,6 +532,7 @@ fn build_port_row(
             st_m.socket_visuals
                 .borrow_mut()
                 .insert((nid, dir, pidx), vis.downgrade());
+            st_m.invalidate_spatial_index();
             st_m.invalidate_wires();
         })
         .on_pointer_entered(move |e| {
@@ -587,6 +593,7 @@ fn build_port_row(
                 .map(|l| e.get_position(Some(&l)))
                 .unwrap_or_else(|| e.get_position(None));
             st_p.last_pointer.set(Some(spt));
+            st_p.sync_spatial_index();
             *st_p.active_wire.borrow_mut() = Some(ActiveWireDrag {
                 from_node: nid,
                 from_port: pidx,

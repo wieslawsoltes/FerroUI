@@ -31,19 +31,25 @@ use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapInte
 use ferroui_rendering_contracts::media::{BoxShadows, Color, EdgeMode, GeometryCombineMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_rendering_contracts::media::effects::{IEffect, ImmutableBlurEffect, ImmutableCustomEffect};
 use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+use ferroui_rendering_contracts::media::liquid_glass_material::{LiquidGlassMaterial, LiquidGlassShape};
 use ferroui_rendering_contracts::media::{
     AcrylicBackgroundSource, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, IExperimentalAcrylicMaterial,
     ImmutableLuminanceToAlphaEffect, TileMode,
 };
 use ferroui_rendering_contracts::platform::{
     AlphaFormat, EffectRasterRegion, IBitmapImpl, IDrawingContextImpl,
-    IDrawingContextImplWithEffects, IDrawingContextImplWithLayerEffects,
-    IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport,
-    IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat,
+    IDrawingContextImplWithEffectGraph, IDrawingContextImplWithEffects,
+    IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextLayerImpl,
+    IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl,
+    IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat,
     PixelOperation, RenderTargetSceneInfo,
 };
 #[cfg(any(not(target_os = "emscripten"), test))]
 use ferroui_rendering_contracts::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+    CompiledWgslEffectGraph, WgslPixelFormat,
+};
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameLease, FrameRotation};
 use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
 use ferroui_rendering_contracts::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
 use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame;
@@ -1085,7 +1091,11 @@ impl ProGpuDrawingContext {
     /// Registers `texture` once per scene and optionally attaches an atlas-tile pin token so
     /// retained `GroupContent` fragments keep sampled atlas slots alive.
     fn register_external_texture(&mut self, texture: Rc<GpuTexture>, pin: Option<Rc<()>>) -> Option<u32> {
-        if let Some((own, index)) = self.textures.iter_mut().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+        if let Some((own, index)) = self
+            .textures
+            .iter_mut()
+            .find(|(own, _)| own.chroma.is_none() && Rc::ptr_eq(&own.texture, &texture))
+        {
             if let Some(pin) = pin {
                 own.tile_pins.push(pin);
             }
@@ -1100,8 +1110,67 @@ impl ProGpuDrawingContext {
         );
         let (index, resource_id, generation) = self.record(result)?;
         let tile_pins = pin.into_iter().collect();
-        self.textures
-            .push((SampledTexture { texture, resource_id, generation, tile_pins }, index));
+        self.textures.push((
+            SampledTexture {
+                texture,
+                chroma: None,
+                _owner: None,
+                frame_lease: std::cell::RefCell::new(None),
+                resource_id,
+                generation,
+                tile_pins,
+            },
+            index,
+        ));
+        Some(index)
+    }
+
+    /// Registers a direct zero-copy external media texture (single-plane RGB or dual-plane
+    /// `PRIMARY` luma + `CHROMA` UV) once per scene, retaining any native platform `owner` and
+    /// producer `lease` until GPU queue completion.
+    fn register_direct_external_texture(
+        &mut self,
+        texture: Rc<GpuTexture>,
+        chroma: Option<Rc<GpuTexture>>,
+        owner: Option<Rc<dyn Any>>,
+        lease: Option<FrameLease>,
+    ) -> Option<u32> {
+        if let Some((own, index)) = self.textures.iter_mut().find(|(own, _)| {
+            Rc::ptr_eq(&own.texture, &texture)
+                && match (&own.chroma, &chroma) {
+                    (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                }
+        }) {
+            if own._owner.is_none() {
+                own._owner = owner;
+            }
+            if own.frame_lease.borrow().is_none() {
+                *own.frame_lease.borrow_mut() = lease;
+            }
+            return Some(*index);
+        }
+        let (width, height) = (texture.width(), texture.height());
+        let result = self.scene_raw().add_external_image_with_identity(
+            width,
+            height,
+            texture.id() | (1u64 << 62),
+            texture.version().max(1),
+        );
+        let (index, resource_id, generation) = self.record(result)?;
+        self.textures.push((
+            SampledTexture {
+                texture,
+                chroma,
+                _owner: owner,
+                frame_lease: std::cell::RefCell::new(lease),
+                resource_id,
+                generation,
+                tile_pins: Vec::new(),
+            },
+            index,
+        ));
         Some(index)
     }
 
@@ -3838,9 +3907,15 @@ impl ProGpuDrawingContext {
     }
 
     /// The image resource of the scene for a bitmap: a layer of the same device (sampled from
-    /// its texture) or a bitmap of pixels (uploaded into a 2D shelf atlas or dedicated texture),
-    /// added once per scene. None (with a note) for what the backend cannot sample.
-    fn image(&mut self, source: &dyn IBitmapImpl) -> Option<SceneImage> {
+    /// its texture), a zero-copy external media frame (direct single-pass sRGB passthrough or
+    /// dual-plane `PRIMARY`+`CHROMA` planar YUV with `progpu_native_scene_image_effect`, falling
+    /// back to lazy GPU conversion when needed), or a bitmap of pixels (uploaded into a 2D shelf
+    /// atlas or dedicated texture), added once per scene. None (with a note) for what the backend
+    /// cannot sample.
+    fn image_with_effect(
+        &mut self,
+        source: &dyn IBitmapImpl,
+    ) -> Option<(SceneImage, Option<progpu_native_sys::progpu::progpu_native_scene_image_effect>)> {
         let any = source.as_any();
         if let Some(layer) = any.downcast_ref::<ProGpuLayer>() {
             let texture = layer.texture()?;
@@ -3850,19 +3925,80 @@ impl ProGpuDrawingContext {
             }
             let (width, height) = (texture.width(), texture.height());
             let index = self.register_external_texture(texture.clone(), None)?;
-            return Some(SceneImage::full(index, width, height, width * 4, true, false));
+            return Some((SceneImage::full(index, width, height, width * 4, true, false), None));
         }
         if let Some(frame) = any.downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
             let gpu = self.gpu.as_ref()?;
+            if gpu.device().id() != frame.device_id() || gpu.device().is_lost() {
+                return None;
+            }
+            #[cfg(any(not(target_os = "emscripten"), test))]
+            let inside_fragment = self.groups.as_ref().is_some_and(|groups| groups.fragment.is_some());
+            #[cfg(not(any(not(target_os = "emscripten"), test)))]
+            let inside_fragment = false;
+            let is_pipelined = self.pipelined_target.is_some();
+
+            if !inside_fragment {
+                if let Some(direct) = frame.direct_external_binding() {
+                    if direct.is_direct_passthrough_rgb {
+                        let (width, height) = (direct.width, direct.height);
+                        let index = self.register_direct_external_texture(
+                            direct.primary_texture,
+                            None,
+                            direct.owner,
+                            direct.lease,
+                        )?;
+                        return Some((
+                            SceneImage::full(
+                                index,
+                                width,
+                                height,
+                                width * 4,
+                                direct.premultiplied,
+                                direct.opaque,
+                            ),
+                            None,
+                        ));
+                    }
+                    if !is_pipelined
+                        && direct.is_direct_planar_yuv
+                        && !direct.orientation.origin_bottom_left
+                        && direct.orientation.rotation == FrameRotation::None
+                        && !direct.orientation.mirrored
+                    {
+                        if let Some(chroma) = direct.chroma_texture {
+                            let (width, height) = (direct.width, direct.height);
+                            let index = self.register_direct_external_texture(
+                                direct.primary_texture,
+                                Some(chroma),
+                                direct.owner,
+                                direct.lease,
+                            )?;
+                            return Some((
+                                SceneImage::full(
+                                    index,
+                                    width,
+                                    height,
+                                    width * 4,
+                                    direct.premultiplied,
+                                    direct.opaque,
+                                ),
+                                Some(direct.image_effect),
+                            ));
+                        }
+                    }
+                }
+            }
+
             let texture = frame.texture(gpu)?;
             let (width, height) = (texture.width(), texture.height());
             let index = self.register_external_texture(texture, None)?;
-            return Some(SceneImage::full(index, width, height, width * 4, true, frame.is_opaque()));
+            return Some((SceneImage::full(index, width, height, width * 4, true, frame.is_opaque()), None));
         }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
             let key = (bitmap.id(), bitmap.version());
             if let Some(image) = self.bitmaps.get(&key) {
-                return Some(*image);
+                return Some((*image, None));
             }
             let size = bitmap.pixel_size();
             if size.width <= 0 || size.height <= 0 {
@@ -3914,7 +4050,7 @@ impl ProGpuDrawingContext {
                         opaque: is_rgb565 || alpha == AlphaFormat::Opaque,
                     };
                     self.bitmaps.insert(key, image);
-                    return Some(image);
+                    return Some((image, None));
                 }
             }
             let result = if is_rgb565 {
@@ -3935,7 +4071,7 @@ impl ProGpuDrawingContext {
                 is_rgb565 || alpha == AlphaFormat::Opaque,
             );
             self.bitmaps.insert(key, image);
-            return Some(image);
+            return Some((image, None));
         }
         notes::note_once("bitmap-kind", "a bitmap of another backend is not drawn by the ProGPU backend");
         None
@@ -4676,7 +4812,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if self.clipped_out(bounds) {
             return;
         }
-        let Some(image) = self.image(source) else { return };
+        let Some((image, image_effect)) = self.image_with_effect(source) else { return };
         // Re-clamp against the actual GPU image dimensions in case a layer/external frame size
         // differs from `source.pixel_size()`.
         let (source_rect, dest_rect, bounds) = if image.width as i32 == pixel_size.width && image.height as i32 == pixel_size.height {
@@ -4703,7 +4839,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         if image.premultiplied {
             flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED;
         }
-        if image.opaque {
+        if image.opaque && image_effect.is_none() {
             flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_ALPHA_IGNORE;
         }
         let sampling = match self.render_options.last().map(|options| options.bitmap_interpolation_mode) {
@@ -4716,6 +4852,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             source_rect.width,
             source_rect.height,
         );
+        let clamped_opacity = opacity.min(1.0) as f32;
+        let effect_opacity_layer = image_effect.is_some() && clamped_opacity < 1.0;
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
             flags,
@@ -4726,7 +4864,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             source_rect: image_rect(atlas_source),
             destination_rect: image_rect(dest_rect),
             transform: identity(),
-            opacity: opacity.min(1.0) as f32,
+            opacity: if effect_opacity_layer { 1.0 } else { clamped_opacity },
             max_anisotropy: 1,
         };
         let blend = self
@@ -4737,6 +4875,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let masked_source =
             blend == BitmapBlendingMode::Source && (self.current.mask != NO_INDEX || self.clip_region.is_some());
         let blend_layer = !matches!(blend, BitmapBlendingMode::Unspecified | BitmapBlendingMode::SourceOver);
+        let pushed_layer = blend_layer || effect_opacity_layer;
         if masked_source {
             // `PROGPU_NATIVE_BLEND_SRC` on a rectangular layer replaces every pixel in the layer
             // bounds (including transparent pixels outside a vector clip mask). Emulate exact
@@ -4746,14 +4885,22 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             self.draw_rectangle(Some(&white), None, RoundedRect::from_rect(dest_rect), &BoxShadows::default());
             self.flush_analytic();
             self.pop_scene_layer();
-            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_PLUS);
-        } else if blend_layer {
-            self.push_scene_layer(Some(dest_rect), 1.0, native_blend(blend));
+            self.push_scene_layer(
+                Some(dest_rect),
+                if effect_opacity_layer { f64::from(clamped_opacity) } else { 1.0 },
+                PROGPU_NATIVE_BLEND_PLUS,
+            );
+        } else if pushed_layer {
+            self.push_scene_layer(
+                Some(dest_rect),
+                if effect_opacity_layer { f64::from(clamped_opacity) } else { 1.0 },
+                if blend_layer { native_blend(blend) } else { PROGPU_NATIVE_BLEND_SRC_OVER },
+            );
         }
         let region_clip = if self.clip_region.is_some() {
             match self.region_hits(bounds) {
                 RegionHits::Empty => {
-                    if blend_layer {
+                    if pushed_layer {
                         self.pop_scene_layer();
                     }
                     return;
@@ -4762,11 +4909,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 RegionHits::Many(hits) => {
                     self.with_region_slices(hits, |ctx| {
                         if let Some(state) = ctx.state_for_bounds(bounds) {
-                            let result = ctx.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+                            let result = if let Some(effect) = image_effect.as_ref() {
+                                ctx.scene().draw_image_with_effect(image.index, &draw, effect, image_rect(bounds), state)
+                            } else {
+                                ctx.scene().draw_image(image.index, &draw, image_rect(bounds), state)
+                            };
                             ctx.record(result);
                         }
                     });
-                    if blend_layer {
+                    if pushed_layer {
                         self.pop_scene_layer();
                     }
                     return;
@@ -4776,10 +4927,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             None
         };
         if let Some(state) = self.state_for_bounds_with_clip(bounds, region_clip) {
-            let result = self.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+            let result = if let Some(effect) = image_effect.as_ref() {
+                self.scene().draw_image_with_effect(image.index, &draw, effect, image_rect(bounds), state)
+            } else {
+                self.scene().draw_image(image.index, &draw, image_rect(bounds), state)
+            };
             self.record(result);
         }
-        if blend_layer {
+        if pushed_layer {
             self.pop_scene_layer();
         }
     }
@@ -5509,6 +5664,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         Some(self)
     }
 
+    fn as_drawing_context_impl_with_effect_graph(&mut self) -> Option<&mut dyn IDrawingContextImplWithEffectGraph> {
+        Some(self)
+    }
+
     fn prefers_primitive_batches(&self) -> bool {
         // ProGPU performs its own scene-wide analytic, glyph, and retained-group coalescing
         // (`pending_bg`, `deferred_fg_analytic`, `pending_glyphs`, `pending_rrect4`). Going through
@@ -5924,9 +6083,23 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
         let Some(fragment) = fragment.as_any().downcast_ref::<ProGpuFragment>() else {
             return false;
         };
-        if fragment.key != self.fragment_key() {
-            crate::perf::fragment(2);
-            return false;
+        let current_key = self.fragment_key();
+        if fragment.key != current_key {
+            let Some(properties) = fragment.key.property_only_delta(&current_key) else {
+                crate::perf::fragment(2);
+                return false;
+            };
+            crate::perf::fragment(0);
+            if let Some(content) = &fragment.content {
+                self.close_segment();
+                if let Some(groups) = self.groups.as_mut() {
+                    groups.frame.pieces.push(Piece::RetainedFragment {
+                        content: content.clone(),
+                        properties,
+                    });
+                }
+            }
+            return true;
         }
         crate::perf::fragment(0);
         if let Some(content) = &fragment.content {
@@ -6962,7 +7135,15 @@ impl ProGpuDrawingContext {
             let mut recording = Recording {
                 scene,
                 error: None,
-                images: vec![SampledTexture { texture: src.clone(), resource_id, generation, tile_pins: Vec::new() }],
+                images: vec![SampledTexture {
+                    texture: src.clone(),
+                    chroma: None,
+                    _owner: None,
+                    frame_lease: std::cell::RefCell::new(None),
+                    resource_id,
+                    generation,
+                    tile_pins: Vec::new(),
+                }],
                 #[cfg(any(not(target_os = "emscripten"), test))]
                 groups: None,
                 frame_clear: None,
@@ -7742,6 +7923,383 @@ impl IDrawingContextWithAcrylicLikeSupport for ProGpuDrawingContext {
             }
         }
         self.pop_clip();
+    }
+}
+
+impl ProGpuDrawingContext {
+    /// Resolves an input `IBitmapImpl` to a standalone exact-size `GpuTexture` suitable for
+    /// `[0, 1]` UV sampling inside a WGSL effect graph pass (never returning a padded shelf-atlas
+    /// page with non-zero offset).
+    fn resolve_effect_graph_bitmap_texture(gpu: &Rc<Gpu>, source: &dyn IBitmapImpl) -> Option<Rc<GpuTexture>> {
+        let any = source.as_any();
+        if let Some(layer) = any.downcast_ref::<ProGpuLayer>() {
+            let texture = layer.texture()?;
+            return Rc::ptr_eq(gpu.device(), texture.device()).then(|| texture.clone());
+        }
+        if let Some(frame) = any.downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
+            return frame.texture(gpu);
+        }
+        if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
+            let size = bitmap.pixel_size();
+            if size.width <= 0 || size.height <= 0 {
+                return None;
+            }
+            let (width, height) = (size.width as u32, size.height as u32);
+            let tex = gpu.texture_of_size(width, height);
+            let format = bitmap.pixel_format();
+            let row_bytes = bitmap.row_bytes();
+            let tight_row = (width as usize) * 4;
+            match format {
+                PixelFormat::RGB565 => {
+                    let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                        crate::bitmap::rgb565_to_rgba8888(pixels, width as usize, height as usize, row_bytes)
+                    });
+                    tex.write(&rgba);
+                }
+                PixelFormat::BGRA8888 => {
+                    let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                        let mut out = vec![0u8; tight_row * height as usize];
+                        for y in 0..height as usize {
+                            let src_row = &pixels[y * row_bytes..y * row_bytes + tight_row];
+                            let dst_row = &mut out[y * tight_row..(y + 1) * tight_row];
+                            for (dst_px, src_px) in dst_row.chunks_exact_mut(4).zip(src_row.chunks_exact(4)) {
+                                dst_px[0] = src_px[2];
+                                dst_px[1] = src_px[1];
+                                dst_px[2] = src_px[0];
+                                dst_px[3] = src_px[3];
+                            }
+                        }
+                        out
+                    });
+                    tex.write(&rgba);
+                }
+                _ => {
+                    if row_bytes == tight_row {
+                        bitmap.with_pixels_for_upload(|pixels| tex.write(pixels));
+                    } else {
+                        let rgba = bitmap.with_pixels_for_upload(|pixels| {
+                            let mut out = vec![0u8; tight_row * height as usize];
+                            for y in 0..height as usize {
+                                let src_row = &pixels[y * row_bytes..y * row_bytes + tight_row];
+                                out[y * tight_row..(y + 1) * tight_row].copy_from_slice(src_row);
+                            }
+                            out
+                        });
+                        tex.write(&rgba);
+                    }
+                }
+            }
+            return Some(tex);
+        }
+        None
+    }
+
+    fn allocate_effect_graph_output_texture(
+        gpu: &Rc<Gpu>,
+        width: u32,
+        height: u32,
+        format: WgslPixelFormat,
+    ) -> Rc<GpuTexture> {
+        match format {
+            WgslPixelFormat::Rgba8Unorm => gpu.texture_of_size(width, height),
+            WgslPixelFormat::Bgra8Unorm => GpuTexture::new_with_format(
+                gpu.device(),
+                width,
+                height,
+                progpu_native_sys::webgpu::WGPUTextureFormat_BGRA8Unorm,
+            ),
+            WgslPixelFormat::Rgba16Float => GpuTexture::new_with_format(
+                gpu.device(),
+                width,
+                height,
+                progpu_native_sys::webgpu::WGPUTextureFormat_RGBA16Float,
+            ),
+        }
+    }
+
+    fn composite_effect_graph_output(&mut self, output: Rc<GpuTexture>, dest_rect: Rect, opacity: f32) {
+        self.refuse_fragment();
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            self.has_effects = true;
+        }
+        let bounds = transform_bounds(dest_rect, &self.current.transform);
+        if self.clipped_out(bounds) {
+            return;
+        }
+        let Some(image) = self.sampled_texture(&output, false) else {
+            return;
+        };
+        let draw = progpu_native_scene_image_draw {
+            struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
+            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED,
+            image_width: image.tex_width,
+            image_height: image.tex_height,
+            row_bytes: image.row_bytes,
+            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR,
+            source_rect: image_rect(Rect::new(0.0, 0.0, image.width as f64, image.height as f64)),
+            destination_rect: image_rect(dest_rect),
+            transform: identity(),
+            opacity: opacity.clamp(0.0, 1.0),
+            max_anisotropy: 1,
+        };
+        let region_clip = if self.clip_region.is_some() {
+            match self.region_hits(bounds) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => Some(r),
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| {
+                        if let Some(state) = ctx.state_for_bounds(bounds) {
+                            let result = ctx.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+                            ctx.record(result);
+                        }
+                    });
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        if let Some(state) = self.state_for_bounds_with_clip(bounds, region_clip) {
+            let result = self.scene().draw_image(image.index, &draw, image_rect(bounds), state);
+            self.record(result);
+        }
+    }
+}
+
+impl IDrawingContextImplWithEffectGraph for ProGpuDrawingContext {
+    fn supports_compiled_effect_graph(&self, compiled: &CompiledWgslEffectGraph) -> bool {
+        self.gpu.is_some()
+            && !compiled.passes.is_empty()
+            && !compiled
+                .source_parameters
+                .iter()
+                .any(|param| param.eq_ignore_ascii_case("Backdrop"))
+    }
+
+    fn draw_compiled_effect_graph(
+        &mut self,
+        bounds: Rect,
+        compiled: &CompiledWgslEffectGraph,
+        pass_uniform_overrides: &[&[f32]],
+        child_bitmaps: &[&dyn IBitmapImpl],
+        opacity: f64,
+    ) -> bool {
+        use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::WgslPassInput;
+        use progpu_native_sys::webgpu::WGPUTextureView;
+
+        if !self.supports_compiled_effect_graph(compiled) {
+            return false;
+        }
+        if !bounds.width.is_finite()
+            || !bounds.height.is_finite()
+            || bounds.width <= 0.0
+            || bounds.height <= 0.0
+            || !opacity.is_finite()
+            || opacity <= 0.0
+        {
+            return true;
+        }
+        let device_bounds = transform_bounds(bounds, &self.current.transform);
+        if self.clipped_out(device_bounds) {
+            return true;
+        }
+        let width = (device_bounds.width.ceil().max(1.0) as u32).min(4096);
+        let height = (device_bounds.height.ceil().max(1.0) as u32).min(4096);
+        let Some(gpu) = self.gpu.clone() else {
+            return false;
+        };
+        let Some(engine) = gpu.offscreen().cloned() else {
+            return false;
+        };
+
+        let mut resolved_textures = Vec::with_capacity(child_bitmaps.len());
+        for &bitmap in child_bitmaps {
+            let Some(tex) = Self::resolve_effect_graph_bitmap_texture(&gpu, bitmap) else {
+                return false;
+            };
+            resolved_textures.push(tex);
+        }
+
+        let mut uses_content = false;
+        let mut uses_backdrop = false;
+        let mut uses_child_image = false;
+        let mut max_child_slot = 0u32;
+        for pass in &compiled.passes {
+            for binding in &pass.inputs {
+                match binding.input {
+                    WgslPassInput::Content | WgslPassInput::PlanarLuma => uses_content = true,
+                    WgslPassInput::Backdrop => uses_backdrop = true,
+                    WgslPassInput::ChildImage(slot) => {
+                        uses_child_image = true;
+                        max_child_slot = max_child_slot.max(slot);
+                    }
+                    WgslPassInput::PlanarChroma => {
+                        uses_child_image = true;
+                    }
+                    WgslPassInput::IntermediateSlot(_) => {}
+                }
+            }
+        }
+
+        let views: Vec<WGPUTextureView> = resolved_textures.iter().map(|t| t.view()).collect();
+        let (content_view, backdrop_view, child_views): (
+            Option<WGPUTextureView>,
+            Option<WGPUTextureView>,
+            &[WGPUTextureView],
+        ) = if uses_content {
+            if uses_child_image
+                && (views.len() > (max_child_slot as usize + 1)
+                    || !compiled.source_parameters.is_empty())
+            {
+                (
+                    views.first().copied(),
+                    None,
+                    if views.len() > 1 { &views[1..] } else { &[] },
+                )
+            } else {
+                (views.first().copied(), None, views.as_slice())
+            }
+        } else if uses_backdrop && !uses_child_image && !views.is_empty() {
+            (None, Some(views[0]), &[])
+        } else {
+            (None, None, views.as_slice())
+        };
+
+        let output =
+            Self::allocate_effect_graph_output_texture(&gpu, width, height, compiled.output_format);
+        let executed = gpu.effect_graphs().borrow_mut().execute_compiled(
+            &engine,
+            compiled,
+            pass_uniform_overrides,
+            width,
+            height,
+            content_view,
+            backdrop_view,
+            output.view(),
+            child_views,
+        );
+        // Keep input textures alive until after `execute_compiled` finishes submitting GPU work.
+        drop(resolved_textures);
+        if executed.is_err() {
+            return false;
+        }
+        output.changed();
+        self.composite_effect_graph_output(output, bounds, opacity.clamp(0.0, 1.0) as f32);
+        true
+    }
+
+    fn draw_liquid_glass(&mut self, bounds: RoundedRect, material: &LiquidGlassMaterial) -> bool {
+        if !bounds.rect.width.is_finite()
+            || !bounds.rect.height.is_finite()
+            || bounds.rect.width <= 0.0
+            || bounds.rect.height <= 0.0
+            || !material.opacity.is_finite()
+            || material.opacity <= 0.0
+        {
+            return true;
+        }
+        let device_bounds = transform_bounds(bounds.rect, &self.current.transform);
+        if self.clipped_out(device_bounds) {
+            return true;
+        }
+
+        if material.uses_opaque_fallback() {
+            let fallback_rrect = if material.shape == LiquidGlassShape::Capsule {
+                let r = bounds.rect.width.min(bounds.rect.height) * 0.5;
+                RoundedRect::from_radius(bounds.rect, r)
+            } else if bounds.is_rounded() {
+                bounds
+            } else if material.corner_radii.iter().any(|&r| r > 0.0) {
+                let c = material.corner_radii;
+                RoundedRect::new(
+                    bounds.rect,
+                    Vector::new(f64::from(c[0]), f64::from(c[0])),
+                    Vector::new(f64::from(c[1]), f64::from(c[1])),
+                    Vector::new(f64::from(c[2]), f64::from(c[2])),
+                    Vector::new(f64::from(c[3]), f64::from(c[3])),
+                )
+            } else {
+                bounds
+            };
+            let fill = ImmutableSolidColorBrush::with_opacity(
+                material.fallback_color,
+                f64::from(material.opacity.clamp(0.0, 1.0)),
+            );
+            let border_pen = if material.increase_contrast {
+                let border_color = if material.dark_mode {
+                    Color::from_argb(0xCC, 0xFF, 0xFF, 0xFF)
+                } else {
+                    Color::from_argb(0xCC, 0x1C, 0x1C, 0x1E)
+                };
+                let brush = Rc::new(ImmutableSolidColorBrush::with_opacity(
+                    border_color,
+                    f64::from(material.opacity.clamp(0.0, 1.0)),
+                ));
+                Some(ferroui_rendering_contracts::media::immutable::ImmutablePen::new(
+                    Some(brush),
+                    1.0,
+                    None,
+                    ferroui_rendering_contracts::media::PenLineCap::Flat,
+                    PenLineJoin::Miter,
+                    10.0,
+                ))
+            } else {
+                None
+            };
+            self.draw_rectangle(
+                Some(&fill),
+                border_pen.as_ref().map(|p| p as &dyn IPen),
+                fallback_rrect,
+                &BoxShadows::default(),
+            );
+            return true;
+        }
+
+        let Some(gpu) = self.gpu.clone() else {
+            return false;
+        };
+        let Some(engine) = gpu.offscreen().cloned() else {
+            return false;
+        };
+        let width = (device_bounds.width.ceil().max(1.0) as u32).min(4096);
+        let height = (device_bounds.height.ceil().max(1.0) as u32).min(4096);
+        let effective_material = if material.shape == LiquidGlassShape::RoundedRect
+            && bounds.is_rounded()
+            && material.corner_radii.iter().all(|&r| r <= 0.0)
+        {
+            let mut m = material.clone();
+            m.corner_radii = [
+                bounds.radii_top_left.x as f32,
+                bounds.radii_top_right.x as f32,
+                bounds.radii_bottom_right.x as f32,
+                bounds.radii_bottom_left.x as f32,
+            ];
+            m
+        } else {
+            material.clone()
+        };
+
+        let output = gpu.texture_of_size(width, height);
+        if gpu
+            .effect_graphs()
+            .borrow_mut()
+            .execute_liquid_glass(
+                &engine,
+                &effective_material,
+                WgslPixelFormat::Rgba8Unorm,
+                width,
+                height,
+                std::ptr::null_mut(),
+                output.view(),
+            )
+            .is_err()
+        {
+            return false;
+        }
+        output.changed();
+        self.composite_effect_graph_output(output, bounds.rect, material.opacity.clamp(0.0, 1.0));
+        true
     }
 }
 

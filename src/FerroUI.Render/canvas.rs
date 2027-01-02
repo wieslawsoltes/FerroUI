@@ -261,6 +261,41 @@ impl<'a> Canvas<'a> {
         self.ctx.draw_bitmap(raw, opacity, src_rect, dst_rect);
     }
 
+    /// Draws a zero-copy [`ExternalTextureLease`](crate::ExternalTextureLease) directly into
+    /// `dest` with `opacity` (`0.0..=1.0`) without any CPU `WriteableBitmap` staging or RGBA8 copy.
+    pub fn draw_external_texture(
+        &mut self,
+        lease: &crate::external_texture::ExternalTextureLease,
+        dest: Rect,
+        opacity: f64,
+    ) {
+        self.draw_external_texture_rect(lease, lease.source_rect(), dest, opacity);
+    }
+
+    /// Draws a sub-rectangle `src_rect` (in texture pixels) of a zero-copy
+    /// [`ExternalTextureLease`](crate::ExternalTextureLease) into `dest` with `opacity` (`0.0..=1.0`).
+    pub fn draw_external_texture_rect(
+        &mut self,
+        lease: &crate::external_texture::ExternalTextureLease,
+        src_rect: Rect,
+        dest: Rect,
+        opacity: f64,
+    ) {
+        if !lease.is_current()
+            || !opacity.is_finite()
+            || opacity <= 0.0
+            || dest.width <= 0.0
+            || dest.height <= 0.0
+            || src_rect.width <= 0.0
+            || src_rect.height <= 0.0
+        {
+            return;
+        }
+        let clamped_opacity = opacity.clamp(0.0, 1.0);
+        self.ctx
+            .draw_bitmap(&**lease.shared_bitmap(), clamped_opacity, src_rect, dest);
+    }
+
     /// Draws a pre-shaped backend [`IGlyphRunImpl`] or [`ShapedRun`] using `paint`'s fill brush.
     pub fn draw_glyph_run(&mut self, glyph_run: &(impl AsGlyphRunImpl + ?Sized), paint: &Paint) {
         self.ctx.draw_glyph_run(paint.fill_brush(), glyph_run.as_glyph_run_impl());

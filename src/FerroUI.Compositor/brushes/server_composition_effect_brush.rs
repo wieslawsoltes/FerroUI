@@ -9,10 +9,16 @@ use crate::media::{
     BoxShadows, Color, ColorMatrix, ColorMatrixAlphaMode, EffectExtensions, IEffect, ImmutableBlurEffect,
     ImmutableDropShadowEffect,
 };
-use crate::platform::{AlphaFormat, IDrawingContextImpl, PixelFormat, PixelFormats, PixelOperation, SharedBitmapImpl};
+use crate::platform::{
+    AlphaFormat, IBitmapImpl, IDrawingContextImpl, PixelFormat, PixelFormats, PixelOperation,
+    SharedBitmapImpl,
+};
 use crate::effects::{
     blur_amount_to_radius, EffectColor, EffectGraph, EffectMatrix, EffectNode, EffectNodeKind,
     EffectScalar, PixelOp,
+};
+use ferroui_rendering_contracts::rendering::composition::effects::wgsl_effect_graph::{
+    compile_wgsl_effect_graph, lower_effect_graph_to_wgsl, CompiledWgslEffectGraph, WgslPixelFormat,
 };
 use crate::generated::{ServerCompositionBrushHooks, ServerCompositionBrushProps};
 use crate::server::{
@@ -80,6 +86,10 @@ pub struct ServerCompositionEffectBrush {
     /// of the GPU programs ([`paint_effect_graph_for_prewarm`]); `None` for
     /// a brush of a visual, whose unbound sources draw nothing.
     stand_in: RefCell<Option<Arc<SharedBitmapImpl>>>,
+    /// Lazily lowered & pass-fused compiled WGSL effect graph for GPU backends supporting
+    /// `IDrawingContextImplWithEffectGraph`. Cached once per brush; animated property changes
+    /// update uniform slices in place without recompiling pipelines.
+    compiled_wgsl: RefCell<Option<Option<Arc<CompiledWgslEffectGraph>>>>,
 }
 
 impl ServerCompositionEffectBrush {
@@ -100,6 +110,7 @@ impl ServerCompositionEffectBrush {
             sources: RefCell::new(Vec::new()),
             painting: Cell::new(false),
             stand_in: RefCell::new(None),
+            compiled_wgsl: RefCell::new(None),
         });
         brush.base.object().activate();
         brush
@@ -123,6 +134,122 @@ impl ServerCompositionEffectBrush {
     /// The property set of the brush, once the first batch arrived.
     pub fn properties(&self) -> Option<Rc<ServerCompositionPropertySet>> {
         self.properties.borrow().clone()
+    }
+
+    /// Returns (lazily compiling and caching) the pass-fused [`CompiledWgslEffectGraph`]
+    /// lowered from this brush's [`EffectGraph`].
+    pub fn compiled_wgsl_graph(&self) -> Option<Arc<CompiledWgslEffectGraph>> {
+        if let Some(cached) = self.compiled_wgsl.borrow().as_ref() {
+            return cached.clone();
+        }
+        let lowered = EffectGraphPainter::lower_to_wgsl_graph(&self.graph, WgslPixelFormat::Rgba8Unorm)
+            .map(Arc::new);
+        *self.compiled_wgsl.borrow_mut() = Some(lowered.clone());
+        lowered
+    }
+
+    /// Evaluates dynamic per-pass uniform float slices for `compiled` from this brush's live
+    /// [`ServerCompositionPropertySet`] and target `rect`, without triggering shader rebuilds.
+    #[inline(never)]
+    pub fn evaluate_wgsl_pass_uniforms(
+        &self,
+        compiled: &CompiledWgslEffectGraph,
+        rect: Rect,
+    ) -> Vec<Vec<f32>> {
+        let mut buffers = compiled.create_mutable_uniform_buffers();
+        compiled.write_viewport_uniforms(&mut buffers, rect.width as f32, rect.height as f32);
+        let Some(properties) = self.properties.borrow().clone() else {
+            return buffers;
+        };
+        for pass in &compiled.passes {
+            for binding in &pass.uniform_bindings {
+                let value = properties.get_value(&binding.name);
+                if let Some(scalar) = value.try_cast::<f64>() {
+                    let s = scalar as f32;
+                    if s.is_finite() {
+                        let _ = compiled.update_named_uniform(&mut buffers, &binding.name, &[s]);
+                    }
+                } else if let Some(color) = value.try_cast::<Color>() {
+                    let rgba = [
+                        f32::from(color.r) / 255.0,
+                        f32::from(color.g) / 255.0,
+                        f32::from(color.b) / 255.0,
+                        f32::from(color.a) / 255.0,
+                    ];
+                    let _ = compiled.update_named_uniform(&mut buffers, &binding.name, &rgba);
+                }
+            }
+        }
+        buffers
+    }
+
+    /// Attempts to execute this brush's cached [`CompiledWgslEffectGraph`] in a single GPU
+    /// command encoder via `IDrawingContextImplWithEffectGraph`, returning `false` so callers
+    /// fall back cleanly to the legacy bounded / recursive [`EffectGraphPainter`].
+    #[inline(never)]
+    fn try_paint_wgsl_effect_graph(
+        &self,
+        canvas: &mut dyn IDrawingContextImpl,
+        rect: Rect,
+        opacity: f64,
+    ) -> bool {
+        if canvas.as_drawing_context_impl_with_effect_graph().is_none() {
+            return false;
+        }
+        let Some(compiled) = self.compiled_wgsl_graph() else {
+            return false;
+        };
+        if !canvas
+            .as_drawing_context_impl_with_effect_graph()
+            .is_some_and(|ctx| ctx.supports_compiled_effect_graph(&compiled))
+        {
+            return false;
+        }
+
+        // Collect child bitmap handles for surface-bound parameters; fall back to the recursive
+        // painter whenever a source parameter is bound to a complex non-bitmap visual brush.
+        let mut owned_bitmaps: Vec<Arc<SharedBitmapImpl>> = Vec::new();
+        for param in &compiled.source_parameters {
+            let Some(source) = self.source(param) else {
+                if let Some(stand_in) = self.stand_in.borrow().clone() {
+                    owned_bitmaps.push(stand_in);
+                }
+                continue;
+            };
+            if self.is_self(&source) {
+                return false;
+            }
+            if source.as_any().is::<ServerCompositionBackdropBrush>() {
+                continue;
+            }
+            if let Some(surface_brush) = source.as_any().downcast_ref::<ServerCompositionSurfaceBrush>() {
+                let Some(bitmap) = surface_brush.surface().and_then(|s| s.bitmap()) else {
+                    return false;
+                };
+                owned_bitmaps.push(bitmap);
+            } else {
+                return false;
+            }
+        }
+
+        let pass_uniforms = self.evaluate_wgsl_pass_uniforms(&compiled, rect);
+        let override_slices: Vec<&[f32]> = pass_uniforms.iter().map(Vec::as_slice).collect();
+        let bitmap_refs: Vec<&dyn IBitmapImpl> = owned_bitmaps
+            .iter()
+            .map(|b| -> &dyn IBitmapImpl { &**b })
+            .collect();
+
+        canvas
+            .as_drawing_context_impl_with_effect_graph()
+            .is_some_and(|wgsl_ctx| {
+                wgsl_ctx.draw_compiled_effect_graph(
+                    rect,
+                    &compiled,
+                    &override_slices,
+                    &bitmap_refs,
+                    opacity,
+                )
+            })
     }
 
     /// The brush bound to the source parameter `name`.
@@ -200,6 +327,10 @@ impl ServerCompositionEffectBrush {
         let Some(root) = self.graph.root.as_ref() else { return true };
         let opacity = self.props.opacity();
         if opacity <= 0.0 || is_empty(&rect) || self.painting.replace(true) {
+            return true;
+        }
+        if self.try_paint_wgsl_effect_graph(canvas, rect, opacity) {
+            self.painting.set(false);
             return true;
         }
         // Pointwise graphs never need pixels outside the brush. On a backend whose pushed
@@ -494,6 +625,17 @@ impl<'a> EffectGraphPainter<'a> {
     /// A painter of the values and sources of `host`.
     pub(crate) fn new(host: &'a dyn EffectGraphHost) -> Self {
         Self { host }
+    }
+
+    /// Lowers and pass-fuses a loaded [`EffectGraph`] into a [`CompiledWgslEffectGraph`]
+    /// targeting `output_format` for GPU backends supporting `IDrawingContextImplWithEffectGraph`.
+    #[inline(never)]
+    pub(crate) fn lower_to_wgsl_graph(
+        graph: &EffectGraph,
+        output_format: WgslPixelFormat,
+    ) -> Option<CompiledWgslEffectGraph> {
+        let ir = lower_effect_graph_to_wgsl(graph, output_format).ok()?;
+        compile_wgsl_effect_graph(&ir).ok()
     }
 
     /// The current value of a scalar member.

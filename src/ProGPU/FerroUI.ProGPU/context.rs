@@ -101,11 +101,14 @@ impl ProGpuContext {
                     feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalExternalObjectsFeature>>().cloned()
                 })
             {
-                external_objects = Some(Rc::new(crate::external_objects::ProGpuMetalExternalObjectsFeature::new(
-                    gpu.clone(),
-                    generation,
-                    inner,
-                )));
+                external_objects = Some(Rc::new(
+                    crate::external_objects::ProGpuMetalExternalObjectsFeature::new(
+                        gpu.clone(),
+                        generation,
+                        inner,
+                    )
+                    .with_metal_device(metal.device()),
+                ));
             }
             handle_wrap = metal
                 .try_get_feature(TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>())
@@ -123,6 +126,18 @@ impl ProGpuContext {
                     generation,
                 ) {
                     external_objects = Some(Rc::new(dx12));
+                }
+            }
+        }
+        #[cfg(target_os = "android")]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                if let Some(ahb) = crate::ahb_external_objects::ProGpuAhbExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                    crate::ahb_external_objects::ProGpuAndroidHardwareBufferContract::from_enabled_extensions(&[]),
+                ) {
+                    external_objects = Some(Rc::new(ahb));
                 }
             }
         }

@@ -212,6 +212,12 @@ pub fn report(backend: &str, outcomes: &[Outcome]) -> String {
         .collect()
 }
 
+/// The check on the ProGPU backend, with the ProGPU text shaper.
+#[cfg(feature = "progpu")]
+pub fn run_progpu() -> Vec<Outcome> {
+    run(Rc::new(ferroui_progpu::ProGpuFontManager::new()), Rc::new(ferroui_progpu::ProGpuTextShaper::new()))
+}
+
 /// The check on the Skia backend, with the HarfBuzz shaper.
 #[cfg(feature = "skia")]
 pub fn run_skia() -> Vec<Outcome> {
@@ -231,7 +237,7 @@ pub fn run_direct2d() -> Vec<Outcome> {
 }
 
 // A test per backend feature: without one, the crate has no test.
-#[cfg(all(test, any(feature = "skia", feature = "vello", all(windows, feature = "direct2d"))))]
+#[cfg(all(test, any(feature = "progpu", feature = "skia", feature = "vello", all(windows, feature = "direct2d"))))]
 mod tests {
     use super::*;
 
@@ -239,6 +245,12 @@ mod tests {
         let text = report(backend, &outcomes);
         println!("{text}");
         assert!(outcomes.iter().all(|outcome| outcome.passed), "{text}");
+    }
+
+    #[cfg(feature = "progpu")]
+    #[test]
+    fn progpu_draws_the_declared_web_fonts() {
+        check("progpu", run_progpu());
     }
 
     #[cfg(feature = "skia")]

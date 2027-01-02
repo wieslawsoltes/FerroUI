@@ -80,7 +80,7 @@ transitions = []
 # Animations of the composition visual, run by the compositor (section 36).
 composition-animations = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
-# renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
+# renders with ProGPU by default) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
 # (`ferro_run_jobs`): the C tests of the ABI and the benchmark build without a renderer.
 #
@@ -89,10 +89,15 @@ composition-animations = []
 # Linux), and places views in windows of the host.
 desktop = [
     "dep:ferroui-desktop",
+    "ferroui-desktop/progpu",
     "theme-units",
     "dep:ferroui-native",
     "dep:ferroui-x11",
 ]
+# Explicit ProGPU desktop render backend for C ABI builds (zero Skia when `headless` is disabled).
+progpu = ["desktop", "ferroui-desktop/progpu"]
+# Opt-in legacy Skia desktop render backend for C ABI builds.
+skia = ["desktop", "ferroui-desktop/skia"]
 # The entries of the classes record the units of the Fluent theme their classes need (docs/c-abi.md, section 16), and
 # `register_theme_units` has the theme apply those: for a library that makes the theme itself, with a platform of its own.
 theme-units = ["dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
@@ -220,7 +225,7 @@ ferroui-controls = { workspace = true }
 # `services`), and the asset loader the library wraps takes URLs (feature `assets`); the framework
 # already depends on it.
 url = { workspace = true, optional = true }
-ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["skia"] }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", optional = true, default-features = false }
 # The developer tools (feature `devtools`).
 ferroui-diagnostics = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the

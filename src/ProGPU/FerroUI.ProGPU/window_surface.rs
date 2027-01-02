@@ -1,9 +1,10 @@
-//! The windows of the Linux and Windows platforms: a surface of the WebGPU implementation made
-//! from the handle of the window, which the platform hands out as a render surface
-//! (`INativePlatformHandleSurface`: an `XID` on X11, an `HWND` on Windows). The device is the
-//! backend's own, on Vulkan or on Direct3D 12 (`ProGpuDevice::new`); on X11 the surface is made
-//! with a connection to the X server of the backend's own, as an `XID` names the window on every
-//! connection.
+//! The windows of the Linux, Windows, and Android platforms: a surface of the WebGPU
+//! implementation made from the handle of the window, which the platform hands out as a render
+//! surface (`INativePlatformHandleSurface`: an `XID` on X11, a `wl_surface` on Wayland, an `HWND`
+//! or `SwapChainPanel` on Windows, a `SurfaceView` on Android). The device is the backend's own,
+//! on Vulkan or on Direct3D 12 (`ProGpuDevice::new`); on X11 the surface is made with a connection
+//! to the X server of the backend's own, as an `XID` names the window on every connection, while
+//! on Wayland the surface carries its own `wl_display` and `wl_surface` via `raw-window-handle`.
 //!
 //! A texture of the swap chain holds nothing of the frame before and the target keeps no copy,
 //! so every frame draws the whole scene, as on a Metal surface.
@@ -26,6 +27,8 @@ use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, INativePlatformHandleSurface, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
+#[cfg(target_os = "linux")]
+use ferroui_rendering_contracts::platform_core::raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use ferroui_rendering_contracts::rendering::composition::effects::{
     effect_prewarm_all_effects_since, effect_prewarm_generation,
 };
@@ -40,7 +43,7 @@ use std::sync::Arc;
 /// Whether a platform handle descriptor names a window/panel surface supported on this platform.
 #[cfg(target_os = "linux")]
 fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
-    descriptor == Some("XID")
+    matches!(descriptor, Some("XID") | Some("wl_surface"))
 }
 #[cfg(windows)]
 fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
@@ -55,12 +58,49 @@ fn is_supported_window_descriptor(descriptor: Option<&str>) -> bool {
 fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
     let kind = surface.try_get_surface_kind(TypeId::of::<dyn INativePlatformHandleSurface>())?;
     let handle = kind.downcast_ref::<Rc<dyn INativePlatformHandleSurface>>()?.clone();
-    (is_supported_window_descriptor(handle.handle_descriptor()) && handle.handle() != 0).then_some(handle)
+    if !is_supported_window_descriptor(handle.handle_descriptor()) || handle.handle() == 0 {
+        return None;
+    }
+    #[cfg(target_os = "linux")]
+    if handle.handle_descriptor() == Some("wl_surface")
+        && (!matches!(handle.raw_display_handle(), Some(RawDisplayHandle::Wayland(_)))
+            || !matches!(handle.raw_window_handle(), Some(RawWindowHandle::Wayland(_))))
+    {
+        return None;
+    }
+    Some(handle)
+}
+
+/// Selects the native window handle surface to compose onto directly.
+fn select_window_surface(
+    surfaces: &[Arc<dyn IPlatformRenderSurface>],
+) -> Option<&Arc<dyn IPlatformRenderSurface>> {
+    // FerroUI.Wayland supplies configure-gated window surfaces alongside `WaylandPlatformHandle`.
+    // Only bind a raw WebGPU surface directly to `wl_surface` when the caller supplied a
+    // standalone pre-configured external handle (single handle surface with no framebuffer
+    // surface), or when explicitly requested via `FERROUI_PROGPU_WAYLAND_DIRECT=1`.
+    #[cfg(target_os = "linux")]
+    let allow_raw_wayland = (surfaces.len() == 1
+        && surfaces.iter().all(|s| s.as_framebuffer_surface().is_none()))
+        || std::env::var("FERROUI_PROGPU_WAYLAND_DIRECT")
+            .is_ok_and(|value| matches!(value.trim(), "1" | "true" | "TRUE" | "yes"));
+    surfaces.iter().find(|surface| {
+        let Some(handle) = native_handle(&***surface) else {
+            return false;
+        };
+        #[cfg(target_os = "linux")]
+        if handle.handle_descriptor() == Some("wl_surface") && !allow_raw_wayland {
+            return false;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = handle;
+        true
+    })
 }
 
 /// Whether one of the surfaces is a window this module draws.
 pub(crate) fn has_window(surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool {
-    surfaces.iter().any(|surface| native_handle(&**surface).is_some())
+    select_window_surface(surfaces).is_some()
 }
 
 /// Whether a scene of `scene` pixels is the one for a window of `window` pixels: the same size, or
@@ -70,51 +110,102 @@ fn scene_fits_window(scene: PixelSize, window: PixelSize) -> bool {
     (scene.width - window.width).abs() <= 1 && (scene.height - window.height).abs() <= 1
 }
 
-/// What the surfaces of a context are made with: the connection to the X server on X11.
+/// Native WebGPU surface source chain for Linux (`XID` on X11 or `wl_surface` on Wayland).
 #[cfg(target_os = "linux")]
-pub(crate) struct WindowDisplay {
+enum LinuxSurfaceSource {
+    Xlib(WGPUSurfaceSourceXlibWindow),
+    Wayland(WGPUSurfaceSourceWaylandSurface),
+}
+
+#[cfg(target_os = "linux")]
+impl LinuxSurfaceSource {
+    fn chain_ptr(&self) -> *mut WGPUChainedStruct {
+        match self {
+            LinuxSurfaceSource::Xlib(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+            LinuxSurfaceSource::Wayland(source) => {
+                &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct XlibConnection {
     xlib: x11_dl::xlib::Xlib,
     display: ptr::NonNull<x11_dl::xlib::Display>,
 }
 
 #[cfg(target_os = "linux")]
+impl Drop for XlibConnection {
+    fn drop(&mut self) {
+        // SAFETY: the display was opened by `WindowDisplay::open` and is closed once after all
+        // swapchain surfaces referencing it have dropped.
+        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+    }
+}
+
+/// What the surfaces of a context are made with on Linux: an optional Xlib display connection for
+/// X11 `XID` windows; Wayland `wl_surface` windows carry their own `wl_display` handle.
+#[cfg(target_os = "linux")]
+pub(crate) struct WindowDisplay {
+    xlib: Option<XlibConnection>,
+}
+
+#[cfg(target_os = "linux")]
 impl WindowDisplay {
-    /// Opens a connection to the display of the environment (`DISPLAY`), the one the X11 platform
-    /// connects to, or `None` without one.
+    /// Opens an X11 display connection when available (`DISPLAY`), while always succeeding on
+    /// Linux so pure Wayland sessions without X11/XWayland can create `wl_surface` swapchains.
     pub(crate) fn open() -> Option<Rc<Self>> {
         let xlib = match x11_dl::xlib::Xlib::open() {
-            Ok(xlib) => xlib,
-            Err(error) => {
-                notes::note_once("no-x11", &format!("libX11 was not loaded, windows are read back: {error}"));
-                return None;
+            Ok(xlib) => {
+                // SAFETY: a null name opens the display of the environment; the connection is
+                // closed when `XlibConnection` is dropped, after the surfaces made with it.
+                ptr::NonNull::new(unsafe { (xlib.XOpenDisplay)(ptr::null()) })
+                    .map(|display| XlibConnection { xlib, display })
             }
+            Err(_) => None,
         };
-        // SAFETY: a null name opens the display of the environment; the connection is closed when
-        // this value is dropped, after the surfaces made with it (their targets hold it).
-        let display = ptr::NonNull::new(unsafe { (xlib.XOpenDisplay)(ptr::null()) });
-        match display {
-            Some(display) => Some(Rc::new(Self { xlib, display })),
-            None => {
-                notes::note_once("no-x11", "the X server refused a connection, windows are read back");
-                None
-            }
-        }
+        Some(Rc::new(Self { xlib }))
     }
 
-    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceXlibWindow {
-        WGPUSurfaceSourceXlibWindow {
-            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceXlibWindow },
-            display: self.display.as_ptr().cast(),
-            window: handle.handle() as u64,
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> Option<LinuxSurfaceSource> {
+        if handle.handle_descriptor() == Some("wl_surface") {
+            let RawDisplayHandle::Wayland(wl_display) = handle.raw_display_handle()? else {
+                return None;
+            };
+            let RawWindowHandle::Wayland(wl_surface) = handle.raw_window_handle()? else {
+                return None;
+            };
+            return Some(LinuxSurfaceSource::Wayland(WGPUSurfaceSourceWaylandSurface {
+                chain: WGPUChainedStruct {
+                    next: ptr::null_mut(),
+                    sType: WGPUSType_SurfaceSourceWaylandSurface,
+                },
+                display: wl_display.display.as_ptr(),
+                surface: wl_surface.surface.as_ptr(),
+            }));
         }
+        let Some(conn) = self.xlib.as_ref() else {
+            notes::note_once(
+                "no-x11",
+                "no X11 display connection for XID window handle, windows are read back",
+            );
+            return None;
+        };
+        Some(LinuxSurfaceSource::Xlib(WGPUSurfaceSourceXlibWindow {
+            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceXlibWindow },
+            display: conn.display.as_ptr().cast(),
+            window: handle.handle() as u64,
+        }))
     }
 }
 
 #[cfg(target_os = "linux")]
 impl Drop for WindowDisplay {
     fn drop(&mut self) {
-        // SAFETY: the display was opened by `open` and is closed once.
-        unsafe { (self.xlib.XCloseDisplay)(self.display.as_ptr()) };
+        self.xlib.take();
     }
 }
 
@@ -447,10 +538,13 @@ impl WindowState {
     ) -> Option<SwapChain> {
         #[cfg(target_os = "android")]
         let native_window = android_native_window::RetainedNativeWindow::acquire(raw_handle)?;
+        #[cfg(target_os = "linux")]
+        let source = self.display.source(handle)?;
+        #[cfg(not(target_os = "linux"))]
         let source = self.display.source(handle);
-        #[cfg(windows)]
+        #[cfg(any(target_os = "linux", windows))]
         let next_in_chain = source.chain_ptr();
-        #[cfg(not(windows))]
+        #[cfg(not(any(target_os = "linux", windows)))]
         let next_in_chain = &source.chain as *const WGPUChainedStruct as *mut WGPUChainedStruct;
         let descriptor = WGPUSurfaceDescriptor {
             nextInChain: next_in_chain,
@@ -783,7 +877,7 @@ impl WindowRenderTarget {
         display: &Rc<WindowDisplay>,
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
     ) -> Option<Self> {
-        let surface = surfaces.iter().find(|surface| native_handle(&***surface).is_some())?;
+        let surface = select_window_surface(surfaces)?;
         Some(Self {
             state: Rc::new(WindowState {
                 gpu: gpu.clone(),
@@ -982,5 +1076,108 @@ mod tests {
         assert_eq!(select_present_mode(&modes, Some("vsync")), WGPUPresentMode_Fifo);
         assert_eq!(select_present_mode(&modes, Some("immediate")), WGPUPresentMode_Immediate);
         assert_eq!(select_present_mode(&modes, Some("adaptive")), WGPUPresentMode_Mailbox);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_wayland_surface_source_builds_without_x11_connection() {
+        use ferroui_rendering_contracts::platform::IPlatformHandle;
+        use ferroui_rendering_contracts::platform_core::raw_window_handle::{
+            WaylandDisplayHandle, WaylandWindowHandle,
+        };
+        use std::any::Any;
+        use std::ffi::c_void;
+        use std::ptr::NonNull;
+
+        #[derive(Clone)]
+        struct FakeWaylandSurface {
+            display: usize,
+            surface: usize,
+        }
+
+        impl IPlatformHandle for FakeWaylandSurface {
+            fn handle(&self) -> isize {
+                self.surface as isize
+            }
+
+            fn handle_descriptor(&self) -> Option<&str> {
+                Some("wl_surface")
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+
+            fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+                NonNull::new(self.display as *mut c_void)
+                    .map(|ptr| RawDisplayHandle::Wayland(WaylandDisplayHandle::new(ptr)))
+            }
+
+            fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+                NonNull::new(self.surface as *mut c_void)
+                    .map(|ptr| RawWindowHandle::Wayland(WaylandWindowHandle::new(ptr)))
+            }
+        }
+
+        impl IPlatformRenderSurface for FakeWaylandSurface {
+            fn is_ready(&self) -> bool {
+                self.display != 0 && self.surface != 0
+            }
+
+            fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+                (kind == TypeId::of::<dyn INativePlatformHandleSurface>()).then(|| {
+                    let handle: Rc<dyn INativePlatformHandleSurface> = Rc::new(self.clone());
+                    Rc::new(handle) as Rc<dyn Any>
+                })
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+        }
+
+        impl INativePlatformHandleSurface for FakeWaylandSurface {
+            fn size(&self) -> PixelSize {
+                PixelSize::new(1280, 720)
+            }
+
+            fn scaling(&self) -> f64 {
+                2.0
+            }
+        }
+
+        assert!(is_supported_window_descriptor(Some("XID")));
+        assert!(is_supported_window_descriptor(Some("wl_surface")));
+        assert!(!is_supported_window_descriptor(Some("HWND")));
+
+        let wayland_surface = FakeWaylandSurface {
+            display: 0x1000_2000,
+            surface: 0x3000_4000,
+        };
+        let surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = vec![Arc::new(wayland_surface.clone())];
+        assert!(has_window(&surfaces));
+
+        // Pure Wayland session without X11 still resolves a valid Wayland WebGPU surface source.
+        let display_without_x11 = WindowDisplay { xlib: None };
+        let source = display_without_x11
+            .source(&wayland_surface)
+            .expect("Wayland surface source should build even without X11");
+        match source {
+            LinuxSurfaceSource::Wayland(wl) => {
+                assert_eq!(wl.chain.sType, WGPUSType_SurfaceSourceWaylandSurface);
+                assert_eq!(wl.display as usize, 0x1000_2000);
+                assert_eq!(wl.surface as usize, 0x3000_4000);
+            }
+            LinuxSurfaceSource::Xlib(_) => panic!("expected Wayland surface source, got Xlib"),
+        }
+
+        // Missing wl_display handle must be rejected cleanly.
+        let missing_display = FakeWaylandSurface {
+            display: 0,
+            surface: 0x3000_4000,
+        };
+        let missing_surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = vec![Arc::new(missing_display.clone())];
+        assert!(!has_window(&missing_surfaces));
+        assert!(display_without_x11.source(&missing_display).is_none());
     }
 }

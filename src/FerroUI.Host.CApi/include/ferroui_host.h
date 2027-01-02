@@ -89,6 +89,7 @@ enum {
 #define FERRO_HOST_CAP_DISPLAY_LISTS       (1ULL << 28)
 #define FERRO_HOST_CAP_INLINE_PATH_BATCH   (1ULL << 29)
 #define FERRO_HOST_CAP_SCROLL_BLIT         (1ULL << 30)
+#define FERRO_HOST_CAP_EXTERNAL_TEXTURES   (1ULL << 31)
 
 /* ============================================================================
  * 2. Backend & Windowing Enums
@@ -631,6 +632,90 @@ typedef struct FerroHostFileDialogDesc {
     uint32_t       _reserved;
 } FerroHostFileDialogDesc;
 
+/* Marquee hit-test modes (`target_hit_test_rect`). */
+typedef enum FerroHostHitTestRectMode {
+    FERRO_HOST_HIT_TEST_RECT_WINDOW   = 0,
+    FERRO_HOST_HIT_TEST_RECT_CROSSING = 1,
+} FerroHostHitTestRectMode;
+
+/* Host C ABI v1.5 zero-copy external texture enums & flags. */
+typedef enum FerroHostExternalTextureHandleKind {
+    FERRO_HOST_EXT_TEX_HANDLE_NONE               = 0,
+    FERRO_HOST_EXT_TEX_HANDLE_IOSURFACE          = 1,
+    FERRO_HOST_EXT_TEX_HANDLE_DMABUF             = 2,
+    FERRO_HOST_EXT_TEX_HANDLE_AHARDWAREBUFFER    = 3,
+    FERRO_HOST_EXT_TEX_HANDLE_DXGI_SHARED_HANDLE = 4,
+    FERRO_HOST_EXT_TEX_HANDLE_DAWN_SHARED_MEMORY = 5,
+    FERRO_HOST_EXT_TEX_HANDLE_SAME_DEVICE_VIEW   = 6,
+    FERRO_HOST_EXT_TEX_HANDLE_WEBGPU_VIDEO_FRAME = 7,
+} FerroHostExternalTextureHandleKind;
+
+typedef enum FerroHostExternalPixelFormat {
+    FERRO_HOST_EXT_TEX_FORMAT_UNKNOWN = 0,
+    FERRO_HOST_EXT_TEX_FORMAT_RGBA8   = 1,
+    FERRO_HOST_EXT_TEX_FORMAT_BGRA8   = 2,
+    FERRO_HOST_EXT_TEX_FORMAT_NV12    = 3,
+    FERRO_HOST_EXT_TEX_FORMAT_P010    = 4,
+    FERRO_HOST_EXT_TEX_FORMAT_RGBA16F = 5,
+} FerroHostExternalPixelFormat;
+
+typedef enum FerroHostExternalColorSpace {
+    FERRO_HOST_EXT_TEX_COLOR_SRGB              = 0,
+    FERRO_HOST_EXT_TEX_COLOR_BT601_LIMITED     = 1,
+    FERRO_HOST_EXT_TEX_COLOR_BT601_FULL        = 2,
+    FERRO_HOST_EXT_TEX_COLOR_BT709_LIMITED     = 3,
+    FERRO_HOST_EXT_TEX_COLOR_BT709_FULL        = 4,
+    FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_LIMITED = 5,
+    FERRO_HOST_EXT_TEX_COLOR_BT2020_PQ_FULL    = 6,
+} FerroHostExternalColorSpace;
+
+typedef enum FerroHostExternalFenceKind {
+    FERRO_HOST_EXT_TEX_FENCE_NONE                 = 0,
+    FERRO_HOST_EXT_TEX_FENCE_METAL_SHARED_EVENT   = 1,
+    FERRO_HOST_EXT_TEX_FENCE_SYNC_FD              = 2,
+    FERRO_HOST_EXT_TEX_FENCE_DXGI_KEYED_MUTEX     = 3,
+    FERRO_HOST_EXT_TEX_FENCE_D3D12_FENCE_NT_HANDLE = 4,
+    FERRO_HOST_EXT_TEX_FENCE_DAWN_SHARED_FENCE    = 5,
+} FerroHostExternalFenceKind;
+
+enum {
+    FERRO_HOST_EXT_TEX_FLAG_NONE                = 0u,
+    FERRO_HOST_EXT_TEX_FLAG_PREMULTIPLIED_ALPHA = 1u << 0,
+    FERRO_HOST_EXT_TEX_FLAG_IS_INITIALIZED      = 1u << 1,
+    FERRO_HOST_EXT_TEX_FLAG_USES_KEYED_MUTEX    = 1u << 2,
+    FERRO_HOST_EXT_TEX_FLAG_UNFILTERABLE_PLANAR = 1u << 3,
+    FERRO_HOST_EXT_TEX_FLAG_ORIGIN_BOTTOM_LEFT  = 1u << 4,
+    FERRO_HOST_EXT_TEX_FLAG_FLIP_X              = 1u << 5,
+    FERRO_HOST_EXT_TEX_FLAG_FLIP_Y              = 1u << 6,
+    FERRO_HOST_EXT_TEX_FLAG_ROTATION_90         = 1u << 7,
+    FERRO_HOST_EXT_TEX_FLAG_ROTATION_180        = 2u << 7,
+    FERRO_HOST_EXT_TEX_FLAG_ROTATION_270        = 3u << 7,
+    FERRO_HOST_EXT_TEX_FLAG_ROTATION_MASK       = 3u << 7,
+};
+
+/* Frozen 96-byte, 8-byte aligned, zero-padding descriptor for Host C ABI v1.5 zero-copy
+ * external texture import (`ferro_host_external_texture_import` / `update_lease`). */
+typedef struct FerroHostExternalTextureDesc {
+    uint32_t struct_size;            /* offset 0  (4) — must be 96 */
+    uint32_t handle_kind;            /* offset 4  (4) */
+    uint32_t pixel_format;           /* offset 8  (4) */
+    uint32_t color_space;            /* offset 12 (4) */
+    uint32_t width;                  /* offset 16 (4) */
+    uint32_t height;                 /* offset 20 (4) */
+    uint64_t primary_handle;         /* offset 24 (8) */
+    uint64_t secondary_handle;       /* offset 32 (8) */
+    uint32_t primary_stride;         /* offset 40 (4) */
+    uint32_t secondary_stride;       /* offset 44 (4) */
+    uint32_t drm_fourcc;             /* offset 48 (4) */
+    uint32_t fence_kind;             /* offset 52 (4) */
+    uint64_t drm_modifier;           /* offset 56 (8) */
+    uint64_t fence_handle;           /* offset 64 (8) */
+    uint64_t acquire_key;            /* offset 72 (8) */
+    uint64_t release_key;            /* offset 80 (8) */
+    float    hdr_max_luminance_nits; /* offset 88 (4) */
+    uint32_t flags;                  /* offset 92 (4) */
+} FerroHostExternalTextureDesc;
+
 /* ============================================================================
  * 6. Versioned Function-Pointer API Table (FerroHostApi)
  * ============================================================================ */
@@ -952,7 +1037,52 @@ typedef struct FerroHostApi {
         const uint8_t* ring_ptr,
         uint32_t ring_bytes,
         FerroHostHandle* out_display_list);
+
+    /* 77..80: Additive Zero-Copy External Texture & Marquee Hit-Test Rect Extensions (v1.5) */
+    FerroHostStatus (*external_texture_import)(
+        FerroHostHandle renderer,
+        const FerroHostExternalTextureDesc* desc,
+        FerroHostHandle* out_bitmap);
+    FerroHostStatus (*external_texture_update_lease)(
+        FerroHostHandle renderer,
+        FerroHostHandle bitmap,
+        const FerroHostExternalTextureDesc* desc);
+    FerroHostStatus (*external_texture_release)(
+        FerroHostHandle renderer,
+        FerroHostHandle bitmap);
+    FerroHostStatus (*target_hit_test_rect)(
+        FerroHostHandle target,
+        float x,
+        float y,
+        float width,
+        float height,
+        uint32_t crossing_mode,
+        FerroHostHitResult* out_hits,
+        uint32_t capacity,
+        uint32_t* out_total);
 } FerroHostApi;
+
+#if defined(__cplusplus) && (__cplusplus >= 201103L)
+#define FERRO_HOST_STATIC_ASSERT(cond, msg) static_assert((cond), msg)
+#elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L)
+#define FERRO_HOST_STATIC_ASSERT(cond, msg) _Static_assert((cond), msg)
+#endif
+
+#ifdef FERRO_HOST_STATIC_ASSERT
+FERRO_HOST_STATIC_ASSERT(sizeof(FerroHostExternalTextureDesc) == 96,
+                         "FerroHostExternalTextureDesc must be 96 bytes");
+FERRO_HOST_STATIC_ASSERT(offsetof(FerroHostExternalTextureDesc, primary_handle) == 24,
+                         "FerroHostExternalTextureDesc.primary_handle offset must be 24");
+FERRO_HOST_STATIC_ASSERT(offsetof(FerroHostExternalTextureDesc, drm_modifier) == 56,
+                         "FerroHostExternalTextureDesc.drm_modifier offset must be 56");
+FERRO_HOST_STATIC_ASSERT(offsetof(FerroHostExternalTextureDesc, hdr_max_luminance_nits) == 88,
+                         "FerroHostExternalTextureDesc.hdr_max_luminance_nits offset must be 88");
+FERRO_HOST_STATIC_ASSERT(offsetof(FerroHostExternalTextureDesc, flags) == 92,
+                         "FerroHostExternalTextureDesc.flags offset must be 92");
+FERRO_HOST_STATIC_ASSERT(sizeof(FerroHostApi) == 8 + 80 * sizeof(void*),
+                         "FerroHostApi must match 8 + 80 function pointer slots");
+#undef FERRO_HOST_STATIC_ASSERT
+#endif
 
 /* ============================================================================
  * 7. Direct Exported C Entry Points
@@ -1261,6 +1391,28 @@ FerroHostStatus ferro_host_display_list_create_from_ring(
     const uint8_t* ring_ptr,
     uint32_t ring_bytes,
     FerroHostHandle* out_display_list);
+
+FerroHostStatus ferro_host_external_texture_import(
+    FerroHostHandle renderer,
+    const FerroHostExternalTextureDesc* desc,
+    FerroHostHandle* out_bitmap);
+FerroHostStatus ferro_host_external_texture_update_lease(
+    FerroHostHandle renderer,
+    FerroHostHandle bitmap,
+    const FerroHostExternalTextureDesc* desc);
+FerroHostStatus ferro_host_external_texture_release(
+    FerroHostHandle renderer,
+    FerroHostHandle bitmap);
+FerroHostStatus ferro_host_target_hit_test_rect(
+    FerroHostHandle target,
+    float x,
+    float y,
+    float width,
+    float height,
+    uint32_t crossing_mode,
+    FerroHostHitResult* out_hits,
+    uint32_t capacity,
+    uint32_t* out_total);
 
 #ifdef __cplusplus
 }

@@ -3,9 +3,11 @@
 #![forbid(unsafe_code)]
 mod event;
 mod renderer;
+mod webgpu_renderer;
 pub use event::{MediaEvent, MediaSubscription};
 pub use ferroui_graphics_contracts::frames;
 pub use renderer::*;
+pub use webgpu_renderer::*;
 use std::{future::Future, pin::Pin};
 pub type MediaFuture<T> = Pin<Box<dyn Future<Output = Result<T, MediaError>>>>;
 #[derive(Clone, Debug, PartialEq, Eq)]

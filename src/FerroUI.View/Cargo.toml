@@ -31,16 +31,21 @@ required-features = ["desktop"]
 [features]
 default = []
 # `launch`, `open_window`: an application on the platform of the operating system with the Fluent
-# theme, rendered by Skia.
-desktop = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-dbus"]
-# Skia desktop entry point using the thin Unix-socket D-Bus settings client on Linux (zero `zbus`).
-desktop-thin-dbus = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-thin-dbus"]
-# Opt-in Linux D-Bus selection when pairing with `vello` or `desktop-platform`.
+# theme, rendered by ProGPU (zero Skia, zero HarfBuzz).
+desktop = ["desktop-platform", "ferroui-desktop/progpu", "ferroui-desktop/linux-dbus"]
+# ProGPU desktop entry point using the thin Unix-socket D-Bus settings client on Linux (zero `zbus`).
+desktop-thin-dbus = ["desktop-platform", "ferroui-desktop/progpu", "ferroui-desktop/linux-thin-dbus"]
+# Explicit ProGPU desktop entry point without selecting a Linux D-Bus mode.
+progpu = ["desktop-platform", "ferroui-desktop/progpu"]
+# Opt-in legacy Skia desktop entry point.
+skia = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-dbus"]
+skia-thin-dbus = ["desktop-platform", "ferroui-desktop/skia", "ferroui-desktop/linux-thin-dbus"]
+# Opt-in Linux D-Bus selection when pairing with `progpu`, `vello`, or `desktop-platform`.
 linux-dbus = ["ferroui-desktop?/linux-dbus"]
 linux-thin-dbus = ["ferroui-desktop?/linux-thin-dbus"]
 # The same entry points without a render backend; one of the features below, or `desktop`, adds it.
 desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
-# The entry points rendered by Vello instead of Skia, which is then not linked: its CPU mode, and
+# The entry points rendered by Vello instead of ProGPU/Skia: its CPU mode, and
 # with `vello-hybrid` and `vello-gpu` its GPU modes (the features of `ferroui-desktop`).
 vello = ["desktop-platform", "ferroui-desktop/vello", "dep:ferroui-vello", "dep:ferroui-platform-integration", "ferroui-platform-integration/vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
