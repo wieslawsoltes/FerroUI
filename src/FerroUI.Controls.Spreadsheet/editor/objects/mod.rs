@@ -588,6 +588,18 @@ impl FormatLook for ObjectSession {
         editor.fill(fill);
     }
 
+    fn has_automatic_look(editor: &Objects) -> bool {
+        editor.chart().is_some()
+    }
+
+    fn clear_fill(editor: &mut Objects) {
+        editor.change_chart("Shape Fill", |chart, space, part| chart.clear_fill(space, part));
+    }
+
+    fn clear_line(editor: &mut Objects) {
+        editor.change_chart("Shape Outline", |chart, _, part| chart.clear_line(part));
+    }
+
     fn change_line(editor: &mut Objects, change: &dyn Fn(&mut Line)) {
         editor.outline(change);
     }

@@ -16,8 +16,17 @@ use ferroui_openxml::{units, Ns};
 
 /// What a label of a point has for itself as soon as it has anything.
 const LABEL_PARTS: [&str; 11] = [
-    "numFmt", "spPr", "txPr", "dLblPos", "showLegendKey", "showVal", "showCatName", "showSerName", "showPercent",
-    "showBubbleSize", "separator",
+    "numFmt",
+    "spPr",
+    "txPr",
+    "dLblPos",
+    "showLegendKey",
+    "showVal",
+    "showCatName",
+    "showSerName",
+    "showPercent",
+    "showBubbleSize",
+    "separator",
 ];
 
 pub(super) const EMPTY_TEXT: &str =
@@ -50,12 +59,7 @@ fn rich_of(title: &Element) -> Element {
 }
 
 /// The child with a number, which is made by `new` where it is missing.
-fn indexed<'a>(
-    parent: &'a mut Element,
-    name: &str,
-    index: u32,
-    new: impl FnOnce(Element) -> Element,
-) -> Option<&'a mut Element> {
+fn indexed<'a>(parent: &'a mut Element, name: &str, index: u32, new: impl FnOnce(Element) -> Element) -> Option<&'a mut Element> {
     let is_it = |child: &Element| child.local == *name && index_of(child, "idx") == Some(index);
     if !parent.elements().any(is_it) {
         // They are in the order of their numbers.
@@ -85,7 +89,7 @@ impl ChartEditor<'_> {
     fn element_of(&mut self, part: Part) -> Option<&mut Element> {
         let series_of = |editor: &Self, group: usize, series: usize| editor.series_number(group, series);
         match part {
-            Part::ChartArea => Some(self.space),
+            Part::ChartArea => Some(&mut self.space),
             Part::PlotArea => Some(self.plot()),
             Part::Title => self.chart().child_mut(Ns::C, "title"),
             Part::Legend => self.chart().child_mut(Ns::C, "legend"),
@@ -145,9 +149,7 @@ impl ChartEditor<'_> {
             Part::DropLines(group) => self.groups_mut().nth(group)?.child_mut(Ns::C, "dropLines"),
             Part::HighLowLines(group) => self.groups_mut().nth(group)?.child_mut(Ns::C, "hiLowLines"),
             Part::UpBars(group) => self.groups_mut().nth(group)?.child_mut(Ns::C, "upDownBars")?.child_mut(Ns::C, "upBars"),
-            Part::DownBars(group) => {
-                self.groups_mut().nth(group)?.child_mut(Ns::C, "upDownBars")?.child_mut(Ns::C, "downBars")
-            }
+            Part::DownBars(group) => self.groups_mut().nth(group)?.child_mut(Ns::C, "upDownBars")?.child_mut(Ns::C, "downBars"),
             Part::DataTable => self.plot().child_mut(Ns::C, "dTable"),
             Part::Floor => Some(child_or_new(self.chart(), "floor")),
             Part::SideWall => Some(child_or_new(self.chart(), "sideWall")),
@@ -216,10 +218,9 @@ impl ChartEditor<'_> {
                 true
             }),
             Part::AxisTitle(id) => self.axis(id).is_some_and(|axis| remove(axis, "title")),
-            Part::AxisUnit(id) => self
-                .axis(id)
-                .and_then(|axis| axis.child_mut(Ns::C, "dispUnits"))
-                .is_some_and(|unit| remove(unit, "dispUnitsLbl")),
+            Part::AxisUnit(id) => {
+                self.axis(id).and_then(|axis| axis.child_mut(Ns::C, "dispUnits")).is_some_and(|unit| remove(unit, "dispUnitsLbl"))
+            }
             Part::MajorGrid(id) => self.axis(id).is_some_and(|axis| remove(axis, "majorGridlines")),
             Part::MinorGrid(id) => self.axis(id).is_some_and(|axis| remove(axis, "minorGridlines")),
             Part::Series { group, series } => {
@@ -296,9 +297,8 @@ impl ChartEditor<'_> {
                     if let Some(properties) = paragraph.as_ref().and_then(|paragraph| paragraph.child(Ns::A, "pPr")) {
                         new.push(properties.clone());
                     }
-                    let properties = run_properties.clone().unwrap_or_else(|| {
-                        Element::new(Ns::A, "rPr").with_attr("lang", "en-US")
-                    });
+                    let properties =
+                        run_properties.clone().unwrap_or_else(|| Element::new(Ns::A, "rPr").with_attr("lang", "en-US"));
                     if !line.is_empty() {
                         let text = Element::new(Ns::A, "t").with_text(line);
                         new.push(Element::new(Ns::A, "r").with_child(properties).with_child(text));
@@ -341,7 +341,7 @@ impl ChartEditor<'_> {
         if !matches!(part, Part::Series { .. }) && !self.set_title(part, None) {
             return false;
         }
-        let dates = dates_of(self.space);
+        let dates = dates_of(&self.space);
         let Some(element) = self.element_of(part) else { return false };
         put(element, Element::new(Ns::C, "tx").with_child(text_reference(&text.formula, &text.cells, dates)));
         self.finish();
@@ -459,9 +459,7 @@ impl ChartEditor<'_> {
         let is_linked = if code.is_some() { "0" } else { "1" };
         put(
             element,
-            Element::new(Ns::C, "numFmt")
-                .with_attr("formatCode", code.unwrap_or("General"))
-                .with_attr("sourceLinked", is_linked),
+            Element::new(Ns::C, "numFmt").with_attr("formatCode", code.unwrap_or("General")).with_attr("sourceLinked", is_linked),
         );
         self.finish();
         true
@@ -481,9 +479,9 @@ impl ChartEditor<'_> {
                 remove(series, "dLbls");
                 continue;
             };
-            let is_off = series.child(Ns::C, "dLbls").is_some_and(|labels| {
-                labels.child(Ns::C, "delete").is_some_and(|delete| units::on_off(delete.attr("val")))
-            });
+            let is_off = series
+                .child(Ns::C, "dLbls")
+                .is_some_and(|labels| labels.child(Ns::C, "delete").is_some_and(|delete| units::on_off(delete.attr("val"))));
             if is_off {
                 remove(series, "dLbls");
             }
@@ -599,12 +597,7 @@ impl ChartEditor<'_> {
 
     /// Shows error bars at a series, or takes them away. Only scatter and bubble charts have
     /// horizontal ones.
-    pub fn set_error_bars(
-        &mut self,
-        series: usize,
-        is_horizontal: bool,
-        bars: Option<(ErrorBarKind, ErrorAmount, f64)>,
-    ) -> bool {
+    pub fn set_error_bars(&mut self, series: usize, is_horizontal: bool, bars: Option<(ErrorBarKind, ErrorAmount, f64)>) -> bool {
         let Some((chart, series)) = self.series_mut(series) else { return false };
         if !chart.allows_error_bars() || (is_horizontal && !chart.has_x_values()) {
             return false;
@@ -635,7 +628,7 @@ impl ChartEditor<'_> {
 
     /// Takes the lengths of error bars from cells.
     pub fn set_error_cells(&mut self, part: Part, plus: &DataReference, minus: &DataReference) -> bool {
-        let purpose = Purpose { is_value: true, across: false, dates: dates_of(self.space) };
+        let purpose = Purpose { is_value: true, across: false, dates: dates_of(&self.space) };
         if !matches!(part, Part::ErrorBars { .. }) {
             return false;
         }
@@ -664,7 +657,8 @@ impl ChartEditor<'_> {
             }
             GroupLines::HighLow => ("hiLowLines", is_line),
             GroupLines::Series => {
-                ("serLines", is_stacked_bar || matches!(kind, Some(ChartKind::PieOfPie | ChartKind::BarOfPie)))
+                let has_connectors = matches!(kind, Some(ChartKind::PieOfPie | ChartKind::BarOfPie | ChartKind::Waterfall));
+                ("serLines", is_stacked_bar || has_connectors)
             }
             GroupLines::UpDownBars => ("upDownBars", is_line),
         };
@@ -674,9 +668,9 @@ impl ChartEditor<'_> {
             return false;
         } else if group.child(Ns::C, name).is_none() {
             let new = match lines {
-                GroupLines::UpDownBars => looks::group(ChartKind::Stock { has_open: true, has_volume: false })
-                    .child(Ns::C, name)
-                    .cloned(),
+                GroupLines::UpDownBars => {
+                    looks::group(ChartKind::Stock { has_open: true, has_volume: false }).child(Ns::C, name).cloned()
+                }
                 _ => Some(Element::new(Ns::C, name).with_child(looks::fragment(&looks::thin_line(75)))),
             };
             if let Some(new) = new {
@@ -693,11 +687,12 @@ impl ChartEditor<'_> {
         let element = &*group.local;
         let is_bar = matches!(element, "barChart" | "bar3DChart");
         let (name, range, is_allowed) = match setting {
-            GroupSetting::GapWidth => ("gapWidth", (0.0, 500.0), is_bar || element == "ofPieChart"),
-            GroupSetting::Overlap => ("overlap", (-100.0, 100.0), element == "barChart"),
-            GroupSetting::GapDepth => {
-                ("gapDepth", (0.0, 500.0), matches!(element, "bar3DChart" | "line3DChart" | "area3DChart"))
+            GroupSetting::GapWidth => {
+                let is_extended = matches!(element, "waterfallChart" | "histogramChart" | "boxWhiskerChart" | "funnelChart");
+                ("gapWidth", (0.0, 500.0), is_bar || is_extended || element == "ofPieChart")
             }
+            GroupSetting::Overlap => ("overlap", (-100.0, 100.0), element == "barChart"),
+            GroupSetting::GapDepth => ("gapDepth", (0.0, 500.0), matches!(element, "bar3DChart" | "line3DChart" | "area3DChart")),
             GroupSetting::FirstAngle => ("firstSliceAng", (0.0, 360.0), matches!(element, "pieChart" | "doughnutChart")),
             GroupSetting::HoleSize => ("holeSize", (1.0, 90.0), element == "doughnutChart"),
             GroupSetting::BubbleScale => ("bubbleScale", (0.0, 300.0), element == "bubbleChart"),
@@ -748,7 +743,7 @@ impl ChartEditor<'_> {
 
     /// Gives the chart rounded corners.
     pub fn set_rounded_corners(&mut self, is_rounded: bool) {
-        put(self.space, flag("roundedCorners", is_rounded));
+        put(&mut self.space, flag("roundedCorners", is_rounded));
         self.finish();
     }
 }

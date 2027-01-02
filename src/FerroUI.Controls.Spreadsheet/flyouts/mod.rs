@@ -106,7 +106,9 @@ flyouts! {
     InsertLineChart, "Insert Line or Area Chart", "ChartLine";
     InsertPieChart, "Insert Pie or Doughnut Chart", "ChartPie";
     InsertScatterChart, "Insert Scatter or Bubble Chart", "ChartScatter";
-    InsertOtherChart, "Insert Stock, Surface or Radar Chart", "ChartRadar";
+    InsertHierarchyChart, "Insert Hierarchy Chart", "ChartTreemap";
+    InsertStatisticalChart, "Insert Statistical Chart", "ChartHistogram";
+    InsertOtherChart, "Insert Waterfall, Funnel, Stock, Surface or Radar Chart", "ChartWaterfall";
     // Pages
     Themes, "Themes", "Themes";
     ThemeColors, "Colors", "ThemeColors";
@@ -226,7 +228,9 @@ impl SpreadsheetEditor {
             F::InsertLineChart => drawings::insert_gallery(self, &[K::Line, K::Area]),
             F::InsertPieChart => drawings::insert_gallery(self, &[K::Pie]),
             F::InsertScatterChart => drawings::insert_gallery(self, &[K::Scatter]),
-            F::InsertOtherChart => drawings::insert_gallery(self, &[K::Stock, K::Surface, K::Radar]),
+            F::InsertHierarchyChart => drawings::insert_gallery(self, &[K::Hierarchy]),
+            F::InsertStatisticalChart => drawings::insert_gallery(self, &[K::Statistical]),
+            F::InsertOtherChart => drawings::insert_gallery(self, &[K::Waterfall, K::Funnel, K::Stock, K::Surface, K::Radar]),
             F::Themes => page::theme_gallery(self),
             F::ThemeColors => page::color_gallery(self),
             F::ThemeFonts => page::font_gallery(self),

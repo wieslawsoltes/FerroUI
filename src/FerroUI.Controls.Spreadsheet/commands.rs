@@ -420,6 +420,7 @@ commands! {
     ChartDataLabels, "Data Labels", "";
     ChartGridlines, "Gridlines", "";
     ChartAxisTitles, "Axis Titles…", "";
+    SetAsTotal, "Set as Total", "";
     MoveChart, "Move Chart…", "";
 }
 
@@ -561,6 +562,7 @@ impl EditorCommand {
             C::SelectChartData => "ChartSelectData",
             C::SwitchRowsAndColumns => "ChartSwitch",
             C::ChartDataLabels => "ChartLabels",
+            C::SetAsTotal => "AutoSum",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)

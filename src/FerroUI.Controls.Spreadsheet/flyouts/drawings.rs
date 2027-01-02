@@ -13,7 +13,8 @@ use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect, Ref};
 use ferroui_controls::{Control, ScrollViewer, StackPanel};
 use ferroui_controls_office::{
-    chart_colors, chart_elements, chart_families, chart_layouts, chart_part_name, chart_styles, colors_tile, sample_chart,
+    chart_colors, chart_elements, chart_families, chart_layouts, chart_part_name, chart_styles, colors_tile,
+    extended_chart_families, sample_chart,
 };
 use ferroui_controls_office::{ChartChoice, DrawTile, PaletteColor, ShapeGallery};
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot};
@@ -550,7 +551,12 @@ fn kinds(
 ) -> Option<(Gallery, Vec<ChartKind>)> {
     let samples = DrawingSamples::new(&*editor.session()?);
     let (mut gallery, mut all) = (Gallery::new(step, KIND, if families.is_empty() { 7 } else { 4 }), Vec::new());
-    for family in chart_families().into_iter().filter(|known| families.is_empty() || families.contains(&known.family)) {
+    let mut known: Vec<_> = chart_families().into_iter().chain(extended_chart_families()).collect();
+    if !families.is_empty() {
+        known.retain(|known| families.contains(&known.family));
+        known.sort_by_key(|known| families.iter().position(|family| *family == known.family));
+    }
+    for family in known {
         let tile = |kind: ChartKind| choice(samples.chart(kind.name(), 3.0, move || sample_chart(kind, false)), kind);
         gallery = gallery.part(family.name, family.kinds.iter().copied().map(tile).collect());
         all.extend(family.kinds);

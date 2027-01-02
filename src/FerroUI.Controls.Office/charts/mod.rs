@@ -12,7 +12,7 @@ mod tests;
 pub use elements::{chart_elements, chart_labels, label_position_name, ChartElement};
 pub use layouts::chart_layouts;
 pub use parts::chart_part_name;
-pub use samples::{chart_families, chart_tile, colors_tile, sample_chart, ChartFamilyKinds};
+pub use samples::{chart_families, chart_tile, colors_tile, extended_chart_families, sample_chart, ChartFamilyKinds};
 pub use styles::{chart_colors, chart_styles};
 
 use ferroui_drawingml::fill::Fill;
@@ -142,6 +142,13 @@ fn kind_of(group: &Group) -> ChartKind {
         GroupKind::Stock => ChartKind::Stock { has_open: group.series.len() > 3, has_volume: false },
         GroupKind::Surface { is_wireframe, .. } if depth => ChartKind::Surface { is_wireframe: *is_wireframe },
         GroupKind::Surface { is_wireframe, .. } => ChartKind::Contour { is_wireframe: *is_wireframe },
+        GroupKind::Waterfall => ChartKind::Waterfall,
+        GroupKind::Histogram if group.series_lines.is_some() => ChartKind::Pareto,
+        GroupKind::Histogram => ChartKind::Histogram,
+        GroupKind::BoxWhisker => ChartKind::BoxWhisker,
+        GroupKind::Treemap | GroupKind::Map => ChartKind::Treemap,
+        GroupKind::Sunburst => ChartKind::Sunburst,
+        GroupKind::Funnel => ChartKind::Funnel,
     }
 }
 

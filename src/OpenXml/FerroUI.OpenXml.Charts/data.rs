@@ -3,6 +3,7 @@
 //! A chart part names the cells of its series and keeps their values, so that it can be drawn
 //! without the workbook. [`refresh`] brings these copies up to date.
 
+use crate::extended::{self, Opened};
 use crate::read::MAXIMUM_POINTS;
 use ferroui_openxml::xml::Element;
 use ferroui_openxml::{units, Ns, SmallStr};
@@ -154,6 +155,13 @@ pub fn formula_of(sheet: &str, range: RangeRef) -> String {
     Expression::Reference(Reference { sheet, area: Area::absolute(range) }).to_file_text()
 }
 
+/// Whether a formula names cells that lie beside each other, and not below.
+pub(crate) fn looks_across(formula: &str) -> bool {
+    let Ok(Expression::Reference(reference)) = parse_formula(formula) else { return false };
+    let range = reference.area.range();
+    range.end.column - range.start.column > range.end.row - range.start.row
+}
+
 /// Elements that refer to cells.
 const REFERENCES: [&str; 3] = ["numRef", "strRef", "multiLvlStrRef"];
 
@@ -292,6 +300,18 @@ pub(crate) fn dates_of(space: &Element) -> DateSystem {
 
 /// Brings the copies of cells in a chart up to date. Returns whether anything changed.
 pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
+    if extended::is_extended(space) {
+        let mut opened = Opened::new(space);
+        let is_changed = refresh_plain(&mut opened, source);
+        if is_changed {
+            opened.finish();
+        }
+        return is_changed;
+    }
+    refresh_plain(space, source)
+}
+
+fn refresh_plain(space: &mut Element, source: &dyn DataSource) -> bool {
     let mut is_changed = false;
     let only_visible = space.path(Ns::C, &["chart", "plotVisOnly"]).is_none_or(|flag| units::on_off(flag.attr("val")));
     let dates = dates_of(space);
@@ -343,8 +363,12 @@ pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
 pub fn formulas(space: &Element) -> Vec<String> {
     let mut formulas = Vec::new();
     space.visit(&mut |element| {
-        if element.ns == Ns::C && REFERENCES.contains(&&*element.local) {
-            let formula = element.child(Ns::C, "f").map(Element::text);
+        let is_known = match element.ns {
+            Ns::C => REFERENCES.contains(&&*element.local),
+            ns => ns == Ns::CX && matches!(&*element.local, "strDim" | "numDim" | "txData"),
+        };
+        if is_known {
+            let formula = element.child(element.ns, "f").map(Element::text);
             formulas.extend(formula.filter(|formula| !formula.is_empty() && !formulas.contains(formula)));
         }
     });

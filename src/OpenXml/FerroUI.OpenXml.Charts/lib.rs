@@ -20,6 +20,7 @@
 pub mod data;
 mod draw;
 pub mod edit;
+mod extended;
 pub mod figure;
 mod kind;
 mod looks;

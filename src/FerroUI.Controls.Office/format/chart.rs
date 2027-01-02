@@ -4,10 +4,11 @@ use super::form::{Form, Number};
 use super::{words, FormatChart};
 use crate::{chart_labels, label_position_name};
 use ferroui_drawingml::xml::Named;
-use ferroui_openxml_charts::edit::{AxisScale, GroupSetting, LabelContent, TrendlineOptions};
+use ferroui_openxml_charts::edit::{AxisMarks, AxisScale, AxisUnit, GroupSetting, LabelContent, TrendlineOptions};
 use ferroui_openxml_charts::model::{
-    Axis, AxisKind, BlankCells, ErrorAmount, ErrorBarKind, ErrorBars, Group, GroupKind, LabelPosition, LegendPosition,
-    Trendline, TrendlineKind,
+    Axis, AxisKind, BarShape, BlankCells, Crossing, DisplayUnit, ErrorAmount, ErrorBarKind, ErrorBars, Group,
+    GroupKind, LabelPosition, LegendPosition, Marker, MarkerSymbol, RadarStyle, Series, TickLabels, TickMark,
+    Trendline, TrendlineKind, DISPLAY_UNITS,
 };
 use ferroui_openxml_charts::{ChartFamily, ChartKind, ChartSpace, Part};
 
@@ -18,13 +19,17 @@ pub fn add_chart<S: FormatChart>(form: &Form<S>) {
     add_legend(form);
     add_axis(form);
     add_series(form);
+    super::chart_form::add_bins(form);
     add_labels(form);
     add_trendline(form);
     add_error_bars(form);
 }
 
 /// Reads something of the selected chart and the part of it that is selected.
-fn read<S: FormatChart, T>(editor: &S::Editor, read: impl FnOnce(&ChartSpace, Part) -> Option<T>) -> Option<T> {
+pub(super) fn read<S: FormatChart, T>(
+    editor: &S::Editor,
+    read: impl FnOnce(&ChartSpace, Part) -> Option<T>,
+) -> Option<T> {
     S::read_chart(editor, |space| read(space, S::chart_part(editor).unwrap_or(Part::ChartArea)))?
 }
 
@@ -170,6 +175,12 @@ fn axis<S: FormatChart, T>(editor: &S::Editor, of: impl FnOnce(&Axis) -> T) -> O
     read::<S, _>(editor, |space, part| if let Part::Axis(id) = part { space.axis(id).map(of) } else { None })
 }
 
+/// Whether the parts of the chart are those of the kinds that came with Office 2016. Their axes say
+/// less.
+fn is_extended<S: FormatChart>(editor: &S::Editor) -> bool {
+    read::<S, _>(editor, |space, _| Some(space.chart.plot.groups.first()?.kind.is_extended())).unwrap_or(false)
+}
+
 fn scale_of(axis: &Axis) -> AxisScale {
     AxisScale {
         minimum: axis.minimum,
@@ -260,19 +271,21 @@ fn add_axis<S: FormatChart>(form: &Form<S>) {
         );
     }
     let values = part.group(|editor| axis::<S, _>(editor, |axis| axis.kind == AxisKind::Value).unwrap_or(false));
-    values.check(
+    let scaled = values.group(|editor| !is_extended::<S>(editor));
+    scaled.check(
         "Logarithmic scale",
         |editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()),
         |editor, is_on| change_scale::<S>(editor, |scale| scale.log_base = is_on.then_some(10.0)),
     );
-    let logarithmic = values.group(|editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()).unwrap_or(false));
+    let logarithmic = scaled.group(|editor| axis::<S, _>(editor, |axis| axis.log_base.is_some()).unwrap_or(false));
     logarithmic.number(
         "Base",
         Number { minimum: 2.0, maximum: 1_000.0, step: 1.0, format: "0.##" },
         |editor| axis::<S, _>(editor, |axis| axis.log_base)?,
         |editor, base| change_scale::<S>(editor, |scale| scale.log_base = Some(base)),
     );
-    part.check(
+    let ordered = part.group(|editor| !is_extended::<S>(editor));
+    ordered.check(
         "In reverse order",
         |editor| axis::<S, _>(editor, |axis| axis.is_reversed),
         |editor, is_on| change_scale::<S>(editor, |scale| scale.is_reversed = is_on),
@@ -295,11 +308,197 @@ fn add_axis<S: FormatChart>(form: &Form<S>) {
             },
         );
     }
+    add_marks(&part);
+    add_units(&values);
+    add_crossing(&part);
+}
+
+fn change_axis<S: FormatChart>(
+    editor: &mut S::Editor,
+    change: impl FnOnce(&mut ferroui_openxml_charts::edit::ChartEditor<'_>, u32) -> bool,
+) {
+    if let Some(Part::Axis(id)) = S::chart_part(editor) {
+        S::change_chart(editor, "Format Axis", |chart| change(chart, id));
+    }
+}
+
+const MARKS: [(TickMark, &str); 4] = [
+    (TickMark::None, "None"),
+    (TickMark::Inside, "Inside"),
+    (TickMark::Outside, "Outside"),
+    (TickMark::Cross, "Cross"),
+];
+const LABELS: [(TickLabels, &str); 4] = [
+    (TickLabels::NextTo, "Next to axis"),
+    (TickLabels::High, "High"),
+    (TickLabels::Low, "Low"),
+    (TickLabels::None, "None"),
+];
+
+/// The marks and the labels of an axis.
+fn add_marks<S: FormatChart>(part: &Form<S>) {
+    fn marks_of(axis: &Axis) -> AxisMarks {
+        AxisMarks { major: axis.major_tick, minor: axis.minor_tick, labels: axis.tick_labels }
+    }
+    fn change<S: FormatChart>(editor: &mut S::Editor, change: impl FnOnce(&mut AxisMarks)) {
+        let Some(mut marks) = axis::<S, _>(editor, marks_of) else { return };
+        change(&mut marks);
+        change_axis::<S>(editor, |chart, id| chart.set_marks(id, marks));
+    }
+    type Field = fn(&mut AxisMarks) -> &mut TickMark;
+    let fields: [(&str, Field); 2] =
+        [("Major tick marks", |marks| &mut marks.major), ("Minor tick marks", |marks| &mut marks.minor)];
+    for (text, field) in fields {
+        part.choice(
+            text,
+            &MARKS.map(|(_, name)| name),
+            move |editor| {
+                let mark = *field(&mut axis::<S, _>(editor, marks_of)?);
+                MARKS.iter().position(|(known, _)| *known == mark)
+            },
+            move |editor, index| change::<S>(editor, |marks| *field(marks) = MARKS[index].0),
+        );
+    }
+    part.choice(
+        "Labels",
+        &LABELS.map(|(_, name)| name),
+        |editor| {
+            let labels = axis::<S, _>(editor, |axis| axis.tick_labels)?;
+            LABELS.iter().position(|(known, _)| *known == labels)
+        },
+        |editor, index| change::<S>(editor, |marks| marks.labels = LABELS[index].0),
+    );
+    let of_texts = |editor: &S::Editor| {
+        if is_extended::<S>(editor) {
+            return None;
+        }
+        axis::<S, _>(editor, |axis| (axis.kind == AxisKind::Category).then_some((axis.label_skip, axis.label_offset)))?
+    };
+    let texts = part.group(move |editor| of_texts(editor).is_some());
+    texts.automatic_number(
+        "Categories per label",
+        move |editor| of_texts(editor)?.0.map(f64::from),
+        move |editor, skip| {
+            let Some((_, offset)) = of_texts(editor) else { return };
+            let skip = skip.map(|skip| skip.clamp(1.0, 31_999.0) as u32);
+            change_axis::<S>(editor, |chart, id| chart.set_category_labels(id, skip, offset));
+        },
+    );
+    texts.number(
+        "Distance from axis",
+        Number::PERCENT.from(0.0, 1_000.0),
+        move |editor| Some(of_texts(editor)?.1),
+        move |editor, offset| {
+            let Some((skip, _)) = of_texts(editor) else { return };
+            change_axis::<S>(editor, |chart, id| chart.set_category_labels(id, skip, offset));
+        },
+    );
+}
+
+/// By what the numbers of an axis are divided.
+fn add_units<S: FormatChart>(values: &Form<S>) {
+    // Some names of the units are numbers.
+    let name = |(_, divisor, name): &(&str, f64, &'static str)| match name.strip_prefix('x') {
+        Some(_) => divided_by(*divisor),
+        None => (*name).to_owned(),
+    };
+    let unit = |editor: &S::Editor| axis::<S, _>(editor, |axis| axis.display_unit.clone());
+    values.choice_of(
+        "Display units",
+        move |editor| {
+            let mut names = vec!["None".to_owned()];
+            names.extend(DISPLAY_UNITS.iter().map(name));
+            let selected = match unit(editor).flatten() {
+                None => Some(0),
+                Some(unit) => {
+                    DISPLAY_UNITS.iter().position(|(_, divisor, _)| *divisor == unit.divisor).map(|index| index + 1)
+                }
+            };
+            (names, selected)
+        },
+        move |editor, index| {
+            let has_label = unit(editor).flatten().is_none_or(|unit| unit.label.is_some());
+            let unit = index.checked_sub(1).map(|index| AxisUnit::Named(DISPLAY_UNITS[index].0));
+            change_axis::<S>(editor, |chart, id| chart.set_display_unit(id, unit, has_label));
+        },
+    );
+    let has_unit = values.group(move |editor| unit(editor).flatten().is_some());
+    has_unit.check(
+        "Show the units on the chart",
+        move |editor| unit(editor).flatten().map(|unit| unit.label.is_some()),
+        move |editor, is_on| {
+            let Some(DisplayUnit { divisor, .. }) = unit(editor).flatten() else { return };
+            change_axis::<S>(editor, |chart, id| chart.set_display_unit(id, Some(unit_of(divisor)), is_on));
+        },
+    );
+}
+
+/// A large number with commas.
+fn divided_by(number: f64) -> String {
+    let digits = format!("{number:.0}");
+    let mut text = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index) % 3 == 0 {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
+}
+
+fn unit_of(divisor: f64) -> AxisUnit {
+    let known = DISPLAY_UNITS.iter().find(|(_, known, _)| *known == divisor);
+    known.map_or(AxisUnit::Custom(divisor), |(name, ..)| AxisUnit::Named(name))
+}
+
+/// Where the other axis crosses the selected one.
+fn add_crossing<S: FormatChart>(part: &Form<S>) {
+    let crossing = |editor: &S::Editor| {
+        read::<S, _>(editor, |space, part| {
+            let Part::Axis(id) = part else { return None };
+            if space.chart.plot.groups.first()?.kind.is_extended() {
+                return None;
+            }
+            // The other axis has it.
+            Some(space.axis(space.axis(id)?.crosses_axis)?.crossing)
+        })
+    };
+    let can_cross = part.group(move |editor| crossing(editor).is_some());
+    can_cross.choice(
+        "Other axis crosses",
+        &["Automatic", "At the minimum", "At the maximum", "At a value"],
+        move |editor| {
+            Some(match crossing(editor)? {
+                Crossing::Automatic => 0,
+                Crossing::Minimum => 1,
+                Crossing::Maximum => 2,
+                Crossing::At(_) => 3,
+            })
+        },
+        move |editor, index| {
+            let crossing = match index {
+                0 => Crossing::Automatic,
+                1 => Crossing::Minimum,
+                2 => Crossing::Maximum,
+                _ => Crossing::At(1.0),
+            };
+            change_axis::<S>(editor, |chart, id| chart.set_crossing(id, crossing));
+        },
+    );
+    let at = move |editor: &S::Editor| match crossing(editor)? {
+        Crossing::At(at) => Some(at),
+        _ => None,
+    };
+    let value = can_cross.group(move |editor| at(editor).is_some());
+    value.automatic_number("Crosses at", at, |editor, at| {
+        let crossing = at.map_or(Crossing::Automatic, Crossing::At);
+        change_axis::<S>(editor, |chart, id| chart.set_crossing(id, crossing));
+    });
 }
 
 /// The group and the series that the selected part belongs to, and the number of the series in all
 /// of the chart.
-fn series_of<S: FormatChart>(editor: &S::Editor) -> Option<(usize, usize, usize)> {
+pub(super) fn series_of<S: FormatChart>(editor: &S::Editor) -> Option<(usize, usize, usize)> {
     let (Part::Series { group, series } | Part::Point { group, series, .. } | Part::Label { group, series, .. }) =
         S::chart_part(editor)?
     else {
@@ -322,6 +521,9 @@ fn setting(group: &Group, setting: GroupSetting) -> Option<f64> {
     use GroupSetting as S;
     Some(match (setting, &group.kind) {
         (S::GapWidth, GroupKind::Bar { .. } | GroupKind::PieOfPie { .. }) => group.gap_width,
+        (S::GapWidth, GroupKind::Waterfall | GroupKind::Histogram | GroupKind::BoxWhisker | GroupKind::Funnel) => {
+            group.gap_width
+        }
         (S::Overlap, GroupKind::Bar { .. }) if !group.has_depth => group.overlap,
         (S::GapDepth, GroupKind::Bar { .. } | GroupKind::Line { .. } | GroupKind::Area { .. }) if group.has_depth => {
             group.gap_depth
@@ -337,7 +539,8 @@ fn setting(group: &Group, setting: GroupSetting) -> Option<f64> {
 
 fn add_series<S: FormatChart>(form: &Form<S>) {
     let part = form.section("Series Options", true, |editor| group::<S, _>(editor, |_| Some(())).is_some());
-    part.choice(
+    let combined = part.group(|editor| S::series_kind(editor).is_some_and(|(_, kind, _)| !kind.is_extended()));
+    combined.choice(
         "Plot series on",
         &["Primary axis", "Secondary axis"],
         |editor| S::series_kind(editor).map(|(_, _, is_secondary)| usize::from(is_secondary)),
@@ -387,6 +590,136 @@ fn add_series<S: FormatChart>(form: &Form<S>) {
         let Some(part) = S::chart_part(editor) else { return };
         S::change_chart(editor, "Explosion", |chart| chart.set_explosion(part, value));
     });
+    add_markers(&part);
+    add_shapes(&part);
+    super::chart_form::add_form(&part);
+}
+
+/// The selected series with its group, and the point of it when one is selected.
+pub(super) fn of_series<S: FormatChart, T>(
+    editor: &S::Editor,
+    of: impl FnOnce(&Group, &Series, Option<usize>) -> Option<T>,
+) -> Option<T> {
+    let (group, series, point) = match S::chart_part(editor)? {
+        Part::Series { group, series } => (group, series, None),
+        Part::Point { group, series, point } => (group, series, Some(point)),
+        _ => return None,
+    };
+    read::<S, _>(editor, |space, _| {
+        let group = space.chart.plot.groups.get(group)?;
+        of(group, group.series.get(series)?, point)
+    })
+}
+
+const SYMBOLS: [(Option<MarkerSymbol>, &str); 11] = [
+    (None, "Automatic"),
+    (Some(MarkerSymbol::None), "None"),
+    (Some(MarkerSymbol::Circle), "Circle"),
+    (Some(MarkerSymbol::Square), "Square"),
+    (Some(MarkerSymbol::Diamond), "Diamond"),
+    (Some(MarkerSymbol::Triangle), "Triangle"),
+    (Some(MarkerSymbol::Cross), "X"),
+    (Some(MarkerSymbol::Star), "Star"),
+    (Some(MarkerSymbol::Plus), "Plus"),
+    (Some(MarkerSymbol::Dash), "Long bar"),
+    (Some(MarkerSymbol::Dot), "Short bar"),
+];
+/// The size of a mark that says none of its own, in points.
+const MARKER_SIZE: f64 = 5.0;
+
+/// The marks of points.
+fn add_markers<S: FormatChart>(part: &Form<S>) {
+    let marker = |editor: &S::Editor| {
+        of_series::<S, _>(editor, |group, series, point| {
+            let has_markers = match group.kind {
+                GroupKind::Line { .. } => !group.has_depth,
+                GroupKind::Scatter => true,
+                GroupKind::Radar { style } => style != RadarStyle::Filled,
+                _ => false,
+            };
+            if !has_markers {
+                return None;
+            }
+            // Of a line chart without marks, no series has any.
+            let without = match group.kind {
+                GroupKind::Line { has_markers: false, .. } => Some(MarkerSymbol::None),
+                _ => None,
+            };
+            let own = point.and_then(|point| series.point(point)?.marker.as_ref());
+            let Some(Marker { symbol, size, .. }) = own.or(series.marker.as_ref()) else {
+                return Some((without, None));
+            };
+            Some((symbol.filter(|symbol| *symbol != MarkerSymbol::Automatic).or(without), *size))
+        })
+    };
+    let marked = part.group(move |editor| marker(editor).is_some());
+    marked.choice(
+        "Marker",
+        &SYMBOLS.map(|(_, name)| name),
+        move |editor| {
+            let (symbol, _) = marker(editor)?;
+            SYMBOLS.iter().position(|(known, _)| *known == symbol)
+        },
+        move |editor, index| {
+            let (Some(part), Some((_, size))) = (S::chart_part(editor), marker(editor)) else { return };
+            S::change_chart(editor, "Marker", |chart| chart.set_marker(part, SYMBOLS[index].0, size));
+        },
+    );
+    let is_seen = move |editor: &S::Editor| marker(editor).filter(|(symbol, _)| *symbol != Some(MarkerSymbol::None));
+    let sized = marked.group(move |editor| is_seen(editor).is_some());
+    sized.number(
+        "Marker size",
+        Number::POINTS.from(2.0, 72.0),
+        move |editor| Some(is_seen(editor)?.1.unwrap_or(MARKER_SIZE)),
+        move |editor, size| {
+            let (Some(part), Some((symbol, _))) = (S::chart_part(editor), marker(editor)) else { return };
+            S::change_chart(editor, "Marker", |chart| chart.set_marker(part, symbol, Some(size)));
+        },
+    );
+}
+
+const SHAPES: [(BarShape, &str); 6] = [
+    (BarShape::Box, "Box"),
+    (BarShape::Pyramid, "Full pyramid"),
+    (BarShape::PyramidToMax, "Partial pyramid"),
+    (BarShape::Cylinder, "Cylinder"),
+    (BarShape::Cone, "Full cone"),
+    (BarShape::ConeToMax, "Partial cone"),
+];
+
+/// Lines that are curves, and the shape of bars with depth.
+fn add_shapes<S: FormatChart>(part: &Form<S>) {
+    let smooth = |editor: &S::Editor| {
+        of_series::<S, _>(editor, |group, series, point| {
+            let is_line = matches!(group.kind, GroupKind::Line { .. } if !group.has_depth)
+                || matches!(group.kind, GroupKind::Scatter);
+            (is_line && point.is_none()).then_some(series.is_smooth)
+        })
+    };
+    let lines = part.group(move |editor| smooth(editor).is_some());
+    lines.check("Smoothed line", smooth, |editor, is_on| {
+        let Some((.., index)) = series_of::<S>(editor) else { return };
+        S::change_chart(editor, "Smoothed Line", |chart| chart.set_smooth(index, is_on));
+    });
+    let shape = |editor: &S::Editor| {
+        of_series::<S, _>(editor, |group, series, _| match group.kind {
+            GroupKind::Bar { shape, .. } if group.has_depth => Some(series.shape.unwrap_or(shape)),
+            _ => None,
+        })
+    };
+    let bars = part.group(move |editor| shape(editor).is_some());
+    bars.choice(
+        "Column shape",
+        &SHAPES.map(|(_, name)| name),
+        move |editor| {
+            let shape = shape(editor)?;
+            SHAPES.iter().position(|(known, _)| *known == shape)
+        },
+        |editor, index| {
+            let Some((.., series)) = series_of::<S>(editor) else { return };
+            S::change_chart(editor, "Column Shape", |chart| chart.set_bar_shape(Some(series), SHAPES[index].0));
+        },
+    );
 }
 
 /// The labels of the selected series, with the kind of the series.

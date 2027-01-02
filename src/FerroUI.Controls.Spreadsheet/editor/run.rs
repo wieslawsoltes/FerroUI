@@ -1133,9 +1133,19 @@ impl SpreadsheetEditor {
         self.grid().change_shown_chart(name, change)
     }
 
+    /// Makes the selected point of a waterfall a sum that begins at zero, or a change again.
+    fn toggle_total(&self) -> bool {
+        let Some((series, point, is_total)) = self.grid().chart_total() else {
+            return false;
+        };
+        self.change_chart("Set as Total", |chart| {
+            chart.change_layout(series, |layout| layout.set_total(point, !is_total));
+        })
+    }
+
     fn toggle_chart(&self, command: EditorCommand) -> bool {
         use ferroui_openxml_charts::edit::LabelContent;
-        use ferroui_openxml_charts::model::{AxisKind, LegendPosition};
+        use ferroui_openxml_charts::model::{AxisKind, GroupKind, LegendPosition};
         use EditorCommand as C;
         let Some(session) = self.session() else {
             return false;
@@ -1155,7 +1165,11 @@ impl SpreadsheetEditor {
             C::ChartDataLabels => {
                 let has_labels =
                     chart.series().any(|(_, series)| series.labels.as_ref().is_some_and(|labels| labels.format.is_shown()));
-                let content = (!has_labels).then(LabelContent::default);
+                // The parts of a hierarchy show what they are.
+                let first = chart.chart.plot.groups.first();
+                let has_names = first.is_some_and(|group| matches!(group.kind, GroupKind::Treemap | GroupKind::Sunburst));
+                let content = LabelContent { value: !has_names, category: has_names, ..LabelContent::default() };
+                let content = (!has_labels).then_some(content);
                 self.change_chart("Data Labels", |editor| editor.set_labels(None, content, None))
             }
             _ => {
@@ -1706,6 +1720,7 @@ impl SpreadsheetEditor {
             C::ChartTitle => self.show_chart_title(),
             C::ChartLegend | C::ChartDataLabels | C::ChartGridlines => self.toggle_chart(command),
             C::ChartAxisTitles => self.show_axis_titles(),
+            C::SetAsTotal => self.toggle_total(),
         }
     }
 

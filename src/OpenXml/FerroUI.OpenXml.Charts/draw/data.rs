@@ -20,8 +20,22 @@ impl Group {
         }
     }
 
+    /// Whether each of the points begins at a place of its own.
+    pub(crate) fn has_starts(&self) -> bool {
+        matches!(self.kind, GroupKind::Waterfall | GroupKind::Funnel | GroupKind::BoxWhisker)
+    }
+
     /// The values of the series, stacked as the kind of the group says.
     pub(crate) fn stacks(&self, blanks: BlankCells) -> Vec<SeriesSpans> {
+        match self.kind {
+            GroupKind::Waterfall => return self.series.iter().map(waterfall).collect(),
+            GroupKind::Funnel => {
+                let half = |value: &Option<f64>| value.map(|value| (-value.max(0.0) / 2.0, value.max(0.0) / 2.0));
+                let spans = |series: &Series| SeriesSpans { spans: series.values.values.iter().map(half).collect() };
+                return self.series.iter().map(spans).collect();
+            }
+            _ => {}
+        }
         let grouping = self.grouping().unwrap_or(Grouping::Standard);
         let is_area = matches!(self.kind, GroupKind::Area { .. });
         let is_bar = matches!(self.kind, GroupKind::Bar { .. });
@@ -63,6 +77,27 @@ impl Group {
             })
             .collect()
     }
+}
+
+/// The columns of a waterfall: each begins where the one before it ends, and a total at zero.
+fn waterfall(series: &Series) -> SeriesSpans {
+    let layout = series.layout.as_deref();
+    let mut sum = 0.0;
+    let span = |(index, value): (usize, &Option<f64>)| {
+        let value = (*value)?;
+        let start = if layout.is_some_and(|layout| layout.totals.contains(&(index as u32))) { 0.0 } else { sum };
+        sum = start + value;
+        Some((start, sum))
+    };
+    SeriesSpans { spans: series.values.values.iter().enumerate().map(span).collect() }
+}
+
+/// What a column of a waterfall is: an increase, a decrease or a total.
+pub(crate) fn waterfall_class(series: &Series, point: usize) -> usize {
+    if series.layout.as_deref().is_some_and(|layout| layout.totals.contains(&(point as u32))) {
+        return 2;
+    }
+    usize::from(series.values.values.get(point).copied().flatten().is_some_and(|value| value < 0.0))
 }
 
 /// The least and the greatest of some numbers.

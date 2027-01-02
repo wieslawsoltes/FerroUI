@@ -1,5 +1,6 @@
 //! The legend: what each series, or each point, looks like.
 
+use super::data::waterfall_class;
 use super::format::{Object, Variation};
 use super::paths::{self, SYMBOLS};
 use super::text::Block;
@@ -171,7 +172,38 @@ impl Canvas<'_> {
                 return entries;
             }
         }
-        let mut series: Vec<(usize, &Series)> = self.space.series().collect();
+        if let Some((group, series)) = groups.first().and_then(|group| Some((group, group.series.first()?))) {
+            let key = |look: Appearance| Key { fill: Some(look), ..Key::default() };
+            match group.kind {
+                GroupKind::Waterfall => {
+                    for (class, name) in ["Increase", "Decrease", "Total"].into_iter().enumerate() {
+                        let all = 0..series.values.values.len();
+                        // The columns of a class have their look from their points.
+                        let point = all.into_iter().find(|point| waterfall_class(series, *point) == class);
+                        add(
+                            class as u32,
+                            name.to_owned(),
+                            key(self.filled_look(series, point, Variation { index: class, count: 3 })),
+                        );
+                    }
+                    return entries;
+                }
+                GroupKind::Treemap | GroupKind::Sunburst => {
+                    let branches = self.branches_of(series);
+                    let count = branches.len();
+                    for (index, (name, row)) in branches.into_iter().enumerate().take(1000) {
+                        let look = self.branch_look(series, row, Variation { index, count });
+                        let look = Appearance { line: None, ..look };
+                        add(index as u32, name.to_string(), key(look));
+                    }
+                    return entries;
+                }
+                _ => {}
+            }
+        }
+        // The line of a Pareto chart is part of the first series.
+        let is_shown = |(group, _): &(usize, &Series)| !self.has_sums || *group == 0;
+        let mut series: Vec<(usize, &Series)> = self.space.series().filter(is_shown).collect();
         series.sort_by_key(|(_, series)| series.order);
         let count = series.len() as u32;
         for (index, (group, series)) in series.iter().enumerate() {
@@ -181,11 +213,7 @@ impl Canvas<'_> {
         let lines = series.iter().flat_map(|(_, series)| series.trendlines.iter().map(move |line| (*series, line)));
         for (index, (series, line)) in lines.enumerate() {
             let look = self.formats.object(&line.properties, Object::Line);
-            add(
-                count + index as u32,
-                self.trendline_name(series, line),
-                Key { line: Some(look), ..Key::default() },
-            );
+            add(count + index as u32, self.trendline_name(series, line), Key { line: Some(look), ..Key::default() });
         }
         entries
     }
@@ -207,6 +235,10 @@ impl Canvas<'_> {
     pub fn legend(&mut self, room: &mut Rect) -> Option<LaidLegend> {
         let legend = self.space.chart.legend.as_ref()?;
         let position = legend.position;
+        if self.is_extended && position == LegendPosition::Top && room.y > 10.0 {
+            // There is more air below the title.
+            (room.y, room.height) = (room.y + 7.0, (room.height - 7.0).max(1.0));
+        }
         let is_row = matches!(position, LegendPosition::Top | LegendPosition::Bottom);
         let most = if is_row { room.width * 0.9 } else { self.size.width * 0.4 };
         let manual = legend.layout.filter(|layout| layout.width.is_some() && layout.height.is_some());
@@ -220,18 +252,18 @@ impl Canvas<'_> {
         }
         let line = self.line_height(&self.base.with(legend.text.as_deref()));
         let has_lines = entries.iter().any(|entry| entry.key.line.is_some());
-        let key = Size::new(if has_lines { line * 1.9 } else { line * 0.45 }, line * 0.45);
+        let symbol = if self.is_extended { line * 0.55 } else { line * 0.45 };
+        let key = Size::new(if has_lines { line * 1.9 } else { symbol }, symbol);
         let gap = line * 0.3;
         let cell = entries.iter().fold(Size::default(), |cell, entry| {
             Size::new(cell.width.max(key.width + gap + entry.block.size.width), cell.height.max(entry.block.size.height))
         });
-        let between = Size::new(line * 0.8, line * 0.25);
+        let between = Size::new(if self.is_extended { line * 0.55 } else { line * 0.8 }, line * 0.25);
         let count = entries.len();
         let insets = Self::text_insets();
         let insets = Size::new(insets.width.min(3.0), insets.height.min(2.0));
         let columns_in = |width: f64| {
-            (((width - 2.0 * insets.width + between.width) / (cell.width + between.width)).floor().max(1.0) as usize)
-                .min(count)
+            (((width - 2.0 * insets.width + between.width) / (cell.width + between.width)).floor().max(1.0) as usize).min(count)
         };
         let columns = match manual {
             Some(area) => columns_in(area.width),
@@ -256,18 +288,19 @@ impl Canvas<'_> {
         } else {
             vec![cell.width; columns]
         };
-        let heights: Vec<f64> = entries
-            .chunks(columns)
-            .map(|row| row.iter().map(|entry| entry.block.size.height).fold(line, f64::max))
-            .collect();
+        let heights: Vec<f64> =
+            entries.chunks(columns).map(|row| row.iter().map(|entry| entry.block.size.height).fold(line, f64::max)).collect();
         let all: f64 = heights.iter().sum();
         // A legend with a size of its own may have less room between its rows.
-        let between = Size::new(between.width, match manual {
-            Some(area) if rows > 1 => {
-                ((area.height - 2.0 * insets.height - all) / (rows - 1) as f64).clamp(0.0, between.height)
-            }
-            _ => between.height,
-        });
+        let between = Size::new(
+            between.width,
+            match manual {
+                Some(area) if rows > 1 => {
+                    ((area.height - 2.0 * insets.height - all) / (rows - 1) as f64).clamp(0.0, between.height)
+                }
+                _ => between.height,
+            },
+        );
         let content = Size::new(
             widths.iter().sum::<f64>() + between.width * (widths.len().saturating_sub(1)) as f64,
             all + between.height * (rows - 1) as f64,

@@ -80,6 +80,8 @@ pub struct EditorStatus {
     pub has_chart: bool,
     /// The selected part of the chart.
     pub chart_part: Option<Part>,
+    /// The selected part is a point of a waterfall chart, and whether that is a sum.
+    pub chart_total: Option<bool>,
     /// The selected drawing is one SmartArt graphic.
     pub diagram: Option<DiagramStatus>,
     /// The selected drawing is one slicer.
@@ -232,6 +234,7 @@ impl EditorStatus {
                 calculation: workbook.calculation,
                 has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
                 chart_part: grid.chart_part(),
+                chart_total: grid.chart_total().map(|(.., is_total)| is_total),
                 diagram: DiagramStatus::of(grid),
                 slicer: SlicerStatus::of(grid, workbook),
                 has_slicer: chosen.iter().any(|drawing| is_slicer(drawing)),
@@ -261,6 +264,7 @@ impl EditorStatus {
         matches!(
             command,
             C::FormatPainter
+                | C::SetAsTotal
                 | C::Bold
                 | C::Italic
                 | C::Underline
@@ -336,6 +340,7 @@ impl EditorStatus {
         let pivot = |has: fn(&PivotTable) -> bool| self.pivot.as_ref().is_some_and(|pivot| has(pivot.table()));
         match command {
             C::FormatPainter => self.has_format,
+            C::SetAsTotal => self.chart_total == Some(true),
             C::Bold => font.bold,
             C::Italic => font.italic,
             C::Underline => font.underline != Underline::None,
@@ -522,6 +527,7 @@ impl EditorStatus {
                 | C::ChartDataLabels
                 | C::ChartGridlines
                 | C::ChartAxisTitles
+                | C::SetAsTotal
                 | C::MoveChart
         ) || is_for_text && self.has_drawing_text
     }
@@ -626,6 +632,7 @@ impl EditorStatus {
             | C::AlignDrawingsBottom
             | C::GroupDrawings => self.drawings.len() > 1,
             C::DistributeHorizontally | C::DistributeVertically => self.drawings.len() > 2,
+            C::SetAsTotal => self.chart_total.is_some(),
             C::ChangeChartType
             | C::MoveChart
             | C::SelectChartData

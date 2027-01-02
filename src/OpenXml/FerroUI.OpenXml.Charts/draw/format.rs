@@ -7,7 +7,7 @@
 use crate::model::ChartSpace;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot, TransformKind};
 use ferroui_drawingml::line::{Line, LineCap, LineJoin};
-use ferroui_drawingml::properties::{Appearance, FontIndex, ShapeProperties, ShapeStyle, StyleReference, ThemeContext};
+use ferroui_drawingml::properties::{Appearance, FontIndex, ShapeProperties, ShapeStyle, StyleReference, Styled, ThemeContext};
 
 /// What is drawn without a format of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -160,23 +160,15 @@ impl<'a> Formats<'a> {
                 ),
                 StyleReference::new(SUBTLE, tint(text(), 75_000)),
             ),
-            Object::PlotArea if row < 4 => {
-                (StyleReference::new(SUBTLE, DrawingColor::scheme(SchemeColor::Background1)), none())
-            }
+            Object::PlotArea if row < 4 => (StyleReference::new(SUBTLE, DrawingColor::scheme(SchemeColor::Background1)), none()),
             Object::PlotArea => (StyleReference::new(SUBTLE, ground()), none()),
             Object::Wall if row < 4 => (none(), none()),
             Object::Wall => (StyleReference::new(SUBTLE, ground()), none()),
-            Object::Axis | Object::MajorGrid | Object::DataTable => {
-                (none(), StyleReference::new(SUBTLE, tint(text(), 75_000)))
-            }
+            Object::Axis | Object::MajorGrid | Object::DataTable => (none(), StyleReference::new(SUBTLE, tint(text(), 75_000))),
             Object::MinorGrid => (none(), StyleReference::new(SUBTLE, tint(text(), 50_000))),
             Object::Line => (none(), StyleReference::new(SUBTLE, if row < 5 { text() } else { light() })),
-            Object::UpBar => {
-                (StyleReference::new(SUBTLE, bar(25_000)), StyleReference::new(SUBTLE, tint(text(), 75_000)))
-            }
-            Object::DownBar => {
-                (StyleReference::new(SUBTLE, bar(85_000)), StyleReference::new(SUBTLE, tint(text(), 75_000)))
-            }
+            Object::UpBar => (StyleReference::new(SUBTLE, bar(25_000)), StyleReference::new(SUBTLE, tint(text(), 75_000))),
+            Object::DownBar => (StyleReference::new(SUBTLE, bar(85_000)), StyleReference::new(SUBTLE, tint(text(), 75_000))),
             Object::Text => (none(), none()),
         };
         Style { fill, line, effect: none(), line_scale: 1.0 }
@@ -187,13 +179,8 @@ impl<'a> Formats<'a> {
             Some(Line { width: Some(_), .. }) => 1.0,
             _ => style.line_scale,
         };
-        let style = ShapeStyle {
-            line: style.line,
-            fill: style.fill,
-            effect: style.effect,
-            font: FontIndex::None,
-            font_color: None,
-        };
+        let style =
+            ShapeStyle { line: style.line, fill: style.fill, effect: style.effect, font: FontIndex::None, font_color: None };
         let mut look = Appearance::resolve(&[properties], Some(&style), None, self.context);
         if scale != 1.0 {
             if let Some(line) = &mut look.line {
@@ -236,6 +223,35 @@ impl<'a> Formats<'a> {
                 line_scale: 1.0,
             },
         )
+    }
+
+    /// The same with what the style of one of the newer charts has for it.
+    pub fn styled(&self, properties: &ShapeProperties, style: &ShapeProperties, variation: Variation) -> Appearance {
+        let mut look = self.resolve(
+            properties,
+            Style {
+                fill: StyleReference::default(),
+                line: StyleReference::default(),
+                effect: StyleReference::default(),
+                line_scale: 1.0,
+            },
+        );
+        let placeholder = Some(self.context.resolve(&self.series_color(variation)));
+        if properties.fill.is_none() {
+            look.fill = style.fill.clone().map(|value| Styled { value, placeholder });
+        }
+        if let Some(line) = style.line.as_deref() {
+            match &mut look.line {
+                Some(own) => own.value.inherit(line),
+                None => look.line = Some(Styled { value: line.clone(), placeholder }),
+            }
+        }
+        if properties.effects.is_none() {
+            look.effects = style.effects.clone().filter(|effects| !effects.is_empty()).map(|value| Styled { value, placeholder });
+        }
+        look.shape = look.shape.or_else(|| style.shape.clone());
+        look.scene = look.scene.or_else(|| style.scene.clone());
+        look
     }
 
     /// How the line of a series looks.

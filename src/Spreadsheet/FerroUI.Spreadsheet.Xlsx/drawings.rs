@@ -205,7 +205,7 @@ impl DrawingPayload for DrawingObject {
     }
 }
 
-fn is_chart(rel_type: &str) -> bool {
+pub(crate) fn is_chart(rel_type: &str) -> bool {
     matches!(rel_type, rel::CHART | rel::EXTENDED_CHART)
 }
 

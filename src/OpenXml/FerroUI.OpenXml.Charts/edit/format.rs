@@ -32,6 +32,23 @@ impl ChartEditor<'_> {
         })
     }
 
+    /// Gives a part its automatic fill again.
+    pub fn clear_fill(&mut self, space: &ChartSpace, part: Part) -> bool {
+        if !space.fills_marks(part) {
+            return self.format(part, |properties| set::set_fill(properties, None));
+        }
+        self.format_marker(part, |marker| {
+            if let Some(properties) = marker.child_mut(Ns::C, "spPr") {
+                set::set_fill(properties, None);
+            }
+        })
+    }
+
+    /// Gives a part its automatic line again.
+    pub fn clear_line(&mut self, part: Part) -> bool {
+        self.format(part, |properties| set::set_line(properties, None))
+    }
+
     /// Changes the line of a part or the one around it.
     pub fn change_line(&mut self, space: &ChartSpace, part: Part, change: impl FnOnce(&mut Line)) -> bool {
         let known = space.properties_of(part).and_then(|known| known.line.as_deref().cloned());
@@ -78,6 +95,7 @@ impl ChartEditor<'_> {
                 edit(element);
             }
         });
+        self.finish();
         true
     }
 

@@ -89,6 +89,45 @@ const SERIES: Part = Part::Series { group: 0, series: 0 };
 const POINT: Part = Part::Point { group: 0, series: 0, point: 0 };
 
 #[test]
+fn a_waterfall_has_totals() {
+    run(|| {
+        let (stage, ..) = stage();
+        for kind in ChartKind::EXTENDED {
+            stage.session.select(&[range("A1:B3")], cell("A1"));
+            assert!(stage.control.insert_chart(*kind), "{}", kind.name());
+            settle();
+            // Each of them is drawn, and its options are in the pane.
+            stage.control.set_shows_format_pane(true);
+            stage.control.grid().select_chart_part(Some(SERIES));
+            settle();
+            assert!(stage.control.grid().shown_chart().is_some(), "{}", kind.name());
+        }
+        stage.session.select(&[range("A1:B3")], cell("A1"));
+        assert!(stage.control.insert_chart(ChartKind::Waterfall));
+        settle();
+        let grid = stage.control.grid();
+        assert!(!stage.control.status().unwrap().is_enabled(C::SetAsTotal));
+        let last = Part::Point { group: 0, series: 0, point: 1 };
+        grid.select_chart_part(Some(last));
+        settle();
+        let status = || stage.control.status().unwrap();
+        assert!(status().is_enabled(C::SetAsTotal) && !status().is_checked(C::SetAsTotal));
+        assert!(stage.run(C::SetAsTotal));
+        assert!(status().is_checked(C::SetAsTotal) && stage.part() == Some(last));
+        assert_eq!(stage.undo_name().as_deref(), Some("Set as Total"));
+        assert!(stage.run(C::SetAsTotal));
+        assert!(!status().is_checked(C::SetAsTotal));
+        // The names of the other kinds are not those of a value.
+        assert!(stage.control.insert_chart(ChartKind::Treemap));
+        settle();
+        for _ in 0..2 {
+            assert!(stage.run(C::ChartDataLabels));
+        }
+        stage.close();
+    });
+}
+
+#[test]
 fn clicks_select_the_parts_of_a_chart() {
     run(|| {
         let (stage, chart, _) = stage();

@@ -511,6 +511,81 @@ fn a_chart_gets_a_sheet_of_its_own() {
     assert_eq!((sheet.view.fits_window, sheet.view.zoom, sheet.page.is_landscape), (false, 75, false));
 }
 
+/// A chart of a kind that came with Office 2016.
+fn newer_chart(layout: &str, formula: &str) -> Element {
+    let text = format!(
+        "<cx:chartSpace xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\"><cx:chartData>\
+         <cx:data id=\"0\"><cx:numDim type=\"val\"><cx:f>{formula}</cx:f></cx:numDim></cx:data></cx:chartData>\
+         <cx:chart><cx:plotArea><cx:plotAreaRegion><cx:series layoutId=\"{layout}\"><cx:dataId val=\"0\"/></cx:series>\
+         </cx:plotAreaRegion><cx:axis id=\"0\"><cx:valScaling/></cx:axis></cx:plotArea></cx:chart></cx:chartSpace>"
+    );
+    Element::parse(&text).unwrap()
+}
+
+#[test]
+fn newer_charts_have_parts_of_their_own() {
+    let mut book = sample();
+    let sheet = book.sheet_at(0).unwrap().id;
+    let before = book.sheet_at(0).unwrap().drawings.len();
+    let object = DrawingObject::of_chart(newer_chart("waterfall", "Data!$B$2:$B$4"));
+    let id = book.add_drawing(sheet, drawing(0, DrawingContent::Other(Arc::new(object)))).unwrap();
+    book.change_drawings(sheet, &[id], |drawing| drawing.name = "Steps".into()).unwrap();
+    let file = write(&book, &Source::default()).unwrap();
+    assert_valid(&file);
+    let parts = |file: &[u8]| {
+        let package = Package::open(file.to_vec()).unwrap();
+        let uris = package.parts().iter().filter(|part| part.uri().contains("/charts/"));
+        let mut uris: Vec<(String, String)> = uris.map(|part| (part.uri().to_owned(), part.content_type().to_string())).collect();
+        uris.sort();
+        uris
+    };
+    let newer = ("/xl/charts/chartEx1.xml".to_owned(), ct::EXTENDED_CHART.to_owned());
+    assert!(parts(&file).contains(&newer));
+    let (read_book, _) = read(file).unwrap();
+    let object_of = |book: &Workbook| {
+        let drawing = book.sheet_at(0).unwrap().drawings.iter().find(|drawing| drawing.id == id).cloned().unwrap();
+        let DrawingContent::Other(payload) = &drawing.content else { panic!("another content") };
+        (payload.as_any().downcast_ref::<DrawingObject>().unwrap().clone(), drawing)
+    };
+    let (object, drawing) = object_of(&read_book);
+    assert_eq!(&*drawing.name, "Steps");
+    assert_eq!(**object.chart().unwrap().markup().unwrap(), newer_chart("waterfall", "Data!$B$2:$B$4"));
+    // Older programs get a shape with the same name that says what is missing.
+    let element = &object.element;
+    let (choice, fallback) = (element.child(Ns::MC, "Choice").unwrap(), element.child(Ns::MC, "Fallback").unwrap());
+    assert_eq!(choice.attr("Requires"), Some("cx1"));
+    for part in [choice, fallback] {
+        assert_eq!(part.descendant(Ns::XDR, "cNvPr").unwrap().attr("name"), Some("Steps"));
+    }
+    assert!(fallback.child(Ns::XDR, "sp").is_some());
+
+    // As another kind it is an ordinary chart, with the same name and place.
+    let DrawingContent::Other(columns) = chart("Data!$B$2:$B$4") else { unreachable!() };
+    let columns = columns.as_any().downcast_ref::<DrawingObject>().unwrap().chart().unwrap().markup().unwrap().clone();
+    let mut changed = read_book.clone();
+    let put = |book: &mut Workbook, space: Element| {
+        let object = object_of(book).0.with_chart(space);
+        let change = |drawing: &mut Drawing| drawing.content = DrawingContent::Other(Arc::new(object.clone()));
+        book.change_drawings(sheet, &[id], change).unwrap();
+    };
+    put(&mut changed, Element::clone(&columns));
+    let file = write(&changed, &Source::default()).unwrap();
+    assert_valid(&file);
+    assert!(!parts(&file).contains(&newer));
+    let (mut changed, _) = read(file).unwrap();
+    let (object, drawing) = object_of(&changed);
+    assert!(object.element.is(Ns::XDR, "graphicFrame"));
+    assert_eq!((&*drawing.name, drawing.anchor), ("Steps", object_of(&read_book).1.anchor));
+    // And back.
+    put(&mut changed, newer_chart("funnel", "Data!$C$2:$C$4"));
+    let file = write(&changed, &Source::default()).unwrap();
+    assert_valid(&file);
+    assert!(parts(&file).contains(&newer));
+    let (again, _) = read(file).unwrap();
+    assert_eq!(object_of(&again).0.element.child(Ns::MC, "Choice").unwrap().attr("Requires"), Some("cx2"));
+    assert_eq!(again.sheet_at(0).unwrap().drawings.len(), before + 1);
+}
+
 #[test]
 fn a_style_of_a_changed_sheet_keeps_the_others() {
     let (mut workbook, source) = read(write(&sample(), &Source::default()).unwrap()).unwrap();

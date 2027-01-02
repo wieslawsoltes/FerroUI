@@ -164,6 +164,7 @@ impl<S: FormatSession> Form<S> {
         expander.set_content(Some(Rc::new(part.panel.clone())));
         expander.set_is_expanded(is_open);
         expander.set_horizontal_alignment(HorizontalAlignment::Stretch);
+        expander.set_horizontal_content_alignment(HorizontalAlignment::Stretch);
         // The rows of a part that is closed are brought up to date when it opens.
         let (state, updates) = (Rc::clone(&self.state), Rc::clone(&part.updates));
         expander.expanded(move |_, _| Self::update_rows(&state, &updates));

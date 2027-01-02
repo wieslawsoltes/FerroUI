@@ -161,6 +161,8 @@ const INSERT: Groups = &[
             Flyout(F::InsertLineChart, Medium),
             Flyout(F::InsertPieChart, Medium),
             Flyout(F::InsertScatterChart, Medium),
+            Flyout(F::InsertHierarchyChart, Medium),
+            Flyout(F::InsertStatisticalChart, Medium),
             Flyout(F::InsertOtherChart, Medium),
             Flyout(F::InsertChart, Medium),
             Command(C::InsertChartSheet, Medium),

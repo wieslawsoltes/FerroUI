@@ -495,11 +495,13 @@ fn a_chart_is_made_and_changed() {
         stage.accept();
         assert!(stage.execute(C::ChangeChartType));
         stage.accept();
-        for kind in ChartKind::ALL {
+        for kind in ChartKind::ALL.iter().chain(ChartKind::EXTENDED) {
             stage.control.change_chart("Kind", |editor| {
                 editor.set_kind(*kind);
             });
             settle();
+            let known = stage.session.read_sheet(|_, sheet| crate::charts::kind_of(&sheet.drawings[0])).flatten();
+            assert!(!kind.is_extended() || known == Some(*kind), "{known:?} in place of {kind:?}");
         }
         stage.execute(C::DeleteDrawings);
         assert_eq!(stage.drawings(), 0);

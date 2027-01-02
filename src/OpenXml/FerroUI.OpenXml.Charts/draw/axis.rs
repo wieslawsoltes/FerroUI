@@ -5,7 +5,7 @@ use super::format::Object;
 use super::scale::{clean, Automatic, Scale, ScaleKind};
 use super::text::{Block, TextLook};
 use super::{paths, Canvas, Part, Region};
-use crate::model::{Axis, AxisKind, Categories, ChartText, Crossing, Numbers, TickLabels, TickMark, Title};
+use crate::model::{Axis, Categories, ChartText, Crossing, Numbers, TickLabels, TickMark, Title};
 use ferroui_drawingml::drawing::Scene;
 use ferroui_geometry::{Point, Rect, Size};
 
@@ -55,7 +55,11 @@ pub(crate) struct AxisView<'a> {
 
 /// The direction on the screen from an axis to what is on one side of it.
 fn direction(is_horizontal: bool, is_above: bool) -> f64 {
-    if is_horizontal == is_above { -1.0 } else { 1.0 }
+    if is_horizontal == is_above {
+        -1.0
+    } else {
+        1.0
+    }
 }
 
 /// The room at the four sides of the plot area.
@@ -100,15 +104,14 @@ pub(crate) struct LabelSource<'a> {
 impl AxisLabels {
     /// The size of the largest label as it is turned.
     pub fn largest(&self) -> Size {
-        self.labels.iter().map(|label| label.block.turned(self.turn)).fold(Size::default(), |a, b| {
-            Size::new(a.width.max(b.width), a.height.max(b.height))
-        })
+        self.labels
+            .iter()
+            .map(|label| label.block.turned(self.turn))
+            .fold(Size::default(), |a, b| Size::new(a.width.max(b.width), a.height.max(b.height)))
     }
 
     fn level_size(&self) -> f64 {
-        let depth = |level: &Vec<LevelLabel>| {
-            level.iter().map(|label| label.block.size.height).fold(0.0, f64::max) + LABEL_GAP
-        };
+        let depth = |level: &Vec<LevelLabel>| level.iter().map(|label| label.block.size.height).fold(0.0, f64::max) + LABEL_GAP;
         self.levels.iter().map(depth).sum()
     }
 
@@ -153,15 +156,18 @@ impl<'a> AxisView<'a> {
     }
 
     fn tick_length(mark: TickMark, length: f64) -> f64 {
-        if matches!(mark, TickMark::Outside | TickMark::Cross) { length } else { 0.0 }
+        if matches!(mark, TickMark::Outside | TickMark::Cross) {
+            length
+        } else {
+            0.0
+        }
     }
 
     /// From the line to the labels.
     fn label_gap(&self) -> f64 {
         let is_beside_line = self.axis.tick_labels == TickLabels::NextTo;
         let tick = if is_beside_line { Self::tick_length(self.axis.major_tick, TICK) } else { 0.0 };
-        let gap = if self.axis.kind == AxisKind::Value { 1.0 } else { self.axis.label_offset / 100.0 };
-        tick + LABEL_GAP * gap
+        tick + LABEL_GAP * self.axis.label_offset / 100.0
     }
 
     /// The room that the axis needs outside of a plot area of a size, without its title.
@@ -204,17 +210,29 @@ impl<'a> AxisView<'a> {
     /// The place of a number along the axis in a plot area.
     pub fn along(&self, number: f64, plot: Rect) -> f64 {
         let part = self.scale.part(number);
-        if self.is_horizontal { plot.x + part * plot.width } else { plot.bottom() - part * plot.height }
+        if self.is_horizontal {
+            plot.x + part * plot.width
+        } else {
+            plot.bottom() - part * plot.height
+        }
     }
 
     /// The place of a part of the other axis.
     fn across(&self, part: f64, plot: Rect) -> f64 {
-        if self.is_horizontal { plot.bottom() - part * plot.height } else { plot.x + part * plot.width }
+        if self.is_horizontal {
+            plot.bottom() - part * plot.height
+        } else {
+            plot.x + part * plot.width
+        }
     }
 
     /// A point of the axis from its place along and across.
     fn point(&self, along: f64, across: f64) -> Point {
-        if self.is_horizontal { Point::new(along, across) } else { Point::new(across, along) }
+        if self.is_horizontal {
+            Point::new(along, across)
+        } else {
+            Point::new(across, along)
+        }
     }
 }
 
@@ -311,9 +329,7 @@ impl<'a> Canvas<'a> {
         };
         let text = |number: f64| match scale.kind {
             ScaleKind::Date { .. } => match source.categories {
-                Some(Categories::Numbers(numbers)) => {
-                    self.format_number(scale.date(number), format, Some(numbers), 0)
-                }
+                Some(Categories::Numbers(numbers)) => self.format_number(scale.date(number), format, Some(numbers), 0),
                 _ => self.format_number(scale.date(number), format, None, 0),
             },
             _ => self.category_text(source.categories, number as usize - 1, format),
@@ -349,7 +365,11 @@ impl<'a> Canvas<'a> {
             }
             if look.turn.is_some() || !levels.is_empty() {
                 // They have to stay upright, so some of them are left out.
-                let skip = if axis.label_skip.is_some() && levels.is_empty() { 1 } else { ((widest + gap) / slot).ceil().max(1.0) as usize };
+                let skip = if axis.label_skip.is_some() && levels.is_empty() {
+                    1
+                } else {
+                    ((widest + gap) / slot).ceil().max(1.0) as usize
+                };
                 let kept = numbers.iter().zip(blocks).step_by(skip);
                 let labels = kept.map(|(number, block)| AxisLabel { number: *number, block }).collect();
                 return AxisLabels { labels, turn: 0.0, levels };
@@ -366,10 +386,11 @@ impl<'a> Canvas<'a> {
             None => (line / (slot * sin.abs().max(0.1))).ceil().max(1.0) as usize,
         };
         let longest = most_height / sin.abs().max(0.1);
-        let labels = numbers.iter().zip(texts).step_by(skip).map(|(number, text)| AxisLabel {
-            number: *number,
-            block: self.fitted_block(&text, &look, longest, 0.0),
-        });
+        let labels = numbers
+            .iter()
+            .zip(texts)
+            .step_by(skip)
+            .map(|(number, text)| AxisLabel { number: *number, block: self.fitted_block(&text, &look, longest, 0.0) });
         AxisLabels { labels: labels.collect(), turn, levels }
     }
 
@@ -471,9 +492,7 @@ impl<'a> Canvas<'a> {
         let outward = direction(view.is_horizontal, view.ticks_above);
         let (start, end) = if view.is_horizontal { (plot.x, plot.right()) } else { (plot.y, plot.bottom()) };
         let mut lines = vec![(view.point(start, across), view.point(end, across))];
-        for (is_minor, mark, length) in
-            [(true, view.axis.minor_tick, MINOR_TICK), (false, view.axis.major_tick, TICK)]
-        {
+        for (is_minor, mark, length) in [(true, view.axis.minor_tick, MINOR_TICK), (false, view.axis.major_tick, TICK)] {
             let (out, inner) = match mark {
                 TickMark::None => continue,
                 TickMark::Outside => (length, 0.0),
@@ -505,8 +524,7 @@ impl<'a> Canvas<'a> {
             let center = label_center(view, &label.block, along, start, sign);
             label.block.draw(&mut scene, center, view.labels.turn);
             let size = label.block.turned(view.labels.turn);
-            let area =
-                Rect::new(center.x - size.width / 2.0, center.y - size.height / 2.0, size.width, size.height);
+            let area = Rect::new(center.x - size.width / 2.0, center.y - size.height / 2.0, size.width, size.height);
             covered = Some(covered.map_or(area, |covered| covered.union(area)));
         }
         let largest = view.labels.largest();
@@ -552,10 +570,7 @@ impl<'a> Canvas<'a> {
         let mut look = self.base.clone().with_bold();
         look.turn = None;
         let look = look.with(title.text_properties.as_deref());
-        let text = title
-            .text
-            .clone()
-            .unwrap_or_else(|| ChartText::Cell { formula: "".into(), text: default.into() });
+        let text = title.text.clone().unwrap_or_else(|| ChartText::Cell { formula: "".into(), text: default.into() });
         let block = self.chart_text(&text, &look, Some(length.max(self.size.height * 0.5)), &|_| None);
         let own = match &text {
             ChartText::Rich(body) => look.with(Some(body)).turn,

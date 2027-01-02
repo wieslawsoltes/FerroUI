@@ -10,6 +10,7 @@ use ferroui_base::input::StandardCursorType;
 use ferroui_base::media::DrawingContext;
 use ferroui_base::{Point, Rect, Size};
 use ferroui_openxml_charts::edit::ChartEditor;
+use ferroui_openxml_charts::model::GroupKind;
 use ferroui_openxml_charts::{Part, Region};
 use ferroui_spreadsheet_core::drawing::DrawingContent;
 use ferroui_spreadsheet_core::Workbook;
@@ -133,6 +134,16 @@ impl SpreadsheetGrid {
         let part = self.chart_part.get()?;
         let [id] = self.selected_drawings()[..] else { return None };
         self.painted_chart(id)?.drawing.has_part(part).then_some(part)
+    }
+
+    /// The selected point of a waterfall chart: the number of its series, its own, and whether it is a
+    /// sum that begins at zero.
+    pub(crate) fn chart_total(&self) -> Option<(usize, u32, bool)> {
+        let Part::Point { group: 0, series, point } = self.chart_part()? else { return None };
+        let chart = self.painted_chart(self.selected_drawings().first().copied()?)?;
+        let group = chart.space.chart.plot.groups.first().filter(|group| group.kind == GroupKind::Waterfall)?;
+        let point = u32::try_from(point).ok()?;
+        Some((series, point, group.series.get(series)?.layout().totals.contains(&point)))
     }
 
     /// Selects a part of the selected chart, or the chart as a whole.

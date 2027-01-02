@@ -12,16 +12,20 @@ impl Canvas<'_> {
     pub fn title_text(&self) -> Option<ChartText> {
         let chart = &self.space.chart;
         let mut all = self.space.series().map(|(_, series)| series);
-        let only = all.next().filter(|_| all.next().is_none());
+        // The newer charts do not take the name of their series.
+        let only = all.next().filter(|_| all.next().is_none() && !self.is_extended);
         let name = || {
             let text = only?.name()?;
             Some(ChartText::Cell { formula: "".into(), text: text.into() })
         };
         match &chart.title {
-            Some(title) => Some(title.text.clone().or_else(name).unwrap_or_else(|| ChartText::Cell {
-                formula: "".into(),
-                text: "Chart Title".into(),
-            })),
+            Some(title) => Some(
+                title
+                    .text
+                    .clone()
+                    .or_else(name)
+                    .unwrap_or_else(|| ChartText::Cell { formula: "".into(), text: "Chart Title".into() }),
+            ),
             None if !chart.has_no_automatic_title => name(),
             None => None,
         }
@@ -38,8 +42,7 @@ impl Canvas<'_> {
             let first = text.paragraphs.first().and_then(|paragraph| paragraph.properties.characters.as_ref());
             first.is_some_and(|characters| characters.size.is_some())
         });
-        look.characters.size =
-            Some(if has_size { look.characters.size.unwrap_or(1000) * 6 / 5 } else { 1800 });
+        look.characters.size = Some(if has_size { look.characters.size.unwrap_or(1000) * 6 / 5 } else { 1800 });
         let look = look.with(title.text_properties.as_deref());
         let block = self.chart_text(&text, &look, Some(room.width * 0.8), &|_| None);
         let insets = Self::text_insets();

@@ -151,12 +151,9 @@ fn data_labels(space: &ChartSpace, kinds: &[ChartKind], selected: Option<usize>)
     };
     let kind = kinds.get(selected.unwrap_or(0)).copied().unwrap_or(kinds[0]);
     // What the labels show stays when they move.
+    let (is_pie, is_hierarchy) = (kind.family() == ChartFamily::Pie, kind.family() == ChartFamily::Hierarchy);
     let content = first.map_or(
-        LabelContent {
-            value: kind.family() != ChartFamily::Pie,
-            percent: kind.family() == ChartFamily::Pie,
-            ..NO_LABEL
-        },
+        LabelContent { value: !is_pie && !is_hierarchy, category: is_hierarchy, percent: is_pie, ..NO_LABEL },
         |(_, content)| content,
     );
     let positions = kind.label_positions();
@@ -327,6 +324,9 @@ fn lines(space: &ChartSpace) -> Option<ChartElement> {
     };
     if has(&is_stacked) {
         choices.push(choice("Series Lines", series, &[GroupLines::Series]));
+    }
+    if has(&|group| group.kind == G::Waterfall) {
+        choices.push(choice("Connector Lines", series, &[GroupLines::Series]));
     }
     one_of("Lines", "ChartLines", choices)
 }

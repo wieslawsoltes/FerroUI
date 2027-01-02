@@ -21,28 +21,53 @@ pub type SeenFill = (Fill, Option<Rgba>);
 type GetFill<E> = Rc<dyn Fn(&E) -> Option<SeenFill>>;
 type SetFill<E> = Rc<dyn Fn(&mut E, Fill)>;
 
+/// A fill that is there without being written, as a part of a chart has one.
+pub struct AutomaticFill<E> {
+    /// Whether what is selected can have one. Then it has it while no other is read.
+    pub is_there: Rc<dyn Fn(&E) -> bool>,
+    /// Takes the written fill away.
+    pub clear: Rc<dyn Fn(&mut E)>,
+}
+
+impl<E> Clone for AutomaticFill<E> {
+    fn clone(&self) -> Self {
+        Self { is_there: Rc::clone(&self.is_there), clear: Rc::clone(&self.clear) }
+    }
+}
+
 /// Where a fill is read and written in an editor.
 pub struct FillPlace<E> {
     pub get: GetFill<E>,
     pub set: SetFill<E>,
     /// Asks for the file of a picture, where a fill can be one.
     pub pick_picture: Option<Rc<dyn Fn()>>,
+    pub automatic: Option<AutomaticFill<E>>,
 }
 
 impl<E> FillPlace<E> {
     pub fn new(get: impl Fn(&E) -> Option<SeenFill> + 'static, set: impl Fn(&mut E, Fill) + 'static) -> Self {
-        Self { get: Rc::new(get), set: Rc::new(set), pick_picture: None }
+        Self { get: Rc::new(get), set: Rc::new(set), pick_picture: None, automatic: None }
     }
 
     /// The same for a fill that can be a picture from a file.
     pub fn with_pictures(self, pick: Option<Rc<dyn Fn()>>) -> Self {
         Self { pick_picture: pick, ..self }
     }
+
+    /// The same for a fill that can be automatic.
+    pub fn with_automatic(self, is_there: impl Fn(&E) -> bool + 'static, clear: impl Fn(&mut E) + 'static) -> Self {
+        Self { automatic: Some(AutomaticFill { is_there: Rc::new(is_there), clear: Rc::new(clear) }), ..self }
+    }
 }
 
 impl<E> Clone for FillPlace<E> {
     fn clone(&self) -> Self {
-        Self { get: Rc::clone(&self.get), set: Rc::clone(&self.set), pick_picture: self.pick_picture.clone() }
+        Self {
+            get: Rc::clone(&self.get),
+            set: Rc::clone(&self.set),
+            pick_picture: self.pick_picture.clone(),
+            automatic: self.automatic.clone(),
+        }
     }
 }
 
@@ -146,19 +171,35 @@ fn pattern(fill: Option<SeenFill>) -> Option<PatternFill> {
 
 /// The rows for a fill, of the first `kinds` of the kinds of fills.
 pub fn add_fill<S: FormatSession>(form: &Form<S>, place: &FillPlace<S::Editor>, kinds: usize) {
-    let FillPlace { get, set, pick_picture } = place.clone();
+    let FillPlace { get, set, pick_picture, automatic } = place.clone();
     let is = |kind: usize| {
         let get = Rc::clone(&get);
         move |editor: &S::Editor| get(editor).is_some_and(|(fill, _)| kind_of(&fill) == kind)
     };
     let (read, write) = (Rc::clone(&get), Rc::clone(&set));
-    form.choice("Fill", &KINDS[..kinds], move |editor| read(editor).map(|(fill, _)| kind_of(&fill)), {
+    let can_be = automatic.clone();
+    let shown = move |editor: &S::Editor| {
+        let mut names: Vec<String> = KINDS[..kinds].iter().map(|name| (*name).to_owned()).collect();
+        let mut selected = read(editor).map(|(fill, _)| kind_of(&fill));
+        // It is the last choice.
+        if can_be.as_ref().is_some_and(|automatic| (automatic.is_there)(editor)) {
+            selected.get_or_insert(names.len());
+            names.push("Automatic".to_owned());
+        }
+        (names, selected)
+    };
+    form.choice_of("Fill", shown, {
         let (read, pick, own) = (Rc::clone(&get), pick_picture.clone(), form.clone());
         move |editor, kind| {
-            let (old, style) = read(editor).unwrap_or((Fill::None, None));
-            if kind_of(&old) == kind {
+            if kind == kinds {
+                automatic.iter().for_each(|automatic| (automatic.clear)(editor));
                 return;
             }
+            let known = read(editor);
+            if known.as_ref().is_some_and(|(old, _)| kind_of(old) == kind) {
+                return;
+            }
+            let (old, style) = known.unwrap_or((Fill::None, None));
             let color = first_color(&old, style);
             let fill = match kind {
                 0 => Fill::None,

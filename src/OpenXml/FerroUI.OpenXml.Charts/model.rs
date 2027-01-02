@@ -276,6 +276,113 @@ pub enum GroupKind {
         is_wireframe: bool,
         bands: Vec<(u32, ShapeProperties)>,
     },
+    /// Columns that begin where the ones before them end. What says more of this kind and of the
+    /// ones below is in the [`SeriesLayout`] of their series.
+    Waterfall,
+    /// Columns with how many of the values are in each of some equal intervals, or with the sum of
+    /// each category. The series lines of the group are the line of a Pareto chart.
+    Histogram,
+    BoxWhisker,
+    Treemap,
+    Sunburst,
+    Funnel,
+    /// A map with colored countries, which is not drawn.
+    Map,
+}
+
+impl GroupKind {
+    /// Whether it is one of the kinds that came with Office 2016, whose parts have a markup of
+    /// their own.
+    pub const fn is_extended(&self) -> bool {
+        matches!(
+            self,
+            Self::Waterfall | Self::Histogram | Self::BoxWhisker | Self::Treemap | Self::Sunburst | Self::Funnel | Self::Map
+        )
+    }
+}
+
+named_enum! {
+    /// Where a treemap has the names of its branches.
+    #[derive(Default)]
+    pub enum ParentLabels {
+        None = "none",
+        /// In a strip above the branch.
+        Banner = "banner",
+        /// Over the first leaf.
+        #[default]
+        Overlapping = "overlapping",
+    }
+}
+
+/// What the intervals of a histogram go by.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum BinsBy {
+    #[default]
+    Automatic,
+    Width(f64),
+    Count(u32),
+    /// Each category has a column with the sum of its values.
+    Category,
+}
+
+/// An end of a histogram, beyond which all values are in one interval.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BinLimit {
+    Automatic,
+    At(f64),
+}
+
+/// The intervals of a histogram.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bins {
+    pub by: BinsBy,
+    pub underflow: Option<BinLimit>,
+    pub overflow: Option<BinLimit>,
+    /// An interval has its lower end in it, and not its upper one.
+    pub is_left_closed: bool,
+}
+
+/// What a series of one of the kinds of Office 2016 says of its form.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeriesLayout {
+    /// The points of a waterfall that are sums and begin at zero.
+    pub totals: Vec<u32>,
+    pub bins: Bins,
+    pub parent_labels: ParentLabels,
+    /// The line through the means of the boxes of a series.
+    pub has_mean_line: bool,
+    pub has_mean_markers: bool,
+    /// The points between the ends of the whiskers.
+    pub has_inner_points: bool,
+    pub has_outliers: bool,
+    /// The quartiles count the median.
+    pub is_inclusive: bool,
+}
+
+impl Default for SeriesLayout {
+    fn default() -> Self {
+        Self {
+            totals: Vec::new(),
+            bins: Bins::default(),
+            parent_labels: ParentLabels::default(),
+            has_mean_line: false,
+            has_mean_markers: true,
+            has_inner_points: false,
+            has_outliers: true,
+            is_inclusive: false,
+        }
+    }
+}
+
+impl SeriesLayout {
+    /// Makes a point of a waterfall a sum, or a change again.
+    pub fn set_total(&mut self, point: u32, is_total: bool) {
+        self.totals.retain(|total| *total != point);
+        if is_total {
+            self.totals.push(point);
+            self.totals.sort_unstable();
+        }
+    }
 }
 
 /// Series of one kind on the same axes.
@@ -293,7 +400,8 @@ pub struct Group {
     /// How far the bars of a category cover each other in percent of a bar.
     pub overlap: f64,
     pub gap_depth: f64,
-    /// The lines between the parts of stacked bars, or from a pie to its second plot.
+    /// The lines between the parts of stacked bars, from a pie to its second plot, or from a column
+    /// of a waterfall to the next, and the line of a Pareto chart.
     pub series_lines: Option<ShapeProperties>,
     pub drop_lines: Option<ShapeProperties>,
     pub high_low_lines: Option<ShapeProperties>,
@@ -382,9 +490,19 @@ pub struct Series {
     /// How far the parts of a pie are from its middle, in percent of its radius.
     pub explosion: f64,
     pub shape: Option<BarShape>,
+    /// Only for the kinds of Office 2016.
+    pub layout: Option<Arc<SeriesLayout>>,
+    /// What the style beside one of these charts has for its points, with the placeholder color for
+    /// their automatic one.
+    pub style: Option<Arc<ShapeProperties>>,
 }
 
 impl Series {
+    /// What the series says of its form.
+    pub fn layout(&self) -> SeriesLayout {
+        self.layout.as_deref().cloned().unwrap_or_default()
+    }
+
     /// The name that is written for the series, if it has one.
     pub fn name(&self) -> Option<String> {
         Some(match self.name.as_ref()? {

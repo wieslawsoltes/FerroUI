@@ -7,7 +7,8 @@ use super::{
 use crate::data::{self, dates_of, text_reference, Purpose};
 use crate::kind::{Axes, ChartFamily, ChartKind, ScatterLines, Stacking};
 use crate::looks::{self, ChartColors, NewAxis};
-use crate::model::LabelPosition;
+use crate::model::{BinLimit, BinsBy, ChartSpace, LabelPosition, SeriesLayout};
+use crate::read::Defaults;
 use ferroui_drawingml::xml::Named;
 use ferroui_openxml::xml::{Element, Node};
 use ferroui_openxml::Ns;
@@ -74,6 +75,59 @@ fn put_data(series: &mut Element, kind: ChartKind, data: &SeriesData, dates: Dat
     put(series, refer(values, &data.values, true));
     let sizes = data.sizes.as_ref().filter(|_| kind.has_sizes());
     put_or_remove(series, "bubbleSize", sizes.map(|data| refer("bubbleSize", data, true)));
+}
+
+/// `cx:layoutPr` with what a kind has of a form.
+fn written_layout(mut element: Element, kind: ChartKind, layout: &SeriesLayout) -> Element {
+    let cx = |name: &str| Element::new(Ns::CX, name);
+    match kind {
+        ChartKind::Treemap => {
+            put(&mut element, cx("parentLabelLayout").with_attr("val", layout.parent_labels.name()));
+        }
+        ChartKind::Waterfall => {
+            let totals = layout.totals.iter().map(|total| cx("idx").with_attr("val", total.to_string()));
+            put(&mut element, cx("subtotals").with_children(totals));
+        }
+        ChartKind::BoxWhisker => {
+            let shown = [
+                ("meanLine", layout.has_mean_line),
+                ("meanMarker", layout.has_mean_markers),
+                ("nonoutliers", layout.has_inner_points),
+                ("outliers", layout.has_outliers),
+            ];
+            let shown = shown
+                .into_iter()
+                .fold(cx("visibility"), |element, (name, is_shown)| element.with_attr(name, if is_shown { "1" } else { "0" }));
+            put(&mut element, shown);
+            let method = if layout.is_inclusive { "inclusive" } else { "exclusive" };
+            put(&mut element, cx("statistics").with_attr("quartileMethod", method));
+        }
+        ChartKind::Histogram | ChartKind::Pareto => {
+            remove(&mut element, "binning");
+            remove(&mut element, "aggregation");
+            let bins = layout.bins;
+            if bins.by == BinsBy::Category {
+                element.push(cx("aggregation"));
+                return element;
+            }
+            let mut binning = cx("binning").with_attr("intervalClosed", if bins.is_left_closed { "l" } else { "r" });
+            for (name, limit) in [("underflow", bins.underflow), ("overflow", bins.overflow)] {
+                match limit {
+                    Some(BinLimit::Automatic) => binning.set_attr(Ns::NONE, name, "auto"),
+                    Some(BinLimit::At(number)) => binning.set_attr(Ns::NONE, name, number.to_string()),
+                    None => {}
+                }
+            }
+            match bins.by {
+                BinsBy::Width(width) => binning.push(cx("binSize").with_attr("val", width.to_string())),
+                BinsBy::Count(count) => binning.push(cx("binCount").with_attr("val", count.to_string())),
+                _ => {}
+            }
+            element.push(binning);
+        }
+        _ => {}
+    }
+    element
 }
 
 /// How many points a series has.
@@ -158,7 +212,7 @@ fn turn_title(title: &mut Element, is_vertical: bool) {
 
 impl ChartEditor<'_> {
     pub(super) fn chart(&mut self) -> &mut Element {
-        child_or_new(self.space, "chart")
+        child_or_new(&mut self.space, "chart")
     }
 
     pub(super) fn plot(&mut self) -> &mut Element {
@@ -231,9 +285,24 @@ impl ChartEditor<'_> {
         for part in looks::series_format(kind, &self.color(index, count)) {
             series.push(part);
         }
-        put_data(&mut series, kind, data, dates_of(self.space));
+        put_data(&mut series, kind, data, dates_of(&self.space));
         complete(&mut series, kind, self.colors);
+        self.complete_extended(&mut series, kind);
         series
+    }
+
+    /// What a series of one of the kinds of Office 2016 has beside what the others have.
+    fn complete_extended(&self, series: &mut Element, kind: ChartKind) {
+        if !kind.is_extended() {
+            return;
+        }
+        remove(series, "layoutPr");
+        if let Some(layout) = looks::series_layout(kind, series.child(Ns::C, "cat").is_some()) {
+            put(series, layout);
+        }
+        if series.child(Ns::C, "dLbls").is_none() {
+            series.children.extend(looks::series_labels(kind, self.place).map(Node::Element));
+        }
     }
 
     /// An identifier that no axis has.
@@ -256,7 +325,7 @@ impl ChartEditor<'_> {
         if is_flat {
             return Vec::new();
         }
-        let is_bar = kind.family() == ChartFamily::Bar;
+        let is_bar = matches!(kind.family(), ChartFamily::Bar | ChartFamily::Funnel);
         let in_category = matches!(kind.family(), ChartFamily::Area | ChartFamily::Surface) || kind == ChartKind::Line3D;
         let (along, up) = match (is_bar, is_secondary) {
             (false, false) => ("b", "l"),
@@ -333,6 +402,18 @@ impl ChartEditor<'_> {
                 )
             });
             axes.push(depth);
+        }
+        // A funnel goes from the top to the bottom, and nothing tells how long its bars are.
+        if kind == ChartKind::Funnel {
+            axes.truncate(1);
+        }
+        let is_reversed =
+            axes[0].child(Ns::C, "scaling").and_then(|scaling| child_value(scaling, "orientation")) == Some("maxMin");
+        if kind == ChartKind::Funnel || (kind.is_extended() && is_reversed) {
+            put(child_or_new(&mut axes[0], "scaling"), val("orientation", if is_bar { "maxMin" } else { "minMax" }));
+        }
+        if kind == ChartKind::Pareto {
+            axes.push(looks::sums_axis(self.place, id(), first_id));
         }
         axes
     }
@@ -426,7 +507,9 @@ impl ChartEditor<'_> {
         let chart = self.chart();
         put(chart, flag("autoTitleDeleted", false));
         put(chart, looks::title(place));
-        if count > 1 || kind.varies_colors() {
+        if matches!(kind, ChartKind::Waterfall | ChartKind::Treemap) || (kind == ChartKind::BoxWhisker && count > 1) {
+            put(chart, looks::legend(place, "t"));
+        } else if count > 1 || kind.varies_colors() {
             put(chart, looks::legend(place, "b"));
         }
     }
@@ -436,6 +519,25 @@ impl ChartEditor<'_> {
     pub fn set_kind(&mut self, kind: ChartKind) -> bool {
         if kind.series_count().is_some_and(|count| count != self.all_series().count()) {
             return false;
+        }
+        let old = self.kind();
+        if old == Some(ChartKind::Pareto) && kind != ChartKind::Pareto {
+            // The axis of the sums goes with their line.
+            for group in self.groups_mut() {
+                let mut axes = 0;
+                group.children.retain(|node| {
+                    axes += usize::from(is_named(node, "axId"));
+                    !is_named(node, "axId") || axes < 3
+                });
+            }
+            self.remove_unused();
+        }
+        if !kind.is_extended() {
+            self.space.complete();
+            if old == Some(ChartKind::Funnel) {
+                let scaling = self.axes_mut().next().map(|axis| child_or_new(axis, "scaling"));
+                scaling.into_iter().for_each(|scaling| put(scaling, val("orientation", "minMax")));
+            }
         }
         let mut series: Vec<(ChartKind, Element)> = self.all_series().map(|(kind, series)| (kind, series.clone())).collect();
         series.sort_by_key(|(_, series)| index_of(series, "order"));
@@ -528,6 +630,9 @@ impl ChartEditor<'_> {
             }
         });
         complete(series, kind, self.colors);
+        if old.element() != kind.element() {
+            self.complete_extended(series, kind);
+        }
         if kind.varies_colors() && !has_format {
             // The style of the chart gives the colors.
             series.children.retain(|node| !is_named(node, "dPt"));
@@ -652,7 +757,7 @@ impl ChartEditor<'_> {
         let mut order: Vec<(Option<u32>, usize)> =
             self.all_series().enumerate().map(|(index, (_, series))| (index_of(series, "order"), index)).collect();
         order.sort_unstable();
-        let (dates, colors) = (dates_of(self.space), self.colors);
+        let (dates, colors) = (dates_of(&self.space), self.colors);
         let mut surplus = Vec::new();
         for (place, (_, index)) in order.iter().enumerate() {
             let Some((kind, series)) = self.series_mut(*index) else {
@@ -744,6 +849,7 @@ impl ChartEditor<'_> {
             return false;
         }
         self.remove_unused();
+        self.finish();
         true
     }
 
@@ -776,6 +882,7 @@ impl ChartEditor<'_> {
                 }
             }
         }
+        self.finish();
         true
     }
 
@@ -807,6 +914,10 @@ impl ChartEditor<'_> {
                 }
                 continue;
             }
+            if matches!(kind, ChartKind::Waterfall | ChartKind::Treemap | ChartKind::Sunburst) {
+                self.color_classes(index, colors);
+                continue;
+            }
             let color = colors.color(index, count);
             if series.child(Ns::C, "spPr").is_none() {
                 for part in looks::series_format(kind, &color.write()) {
@@ -829,6 +940,40 @@ impl ChartEditor<'_> {
         self.finish();
     }
 
+    /// Gives the points that have one color, such as all increases of a waterfall, another one.
+    fn color_classes(&mut self, index: usize, colors: ChartColors) {
+        let Ok(space) = ChartSpace::read(&self.space, Defaults::Later) else { return };
+        let Some((group, series)) = space.series().nth(index) else { return };
+        let (classes, count) = space.chart.plot.groups[group].kind.color_classes(series);
+        let Some((kind, series)) = self.series_mut(index) else { return };
+        for (point, class) in classes.into_iter().take(MAXIMUM_COLORED) {
+            let is_it = |node: &Node| matches!(node, Node::Element(child) if child.local == "dPt" && index_of(child, "idx") == Some(point as u32));
+            let color = colors.color(class, count);
+            let known = series.children.iter().position(is_it);
+            if let Some(Node::Element(known)) = known.map(|known| &mut series.children[known]) {
+                looks::recolor(child_or_new(known, "spPr"), kind, &color);
+            } else {
+                let fill = Element::new(Ns::A, "solidFill").with_child(color.write());
+                let format = Element::new(Ns::C, "spPr").with_child(fill);
+                series.push(Element::new(Ns::C, "dPt").with_child(val("idx", point.to_string())).with_child(format));
+            }
+        }
+    }
+
+    /// Changes what a series of one of [`ChartKind::EXTENDED`] says of its form.
+    pub fn change_layout(&mut self, index: usize, change: impl FnOnce(&mut SeriesLayout)) -> bool {
+        let Some((kind, series)) = self.series_mut(index) else { return false };
+        if !kind.is_extended() {
+            return false;
+        }
+        let old = series.child(Ns::CX, "layoutPr").cloned().unwrap_or_else(|| Element::new(Ns::CX, "layoutPr"));
+        let mut layout = crate::read::series_layout(&old);
+        change(&mut layout);
+        put(series, written_layout(old, kind, &layout));
+        self.finish();
+        true
+    }
+
     /// Chooses one of the 48 styles for everything that has no format of its own.
     pub fn set_style(&mut self, style: u32) {
         let style = style.clamp(1, 48);
@@ -836,7 +981,7 @@ impl ChartEditor<'_> {
         self.space.children.retain(|node| {
             !matches!(node, Node::Element(child) if child.local == "AlternateContent" && child.descendant(Ns::C14, "style").is_some())
         });
-        put(self.space, val("style", style.to_string()));
+        put(&mut self.space, val("style", style.to_string()));
         self.finish();
     }
 

@@ -13,7 +13,7 @@ use ferroui_spreadsheet_core::{CellRef, RangeRef, SheetId, SheetKind, Visibility
 use std::cell::RefCell;
 use std::rc::Rc;
 
-const FAMILIES: [(&str, ChartFamily); 9] = [
+const FAMILIES: [(&str, ChartFamily); 13] = [
     ("Column", ChartFamily::Column),
     ("Line", ChartFamily::Line),
     ("Pie", ChartFamily::Pie),
@@ -23,11 +23,15 @@ const FAMILIES: [(&str, ChartFamily); 9] = [
     ("Stock", ChartFamily::Stock),
     ("Surface", ChartFamily::Surface),
     ("Radar", ChartFamily::Radar),
+    ("Hierarchy", ChartFamily::Hierarchy),
+    ("Statistical", ChartFamily::Statistical),
+    ("Waterfall", ChartFamily::Waterfall),
+    ("Funnel", ChartFamily::Funnel),
 ];
 
 fn kinds_of(family: usize) -> Vec<ChartKind> {
     let family = FAMILIES.get(family).map_or(ChartFamily::Column, |(_, family)| *family);
-    ChartKind::ALL.iter().copied().filter(|kind| kind.family() == family).collect()
+    ChartKind::ALL.iter().chain(ChartKind::EXTENDED).copied().filter(|kind| kind.family() == family).collect()
 }
 
 /// Two lists beside each other: the families of charts, and the kinds of the chosen one.

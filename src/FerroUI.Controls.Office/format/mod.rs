@@ -8,13 +8,16 @@
 //! calls [`Form::update`] after each change of the document.
 
 mod chart;
+mod chart_form;
 mod fill;
 mod form;
 mod gradient_bar;
 mod look;
 
 pub use chart::add_chart;
-pub use fill::{add_fill, add_solid, opacity, palette_color, recolored, with_opacity, FillPlace, SeenFill, ACCENT};
+pub use fill::{
+    add_fill, add_solid, opacity, palette_color, recolored, with_opacity, AutomaticFill, FillPlace, SeenFill, ACCENT,
+};
 pub use form::{button, label, Form, Number};
 pub use gradient_bar::{GradientBar, StopChange};
 pub use look::{add_bevel, add_glow, add_line, add_rotation, add_shadow, add_shape_fill, choose};
@@ -82,6 +85,17 @@ pub trait FormatLook: FormatSession {
     fn can_be_solid(editor: &Self::Editor) -> bool;
 
     fn set_fill(editor: &mut Self::Editor, fill: &Fill);
+
+    /// Whether it has a look when it says none itself, as the parts of a chart have.
+    fn has_automatic_look(_editor: &Self::Editor) -> bool {
+        false
+    }
+
+    /// Takes the fill away that it says itself.
+    fn clear_fill(_editor: &mut Self::Editor) {}
+
+    /// Takes the line away that it says itself.
+    fn clear_line(_editor: &mut Self::Editor) {}
 
     /// Changes the lines, each from the one that is seen.
     fn change_line(editor: &mut Self::Editor, change: &dyn Fn(&mut Line));

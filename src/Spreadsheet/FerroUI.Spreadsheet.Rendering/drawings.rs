@@ -245,7 +245,7 @@ fn object(content: &DrawingContent) -> Option<&DrawingObject> {
 
 /// Whether the graphic of a frame is of a kind that is drawn here.
 fn is_known(data: &Element) -> bool {
-    data.elements().any(|child| child.local == "chart" && child.ns == ferroui_openxml::Ns::C || child.local == "relIds")
+    data.elements().any(|child| matches!(&*child.local, "chart" | "relIds"))
 }
 
 fn read_figure(content: &DrawingContent) -> Figure {
@@ -620,7 +620,7 @@ impl Job<'_> {
         };
         let shown = data.elements().next()?;
         match &*shown.local {
-            "chart" if shown.ns == ferroui_openxml::Ns::C => {
+            "chart" => {
                 let id: SmallStr = shown.attr_ns(ferroui_openxml::Ns::R, "id")?.into();
                 self.chart(painter, part(&|related| related.id == id)?, size)
             }
@@ -651,7 +651,6 @@ impl Job<'_> {
         let mut element = Element::clone(&*element_of(part)?);
         formulas(&element).iter().for_each(|formula| self.depend_on(formula));
         refresh(&mut element, &self.data());
-        let space = ChartSpace::read(&element, self.layer.defaults).ok()?;
         let related = |rel_type: &str| {
             let related = part.related.iter().find(|related| related.rel_type == rel_type)?;
             match &related.target {
@@ -659,6 +658,8 @@ impl Job<'_> {
                 RelatedTarget::External(_) => None,
             }
         };
+        let style = related(rel::CHART_STYLE).map(|(_, style)| style);
+        let space = ChartSpace::read_styled(&element, style.as_deref(), self.layer.defaults).ok()?;
         let theme = related(rel::THEME_OVERRIDE).map(|(_, over)| painter.context.theme.with_override(&over));
         let images = Images(&part.related);
         let context = ThemeContext { theme: theme.as_ref().unwrap_or(painter.context.theme), ..painter.context };

@@ -207,7 +207,9 @@ impl Host for Excel {
             EditorFlyout::InsertLineChart => "Line or Area",
             EditorFlyout::InsertPieChart => "Pie or Doughnut",
             EditorFlyout::InsertScatterChart => "Scatter or Bubble",
-            EditorFlyout::InsertOtherChart => "Stock, Surface, Radar",
+            EditorFlyout::InsertHierarchyChart => "Hierarchy",
+            EditorFlyout::InsertStatisticalChart => "Statistical",
+            EditorFlyout::InsertOtherChart => "Waterfall or Other",
             EditorFlyout::SparklineColor => "Color",
             flyout => flyout.label(),
         };

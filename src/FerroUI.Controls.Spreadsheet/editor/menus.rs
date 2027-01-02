@@ -138,6 +138,10 @@ impl SpreadsheetEditor {
             entries.push(C::Paste.into());
             entries.push(Entry::Line);
             if status.has_chart {
+                if status.chart_total.is_some() {
+                    entries.extend(commands(&[C::SetAsTotal]));
+                    entries.push(Entry::Line);
+                }
                 entries.extend(commands(&[
                     C::ChangeChartType,
                     C::SelectChartData,
