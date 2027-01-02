@@ -118,14 +118,22 @@ impl WaylandPlatform {
         let clipboard_impl: Rc<dyn IClipboardImpl> = clipboard_impl;
         let drag_source: Rc<dyn IPlatformDragSource> = Rc::new(WaylandDragSource::new());
 
-        let factory = Rc::new(WaylandTopLevelFactory::new(client.clone()));
-        let windowing_platform: Rc<dyn IWindowingPlatform> = factory.clone();
         let render_loop: Arc<dyn IRenderLoop> = worker.render_loop().clone();
         let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(WaylandCursorFactory::new(client.clone()));
         let platform_settings: Rc<dyn IPlatformSettings> = DBusPlatformSettings::new();
         let mounted_volumes: Rc<dyn IMountedVolumeInfoProvider> = Rc::new(LinuxMountedVolumeInfoProvider::new());
-        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader);
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader::new());
         let screens_impl: Rc<dyn IScreenImpl> = screens.clone();
+        let factory = Rc::new(WaylandTopLevelFactory::with_services(
+            client.clone(),
+            screens_impl.clone(),
+            clipboard.clone(),
+            cursor_factory.clone(),
+            platform_settings.clone(),
+            drag_source.clone(),
+            icon_loader.clone(),
+        ));
+        let windowing_platform: Rc<dyn IWindowingPlatform> = factory.clone();
 
         FerroLocator::current_mutable()
             .bind::<dyn IWindowingPlatform>()

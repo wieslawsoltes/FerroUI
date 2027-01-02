@@ -33,12 +33,34 @@ impl RenderTargetBitmapImpl {
     /// draw. `rendering_modes` are the modes scenes are drawn in, in the
     /// order they are tried.
     pub fn new(size: PixelSize, dpi: Vector, rendering_modes: Vec<VelloRenderingMode>) -> Self {
+        Self::create(size, dpi, rendering_modes, None)
+    }
+
+    /// Creates a render target bitmap with an explicit `use_opacity_save_layer` setting.
+    pub fn with_use_opacity_save_layer(
+        size: PixelSize,
+        dpi: Vector,
+        rendering_modes: Vec<VelloRenderingMode>,
+        use_opacity_save_layer: bool,
+    ) -> Self {
+        Self::create(size, dpi, rendering_modes, Some(use_opacity_save_layer))
+    }
+
+    fn create(
+        size: PixelSize,
+        dpi: Vector,
+        rendering_modes: Vec<VelloRenderingMode>,
+        use_opacity_save_layer: Option<bool>,
+    ) -> Self {
         let bitmap = WriteableBitmapImpl::new(size, dpi, PixelFormat::RGBA8888, AlphaFormat::Premul);
-        let render_target = FramebufferRenderTarget::from_render_target(
+        let mut render_target = FramebufferRenderTarget::from_render_target(
             Self::framebuffer_render_target(&bitmap),
             true,
             rendering_modes,
         );
+        if let Some(use_opacity_save_layer) = use_opacity_save_layer {
+            render_target = render_target.with_use_opacity_save_layer(use_opacity_save_layer);
+        }
 
         Self { bitmap, render_target: ThreadBound::new(render_target) }
     }

@@ -88,3 +88,7 @@
 87	method ferroui_headless::HeadlessFrame::dpi
 88	function ferroui_headless::last_frame_number
 89	method ferroui_headless::HeadlessWindowImpl::frame_number
+90	method ferroui_headless::HeadlessWindowingPlatform::clipboard
+91	method ferroui_headless::HeadlessWindowingPlatform::cursor_factory
+92	method ferroui_headless::HeadlessWindowingPlatform::platform_settings
+93	method ferroui_headless::HeadlessWindowingPlatform::icon_loader

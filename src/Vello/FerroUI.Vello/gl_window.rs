@@ -62,8 +62,22 @@ impl VelloGlWindows {
         surfaces: &[Arc<dyn IPlatformRenderSurface>],
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>> {
+        self.try_create_render_target_with_opacity_save_layer(surfaces, rendering_modes, None)
+    }
+
+    pub fn try_create_render_target_with_opacity_save_layer(
+        &self,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        rendering_modes: &[VelloRenderingMode],
+        use_opacity_save_layer: Option<bool>,
+    ) -> Option<Rc<dyn IRenderTarget>> {
         let target = gl_render_target(&self.gl_context, surfaces)?;
-        Some(Rc::new(VelloGlRenderTarget::new(self.gl_context.clone(), target, rendering_modes)))
+        Some(Rc::new(VelloGlRenderTarget::new_with_opacity_save_layer(
+            self.gl_context.clone(),
+            target,
+            rendering_modes,
+            use_opacity_save_layer,
+        )))
     }
 }
 
@@ -136,15 +150,17 @@ pub struct VelloGlRenderTarget {
     gl_context: Rc<dyn IGlContext>,
     target: RefCell<Option<Rc<dyn IGlPlatformSurfaceRenderTarget>>>,
     rendering_modes: Vec<VelloRenderingMode>,
+    use_opacity_save_layer: Option<bool>,
     frame: RefCell<Option<Rc<SurfaceRenderTarget>>>,
     texture: Rc<RefCell<Option<FrameTexture>>>,
 }
 
 impl VelloGlRenderTarget {
-    fn new(
+    fn new_with_opacity_save_layer(
         gl_context: Rc<dyn IGlContext>,
         target: Rc<dyn IGlPlatformSurfaceRenderTarget>,
         rendering_modes: &[VelloRenderingMode],
+        use_opacity_save_layer: Option<bool>,
     ) -> Self {
         // The frame is drawn in memory: by the CPU mode when the list has
         // it, which is the mode this target is made for.
@@ -156,6 +172,7 @@ impl VelloGlRenderTarget {
             gl_context,
             target: RefCell::new(Some(target)),
             rendering_modes,
+            use_opacity_save_layer,
             frame: RefCell::new(None),
             texture: Rc::new(RefCell::new(None)),
         }
@@ -170,13 +187,17 @@ impl VelloGlRenderTarget {
             if let Some(old) = frame.take() {
                 IBitmapImpl::dispose(&*old);
             }
-            *frame = Some(Rc::new(SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+            let mut surface = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
                 width: size.width,
                 height: size.height,
                 dpi,
                 rendering_modes: self.rendering_modes.clone(),
                 use_scaled_drawing: false,
-            })));
+            });
+            if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                surface = surface.with_use_opacity_save_layer(use_opacity_save_layer);
+            }
+            *frame = Some(Rc::new(surface));
         }
         frame.clone().unwrap_or_else(|| panic!("The frame of the window was just created"))
     }
