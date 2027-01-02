@@ -47914,6 +47914,30 @@
       "pattern": "export\\ const\\ STICK_PRESS_THRESHOLD\\ =\\ 0\\.5;"
     },
     {
+      "id": "src.ferro_ui_browser.ts_paste_route_denied",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "if \\(this\\.clipboardReadDenied && this\\.pasteKeyDown\\) \\{\\s*return await this\\.readClipboardFromPaste\\(targetWin, pasteEventWait\\);"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_route_without_api",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "\\}\\s*return await this\\.readClipboardFromPaste\\(targetWin\\);\\s*\\} catch"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_route_wait",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
+      "pattern": "const pasteEventWait = 500;"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_paste_answer_timeout",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_answer",
+      "pattern": "window\\.setTimeout\\(\\(\\) => this\\.completeClipboardPaste\\(paste, \\{ error: \"denied\" \\}\\), wait\\);"
+    },
+    {
       "id": "src.ferro_ui_browser.browser_focus_preserves_document_scroll",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_focus_preserves_document_scroll",
@@ -57184,6 +57208,18 @@
       "file": "src/Dock/FerroDock/controls/deferred_content_control/timeline_queue.rs",
       "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)",
       "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.dock_deferred_batch_size_bounded"
+    },
+    {
+      "id": "src.ferro_dock.revealed_content_rests_at_the_full_opacity",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "post_local\\(move \\|\\| control\\.set_opacity\\(1\\.0\\), DispatcherPriority::BACKGROUND\\)",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.revealed_content_rests_at_the_full_opacity"
+    },
+    {
+      "id": "src.ferro_dock.reveal_starts_dimmed",
+      "file": "src/Dock/FerroDock/controls/deferred_content_control/reveal.rs",
+      "pattern": "if control\\.opacity\\(\\) != DIMMED \\{[\\s\\S]{0,260}?control\\.set_opacity\\(1\\.0\\);\\s*return;",
+      "law": "FerroLean.Src.Dock.FerroDock.DeferredContentControl.reveal_starts_dimmed"
     },
     {
       "id": "src.ferro_dock.dock_recycling_key_requires_non_whitespace_id",
@@ -67104,6 +67140,24 @@
       "pattern": "context\\.permissions\\.allow_property_writes",
       "law": "FerroLean.Src.FerroUIMcp.SetupTools.ferroui_mcp_setup_tools_write_permission_enforced",
       "description": "FerroUI.Mcp SetupToolsServiceProvider propagates allow_property_writes guard to ferroui_init."
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_walk",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_visible\\(\\) && !visual\\.is_shown_by_composition\\(\\) \\{\\s*return false;\\s*\\}\\s*at = visual\\.visual_parent\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_visible",
+      "file": "src/FerroUI.Base/visual.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_visible_is_drawn",
+      "pattern": "self\\.is_effectively_visible\\(\\) \\|\\| self\\.is_kept_drawn\\(\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.kept_drawn_is_recorded",
+      "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
+      "law": "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it",
+      "pattern": "if !visual\\.is_drawn\\(\\) \\{\\s*if visual\\.is_deferred_offscreen\\(\\) \\{"
     }
   ]
 }
