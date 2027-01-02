@@ -42257,6 +42257,30 @@
       "pattern": "FaceStyle\\ \\{\\ weight:\\ weight\\.0\\.clamp\\(1,\\ 1000\\),\\ width:\\ stretch\\ as\\ i32,\\ italic:\\ style\\ !=\\ FontStyle::Normal\\ \\}"
     },
     {
+      "id": "src.ferro_ui_pro_gpu.nested_border_fallback",
+      "file": "src/ProGPU/FerroUI.ProGPU/geometry.rs",
+      "pattern": "return if mode == GeometryCombineMode::Exclude \\{ self\\.without_nested\\(other\\) \\} else \\{ None \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.progpu_nested_border_is_even_odd"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu.nested_border_corners",
+      "file": "src/ProGPU/FerroUI.ProGPU/geometry.rs",
+      "pattern": "\\.all\\(\\|\\(out, own, dx, dy\\)\\| own\\.x \\+ SLACK >= out\\.x - dx && own\\.y \\+ SLACK >= out\\.y - dy\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.progpu_nested_border_is_even_odd"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.nested_border_fallback",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/geometry.rs",
+      "pattern": "return if mode == GeometryCombineMode::Exclude \\{ self\\.without_nested\\(other\\) \\} else \\{ None \\};",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.progpu_nested_border_is_even_odd"
+    },
+    {
+      "id": "src.ferro_ui_pro_gpu_rust.nested_border_corners",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/geometry.rs",
+      "pattern": "\\.all\\(\\|\\(out, own, dx, dy\\)\\| own\\.x \\+ SLACK >= out\\.x - dx && own\\.y \\+ SLACK >= out\\.y - dy\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.progpu_nested_border_is_even_odd"
+    },
+    {
       "id": "src.ferro_ui_pro_gpu.geometry_analytic_shape_discriminants_valid",
       "file": "src/ProGPU/FerroUI.ProGPU/geometry.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.geometry_analytic_shape_discriminants_valid",
