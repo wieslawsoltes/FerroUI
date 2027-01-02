@@ -973,21 +973,30 @@ fn antialiasing_follows_the_edge_mode() {
 }
 
 #[test]
-fn opacity_save_layer_option_is_read_from_the_locator() {
+fn opacity_save_layer_option_is_read_from_vello_options() {
     let scope = FerroLocator::enter_scope();
-    FerroLocator::current_mutable()
-        .bind_to_self(Rc::new(VelloOptions { use_opacity_save_layer: true, ..VelloOptions::default() }));
+    let ri_layer = PlatformRenderInterface::new(VelloOptions { use_opacity_save_layer: true, ..VelloOptions::default() });
+    let ri_direct = PlatformRenderInterface::new(VelloOptions { use_opacity_save_layer: false, ..VelloOptions::default() });
 
-    let target = Target::new();
-    target.draw(|context| {
+    let bitmap_layer = ri_layer.create_render_target_bitmap(PixelSize::new(100, 100), DPI);
+    let bitmap_direct = ri_direct.create_render_target_bitmap(PixelSize::new(100, 100), DPI);
+
+    for bitmap in [&bitmap_layer, &bitmap_direct] {
+        let mut context = bitmap.create_drawing_context();
         context.push_opacity(0.5, None);
         context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(0.0, 0.0, 60.0, 100.0), &no_shadows());
         context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(40.0, 0.0, 60.0, 100.0), &no_shadows());
         context.pop_opacity();
-    });
-    scope.dispose();
+        context.dispose();
+    }
 
-    assert!((target.pixel(50, 50).3 as i32 - 127).abs() <= 1);
+    // With save-layer opacity, overlapping 0.5-alpha rects stay at alpha ~127;
+    // without save-layer opacity, they composite on top of each other to ~191.
+    assert!((read_pixel(&*bitmap_layer, 50, 50).3 as i32 - 127).abs() <= 1);
+    assert!(read_pixel(&*bitmap_direct, 50, 50).3 > 160);
+    use ferroui_rendering_contracts::LocatorExtensions;
+    assert!(FerroLocator::current().get_service::<VelloOptions>().is_none());
+    scope.dispose();
 }
 
 #[test]

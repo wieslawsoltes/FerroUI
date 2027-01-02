@@ -32,6 +32,7 @@ use std::rc::Rc;
 /// keeps the framebuffer from frame to frame, all of it otherwise.
 pub struct FramebufferRenderTarget {
     use_scaled_drawing: bool,
+    use_opacity_save_layer: Option<bool>,
     rendering_modes: Vec<VelloRenderingMode>,
     render_target: RefCell<Option<Rc<dyn IFramebufferRenderTarget>>>,
     /// Whether the framebuffer is the surface of a platform: its frames are
@@ -70,12 +71,19 @@ impl FramebufferRenderTarget {
     ) -> Self {
         Self {
             use_scaled_drawing,
+            use_opacity_save_layer: None,
             rendering_modes,
             render_target: RefCell::new(Some(render_target)),
             presents_frames: false,
             frame: RefCell::new(None),
             presented_size: Cell::new(None),
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this target.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// The frame of the window for a framebuffer of `size` at `dpi`: the
@@ -87,13 +95,17 @@ impl FramebufferRenderTarget {
             if let Some(old) = frame.take() {
                 IBitmapImpl::dispose(&*old);
             }
-            *frame = Some(Rc::new(SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+            let mut rt = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
                 width: size.width,
                 height: size.height,
                 dpi,
                 rendering_modes: self.rendering_modes.clone(),
                 use_scaled_drawing: self.use_scaled_drawing,
-            })));
+            });
+            if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+            }
+            *frame = Some(Rc::new(rt));
         }
         frame.clone().unwrap_or_else(|| panic!("The frame of the window was just created"))
     }
@@ -336,7 +348,14 @@ impl IRenderTarget for FramebufferRenderTarget {
             crate::perf::frame_end(frame_start, "framebuffer", u32::from(width), u32::from(height));
         })];
 
-        (Box::new(DrawingContextImpl::new(create_info, disposables)), properties)
+        (
+            Box::new(DrawingContextImpl::new_with_opacity_save_layer(
+                create_info,
+                disposables,
+                self.use_opacity_save_layer,
+            )),
+            properties,
+        )
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {

@@ -7,6 +7,7 @@ use crate::interop::*;
 use crate::popup_impl::PopupImpl;
 use crate::top_level_impl::{
     callback_property, impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent,
+    TopLevelServices,
 };
 use crate::window_impl_base::{impl_window_base_contract, WindowBaseImpl, WindowBaseParent, WindowEventsParent};
 use ferroui_geometry::{PixelPoint, Point, Size, Thickness};
@@ -50,11 +51,15 @@ pub struct WindowImpl {
 }
 
 impl WindowImpl {
-    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, opts: FerroNativePlatformOptions) -> Rc<WindowImpl> {
+    pub(crate) fn new(
+        factory: ComPtr<IFerroNativeFactory>,
+        opts: FerroNativePlatformOptions,
+        services: TopLevelServices,
+    ) -> Rc<WindowImpl> {
         ferroui_platform_core::start_time!(Window);
         let this = Rc::new_cyclic(|weak_self| WindowImpl {
             weak_self: weak_self.clone(),
-            base: WindowBaseImpl::new(factory.clone()),
+            base: WindowBaseImpl::new(factory.clone(), services),
             opts,
             native: RefCell::new(None),
             extend_title_bar_height: Cell::new(-1.0),
@@ -198,7 +203,7 @@ impl TopLevelParent for WindowImpl {
             return None;
         }
         let this: Rc<dyn ITopLevelImpl> = self.weak_self.upgrade()?;
-        Some(PopupImpl::new(self.top_level().factory().clone(), this))
+        Some(PopupImpl::new(self.top_level().factory().clone(), this, self.top_level().services()))
     }
 
     fn set_frame_theme_variant_core(&self, theme_variant: Option<PlatformThemeVariant>) {
