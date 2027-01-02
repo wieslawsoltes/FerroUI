@@ -1,0 +1,39 @@
+[package]
+name = "ferroui-openxml-encryption"
+description = "Passwords of Office files for FerroUI: opens and writes Word, Excel and PowerPoint files that are encrypted with a password, and reads and writes the compound files that hold them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+aes = "0.9"
+# The same traits that the hashes of the workspace have.
+hmac = "0.12"
+ferroui-openxml.workspace = true
+getrandom.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+
+# In a browser the random numbers come from its own source.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { workspace = true, features = ["wasm_js"] }
+
+[[example]]
+name = "password"
+path = "examples/password.rs"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "documents"
