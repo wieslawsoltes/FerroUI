@@ -18,8 +18,8 @@
 /* The members of `ferroui_inspect::TreeKind`. */
 #define FERRO_INSPECT_TREE_KIND_VISUAL 0
 #define FERRO_INSPECT_TREE_KIND_LOGICAL 1
-#define FERRO_INSPECT_TREE_KIND_COMBINED 2
-#define FERRO_INSPECT_TREE_KIND_AUTOMATION 3
+#define FERRO_INSPECT_TREE_KIND_AUTOMATION 2
+#define FERRO_INSPECT_TREE_KIND_COMBINED 3
 
 /* `ferroui_inspect::BoxModel` as a C struct. */
 typedef struct FerroInspectBoxModel {

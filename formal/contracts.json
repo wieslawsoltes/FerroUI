@@ -67211,9 +67211,9 @@
     {
       "id": "src.ferro_ui_capi_frameworks.inspect_tree_kind_combined_export",
       "file": "src/FerroUI.CApi.Frameworks/include/ferroui_inspect.h",
-      "pattern": "#define FERRO_INSPECT_TREE_KIND_COMBINED 2",
+      "pattern": "#define FERRO_INSPECT_TREE_KIND_COMBINED 3",
       "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_inspect_contract",
-      "description": "FerroUI.CApi.Frameworks exports FERRO_INSPECT_TREE_KIND_COMBINED discriminant 2."
+      "description": "FerroUI.CApi.Frameworks exports FERRO_INSPECT_TREE_KIND_COMBINED discriminant 3."
     },
     {
       "id": "src.ferro_ui_capi_platform.designer_apply_unified_diff_export",

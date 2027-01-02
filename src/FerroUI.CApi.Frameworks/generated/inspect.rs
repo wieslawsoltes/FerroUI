@@ -15,8 +15,8 @@ pub mod enums {
         match value {
             0 => Ok(::ferroui_inspect::TreeKind::Visual),
             1 => Ok(::ferroui_inspect::TreeKind::Logical),
-            2 => Ok(::ferroui_inspect::TreeKind::Combined),
-            3 => Ok(::ferroui_inspect::TreeKind::Automation),
+            2 => Ok(::ferroui_inspect::TreeKind::Automation),
+            3 => Ok(::ferroui_inspect::TreeKind::Combined),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -26,8 +26,8 @@ pub mod enums {
         match value {
             ::ferroui_inspect::TreeKind::Visual => 0,
             ::ferroui_inspect::TreeKind::Logical => 1,
-            ::ferroui_inspect::TreeKind::Combined => 2,
-            ::ferroui_inspect::TreeKind::Automation => 3,
+            ::ferroui_inspect::TreeKind::Automation => 2,
+            ::ferroui_inspect::TreeKind::Combined => 3,
         }
     }
 

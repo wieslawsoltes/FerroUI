@@ -82,10 +82,10 @@ pub enum TreeKind {
     #[default]
     Visual,
     Logical,
+    Automation,
     /// Unified visual + logical tree exposing both parent/child relationships, templated parents,
     /// classes, and source locations in one snapshot.
     Combined,
-    Automation,
 }
 impl TreeKind {
     pub fn parse(name: &str) -> Self {
