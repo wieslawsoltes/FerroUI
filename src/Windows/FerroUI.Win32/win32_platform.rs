@@ -90,6 +90,10 @@ pub struct Win32Platform {
     /// services for the settings and tells them when they are of this
     /// type.
     pub(crate) win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
+    clipboard: RefCell<Option<Rc<dyn IClipboard>>>,
+    cursor_factory: RefCell<Option<Rc<dyn ICursorFactory>>>,
+    drag_source: RefCell<Option<Rc<dyn IPlatformDragSource>>>,
+    icon_loader: RefCell<Option<Rc<dyn IPlatformIconLoader>>>,
     /// The render timer, when it is the timer of the sleep loop, whose rate
     /// follows the displays.
     sleep_loop_render_timer: RefCell<Option<Arc<SleepLoopRenderTimer>>>,
@@ -154,6 +158,10 @@ impl Win32Platform {
             dispatcher: Rc::new(Win32DispatcherImpl::new(hwnd)),
             screen: RefCell::new(None),
             win32_platform_settings: RefCell::new(None),
+            clipboard: RefCell::new(None),
+            cursor_factory: RefCell::new(None),
+            drag_source: RefCell::new(None),
+            icon_loader: RefCell::new(None),
             sleep_loop_render_timer: RefCell::new(None),
             platform_graphics: RefCell::new(None),
             render_loop: RefCell::new(None),
@@ -186,9 +194,39 @@ impl Win32Platform {
             .flatten()
     }
 
-    #[allow(dead_code)]
-    pub(crate) fn platform_settings(&self) -> Rc<dyn IPlatformSettings> {
-        FerroLocator::current().get_required_service::<dyn IPlatformSettings>()
+    /// Returns the platform settings owned by this Win32 platform instance.
+    pub fn platform_settings(&self) -> Rc<dyn IPlatformSettings> {
+        if let Some(settings) = self.win32_platform_settings.borrow().clone() {
+            return settings;
+        }
+        let settings = Win32PlatformSettings::new();
+        *self.win32_platform_settings.borrow_mut() = Some(settings.clone());
+        settings
+    }
+
+    /// Returns the clipboard owned by this Win32 platform instance.
+    pub fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+        self.clipboard.borrow().clone()
+    }
+
+    /// Returns the cursor factory owned by this Win32 platform instance.
+    pub fn cursor_factory(&self) -> Option<Rc<dyn ICursorFactory>> {
+        self.cursor_factory.borrow().clone()
+    }
+
+    /// Returns the drag source owned by this Win32 platform instance, when OLE initialized.
+    pub fn drag_source(&self) -> Option<Rc<dyn IPlatformDragSource>> {
+        self.drag_source.borrow().clone()
+    }
+
+    /// Returns the icon loader owned by this Win32 platform instance.
+    pub fn icon_loader(&self) -> Option<Rc<dyn IPlatformIconLoader>> {
+        self.icon_loader.borrow().clone()
+    }
+
+    /// Returns the screen service owned by this Win32 platform instance, if initialized.
+    pub fn screens(&self) -> Option<Rc<dyn IScreenImpl>> {
+        self.screen.borrow().clone().map(|s| s as Rc<dyn IScreenImpl>)
     }
 
     /// The screens of the platform.
@@ -300,12 +338,14 @@ impl Win32Platform {
         };
         let clipboard_impl: Rc<dyn IClipboardImpl> = Rc::new(ClipboardImpl::new());
         let clipboard: Rc<dyn IClipboard> = Clipboard::new(clipboard_impl.clone());
+        *instance.clipboard.borrow_mut() = Some(clipboard.clone());
 
         let screens = ScreenImpl::new();
         *instance.screen.borrow_mut() = Some(screens.clone());
         let screens: Rc<dyn IScreenImpl> = screens;
 
         let cursor_factory: Rc<dyn ICursorFactory> = CursorFactory::instance();
+        *instance.cursor_factory.borrow_mut() = Some(cursor_factory.clone());
         let win32_platform_settings = Win32PlatformSettings::new();
         *instance.win32_platform_settings.borrow_mut() = Some(win32_platform_settings.clone());
         let platform_settings: Rc<dyn IPlatformSettings> = win32_platform_settings;
@@ -313,6 +353,7 @@ impl Win32Platform {
         *instance.render_loop.borrow_mut() = Some(render_loop.clone());
         let windowing_platform: Rc<dyn IWindowingPlatform> = instance.clone();
         let icon_loader: Rc<dyn IPlatformIconLoader> = instance.clone();
+        *instance.icon_loader.borrow_mut() = Some(icon_loader.clone());
         let lifetime_events: Rc<dyn IPlatformLifetimeEventsImpl> = instance.clone();
 
         let mut hotkeys = PlatformHotkeyConfiguration::new(KeyModifiers::CONTROL);
@@ -379,6 +420,7 @@ impl Win32Platform {
 
         if OleContext::current().is_some() {
             let drag_source: Rc<dyn IPlatformDragSource> = Rc::new(crate::drag_source::DragSource);
+            *instance.drag_source.borrow_mut() = Some(drag_source.clone());
             locator.bind::<dyn IPlatformDragSource>().to_constant(drag_source);
         }
 

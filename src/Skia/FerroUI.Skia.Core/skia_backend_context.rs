@@ -17,6 +17,7 @@ use std::rc::Rc;
 pub struct SkiaContext {
     gpu: RefCell<Option<Rc<dyn ISkiaGpu>>>,
     max_offscreen_render_target_pixel_size: Option<PixelSize>,
+    use_opacity_save_layer: Option<bool>,
     /// The features of the GPU that callers of the compositor may ask for,
     /// by the type they are asked for; each is held as the GPU announces it
     /// (an `Rc` of the trait object).
@@ -43,8 +44,15 @@ impl SkiaContext {
         Self {
             gpu: RefCell::new(gpu),
             max_offscreen_render_target_pixel_size,
+            use_opacity_save_layer: None,
             public_features: RefCell::new(public_features),
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for render targets created by this context.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     fn gpu(&self) -> Option<Rc<dyn ISkiaGpu>> {
@@ -69,15 +77,21 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
 
         if let Some(gpu) = self.gpu() {
             if let Some(gpu_render_target) = gpu.try_create_render_target(surfaces) {
-                return Rc::new(SkiaGpuRenderTarget::with_text_rendering(gpu, gpu_render_target, text_rendering));
+                let mut rt = SkiaGpuRenderTarget::with_text_rendering(gpu, gpu_render_target, text_rendering);
+                if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                    rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+                }
+                return Rc::new(rt);
             }
         }
 
         for surface in surfaces {
             if let Some(framebuffer_surface) = surface.as_framebuffer_surface() {
-                return Rc::new(
-                    FramebufferRenderTarget::new(framebuffer_surface, false).with_text_rendering(text_rendering),
-                );
+                let mut rt = FramebufferRenderTarget::new(framebuffer_surface, false).with_text_rendering(text_rendering);
+                if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                    rt = rt.with_use_opacity_save_layer(use_opacity_save_layer);
+                }
+                return Rc::new(rt);
             }
         }
 
@@ -110,7 +124,10 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
             use_scaled_drawing: false,
         };
 
-        let render_target = SurfaceRenderTarget::new(create_info).with_flush_on_frame_end(true);
+        let mut render_target = SurfaceRenderTarget::new(create_info).with_flush_on_frame_end(true);
+        if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+            render_target = render_target.with_use_opacity_save_layer(use_opacity_save_layer);
+        }
 
         if let Some(gr) = gr {
             gr.dispose();

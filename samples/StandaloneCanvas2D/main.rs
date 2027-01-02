@@ -134,7 +134,22 @@ fn main() {
     };
     let event_loop = EventLoop::with_options(options).expect("initialize ferroui-window");
     let is_headless = event_loop.backend_kind() == BackendKind::Headless;
-    let renderer = Renderer::new().expect("initialize ferroui-render backend");
+    let renderer = {
+        #[cfg(feature = "vello-gpu")]
+        {
+            let mut opts = ferroui_render::vello::VelloOptions::default();
+            opts.rendering_modes = [
+                Some(ferroui_render::vello::VelloRenderingMode::Gpu),
+                Some(ferroui_render::vello::VelloRenderingMode::Cpu),
+                None,
+            ];
+            Renderer::vello(opts)
+        }
+        #[cfg(not(feature = "vello-gpu"))]
+        {
+            Renderer::new().expect("initialize ferroui-render backend")
+        }
+    };
 
     let mut app = App {
         renderer,

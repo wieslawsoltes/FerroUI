@@ -1681,6 +1681,22 @@ FerroStatus ferro_browser_platform_new(FerroHandle options, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_windowing_platform_with_options(FerroHandle options, FerroHandle* out);
 
+// Calls `ferroui_browser::BrowserWindowingPlatform::screens`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_windowing_platform_screens(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowingPlatform::cursor_factory`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_windowing_platform_cursor_factory(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowingPlatform::platform_settings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_windowing_platform_platform_settings(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserWindowingPlatform::icon_loader`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_windowing_platform_icon_loader(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_browser::BrowserWindowingPlatform::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_windowing_platform_register(void);

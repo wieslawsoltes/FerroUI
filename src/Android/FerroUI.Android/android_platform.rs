@@ -163,6 +163,10 @@ mod imp {
         static GRAPHICS: RefCell<Option<Arc<dyn IPlatformGraphics>>> = const { RefCell::new(None) };
         static SETTINGS: RefCell<Option<Rc<AndroidPlatformSettings>>> = const { RefCell::new(None) };
         static TIMER: RefCell<Option<Arc<ChoreographerTimer>>> = const { RefCell::new(None) };
+        static WINDOWING_PLATFORM: RefCell<Option<Rc<dyn IWindowingPlatform>>> = const { RefCell::new(None) };
+        static CURSOR_FACTORY: RefCell<Option<Rc<dyn ICursorFactory>>> = const { RefCell::new(None) };
+        static ICON_LOADER: RefCell<Option<Rc<dyn IPlatformIconLoader>>> = const { RefCell::new(None) };
+        static DRAG_SOURCE: RefCell<Option<Rc<dyn IPlatformDragSource>>> = const { RefCell::new(None) };
     }
 
     /// The standalone Android platform.
@@ -197,6 +201,26 @@ mod imp {
         /// The choreographer render timer initialized for this platform.
         pub fn timer() -> Option<Arc<ChoreographerTimer>> {
             TIMER.with(|timer| timer.borrow().clone())
+        }
+
+        /// Returns the initialized Android windowing platform handle, if initialized.
+        pub fn windowing_platform() -> Option<Rc<dyn IWindowingPlatform>> {
+            WINDOWING_PLATFORM.with(|slot| slot.borrow().clone())
+        }
+
+        /// Returns the initialized Android cursor factory, if initialized.
+        pub fn cursor_factory() -> Option<Rc<dyn ICursorFactory>> {
+            CURSOR_FACTORY.with(|slot| slot.borrow().clone())
+        }
+
+        /// Returns the initialized Android icon loader, if initialized.
+        pub fn icon_loader() -> Option<Rc<dyn IPlatformIconLoader>> {
+            ICON_LOADER.with(|slot| slot.borrow().clone())
+        }
+
+        /// Returns the initialized Android drag source, if initialized.
+        pub fn drag_source() -> Option<Rc<dyn IPlatformDragSource>> {
+            DRAG_SOURCE.with(|slot| slot.borrow().clone())
         }
 
         /// Registers the services of the platform with the current service
@@ -238,11 +262,17 @@ mod imp {
             let activatable_lifetime = AndroidActivatableLifetime::new();
             let activatable: Rc<dyn IActivatableLifetime> = activatable_lifetime.clone();
             let drag_source: Rc<dyn IPlatformDragSource> = Rc::new(AndroidDragSource);
+            let cursor_factory: Rc<dyn ICursorFactory> = Rc::new(CursorFactory::default());
+            let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(PlatformIconLoaderStub::default());
+            WINDOWING_PLATFORM.with(|slot| *slot.borrow_mut() = Some(windowing_platform.clone()));
+            CURSOR_FACTORY.with(|slot| *slot.borrow_mut() = Some(cursor_factory.clone()));
+            ICON_LOADER.with(|slot| *slot.borrow_mut() = Some(icon_loader.clone()));
+            DRAG_SOURCE.with(|slot| *slot.borrow_mut() = Some(drag_source.clone()));
 
             let locator = FerroLocator::current_mutable();
             locator
                 .bind::<dyn ICursorFactory>()
-                .to_transient::<CursorFactory>(|instance| instance)
+                .to_constant(cursor_factory)
                 .bind::<dyn IWindowingPlatform>()
                 .to_constant(windowing_platform)
                 .bind::<dyn IPlatformSettings>()
@@ -250,7 +280,7 @@ mod imp {
                 .bind::<dyn IPlatformAccessibilitySettings>()
                 .to_constant(accessibility_settings)
                 .bind::<dyn IPlatformIconLoader>()
-                .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
+                .to_constant(icon_loader)
                 .bind::<Arc<dyn IRenderLoop>>()
                 .to_constant(Rc::new(render_loop))
                 .bind_to_self_singleton::<PlatformHotkeyConfiguration>()

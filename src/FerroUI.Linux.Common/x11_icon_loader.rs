@@ -18,26 +18,43 @@ use std::io;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-/// The icon loader of the X11 platform.
+/// The icon loader of the X11 and Wayland platforms.
 #[derive(Default)]
-pub struct X11IconLoader;
+pub struct X11IconLoader {
+    render_interface: Option<Rc<dyn IPlatformRenderInterface>>,
+}
 
 impl X11IconLoader {
-    fn load_icon(bitmap: Bitmap) -> Rc<dyn IWindowIconImpl> {
-        let rv = Rc::new(X11IconData::new(&bitmap));
+    /// Creates an icon loader without a pinned render interface.
+    pub fn new() -> Self {
+        Self { render_interface: None }
+    }
+
+    /// Creates an icon loader bound explicitly to `render_interface` for
+    /// locator-free multi-instance isolation.
+    pub fn with_render_interface(render_interface: Rc<dyn IPlatformRenderInterface>) -> Self {
+        Self { render_interface: Some(render_interface) }
+    }
+
+    fn load_icon(&self, bitmap: Bitmap) -> io::Result<Rc<dyn IWindowIconImpl>> {
+        let icon_data = match self.render_interface.as_deref() {
+            Some(ri) => X11IconData::with_render_interface(&bitmap, ri),
+            None => X11IconData::try_new(&bitmap)?,
+        };
+        let rv = Rc::new(icon_data);
         bitmap.dispose();
         X11IconData::register(&rv);
-        rv
+        Ok(rv)
     }
 }
 
 impl IPlatformIconLoader for X11IconLoader {
     fn load_icon_from_file(&self, file_name: &str) -> io::Result<Rc<dyn IWindowIconImpl>> {
-        Ok(Self::load_icon(Bitmap::from_file(file_name)?))
+        self.load_icon(Bitmap::from_file(file_name)?)
     }
 
     fn load_icon_from_stream(&self, stream: &mut dyn io::Read) -> io::Result<Rc<dyn IWindowIconImpl>> {
-        Ok(Self::load_icon(Bitmap::from_stream(stream)?))
+        self.load_icon(Bitmap::from_stream(stream)?)
     }
 
     fn load_icon_from_bitmap(&self, bitmap: Arc<SharedBitmapImpl>) -> Rc<dyn IWindowIconImpl> {
@@ -69,13 +86,14 @@ pub struct X11IconData {
 }
 
 impl X11IconData {
-    pub fn new(bitmap: &Bitmap) -> Self {
+    /// Builds `_NET_WM_ICON` pixel data using an explicitly supplied render interface
+    /// without querying `FerroLocator`.
+    pub fn with_render_interface(bitmap: &Bitmap, render_interface: &dyn IPlatformRenderInterface) -> Self {
         let width = bitmap.pixel_size().width.min(MAX_ICON_SIDE);
         let height = bitmap.pixel_size().height.min(MAX_ICON_SIDE);
         let size = PixelSize::new(width, height);
         let dpi = Vector::new(96.0, 96.0);
 
-        let render_interface = FerroLocator::current().get_required_service::<dyn IPlatformRenderInterface>();
         let rtb = render_interface.create_render_target_bitmap(size, dpi);
         {
             let mut ctx = rtb.create_drawing_context();
@@ -117,6 +135,61 @@ impl X11IconData {
         }
 
         Self::from_pixels(width, height, &buffer.into_pixels())
+    }
+
+    fn try_from_readable_bitmap(bitmap: &Bitmap) -> Option<Self> {
+        let size = bitmap.pixel_size();
+        if size.width > MAX_ICON_SIDE || size.height > MAX_ICON_SIDE {
+            return None;
+        }
+        let item = bitmap.platform_impl().item();
+        let readable = item.as_readable_bitmap()?;
+        let buffer = PixelBuffer::new(size);
+        {
+            let fb = readable.lock();
+            let (fb_size, fb_row_bytes, fb_format, fb_alpha) =
+                (fb.size(), fb.row_bytes(), fb.format(), fb.alpha_format());
+            let (dst_row_bytes, dst_format, dst_alpha) =
+                (buffer.row_bytes(), buffer.format(), buffer.alpha_format());
+            fb.with_data(&mut |source| {
+                buffer.with_data(&mut |dest| {
+                    PixelFormatTranscoder::transcode(
+                        source,
+                        fb_size,
+                        fb_row_bytes,
+                        fb_format,
+                        fb_alpha,
+                        dest,
+                        dst_row_bytes,
+                        dst_format,
+                        dst_alpha,
+                    );
+                });
+            });
+            fb.dispose();
+        }
+        Some(Self::from_pixels(size.width, size.height, &buffer.into_pixels()))
+    }
+
+    /// Builds `_NET_WM_ICON` pixel data, transcoding directly when the bitmap is readable and
+    /// fits within [`MAX_ICON_SIDE`], or delegating to the registered render interface otherwise.
+    pub fn try_new(bitmap: &Bitmap) -> io::Result<Self> {
+        if let Some(direct) = Self::try_from_readable_bitmap(bitmap) {
+            return Ok(direct);
+        }
+        let render_interface = FerroLocator::current()
+            .get_service::<dyn IPlatformRenderInterface>()
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "no IPlatformRenderInterface configured for X11IconData scaling; pass one via X11IconLoader::with_render_interface",
+                )
+            })?;
+        Ok(Self::with_render_interface(bitmap, render_interface.as_ref()))
+    }
+
+    pub fn new(bitmap: &Bitmap) -> Self {
+        Self::try_new(bitmap).expect("X11IconData::new requires a readable <=128px bitmap or IPlatformRenderInterface")
     }
 
     /// The icon of pixels in rows of `width`.

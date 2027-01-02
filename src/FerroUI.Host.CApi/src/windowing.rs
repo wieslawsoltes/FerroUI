@@ -1004,8 +1004,37 @@ impl HostEventLoop {
         FERRO_HOST_OK
     }
 
+    /// Polls a UI-thread platform async operation (such as X11/Wayland clipboard selection
+    /// exchange) while pumping OS events into `pending_events` so single-threaded backends
+    /// that resolve futures via event-loop callbacks never deadlock, bounded by `timeout`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn poll_future_with_pump<F: std::future::Future>(
+        &mut self,
+        future: F,
+        timeout: Duration,
+    ) -> Option<F::Output> {
+        let mut future = std::pin::pin!(future);
+        let waker = std::task::Waker::noop();
+        let mut cx = std::task::Context::from_waker(waker);
+        if let std::task::Poll::Ready(val) = future.as_mut().poll(&mut cx) {
+            return Some(val);
+        }
+        let deadline = std::time::Instant::now() + timeout;
+        while std::time::Instant::now() < deadline {
+            let raw_events = self.event_loop.pump_events_collect(Some(Duration::from_millis(2)));
+            for ev in raw_events {
+                self.encode_event(ev);
+            }
+            if let std::task::Poll::Ready(val) = future.as_mut().poll(&mut cx) {
+                return Some(val);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        None
+    }
+
     pub fn clipboard_get_text_utf8(
-        &self,
+        &mut self,
         out_buf: *mut u8,
         cap: u32,
         out_len: *mut u32,
@@ -1014,10 +1043,10 @@ impl HostEventLoop {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 if let Some(cb) = self.event_loop.active().clipboard() {
-                    match futures_executor::block_on(cb.get_text_async()) {
-                        Ok(Some(s)) => s,
-                        Ok(None) => self.fallback_clipboard.clone(),
-                        Err(_) => self.fallback_clipboard.clone(),
+                    let fut = cb.get_text_async();
+                    match self.poll_future_with_pump(fut, Duration::from_millis(250)) {
+                        Some(Ok(Some(s))) => s,
+                        Some(Ok(None)) | Some(Err(_)) | None => self.fallback_clipboard.clone(),
                     }
                 } else {
                     self.fallback_clipboard.clone()
@@ -1056,7 +1085,8 @@ impl HostEventLoop {
         self.fallback_clipboard.push_str(text);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(cb) = self.event_loop.active().clipboard() {
-            let _ = futures_executor::block_on(cb.set_text_async(Some(text)));
+            let fut = cb.set_text_async(Some(text));
+            let _ = self.poll_future_with_pump(fut, Duration::from_millis(250));
         }
         FERRO_HOST_OK
     }
