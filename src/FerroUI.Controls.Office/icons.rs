@@ -295,7 +295,7 @@ const ICONS: &[(&str, &str)] = &[
 
 /// The icons of this table and those for the other editors.
 fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-    ICONS.iter().chain(crate::word_icons::ICONS)
+    ICONS.iter().chain(crate::word_icons::ICONS).chain(crate::sheet_icons::ICONS)
 }
 
 /// A page, which stands for a document.
