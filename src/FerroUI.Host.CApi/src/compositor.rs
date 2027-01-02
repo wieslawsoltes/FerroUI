@@ -36,11 +36,12 @@ use raw_window_handle::{
     WaylandWindowHandle, WebDisplayHandle, WebWindowHandle, Win32WindowHandle, WindowsDisplayHandle,
     XcbDisplayHandle, XcbWindowHandle, XlibDisplayHandle, XlibWindowHandle,
 };
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxHashMap, FxHashSet, FxHasher};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ffi::c_void;
+use std::hash::Hasher;
 use std::num::{NonZeroIsize, NonZeroU32};
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -334,12 +335,6 @@ pub struct VisualNode {
     pub draw_list: Vec<DrawCmd>,
     /// Optional shared retained `HostDisplayList` bound via `OP_VISUAL_SET_DISPLAY_LIST`.
     pub display_list: Option<HostDisplayList>,
-    /// Cached per-visual compiled GPU fragment (`IDrawingContextImplWithFragments`) tagged with
-    /// the global `bitmap_mutation_epoch()` at capture time.
-    pub cached_fragment: RefCell<Option<(u64, Rc<dyn IDrawingFragment>)>>,
-    /// Number of consecutive renders with unchanged draw list and transform; gates promotion to
-    /// `cached_fragment` so animated/per-frame draw lists never allocate throwaway fragments.
-    pub unchanged_render_count: std::cell::Cell<u16>,
     /// Physical pixel bounds covered on the previous rendered frame.
     pub last_world_bounds: Option<PixelRect>,
     /// Cached world transform computed on the last traversal.
@@ -367,18 +362,10 @@ impl VisualNode {
             drop_shadow: None,
             draw_list: Vec::new(),
             display_list: None,
-            cached_fragment: RefCell::new(None),
-            unchanged_render_count: std::cell::Cell::new(0),
             last_world_bounds: None,
             cached_world_transform: Matrix::IDENTITY,
             content_dirty: true,
         }
-    }
-
-    #[inline]
-    pub fn invalidate_fragment(&self) {
-        *self.cached_fragment.borrow_mut() = None;
-        self.unchanged_render_count.set(0);
     }
 
     #[inline]
@@ -564,6 +551,255 @@ fn eval_easing(kind: u32, t: f64) -> f64 {
 // Render Target Backing (Window Surface or Offscreen Bitmap)
 // ============================================================================
 
+/// Maximum visual ID stored in direct-indexed dense tables before overflowing to hash maps.
+const VISUAL_DENSE_LIMIT: usize = 131_072;
+
+/// Hybrid direct-indexed visual table: O(1) array indexing for sequential visual IDs
+/// `< VISUAL_DENSE_LIMIT`, with transparent `FxHashMap` overflow for arbitrary sparse IDs.
+pub struct VisualTable {
+    dense: Vec<Option<VisualNode>>,
+    overflow: FxHashMap<u32, VisualNode>,
+    len: usize,
+}
+
+impl Default for VisualTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VisualTable {
+    pub fn new() -> Self {
+        Self {
+            dense: Vec::new(),
+            overflow: FxHashMap::default(),
+            len: 0,
+        }
+    }
+
+    #[allow(dead_code)]
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    #[allow(dead_code)]
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    #[inline]
+    pub fn contains_key(&self, id: &u32) -> bool {
+        let idx = *id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            self.dense.get(idx).is_some_and(Option::is_some)
+        } else {
+            self.overflow.contains_key(id)
+        }
+    }
+
+    #[inline]
+    pub fn get(&self, id: &u32) -> Option<&VisualNode> {
+        let idx = *id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            self.dense.get(idx).and_then(Option::as_ref)
+        } else {
+            self.overflow.get(id)
+        }
+    }
+
+    #[inline]
+    pub fn get_mut(&mut self, id: &u32) -> Option<&mut VisualNode> {
+        let idx = *id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            self.dense.get_mut(idx).and_then(Option::as_mut)
+        } else {
+            self.overflow.get_mut(id)
+        }
+    }
+
+    #[inline]
+    pub fn insert(&mut self, id: u32, node: VisualNode) -> Option<VisualNode> {
+        let idx = id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            if idx >= self.dense.len() {
+                self.dense.resize_with(idx + 1, || None);
+            }
+            let prev = self.dense[idx].replace(node);
+            if prev.is_none() {
+                self.len += 1;
+            }
+            prev
+        } else {
+            let prev = self.overflow.insert(id, node);
+            if prev.is_none() {
+                self.len += 1;
+            }
+            prev
+        }
+    }
+
+    #[inline]
+    pub fn remove(&mut self, id: &u32) -> Option<VisualNode> {
+        let idx = *id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            let prev = self.dense.get_mut(idx).and_then(Option::take);
+            if prev.is_some() {
+                self.len -= 1;
+            }
+            prev
+        } else {
+            let prev = self.overflow.remove(id);
+            if prev.is_some() {
+                self.len -= 1;
+            }
+            prev
+        }
+    }
+
+    pub fn for_each(&self, mut f: impl FnMut(u32, &VisualNode)) {
+        for (idx, slot) in self.dense.iter().enumerate() {
+            if let Some(node) = slot {
+                f(idx as u32, node);
+            }
+        }
+        for (&id, node) in &self.overflow {
+            f(id, node);
+        }
+    }
+}
+
+/// Generation-stamped O(1)-clear dense ID set with transparent `FxHashSet` overflow.
+struct DenseIdSet {
+    stamps: Vec<u32>,
+    gen: u32,
+    overflow: FxHashSet<u32>,
+    count: usize,
+}
+
+impl Default for DenseIdSet {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DenseIdSet {
+    fn new() -> Self {
+        Self {
+            stamps: Vec::new(),
+            gen: 1,
+            overflow: FxHashSet::default(),
+            count: 0,
+        }
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        self.count = 0;
+        if !self.overflow.is_empty() {
+            self.overflow.clear();
+        }
+        self.gen = self.gen.wrapping_add(1);
+        if self.gen == 0 {
+            self.stamps.fill(0);
+            self.gen = 1;
+        }
+    }
+
+    #[inline]
+    fn insert(&mut self, id: u32) -> bool {
+        let idx = id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            if idx >= self.stamps.len() {
+                self.stamps.resize(idx + 1, 0);
+            }
+            if self.stamps[idx] == self.gen {
+                return false;
+            }
+            self.stamps[idx] = self.gen;
+            self.count += 1;
+            true
+        } else if self.overflow.insert(id) {
+            self.count += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    #[inline]
+    fn len(&self) -> usize {
+        self.count
+    }
+}
+
+/// Generation-stamped O(1)-clear dense `visual_id -> step_index` map with transparent overflow.
+struct DenseStepIndex {
+    stamps: Vec<u32>,
+    values: Vec<u32>,
+    gen: u32,
+    overflow: FxHashMap<u32, usize>,
+}
+
+impl Default for DenseStepIndex {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DenseStepIndex {
+    fn new() -> Self {
+        Self {
+            stamps: Vec::new(),
+            values: Vec::new(),
+            gen: 1,
+            overflow: FxHashMap::default(),
+        }
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        if !self.overflow.is_empty() {
+            self.overflow.clear();
+        }
+        self.gen = self.gen.wrapping_add(1);
+        if self.gen == 0 {
+            self.stamps.fill(0);
+            self.gen = 1;
+        }
+    }
+
+    #[inline]
+    fn insert(&mut self, id: u32, step_idx: usize) {
+        let idx = id as usize;
+        if idx < VISUAL_DENSE_LIMIT && step_idx <= u32::MAX as usize {
+            if idx >= self.stamps.len() {
+                self.stamps.resize(idx + 1, 0);
+                self.values.resize(idx + 1, 0);
+            }
+            self.stamps[idx] = self.gen;
+            self.values[idx] = step_idx as u32;
+        } else {
+            self.overflow.insert(id, step_idx);
+        }
+    }
+
+    #[inline]
+    fn get(&self, id: &u32) -> Option<usize> {
+        let idx = *id as usize;
+        if idx < VISUAL_DENSE_LIMIT {
+            if self.stamps.get(idx).copied() == Some(self.gen) {
+                Some(self.values[idx] as usize)
+            } else {
+                None
+            }
+        } else {
+            self.overflow.get(id).copied()
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct TextShapeCacheKey {
     family: Option<Arc<str>>,
@@ -583,26 +819,91 @@ struct WrappedTextCacheKey {
     slant: u32,
 }
 
-/// Two-generation bounded LRU-like text & brush caches shared across replay passes (zero String
-/// cloning on hits, zero sudden full-cache wipe cliffs).
+/// Content-addressed entry for `OP_DRAW_POSITIONED_GLYPHS` normalized to `(0, 0)` origin so
+/// `SkiaGraphite` (`SkTextBlob`) and `ProGPU` (`RunRaster`) reuse compiled GPU glyph runs across
+/// dirty frames and translations without hash-collision risk.
+struct PositionedGlyphRunEntry {
+    font_handle: u64,
+    em_bits: u64,
+    flags: u32,
+    glyph_count: u32,
+    raw_bytes: Box<[u8]>,
+    glyph_run: Arc<dyn IGlyphRunImpl>,
+}
+
+impl PositionedGlyphRunEntry {
+    #[inline]
+    fn matches(
+        &self,
+        font_handle: u64,
+        em_bits: u64,
+        flags: u32,
+        glyph_count: u32,
+        ids_bytes: &[u8],
+        adv_bytes: &[u8],
+        off_bytes: &[u8],
+    ) -> bool {
+        if self.font_handle != font_handle
+            || self.em_bits != em_bits
+            || self.flags != flags
+            || self.glyph_count != glyph_count
+        {
+            return false;
+        }
+        let total = ids_bytes.len() + adv_bytes.len() + off_bytes.len();
+        if self.raw_bytes.len() != total {
+            return false;
+        }
+        let split1 = ids_bytes.len();
+        let split2 = split1 + adv_bytes.len();
+        &self.raw_bytes[..split1] == ids_bytes
+            && &self.raw_bytes[split1..split2] == adv_bytes
+            && &self.raw_bytes[split2..] == off_bytes
+    }
+}
+
+#[inline]
+pub(crate) fn hash_positioned_glyphs(
+    font_handle: u64,
+    em_bits: u64,
+    flags: u32,
+    glyph_count: u32,
+    ids_bytes: &[u8],
+    adv_bytes: &[u8],
+    off_bytes: &[u8],
+) -> u64 {
+    let mut h = FxHasher::default();
+    h.write_u64(font_handle);
+    h.write_u64(em_bits);
+    h.write_u32(flags);
+    h.write_u32(glyph_count);
+    h.write(ids_bytes);
+    if !adv_bytes.is_empty() {
+        h.write(adv_bytes);
+    }
+    if !off_bytes.is_empty() {
+        h.write(off_bytes);
+    }
+    h.finish()
+}
+
+/// Two-generation bounded LRU-like text, positioned-glyph, & brush caches shared across decode and
+/// replay passes (zero allocation on hits, zero sudden full-cache wipe cliffs).
 #[derive(Default)]
-struct ReplayCaches {
+pub(crate) struct ReplayCaches {
     single_cur: FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
     single_prev: FxHashMap<TextShapeCacheKey, Arc<dyn IGlyphRunImpl>>,
     wrapped_cur: FxHashMap<WrappedTextCacheKey, Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>>,
     wrapped_prev: FxHashMap<WrappedTextCacheKey, Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>>,
+    positioned_cur: FxHashMap<u64, SmallVec<[PositionedGlyphRunEntry; 1]>>,
+    positioned_prev: FxHashMap<u64, SmallVec<[PositionedGlyphRunEntry; 1]>>,
+    positioned_cur_count: usize,
     solid_brushes: FxHashMap<u32, Rc<ImmutableSolidColorBrush>>,
 }
 
 impl ReplayCaches {
-    fn new() -> Self {
-        Self {
-            single_cur: FxHashMap::default(),
-            single_prev: FxHashMap::default(),
-            wrapped_cur: FxHashMap::default(),
-            wrapped_prev: FxHashMap::default(),
-            solid_brushes: FxHashMap::default(),
-        }
+    pub(crate) fn new() -> Self {
+        Self::default()
     }
 
     #[inline]
@@ -620,7 +921,7 @@ impl ReplayCaches {
 
     #[inline]
     fn insert_single(&mut self, key: TextShapeCacheKey, run: Arc<dyn IGlyphRunImpl>) {
-        if self.single_cur.len() >= 2048 {
+        if self.single_cur.len() >= 8192 {
             std::mem::swap(&mut self.single_cur, &mut self.single_prev);
             self.single_cur.clear();
         }
@@ -649,11 +950,99 @@ impl ReplayCaches {
         key: WrappedTextCacheKey,
         lines: Arc<Vec<(f32, f32, Arc<dyn IGlyphRunImpl>)>>,
     ) {
-        if self.wrapped_cur.len() >= 512 {
+        if self.wrapped_cur.len() >= 2048 {
             std::mem::swap(&mut self.wrapped_cur, &mut self.wrapped_prev);
             self.wrapped_cur.clear();
         }
         self.wrapped_cur.insert(key, lines);
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn get_positioned(
+        &mut self,
+        hash: u64,
+        font_handle: u64,
+        em_bits: u64,
+        flags: u32,
+        glyph_count: u32,
+        ids_bytes: &[u8],
+        adv_bytes: &[u8],
+        off_bytes: &[u8],
+    ) -> Option<Arc<dyn IGlyphRunImpl>> {
+        if let Some(bucket) = self.positioned_cur.get(&hash) {
+            for entry in bucket {
+                if entry.matches(font_handle, em_bits, flags, glyph_count, ids_bytes, adv_bytes, off_bytes) {
+                    return Some(Arc::clone(&entry.glyph_run));
+                }
+            }
+        }
+        let promoted = if let Some(bucket) = self.positioned_prev.get_mut(&hash) {
+            let found_idx = bucket.iter().position(|entry| {
+                entry.matches(font_handle, em_bits, flags, glyph_count, ids_bytes, adv_bytes, off_bytes)
+            });
+            found_idx.map(|i| bucket.swap_remove(i))
+        } else {
+            None
+        };
+        if let Some(entry) = promoted {
+            let run = Arc::clone(&entry.glyph_run);
+            self.insert_positioned_entry(hash, entry);
+            return Some(run);
+        }
+        None
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn insert_positioned(
+        &mut self,
+        hash: u64,
+        font_handle: u64,
+        em_bits: u64,
+        flags: u32,
+        glyph_count: u32,
+        ids_bytes: &[u8],
+        adv_bytes: &[u8],
+        off_bytes: &[u8],
+        glyph_run: Arc<dyn IGlyphRunImpl>,
+    ) {
+        let total = ids_bytes.len() + adv_bytes.len() + off_bytes.len();
+        let mut raw = Vec::with_capacity(total);
+        raw.extend_from_slice(ids_bytes);
+        raw.extend_from_slice(adv_bytes);
+        raw.extend_from_slice(off_bytes);
+        let entry = PositionedGlyphRunEntry {
+            font_handle,
+            em_bits,
+            flags,
+            glyph_count,
+            raw_bytes: raw.into_boxed_slice(),
+            glyph_run,
+        };
+        self.insert_positioned_entry(hash, entry);
+    }
+
+    #[inline]
+    fn insert_positioned_entry(&mut self, hash: u64, entry: PositionedGlyphRunEntry) {
+        if self.positioned_cur_count >= 8192 {
+            std::mem::swap(&mut self.positioned_cur, &mut self.positioned_prev);
+            self.positioned_cur.clear();
+            self.positioned_cur_count = 0;
+        }
+        let bucket = self.positioned_cur.entry(hash).or_default();
+        if let Some(existing) = bucket.iter_mut().find(|e| {
+            e.font_handle == entry.font_handle
+                && e.em_bits == entry.em_bits
+                && e.flags == entry.flags
+                && e.glyph_count == entry.glyph_count
+                && e.raw_bytes == entry.raw_bytes
+        }) {
+            existing.glyph_run = entry.glyph_run;
+        } else {
+            bucket.push(entry);
+            self.positioned_cur_count += 1;
+        }
     }
 
     #[inline]
@@ -924,7 +1313,7 @@ pub struct HostTarget {
     pub scale: f32,
     pub clear_color: Color,
     pub root_visual: Option<u32>,
-    pub visuals: FxHashMap<u32, VisualNode>,
+    pub visuals: VisualTable,
     /// Immediate draw commands submitted outside `OP_VISUAL_BEGIN_DRAW_LIST`.
     pub immediate_draws: Vec<DrawCmd>,
     /// Currently open visual draw list recording during `'FHS1'` submission.
@@ -948,11 +1337,11 @@ pub struct HostTarget {
     /// Reusable scratch buffers avoiding per-frame heap churn across render passes.
     scratch_render_steps: Vec<PreparedStep>,
     step_grid: StepSpatialGrid,
-    scratch_step_index: FxHashMap<u32, usize>,
-    scratch_visited: FxHashSet<u32>,
-    scratch_dirty_visit: FxHashSet<u32>,
+    scratch_step_index: DenseStepIndex,
+    scratch_visited: DenseIdSet,
+    scratch_dirty_visit: DenseIdSet,
     scratch_occluded: PixelRegion,
-    scratch_rendered_ids: FxHashSet<u32>,
+    scratch_rendered_ids: DenseIdSet,
     scratch_quads: Vec<UiQuad>,
     scratch_bounds_updates: Vec<(u32, Matrix, Option<PixelRect>)>,
     pub(crate) scratch_glyphs: Vec<GlyphInfo>,
@@ -960,8 +1349,8 @@ pub struct HostTarget {
     pending_scroll_moves: SmallVec<[MovedPixels; 4]>,
     /// Last observed global bitmap mutation epoch (auto-dirties bitmap-referencing visuals on in-place update).
     last_bitmap_mutation_epoch: u64,
-    /// Bounded two-generation UTF-8 glyph-run, wrapped-text, and solid-brush caches.
-    replay_caches: ReplayCaches,
+    /// Bounded two-generation UTF-8 glyph-run, positioned-glyph, wrapped-text, and solid-brush caches.
+    pub(crate) replay_caches: ReplayCaches,
     /// Last render statistics (also updated by `OP_COMMIT_AND_RENDER`).
     pub last_stats: FerroHostFrameStats,
 }
@@ -1216,7 +1605,7 @@ impl HostTarget {
             scale,
             clear_color: Color::from_argb(255, 0, 0, 0),
             root_visual: None,
-            visuals: FxHashMap::default(),
+            visuals: VisualTable::new(),
             immediate_draws: Vec::new(),
             recording_visual: None,
             recording_visual_was_non_empty: false,
@@ -1238,11 +1627,11 @@ impl HostTarget {
             bounds_order: BoundsOrderIndex::new(),
             scratch_render_steps: Vec::with_capacity(256),
             step_grid: StepSpatialGrid::new(),
-            scratch_step_index: FxHashMap::default(),
-            scratch_visited: FxHashSet::default(),
-            scratch_dirty_visit: FxHashSet::default(),
+            scratch_step_index: DenseStepIndex::new(),
+            scratch_visited: DenseIdSet::new(),
+            scratch_dirty_visit: DenseIdSet::new(),
             scratch_occluded: PixelRegion::new(),
-            scratch_rendered_ids: FxHashSet::default(),
+            scratch_rendered_ids: DenseIdSet::new(),
             scratch_quads: Vec::with_capacity(64),
             scratch_bounds_updates: Vec::with_capacity(256),
             scratch_glyphs: Vec::with_capacity(64),
@@ -1635,7 +2024,6 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, false);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.display_list = list;
-            v.invalidate_fragment();
             v.content_dirty = true;
             has_content = v.display_list.is_some() || !v.draw_list.is_empty();
         }
@@ -1738,7 +2126,7 @@ impl HostTarget {
         if !leaf_ok {
             return false;
         }
-        let Some(&step_idx) = self.scratch_step_index.get(&visual_id) else {
+        let Some(step_idx) = self.scratch_step_index.get(&visual_id) else {
             return false;
         };
         let world = self.compute_world_transform_of(visual_id);
@@ -1822,7 +2210,6 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.bounds = new_bounds;
-            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
@@ -1851,7 +2238,6 @@ impl HostTarget {
         self.mark_visual_dirty(visual_id, true);
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.transform = new_mat;
-            v.invalidate_fragment();
         }
         if !self.full_dirty {
             self.mark_visual_dirty(visual_id, true);
@@ -1963,7 +2349,6 @@ impl HostTarget {
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             self.recording_visual_was_non_empty = !v.draw_list.is_empty();
             v.draw_list.clear();
-            v.invalidate_fragment();
             v.content_dirty = true;
             self.recording_visual = Some(visual_id);
         } else {
@@ -1978,7 +2363,9 @@ impl HostTarget {
             if is_non_empty != self.recording_visual_was_non_empty {
                 self.render_steps_valid = false;
             }
-            self.mark_visual_dirty(vid, false);
+            if !self.recording_visual_was_non_empty {
+                self.mark_visual_dirty(vid, false);
+            }
         }
     }
 
@@ -2091,13 +2478,11 @@ impl HostTarget {
             if let Some(b) = bounds {
                 if v.bounds != b {
                     v.bounds = b;
-                    v.invalidate_fragment();
                 }
             }
             if let Some(t) = transform {
                 if v.transform != t {
                     v.transform = t;
-                    v.invalidate_fragment();
                 }
             }
             if let Some(o) = opacity {
@@ -2129,7 +2514,6 @@ impl HostTarget {
             }
             if let Some(dl) = display_list {
                 v.display_list = dl;
-                v.invalidate_fragment();
                 v.content_dirty = true;
             }
         }
@@ -2383,7 +2767,7 @@ impl HostTarget {
         if current_bmp_epoch != self.last_bitmap_mutation_epoch {
             self.last_bitmap_mutation_epoch = current_bmp_epoch;
             let mut bmp_visuals: SmallVec<[u32; 8]> = SmallVec::new();
-            for (&vid, v) in &self.visuals {
+            self.visuals.for_each(|vid, v| {
                 let uses_bitmap = v.display_list.is_some()
                     || v.draw_list.iter().any(|c| {
                         matches!(
@@ -2396,10 +2780,9 @@ impl HostTarget {
                 if uses_bitmap {
                     bmp_visuals.push(vid);
                 }
-            }
+            });
             for vid in bmp_visuals {
                 if let Some(v) = self.visuals.get_mut(&vid) {
-                    v.invalidate_fragment();
                     v.content_dirty = true;
                 }
                 self.mark_visual_dirty(vid, false);
@@ -2490,7 +2873,8 @@ impl HostTarget {
                     }
                 }
             }
-            step_grid.rebuild(&mut render_steps, viewport);
+            // Defer spatial grid rebuild until a partial dirty-rect pass actually needs it.
+            step_grid.mark_dirty();
             self.scratch_step_index = step_index;
             self.cached_culled_count = culled_count;
             self.cached_total_draw_visuals = draw_count;
@@ -2630,8 +3014,13 @@ impl HostTarget {
             dirty_rects
         };
 
+        // Lazily rebuild the spatial acceleration grid only for partial dirty-rect passes.
+        if !need_full && step_grid.dirty {
+            step_grid.rebuild(&mut render_steps, viewport);
+        }
+
         let mut render_pass = |ctx: &mut dyn IDrawingContextImpl,
-                               visuals: &FxHashMap<u32, VisualNode>,
+                               visuals: &VisualTable,
                                bounds_order: &mut BoundsOrderIndex,
                                is_full: bool,
                                count_stats: bool,
@@ -3250,7 +3639,7 @@ impl HostTarget {
         let viewport = self.viewport_pixel_rect();
         let mut render_steps: Vec<PreparedStep> = Vec::new();
         let mut culled_count = 0u32;
-        let mut visited: FxHashSet<u32> = FxHashSet::default();
+        let mut visited = DenseIdSet::new();
         let mut bounds_updates: Vec<(u32, Matrix, Option<PixelRect>)> = Vec::new();
         if let Some(root_id) = self.root_visual {
             let _ = collect_visuals_imm(
@@ -3506,9 +3895,11 @@ struct StepGridUnit {
 /// O(dirty visuals) instead of linearly scanning every step in the scene.
 struct StepSpatialGrid {
     active: bool,
+    dirty: bool,
     vp_w: i32,
     vp_h: i32,
     units: Vec<StepGridUnit>,
+    is_dynamic: Vec<u8>,
     cells: Vec<Vec<u32>>,
     unbounded: Vec<u32>,
     scratch_hits: Vec<u32>,
@@ -3520,13 +3911,38 @@ impl Default for StepSpatialGrid {
     }
 }
 
+#[inline]
+fn spatial_cell_range(r: PixelRect, vp_w: i32, vp_h: i32) -> Option<(usize, usize, usize, usize)> {
+    if r.width <= 0 || r.height <= 0 || vp_w <= 0 || vp_h <= 0 {
+        return None;
+    }
+    let x0 = r.x.max(0);
+    let y0 = r.y.max(0);
+    let x1 = r.x.saturating_add(r.width).min(vp_w);
+    let y1 = r.y.saturating_add(r.height).min(vp_h);
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let cx0 = ((x0 as i64 * SPATIAL_GRID_COLS as i64) / vp_w as i64)
+        .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+    let cx1 = (((x1 - 1) as i64 * SPATIAL_GRID_COLS as i64) / vp_w as i64)
+        .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+    let cy0 = ((y0 as i64 * SPATIAL_GRID_ROWS as i64) / vp_h as i64)
+        .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+    let cy1 = (((y1 - 1) as i64 * SPATIAL_GRID_ROWS as i64) / vp_h as i64)
+        .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+    Some((cx0, cx1, cy0, cy1))
+}
+
 impl StepSpatialGrid {
     fn new() -> Self {
         Self {
             active: false,
+            dirty: true,
             vp_w: 0,
             vp_h: 0,
             units: Vec::new(),
+            is_dynamic: Vec::new(),
             cells: Vec::new(),
             unbounded: Vec::new(),
             scratch_hits: Vec::new(),
@@ -3534,26 +3950,14 @@ impl StepSpatialGrid {
     }
 
     #[inline]
+    fn mark_dirty(&mut self) {
+        self.active = false;
+        self.dirty = true;
+    }
+
+    #[inline]
     fn cell_range(&self, r: PixelRect) -> Option<(usize, usize, usize, usize)> {
-        if r.width <= 0 || r.height <= 0 || self.vp_w <= 0 || self.vp_h <= 0 {
-            return None;
-        }
-        let x0 = r.x.max(0);
-        let y0 = r.y.max(0);
-        let x1 = r.x.saturating_add(r.width).min(self.vp_w);
-        let y1 = r.y.saturating_add(r.height).min(self.vp_h);
-        if x1 <= x0 || y1 <= y0 {
-            return None;
-        }
-        let cx0 = ((x0 as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
-            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
-        let cx1 = (((x1 - 1) as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
-            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
-        let cy0 = ((y0 as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
-            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
-        let cy1 = (((y1 - 1) as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
-            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
-        Some((cx0, cx1, cy0, cy1))
+        spatial_cell_range(r, self.vp_w, self.vp_h)
     }
 
     fn insert_unit(&mut self, uid: u32, bounds: Option<PixelRect>) {
@@ -3568,12 +3972,19 @@ impl StepSpatialGrid {
                     }
                 }
             }
-            None => self.unbounded.push(uid),
+            None => {
+                if let Some(flag) = self.is_dynamic.get_mut(uid as usize) {
+                    *flag = 1;
+                }
+                self.unbounded.push(uid);
+            }
         }
     }
 
     fn rebuild(&mut self, steps: &mut [PreparedStep], viewport: PixelRect) {
+        self.dirty = false;
         self.units.clear();
+        self.is_dynamic.clear();
         self.unbounded.clear();
         for cell in &mut self.cells {
             cell.clear();
@@ -3602,14 +4013,12 @@ impl StepSpatialGrid {
                     }) && pop_idx > idx
                         && pop_idx < steps.len();
                     if atomic {
-                        let uid = self.units.len() as u32;
                         self.units.push(StepGridUnit {
                             start: idx,
                             end: pop_idx,
                             bounds: sb,
                             enclosing_scopes: scope_stack.iter().copied().collect(),
                         });
-                        self.insert_unit(uid, sb);
                         idx = pop_idx + 1;
                     } else {
                         scope_stack.push(idx);
@@ -3624,14 +4033,12 @@ impl StepSpatialGrid {
                     }) && pop_idx > idx
                         && pop_idx < steps.len();
                     if atomic {
-                        let uid = self.units.len() as u32;
                         self.units.push(StepGridUnit {
                             start: idx,
                             end: pop_idx,
                             bounds: sb,
                             enclosing_scopes: scope_stack.iter().copied().collect(),
                         });
-                        self.insert_unit(uid, sb);
                         idx = pop_idx + 1;
                     } else {
                         scope_stack.push(idx);
@@ -3653,21 +4060,88 @@ impl StepSpatialGrid {
                             bounds: wb,
                             enclosing_scopes: scope_stack.iter().copied().collect(),
                         });
-                        self.insert_unit(uid, wb);
                     }
                     idx += 1;
                 }
             }
         }
+
+        let unit_count = self.units.len();
+        self.is_dynamic.resize(unit_count, 0);
+
+        #[cfg(not(target_arch = "wasm32"))]
+        if unit_count >= 2048 {
+            let num_threads = std::thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1)
+                .clamp(1, 4);
+            if num_threads > 1 {
+                let vp_w = self.vp_w;
+                let vp_h = self.vp_h;
+                let chunk_size = unit_count.div_ceil(num_threads);
+                let units = &self.units;
+                let partial: Vec<(Vec<Vec<u32>>, Vec<u32>)> = std::thread::scope(|s| {
+                    let mut handles = Vec::with_capacity(num_threads);
+                    for (chunk_idx, chunk) in units.chunks(chunk_size).enumerate() {
+                        let base_uid = (chunk_idx * chunk_size) as u32;
+                        handles.push(s.spawn(move || {
+                            let mut local_cells: Vec<Vec<u32>> =
+                                (0..SPATIAL_GRID_CELLS).map(|_| Vec::new()).collect();
+                            let mut local_unbounded: Vec<u32> = Vec::new();
+                            for (offset, u) in chunk.iter().enumerate() {
+                                let uid = base_uid + offset as u32;
+                                match u.bounds {
+                                    Some(b) => {
+                                        if let Some((cx0, cx1, cy0, cy1)) = spatial_cell_range(b, vp_w, vp_h) {
+                                            for cy in cy0..=cy1 {
+                                                let row = cy * SPATIAL_GRID_COLS;
+                                                for cx in cx0..=cx1 {
+                                                    local_cells[row + cx].push(uid);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    None => local_unbounded.push(uid),
+                                }
+                            }
+                            (local_cells, local_unbounded)
+                        }));
+                    }
+                    handles.into_iter().map(|h| h.join().expect("spatial grid worker")).collect()
+                });
+                for (local_cells, local_unbounded) in partial {
+                    for (dst, src) in self.cells.iter_mut().zip(local_cells.into_iter()) {
+                        dst.extend_from_slice(&src);
+                    }
+                    for uid in local_unbounded {
+                        self.is_dynamic[uid as usize] = 1;
+                        self.unbounded.push(uid);
+                    }
+                }
+                return;
+            }
+        }
+
+        for uid in 0..unit_count {
+            let bounds = self.units[uid].bounds;
+            self.insert_unit(uid as u32, bounds);
+        }
     }
 
     #[inline]
     fn mark_dynamic(&mut self, unit_idx: u32, new_bounds: Option<PixelRect>) {
-        if let Some(u) = self.units.get_mut(unit_idx as usize) {
+        let idx = unit_idx as usize;
+        if let Some(u) = self.units.get_mut(idx) {
             u.bounds = new_bounds;
         }
-        if !self.unbounded.contains(&unit_idx) {
-            self.unbounded.push(unit_idx);
+        if let Some(flag) = self.is_dynamic.get_mut(idx) {
+            if *flag == 0 {
+                *flag = 1;
+                self.unbounded.push(unit_idx);
+                if self.unbounded.len() >= 256 {
+                    self.active = false;
+                }
+            }
         }
     }
 
@@ -3724,7 +4198,7 @@ fn reconcile_scopes(
 fn replay_step_range_dirty_multi(
     ctx: &mut dyn IDrawingContextImpl,
     renderer: &Renderer,
-    visuals: &FxHashMap<u32, VisualNode>,
+    visuals: &VisualTable,
     render_steps: &[PreparedStep],
     start: usize,
     end: usize,
@@ -3735,7 +4209,7 @@ fn replay_step_range_dirty_multi(
     scratch_quads: &mut Vec<UiQuad>,
     replay_caches: &mut ReplayCaches,
     count_stats: bool,
-    rendered_ids: &mut FxHashSet<u32>,
+    rendered_ids: &mut DenseIdSet,
     draw_ops_executed: &mut u32,
 ) {
     let mut scope_stack: SmallVec<[ScopePushState; 8]> = SmallVec::new();
@@ -3819,7 +4293,7 @@ fn replay_step_range_dirty_multi(
 
 #[allow(clippy::too_many_arguments)]
 fn collect_visuals_imm(
-    visuals: &FxHashMap<u32, VisualNode>,
+    visuals: &VisualTable,
     visual_id: u32,
     parent_world: Matrix,
     parent_clip_world: Option<PixelRect>,
@@ -3828,7 +4302,7 @@ fn collect_visuals_imm(
     group_depth: u32,
     scale: f64,
     viewport: &PixelRect,
-    visited: &mut FxHashSet<u32>,
+    visited: &mut DenseIdSet,
     out: &mut Vec<PreparedStep>,
     bounds_updates: &mut Vec<(u32, Matrix, Option<PixelRect>)>,
     culled_count: &mut u32,
@@ -4056,23 +4530,262 @@ fn collect_visuals_imm(
         *culled_count += 1;
     }
 
-    for &(child_id, _) in &v.children {
-        if let Some(child_px) = collect_visuals_imm(
-            visuals,
-            child_id,
-            world_transform,
-            combined_clip_world,
-            child_clips_allow_occlusion,
-            effective_opacity,
-            group_depth,
-            scale,
-            viewport,
-            visited,
-            out,
-            bounds_updates,
-            culled_count,
-        ) {
-            subtree_px = union_opt_pixel_rects(subtree_px, Some(child_px));
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut handled_flat_parallel = false;
+    #[cfg(not(target_arch = "wasm32"))]
+    if v.children.len() >= 1024 {
+        let num_threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1)
+            .clamp(1, 4);
+        if num_threads > 1 {
+            #[derive(Clone, Copy)]
+            struct FlatLeafInput {
+                visual_id: u32,
+                local_to_parent: Matrix,
+                local_content: Rect,
+                clip_rect: Option<(Rect, f32, f32)>,
+                effective_opacity: f32,
+                has_draw_content: bool,
+                is_draw_list_kind: bool,
+                has_opaque_fill_cover: bool,
+                no_effects: bool,
+            }
+
+            let mut all_simple_leaves = true;
+            let mut leaves: Vec<FlatLeafInput> = Vec::with_capacity(v.children.len());
+            for &(child_id, _) in &v.children {
+                let Some(cv) = visuals.get(&child_id) else {
+                    all_simple_leaves = false;
+                    break;
+                };
+                if !cv.children.is_empty()
+                    || !cv.visible
+                    || cv.clip_geometry.is_some()
+                    || cv.opacity <= 0.0
+                {
+                    all_simple_leaves = false;
+                    break;
+                }
+                let child_eff_op = effective_opacity * cv.opacity;
+                if child_eff_op <= 0.0 {
+                    all_simple_leaves = false;
+                    break;
+                }
+                let local_content = cv.local_content_bounds();
+                let has_draw_content = cv.solid_color.a > 0
+                    || !cv.draw_list.is_empty()
+                    || cv.display_list.is_some()
+                    || cv.drop_shadow.is_some();
+                let has_opaque_fill_cover = (cv.kind == VisualKind::SolidColor && cv.solid_color.a == 255)
+                    || (cv.kind == VisualKind::DrawList
+                        && local_content.width > 0.0
+                        && local_content.height > 0.0
+                        && cv.draw_list.first().is_some_and(|cmd| matches!(
+                            cmd,
+                            DrawCmd::Rect { rect, rx, ry, fill: Some(c), .. }
+                                if c.a == 255
+                                    && *rx <= 0.0
+                                    && *ry <= 0.0
+                                    && rect.x <= local_content.x + 1e-3
+                                    && rect.y <= local_content.y + 1e-3
+                                    && rect.right() >= local_content.right() - 1e-3
+                                    && rect.bottom() >= local_content.bottom() - 1e-3
+                        )));
+                leaves.push(FlatLeafInput {
+                    visual_id: child_id,
+                    local_to_parent: cv.local_to_parent_matrix(),
+                    local_content,
+                    clip_rect: cv.clip_rect,
+                    effective_opacity: child_eff_op,
+                    has_draw_content,
+                    is_draw_list_kind: cv.kind == VisualKind::DrawList,
+                    has_opaque_fill_cover,
+                    no_effects: cv.blur_radius <= 0.0 && cv.drop_shadow.is_none(),
+                });
+            }
+
+            if all_simple_leaves && leaves.len() == v.children.len() {
+                // Verify uniqueness via `visited` before emitting so duplicate/cyclic edges stay
+                // identical to sequential traversal.
+                let mut unique_leaves: Vec<FlatLeafInput> = Vec::with_capacity(leaves.len());
+                for leaf in leaves {
+                    if visited.insert(leaf.visual_id) {
+                        unique_leaves.push(leaf);
+                    }
+                }
+                let vp = *viewport;
+                let has_enclosing = group_depth > 0 || combined_clip_world.is_some();
+                let chunk_size = unique_leaves.len().div_ceil(num_threads);
+
+                struct FlatLeafOut {
+                    visual_id: u32,
+                    world_transform: Matrix,
+                    effective_bounds_px: Option<PixelRect>,
+                    step: Option<PreparedVisual>,
+                    culled: bool,
+                }
+
+                let chunks_out: Vec<(Vec<FlatLeafOut>, Option<PixelRect>, u32)> =
+                    std::thread::scope(|s| {
+                        let mut handles = Vec::with_capacity(num_threads);
+                        for chunk in unique_leaves.chunks(chunk_size) {
+                            handles.push(s.spawn(move || {
+                                let mut chunk_res = Vec::with_capacity(chunk.len());
+                                let mut chunk_subtree: Option<PixelRect> = None;
+                                let mut chunk_culled = 0u32;
+                                for leaf in chunk {
+                                    let child_world = leaf.local_to_parent * world_transform;
+                                    let world_px = if leaf.local_content.width > 0.0
+                                        && leaf.local_content.height > 0.0
+                                    {
+                                        transform_rect_to_pixel_rect(
+                                            leaf.local_content,
+                                            child_world,
+                                            scale,
+                                        )
+                                    } else {
+                                        None
+                                    };
+                                    let own_clip_world = leaf.clip_rect.and_then(|(cr, _, _)| {
+                                        transform_rect_to_pixel_rect(cr, child_world, scale)
+                                    });
+                                    let child_combined_clip = match (combined_clip_world, own_clip_world) {
+                                        (Some(a), Some(b)) => intersect_pixel_rects(a, b),
+                                        (Some(a), None) => Some(a),
+                                        (None, Some(b)) => Some(b),
+                                        (None, None) => None,
+                                    };
+                                    let effective_bounds_px = match (world_px, combined_clip_world) {
+                                        (Some(wb), Some(pc)) => intersect_pixel_rects(wb, pc),
+                                        (Some(wb), None) => Some(wb),
+                                        (None, _) => None,
+                                    };
+                                    let clip_culled = if let Some(cw) = child_combined_clip {
+                                        !pixel_rects_intersect(cw, vp)
+                                    } else {
+                                        leaf.clip_rect.is_some() && combined_clip_world.is_some()
+                                    };
+                                    if clip_culled {
+                                        chunk_culled += 1;
+                                        chunk_res.push(FlatLeafOut {
+                                            visual_id: leaf.visual_id,
+                                            world_transform: child_world,
+                                            effective_bounds_px,
+                                            step: None,
+                                            culled: true,
+                                        });
+                                        continue;
+                                    }
+                                    chunk_subtree =
+                                        union_opt_pixel_rects(chunk_subtree, effective_bounds_px);
+                                    let self_vis = leaf.has_draw_content
+                                        && match effective_bounds_px {
+                                            Some(wb) => pixel_rects_intersect(wb, vp),
+                                            None => leaf.is_draw_list_kind,
+                                        };
+                                    let step = if self_vis {
+                                        let own_clip_ok = leaf.clip_rect.is_none_or(|(_, rx, ry)| {
+                                            rx <= 0.0
+                                                && ry <= 0.0
+                                                && is_axis_aligned_positive_scale(child_world)
+                                        });
+                                        let opaque_occluder_rect = if group_depth == 0
+                                            && leaf.has_opaque_fill_cover
+                                            && leaf.effective_opacity >= 0.999
+                                            && leaf.no_effects
+                                            && is_axis_aligned_positive_scale(child_world)
+                                            && child_clips_allow_occlusion
+                                            && own_clip_ok
+                                        {
+                                            effective_bounds_px
+                                                .and_then(|wb| intersect_pixel_rects(wb, vp))
+                                        } else {
+                                            None
+                                        };
+                                        Some(PreparedVisual {
+                                            visual_id: leaf.visual_id,
+                                            world_transform: child_world,
+                                            effective_opacity: leaf.effective_opacity,
+                                            world_pixel_bounds: effective_bounds_px,
+                                            parent_clip_world: combined_clip_world,
+                                            opaque_occluder_rect,
+                                            occluded: false,
+                                            handled_by_enclosing_group: false,
+                                            clip_handled_by_scope: false,
+                                            has_enclosing_scope: has_enclosing,
+                                            grid_unit: u32::MAX,
+                                        })
+                                    } else {
+                                        if leaf.has_draw_content {
+                                            chunk_culled += 1;
+                                        }
+                                        None
+                                    };
+                                    chunk_res.push(FlatLeafOut {
+                                        visual_id: leaf.visual_id,
+                                        world_transform: child_world,
+                                        effective_bounds_px,
+                                        step,
+                                        culled: false,
+                                    });
+                                }
+                                (chunk_res, chunk_subtree, chunk_culled)
+                            }));
+                        }
+                        handles
+                            .into_iter()
+                            .map(|h| h.join().expect("flat leaf prep worker"))
+                            .collect()
+                    });
+
+                bounds_updates.reserve(unique_leaves.len());
+                out.reserve(unique_leaves.len());
+                for (chunk_res, chunk_subtree, chunk_culled) in chunks_out {
+                    *culled_count += chunk_culled;
+                    subtree_px = union_opt_pixel_rects(subtree_px, chunk_subtree);
+                    for entry in chunk_res {
+                        bounds_updates.push((
+                            entry.visual_id,
+                            entry.world_transform,
+                            entry.effective_bounds_px,
+                        ));
+                        if !entry.culled {
+                            if let Some(pv) = entry.step {
+                                out.push(PreparedStep::DrawVisual(pv));
+                            }
+                        }
+                    }
+                }
+                handled_flat_parallel = true;
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    let run_seq_children = !handled_flat_parallel;
+    #[cfg(target_arch = "wasm32")]
+    let run_seq_children = true;
+
+    if run_seq_children {
+        for &(child_id, _) in &v.children {
+            if let Some(child_px) = collect_visuals_imm(
+                visuals,
+                child_id,
+                world_transform,
+                combined_clip_world,
+                child_clips_allow_occlusion,
+                effective_opacity,
+                group_depth,
+                scale,
+                viewport,
+                visited,
+                out,
+                bounds_updates,
+                culled_count,
+            ) {
+                subtree_px = union_opt_pixel_rects(subtree_px, Some(child_px));
+            }
         }
     }
 
@@ -4255,9 +4968,9 @@ fn pop_visual_group(ctx: &mut dyn IDrawingContextImpl, state: GroupPushState) {
 }
 
 fn count_descendants(
-    visuals: &FxHashMap<u32, VisualNode>,
+    visuals: &VisualTable,
     children: &[(u32, i32)],
-    visited: &mut FxHashSet<u32>,
+    visited: &mut DenseIdSet,
 ) -> u32 {
     let mut total = 0u32;
     let mut stack: SmallVec<[u32; 16]> = children.iter().map(|&(id, _)| id).collect();
@@ -4303,10 +5016,13 @@ fn render_visual_node(
             if rx > 0.0 || ry > 0.0 {
                 let r = Vector::new(rx as f64, ry as f64);
                 ctx.push_clip_rounded(RoundedRect::new(clip, r, r, r, r));
+                true
+            } else if can_elide_leaf_axis_aligned_clip(node, local_rect, clip) {
+                false
             } else {
                 ctx.push_clip(clip);
+                true
             }
-            true
         } else {
             false
         }
@@ -4480,7 +5196,7 @@ fn replay_display_list(
         return 0;
     }
     let cur_epoch = bitmap_mutation_epoch();
-    if !in_fragment {
+    if !in_fragment && dl.inner.cmds.len() >= 8 {
         let cached = dl.inner.cached_fragment.borrow().as_ref().and_then(|(ep, frag)| {
             (*ep == cur_epoch).then(|| Rc::clone(frag))
         });
@@ -4694,14 +5410,29 @@ fn replay_draw_list_inner(
                                 .width;
                             if line_w > *max_w {
                                 let mut cur = String::new();
+                                let mut cur_w = 0.0f32;
                                 for token in raw_line.split_inclusive(char::is_whitespace) {
-                                    let prev_len = cur.len();
-                                    cur.push_str(token);
-                                    let cw = host_helper
-                                        .measure_text_utf8(family.as_deref(), em, *weight, *slant, &cur, 0.0)
+                                    let token_w = host_helper
+                                        .measure_text_utf8(family.as_deref(), em, *weight, *slant, token, 0.0)
                                         .width;
-                                    if prev_len > 0 && cw > *max_w {
-                                        cur.truncate(prev_len);
+                                    let token_trimmed = token.trim_end();
+                                    let token_ink_w = if token_trimmed.len() == token.len() {
+                                        token_w
+                                    } else if token_trimmed.is_empty() {
+                                        0.0
+                                    } else {
+                                        host_helper
+                                            .measure_text_utf8(
+                                                family.as_deref(),
+                                                em,
+                                                *weight,
+                                                *slant,
+                                                token_trimmed,
+                                                0.0,
+                                            )
+                                            .width
+                                    };
+                                    if !cur.is_empty() && cur_w + token_ink_w > *max_w {
                                         if let Ok(run) = host_helper.create_glyph_run_utf8(
                                             family.as_deref(),
                                             em,
@@ -4714,8 +5445,10 @@ fn replay_draw_list_inner(
                                         }
                                         cur_y += line_step;
                                         cur.clear();
-                                        cur.push_str(token);
+                                        cur_w = 0.0;
                                     }
+                                    cur.push_str(token);
+                                    cur_w += token_w;
                                 }
                                 if !cur.is_empty() {
                                     if let Ok(run) = host_helper.create_glyph_run_utf8(
@@ -5106,6 +5839,75 @@ fn make_rounded_rect(rect: Rect, rx: f32, ry: f32) -> RoundedRect {
     }
 }
 
+/// Returns true when an axis-aligned rectangular `clip` on a simple leaf visual provably encloses
+/// every emitted primitive (solid fill + up to 4 simple geometric draw commands), allowing the
+/// compositor to skip redundant `push_clip`/`pop_clip` state switches and keep GPU batching intact.
+#[inline]
+fn can_elide_leaf_axis_aligned_clip(node: &VisualNode, local_rect: Rect, clip: Rect) -> bool {
+    if clip.width <= 0.0
+        || clip.height <= 0.0
+        || node.display_list.is_some()
+        || node.drop_shadow.is_some()
+        || node.blur_radius > 0.0
+        || node.draw_list.len() > 4
+    {
+        return false;
+    }
+    let clip_r = clip.right();
+    let clip_b = clip.bottom();
+    if !(clip.x.is_finite() && clip.y.is_finite() && clip_r.is_finite() && clip_b.is_finite()) {
+        return false;
+    }
+    if node.solid_color.a > 0 && local_rect.width > 0.0 && local_rect.height > 0.0 {
+        if !(local_rect.x >= clip.x
+            && local_rect.y >= clip.y
+            && local_rect.right() <= clip_r
+            && local_rect.bottom() <= clip_b)
+        {
+            return false;
+        }
+    }
+    for cmd in &node.draw_list {
+        match cmd {
+            DrawCmd::Rect { rect, stroke, .. } => {
+                let pad = stroke.map(|(_, w)| (w.max(0.0) as f64) * 0.5).unwrap_or(0.0);
+                if !(rect.width >= 0.0
+                    && rect.height >= 0.0
+                    && rect.x - pad >= clip.x
+                    && rect.y - pad >= clip.y
+                    && rect.right() + pad <= clip_r
+                    && rect.bottom() + pad <= clip_b)
+                {
+                    return false;
+                }
+            }
+            DrawCmd::Ellipse { cx, cy, rx, ry, stroke, .. } => {
+                let pad = stroke.map(|(_, w)| (w.max(0.0) as f64) * 0.5).unwrap_or(0.0);
+                let l = (*cx - *rx) as f64 - pad;
+                let t = (*cy - *ry) as f64 - pad;
+                let r = (*cx + *rx) as f64 + pad;
+                let b = (*cy + *ry) as f64 + pad;
+                if !(*rx >= 0.0 && *ry >= 0.0 && l >= clip.x && t >= clip.y && r <= clip_r && b <= clip_b) {
+                    return false;
+                }
+            }
+            DrawCmd::Line { p1, p2, width, .. } => {
+                // 0.75 * width conservatively covers Butt, Round, and Square (0.5 * sqrt(2)) caps.
+                let pad = (width.max(0.0) as f64) * 0.75;
+                if !(p1.x.min(p2.x) - pad >= clip.x
+                    && p1.y.min(p2.y) - pad >= clip.y
+                    && p1.x.max(p2.x) + pad <= clip_r
+                    && p1.y.max(p2.y) + pad <= clip_b)
+                {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
 fn transform_rect_to_pixel_rect(rect: Rect, matrix: Matrix, scale: f64) -> Option<PixelRect> {
     if !rect.x.is_finite()
         || !rect.y.is_finite()
@@ -5115,6 +5917,25 @@ fn transform_rect_to_pixel_rect(rect: Rect, matrix: Matrix, scale: f64) -> Optio
         || rect.height <= 0.0
     {
         return None;
+    }
+    if matrix.m12 == 0.0 && matrix.m21 == 0.0 && !matrix.contains_perspective() {
+        let x0 = (rect.x * matrix.m11 + matrix.m31) * scale;
+        let x1 = ((rect.x + rect.width) * matrix.m11 + matrix.m31) * scale;
+        let y0 = (rect.y * matrix.m22 + matrix.m32) * scale;
+        let y1 = ((rect.y + rect.height) * matrix.m22 + matrix.m32) * scale;
+        let (min_x, max_x) = if x0 <= x1 { (x0, x1) } else { (x1, x0) };
+        let (min_y, max_y) = if y0 <= y1 { (y0, y1) } else { (y1, y0) };
+        if !min_x.is_finite() || !min_y.is_finite() || !max_x.is_finite() || !max_y.is_finite() {
+            return None;
+        }
+        let l = min_x.floor().clamp(-1_000_000.0, 1_000_000.0) as i32;
+        let t = min_y.floor().clamp(-1_000_000.0, 1_000_000.0) as i32;
+        let r = max_x.ceil().clamp(-1_000_000.0, 1_000_000.0) as i32;
+        let b = max_y.ceil().clamp(-1_000_000.0, 1_000_000.0) as i32;
+        if r <= l || b <= t {
+            return None;
+        }
+        return Some(PixelRect::new(l, t, r - l, b - t));
     }
     let pts = [
         matrix.transform(Point::new(rect.x, rect.y)),
@@ -5488,6 +6309,199 @@ mod raw_handle_offscreen_tests {
                 "retains={retains} force_full={force_full}: frame 2 bottom-right dirty update must land at 2x physical coords"
             );
         }
+    }
+
+    #[test]
+    fn visual_table_dense_and_overflow_roundtrip() {
+        let mut tbl = VisualTable::new();
+        let ids = [1u32, 42, (VISUAL_DENSE_LIMIT - 1) as u32, VISUAL_DENSE_LIMIT as u32, u32::MAX];
+        for &id in &ids {
+            assert!(tbl.insert(id, VisualNode::new(id, VisualKind::SolidColor)).is_none());
+        }
+        assert_eq!(tbl.len(), ids.len());
+        for &id in &ids {
+            assert!(tbl.contains_key(&id));
+            assert_eq!(tbl.get(&id).unwrap().id, id);
+            tbl.get_mut(&id).unwrap().user_tag = id as u64;
+        }
+        let mut seen = Vec::new();
+        tbl.for_each(|id, n| {
+            assert_eq!(n.user_tag, id as u64);
+            seen.push(id);
+        });
+        seen.sort_unstable();
+        assert_eq!(seen, ids);
+        for &id in &ids {
+            assert_eq!(tbl.remove(&id).unwrap().id, id);
+            assert!(!tbl.contains_key(&id));
+        }
+        assert!(tbl.is_empty());
+    }
+
+    #[test]
+    fn dense_id_set_and_step_index_clear_wrap_and_overflow() {
+        let mut set = DenseIdSet::new();
+        let mut idx = DenseStepIndex::new();
+        let hi = (VISUAL_DENSE_LIMIT as u32) + 99;
+        assert!(set.insert(5));
+        assert!(!set.insert(5));
+        assert!(set.insert(hi));
+        assert!(!set.insert(hi));
+        assert_eq!(set.len(), 2);
+        idx.insert(5, 11);
+        idx.insert(hi, 22);
+        assert_eq!(idx.get(&5), Some(11));
+        assert_eq!(idx.get(&hi), Some(22));
+
+        // Force generation wraparound through u32::MAX -> 0 -> 1.
+        set.gen = u32::MAX;
+        set.clear();
+        assert_eq!(set.len(), 0);
+        assert!(set.insert(5));
+        assert!(set.insert(hi));
+
+        idx.gen = u32::MAX;
+        idx.clear();
+        assert_eq!(idx.get(&5), None);
+        assert_eq!(idx.get(&hi), None);
+        idx.insert(5, 77);
+        assert_eq!(idx.get(&5), Some(77));
+    }
+
+    #[test]
+    fn positioned_glyph_cache_reuses_arc_and_handles_hash_collisions() {
+        let renderer = Renderer::vello_cpu();
+        let host = HostRenderer { renderer, active_backend: FERRO_HOST_REN_AUTO };
+        let run_a = host
+            .create_glyph_run_utf8(None, 14.0, 400, 0, "hello", Point::new(0.0, 0.0))
+            .unwrap();
+        let run_b = host
+            .create_glyph_run_utf8(None, 14.0, 400, 0, "world", Point::new(0.0, 0.0))
+            .unwrap();
+
+        let mut caches = ReplayCaches::new();
+        let em_bits = 14.0f64.to_bits();
+        let ids_a = [1u8, 0, 2, 0];
+        let ids_b = [3u8, 0, 4, 0];
+        // Deliberately use the exact same hash bucket to verify collision safety.
+        let forced_hash = 0xDEADBEEF_u64;
+        caches.insert_positioned(forced_hash, 10, em_bits, 0, 2, &ids_a, &[], &[], Arc::clone(&run_a));
+        caches.insert_positioned(forced_hash, 10, em_bits, 0, 2, &ids_b, &[], &[], Arc::clone(&run_b));
+
+        let hit_a = caches.get_positioned(forced_hash, 10, em_bits, 0, 2, &ids_a, &[], &[]).unwrap();
+        let hit_b = caches.get_positioned(forced_hash, 10, em_bits, 0, 2, &ids_b, &[], &[]).unwrap();
+        assert!(Arc::ptr_eq(&hit_a, &run_a));
+        assert!(Arc::ptr_eq(&hit_b, &run_b));
+        // Different font_handle or em_bits must miss.
+        assert!(caches.get_positioned(forced_hash, 11, em_bits, 0, 2, &ids_a, &[], &[]).is_none());
+        assert!(caches.get_positioned(forced_hash, 10, 16.0f64.to_bits(), 0, 2, &ids_a, &[], &[]).is_none());
+
+        // Move cur -> prev and verify promotion on hit.
+        std::mem::swap(&mut caches.positioned_cur, &mut caches.positioned_prev);
+        caches.positioned_cur.clear();
+        caches.positioned_cur_count = 0;
+        let promoted = caches.get_positioned(forced_hash, 10, em_bits, 0, 2, &ids_a, &[], &[]).unwrap();
+        assert!(Arc::ptr_eq(&promoted, &run_a));
+        assert_eq!(caches.positioned_cur_count, 1);
+    }
+
+    #[test]
+    fn leaf_clip_elision_respects_bounds_stroke_and_nan() {
+        let mut node = VisualNode::new(1, VisualKind::DrawList);
+        let clip = Rect::new(0.0, 0.0, 100.0, 50.0);
+        node.draw_list.push(DrawCmd::Rect {
+            rect: Rect::new(1.0, 1.0, 98.0, 48.0),
+            rx: 0.0,
+            ry: 0.0,
+            fill: Some(Color::from_argb(255, 10, 20, 30)),
+            stroke: Some((Color::from_argb(255, 0, 0, 0), 2.0)),
+        });
+        assert!(can_elide_leaf_axis_aligned_clip(&node, clip, clip));
+        // Stroke of 4.0 extends 2px past 1.0 -> outside clip.x = 0.0.
+        node.draw_list[0] = DrawCmd::Rect {
+            rect: Rect::new(1.0, 1.0, 98.0, 48.0),
+            rx: 0.0,
+            ry: 0.0,
+            fill: None,
+            stroke: Some((Color::from_argb(255, 0, 0, 0), 4.0)),
+        };
+        assert!(!can_elide_leaf_axis_aligned_clip(&node, clip, clip));
+        // Empty clip must never elide.
+        assert!(!can_elide_leaf_axis_aligned_clip(&node, clip, Rect::new(0.0, 0.0, 0.0, 50.0)));
+        // NaN rect must never elide.
+        node.draw_list[0] = DrawCmd::Rect {
+            rect: Rect::new(f64::NAN, 1.0, 10.0, 10.0),
+            rx: 0.0,
+            ry: 0.0,
+            fill: Some(Color::from_argb(255, 0, 0, 0)),
+            stroke: None,
+        };
+        assert!(!can_elide_leaf_axis_aligned_clip(&node, clip, clip));
+    }
+
+    #[test]
+    fn spatial_grid_lazy_rebuild_mark_dynamic_and_wide_parallel_prep() {
+        let renderer = Renderer::vello_cpu();
+        let mut target = HostTarget::create_offscreen(1, renderer.clone(), 400, 400, 1.0).unwrap();
+        let compositor = HostCompositor::new(0, renderer, None);
+
+        target.visual_create(1, FERRO_HOST_VISUAL_CONTAINER);
+        target.visual_set_bounds(1, 0.0, 0.0, 400.0, 400.0);
+        target.set_root(1);
+
+        // 2,500 flat leaves exercise BOTH parallel flat leaf prep (>=1024) AND parallel spatial
+        // grid rebuild (>=2048).
+        let n = 2500u32;
+        let mut children = Vec::with_capacity(n as usize);
+        for i in 0..n {
+            let vid = i + 2;
+            target.visual_create(vid, FERRO_HOST_VISUAL_SOLID_COLOR);
+            let x = ((i % 50) * 8) as f32;
+            let y = ((i / 50) * 8) as f32;
+            target.visual_set_bounds(vid, x, y, 6.0, 6.0);
+            target.visual_set_solid_color(vid, 0xFF00_00FF);
+            children.push((vid, i as i32));
+        }
+        target.visual_set_children(1, &children);
+
+        // Frame 1 is a full redraw: spatial grid must stay deferred (dirty=true, active=false).
+        let stats1 = target.render_frame(&compositor, 0.0).unwrap();
+        assert_eq!(stats1.full_redraw, 1);
+        assert_eq!(stats1.visuals_rendered, n);
+        assert!(target.step_grid.dirty);
+        assert!(!target.step_grid.active);
+
+        // Verify strict deterministic child ordering preserved by parallel flat prep.
+        let drawn_ids: Vec<u32> = target
+            .scratch_render_steps
+            .iter()
+            .filter_map(|s| match s {
+                PreparedStep::DrawVisual(pv) => Some(pv.visual_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(drawn_ids.len(), n as usize);
+        for (i, &vid) in drawn_ids.iter().enumerate() {
+            assert_eq!(vid, (i as u32) + 2);
+        }
+
+        // Frame 2 dirties a single leaf: partial dirty pass lazily builds the spatial grid!
+        target.visual_set_solid_color(2, 0x00FF_00FF);
+        let stats2 = target.render_frame(&compositor, 0.016).unwrap();
+        assert_eq!(stats2.full_redraw, 0);
+        assert!(!target.step_grid.dirty);
+        assert!(target.step_grid.active);
+        assert!(stats2.visuals_rendered < 16);
+
+        // Repeated mark_dynamic on the same unit is O(1) deduped; 256 distinct dynamic units disables grid.
+        let unit0 = 0u32;
+        target.step_grid.mark_dynamic(unit0, Some(PixelRect::new(0, 0, 6, 6)));
+        target.step_grid.mark_dynamic(unit0, Some(PixelRect::new(1, 1, 6, 6)));
+        assert_eq!(target.step_grid.unbounded.len(), 1);
+        for u in 1..256u32 {
+            target.step_grid.mark_dynamic(u, Some(PixelRect::new(0, 0, 6, 6)));
+        }
+        assert!(!target.step_grid.active);
     }
 }
 
