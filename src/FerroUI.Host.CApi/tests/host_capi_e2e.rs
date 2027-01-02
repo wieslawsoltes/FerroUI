@@ -1945,3 +1945,113 @@ fn v1_4_batch_ops_inline_path_clip_display_list_bitmap_update_and_hidpi_dirty_re
     let batch = [dl_h, bmp_h, target_h, comp_h, ren_h];
     assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
 }
+
+#[test]
+fn spatial_grid_dirty_rect_and_clipped_leaf_in_place_move() {
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 256, 256, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Build >1024 visuals so StepSpatialGrid activates: 36x32 = 1152 tiles inside a clipped container (id=2),
+    // plus a leaf cursor visual (id=5000) with its OWN clip_rect moved via transform.
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(10, 10, 20, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 256.0, 256.0)
+        .set_root(1)
+        .create_visual(2, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(2, 0.0, 0.0, 256.0, 256.0)
+        .set_clip_rect(2, true, 0.0, 0.0, 256.0, 256.0, 0.0, 0.0)
+        .add_child(1, 2, 0);
+
+    let mut vid = 10u32;
+    for row in 0..32u32 {
+        for col in 0..36u32 {
+            let x = (col * 7) as f32;
+            let y = (row * 8) as f32;
+            ring.create_visual(vid, FERRO_HOST_VISUAL_SOLID_COLOR)
+                .set_bounds(vid, x, y, 6.0, 7.0)
+                .set_solid_color(vid, pack_rgba8(30, 60, 120, 255))
+                .add_child(2, vid, vid as i32);
+            vid += 1;
+        }
+    }
+
+    // Leaf cursor (vid=5000) with its own clip_rect (like WPF Border layout clip)
+    ring.create_visual(5000, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(5000, 0.0, 0.0, 16.0, 16.0)
+        .set_solid_color(5000, pack_rgba8(255, 255, 0, 255))
+        .set_transform(5000, 1.0, 0.0, 0.0, 1.0, 16.0, 16.0)
+        .set_clip_rect(5000, true, 0.0, 0.0, 16.0, 16.0, 0.0, 0.0)
+        .add_child(2, 5000, 5000);
+
+    let bytes1 = ring.finish();
+    let mut stats1 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h, target_h, bytes1.as_ptr(), bytes1.len() as u32, 0.0, &mut stats1,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(stats1.full_redraw, 1);
+
+    // Frame 2: Move clipped leaf cursor (5000) from (16,16) to (160,160) -> O(1) in-place update + spatial grid dirty pass!
+    let mut ring2 = TestSceneRing::new();
+    ring2.set_transform(5000, 1.0, 0.0, 0.0, 1.0, 160.0, 160.0);
+    let bytes2 = ring2.finish();
+    let mut stats2 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_and_render_ring)(
+                comp_h, target_h, bytes2.as_ptr(), bytes2.len() as u32, 0.016, &mut stats2,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(stats2.full_redraw, 0, "moving clipped leaf must use incremental dirty-rect pass");
+    assert!(
+        stats2.visuals_rendered < 64,
+        "spatial grid dirty pass must cull >95% of 1152 tiles, rendered={}",
+        stats2.visuals_rendered
+    );
+    assert!(
+        stats2.visuals_culled > 1000,
+        "spatial grid O(1) culled stat must report culled tiles, culled={}",
+        stats2.visuals_culled
+    );
+
+    let mut pixels = vec![0u8; 256 * 256 * 4];
+    let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h, pixels.as_mut_ptr(), pixels.len() as u32, &mut w, &mut h, &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    // Old cursor center (24, 24) should be restored to blue tile (not yellow)
+    let p_old = pixel_at(&pixels, stride, 24, 24);
+    assert!(p_old[2] > 90 && p_old[0] < 80, "old cursor spot should be restored tile blue, got {p_old:?}");
+    // New cursor center (168, 168) should be yellow
+    let p_new = pixel_at(&pixels, stride, 168, 168);
+    assert!(p_new[0] > 230 && p_new[1] > 230 && p_new[2] < 30, "new cursor spot should be yellow, got {p_new:?}");
+
+    let batch = [target_h, comp_h, ren_h];
+    assert_eq!(unsafe { (api.destroy_batch)(batch.as_ptr(), batch.len() as u32) }, FERRO_HOST_OK);
+}

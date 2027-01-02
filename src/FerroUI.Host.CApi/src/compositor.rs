@@ -941,11 +941,13 @@ pub struct HostTarget {
     render_steps_valid: bool,
     cached_culled_count: u32,
     cached_total_draw_visuals: u32,
+    cached_unoccluded_draw_visuals: u32,
     animations: Vec<ActiveAnimation>,
     /// Reusable R-tree spatial draw-order index for `UiQuad` batches.
     bounds_order: BoundsOrderIndex,
     /// Reusable scratch buffers avoiding per-frame heap churn across render passes.
     scratch_render_steps: Vec<PreparedStep>,
+    step_grid: StepSpatialGrid,
     scratch_step_index: FxHashMap<u32, usize>,
     scratch_visited: FxHashSet<u32>,
     scratch_dirty_visit: FxHashSet<u32>,
@@ -1223,9 +1225,11 @@ impl HostTarget {
             render_steps_valid: false,
             cached_culled_count: 0,
             cached_total_draw_visuals: 0,
+            cached_unoccluded_draw_visuals: 0,
             animations: Vec::new(),
             bounds_order: BoundsOrderIndex::new(),
             scratch_render_steps: Vec::with_capacity(256),
+            step_grid: StepSpatialGrid::new(),
             scratch_step_index: FxHashMap::default(),
             scratch_visited: FxHashSet::default(),
             scratch_dirty_visit: FxHashSet::default(),
@@ -1343,7 +1347,7 @@ impl HostTarget {
     #[inline]
     fn record_dirty_rect(&mut self, rect: PixelRect) {
         self.dirty_mutation_count = self.dirty_mutation_count.saturating_add(1);
-        if self.dirty_mutation_count > 256 {
+        if self.dirty_mutation_count > 16384 {
             self.mark_full_dirty();
             return;
         }
@@ -1712,8 +1716,11 @@ impl HostTarget {
         let Some(v) = self.visuals.get(&visual_id) else {
             return false;
         };
+        // Note: When `v.children.is_empty()`, `collect_visuals_imm` sets `use_clip_scope = false`
+        // so `v.clip_rect` is applied purely locally inside `render_visual_node` and already
+        // intersected inside `v.local_content_bounds()`. Leaf visuals with their own `clip_rect`
+        // (e.g. WPF Border layout clip on a moving cursor) can therefore update in-place in O(1).
         let leaf_ok = v.children.is_empty()
-            && v.clip_rect.is_none()
             && v.clip_geometry.is_none()
             && v.blur_radius <= 0.0
             && v.drop_shadow.is_none()
@@ -1764,6 +1771,7 @@ impl HostTarget {
         }
         item.world_transform = world;
         item.world_pixel_bounds = effective_wb;
+        let grid_unit = item.grid_unit;
         if opacity_changed {
             let mut parent_op = 1.0f32;
             let mut cur_parent = self.visuals.get(&visual_id).and_then(|n| n.parent);
@@ -1780,7 +1788,16 @@ impl HostTarget {
                     break;
                 }
             }
-            item.effective_opacity = parent_op * new_opacity;
+            if let Some(PreparedStep::DrawVisual(item_op)) = self.scratch_render_steps.get_mut(step_idx) {
+                item_op.effective_opacity = parent_op * new_opacity;
+            }
+        }
+        if self.step_grid.active {
+            if grid_unit != u32::MAX {
+                self.step_grid.mark_dynamic(grid_unit, effective_wb);
+            } else {
+                self.step_grid.active = false;
+            }
         }
         if let Some(v) = self.visuals.get_mut(&visual_id) {
             v.cached_world_transform = world;
@@ -2388,11 +2405,14 @@ impl HostTarget {
         // Reuse cached painter's-order `render_steps` when scene topology and layout
         // are unchanged (or updated in-place for leaf transform moves).
         let mut render_steps = std::mem::take(&mut self.scratch_render_steps);
+        let mut step_grid = std::mem::take(&mut self.step_grid);
         let mut culled_count;
         let total_draw_visuals;
+        let unoccluded_draw_visuals;
         if self.render_steps_valid {
             culled_count = self.cached_culled_count;
             total_draw_visuals = self.cached_total_draw_visuals;
+            unoccluded_draw_visuals = self.cached_unoccluded_draw_visuals;
         } else {
             render_steps.clear();
             let mut visited = std::mem::take(&mut self.scratch_visited);
@@ -2452,16 +2472,23 @@ impl HostTarget {
             let mut step_index = std::mem::take(&mut self.scratch_step_index);
             step_index.clear();
             let mut draw_count = 0u32;
+            let mut unoccluded_count = 0u32;
             for (idx, step) in render_steps.iter().enumerate() {
                 if let PreparedStep::DrawVisual(item) = step {
                     step_index.insert(item.visual_id, idx);
                     draw_count += 1;
+                    if !item.occluded {
+                        unoccluded_count += 1;
+                    }
                 }
             }
+            step_grid.rebuild(&mut render_steps, viewport);
             self.scratch_step_index = step_index;
             self.cached_culled_count = culled_count;
             self.cached_total_draw_visuals = draw_count;
+            self.cached_unoccluded_draw_visuals = unoccluded_count;
             total_draw_visuals = draw_count;
+            unoccluded_draw_visuals = unoccluded_count;
             self.render_steps_valid = true;
         }
 
@@ -2521,6 +2548,7 @@ impl HostTarget {
         // Fast skip when nothing changed on a retained target.
         if !need_full && self.dirty_region.is_empty() {
             self.scratch_render_steps = render_steps;
+            self.step_grid = step_grid;
             let stats = FerroHostFrameStats {
                 dirty_rect_count: 0,
                 visuals_rendered: 0,
@@ -2684,117 +2712,59 @@ impl HostTarget {
                 }
                 let union_bounds = dirty_union.unwrap_or(viewport);
                 ctx.push_clip_region(&*region);
-                let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
-                let mut idx = 0usize;
-                while idx < render_steps.len() {
-                    match &render_steps[idx] {
-                        PreparedStep::PushClip(clip) => {
-                            let intersects = clip
-                                .subtree_pixel_bounds
-                                .map(|sb| {
-                                    pixel_rects_intersect(sb, union_bounds)
-                                        && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
-                                })
-                                .unwrap_or(true);
-                            if !intersects {
-                                idx = clip.pop_index + 1;
-                                continue;
-                            }
-                            scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+                if step_grid.active {
+                    let mut grid_hits = std::mem::take(&mut step_grid.scratch_hits);
+                    step_grid.query_rects_into(&dirty_rects, &mut grid_hits);
+                    let mut active_scopes: SmallVec<[(usize, ScopePushState); 8]> = SmallVec::new();
+                    for &uid in &grid_hits {
+                        let unit = &step_grid.units[uid as usize];
+                        let unit_intersects = unit
+                            .bounds
+                            .map(|b| {
+                                pixel_rects_intersect(b, union_bounds)
+                                    && dirty_rects.iter().any(|&dr| pixel_rects_intersect(b, dr))
+                            })
+                            .unwrap_or(true);
+                        if !unit_intersects {
+                            continue;
                         }
-                        PreparedStep::PopClip => {
-                            if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
-                                pop_visual_clip(ctx, st);
-                            }
-                        }
-                        PreparedStep::PushGroup(group) => {
-                            let intersects = group
-                                .subtree_pixel_bounds
-                                .map(|sb| {
-                                    pixel_rects_intersect(sb, union_bounds)
-                                        && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
-                                })
-                                .unwrap_or(true);
-                            if !intersects {
-                                idx = group.pop_index + 1;
-                                continue;
-                            }
-                            scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
-                        }
-                        PreparedStep::PopGroup => {
-                            if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
-                                pop_visual_group(ctx, st);
-                            }
-                        }
-                        PreparedStep::DrawVisual(item) => {
-                            if !item.occluded {
-                                let intersects = item
-                                    .world_pixel_bounds
-                                    .map(|wb| {
-                                        pixel_rects_intersect(wb, union_bounds)
-                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
-                                    })
-                                    .unwrap_or(true);
-                                if intersects {
-                                    if let Some(node) = visuals.get(&item.visual_id) {
-                                        let ops = render_visual_node(
-                                            ctx,
-                                            &renderer_clone,
-                                            node,
-                                            item,
-                                            xform_scale,
-                                            bounds_order,
-                                            &mut scratch_quads,
-                                            &mut replay_caches,
-                                        );
-                                        if count_stats {
-                                            rendered_ids.insert(item.visual_id);
-                                            draw_ops_executed += ops;
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        reconcile_scopes(ctx, &render_steps, xform_scale, &mut active_scopes, &unit.enclosing_scopes);
+                        replay_step_range_dirty_multi(
+                            ctx,
+                            &renderer_clone,
+                            visuals,
+                            &render_steps,
+                            unit.start,
+                            unit.end,
+                            union_bounds,
+                            &dirty_rects,
+                            xform_scale,
+                            bounds_order,
+                            &mut scratch_quads,
+                            &mut replay_caches,
+                            count_stats,
+                            &mut rendered_ids,
+                            &mut draw_ops_executed,
+                        );
                     }
-                    idx += 1;
-                }
-                while let Some(state) = scope_stack.pop() {
-                    pop_scope(ctx, state);
-                }
-                ctx.pop_clip();
-                if count_stats {
-                    visuals_rendered = rendered_ids.len() as u32;
-                    for step in &render_steps {
-                        if let PreparedStep::DrawVisual(item) = step {
-                            if !item.occluded && !rendered_ids.contains(&item.visual_id) {
-                                dirty_culled += 1;
-                            }
-                        }
+                    while let Some((_, state)) = active_scopes.pop() {
+                        pop_scope(ctx, state);
                     }
-                }
-            } else {
-                rendered_ids.clear();
-                for &dr in &dirty_rects {
-                    let logical_dr = Rect::new(
-                        dr.x as f64 / clip_div,
-                        dr.y as f64 / clip_div,
-                        dr.width as f64 / clip_div,
-                        dr.height as f64 / clip_div,
-                    );
-                    ctx.set_transform(Matrix::IDENTITY);
-                    ctx.push_clip(logical_dr);
-                    ctx.draw_color(clear_color, BitmapBlendingMode::Source);
-
+                    step_grid.scratch_hits = grid_hits;
+                } else {
                     let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
                     let mut idx = 0usize;
                     while idx < render_steps.len() {
                         match &render_steps[idx] {
                             PreparedStep::PushClip(clip) => {
-                                let intersects_dirty = clip
+                                let intersects = clip
                                     .subtree_pixel_bounds
-                                    .map(|sb| pixel_rects_intersect(sb, dr))
+                                    .map(|sb| {
+                                        pixel_rects_intersect(sb, union_bounds)
+                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                                    })
                                     .unwrap_or(true);
-                                if !intersects_dirty {
+                                if !intersects {
                                     idx = clip.pop_index + 1;
                                     continue;
                                 }
@@ -2806,11 +2776,14 @@ impl HostTarget {
                                 }
                             }
                             PreparedStep::PushGroup(group) => {
-                                let intersects_dirty = group
+                                let intersects = group
                                     .subtree_pixel_bounds
-                                    .map(|sb| pixel_rects_intersect(sb, dr))
+                                    .map(|sb| {
+                                        pixel_rects_intersect(sb, union_bounds)
+                                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                                    })
                                     .unwrap_or(true);
-                                if !intersects_dirty {
+                                if !intersects {
                                     idx = group.pop_index + 1;
                                     continue;
                                 }
@@ -2823,11 +2796,14 @@ impl HostTarget {
                             }
                             PreparedStep::DrawVisual(item) => {
                                 if !item.occluded {
-                                    let intersects_dirty = item
+                                    let intersects = item
                                         .world_pixel_bounds
-                                        .map(|wb| pixel_rects_intersect(wb, dr))
+                                        .map(|wb| {
+                                            pixel_rects_intersect(wb, union_bounds)
+                                                && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
+                                        })
                                         .unwrap_or(true);
-                                    if intersects_dirty {
+                                    if intersects {
                                         if let Some(node) = visuals.get(&item.visual_id) {
                                             let ops = render_visual_node(
                                                 ctx,
@@ -2853,17 +2829,137 @@ impl HostTarget {
                     while let Some(state) = scope_stack.pop() {
                         pop_scope(ctx, state);
                     }
+                }
+                ctx.pop_clip();
+                if count_stats {
+                    visuals_rendered = rendered_ids.len() as u32;
+                    dirty_culled = unoccluded_draw_visuals.saturating_sub(visuals_rendered);
+                }
+            } else {
+                rendered_ids.clear();
+                for &dr in &dirty_rects {
+                    let logical_dr = Rect::new(
+                        dr.x as f64 / clip_div,
+                        dr.y as f64 / clip_div,
+                        dr.width as f64 / clip_div,
+                        dr.height as f64 / clip_div,
+                    );
+                    ctx.set_transform(Matrix::IDENTITY);
+                    ctx.push_clip(logical_dr);
+                    ctx.draw_color(clear_color, BitmapBlendingMode::Source);
+
+                    if step_grid.active {
+                        let single = [dr];
+                        let mut grid_hits = std::mem::take(&mut step_grid.scratch_hits);
+                        step_grid.query_rects_into(&single, &mut grid_hits);
+                        let mut active_scopes: SmallVec<[(usize, ScopePushState); 8]> = SmallVec::new();
+                        for &uid in &grid_hits {
+                            let unit = &step_grid.units[uid as usize];
+                            let unit_intersects = unit
+                                .bounds
+                                .map(|b| pixel_rects_intersect(b, dr))
+                                .unwrap_or(true);
+                            if !unit_intersects {
+                                continue;
+                            }
+                            reconcile_scopes(ctx, &render_steps, xform_scale, &mut active_scopes, &unit.enclosing_scopes);
+                            replay_step_range_dirty_multi(
+                                ctx,
+                                &renderer_clone,
+                                visuals,
+                                &render_steps,
+                                unit.start,
+                                unit.end,
+                                dr,
+                                &single,
+                                xform_scale,
+                                bounds_order,
+                                &mut scratch_quads,
+                                &mut replay_caches,
+                                count_stats,
+                                &mut rendered_ids,
+                                &mut draw_ops_executed,
+                            );
+                        }
+                        while let Some((_, state)) = active_scopes.pop() {
+                            pop_scope(ctx, state);
+                        }
+                        step_grid.scratch_hits = grid_hits;
+                    } else {
+                        let mut scope_stack: SmallVec<[ScopePushState; 16]> = SmallVec::new();
+                        let mut idx = 0usize;
+                        while idx < render_steps.len() {
+                            match &render_steps[idx] {
+                                PreparedStep::PushClip(clip) => {
+                                    let intersects_dirty = clip
+                                        .subtree_pixel_bounds
+                                        .map(|sb| pixel_rects_intersect(sb, dr))
+                                        .unwrap_or(true);
+                                    if !intersects_dirty {
+                                        idx = clip.pop_index + 1;
+                                        continue;
+                                    }
+                                    scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+                                }
+                                PreparedStep::PopClip => {
+                                    if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
+                                        pop_visual_clip(ctx, st);
+                                    }
+                                }
+                                PreparedStep::PushGroup(group) => {
+                                    let intersects_dirty = group
+                                        .subtree_pixel_bounds
+                                        .map(|sb| pixel_rects_intersect(sb, dr))
+                                        .unwrap_or(true);
+                                    if !intersects_dirty {
+                                        idx = group.pop_index + 1;
+                                        continue;
+                                    }
+                                    scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
+                                }
+                                PreparedStep::PopGroup => {
+                                    if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
+                                        pop_visual_group(ctx, st);
+                                    }
+                                }
+                                PreparedStep::DrawVisual(item) => {
+                                    if !item.occluded {
+                                        let intersects_dirty = item
+                                            .world_pixel_bounds
+                                            .map(|wb| pixel_rects_intersect(wb, dr))
+                                            .unwrap_or(true);
+                                        if intersects_dirty {
+                                            if let Some(node) = visuals.get(&item.visual_id) {
+                                                let ops = render_visual_node(
+                                                    ctx,
+                                                    &renderer_clone,
+                                                    node,
+                                                    item,
+                                                    xform_scale,
+                                                    bounds_order,
+                                                    &mut scratch_quads,
+                                                    &mut replay_caches,
+                                                );
+                                                if count_stats {
+                                                    rendered_ids.insert(item.visual_id);
+                                                    draw_ops_executed += ops;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            idx += 1;
+                        }
+                        while let Some(state) = scope_stack.pop() {
+                            pop_scope(ctx, state);
+                        }
+                    }
                     ctx.pop_clip();
                 }
                 if count_stats {
                     visuals_rendered = rendered_ids.len() as u32;
-                    for step in &render_steps {
-                        if let PreparedStep::DrawVisual(item) = step {
-                            if !item.occluded && !rendered_ids.contains(&item.visual_id) {
-                                dirty_culled += 1;
-                            }
-                        }
-                    }
+                    dirty_culled = unoccluded_draw_visuals.saturating_sub(visuals_rendered);
                 }
             }
 
@@ -2997,6 +3093,7 @@ impl HostTarget {
 
         // Always restore reusable scratch buffers before returning.
         self.scratch_render_steps = render_steps;
+        self.step_grid = step_grid;
         self.scratch_rendered_ids = rendered_ids;
         self.scratch_quads = scratch_quads;
         self.replay_caches = replay_caches;
@@ -3378,6 +3475,334 @@ struct PreparedVisual {
     handled_by_enclosing_group: bool,
     clip_handled_by_scope: bool,
     has_enclosing_scope: bool,
+    grid_unit: u32,
+}
+
+const SPATIAL_GRID_COLS: usize = 16;
+const SPATIAL_GRID_ROWS: usize = 16;
+const SPATIAL_GRID_CELLS: usize = SPATIAL_GRID_COLS * SPATIAL_GRID_ROWS;
+
+struct StepGridUnit {
+    start: usize,
+    end: usize,
+    bounds: Option<PixelRect>,
+    enclosing_scopes: SmallVec<[usize; 6]>,
+}
+
+/// Uniform 16x16 spatial acceleration grid over flattened `PreparedStep`s so dirty-rect passes
+/// on massive retained visual trees (e.g. 350k+ visuals) query only the intersecting cells in
+/// O(dirty visuals) instead of linearly scanning every step in the scene.
+struct StepSpatialGrid {
+    active: bool,
+    vp_w: i32,
+    vp_h: i32,
+    units: Vec<StepGridUnit>,
+    cells: Vec<Vec<u32>>,
+    unbounded: Vec<u32>,
+    scratch_hits: Vec<u32>,
+}
+
+impl Default for StepSpatialGrid {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StepSpatialGrid {
+    fn new() -> Self {
+        Self {
+            active: false,
+            vp_w: 0,
+            vp_h: 0,
+            units: Vec::new(),
+            cells: Vec::new(),
+            unbounded: Vec::new(),
+            scratch_hits: Vec::new(),
+        }
+    }
+
+    #[inline]
+    fn cell_range(&self, r: PixelRect) -> Option<(usize, usize, usize, usize)> {
+        if r.width <= 0 || r.height <= 0 || self.vp_w <= 0 || self.vp_h <= 0 {
+            return None;
+        }
+        let x0 = r.x.max(0);
+        let y0 = r.y.max(0);
+        let x1 = r.x.saturating_add(r.width).min(self.vp_w);
+        let y1 = r.y.saturating_add(r.height).min(self.vp_h);
+        if x1 <= x0 || y1 <= y0 {
+            return None;
+        }
+        let cx0 = ((x0 as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
+            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+        let cx1 = (((x1 - 1) as i64 * SPATIAL_GRID_COLS as i64) / self.vp_w as i64)
+            .clamp(0, (SPATIAL_GRID_COLS - 1) as i64) as usize;
+        let cy0 = ((y0 as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
+            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+        let cy1 = (((y1 - 1) as i64 * SPATIAL_GRID_ROWS as i64) / self.vp_h as i64)
+            .clamp(0, (SPATIAL_GRID_ROWS - 1) as i64) as usize;
+        Some((cx0, cx1, cy0, cy1))
+    }
+
+    fn insert_unit(&mut self, uid: u32, bounds: Option<PixelRect>) {
+        match bounds {
+            Some(b) => {
+                if let Some((cx0, cx1, cy0, cy1)) = self.cell_range(b) {
+                    for cy in cy0..=cy1 {
+                        let row = cy * SPATIAL_GRID_COLS;
+                        for cx in cx0..=cx1 {
+                            self.cells[row + cx].push(uid);
+                        }
+                    }
+                }
+            }
+            None => self.unbounded.push(uid),
+        }
+    }
+
+    fn rebuild(&mut self, steps: &mut [PreparedStep], viewport: PixelRect) {
+        self.units.clear();
+        self.unbounded.clear();
+        for cell in &mut self.cells {
+            cell.clear();
+        }
+        if steps.len() <= 1024 || viewport.width <= 0 || viewport.height <= 0 {
+            self.active = false;
+            return;
+        }
+        if self.cells.len() != SPATIAL_GRID_CELLS {
+            self.cells = (0..SPATIAL_GRID_CELLS).map(|_| Vec::new()).collect();
+        }
+        self.active = true;
+        self.vp_w = viewport.width;
+        self.vp_h = viewport.height;
+
+        let max_unit_area = ((viewport.width as i64) * (viewport.height as i64)) / 8;
+        let mut scope_stack: SmallVec<[usize; 16]> = SmallVec::new();
+        let mut idx = 0usize;
+        while idx < steps.len() {
+            match &mut steps[idx] {
+                PreparedStep::PushClip(clip) => {
+                    let sb = clip.subtree_pixel_bounds;
+                    let pop_idx = clip.pop_index;
+                    let atomic = sb.is_some_and(|b| {
+                        (b.width as i64).max(0) * (b.height as i64).max(0) <= max_unit_area
+                    }) && pop_idx > idx
+                        && pop_idx < steps.len();
+                    if atomic {
+                        let uid = self.units.len() as u32;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: pop_idx,
+                            bounds: sb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, sb);
+                        idx = pop_idx + 1;
+                    } else {
+                        scope_stack.push(idx);
+                        idx += 1;
+                    }
+                }
+                PreparedStep::PushGroup(group) => {
+                    let sb = group.subtree_pixel_bounds;
+                    let pop_idx = group.pop_index;
+                    let atomic = sb.is_some_and(|b| {
+                        (b.width as i64).max(0) * (b.height as i64).max(0) <= max_unit_area
+                    }) && pop_idx > idx
+                        && pop_idx < steps.len();
+                    if atomic {
+                        let uid = self.units.len() as u32;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: pop_idx,
+                            bounds: sb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, sb);
+                        idx = pop_idx + 1;
+                    } else {
+                        scope_stack.push(idx);
+                        idx += 1;
+                    }
+                }
+                PreparedStep::PopClip | PreparedStep::PopGroup => {
+                    scope_stack.pop();
+                    idx += 1;
+                }
+                PreparedStep::DrawVisual(item) => {
+                    if !item.occluded {
+                        let uid = self.units.len() as u32;
+                        item.grid_unit = uid;
+                        let wb = item.world_pixel_bounds;
+                        self.units.push(StepGridUnit {
+                            start: idx,
+                            end: idx,
+                            bounds: wb,
+                            enclosing_scopes: scope_stack.iter().copied().collect(),
+                        });
+                        self.insert_unit(uid, wb);
+                    }
+                    idx += 1;
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn mark_dynamic(&mut self, unit_idx: u32, new_bounds: Option<PixelRect>) {
+        if let Some(u) = self.units.get_mut(unit_idx as usize) {
+            u.bounds = new_bounds;
+        }
+        if !self.unbounded.contains(&unit_idx) {
+            self.unbounded.push(unit_idx);
+        }
+    }
+
+    fn query_rects_into(&self, rects: &[PixelRect], out: &mut Vec<u32>) {
+        out.clear();
+        out.extend_from_slice(&self.unbounded);
+        for &r in rects {
+            if let Some((cx0, cx1, cy0, cy1)) = self.cell_range(r) {
+                for cy in cy0..=cy1 {
+                    let row = cy * SPATIAL_GRID_COLS;
+                    for cx in cx0..=cx1 {
+                        out.extend_from_slice(&self.cells[row + cx]);
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+    }
+}
+
+#[inline]
+fn reconcile_scopes(
+    ctx: &mut dyn IDrawingContextImpl,
+    render_steps: &[PreparedStep],
+    xform_scale: Matrix,
+    active_scopes: &mut SmallVec<[(usize, ScopePushState); 8]>,
+    target_scopes: &[usize],
+) {
+    let mut common = 0usize;
+    let max_common = active_scopes.len().min(target_scopes.len());
+    while common < max_common && active_scopes[common].0 == target_scopes[common] {
+        common += 1;
+    }
+    while active_scopes.len() > common {
+        if let Some((_, state)) = active_scopes.pop() {
+            pop_scope(ctx, state);
+        }
+    }
+    for &scope_idx in &target_scopes[common..] {
+        match &render_steps[scope_idx] {
+            PreparedStep::PushClip(clip) => {
+                active_scopes.push((scope_idx, ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale))));
+            }
+            PreparedStep::PushGroup(group) => {
+                active_scopes.push((scope_idx, ScopePushState::Group(push_visual_group(ctx, group, xform_scale))));
+            }
+            _ => {}
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn replay_step_range_dirty_multi(
+    ctx: &mut dyn IDrawingContextImpl,
+    renderer: &Renderer,
+    visuals: &FxHashMap<u32, VisualNode>,
+    render_steps: &[PreparedStep],
+    start: usize,
+    end: usize,
+    union_bounds: PixelRect,
+    dirty_rects: &[PixelRect],
+    xform_scale: Matrix,
+    bounds_order: &mut BoundsOrderIndex,
+    scratch_quads: &mut Vec<UiQuad>,
+    replay_caches: &mut ReplayCaches,
+    count_stats: bool,
+    rendered_ids: &mut FxHashSet<u32>,
+    draw_ops_executed: &mut u32,
+) {
+    let mut scope_stack: SmallVec<[ScopePushState; 8]> = SmallVec::new();
+    let mut idx = start;
+    while idx <= end {
+        match &render_steps[idx] {
+            PreparedStep::PushClip(clip) => {
+                let intersects = clip
+                    .subtree_pixel_bounds
+                    .map(|sb| {
+                        pixel_rects_intersect(sb, union_bounds)
+                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                    })
+                    .unwrap_or(true);
+                if !intersects {
+                    idx = clip.pop_index + 1;
+                    continue;
+                }
+                scope_stack.push(ScopePushState::Clip(push_visual_clip(ctx, clip, xform_scale)));
+            }
+            PreparedStep::PopClip => {
+                if let Some(ScopePushState::Clip(st)) = scope_stack.pop() {
+                    pop_visual_clip(ctx, st);
+                }
+            }
+            PreparedStep::PushGroup(group) => {
+                let intersects = group
+                    .subtree_pixel_bounds
+                    .map(|sb| {
+                        pixel_rects_intersect(sb, union_bounds)
+                            && dirty_rects.iter().any(|&dr| pixel_rects_intersect(sb, dr))
+                    })
+                    .unwrap_or(true);
+                if !intersects {
+                    idx = group.pop_index + 1;
+                    continue;
+                }
+                scope_stack.push(ScopePushState::Group(push_visual_group(ctx, group, xform_scale)));
+            }
+            PreparedStep::PopGroup => {
+                if let Some(ScopePushState::Group(st)) = scope_stack.pop() {
+                    pop_visual_group(ctx, st);
+                }
+            }
+            PreparedStep::DrawVisual(item) => {
+                if !item.occluded {
+                    let intersects = item
+                        .world_pixel_bounds
+                        .map(|wb| {
+                            pixel_rects_intersect(wb, union_bounds)
+                                && dirty_rects.iter().any(|&dr| pixel_rects_intersect(wb, dr))
+                        })
+                        .unwrap_or(true);
+                    if intersects {
+                        if let Some(node) = visuals.get(&item.visual_id) {
+                            let ops = render_visual_node(
+                                ctx,
+                                renderer,
+                                node,
+                                item,
+                                xform_scale,
+                                bounds_order,
+                                scratch_quads,
+                                replay_caches,
+                            );
+                            if count_stats {
+                                rendered_ids.insert(item.visual_id);
+                                *draw_ops_executed += ops;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        idx += 1;
+    }
+    while let Some(state) = scope_stack.pop() {
+        pop_scope(ctx, state);
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3490,6 +3915,7 @@ fn collect_visuals_imm(
                 handled_by_enclosing_group: true,
                 clip_handled_by_scope: true,
                 has_enclosing_scope: true,
+                grid_unit: u32::MAX,
             }));
         } else if has_draw_content {
             *culled_count += 1;
@@ -3612,6 +4038,7 @@ fn collect_visuals_imm(
             handled_by_enclosing_group: false,
             clip_handled_by_scope: use_clip_scope,
             has_enclosing_scope: group_depth > 0 || parent_clip_world.is_some() || use_clip_scope,
+            grid_unit: u32::MAX,
         }));
     } else if has_draw_content {
         *culled_count += 1;
