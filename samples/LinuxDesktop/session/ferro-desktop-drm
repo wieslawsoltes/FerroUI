@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Launch Ferro Desktop directly on Linux DRM/KMS (atomic modesetting, hardware
+# cursor plane, and fullscreen direct scanout) without X11 or an outer Wayland
+# compositor. Designed for embedded industrial HMIs, automotive instrument
+# clusters, digital signage, and appliance kiosks.
+#
+# Examples:
+#   ferro-desktop-drm
+#   ferro-desktop-drm --card=/dev/dri/card0 --mode=1920x1080 --scale=1.5
+#   ferro-desktop-drm --kiosk --kiosk-app="my-hmi-client --fullscreen" --hw-cursor=touch-hide
+#   ferro-desktop-drm --renderer=progpu-rust --direct-scanout --vrr
+set -euo pipefail
+
+if [[ -z ${XDG_RUNTIME_DIR:-} ]]; then
+    export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+    if [[ ! -d $XDG_RUNTIME_DIR ]]; then
+        export XDG_RUNTIME_DIR="/tmp/ferro-runtime-$(id -u)"
+        mkdir -p -m 700 -- "$XDG_RUNTIME_DIR"
+    fi
+fi
+
+binary=${FERRO_DESKTOP_BINARY:-ferro-desktop}
+if ! command -v "$binary" >/dev/null 2>&1; then
+    here=$(cd -- "$(dirname -- "$0")" && pwd)
+    if [[ -x $here/../../target/release/ferro-desktop ]]; then
+        binary=$here/../../target/release/ferro-desktop
+    elif [[ -x $here/../../target/debug/ferro-desktop ]]; then
+        binary=$here/../../target/debug/ferro-desktop
+    else
+        echo "Cannot find $binary in PATH or target directory." >&2
+        exit 1
+    fi
+fi
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=ferro-desktop-drm
+export XDG_CURRENT_DESKTOP=FerroDesktop
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET SWAYSOCK
+
+# Default to DRM/KMS + FerroUI embedded Wayland compositor unless caller overrides.
+extra_args=()
+has_platform=0
+has_compositor=0
+for arg in "$@"; do
+    case $arg in
+        --platform=*) has_platform=1 ;;
+        --compositor=*) has_compositor=1 ;;
+    esac
+done
+if (( !has_platform )); then
+    extra_args+=(--platform=drm)
+fi
+if (( !has_compositor )); then
+    extra_args+=(--compositor=ferro)
+fi
+
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$binary" "${extra_args[@]}" "$@"
+fi
+exec "$binary" "${extra_args[@]}" "$@"

@@ -67,6 +67,11 @@ impl Notifications {
         self.revision.get();
         self.service.len()
     }
+
+    pub(super) fn has_banner(&self) -> bool {
+        self.revision.get();
+        self.service.banner().is_some()
+    }
 }
 
 pub(super) fn view(shell: &Rc<Shell>) -> Element {

@@ -206,6 +206,15 @@ theorem platform_surfaces_i_browser_webgpu_platform_surface_module_contract (off
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
 
+/-- `src/FerroUI.Graphics.Contracts/platform/surfaces/i_direct_scanout_platform_surface.rs` (L1-L40): i_direct_scanout_platform_surface.rs: direct scanout present outcomes [0, 1, 2] are distinct/bounded and exported slice contracts stay in bounds. -/
+theorem platform_surfaces_i_direct_scanout_platform_surface_module_contract
+    (raw off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+
 /-- `src/FerroUI.Graphics.Contracts/platform/surfaces/i_framebuffer_platform_surface.rs`: i_framebuffer_platform_surface.rs: slice containment invariant for exported module contracts. -/
 theorem platform_surfaces_i_framebuffer_platform_surface_module_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :

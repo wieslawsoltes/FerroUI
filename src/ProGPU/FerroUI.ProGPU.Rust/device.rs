@@ -682,6 +682,145 @@ impl ProGpuDevice {
         &self.queue
     }
 
+    /// Imports a Linux PRIME DMA-BUF file descriptor as a zero-copy render-target `wgpu::Texture`
+    /// and `wgpu::TextureView` using `wgpu-hal`'s Vulkan (`VK_EXT_external_memory_dma_buf` +
+    /// `VK_EXT_image_drm_format_modifier`) or OpenGL ES (`EGL_EXT_image_dma_buf_import`) path.
+    ///
+    /// Returns `None` when the active adapter lacks external DMA-BUF import support (callers fall
+    /// back to mapped KMS scanout cleanly).
+    ///
+    /// # Safety
+    /// `dmabuf_fd` must be a valid open DMA-BUF file descriptor whose backing allocation matches
+    /// `(width, height, stride, offset, modifier, drm_format, format)`. The descriptor is
+    /// duplicated internally via `try_clone_to_owned`, so the caller retains ownership of
+    /// `dmabuf_fd`.
+    #[cfg(target_os = "linux")]
+    #[allow(clippy::too_many_arguments)]
+    pub unsafe fn import_dmabuf_texture(
+        &self,
+        dmabuf_fd: i32,
+        width: u32,
+        height: u32,
+        stride: u32,
+        offset: u32,
+        modifier: u64,
+        drm_format: u32,
+        format: wgpu::TextureFormat,
+        usage: wgpu::TextureUsages,
+    ) -> Option<(wgpu::Texture, wgpu::TextureView)> {
+        use std::os::fd::BorrowedFd;
+        use wgpu::hal;
+
+        if dmabuf_fd < 0 || width == 0 || height == 0 || stride == 0 {
+            return None;
+        }
+        let size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
+        let hal_desc = hal::TextureDescriptor {
+            label: Some("FerroUI ProGPU.Rust DRM DMA-BUF scanout"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUses::COLOR_TARGET
+                | wgpu::TextureUses::COPY_SRC
+                | wgpu::TextureUses::COPY_DST,
+            memory_flags: hal::MemoryFlags::empty(),
+            texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2),
+            view_formats: Vec::new(),
+        };
+        let wgpu_desc = wgpu::TextureDescriptor {
+            label: Some("FerroUI ProGPU.Rust DRM DMA-BUF scanout"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        };
+
+        // Try Vulkan zero-copy DMA-BUF import first.
+        // SAFETY: `self.device` is live; caller guarantees `dmabuf_fd` matches the layout.
+        if let Some(hal_dev) = unsafe { self.device.as_hal::<hal::api::Vulkan>() } {
+            // Duplicate the borrowed fd because Vulkan takes ownership on success and closes it on failure.
+            // SAFETY: caller guarantees `dmabuf_fd` is a valid open file descriptor.
+            let owned_fd = unsafe { BorrowedFd::borrow_raw(dmabuf_fd) }.try_clone_to_owned().ok()?;
+            // SAFETY: `hal_dev` is live and `owned_fd` matches `hal_desc` and `(modifier, stride, offset)`.
+            let hal_texture = unsafe {
+                hal_dev
+                    .texture_from_dmabuf_fd(
+                        owned_fd,
+                        &hal_desc,
+                        modifier,
+                        u64::from(stride),
+                        u64::from(offset),
+                    )
+                    .ok()?
+            };
+            // SAFETY: `hal_texture` was created on `self.device`'s Vulkan HAL with matching descriptor.
+            let texture = unsafe {
+                self.device.create_texture_from_hal::<hal::api::Vulkan>(
+                    hal_texture,
+                    &wgpu_desc,
+                    wgpu::TextureUses::UNINITIALIZED,
+                    true,
+                )
+            };
+            let view = texture.create_view(&Default::default());
+            return Some((texture, view));
+        }
+
+        // Fall back to OpenGL ES zero-copy DMA-BUF import for embedded GLES-only SoCs.
+        // SAFETY: `self.device` is live; caller guarantees `dmabuf_fd` matches the layout.
+        if let Some(hal_dev) = unsafe { self.device.as_hal::<hal::api::Gles>() } {
+            // SAFETY: caller guarantees `dmabuf_fd` is a valid open file descriptor.
+            let owned_fd = unsafe { BorrowedFd::borrow_raw(dmabuf_fd) }.try_clone_to_owned().ok()?;
+            let opt_modifier = (modifier != 0x00ff_ffff_ffff_ffff).then_some(modifier);
+            // SAFETY: `hal_dev` is live and `owned_fd` matches `hal_desc`, `drm_format`, and plane geometry.
+            let hal_texture = unsafe {
+                hal_dev
+                    .texture_from_dmabuf_fd(
+                        owned_fd,
+                        &hal_desc,
+                        drm_format,
+                        opt_modifier,
+                        u64::from(stride),
+                        u64::from(offset),
+                    )
+                    .ok()?
+            };
+            // SAFETY: `hal_texture` was created on `self.device`'s GLES HAL with matching descriptor.
+            let texture = unsafe {
+                self.device.create_texture_from_hal::<hal::api::Gles>(
+                    hal_texture,
+                    &wgpu_desc,
+                    wgpu::TextureUses::UNINITIALIZED,
+                    true,
+                )
+            };
+            let view = texture.create_view(&Default::default());
+            return Some((texture, view));
+        }
+
+        None
+    }
+
+    /// Waits for submitted GPU work on the primary queue to finish before presenting a zero-copy
+    /// DMA-BUF slot to DRM/KMS (guards drivers without implicit dma-buf fence synchronization).
+    #[cfg(target_os = "linux")]
+    pub(crate) fn wait_for_scanout_completion(&self) {
+        let _ = self.device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(std::time::Duration::from_secs(5)),
+        });
+    }
+
     /// Borrows the shared `SharedPipelineCache` for sibling engines & band workers.
     pub fn shared_pipelines(&self) -> Arc<SharedPipelineCache> {
         self.pipelines.clone()

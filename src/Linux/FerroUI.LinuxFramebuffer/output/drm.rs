@@ -297,7 +297,7 @@ pub mod lib_drm {
         pub u64: u64,
     }
 
-    /// The pixel formats of buffers (`GBM_FORMAT_*`).
+    /// The pixel formats of buffers (`GBM_FORMAT_*` / `DRM_FORMAT_*`).
     pub mod gbm_color_formats {
         /// The code of a format: four characters, the first in the low byte.
         pub const fn four_cc(a: u8, b: u8, c: u8, d: u8) -> u32 {
@@ -305,7 +305,221 @@ pub mod lib_drm {
         }
 
         pub const GBM_FORMAT_XRGB8888: u32 = four_cc(b'X', b'R', b'2', b'4');
+        pub const GBM_FORMAT_ARGB8888: u32 = four_cc(b'A', b'R', b'2', b'4');
+        pub const GBM_FORMAT_XBGR8888: u32 = four_cc(b'X', b'B', b'2', b'4');
+        pub const GBM_FORMAT_ABGR8888: u32 = four_cc(b'A', b'B', b'2', b'4');
+        pub const GBM_FORMAT_XRGB2101010: u32 = four_cc(b'X', b'R', b'3', b'0');
+        pub const GBM_FORMAT_ARGB2101010: u32 = four_cc(b'A', b'R', b'3', b'0');
     }
+
+    /// DRM client capabilities passed to `drmSetClientCap` (`DRM_CLIENT_CAP_*`).
+    pub mod drm_client_cap {
+        pub const DRM_CLIENT_CAP_STEREO_3D: u64 = 1;
+        pub const DRM_CLIENT_CAP_UNIVERSAL_PLANES: u64 = 2;
+        pub const DRM_CLIENT_CAP_ATOMIC: u64 = 3;
+        pub const DRM_CLIENT_CAP_ASPECT_RATIO: u64 = 4;
+        pub const DRM_CLIENT_CAP_WRITEBACK_CONNECTORS: u64 = 5;
+        pub const DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT: u64 = 6;
+    }
+
+    /// DRM device capabilities queried with `drmGetCap` (`DRM_CAP_*`).
+    pub mod drm_cap {
+        pub const DRM_CAP_DUMB_BUFFER: u64 = 0x1;
+        pub const DRM_CAP_PRIME: u64 = 0x5;
+        pub const DRM_CAP_TIMESTAMP_MONOTONIC: u64 = 0x6;
+        pub const DRM_CAP_ASYNC_PAGE_FLIP: u64 = 0x7;
+        pub const DRM_CAP_CURSOR_WIDTH: u64 = 0x8;
+        pub const DRM_CAP_CURSOR_HEIGHT: u64 = 0x9;
+        pub const DRM_CAP_ADDFB2_MODIFIERS: u64 = 0x10;
+        pub const DRM_CAP_CRTC_IN_VBLANK_EVENT: u64 = 0x12;
+        pub const DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP: u64 = 0x15;
+    }
+
+    /// DRM mode object type tags passed to `drmModeObjectGetProperties` (`DRM_MODE_OBJECT_*`).
+    pub mod drm_mode_object {
+        pub const DRM_MODE_OBJECT_CRTC: u32 = 0xcccc_cccc;
+        pub const DRM_MODE_OBJECT_CONNECTOR: u32 = 0xc0c0_c0c0;
+        pub const DRM_MODE_OBJECT_ENCODER: u32 = 0xe0e0_e0e0;
+        pub const DRM_MODE_OBJECT_MODE: u32 = 0xdede_dede;
+        pub const DRM_MODE_OBJECT_PROPERTY: u32 = 0xb0b0_b0b0;
+        pub const DRM_MODE_OBJECT_FB: u32 = 0xfbfb_fbfb;
+        pub const DRM_MODE_OBJECT_BLOB: u32 = 0xbbbb_bbbb;
+        pub const DRM_MODE_OBJECT_PLANE: u32 = 0xeeee_eeee;
+    }
+
+    /// DRM universal plane type values (`DRM_PLANE_TYPE_*`).
+    pub mod drm_plane_type {
+        pub const DRM_PLANE_TYPE_OVERLAY: u64 = 0;
+        pub const DRM_PLANE_TYPE_PRIMARY: u64 = 1;
+        pub const DRM_PLANE_TYPE_CURSOR: u64 = 2;
+    }
+
+    /// DRM atomic commit flags (`DRM_MODE_ATOMIC_*` and `DRM_MODE_PAGE_FLIP_*`).
+    pub mod drm_atomic_flags {
+        pub const DRM_MODE_PAGE_FLIP_EVENT: u32 = 0x01;
+        pub const DRM_MODE_PAGE_FLIP_ASYNC: u32 = 0x02;
+        pub const DRM_MODE_ATOMIC_TEST_ONLY: u32 = 0x0100;
+        pub const DRM_MODE_ATOMIC_NONBLOCK: u32 = 0x0200;
+        pub const DRM_MODE_ATOMIC_ALLOW_MODESET: u32 = 0x0400;
+    }
+
+    /// DRM plane rotation property bitmask (`DRM_MODE_ROTATE_*`).
+    pub mod drm_rotation {
+        pub const DRM_MODE_ROTATE_0: u64 = 1 << 0;
+        pub const DRM_MODE_ROTATE_90: u64 = 1 << 1;
+        pub const DRM_MODE_ROTATE_180: u64 = 1 << 2;
+        pub const DRM_MODE_ROTATE_270: u64 = 1 << 3;
+        pub const DRM_MODE_REFLECT_X: u64 = 1 << 4;
+        pub const DRM_MODE_REFLECT_Y: u64 = 1 << 5;
+    }
+
+    /// DRM DPMS power levels (`DRM_MODE_DPMS_*`).
+    pub mod drm_dpms {
+        pub const DRM_MODE_DPMS_ON: u64 = 0;
+        pub const DRM_MODE_DPMS_STANDBY: u64 = 1;
+        pub const DRM_MODE_DPMS_SUSPEND: u64 = 2;
+        pub const DRM_MODE_DPMS_OFF: u64 = 3;
+    }
+
+    /// `drmModePlaneRes`: list of plane IDs exposed by `drmModeGetPlaneResources`.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drmModePlaneRes {
+        pub count_planes: u32,
+        pub planes: *mut u32,
+    }
+
+    /// `drmModePlane`: plane descriptor returned by `drmModeGetPlane`.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drmModePlane {
+        pub count_formats: u32,
+        pub formats: *mut u32,
+        pub plane_id: u32,
+        pub crtc_id: u32,
+        pub fb_id: u32,
+        pub crtc_x: u32,
+        pub crtc_y: u32,
+        pub x: u32,
+        pub y: u32,
+        pub possible_crtcs: u32,
+        pub gamma_size: u32,
+    }
+
+    /// `drmModeObjectProperties`: property IDs and current values of a CRTC, connector, or plane.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drmModeObjectProperties {
+        pub count_props: u32,
+        pub props: *mut u32,
+        pub prop_values: *mut u64,
+    }
+
+    /// `struct drm_mode_property_enum`: name/value pair for enum and bitmask properties.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drm_mode_property_enum {
+        pub value: u64,
+        pub name: [c_char; 32],
+    }
+
+    /// `drmModePropertyRes`: metadata for a single KMS property.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drmModePropertyRes {
+        pub prop_id: u32,
+        pub flags: u32,
+        pub name: [c_char; 32],
+        pub count_values: c_int,
+        pub values: *mut u64,
+        pub count_enums: c_int,
+        pub enums: *mut drm_mode_property_enum,
+        pub count_blobs: c_int,
+        pub blob_ids: *mut u32,
+    }
+
+    /// `drmModePropertyBlobRes`: contents of a KMS property blob (e.g. `IN_FORMATS`, `MODE_ID`).
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct drmModePropertyBlobRes {
+        pub id: u32,
+        pub length: u32,
+        pub data: *mut c_void,
+    }
+
+    /// `struct drm_mode_rect`: 2D damage clip rectangle for `FB_DAMAGE_CLIPS` (`drm_mode.h`).
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct drm_mode_rect {
+        pub x1: i32,
+        pub y1: i32,
+        pub x2: i32,
+        pub y2: i32,
+    }
+
+    /// `struct drm_mode_create_dumb`: kernel ioctl struct for creating a KMS dumb buffer.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct drm_mode_create_dumb {
+        pub height: u32,
+        pub width: u32,
+        pub bpp: u32,
+        pub flags: u32,
+        pub handle: u32,
+        pub pitch: u32,
+        pub size: u64,
+    }
+
+    /// `struct drm_mode_destroy_dumb`: kernel ioctl struct for destroying a KMS dumb buffer.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct drm_mode_destroy_dumb {
+        pub handle: u32,
+    }
+
+    /// `struct drm_format_modifier_blob`: header of a plane's `IN_FORMATS` property blob.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct drm_format_modifier_blob {
+        pub version: u32,
+        pub flags: u32,
+        pub count_formats: u32,
+        pub formats_offset: u32,
+        pub count_modifiers: u32,
+        pub modifiers_offset: u32,
+    }
+
+    /// `struct drm_format_modifier`: entry inside a plane's `IN_FORMATS` property blob.
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct drm_format_modifier {
+        pub formats: u64,
+        pub offset: u32,
+        pub pad: u32,
+        pub modifier: u64,
+    }
+
+    /// Opaque handle to a `drmModeAtomicReq`.
+    #[repr(C)]
+    pub struct drmModeAtomicReq {
+        _private: [u8; 0],
+    }
+
+    /// Kernel ioctl number for `DRM_IOCTL_MODE_CREATE_DUMB`.
+    pub const DRM_IOCTL_MODE_CREATE_DUMB: u32 = crate::native_unsafe_methods::ioc(
+        crate::native_unsafe_methods::IOC_READ | crate::native_unsafe_methods::IOC_WRITE,
+        b'd',
+        0xB2,
+        std::mem::size_of::<drm_mode_create_dumb>(),
+    );
+
+    /// Kernel ioctl number for `DRM_IOCTL_MODE_DESTROY_DUMB`.
+    pub const DRM_IOCTL_MODE_DESTROY_DUMB: u32 = crate::native_unsafe_methods::ioc(
+        crate::native_unsafe_methods::IOC_READ | crate::native_unsafe_methods::IOC_WRITE,
+        b'd',
+        0xB4,
+        std::mem::size_of::<drm_mode_destroy_dumb>(),
+    );
 
     #[cfg(target_os = "linux")]
     pub(crate) use imp::LibDrm;
@@ -314,6 +528,7 @@ pub mod lib_drm {
     mod imp {
         use super::*;
         use crate::native_library::load_library;
+        use std::ffi::CStr;
         use std::io;
         use std::sync::OnceLock;
 
@@ -356,10 +571,169 @@ pub mod lib_drm {
             }
         }
 
+        /// Optional atomic KMS, universal plane, property, PRIME, and cursor symbols from `libdrm.so.2`.
+        ///
+        /// Resolved opportunistically via `dlsym` so older `libdrm` deployments fall back cleanly
+        /// to legacy KMS without failing library initialization.
+        #[allow(clippy::type_complexity)]
+        pub(crate) struct LibDrmAtomicFunctions {
+            pub(crate) drm_set_client_cap: Option<unsafe extern "C" fn(c_int, u64, u64) -> c_int>,
+            pub(crate) drm_get_cap: Option<unsafe extern "C" fn(c_int, u64, *mut u64) -> c_int>,
+            pub(crate) drm_prime_fd_to_handle: Option<unsafe extern "C" fn(c_int, c_int, *mut u32) -> c_int>,
+            pub(crate) drm_prime_handle_to_fd: Option<unsafe extern "C" fn(c_int, u32, u32, *mut c_int) -> c_int>,
+            pub(crate) drm_mode_add_fb2_with_modifiers: Option<
+                unsafe extern "C" fn(
+                    c_int,
+                    u32,
+                    u32,
+                    u32,
+                    *const u32,
+                    *const u32,
+                    *const u32,
+                    *const u64,
+                    *mut u32,
+                    u32,
+                ) -> c_int,
+            >,
+            pub(crate) drm_mode_get_plane_resources: Option<unsafe extern "C" fn(c_int) -> *mut drmModePlaneRes>,
+            pub(crate) drm_mode_free_plane_resources: Option<unsafe extern "C" fn(*mut drmModePlaneRes)>,
+            pub(crate) drm_mode_get_plane: Option<unsafe extern "C" fn(c_int, u32) -> *mut drmModePlane>,
+            pub(crate) drm_mode_free_plane: Option<unsafe extern "C" fn(*mut drmModePlane)>,
+            pub(crate) drm_mode_object_get_properties:
+                Option<unsafe extern "C" fn(c_int, u32, u32) -> *mut drmModeObjectProperties>,
+            pub(crate) drm_mode_free_object_properties: Option<unsafe extern "C" fn(*mut drmModeObjectProperties)>,
+            pub(crate) drm_mode_get_property: Option<unsafe extern "C" fn(c_int, u32) -> *mut drmModePropertyRes>,
+            pub(crate) drm_mode_free_property: Option<unsafe extern "C" fn(*mut drmModePropertyRes)>,
+            pub(crate) drm_mode_get_property_blob:
+                Option<unsafe extern "C" fn(c_int, u32) -> *mut drmModePropertyBlobRes>,
+            pub(crate) drm_mode_free_property_blob: Option<unsafe extern "C" fn(*mut drmModePropertyBlobRes)>,
+            pub(crate) drm_mode_create_property_blob:
+                Option<unsafe extern "C" fn(c_int, *const c_void, usize, *mut u32) -> c_int>,
+            pub(crate) drm_mode_destroy_property_blob: Option<unsafe extern "C" fn(c_int, u32) -> c_int>,
+            pub(crate) drm_mode_atomic_alloc: Option<unsafe extern "C" fn() -> *mut drmModeAtomicReq>,
+            pub(crate) drm_mode_atomic_free: Option<unsafe extern "C" fn(*mut drmModeAtomicReq)>,
+            pub(crate) drm_mode_atomic_add_property:
+                Option<unsafe extern "C" fn(*mut drmModeAtomicReq, u32, u32, u64) -> c_int>,
+            pub(crate) drm_mode_atomic_commit:
+                Option<unsafe extern "C" fn(c_int, *const drmModeAtomicReq, u32, *mut c_void) -> c_int>,
+            pub(crate) drm_mode_set_cursor: Option<unsafe extern "C" fn(c_int, u32, u32, u32, u32) -> c_int>,
+            pub(crate) drm_mode_set_cursor2:
+                Option<unsafe extern "C" fn(c_int, u32, u32, u32, u32, i32, i32) -> c_int>,
+            pub(crate) drm_mode_move_cursor: Option<unsafe extern "C" fn(c_int, u32, c_int, c_int) -> c_int>,
+            pub(crate) drm_mode_connector_set_property: Option<unsafe extern "C" fn(c_int, u32, u32, u64) -> c_int>,
+        }
+
+        /// Optional extended `libgbm.so.1` symbols for scanout BO allocation, DMA-BUF export, and cursor BOs.
+        pub(crate) struct LibGbmExtraFunctions {
+            pub(crate) gbm_bo_create: Option<unsafe extern "C" fn(*mut c_void, u32, u32, u32, u32) -> *mut c_void>,
+            pub(crate) gbm_bo_destroy: Option<unsafe extern "C" fn(*mut c_void)>,
+            pub(crate) gbm_bo_write: Option<unsafe extern "C" fn(*mut c_void, *const c_void, usize) -> c_int>,
+            pub(crate) gbm_bo_get_fd: Option<unsafe extern "C" fn(*mut c_void) -> c_int>,
+            pub(crate) gbm_bo_get_modifier: Option<unsafe extern "C" fn(*mut c_void) -> u64>,
+            pub(crate) gbm_bo_get_offset: Option<unsafe extern "C" fn(*mut c_void, c_int) -> u32>,
+            pub(crate) gbm_surface_destroy: Option<unsafe extern "C" fn(*mut c_void)>,
+            pub(crate) gbm_device_destroy: Option<unsafe extern "C" fn(*mut c_void)>,
+        }
+
+        /// Resolves a single optional C symbol from an open `dlopen` handle.
+        ///
+        /// # Safety
+        /// `handle` must be a live handle returned by `libc::dlopen` and `T` must match the C signature.
+        unsafe fn opt_sym<T: Copy>(handle: *mut c_void, name: &CStr) -> Option<T> {
+            if handle.is_null() {
+                return None;
+            }
+            // SAFETY: caller guarantees `handle` is live and `name` is NUL-terminated.
+            let ptr = unsafe { libc::dlsym(handle, name.as_ptr()) };
+            if ptr.is_null() {
+                None
+            } else {
+                // SAFETY: caller guarantees `T` is a function pointer matching the C symbol.
+                Some(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&ptr) })
+            }
+        }
+
+        impl LibDrmAtomicFunctions {
+            fn load() -> Self {
+                // SAFETY: opening `libdrm.so.2` with `RTLD_NOW | RTLD_LOCAL` for the life of the process.
+                let lib = unsafe { libc::dlopen(c"libdrm.so.2".as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+                // SAFETY: `lib` is either null (handled by `opt_sym`) or a live handle to `libdrm.so.2`.
+                unsafe {
+                    Self {
+                        drm_set_client_cap: opt_sym(lib, c"drmSetClientCap"),
+                        drm_get_cap: opt_sym(lib, c"drmGetCap"),
+                        drm_prime_fd_to_handle: opt_sym(lib, c"drmPrimeFDToHandle"),
+                        drm_prime_handle_to_fd: opt_sym(lib, c"drmPrimeHandleToFD"),
+                        drm_mode_add_fb2_with_modifiers: opt_sym(lib, c"drmModeAddFB2WithModifiers"),
+                        drm_mode_get_plane_resources: opt_sym(lib, c"drmModeGetPlaneResources"),
+                        drm_mode_free_plane_resources: opt_sym(lib, c"drmModeFreePlaneResources"),
+                        drm_mode_get_plane: opt_sym(lib, c"drmModeGetPlane"),
+                        drm_mode_free_plane: opt_sym(lib, c"drmModeFreePlane"),
+                        drm_mode_object_get_properties: opt_sym(lib, c"drmModeObjectGetProperties"),
+                        drm_mode_free_object_properties: opt_sym(lib, c"drmModeFreeObjectProperties"),
+                        drm_mode_get_property: opt_sym(lib, c"drmModeGetProperty"),
+                        drm_mode_free_property: opt_sym(lib, c"drmModeFreeProperty"),
+                        drm_mode_get_property_blob: opt_sym(lib, c"drmModeGetPropertyBlob"),
+                        drm_mode_free_property_blob: opt_sym(lib, c"drmModeFreePropertyBlob"),
+                        drm_mode_create_property_blob: opt_sym(lib, c"drmModeCreatePropertyBlob"),
+                        drm_mode_destroy_property_blob: opt_sym(lib, c"drmModeDestroyPropertyBlob"),
+                        drm_mode_atomic_alloc: opt_sym(lib, c"drmModeAtomicAlloc"),
+                        drm_mode_atomic_free: opt_sym(lib, c"drmModeAtomicFree"),
+                        drm_mode_atomic_add_property: opt_sym(lib, c"drmModeAtomicAddProperty"),
+                        drm_mode_atomic_commit: opt_sym(lib, c"drmModeAtomicCommit"),
+                        drm_mode_set_cursor: opt_sym(lib, c"drmModeSetCursor"),
+                        drm_mode_set_cursor2: opt_sym(lib, c"drmModeSetCursor2"),
+                        drm_mode_move_cursor: opt_sym(lib, c"drmModeMoveCursor"),
+                        drm_mode_connector_set_property: opt_sym(lib, c"drmModeConnectorSetProperty"),
+                    }
+                }
+            }
+
+            pub(crate) fn has_atomic_symbols(&self) -> bool {
+                self.drm_set_client_cap.is_some()
+                    && self.drm_mode_get_plane_resources.is_some()
+                    && self.drm_mode_free_plane_resources.is_some()
+                    && self.drm_mode_get_plane.is_some()
+                    && self.drm_mode_free_plane.is_some()
+                    && self.drm_mode_object_get_properties.is_some()
+                    && self.drm_mode_free_object_properties.is_some()
+                    && self.drm_mode_get_property.is_some()
+                    && self.drm_mode_free_property.is_some()
+                    && self.drm_mode_create_property_blob.is_some()
+                    && self.drm_mode_destroy_property_blob.is_some()
+                    && self.drm_mode_atomic_alloc.is_some()
+                    && self.drm_mode_atomic_free.is_some()
+                    && self.drm_mode_atomic_add_property.is_some()
+                    && self.drm_mode_atomic_commit.is_some()
+            }
+        }
+
+        impl LibGbmExtraFunctions {
+            fn load() -> Self {
+                // SAFETY: opening `libgbm.so.1` with `RTLD_NOW | RTLD_LOCAL` for the life of the process.
+                let lib = unsafe { libc::dlopen(c"libgbm.so.1".as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+                // SAFETY: `lib` is either null or a live handle to `libgbm.so.1`.
+                unsafe {
+                    Self {
+                        gbm_bo_create: opt_sym(lib, c"gbm_bo_create"),
+                        gbm_bo_destroy: opt_sym(lib, c"gbm_bo_destroy"),
+                        gbm_bo_write: opt_sym(lib, c"gbm_bo_write"),
+                        gbm_bo_get_fd: opt_sym(lib, c"gbm_bo_get_fd"),
+                        gbm_bo_get_modifier: opt_sym(lib, c"gbm_bo_get_modifier"),
+                        gbm_bo_get_offset: opt_sym(lib, c"gbm_bo_get_offset"),
+                        gbm_surface_destroy: opt_sym(lib, c"gbm_surface_destroy"),
+                        gbm_device_destroy: opt_sym(lib, c"gbm_device_destroy"),
+                    }
+                }
+            }
+        }
+
         /// The two libraries, opened once for the process.
         pub(crate) struct LibDrm {
             pub(crate) drm: LibDrmFunctions,
             pub(crate) gbm: LibGbmFunctions,
+            pub(crate) atomic: LibDrmAtomicFunctions,
+            pub(crate) gbm_extra: LibGbmExtraFunctions,
         }
 
         impl LibDrm {
@@ -372,6 +746,8 @@ pub mod lib_drm {
                         Ok(LibDrm {
                             drm: load_library(c"libdrm.so.2", LibDrmFunctions::load)?,
                             gbm: load_library(c"libgbm.so.1", LibGbmFunctions::load)?,
+                            atomic: LibDrmAtomicFunctions::load(),
+                            gbm_extra: LibGbmExtraFunctions::load(),
                         })
                     })
                     .as_ref()
@@ -385,7 +761,7 @@ pub mod lib_drm {
         // The arguments satisfy the contract of the C function of the same name: a descriptor of
         // an open card, objects of the library that are alive, pointers to as many elements as
         // the function reads or writes.
-        #[allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
+        #[allow(clippy::missing_safety_doc, clippy::too_many_arguments, dead_code)]
         impl LibDrm {
             pub(crate) unsafe fn drm_mode_get_resources(&self, fd: c_int) -> *mut drmModeRes {
                 unsafe { (self.drm.drmModeGetResources)(fd) }
@@ -464,6 +840,36 @@ pub mod lib_drm {
                 }
             }
 
+            pub(crate) unsafe fn drm_mode_add_fb2_with_modifiers(
+                &self,
+                fd: c_int,
+                width: u32,
+                height: u32,
+                pixel_format: u32,
+                bo_handles: &[u32; 4],
+                pitches: &[u32; 4],
+                offsets: &[u32; 4],
+                modifiers: &[u64; 4],
+                buf_id: &mut u32,
+                flags: u32,
+            ) -> Option<c_int> {
+                let f = self.atomic.drm_mode_add_fb2_with_modifiers?;
+                Some(unsafe {
+                    f(
+                        fd,
+                        width,
+                        height,
+                        pixel_format,
+                        bo_handles.as_ptr(),
+                        pitches.as_ptr(),
+                        offsets.as_ptr(),
+                        modifiers.as_ptr(),
+                        buf_id,
+                        flags,
+                    )
+                })
+            }
+
             pub(crate) unsafe fn drm_mode_set_crtc(
                 &self,
                 fd: c_int,
@@ -497,8 +903,87 @@ pub mod lib_drm {
                 unsafe { (self.drm.drmHandleEvent)(fd, context) }
             }
 
+            pub(crate) unsafe fn drm_set_client_cap(&self, fd: c_int, cap: u64, value: u64) -> c_int {
+                match self.atomic.drm_set_client_cap {
+                    Some(f) => unsafe { f(fd, cap, value) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn drm_get_cap(&self, fd: c_int, cap: u64, value: &mut u64) -> c_int {
+                match self.atomic.drm_get_cap {
+                    Some(f) => unsafe { f(fd, cap, value) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn drm_prime_fd_to_handle(&self, fd: c_int, prime_fd: c_int, handle: &mut u32) -> c_int {
+                match self.atomic.drm_prime_fd_to_handle {
+                    Some(f) => unsafe { f(fd, prime_fd, handle) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn drm_prime_handle_to_fd(
+                &self,
+                fd: c_int,
+                handle: u32,
+                flags: u32,
+                prime_fd: &mut c_int,
+            ) -> c_int {
+                match self.atomic.drm_prime_handle_to_fd {
+                    Some(f) => unsafe { f(fd, handle, flags, prime_fd) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn drm_mode_set_cursor2(
+                &self,
+                fd: c_int,
+                crtc_id: u32,
+                bo_handle: u32,
+                width: u32,
+                height: u32,
+                hot_x: i32,
+                hot_y: i32,
+            ) -> c_int {
+                if let Some(f) = self.atomic.drm_mode_set_cursor2 {
+                    return unsafe { f(fd, crtc_id, bo_handle, width, height, hot_x, hot_y) };
+                }
+                if let Some(f) = self.atomic.drm_mode_set_cursor {
+                    return unsafe { f(fd, crtc_id, bo_handle, width, height) };
+                }
+                -libc::ENOSYS
+            }
+
+            pub(crate) unsafe fn drm_mode_move_cursor(&self, fd: c_int, crtc_id: u32, x: c_int, y: c_int) -> c_int {
+                match self.atomic.drm_mode_move_cursor {
+                    Some(f) => unsafe { f(fd, crtc_id, x, y) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn drm_mode_connector_set_property(
+                &self,
+                fd: c_int,
+                connector_id: u32,
+                property_id: u32,
+                value: u64,
+            ) -> c_int {
+                match self.atomic.drm_mode_connector_set_property {
+                    Some(f) => unsafe { f(fd, connector_id, property_id, value) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
             pub(crate) unsafe fn gbm_create_device(&self, fd: c_int) -> *mut c_void {
                 unsafe { (self.gbm.gbm_create_device)(fd) }
+            }
+
+            pub(crate) unsafe fn gbm_device_destroy(&self, device: *mut c_void) {
+                if let Some(f) = self.gbm_extra.gbm_device_destroy {
+                    unsafe { f(device) };
+                }
             }
 
             pub(crate) unsafe fn gbm_surface_create(
@@ -512,6 +997,12 @@ pub mod lib_drm {
                 unsafe { (self.gbm.gbm_surface_create)(device, width, height, format, flags.0) }
             }
 
+            pub(crate) unsafe fn gbm_surface_destroy(&self, surface: *mut c_void) {
+                if let Some(f) = self.gbm_extra.gbm_surface_destroy {
+                    unsafe { f(surface) };
+                }
+            }
+
             pub(crate) unsafe fn gbm_surface_lock_front_buffer(&self, surface: *mut c_void) -> *mut c_void {
                 unsafe { (self.gbm.gbm_surface_lock_front_buffer)(surface) }
             }
@@ -522,6 +1013,52 @@ pub mod lib_drm {
 
             pub(crate) unsafe fn gbm_surface_has_free_buffers(&self, surface: *mut c_void) -> c_int {
                 unsafe { (self.gbm.gbm_surface_has_free_buffers)(surface) }
+            }
+
+            pub(crate) unsafe fn gbm_bo_create(
+                &self,
+                device: *mut c_void,
+                width: u32,
+                height: u32,
+                format: u32,
+                flags: GbmBoFlags,
+            ) -> *mut c_void {
+                match self.gbm_extra.gbm_bo_create {
+                    Some(f) => unsafe { f(device, width, height, format, flags.0) },
+                    None => std::ptr::null_mut(),
+                }
+            }
+
+            pub(crate) unsafe fn gbm_bo_destroy(&self, bo: *mut c_void) {
+                if let Some(f) = self.gbm_extra.gbm_bo_destroy {
+                    unsafe { f(bo) };
+                }
+            }
+
+            pub(crate) unsafe fn gbm_bo_write(&self, bo: *mut c_void, buf: *const c_void, count: usize) -> c_int {
+                match self.gbm_extra.gbm_bo_write {
+                    Some(f) => unsafe { f(bo, buf, count) },
+                    None => -libc::ENOSYS,
+                }
+            }
+
+            pub(crate) unsafe fn gbm_bo_get_fd(&self, bo: *mut c_void) -> c_int {
+                match self.gbm_extra.gbm_bo_get_fd {
+                    Some(f) => unsafe { f(bo) },
+                    None => -1,
+                }
+            }
+
+            pub(crate) unsafe fn gbm_bo_get_modifier(&self, bo: *mut c_void) -> Option<u64> {
+                let f = self.gbm_extra.gbm_bo_get_modifier?;
+                Some(unsafe { f(bo) })
+            }
+
+            pub(crate) unsafe fn gbm_bo_get_offset(&self, bo: *mut c_void, plane: c_int) -> u32 {
+                match self.gbm_extra.gbm_bo_get_offset {
+                    Some(f) => unsafe { f(bo, plane) },
+                    None => 0,
+                }
             }
 
             pub(crate) unsafe fn gbm_bo_get_user_data(&self, bo: *mut c_void) -> *mut c_void {
@@ -591,6 +1128,23 @@ mod tests {
         assert_eq!(offset_of!(drmModeCrtc, gamma_size), 96);
     }
 
+    #[test]
+    fn atomic_dumb_rect_and_format_modifier_structures_match_kernel_abi() {
+        assert_eq!(size_of::<drm_mode_property_enum>(), 40);
+        assert_eq!(offset_of!(drm_mode_property_enum, name), 8);
+        assert_eq!(size_of::<drm_mode_create_dumb>(), 32);
+        assert_eq!(offset_of!(drm_mode_create_dumb, handle), 16);
+        assert_eq!(offset_of!(drm_mode_create_dumb, size), 24);
+        assert_eq!(size_of::<drm_mode_destroy_dumb>(), 4);
+        assert_eq!(size_of::<drm_mode_rect>(), 16);
+        assert_eq!(size_of::<drm_format_modifier_blob>(), 24);
+        assert_eq!(offset_of!(drm_format_modifier_blob, modifiers_offset), 20);
+        assert_eq!(size_of::<drm_format_modifier>(), 24);
+        assert_eq!(offset_of!(drm_format_modifier, modifier), 16);
+        assert_eq!(DRM_IOCTL_MODE_CREATE_DUMB, 0xC020_64B2);
+        assert_eq!(DRM_IOCTL_MODE_DESTROY_DUMB, 0xC004_64B4);
+    }
+
     #[cfg(target_pointer_width = "64")]
     #[test]
     fn the_structures_with_pointers_have_the_layout_of_the_library_on_64_bits() {
@@ -619,6 +1173,25 @@ mod tests {
         assert_eq!(offset_of!(DrmEventContext, page_flip_handler), 16);
         assert_eq!(offset_of!(DrmEventContext, page_flip_handler2), 24);
         assert_eq!(offset_of!(DrmEventContext, sequence_handler), 32);
+
+        assert_eq!(size_of::<drmModePlaneRes>(), 16);
+        assert_eq!(offset_of!(drmModePlaneRes, planes), 8);
+        assert_eq!(size_of::<drmModePlane>(), 56);
+        assert_eq!(offset_of!(drmModePlane, formats), 8);
+        assert_eq!(offset_of!(drmModePlane, plane_id), 16);
+        assert_eq!(offset_of!(drmModePlane, possible_crtcs), 44);
+        assert_eq!(size_of::<drmModeObjectProperties>(), 24);
+        assert_eq!(offset_of!(drmModeObjectProperties, props), 8);
+        assert_eq!(offset_of!(drmModeObjectProperties, prop_values), 16);
+        assert_eq!(size_of::<drmModePropertyRes>(), 88);
+        assert_eq!(offset_of!(drmModePropertyRes, name), 8);
+        assert_eq!(offset_of!(drmModePropertyRes, count_values), 40);
+        assert_eq!(offset_of!(drmModePropertyRes, values), 48);
+        assert_eq!(offset_of!(drmModePropertyRes, enums), 64);
+        assert_eq!(offset_of!(drmModePropertyRes, blob_ids), 80);
+        assert_eq!(size_of::<drmModePropertyBlobRes>(), 16);
+        assert_eq!(offset_of!(drmModePropertyBlobRes, length), 4);
+        assert_eq!(offset_of!(drmModePropertyBlobRes, data), 8);
     }
 
     #[cfg(target_pointer_width = "32")]
@@ -631,6 +1204,10 @@ mod tests {
         assert_eq!(offset_of!(drmModeConnector, modes), 36);
         assert_eq!(offset_of!(drmModeConnector, encoders), 56);
         assert_eq!(size_of::<DrmEventContext>(), 20);
+        assert_eq!(size_of::<drmModePlaneRes>(), 8);
+        assert_eq!(size_of::<drmModePlane>(), 44);
+        assert_eq!(size_of::<drmModeObjectProperties>(), 12);
+        assert_eq!(size_of::<drmModePropertyBlobRes>(), 12);
     }
 
     #[test]
@@ -645,6 +1222,9 @@ mod tests {
     fn the_flags_and_the_format_have_the_values_of_the_headers() {
         // GBM_FORMAT_XRGB8888 of gbm.h: __gbm_fourcc_code('X', 'R', '2', '4').
         assert_eq!(gbm_color_formats::GBM_FORMAT_XRGB8888, 0x3432_5258);
+        assert_eq!(gbm_color_formats::GBM_FORMAT_ARGB8888, 0x3432_5241);
+        assert_eq!(gbm_color_formats::GBM_FORMAT_XBGR8888, 0x3432_4258);
+        assert_eq!(gbm_color_formats::GBM_FORMAT_ABGR8888, 0x3432_4241);
         assert_eq!((GbmBoFlags::GBM_BO_USE_SCANOUT | GbmBoFlags::GBM_BO_USE_RENDERING).0, 5);
         assert_eq!(GbmBoFlags::GBM_BO_USE_CURSOR_64X64, GbmBoFlags::GBM_BO_USE_CURSOR);
         assert_eq!(DrmModePageFlip::EVENT.0, 1);
@@ -654,5 +1234,12 @@ mod tests {
         assert!(!DrmModeType::DRM_MODE_TYPE_DRIVER.has_all_flags(DrmModeType::DRM_MODE_TYPE_PREFERRED));
         assert_eq!(DrmModeConnection::DRM_MODE_CONNECTED.0, 1);
         assert_eq!(DrmModeSubPixel::DRM_MODE_SUBPIXEL_NONE.0, 6);
+        assert_eq!(drm_client_cap::DRM_CLIENT_CAP_UNIVERSAL_PLANES, 2);
+        assert_eq!(drm_client_cap::DRM_CLIENT_CAP_ATOMIC, 3);
+        assert_eq!(drm_atomic_flags::DRM_MODE_ATOMIC_TEST_ONLY, 0x0100);
+        assert_eq!(drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK, 0x0200);
+        assert_eq!(drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET, 0x0400);
+        assert_eq!(drm_plane_type::DRM_PLANE_TYPE_PRIMARY, 1);
+        assert_eq!(drm_plane_type::DRM_PLANE_TYPE_CURSOR, 2);
     }
 }

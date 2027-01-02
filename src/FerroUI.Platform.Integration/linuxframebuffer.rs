@@ -6,6 +6,8 @@ use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::utilities::HandlerList;
+#[cfg(feature = "linuxframebuffer-vulkan")]
+use ferroui_base::LocatorExtensions;
 use ferroui_base::{FerroLocator, Ref};
 use ferroui_controls::application_lifetimes::{
     ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs, IApplicationLifetime,
@@ -15,7 +17,9 @@ use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::platform::ITopLevelImpl;
 use ferroui_controls::{AppBuilder, Control, TopLevel};
 use ferroui_linuxframebuffer::input::IInputBackend;
-use ferroui_linuxframebuffer::output::{DrmOutput, FbDevOutputOptions, FbdevOutput, IOutputBackend};
+use ferroui_linuxframebuffer::output::{
+    DrmOutput, FbDevOutputOptions, FbdevOutput, IOutputBackend, ProGpuDrmOutput, ProGpuDrmOutputOptions,
+};
 use ferroui_linuxframebuffer::raw_event_grouping::IRawEventGrouperDispatchQueue;
 use ferroui_linuxframebuffer::{DrmOutputOptions, FramebufferToplevelImpl, LinuxFramebufferPlatform};
 use std::any::Any;
@@ -265,6 +269,29 @@ pub trait LinuxFramebufferPlatformExtensions {
         input_backend: Option<Rc<dyn IInputBackend>>,
     ) -> io::Result<i32>;
 
+    /// Starts the application on a fullscreen DRM/KMS direct-scanout output
+    /// ([`ProGpuDrmOutput`]) with atomic modesetting and hardware cursor plane
+    /// support, ideal for ProGPU (`use_progpu` / `use_progpu_rust`) embedded HMIs,
+    /// kiosks, and shells.
+    fn start_linux_drm_progpu(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        scaling: f64,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32>;
+
+    /// As [`start_linux_drm_progpu`](Self::start_linux_drm_progpu), with explicit
+    /// connector probing and [`ProGpuDrmOutputOptions`].
+    fn start_linux_drm_progpu_with_options(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<ProGpuDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32>;
+
     /// Starts the application on an output that is already created and
     /// runs it until it shuts down. Returns the exit code.
     fn start_linux_direct(
@@ -341,6 +368,31 @@ impl LinuxFramebufferPlatformExtensions for AppBuilder {
         input_backend: Option<Rc<dyn IInputBackend>>,
     ) -> io::Result<i32> {
         let output = DrmOutput::new(card, connectors_force_probe, options)?;
+        Ok(self.start_linux_direct(args, output, input_backend))
+    }
+
+    fn start_linux_drm_progpu(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        scaling: f64,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32> {
+        let mut opts = ProGpuDrmOutputOptions::default();
+        opts.drm_options.scaling = scaling;
+        let output = ProGpuDrmOutput::new(card, false, Some(opts))?;
+        Ok(self.start_linux_direct(args, output, input_backend))
+    }
+
+    fn start_linux_drm_progpu_with_options(
+        &self,
+        args: &[String],
+        card: Option<&str>,
+        connectors_force_probe: bool,
+        options: Option<ProGpuDrmOutputOptions>,
+        input_backend: Option<Rc<dyn IInputBackend>>,
+    ) -> io::Result<i32> {
+        let output = ProGpuDrmOutput::new(card, connectors_force_probe, options)?;
         Ok(self.start_linux_direct(args, output, input_backend))
     }
 

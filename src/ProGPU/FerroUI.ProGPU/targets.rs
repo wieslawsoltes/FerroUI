@@ -9,12 +9,15 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_rendering_contracts::platform::surfaces::IFramebufferRenderTarget;
-use ferroui_rendering_contracts::platform::{
-    IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
-    RenderTargetProperties, RenderTargetSceneInfo,
+use ferroui_rendering_contracts::platform::surfaces::{
+    DirectScanoutPresentOutcome, IDirectScanoutRenderTarget, IFramebufferRenderTarget,
 };
-use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::platform::{
+    AlphaFormat, IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
+};
+use ferroui_rendering_contracts::geometry::SurfaceOrientation;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -143,6 +146,176 @@ impl IRenderTarget for FramebufferRenderTarget {
         .with_scene_info(scene_info)
         .with_frame_target_scaling(self.frame_target_scaling.clone());
         (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: retained })
+    }
+
+    fn platform_render_target_state(&self) -> PlatformRenderTargetState {
+        match &*self.target.borrow() {
+            Some(target) => target.state(),
+            None => PlatformRenderTargetState::DISPOSED,
+        }
+    }
+
+    fn dispose(&self) {
+        *self.frame.borrow_mut() = Frame { scene: None, texture: None };
+        if let Some(target) = self.target.borrow_mut().take() {
+            target.dispose();
+        }
+    }
+}
+
+/// Fullscreen direct-scanout render target (for example, Linux DRM/KMS via `ProGpuDrmOutput`).
+///
+/// Renders into a retained GPU texture and presents directly into the acquired primary-plane
+/// scanout buffer ring without going through X11, Wayland, or EGL.
+pub(crate) struct DirectScanoutRenderTarget {
+    gpu: Rc<Gpu>,
+    target: RefCell<Option<Rc<dyn IDirectScanoutRenderTarget>>>,
+    frame: Rc<RefCell<Frame>>,
+    frame_target_scaling: Rc<Cell<f64>>,
+}
+
+impl DirectScanoutRenderTarget {
+    pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IDirectScanoutRenderTarget>) -> Self {
+        Self {
+            gpu,
+            target: RefCell::new(Some(target)),
+            frame: Rc::new(RefCell::new(Frame { scene: None, texture: None })),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
+        }
+    }
+}
+
+impl IRenderTarget for DirectScanoutRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        RenderTargetProperties {
+            retains_previous_frame_contents: true,
+            is_suitable_for_direct_rendering: true,
+            ..Default::default()
+        }
+    }
+
+    fn clips_regions_per_draw(&self) -> bool {
+        false
+    }
+
+    fn required_rotation_for_orientation(&self) -> SurfaceOrientation {
+        self.target
+            .borrow()
+            .as_ref()
+            .map_or(SurfaceOrientation::Rotation0, |target| target.required_rotation_for_orientation())
+    }
+
+    fn create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        match self.try_create_drawing_context(scene_info) {
+            Ok(context) => context,
+            Err(error) => {
+                notes::failure(&format!("a direct-scanout frame was not begun: {error}"));
+                (
+                    Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)),
+                    RenderTargetDrawingContextProperties::default(),
+                )
+            }
+        }
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(RenderTargetCorruptedError::new_with_message(
+                "The direct-scanout render target was disposed.",
+            )
+            .into());
+        };
+        if !target.state().is_ready {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
+        let Some(buffer) = target.acquire_next_buffer(scene_info) else {
+            return Err(RenderTargetNotReadyError::new_with_message(
+                "No direct-scanout buffer slot is currently available.",
+            )
+            .into());
+        };
+
+        let size = buffer.size();
+        let (width, height) = (size.width.max(1) as u32, size.height.max(1) as u32);
+        let scanout_format = buffer.format();
+        let pixel_format = scanout_format.to_pixel_format();
+        let alpha_format = if scanout_format.is_opaque() { AlphaFormat::Opaque } else { AlphaFormat::Premul };
+
+        let (scene, texture, retained) = {
+            let mut frame = self.frame.borrow_mut();
+            let scene = frame.scene.take().unwrap_or_default();
+            let kept = frame
+                .texture
+                .take()
+                .filter(|texture| texture.width() == width && texture.height() == height);
+            let retained = kept.is_some();
+            let texture = kept.or_else(|| self.gpu.offscreen().map(|_| GpuTexture::new(self.gpu.device(), width, height)));
+            (scene, texture, retained)
+        };
+
+        let (gpu, frame) = (self.gpu.clone(), self.frame.clone());
+        let context = ProGpuDrawingContext::with_gpu(
+            scene,
+            Some(self.gpu.clone()),
+            Some(Box::new(move |mut recording| {
+                let mut drawn = false;
+                if let (Some(engine), Some(texture)) = (gpu.offscreen(), &texture) {
+                    match recording.render(engine, texture.view(), width, height, retained) {
+                        Ok(()) => {
+                            texture.changed();
+                            drawn = true;
+                        }
+                        Err(error) => notes::failure(&format!("a direct-scanout frame was not drawn: {error}")),
+                    }
+                }
+                let mut presented = false;
+                if let (true, Some(texture), Some(pixel_format)) = (drawn, &texture, pixel_format) {
+                    if size.width > 0 && size.height > 0 && is_supported(pixel_format) {
+                        let pixels = texture.read();
+                        let mut copied = false;
+                        let mapped = buffer.with_mapped_data(&mut |data, stride| {
+                            copied = write_frame(
+                                &pixels,
+                                size.width as usize,
+                                size.height as usize,
+                                data,
+                                stride as usize,
+                                pixel_format,
+                                alpha_format,
+                            );
+                        });
+                        if mapped && copied {
+                            let outcome = buffer.submit(&[]);
+                            presented = outcome == DirectScanoutPresentOutcome::Presented;
+                        }
+                    }
+                }
+                if !presented {
+                    buffer.abort();
+                }
+                crate::perf::window_frame();
+                let mut frame = frame.borrow_mut();
+                frame.scene = Some(recording.scene);
+                frame.texture = if drawn { texture } else { None };
+            })),
+        )
+        .with_viewport(PixelSize::new(width as i32, height as i32))
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
+
+        Ok((
+            Box::new(context),
+            RenderTargetDrawingContextProperties { previous_frame_is_retained: retained },
+        ))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {

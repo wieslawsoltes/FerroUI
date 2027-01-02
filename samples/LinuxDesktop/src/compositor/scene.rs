@@ -1,11 +1,12 @@
 //! A client surface is one retained FerroUI composition visual. Moving,
 //! restacking or scaling it only changes visual properties. A new buffer
 //! replaces its bitmap, leaving the visual and other clients intact.
-use crate::compositor_server::{Input, Scene, Server};
+use crate::compositor_server::{CursorState, Input, Scene, Server};
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs, KeyModifiers,
-    PhysicalKey, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerReleasedEventArgs, PointerUpdateKind, PointerWheelEventArgs,
+    Cursor, FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs,
+    KeyModifiers, PhysicalKey, PointerCaptureLostEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerType, PointerUpdateKind,
+    PointerWheelEventArgs, StandardCursorType,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -17,17 +18,46 @@ use ferroui_base::rendering::composition::{
 };
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, FerroObjectImplExt,
-    FerroPropertyChangedEventArgs, PixelSize, Point, Rect, Ref, StyledElementImpl, Vector,
-    Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
+    FerroPropertyChangedEventArgs, PixelPoint, PixelSize, Point, Rect, Ref, StyledElementImpl,
+    Vector, Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::{Control, ControlImpl};
 use ferroui_view::prelude::{Element, IntoElement};
 use ferroui_wayland::xkb_key_transform::XkbKeyTransform;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Instant;
+
+/// Maps CSS / XDG / Wayland `cursor-shape-v1` cursor names to FerroUI [`StandardCursorType`].
+pub fn standard_cursor_from_wayland_name(name: &str) -> StandardCursorType {
+    match name {
+        "none" => StandardCursorType::None,
+        "text" | "xterm" | "ibeam" => StandardCursorType::Ibeam,
+        "wait" | "watch" => StandardCursorType::Wait,
+        "crosshair" | "cross" => StandardCursorType::Cross,
+        "pointer" | "hand" | "hand1" | "hand2" => StandardCursorType::Hand,
+        "help" | "question_arrow" => StandardCursorType::Help,
+        "progress" | "left_ptr_watch" => StandardCursorType::AppStarting,
+        "not-allowed" | "no-drop" | "crossed_circle" => StandardCursorType::No,
+        "move" | "all-scroll" | "fleur" | "grabbing" => StandardCursorType::SizeAll,
+        "ew-resize" | "col-resize" | "sb_h_double_arrow" => StandardCursorType::SizeWestEast,
+        "ns-resize" | "row-resize" | "sb_v_double_arrow" => StandardCursorType::SizeNorthSouth,
+        "n-resize" | "top_side" => StandardCursorType::TopSide,
+        "s-resize" | "bottom_side" => StandardCursorType::BottomSide,
+        "w-resize" | "left_side" => StandardCursorType::LeftSide,
+        "e-resize" | "right_side" => StandardCursorType::RightSide,
+        "nw-resize" | "top_left_corner" => StandardCursorType::TopLeftCorner,
+        "ne-resize" | "top_right_corner" => StandardCursorType::TopRightCorner,
+        "sw-resize" | "bottom_left_corner" => StandardCursorType::BottomLeftCorner,
+        "se-resize" | "bottom_right_corner" => StandardCursorType::BottomRightCorner,
+        "nwse-resize" | "nesw-resize" => StandardCursorType::SizeAll,
+        "copy" => StandardCursorType::DragCopy,
+        "alias" => StandardCursorType::DragLink,
+        _ => StandardCursorType::Arrow,
+    }
+}
 
 pub struct ClientScene(Ref<ClientPlane>);
 
@@ -40,6 +70,7 @@ impl ClientScene {
             hit_regions: RefCell::new(Vec::new()),
             windows: RefCell::new(HashMap::new()),
             buttons: Cell::new(0),
+            active_touches: RefCell::new(HashSet::new()),
             drag: Cell::new(None),
             focused: Cell::new(None),
             size: Cell::new((0, 0)),
@@ -66,6 +97,39 @@ impl ClientScene {
 
     pub fn refresh(&self, scene: &Scene) {
         self.0.apply_scene(scene);
+    }
+
+    /// Forwards the active Wayland client's cursor image/shape to the host `ClientPlane`
+    /// control (which updates the DRM hardware cursor plane or outer Wayland/X11 cursor).
+    pub fn apply_cursor(&self, cursor: &CursorState) {
+        let resolved = match cursor {
+            CursorState::Default => None,
+            CursorState::Hidden => Some(Cursor::new(StandardCursorType::None)),
+            CursorState::Named(name) => Some(Cursor::new(standard_cursor_from_wayland_name(name))),
+            CursorState::Surface {
+                pixels,
+                hotspot_x,
+                hotspot_y,
+            } => {
+                if pixels.width > 0 && pixels.height > 0 {
+                    let bitmap = Bitmap::from_pixels(
+                        PixelFormat::BGRA8888,
+                        AlphaFormat::Premul,
+                        &pixels.bytes,
+                        PixelSize::new(pixels.width, pixels.height),
+                        Vector::new(96., 96.),
+                        pixels.width * 4,
+                    );
+                    Some(Cursor::from_bitmap(
+                        &bitmap,
+                        PixelPoint::new(*hotspot_x, *hotspot_y),
+                    ))
+                } else {
+                    Some(Cursor::new(StandardCursorType::None))
+                }
+            }
+        };
+        self.0.set_cursor(resolved);
     }
 
     pub fn has_keyboard_focus(&self) -> bool {
@@ -196,6 +260,7 @@ struct ClientPlane {
     hit_regions: RefCell<Vec<(u64, Rect)>>,
     windows: RefCell<HashMap<u64, Rect>>,
     buttons: Cell<u8>,
+    active_touches: RefCell<HashSet<i32>>,
     drag: Cell<Option<Drag>>,
     focused: Cell<Option<u64>>,
     size: Cell<(i32, i32)>,
@@ -429,15 +494,43 @@ fn button(kind: PointerUpdateKind) -> Option<(u8, u32)> {
 #[ferroui_base::ferro_override]
 impl InputElementImpl for ClientPlane {
     fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
-        this.motion(e.get_position(Some(this)));
+        let pt = e.get_position(Some(this));
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            if this.active_touches.borrow().contains(&id) {
+                this.server.send(Input::TouchMotion {
+                    id,
+                    x: pt.x,
+                    y: pt.y,
+                    time: this.time(),
+                });
+                e.set_handled(true);
+            }
+            return;
+        }
+        this.motion(pt);
         e.set_handled(true);
     }
 
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        let pt = e.get_position(Some(this));
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            this.focus();
+            e.pointer().capture(Some(&this.to_ref().upcast()));
+            this.active_touches.borrow_mut().insert(id);
+            this.server.send(Input::TouchDown {
+                id,
+                x: pt.x,
+                y: pt.y,
+                time: this.time(),
+            });
+            e.set_handled(true);
+            return;
+        }
         let Some((bit, code)) = button(e.properties().pointer_update_kind) else {
             return;
         };
-        let pt = e.get_position(Some(this));
         this.focus();
         this.motion(pt);
         if this.buttons.get() == 0 {
@@ -468,6 +561,18 @@ impl InputElementImpl for ClientPlane {
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            let id = e.pointer().id();
+            if this.active_touches.borrow_mut().remove(&id) {
+                this.server.send(Input::TouchUp {
+                    id,
+                    time: this.time(),
+                });
+                e.pointer().capture(None);
+                e.set_handled(true);
+            }
+            return;
+        }
         let Some((bit, code)) = button(e.properties().pointer_update_kind) else {
             return;
         };
@@ -493,13 +598,24 @@ impl InputElementImpl for ClientPlane {
         e.set_handled(true);
     }
 
-    fn on_pointer_exited(this: &Self, _e: &PointerEventArgs) {
+    fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            return;
+        }
         if this.buttons.get() == 0 {
             this.server.send(Input::Leave { time: this.time() });
         }
     }
 
     fn on_pointer_capture_lost(this: &Self, e: &PointerCaptureLostEventArgs) {
+        if e.pointer().type_() == PointerType::Touch {
+            if !this.active_touches.borrow_mut().is_empty() {
+                this.active_touches.borrow_mut().clear();
+                this.server.send(Input::TouchCancel);
+            }
+            Self::parent_on_pointer_capture_lost(this, e);
+            return;
+        }
         let buttons = this.buttons.replace(0);
         if this.drag.take().is_none() {
             for i in 0..5 {

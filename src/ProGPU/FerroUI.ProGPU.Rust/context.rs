@@ -4,9 +4,11 @@
 use crate::gpu::Gpu;
 use crate::layer::ProGpuLayer;
 use crate::notes;
-use crate::targets::{FramebufferRenderTarget, UnavailableRenderTarget};
+use crate::targets::{DirectScanoutRenderTarget, FramebufferRenderTarget, UnavailableRenderTarget};
 use crate::device::ProGpuDevice;
-use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::surfaces::{
+    try_get_direct_scanout_surface, IPlatformRenderSurface,
+};
 use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
 };
@@ -120,6 +122,17 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             }
         }
 
+        if let Some(surface) = surfaces
+            .iter()
+            .find_map(|surface| try_get_direct_scanout_surface(&**surface))
+            .filter(|surface| surface.is_direct_scanout_eligible())
+        {
+            return Rc::new(DirectScanoutRenderTarget::new(
+                gpu.clone(),
+                surface.create_direct_scanout_render_target(),
+            ));
+        }
+
         #[cfg(any(target_os = "linux", windows, target_os = "android"))]
         if crate::window_surface::has_window(surfaces) {
             let display = self
@@ -136,7 +149,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(FramebufferRenderTarget::new(gpu.clone(), surface.create_framebuffer_render_target()));
         }
 
-        notes::note_once("no-surface", "the ProGPU.Rust backend draws to Metal surfaces, window handles and framebuffer surfaces");
+        notes::note_once("no-surface", "the ProGPU.Rust backend draws to Metal surfaces, direct-scanout surfaces, window handles and framebuffer surfaces");
         Rc::new(UnavailableRenderTarget)
     }
 

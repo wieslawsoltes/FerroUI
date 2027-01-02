@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-    printf 'Usage: %s [build|run|check|test] [--graphite] [Cargo arguments] [-- program arguments]\n' "$0"
+    printf 'Usage: %s [build|run|check|test] [--graphite] [--progpu] [--progpu-rust] [Cargo arguments] [-- program arguments]\n' "$0"
 }
 case ${1:-build} in
     -h|--help) usage; exit 0 ;;
@@ -16,7 +16,7 @@ if [[ $(uname -s) != Linux ]]; then
     exit 1
 fi
 
-features=()
+feature_list=()
 cargo_args=()
 passthrough=0
 for arg in "$@"; do
@@ -26,10 +26,16 @@ for arg in "$@"; do
     fi
     case $arg in
         --) passthrough=1; cargo_args+=("$arg") ;;
-        --graphite) features=(--features graphite-vulkan) ;;
+        --graphite) feature_list+=(graphite-vulkan) ;;
+        --progpu) feature_list+=(progpu) ;;
+        --progpu-rust) feature_list+=(progpu-rust) ;;
         *) cargo_args+=("$arg") ;;
     esac
 done
+features=()
+if ((${#feature_list[@]} > 0)); then
+    IFS=, features=(--features "${feature_list[*]}")
+fi
 
 profile=(--release)
 for arg in "${cargo_args[@]}"; do

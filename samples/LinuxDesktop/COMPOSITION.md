@@ -23,13 +23,14 @@ The shell launcher uses a GIO launch context with the child display. Directly sp
 
 | Stage | Implementation |
 | --- | --- |
-| Client commit | The protocol worker reads ARGB8888 or XRGB8888 shared-memory buffers into owned premultiplied BGRA snapshots. It checks offsets, strides and lengths before copying and releases the client buffer after import. |
+| Client commit | The protocol worker reads ARGB8888 / XRGB8888 shared-memory buffers into owned premultiplied BGRA snapshots, and imports `zwp_linux_dmabuf_v1` client buffers (advertising KMS primary-plane `IN_FORMATS` modifiers, retaining duplicated PRIME fds for zero-copy direct scanout alongside linear-mapped/fallback pixels, and deferring DMA-BUF `wl_buffer.release` until the replacing scene completes presentation). Surface opacity tracks both opaque pixel formats and `wl_surface.set_opaque_region`. |
 | Surface tree | Toplevels, synchronized subsurfaces and popups retain their protocol order and positioning. Hidden workspaces and minimized windows stay in the window model. Only visible surfaces enter the output scene. |
-| FerroUI visuals | Each client surface has a retained `CompositionSurfaceVisual` and `CompositionDrawingSurface`. A new pixel revision updates the bitmap. Moving or raising the window changes visual properties or child order. |
-| Presentation | The UI dispatcher coalesces commits. The renderer reports completion of the FerroUI composition batch to the protocol worker, which completes the matching Wayland frame callbacks. Skia Graphite on Vulkan is the default output renderer. `--software` selects raster explicitly. |
-| Shell | The wallpaper sits below the clients. The taskbar, Dock, menus, launcher and passive notification banners sit above them. Fullscreen clients use the whole output. Appearance changes keep the client connections and visual layer alive. |
+| FerroUI visuals & direct scanout | Each client surface has a retained `CompositionSurfaceVisual` and `CompositionDrawingSurface`. When running directly on DRM/KMS (`--platform=drm`), `DirectScanoutPlanner` bypasses FerroUI composition whenever a single fullscreen opaque client matches both logical output geometry and physical KMS mode resolution (including native HiDPI 2x buffers) with no shell overlay visible—scanning out `zwp_linux_dmabuf_v1` buffers zero-copy (`DRM_MODE_ATOMIC_TEST_ONLY` gated) or SHM buffers directly into mapped KMS primary slots, and falling back instantly on any shell overlay or atomic rejection. |
+| Hardware cursor | Wayland client cursor requests (`wl_pointer.set_cursor` custom surfaces/hotspots and `wp_cursor_shape_manager_v1` named shapes) are forwarded both to the host `ClientPlane` and directly to `DrmHardwareCursorController` on DRM/KMS outputs (preserving low-latency cursor motion and shape changes even during fullscreen direct scanout). |
+| Presentation | The UI dispatcher coalesces commits. The renderer reports completion of the FerroUI composition batch (or KMS direct-scanout flip) to the protocol worker, which completes the matching Wayland frame callbacks and releases superseded DMA-BUF buffers. Skia Vulkan, `--features graphite-vulkan`, `--features progpu`, `--features progpu-rust`, and `--software` are selectable. |
+| Shell | The wallpaper sits below the clients. The taskbar, Dock, menus, launcher and passive notification banners sit above them. Fullscreen clients hide edge panels automatically; `--kiosk` locks down panels, wallpaper shortcuts, notifications, and shell hotkeys completely. Appearance changes keep the client connections and visual layer alive. |
 
-The input seat targets the topmost eligible client surface, including its popups and subsurfaces. On a native Wayland host, the seat receives the parent’s current XKB map, layout group, modifier state and evdev codes. The X11-hosted preview uses the default evdev layout. Child applications exchange clipboard selections over the private display. Use **Alt+primary drag** to move and **Alt+secondary drag** to resize a client. The task overview exposes activate, close, minimize, maximize, restore, snap, fullscreen and workspace operations. **Super+1–9** switches to an existing workspace and **Super+Shift+1–9** moves the focused client. **Super+Left/Right**, **Super+Up/Down** and **Super+F** control snap, maximize/minimize and fullscreen. A windowed host may reserve system shortcuts. Its shell controls provide the same operations. With a child focused, its own shortcuts, including Ctrl+W, go to that application.
+The input seat targets the topmost eligible client surface, including its popups and subsurfaces, forwarding mouse, keyboard, and native `wl_touch` multi-touch events. On a native Wayland host, the seat receives the parent’s current XKB map, layout group, modifier state and evdev codes. The X11-hosted preview uses the default evdev layout. Child applications exchange clipboard selections over the private display. Use **Alt+primary drag** to move and **Alt+secondary drag** to resize a client. The task overview exposes activate, close, minimize, maximize, restore, snap, fullscreen and workspace operations. **Super+1–9** switches to an existing workspace and **Super+Shift+1–9** moves the focused client. **Super+Left/Right**, **Super+Up/Down** and **Super+F** control snap, maximize/minimize and fullscreen. A windowed host may reserve system shortcuts. Its shell controls provide the same operations. With a child focused, its own shortcuts, including Ctrl+W, go to that application.
 
 The same GTK and Qt windows stay mapped as the compositor switches between Windows, macOS and Material profiles, continuing to receive keyboard input and repaint their buffers.
 
@@ -68,9 +69,24 @@ The overview hides the client plane at its presentation parent. The underlying w
 
 The integration test checks both relocated swatches and a new GTK buffer delivered while the overview holds keyboard focus across Windows Task View, macOS Mission Control, and Android Recents.
 
+## Embedded DRM/KMS and Kiosk Mode
+
+Ferro Desktop can run standalone directly on a Linux KMS console without Sway, Xorg, or any outer Wayland compositor:
+
+```sh
+samples/LinuxDesktop/build.sh --progpu-rust
+samples/LinuxDesktop/session/ferro-desktop-drm \
+  --card=/dev/dri/card0 --mode=1920x1080 --hw-cursor=touch-hide --vrr \
+  --kiosk --kiosk-app="my-hmi-client --fullscreen" --kiosk-restart
+```
+
+When `--platform=drm` is active:
+- `ProGpuDrmOutput` (with `--renderer=progpu-rust` or `--renderer=progpu`), `VulkanDrmOutput`, or `DrmOutput` drives the physical connector via atomic KMS (`--atomic` / `--no-atomic`), hardware cursor planes (`--hw-cursor=auto|on|touch-hide|off`), display rotation (`--orientation=0|90|180|270`), and optional VRR (`--vrr`).
+- `--kiosk` strips all shell panels, desktop shortcuts, notification banners, and shell hotkeys, while `--kiosk-app=CMD` starts the application bound directly to the private `WAYLAND_DISPLAY` socket, optionally restarts it on crash (`--kiosk-restart`), and sends graceful `SIGTERM` (with `SIGKILL` fallback) on `SIGINT`/`SIGTERM` or session exit.
+
 ## Scope
 
-The child compositor exposes one logical output, native xdg-shell clients and shared-memory buffer import. Direct DMA-BUF import, DRM/KMS scanout, Xwayland, touch/tablet seats and a child screen-capture portal remain outside this mode. The Sway-managed login remains available for native multi-output management, Xwayland and portal integration. See [Wayland sessions](WAYLAND.md).
+The child compositor exposes one logical output (with configurable integer HiDPI scaling), native xdg-shell clients, `wl_touch` multi-touch, shared-memory and `zwp_linux_dmabuf_v1` buffer import (with deferred release), `wp_cursor_shape_manager_v1` and surface cursor forwarding (including DRM hardware cursor planes), and fullscreen DRM/KMS primary-plane direct scanout. Multi-output KMS cloning/spanning, Xwayland, tablet seats, and a child screen-capture portal remain outside this mode; the Sway-managed login remains available for native multi-output management, Xwayland, and portal integration. See [Wayland sessions](WAYLAND.md).
 
 The integration tests use Sway’s headless backend, GTK 3, PyQt5/Qt Wayland, Pillow, Weston clients, grim, wtype, jq, ImageMagick, a C compiler, libwayland development files and wayland-scanner. The pointer fixture uses the wlr protocol XML from the Cargo registry or the installed wlr-protocols package. Run the tests with a Graphite development build.
 

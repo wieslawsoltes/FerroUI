@@ -235,3 +235,25 @@ The tracking page has nothing missing since 2026-10-15: 383 of 529 members found
 ## 12. Deviations
 
 Recorded in `DEVIATIONS.md`, section "Linux framebuffer platform": the renderer is the caller's choice; `libevdev` replaced by the device's own `ioctl`s; input crossing threads as values; the device trait of the fbdev output; the renamed environment variables; the added evdev device types; the corrected button states and wheel range of the `libinput` backend; the EGL half of the DRM output on the render thread; the read result of the page flip; the user data of a buffer object; the enumerations of the library as numbers; the read back of the scanned-out frame.
+
+## 13. Embedded Linux, Atomic KMS, Hardware Cursor Planes, and ProGPU Direct Scanout
+
+Beyond upstream's legacy `drmModeSetCrtc`/`drmModePageFlip` and stub cursor factory, `ferroui-linuxframebuffer` now provides a complete embedded DRM/KMS presentation stack suitable for industrial HMIs, automotive clusters, kiosks, and Ferro Desktop:
+
+- **DRM/KMS atomic modesetting (`output/drm_atomic.rs`)**:
+  - Dynamically resolves the full `libdrm` atomic/plane/property/blob API via `dlsym` (`drmSetClientCap`, `drmGetCap`, `drmModeGetPlaneResources`, `drmModeGetPlane`, `drmModeObjectGetProperties`, `drmModeGetProperty`, `drmModeGetPropertyBlob`, `drmModeCreatePropertyBlob`, `drmModeDestroyPropertyBlob`, `drmModeAtomicAlloc`, `drmModeAtomicAddProperty`, `drmModeAtomicCommit`, `drmModeAtomicFree`, `drmModeAddFB2WithModifiers`, `drmModeSetCursor2`, `drmModeMoveCursor`).
+  - Negotiates `DRM_CLIENT_CAP_UNIVERSAL_PLANES` and `DRM_CLIENT_CAP_ATOMIC`, discovers primary, cursor, and overlay planes for the active CRTC, parses `IN_FORMATS` modifier blobs, validates configurations via `DRM_MODE_ATOMIC_TEST_ONLY`, commits modesets with `DRM_MODE_ATOMIC_ALLOW_MODESET`, and performs non-blocking page flips (`DRM_MODE_ATOMIC_NONBLOCK | DRM_MODE_PAGE_FLIP_EVENT`) with `FB_DAMAGE_CLIPS`, `VRR_ENABLED`, connector `DPMS`, and async flip (`DRM_MODE_PAGE_FLIP_ASYNC` with synchronous retry).
+  - Falls back cleanly to legacy `drmModeSetCrtc` / `drmModePageFlip` whenever a driver lacks atomic support or `DrmOutputOptions::use_atomic_modesetting == Some(false)`.
+  - Wired into `DrmOutput`, `VulkanDrmOutput`, and `ProGpuDrmOutput`.
+
+- **Hardware cursor planes (`output/drm_cursor.rs`)**:
+  - `DrmHardwareCursorController` manages double-buffered `ARGB8888` cursor buffers, built-in outlined sprites for all 24 `StandardCursorType` values, custom `Bitmap`/`RGBA8888`/`BGRA8888` cursors via `DrmCursorFactory` (registered automatically as `ICursorFactory` when a DRM output exposes a hardware cursor controller), and exact coordinate/sprite/hotspot transforms for HiDPI scaling and `0°/90°/180°/270°` `SurfaceOrientation` rotation.
+  - Commits cursor updates either atomically (including optional `HOTSPOT_X`/`HOTSPOT_Y` and batching into primary page flips) or via legacy `drmModeSetCursor2` / `drmModeMoveCursor`.
+  - Supports `HardwareCursorPolicy::{Auto, AlwaysVisible, AutoHideOnTouch, Disabled}` and zero-latency pointer/touch updates directly in `FramebufferToplevelImpl` ahead of `RawEventGrouper`.
+
+- **ProGPU fullscreen direct scanout (`output/progpu_drm_output.rs`, `IDirectScanoutPlatformSurface`)**:
+  - `ferroui-graphics-contracts` defines backend-neutral `IDirectScanoutPlatformSurface`, `IDirectScanoutRenderTarget`, and `IDirectScanoutBuffer` contracts (re-exported via `ferroui-rendering-contracts`).
+  - `ProGpuDrmOutput` implements `IOutputBackend`, `ISurfaceOrientation`, `IPlatformRenderSurface`, and `IDirectScanoutPlatformSurface` over a triple-buffered PRIME-exported dumb/GBM scanout ring with atomic KMS commits, batched hardware cursor updates, and external fullscreen client bypass (`test_external_dmabuf_scanout`, `present_external_dmabuf`, `present_external_rgba8888`, `present_external_bgra8888`, `end_external_scanout`).
+  - Both `ferroui-progpu` and `ferroui-progpu-rust` prioritize `DirectScanoutRenderTarget` before window handles and framebuffers; on Linux `ferroui-progpu-rust` imports scanout DMA-BUF fds directly into Vulkan textures via `wgpu-hal` (`texture_from_dmabuf_fd`) with automatic mapped-slot fallback on software/vkms drivers.
+  - `LinuxFramebufferPlatformExtensions` adds `start_linux_drm_progpu` and `start_linux_drm_progpu_with_options`.
+

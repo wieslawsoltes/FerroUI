@@ -10,6 +10,86 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The member of `ferroui_linuxframebuffer::DrmDpmsMode` with the value `value`.
+    pub fn drm_dpms_mode_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::DrmDpmsMode> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::DrmDpmsMode::On),
+            1 => Ok(::ferroui_linuxframebuffer::DrmDpmsMode::Standby),
+            2 => Ok(::ferroui_linuxframebuffer::DrmDpmsMode::Suspend),
+            3 => Ok(::ferroui_linuxframebuffer::DrmDpmsMode::Off),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::DrmDpmsMode`.
+    pub fn drm_dpms_mode_to(value: ::ferroui_linuxframebuffer::DrmDpmsMode) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::DrmDpmsMode::On => 0,
+            ::ferroui_linuxframebuffer::DrmDpmsMode::Standby => 1,
+            ::ferroui_linuxframebuffer::DrmDpmsMode::Suspend => 2,
+            ::ferroui_linuxframebuffer::DrmDpmsMode::Off => 3,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::DrmPlaneType` with the value `value`.
+    pub fn drm_plane_type_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::DrmPlaneType> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::DrmPlaneType::Overlay),
+            1 => Ok(::ferroui_linuxframebuffer::DrmPlaneType::Primary),
+            2 => Ok(::ferroui_linuxframebuffer::DrmPlaneType::Cursor),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::DrmPlaneType`.
+    pub fn drm_plane_type_to(value: ::ferroui_linuxframebuffer::DrmPlaneType) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::DrmPlaneType::Overlay => 0,
+            ::ferroui_linuxframebuffer::DrmPlaneType::Primary => 1,
+            ::ferroui_linuxframebuffer::DrmPlaneType::Cursor => 2,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::HardwareCursorPolicy` with the value `value`.
+    pub fn hardware_cursor_policy_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::HardwareCursorPolicy> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::HardwareCursorPolicy::Auto),
+            1 => Ok(::ferroui_linuxframebuffer::HardwareCursorPolicy::AlwaysVisible),
+            2 => Ok(::ferroui_linuxframebuffer::HardwareCursorPolicy::AutoHideOnTouch),
+            3 => Ok(::ferroui_linuxframebuffer::HardwareCursorPolicy::Disabled),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::HardwareCursorPolicy`.
+    pub fn hardware_cursor_policy_to(value: ::ferroui_linuxframebuffer::HardwareCursorPolicy) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::HardwareCursorPolicy::Auto => 0,
+            ::ferroui_linuxframebuffer::HardwareCursorPolicy::AlwaysVisible => 1,
+            ::ferroui_linuxframebuffer::HardwareCursorPolicy::AutoHideOnTouch => 2,
+            ::ferroui_linuxframebuffer::HardwareCursorPolicy::Disabled => 3,
+        }
+    }
+
+    /// The member of `ferroui_linuxframebuffer::ProGpuScanoutAllocationMode` with the value `value`.
+    pub fn pro_gpu_scanout_allocation_mode_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode> {
+        match value {
+            0 => Ok(::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::Auto),
+            1 => Ok(::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::PreferGbmDmaBuf),
+            2 => Ok(::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::MappedDumbOnly),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_linuxframebuffer::ProGpuScanoutAllocationMode`.
+    pub fn pro_gpu_scanout_allocation_mode_to(value: ::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode) -> i32 {
+        match value {
+            ::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::Auto => 0,
+            ::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::PreferGbmDmaBuf => 1,
+            ::ferroui_linuxframebuffer::ProGpuScanoutAllocationMode::MappedDumbOnly => 2,
+        }
+    }
+
     /// The member of `ferroui_linuxframebuffer::output::DrmOutputBackendPreference` with the value `value`.
     pub fn drm_output_backend_preference_from(value: i32) -> Outcome<::ferroui_linuxframebuffer::output::DrmOutputBackendPreference> {
         match value {
@@ -96,6 +176,63 @@ pub mod enums {
 
 }
 
+/// `ferroui_linuxframebuffer::DrmAtomicStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmAtomicStats {
+    pub atomic_enabled: bool,
+    pub modeset_commits: u64,
+    pub atomic_page_flips: u64,
+    pub legacy_page_flips: u64,
+    pub cursor_only_commits: u64,
+    pub test_only_checks: u64,
+    pub test_only_rejections: u64,
+    pub damage_clip_commits: u64,
+    pub async_flip_commits: u64,
+    pub vrr_enabled: bool,
+    pub dpms_mode: i32,
+}
+
+impl FerroLinuxframebufferDrmAtomicStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::DrmAtomicStats> {
+        Ok(::ferroui_linuxframebuffer::DrmAtomicStats { atomic_enabled: self.atomic_enabled, modeset_commits: self.modeset_commits, atomic_page_flips: self.atomic_page_flips, legacy_page_flips: self.legacy_page_flips, cursor_only_commits: self.cursor_only_commits, test_only_checks: self.test_only_checks, test_only_rejections: self.test_only_rejections, damage_clip_commits: self.damage_clip_commits, async_flip_commits: self.async_flip_commits, vrr_enabled: self.vrr_enabled, dpms_mode: crate::linuxframebuffer::enums::drm_dpms_mode_from(self.dpms_mode)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::DrmAtomicStats) -> Self {
+        Self { atomic_enabled: value.atomic_enabled, modeset_commits: value.modeset_commits, atomic_page_flips: value.atomic_page_flips, legacy_page_flips: value.legacy_page_flips, cursor_only_commits: value.cursor_only_commits, test_only_checks: value.test_only_checks, test_only_rejections: value.test_only_rejections, damage_clip_commits: value.damage_clip_commits, async_flip_commits: value.async_flip_commits, vrr_enabled: value.vrr_enabled, dpms_mode: crate::linuxframebuffer::enums::drm_dpms_mode_to(value.dpms_mode) }
+    }
+}
+
+/// `ferroui_linuxframebuffer::DrmCapabilities` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmCapabilities {
+    pub universal_planes: bool,
+    pub atomic: bool,
+    pub cursor_plane_hotspot: bool,
+    pub addfb2_modifiers: bool,
+    pub dumb_buffer: bool,
+    pub prime: bool,
+    pub async_page_flip: bool,
+    pub atomic_async_page_flip: bool,
+    pub cursor_width: u32,
+    pub cursor_height: u32,
+}
+
+impl FerroLinuxframebufferDrmCapabilities {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::DrmCapabilities> {
+        Ok(::ferroui_linuxframebuffer::DrmCapabilities { universal_planes: self.universal_planes, atomic: self.atomic, cursor_plane_hotspot: self.cursor_plane_hotspot, addfb2_modifiers: self.addfb2_modifiers, dumb_buffer: self.dumb_buffer, prime: self.prime, async_page_flip: self.async_page_flip, atomic_async_page_flip: self.atomic_async_page_flip, cursor_width: self.cursor_width, cursor_height: self.cursor_height })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::DrmCapabilities) -> Self {
+        Self { universal_planes: value.universal_planes, atomic: value.atomic, cursor_plane_hotspot: value.cursor_plane_hotspot, addfb2_modifiers: value.addfb2_modifiers, dumb_buffer: value.dumb_buffer, prime: value.prime, async_page_flip: value.async_page_flip, atomic_async_page_flip: value.atomic_async_page_flip, cursor_width: value.cursor_width, cursor_height: value.cursor_height }
+    }
+}
+
 /// `ferroui_linuxframebuffer::DrmConnectorType` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -112,6 +249,55 @@ impl FerroLinuxframebufferDrmConnectorType {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_linuxframebuffer::DrmConnectorType) -> Self {
         Self { field0: value.0 }
+    }
+}
+
+/// `ferroui_linuxframebuffer::ExternalDmaBufDescriptor` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferExternalDmaBufDescriptor {
+    pub fd: i32,
+    pub width: u32,
+    pub height: u32,
+    pub stride: u32,
+    pub offset: u32,
+    pub drm_format: u32,
+    pub modifier: u64,
+}
+
+impl FerroLinuxframebufferExternalDmaBufDescriptor {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::ExternalDmaBufDescriptor> {
+        Ok(::ferroui_linuxframebuffer::ExternalDmaBufDescriptor { fd: self.fd, width: self.width, height: self.height, stride: self.stride, offset: self.offset, drm_format: self.drm_format, modifier: self.modifier })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::ExternalDmaBufDescriptor) -> Self {
+        Self { fd: value.fd, width: value.width, height: value.height, stride: value.stride, offset: value.offset, drm_format: value.drm_format, modifier: value.modifier }
+    }
+}
+
+/// `ferroui_linuxframebuffer::HardwareCursorStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferHardwareCursorStats {
+    pub buffer_uploads: u64,
+    pub atomic_commits: u64,
+    pub legacy_set_calls: u64,
+    pub legacy_move_calls: u64,
+    pub touch_auto_hides: u64,
+    pub pointer_reveals: u64,
+}
+
+impl FerroLinuxframebufferHardwareCursorStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::HardwareCursorStats> {
+        Ok(::ferroui_linuxframebuffer::HardwareCursorStats { buffer_uploads: self.buffer_uploads, atomic_commits: self.atomic_commits, legacy_set_calls: self.legacy_set_calls, legacy_move_calls: self.legacy_move_calls, touch_auto_hides: self.touch_auto_hides, pointer_reveals: self.pointer_reveals })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::HardwareCursorStats) -> Self {
+        Self { buffer_uploads: value.buffer_uploads, atomic_commits: value.atomic_commits, legacy_set_calls: value.legacy_set_calls, legacy_move_calls: value.legacy_move_calls, touch_auto_hides: value.touch_auto_hides, pointer_reveals: value.pointer_reveals }
     }
 }
 
@@ -438,6 +624,139 @@ impl FerroLinuxframebufferDrmModeEncoder {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drmModeEncoder) -> Self {
         Self { encoder_id: value.encoder_id, encoder_type: value.encoder_type, crtc_id: value.crtc_id, possible_crtcs: value.possible_crtcs, possible_clones: value.possible_clones }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmFormatModifier {
+    pub formats: u64,
+    pub offset: u32,
+    pub pad: u32,
+    pub modifier: u64,
+}
+
+impl FerroLinuxframebufferDrmFormatModifier {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier> {
+        Ok(::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier { formats: self.formats, offset: self.offset, pad: self.pad, modifier: self.modifier })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier) -> Self {
+        Self { formats: value.formats, offset: value.offset, pad: value.pad, modifier: value.modifier }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier_blob` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmFormatModifierBlob {
+    pub version: u32,
+    pub flags: u32,
+    pub count_formats: u32,
+    pub formats_offset: u32,
+    pub count_modifiers: u32,
+    pub modifiers_offset: u32,
+}
+
+impl FerroLinuxframebufferDrmFormatModifierBlob {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier_blob> {
+        Ok(::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier_blob { version: self.version, flags: self.flags, count_formats: self.count_formats, formats_offset: self.formats_offset, count_modifiers: self.count_modifiers, modifiers_offset: self.modifiers_offset })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drm_format_modifier_blob) -> Self {
+        Self { version: value.version, flags: value.flags, count_formats: value.count_formats, formats_offset: value.formats_offset, count_modifiers: value.count_modifiers, modifiers_offset: value.modifiers_offset }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_create_dumb` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmModeCreateDumb {
+    pub height: u32,
+    pub width: u32,
+    pub bpp: u32,
+    pub flags: u32,
+    pub handle: u32,
+    pub pitch: u32,
+    pub size: u64,
+}
+
+impl FerroLinuxframebufferDrmModeCreateDumb {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_create_dumb> {
+        Ok(::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_create_dumb { height: self.height, width: self.width, bpp: self.bpp, flags: self.flags, handle: self.handle, pitch: self.pitch, size: self.size })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_create_dumb) -> Self {
+        Self { height: value.height, width: value.width, bpp: value.bpp, flags: value.flags, handle: value.handle, pitch: value.pitch, size: value.size }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_destroy_dumb` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmModeDestroyDumb {
+    pub handle: u32,
+}
+
+impl FerroLinuxframebufferDrmModeDestroyDumb {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_destroy_dumb> {
+        Ok(::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_destroy_dumb { handle: self.handle })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_destroy_dumb) -> Self {
+        Self { handle: value.handle }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_rect` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferDrmModeRect {
+    pub x1: i32,
+    pub y1: i32,
+    pub x2: i32,
+    pub y2: i32,
+}
+
+impl FerroLinuxframebufferDrmModeRect {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_rect> {
+        Ok(::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_rect { x1: self.x1, y1: self.y1, x2: self.x2, y2: self.y2 })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_rect) -> Self {
+        Self { x1: value.x1, y1: value.y1, x2: value.x2, y2: value.y2 }
+    }
+}
+
+/// `ferroui_linuxframebuffer::output::drm_atomic::AtomicPropertyWrite` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroLinuxframebufferAtomicPropertyWrite {
+    pub object_id: u32,
+    pub property_id: u32,
+    pub value: u64,
+}
+
+impl FerroLinuxframebufferAtomicPropertyWrite {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_linuxframebuffer::output::drm_atomic::AtomicPropertyWrite> {
+        Ok(::ferroui_linuxframebuffer::output::drm_atomic::AtomicPropertyWrite { object_id: self.object_id, property_id: self.property_id, value: self.value })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_linuxframebuffer::output::drm_atomic::AtomicPropertyWrite) -> Self {
+        Self { object_id: value.object_id, property_id: value.property_id, value: value.value }
     }
 }
 
@@ -1897,6 +2216,28 @@ pub unsafe extern "C" fn ferro_linuxframebuffer_btn_touch(out: *mut u16) -> Ferr
     })
 }
 
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_CREATE_DUMB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_ioctl_mode_create_dumb(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_CREATE_DUMB;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_DESTROY_DUMB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_ioctl_mode_destroy_dumb(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::DRM_IOCTL_MODE_DESTROY_DUMB;
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::four_cc` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_linuxframebuffer_four_cc(a: u8, b: u8, c: u8, d: u8, out: *mut u32) -> FerroStatus {
@@ -1916,6 +2257,540 @@ pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_xrgb8888(out: *mut u3
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB8888;
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_argb8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XBGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_xbgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XBGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ABGR8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_abgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ABGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB2101010` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_xrgb2101010(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_XRGB2101010;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB2101010` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_gbm_format_argb2101010(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::gbm_color_formats::GBM_FORMAT_ARGB2101010;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_STEREO_3D` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_stereo_3_d(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_STEREO_3D;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_UNIVERSAL_PLANES` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_universal_planes(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_UNIVERSAL_PLANES;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ATOMIC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_atomic(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ATOMIC;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ASPECT_RATIO` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_aspect_ratio(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_ASPECT_RATIO;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_WRITEBACK_CONNECTORS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_writeback_connectors(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_WRITEBACK_CONNECTORS;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_client_cap_cursor_plane_hotspot(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_client_cap::DRM_CLIENT_CAP_CURSOR_PLANE_HOTSPOT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_DUMB_BUFFER` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_dumb_buffer(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_DUMB_BUFFER;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_PRIME` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_prime(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_PRIME;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_TIMESTAMP_MONOTONIC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_timestamp_monotonic(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_TIMESTAMP_MONOTONIC;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ASYNC_PAGE_FLIP` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_async_page_flip(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ASYNC_PAGE_FLIP;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_WIDTH` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_cursor_width(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_WIDTH;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_HEIGHT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_cursor_height(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CURSOR_HEIGHT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ADDFB2_MODIFIERS` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_addfb2_modifiers(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ADDFB2_MODIFIERS;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CRTC_IN_VBLANK_EVENT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_crtc_in_vblank_event(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_CRTC_IN_VBLANK_EVENT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_cap_atomic_async_page_flip(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_cap::DRM_CAP_ATOMIC_ASYNC_PAGE_FLIP;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CRTC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_crtc(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CRTC;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CONNECTOR` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_connector(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_CONNECTOR;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_ENCODER` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_encoder(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_ENCODER;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_MODE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_mode(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_MODE;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PROPERTY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_property(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PROPERTY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_FB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_fb(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_FB;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_BLOB` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_blob(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_BLOB;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PLANE` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_object_plane(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_mode_object::DRM_MODE_OBJECT_PLANE;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_OVERLAY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_plane_type_overlay(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_OVERLAY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_PRIMARY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_plane_type_primary(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_PRIMARY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_CURSOR` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_plane_type_cursor(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_plane_type::DRM_PLANE_TYPE_CURSOR;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_EVENT` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_page_flip_event(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_EVENT;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_ASYNC` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_page_flip_async(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_PAGE_FLIP_ASYNC;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_TEST_ONLY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_atomic_test_only(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_TEST_ONLY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_atomic_nonblock(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_NONBLOCK;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_atomic_allow_modeset(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_atomic_flags::DRM_MODE_ATOMIC_ALLOW_MODESET;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_0` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_rotate_0(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_0;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_90` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_rotate_90(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_90;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_180` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_rotate_180(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_180;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_270` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_rotate_270(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_ROTATE_270;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_X` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_reflect_x(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_X;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_Y` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_reflect_y(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_rotation::DRM_MODE_REFLECT_Y;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_ON` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_dpms_on(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_ON;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_STANDBY` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_dpms_standby(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_STANDBY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_SUSPEND` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_dpms_suspend(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_SUSPEND;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_OFF` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_drm_mode_dpms_off(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::drm::lib_drm::drm_dpms::DRM_MODE_DPMS_OFF;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm_atomic::select_planes_for_crtc` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_select_planes_for_crtc(planes: *const FerroHandle, planes_count: i64, crtc_index: u32, crtc_id: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let planes = unsafe { shim::slice(planes, planes_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_linuxframebuffer::DrmPlaneInfo>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_linuxframebuffer::output::drm_atomic::select_planes_for_crtc(&planes, crtc_index, crtc_id);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::drm_atomic::SelectedCrtcPlanes>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::logical_to_physical_cursor_position` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_linuxframebuffer_logical_to_physical_cursor_position(logical_pos: ::ferroui_capi_base::FerroBasePoint, scaling: f64, orientation: i32, physical_resolution: ::ferroui_capi_base::FerroBasePixelSize, out: *mut i32, out_: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        let result = ::ferroui_linuxframebuffer::output::logical_to_physical_cursor_position(logical_pos.into_rust()?, scaling, ::ferroui_capi_base::enums::surface_orientation_from(orientation)?, physical_resolution.into_rust()?);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(result); }
+        { let result = tuple_result.1; out_.set(result); }
         Ok(())
     })
 }
@@ -2070,6 +2945,36 @@ pub unsafe extern "C" fn ferro_i_output_backend_as_platform_graphics(this: Ferro
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::IOutputBackend::as_platform_graphics(receiver);
             out.set(::ferroui_capi_base::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::platform::IPlatformGraphics>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::IOutputBackend::atomic_controller` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_output_backend_atomic_controller(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::IOutputBackend::atomic_controller(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_arc::<::ferroui_linuxframebuffer::DrmAtomicController>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::IOutputBackend::hardware_cursor` (generated; see `include/ferroui_linuxframebuffer.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_output_backend_hardware_cursor(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::IOutputBackend::hardware_cursor(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_arc::<::ferroui_linuxframebuffer::DrmHardwareCursorController>(result));
             Ok(())
         })?;
         Ok(())
@@ -2402,6 +3307,20 @@ pub unsafe extern "C" fn ferro_framebuffer_toplevel_impl_frame_size(this: FerroH
         ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::FramebufferToplevelImpl, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::FramebufferToplevelImpl::frame_size(receiver);
             match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseSize::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::FramebufferToplevelImpl::output_backend` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_framebuffer_toplevel_impl_output_backend(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::FramebufferToplevelImpl, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::FramebufferToplevelImpl::output_backend(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_arc_dyn::<dyn ::ferroui_linuxframebuffer::output::IOutputBackend>(result.clone()));
             Ok(())
         })?;
         Ok(())
@@ -2912,6 +3831,813 @@ pub unsafe extern "C" fn ferro_gbm_bo_flags_gbm_bo_use_linear(out: *mut crate::l
     })
 }
 
+/// Calls `ferroui_linuxframebuffer::DrmPlaneType::from_raw` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_type_from_raw(value: u64, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let result = ::ferroui_linuxframebuffer::DrmPlaneType::from_raw(value);
+        match result { Some(result) => { present.set(true); out.set(crate::linuxframebuffer::enums::drm_plane_type_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmPlaneType::as_raw` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_type_as_raw(this: i32, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::linuxframebuffer::enums::drm_plane_type_from(this)?;
+        let result = ::ferroui_linuxframebuffer::DrmPlaneType::as_raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmDpmsMode::as_raw` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_dpms_mode_as_raw(this: i32, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::linuxframebuffer::enums::drm_dpms_mode_from(this)?;
+        let result = ::ferroui_linuxframebuffer::DrmDpmsMode::as_raw(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmDpmsMode::is_active` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_dpms_mode_is_active(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::linuxframebuffer::enums::drm_dpms_mode_from(this)?;
+        let result = ::ferroui_linuxframebuffer::DrmDpmsMode::is_active(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::is_empty` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_formats(this: FerroHandle, buffer: *mut u32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_formats_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::formats(receiver);
+            ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_supports_format(this: FerroHandle, fourcc: u32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format(receiver, fourcc);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_modifiers_for(this: FerroHandle, fourcc: u32, buffer: *mut u64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for(receiver, fourcc);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_modifiers_for_view(this: FerroHandle, fourcc: u32, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::modifiers_for(receiver, fourcc);
+            ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format_modifier` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_format_modifier_set_supports_format_modifier(this: FerroHandle, fourcc: u32, modifier: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmFormatModifierSet, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmFormatModifierSet::supports_format_modifier(receiver, fourcc, modifier);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmPlaneProps::has_required_atomic_props` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_props_has_required_atomic_props(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmPlaneProps, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmPlaneProps::has_required_atomic_props(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::compatible_with_crtc_index` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_info_compatible_with_crtc_index(this: FerroHandle, crtc_index: u32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmPlaneInfo, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmPlaneInfo::compatible_with_crtc_index(receiver, crtc_index);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::supports_format` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_info_supports_format(this: FerroHandle, fourcc: u32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmPlaneInfo, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmPlaneInfo::supports_format(receiver, fourcc);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmPlaneInfo::supports_format_modifier` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_plane_info_supports_format_modifier(this: FerroHandle, fourcc: u32, modifier: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmPlaneInfo, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmPlaneInfo::supports_format_modifier(receiver, fourcc, modifier);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm_atomic::DrmCrtcAtomicProps::has_required_atomic_props` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_crtc_atomic_props_has_required_atomic_props(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::drm_atomic::DrmCrtcAtomicProps, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::drm_atomic::DrmCrtcAtomicProps::has_required_atomic_props(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::drm_atomic::DrmConnectorAtomicProps::has_required_atomic_props` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_connector_atomic_props_has_required_atomic_props(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::drm_atomic::DrmConnectorAtomicProps, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::drm_atomic::DrmConnectorAtomicProps::has_required_atomic_props(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::AtomicPlaneState::fullscreen` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_atomic_plane_state_fullscreen(plane_id: u32, crtc_id: u32, fb_id: u32, width: u32, height: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::AtomicPlaneState::fullscreen(plane_id, crtc_id, fb_id, width, height);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::AtomicPlaneState::positioned` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_atomic_plane_state_positioned(plane_id: u32, crtc_id: u32, fb_id: u32, crtc_x: i32, crtc_y: i32, width: u32, height: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::AtomicPlaneState::positioned(plane_id, crtc_id, fb_id, crtc_x, crtc_y, width, height);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::AtomicPlaneState::disabled` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_atomic_plane_state_disabled(plane_id: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::AtomicPlaneState::disabled(plane_id);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::is_atomic` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_is_atomic(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::is_atomic(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::capabilities` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_capabilities(this: FerroHandle, out: *mut crate::linuxframebuffer::FerroLinuxframebufferDrmCapabilities) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::capabilities(receiver);
+            out.set(crate::linuxframebuffer::FerroLinuxframebufferDrmCapabilities::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::crtc_id` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_crtc_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::crtc_id(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::connector_id` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_connector_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::connector_id(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::primary_plane` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_primary_plane(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::primary_plane(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_linuxframebuffer::DrmPlaneInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::cursor_plane` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_cursor_plane(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::cursor_plane(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_linuxframebuffer::DrmPlaneInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::overlay_planes` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_overlay_planes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::overlay_planes(receiver);
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::DrmPlaneInfo>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_vrr` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_supports_vrr(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::supports_vrr(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_async_flip` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_supports_async_flip(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::supports_async_flip(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::supports_damage_clips` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_supports_damage_clips(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::supports_damage_clips(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::mode` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_mode(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::mode(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::drm::lib_drm::drmModeModeInfo>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::stats` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_stats(this: FerroHandle, out: *mut crate::linuxframebuffer::FerroLinuxframebufferDrmAtomicStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::stats(receiver);
+            out.set(crate::linuxframebuffer::FerroLinuxframebufferDrmAtomicStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmAtomicController::primary_supports_rotation` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_atomic_controller_primary_supports_rotation(this: FerroHandle, orientation: i32, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmAtomicController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmAtomicController::primary_supports_rotation(receiver, ::ferroui_capi_base::enums::surface_orientation_from(orientation)?);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::transparent` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_transparent(width: u32, height: u32, hotspot_x: i32, hotspot_y: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::CursorImageData::transparent(width, height, hotspot_x, hotspot_y);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::from_rgba8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_from_rgba8888(width: u32, height: u32, hotspot_x: i32, hotspot_y: i32, rgba: *const u8, rgba_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let rgba = unsafe { shim::slice(rgba, rgba_count) }?;
+        let result = ::ferroui_linuxframebuffer::CursorImageData::from_rgba8888(width, height, hotspot_x, hotspot_y, rgba);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::from_bgra8888` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_from_bgra8888(width: u32, height: u32, hotspot_x: i32, hotspot_y: i32, bgra: *const u8, bgra_count: i64, premultiplied: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let bgra = unsafe { shim::slice(bgra, bgra_count) }?;
+        let result = ::ferroui_linuxframebuffer::CursorImageData::from_bgra8888(width, height, hotspot_x, hotspot_y, bgra, premultiplied);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::from_bitmap` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_from_bitmap(bitmap: FerroHandle, hotspot: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_base::media::imaging::Bitmap, _>(bitmap, |bitmap| {
+            let result = ::ferroui_linuxframebuffer::CursorImageData::from_bitmap(bitmap, hotspot.into_rust()?);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::rotated` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_rotated(this: FerroHandle, orientation: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::CursorImageData, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::CursorImageData::rotated(receiver, ::ferroui_capi_base::enums::surface_orientation_from(orientation)?);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::clamped_to` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_clamped_to(this: FerroHandle, max_w: u32, max_h: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::CursorImageData, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::CursorImageData::clamped_to(receiver, max_w, max_h);
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::CursorImageData::rasterize_standard` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cursor_image_data_rasterize_standard(cursor_type: i32, scale: f64, max_w: u32, max_h: u32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::CursorImageData::rasterize_standard(::ferroui_capi_base::enums::standard_cursor_type_from(cursor_type)?, scale, max_w, max_h);
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_linuxframebuffer::CursorImageData>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::is_enabled` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_is_enabled(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::is_enabled(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::is_visible` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::policy` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_policy(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::policy(receiver);
+            out.set(crate::linuxframebuffer::enums::hardware_cursor_policy_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_policy` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_policy(this: FerroHandle, policy: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_policy(receiver, crate::linuxframebuffer::enums::hardware_cursor_policy_from(policy)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_scaling` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_scaling(this: FerroHandle, scaling: f64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_scaling(receiver, scaling);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_orientation` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_orientation(this: FerroHandle, orientation: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_orientation(receiver, ::ferroui_capi_base::enums::surface_orientation_from(orientation)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_physical_resolution` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_physical_resolution(this: FerroHandle, resolution: ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_physical_resolution(receiver, resolution.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_standard_cursor` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_standard_cursor(this: FerroHandle, cursor_type: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_standard_cursor(receiver, ::ferroui_capi_base::enums::standard_cursor_type_from(cursor_type)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_custom_cursor` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_custom_cursor(this: FerroHandle, image: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let image = ::ferroui_capi_base::opaque::clone_value::<::ferroui_linuxframebuffer::CursorImageData>(image)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_custom_cursor(receiver, image);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_cursor_impl` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_cursor_impl(this: FerroHandle, cursor: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::optional_with_dyn::<dyn ::ferroui_base::platform::ICursorImpl, _>(cursor, |cursor| {
+                ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_cursor_impl(receiver, cursor);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::hide` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_hide(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::hide(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::show` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_show(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::show(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::set_logical_position` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_set_logical_position(this: FerroHandle, pos: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::set_logical_position(receiver, pos.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::on_touch_input` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_on_touch_input(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::on_touch_input(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::take_pending_atomic_state` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_take_pending_atomic_state(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::take_pending_atomic_state(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::restore_pending_atomic_state` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_drm_hardware_cursor_controller_restore_pending_atomic_state(this: FerroHandle, state: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let state = ::ferroui_capi_base::opaque::clone_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(state)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::DrmHardwareCursorController::restore_pending_atomic_state(receiver, state);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::current_atomic_state` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_current_atomic_state(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::current_atomic_state(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::stats` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_stats(this: FerroHandle, out: *mut crate::linuxframebuffer::FerroLinuxframebufferHardwareCursorStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::stats(receiver);
+            out.set(crate::linuxframebuffer::FerroLinuxframebufferHardwareCursorStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::DrmHardwareCursorController::physical_position` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_hardware_cursor_controller_physical_position(this: FerroHandle, out: *mut i32, out_: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::DrmHardwareCursorController, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::DrmHardwareCursorController::physical_position(receiver);
+            let tuple_result = result;
+            { let result = tuple_result.0; out.set(result); }
+            { let result = tuple_result.1; out_.set(result); }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmCursorImpl::standard` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_cursor_impl_standard(cursor_type: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_linuxframebuffer::output::DrmCursorImpl::standard(::ferroui_capi_base::enums::standard_cursor_type_from(cursor_type)?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::DrmCursorImpl>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmCursorImpl::custom` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_cursor_impl_custom(image: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let image = ::ferroui_capi_base::opaque::clone_value::<::ferroui_linuxframebuffer::CursorImageData>(image)?;
+        let result = ::ferroui_linuxframebuffer::output::DrmCursorImpl::custom(image);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::DrmCursorImpl>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_linuxframebuffer::output::DrmConnector::connection` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_drm_connector_connection(this: FerroHandle, out: *mut crate::linuxframebuffer::FerroLinuxframebufferDrmModeConnection) -> FerroStatus {
@@ -3075,6 +4801,49 @@ pub unsafe extern "C" fn ferro_drm_resources_connectors(this: FerroHandle, buffe
         ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmResources, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::DrmResources::connectors(receiver);
             buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::DrmConnector>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_ids` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_resources_crtc_ids(this: FerroHandle, buffer: *mut u32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmResources, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmResources::crtc_ids(receiver);
+            buffer.copy(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_ids` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_resources_crtc_ids_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmResources, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmResources::crtc_ids(receiver);
+            ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::output::DrmResources::crtc_index` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drm_resources_crtc_index(this: FerroHandle, crtc_id: u32, out: *mut u32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::output::DrmResources, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::output::DrmResources::crtc_index(receiver, crtc_id);
+            match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())
@@ -3480,6 +5249,139 @@ pub unsafe extern "C" fn ferro_dma_buf_scanout_ring_complete_pending_flip(this: 
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing, _>(this, |receiver| {
             let result = ::ferroui_linuxframebuffer::output::output_backend_selection::DmaBufScanoutRing::complete_pending_flip(receiver);
             match result { Some(result) => { present.set(true); out.set(shim::count(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::physical_resolution` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_physical_resolution(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::physical_resolution(receiver);
+            out.set(::ferroui_capi_base::FerroBasePixelSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::available_modes` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_available_modes(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::available_modes(receiver);
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_linuxframebuffer::output::drm::lib_drm::drmModeModeInfo>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::set_orientation` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pro_gpu_drm_output_set_orientation(this: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::ProGpuDrmOutput::set_orientation(receiver, ::ferroui_capi_base::enums::surface_orientation_from(value)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::crtc_id` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_crtc_id(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::crtc_id(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::drm_fd` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_drm_fd(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::drm_fd(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::atomic_controller` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_atomic_controller(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::atomic_controller(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_arc::<::ferroui_linuxframebuffer::DrmAtomicController>(result.clone()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::set_overlay_planes` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_set_overlay_planes(this: FerroHandle, overlays: *const FerroHandle, overlays_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let overlays = unsafe { shim::slice(overlays, overlays_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_linuxframebuffer::AtomicPlaneState>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::ProGpuDrmOutput::set_overlay_planes(receiver, overlays);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::clear_overlay_planes` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pro_gpu_drm_output_clear_overlay_planes(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::ProGpuDrmOutput::clear_overlay_planes(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::is_external_scanout_active` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pro_gpu_drm_output_is_external_scanout_active(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            let result = ::ferroui_linuxframebuffer::ProGpuDrmOutput::is_external_scanout_active(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_linuxframebuffer::ProGpuDrmOutput::end_external_scanout` (generated; see `include/ferroui_linuxframebuffer.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_pro_gpu_drm_output_end_external_scanout(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_linuxframebuffer::ProGpuDrmOutput, _>(this, |receiver| {
+            ::ferroui_linuxframebuffer::ProGpuDrmOutput::end_external_scanout(receiver);
             Ok(())
         })?;
         Ok(())

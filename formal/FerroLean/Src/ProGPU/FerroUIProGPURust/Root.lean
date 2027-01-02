@@ -121,4 +121,17 @@ theorem progpu_rust_advanced_blend_region_mask_elision_sound
     rustW3cAdvancedBlendOut 0 dst = dst := by
   cases multiRegion <;> simp [rustAttachLayerRegionMask, rustW3cAdvancedBlendOut]
 
+/-- Models `ImportedDmaBufSlot` cache validation (`targets.rs`): a cached
+    imported DMA-BUF texture is reusable only when slot identity, fd,
+    geometry, stride, format, and modifier all match and the surface is live. -/
+def rustDmaBufSlotReusable (sameSlot sameFd sameGeom sameFmt surfaceLost : Bool) : Bool :=
+  sameSlot && sameFd && sameGeom && sameFmt && !surfaceLost
+
+theorem progpu_rust_direct_scanout_dmabuf_cache_key_sound
+    (sameSlot sameFd sameGeom sameFmt : Bool) :
+    rustDmaBufSlotReusable true true true true false = true ∧
+    rustDmaBufSlotReusable sameSlot sameFd sameGeom sameFmt true = false ∧
+    rustDmaBufSlotReusable sameSlot false sameGeom sameFmt false = false := by
+  cases sameSlot <;> cases sameFd <;> cases sameGeom <;> cases sameFmt <;> exact ⟨rfl, rfl, rfl⟩
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

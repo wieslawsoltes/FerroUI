@@ -167,8 +167,10 @@ pub use imp::VulkanDrmOutput;
 #[cfg(target_os = "linux")]
 mod imp {
     use super::*;
-    use crate::output::drm::lib_drm::{drmModeModeInfo, DrmEventContext, DrmModePageFlip, LibDrm};
+    use crate::output::drm::lib_drm::{drmModeModeInfo, DrmEventContext, LibDrm};
+    use crate::output::drm_atomic::{DrmAtomicController, DrmDpmsMode};
     use crate::output::drm_bindings::DrmCard;
+    use crate::output::drm_cursor::DrmHardwareCursorController;
     use crate::output::drm_output::{get_crtc, select_connector, select_mode};
     use crate::output::drm_scanout::{drm_gem_close, DRM_IOCTL_GEM_CLOSE};
     use crate::output::output_backend_selection::{
@@ -176,6 +178,7 @@ mod imp {
         DisplayPlaneCandidate, DmaBufScanoutRing, DEFAULT_SCANOUT_SLOTS, DRM_FORMAT_MOD_INVALID, DRM_FORMAT_MOD_LINEAR,
     };
     use crate::output::{DrmPlatformHandle, IOutputBackend};
+    use crate::HardwareCursorPolicy;
     use ferroui_geometry::SurfaceOrientation;
     use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
     use ferroui_graphics_contracts::platform::{
@@ -672,11 +675,12 @@ mod imp {
     // -------------------------------------------------------------------------
 
     struct DrmKmsDmaBufState {
+        hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
+        atomic: Arc<DrmAtomicController>,
         card: DrmCard,
         lib: &'static LibDrm,
         prime: &'static DrmPrimeFns,
         mode: drmModeModeInfo,
-        connector_id: u32,
         crtc_id: u32,
         vulkan_graphics: Arc<VulkanPlatformGraphics>,
         options: Mutex<DrmOutputOptions>,
@@ -700,6 +704,29 @@ mod imp {
                 return Err(io::Error::new(io::ErrorKind::NotFound, "Unable to find a usable DRM mode"));
             };
             let crtc_id = get_crtc(&resources, connector)?;
+            let crtc_index = resources.crtc_index(crtc_id).unwrap_or(0);
+            let atomic = Arc::new(DrmAtomicController::new_linux(
+                card.fd(),
+                crtc_id,
+                crtc_index,
+                connector.id(),
+                mode.mode,
+                &options.drm_options,
+            )?);
+            let hardware_cursor = if options.drm_options.enable_hardware_cursor
+                && options.drm_options.cursor_policy != HardwareCursorPolicy::Disabled
+            {
+                DrmHardwareCursorController::new_linux(
+                    card.fd(),
+                    crtc_id,
+                    atomic.clone(),
+                    mode.resolution(),
+                    &options.drm_options,
+                )
+                .ok()
+            } else {
+                None
+            };
 
             let loader = vk_get_instance_proc_addr()?;
             let platform_options = VulkanPlatformSpecificOptions {
@@ -715,11 +742,12 @@ mod imp {
             };
 
             Ok(Arc::new(Self {
+                hardware_cursor,
+                atomic,
                 card,
                 lib,
                 prime,
                 mode: mode.mode,
-                connector_id: connector.id(),
                 crtc_id,
                 vulkan_graphics,
                 options: Mutex::new(options.drm_options.clone()),
@@ -733,10 +761,16 @@ mod imp {
 
         fn set_scaling(&self, value: f64) {
             self.options.lock().unwrap_or_else(PoisonError::into_inner).scaling = value;
+            if let Some(cursor) = &self.hardware_cursor {
+                cursor.set_scaling(value);
+            }
         }
 
         fn set_orientation(&self, value: SurfaceOrientation) {
             self.options.lock().unwrap_or_else(PoisonError::into_inner).orientation = value;
+            if let Some(cursor) = &self.hardware_cursor {
+                cursor.set_orientation(value);
+            }
         }
     }
 
@@ -1076,8 +1110,12 @@ mod imp {
                 let mut pfd = libc::pollfd { events: libc::POLLIN, fd, revents: 0 };
                 // SAFETY: polling our open DRM card descriptor and dispatching its flip event.
                 unsafe {
-                    libc::poll(&mut pfd, 1, -1);
-                    self.state.lib.drm_handle_event(fd, &mut ctx);
+                    let rv = libc::poll(&mut pfd, 1, -1);
+                    if rv > 0 {
+                        self.state.lib.drm_handle_event(fd, &mut ctx);
+                    } else if rv < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                        self.flip_pending.set(false);
+                    }
                 }
             }
             self.ring.borrow_mut().complete_pending_flip();
@@ -1103,22 +1141,12 @@ mod imp {
             }
 
             if !self.crtc_initialized.get() {
-                let mut connector_id = self.state.connector_id;
-                let mut mode = self.state.mode;
-                // SAFETY: setting initial CRTC mode with the scanout framebuffer we allocated.
-                let res = unsafe {
-                    self.state.lib.drm_mode_set_crtc(
-                        self.state.card.fd(),
-                        self.state.crtc_id,
-                        fb_id,
-                        0,
-                        0,
-                        &mut connector_id,
-                        1,
-                        &mut mode,
-                    )
-                };
-                if res == 0 {
+                let cursor_state = self
+                    .state
+                    .hardware_cursor
+                    .as_ref()
+                    .and_then(|c| c.current_atomic_state());
+                if self.state.atomic.commit_modeset(fb_id, cursor_state.as_ref()).is_ok() {
                     self.crtc_initialized.set(true);
                     self.ring.borrow_mut().mark_initial_on_screen(slot_index);
                 } else {
@@ -1132,20 +1160,24 @@ mod imp {
             self.wait_for_pending_flip();
 
             self.flip_pending.set(true);
-            // SAFETY: open DRM card fd, valid CRTC/fb ids, and process-lifetime flip flag pointer.
-            let ret = unsafe {
-                self.state.lib.drm_mode_page_flip(
-                    self.state.card.fd(),
-                    self.state.crtc_id,
-                    fb_id,
-                    DrmModePageFlip::EVENT,
-                    (self.flip_pending as *const Cell<bool>).cast_mut().cast(),
-                )
-            };
-            if ret == 0 {
+            let pending_cursor = self
+                .state
+                .hardware_cursor
+                .as_ref()
+                .and_then(|c| c.take_pending_atomic_state());
+            let user_data = (self.flip_pending as *const Cell<bool>).cast_mut() as usize;
+            if self
+                .state
+                .atomic
+                .commit_page_flip(fb_id, &[], pending_cursor.as_ref(), user_data, None)
+                .is_ok()
+            {
                 self.ring.borrow_mut().mark_flip_queued(slot_index);
             } else {
                 self.flip_pending.set(false);
+                if let (Some(cursor), Some(state)) = (&self.state.hardware_cursor, pending_cursor) {
+                    cursor.restore_pending_atomic_state(state);
+                }
                 self.ring.borrow_mut().release_rendering_slot(slot_index);
             }
         }
@@ -1349,6 +1381,25 @@ mod imp {
             }
         }
 
+        /// Sets the connector/CRTC DPMS state when running on the DRM/KMS DMA-BUF path.
+        pub fn set_dpms_mode(&self, mode: DrmDpmsMode) -> io::Result<()> {
+            match &self.inner {
+                VulkanDrmInner::DisplayKhr(_) => Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "DPMS control is only exposed on the DRM/KMS DMA-BUF presentation path",
+                )),
+                VulkanDrmInner::DrmKmsDmaBuf(state) => state.atomic.set_dpms_mode(mode),
+            }
+        }
+
+        /// Toggles Variable Refresh Rate (`VRR_ENABLED`) when running on the DRM/KMS DMA-BUF path.
+        pub fn set_vrr_enabled(&self, enabled: bool) -> io::Result<bool> {
+            match &self.inner {
+                VulkanDrmInner::DisplayKhr(_) => Ok(false),
+                VulkanDrmInner::DrmKmsDmaBuf(state) => state.atomic.set_vrr_enabled(enabled),
+            }
+        }
+
         fn geometry(&self) -> DisplaySurfaceGeometry {
             match &self.inner {
                 VulkanDrmInner::DisplayKhr(state) => state.config().geometry,
@@ -1418,6 +1469,20 @@ mod imp {
                 VulkanDrmInner::DrmKmsDmaBuf(state) => {
                     Some(Rc::new(DrmPlatformHandle::new(state.card.fd(), state.crtc_id)))
                 }
+            }
+        }
+
+        fn atomic_controller(&self) -> Option<Arc<DrmAtomicController>> {
+            match &self.inner {
+                VulkanDrmInner::DisplayKhr(_) => None,
+                VulkanDrmInner::DrmKmsDmaBuf(state) => Some(state.atomic.clone()),
+            }
+        }
+
+        fn hardware_cursor(&self) -> Option<Arc<DrmHardwareCursorController>> {
+            match &self.inner {
+                VulkanDrmInner::DisplayKhr(_) => None,
+                VulkanDrmInner::DrmKmsDmaBuf(state) => state.hardware_cursor.clone(),
             }
         }
     }

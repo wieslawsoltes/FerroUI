@@ -147,7 +147,7 @@ private def fcbChunk5 : List CodebaseUnit := [
 
 private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Geometry", .coreFramework, 26, "FerroLean.Src.FerroUIGeometry.Root.aff_mat_mul_assoc"⟩,
-  ⟨"src/FerroUI.Graphics.Contracts", .graphicsAndGpu, 45, "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"⟩,
+  ⟨"src/FerroUI.Graphics.Contracts", .graphicsAndGpu, 46, "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.Host.CApi", .platformOs, 11, "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Src.FerroUIHotPatch.Root.hotpatch_revision_monotone_and_latch_absorbing"⟩,
   ⟨"src/FerroUI.HotReload", .markupAndReload, 33, "FerroLean.Src.FerroUIHotReload.Root.hotreload_fail_closed_preserves_revision"⟩,
@@ -244,7 +244,7 @@ private def fcbChunk10 : List CodebaseUnit := [
 private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Headless/FerroUI.Headless", .platformOs, 35, "FerroLean.Src.Headless.FerroUIHeadless.Root.headless_row_bytes_aligned_and_ge"⟩,
   ⟨"src/Headless/FerroUI.Headless.Vnc", .graphicsAndGpu, 50, "FerroLean.Src.Headless.FerroUIHeadlessVnc.RootPart01.vnc_tight_compact_len_roundtrip"⟩,
-  ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 48, "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"⟩,
+  ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 51, "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"⟩,
   ⟨"src/Markup/FerroUI.Markup", .markupAndReload, 46, "FerroLean.Src.Markup.FerroUIMarkup.RootPart01.markup_zigzag_roundtrip_int"⟩,
   ⟨"src/Markup/FerroUI.Markup.Syntax", .markupAndReload, 14, "FerroLean.Src.Markup.FerroUIMarkupSyntax.Root.markup_syntax_reader_byte_offset_sound"⟩,
   ⟨"src/Markup/FerroUI.Markup.Xaml", .markupAndReload, 108, "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensions.xaml_xbind_trigger_requires_twoway"⟩,

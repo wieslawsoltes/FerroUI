@@ -64,6 +64,7 @@ struct Shell {
     cached_launcher: Signal<Option<Appearance>>,
     switching_profile: Signal<bool>,
     search_box: std::cell::RefCell<Option<ferroui_base::WeakRef<ferroui_controls::TextBox>>>,
+    kiosk: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -79,6 +80,9 @@ impl Shell {
     }
 
     fn open(&self, target: Scene) {
+        if self.kiosk {
+            return;
+        }
         self.status.set_if_changed(String::new());
         self.show(target);
         if let Some(session) = &self.session {
@@ -87,6 +91,9 @@ impl Shell {
     }
 
     fn show(&self, target: Scene) {
+        if self.kiosk && target != Scene::Desktop {
+            return;
+        }
         // The sheet that closes takes the focused control with it, and the next one takes the
         // focus when it is loaded. A key in between, as Escape, has to reach the shell.
         let current = self.scene.get_untracked();
@@ -144,7 +151,7 @@ impl Shell {
 
     fn finish_appearance(&self, result: std::io::Result<()>) {
         let applied = self.themes.current();
-        let decorations = apply_session_appearance(self.session.as_deref(), applied);
+        let decorations = apply_session_appearance(self.session.as_deref(), applied, self.kiosk);
         if self.appearance.get_untracked() != applied {
             batch(|| {
                 self.appearance.set(applied);
@@ -303,9 +310,10 @@ fn workspace_name(snapshot: &Snapshot) -> String {
 fn apply_session_appearance(
     session: Option<&Session>,
     appearance: Appearance,
+    kiosk: bool,
 ) -> std::io::Result<()> {
     if let Some(session) = session {
-        let (top, bottom) = appearance.insets();
+        let (top, bottom) = if kiosk { (0.0, 0.0) } else { appearance.insets() };
         session.set_panel_insets(top, bottom);
         session.set_window_appearance(appearance)?;
     }
@@ -318,10 +326,12 @@ fn create(
     session: Option<Rc<Session>>,
     themes: Rc<ThemeController>,
     managed: bool,
+    kiosk: bool,
 ) -> Rc<Shell> {
+    let initial = if kiosk { Scene::Desktop } else { initial };
     let appearance = signal(themes.current());
     ferroui_view::provide_context(appearance);
-    let initial_status = apply_session_appearance(session.as_deref(), themes.current())
+    let initial_status = apply_session_appearance(session.as_deref(), themes.current(), kiosk)
         .err()
         .map(|error| format!("Could not update window decorations. {error}"))
         .unwrap_or_default();
@@ -347,7 +357,7 @@ fn create(
         favorites: signal(favorites.unwrap_or_default()),
         pin_editing: signal(false),
         viewport_width,
-        notifications: notifications::Notifications::new(managed),
+        notifications: notifications::Notifications::new(managed && !kiosk),
         settings: quick_settings::Settings::new(),
         appearance,
         themes,
@@ -375,6 +385,7 @@ fn create(
             (initial == Scene::Applications).then_some(appearance.get_untracked()),
         ),
         search_box: Default::default(),
+        kiosk,
     });
 
     if state
@@ -382,8 +393,25 @@ fn create(
         .as_ref()
         .and_then(|s| s.compositor())
         .is_none()
+        && !kiosk
     {
         notifications::attach(&state);
+    }
+    if let Some(compositor) = state
+        .session
+        .as_ref()
+        .and_then(|s| s.compositor())
+        .cloned()
+    {
+        let weak = Rc::downgrade(&state);
+        effect(move || {
+            let Some(shell) = weak.upgrade().filter(|s| s.owner.is_alive()) else {
+                return;
+            };
+            let overlay = shell.scene.get() != Scene::Desktop
+                || (!shell.kiosk && shell.notifications.has_banner());
+            compositor.set_overlay_visible(overlay);
+        });
     }
     if let Some(session) = &state.session {
         let weak = Rc::downgrade(&state);
@@ -407,6 +435,9 @@ fn create(
             let Some(state) = weak.upgrade().filter(|shell| shell.owner.is_alive()) else {
                 return;
             };
+            if state.kiosk {
+                return;
+            }
             let scene = match command {
                 Command::Applications => Scene::Applications,
                 Command::Workspaces => Scene::Workspaces,
@@ -447,7 +478,7 @@ fn create(
         });
         session.on_reveal(move || {
             if let Some(state) = weak.upgrade().filter(|s| s.owner.is_alive()) {
-                if state.scene.get_untracked() == Scene::Desktop {
+                if !state.kiosk && state.scene.get_untracked() == Scene::Desktop {
                     state.show(Scene::Applications);
                 }
             }
@@ -462,22 +493,26 @@ fn create(
 #[derive(Clone, Copy)]
 struct ManagedDesktopWindow;
 
-pub fn view(
+pub fn view_with_kiosk(
     initial: Scene,
     catalog: Rc<ApplicationCatalog>,
     session: Option<Rc<Session>>,
     themes: Rc<ThemeController>,
     managed: bool,
+    kiosk: bool,
 ) -> Element {
     ferroui_view::provide_context(DesktopBackdrop);
     if managed && session.as_ref().is_some_and(|s| s.compositor().is_none()) {
         ferroui_view::provide_context(ManagedDesktopWindow);
     }
-    let state = create(initial, catalog, session, themes, managed);
+    let state = create(initial, catalog, session, themes, managed, kiosk);
     root(state, true)
 }
 
 fn shortcut(shell: &Rc<Shell>, event: &ferroui_base::input::KeyEventArgs) {
+    if shell.kiosk {
+        return;
+    }
     match (event.key, event.key_modifiers) {
         (Key::Escape, _) if shell.scene.get_untracked() != Scene::Desktop => {
             shell.cancel();
@@ -569,6 +604,9 @@ fn shortcut(shell: &Rc<Shell>, event: &ferroui_base::input::KeyEventArgs) {
 }
 
 fn composed_shortcut(shell: &Rc<Shell>, event: &ferroui_base::input::KeyEventArgs) {
+    if shell.kiosk {
+        return;
+    }
     let Some(session) = shell.session.as_ref() else {
         return;
     };
@@ -644,7 +682,7 @@ fn root(state: Rc<Shell>, include_desktop: bool) -> Element {
     let current = state.scene;
     let compositor = state.session.as_ref().and_then(|s| s.compositor()).cloned();
     let composed = compositor.is_some();
-    let banner = if composed {
+    let banner = if composed && !state.kiosk {
         notifications::composed_banner(state.clone())
     } else {
         Element::Empty

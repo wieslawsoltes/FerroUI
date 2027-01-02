@@ -8,14 +8,25 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_rendering_contracts::platform::surfaces::IFramebufferRenderTarget;
+#[cfg(any(target_os = "linux", test))]
+use ferroui_rendering_contracts::platform::surfaces::{
+    DirectScanoutBufferKind, DirectScanoutPixelFormat,
+};
+use ferroui_rendering_contracts::platform::surfaces::{
+    DirectScanoutPresentOutcome, IDirectScanoutRenderTarget, IFramebufferRenderTarget,
+};
 use ferroui_rendering_contracts::platform::{
-    IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
+    AlphaFormat, IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties,
     RenderTargetSceneInfo,
 };
-use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::geometry::SurfaceOrientation;
+use ferroui_rendering_contracts::{
+    PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError,
+};
 use std::cell::{Cell, RefCell};
+#[cfg(target_os = "linux")]
+use std::collections::HashMap;
 use std::rc::Rc;
 
 /// Target used when no GPU device or compatible surface is available.
@@ -197,6 +208,397 @@ impl IRenderTarget for FramebufferRenderTarget {
             scene: None,
             texture: None,
         };
+        if let Some(target) = self.target.borrow_mut().take() {
+            target.dispose();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct ImportedDmaBufSlot {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+    fd: i32,
+    width: u32,
+    height: u32,
+    stride: u32,
+    modifier: u64,
+    drm_format: u32,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for ImportedDmaBufSlot {
+    fn drop(&mut self) {
+        self.texture.destroy();
+    }
+}
+
+struct DirectScanoutState {
+    scene: Option<SceneBuilder>,
+    fallback_texture: Option<Rc<GpuTexture>>,
+    #[cfg(target_os = "linux")]
+    imported_slots: HashMap<u32, ImportedDmaBufSlot>,
+    #[cfg(target_os = "linux")]
+    dmabuf_import_disabled: bool,
+}
+
+/// Maps a [`DirectScanoutPixelFormat`] to its `wgpu::TextureFormat` and whether it matches
+/// `Gpu::bgra_layer()` (`true`) vs `Gpu::offscreen()` (`false`).
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn direct_scanout_wgpu_format(
+    format: DirectScanoutPixelFormat,
+) -> Option<(wgpu::TextureFormat, bool)> {
+    match format {
+        DirectScanoutPixelFormat::Xrgb8888 | DirectScanoutPixelFormat::Argb8888 => {
+            Some((wgpu::TextureFormat::Bgra8Unorm, true))
+        }
+        DirectScanoutPixelFormat::Xbgr8888 | DirectScanoutPixelFormat::Abgr8888 => {
+            Some((wgpu::TextureFormat::Rgba8Unorm, false))
+        }
+        DirectScanoutPixelFormat::Xrgb2101010 | DirectScanoutPixelFormat::Argb2101010 => None,
+    }
+}
+
+/// Fullscreen direct-scanout render target for `ferroui-progpu-rust`.
+///
+/// On Linux Vulkan drivers supporting `VK_EXT_external_memory_dma_buf` and
+/// `VK_EXT_image_drm_format_modifier`, imports each scanout ring slot's DMA-BUF file descriptor
+/// zero-copy via `wgpu::hal::api::Vulkan` and renders directly into the KMS primary-plane buffer.
+/// Automatically falls back to retained GPU rendering + mapped KMS scanout on software/vkms
+/// adapters or non-DMA-BUF slots.
+pub(crate) struct DirectScanoutRenderTarget {
+    gpu: Rc<Gpu>,
+    target: RefCell<Option<Rc<dyn IDirectScanoutRenderTarget>>>,
+    state: Rc<RefCell<DirectScanoutState>>,
+    frame_target_scaling: Rc<Cell<f64>>,
+}
+
+impl DirectScanoutRenderTarget {
+    pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IDirectScanoutRenderTarget>) -> Self {
+        Self {
+            gpu,
+            target: RefCell::new(Some(target)),
+            state: Rc::new(RefCell::new(DirectScanoutState {
+                scene: None,
+                fallback_texture: None,
+                #[cfg(target_os = "linux")]
+                imported_slots: HashMap::new(),
+                #[cfg(target_os = "linux")]
+                dmabuf_import_disabled: false,
+            })),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
+        }
+    }
+}
+
+impl IRenderTarget for DirectScanoutRenderTarget {
+    fn properties(&self) -> RenderTargetProperties {
+        let zero_copy = self
+            .target
+            .borrow()
+            .as_ref()
+            .is_some_and(|t| t.supports_zero_copy_dmabuf())
+            && {
+                #[cfg(target_os = "linux")]
+                {
+                    !self.state.borrow().dmabuf_import_disabled
+                }
+                #[cfg(not(target_os = "linux"))]
+                {
+                    false
+                }
+            };
+        RenderTargetProperties {
+            retains_previous_frame_contents: !zero_copy,
+            is_suitable_for_direct_rendering: true,
+            ..Default::default()
+        }
+    }
+
+    fn clips_regions_per_draw(&self) -> bool {
+        false
+    }
+
+    fn required_rotation_for_orientation(&self) -> SurfaceOrientation {
+        self.target
+            .borrow()
+            .as_ref()
+            .map_or(SurfaceOrientation::Rotation0, |target| {
+                target.required_rotation_for_orientation()
+            })
+    }
+
+    fn create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        match self.try_create_drawing_context(scene_info) {
+            Ok(context) => context,
+            Err(error) => {
+                notes::failure(&format!("a direct-scanout frame was not begun: {error}"));
+                (
+                    Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)),
+                    RenderTargetDrawingContextProperties::default(),
+                )
+            }
+        }
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError>
+    {
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(RenderTargetCorruptedError::new_with_message(
+                "The direct-scanout render target was disposed.",
+            )
+            .into());
+        };
+        if !target.state().is_ready {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
+        let Some(buffer) = target.acquire_next_buffer(scene_info) else {
+            return Err(RenderTargetNotReadyError::new_with_message(
+                "No direct-scanout buffer slot is currently available.",
+            )
+            .into());
+        };
+
+        let size = buffer.size();
+        let (width, height) = (size.width.max(1) as u32, size.height.max(1) as u32);
+        let scanout_format = buffer.format();
+        let buffer_kind = buffer.buffer_kind();
+        let slot_index = buffer.slot();
+
+        // Try zero-copy Vulkan DMA-BUF import first on Linux when the slot exposes a DMA-BUF fd.
+        #[cfg(target_os = "linux")]
+        let zero_copy_ready = if let DirectScanoutBufferKind::DmaBuf {
+            fd,
+            stride,
+            offset,
+            modifier,
+            drm_format,
+            ..
+        } = buffer_kind
+        {
+            let mut st = self.state.borrow_mut();
+            if st.dmabuf_import_disabled {
+                false
+            } else {
+                let cached_valid = st.imported_slots.get(&slot_index).is_some_and(|s| {
+                    s.fd == fd
+                        && s.width == width
+                        && s.height == height
+                        && s.stride == stride
+                        && s.modifier == modifier
+                        && s.drm_format == drm_format
+                });
+                if cached_valid {
+                    true
+                } else if let Some((wgpu_format, _)) = direct_scanout_wgpu_format(scanout_format) {
+                    // SAFETY: `fd` is a valid open DMA-BUF fd owned by `buffer` matching `(width, height, stride, offset, modifier, drm_format)`.
+                    let imported = unsafe {
+                        self.gpu.device().import_dmabuf_texture(
+                            fd,
+                            width,
+                            height,
+                            stride,
+                            offset,
+                            modifier,
+                            drm_format,
+                            wgpu_format,
+                            wgpu::TextureUsages::RENDER_ATTACHMENT
+                                | wgpu::TextureUsages::COPY_SRC
+                                | wgpu::TextureUsages::COPY_DST,
+                        )
+                    };
+                    if let Some((texture, view)) = imported {
+                        st.imported_slots.insert(
+                            slot_index,
+                            ImportedDmaBufSlot {
+                                texture,
+                                view,
+                                fd,
+                                width,
+                                height,
+                                stride,
+                                modifier,
+                                drm_format,
+                            },
+                        );
+                        true
+                    } else {
+                        st.dmabuf_import_disabled = true;
+                        st.imported_slots.clear();
+                        false
+                    }
+                } else {
+                    false
+                }
+            }
+        } else {
+            false
+        };
+        #[cfg(not(target_os = "linux"))]
+        let zero_copy_ready = {
+            let _ = (buffer_kind, slot_index);
+            false
+        };
+
+        let (scene, fallback_texture, retained) = {
+            let mut st = self.state.borrow_mut();
+            let scene = st.scene.take().unwrap_or_default();
+            if zero_copy_ready {
+                (scene, None, false)
+            } else {
+                let kept = st
+                    .fallback_texture
+                    .take()
+                    .filter(|t| t.width() == width && t.height() == height);
+                let retained = kept.is_some();
+                let tex = kept.or_else(|| {
+                    self.gpu
+                        .offscreen()
+                        .map(|_| GpuTexture::new(self.gpu.device(), width, height))
+                });
+                (scene, tex, retained)
+            }
+        };
+
+        let pixel_format = scanout_format.to_pixel_format();
+        let alpha_format = if scanout_format.is_opaque() {
+            AlphaFormat::Opaque
+        } else {
+            AlphaFormat::Premul
+        };
+        let (gpu, state) = (self.gpu.clone(), self.state.clone());
+
+        let context = ProGpuDrawingContext::with_gpu(
+            scene,
+            Some(self.gpu.clone()),
+            Some(Box::new(move |mut recording| {
+                let mut presented = false;
+                #[cfg(target_os = "linux")]
+                let mut surface_lost = false;
+
+                #[cfg(target_os = "linux")]
+                if zero_copy_ready {
+                    let is_bgra = direct_scanout_wgpu_format(scanout_format).is_some_and(|(_, bgra)| bgra);
+                    let engine = if is_bgra { gpu.bgra_layer() } else { gpu.offscreen() };
+                    let st = state.borrow();
+                    if let (Some(engine), Some(slot)) = (engine, st.imported_slots.get(&slot_index)) {
+                        match recording.render(
+                            engine,
+                            &slot.view,
+                            Some(&slot.texture),
+                            width,
+                            height,
+                            false,
+                        ) {
+                            Ok(()) => {
+                                gpu.device().wait_for_scanout_completion();
+                                buffer.mark_zero_copy_rendered();
+                                let outcome = buffer.submit(&[]);
+                                presented = outcome == DirectScanoutPresentOutcome::Presented;
+                                surface_lost = outcome == DirectScanoutPresentOutcome::SurfaceLost;
+                            }
+                            Err(error) => {
+                                notes::failure(&format!("a zero-copy direct-scanout frame failed: {error}"));
+                            }
+                        }
+                    }
+                }
+
+                let mut fallback_drawn = false;
+                if !zero_copy_ready {
+                    if let (Some(engine), Some(texture)) = (gpu.offscreen(), &fallback_texture) {
+                        match recording.render(
+                            engine,
+                            texture.view(),
+                            Some(texture.raw()),
+                            width,
+                            height,
+                            retained,
+                        ) {
+                            Ok(()) => {
+                                texture.changed();
+                                fallback_drawn = true;
+                            }
+                            Err(error) => {
+                                notes::failure(&format!("a direct-scanout frame was not drawn: {error}"));
+                            }
+                        }
+                    }
+                    if let (true, Some(texture), Some(pixel_format)) =
+                        (fallback_drawn, &fallback_texture, pixel_format)
+                    {
+                        if size.width > 0 && size.height > 0 && is_supported(pixel_format) {
+                            let pixels = texture.read();
+                            let mut copied = false;
+                            let mapped = buffer.with_mapped_data(&mut |data, stride| {
+                                copied = write_frame(
+                                    &pixels,
+                                    size.width as usize,
+                                    size.height as usize,
+                                    data,
+                                    stride as usize,
+                                    pixel_format,
+                                    alpha_format,
+                                );
+                            });
+                            if mapped && copied {
+                                let outcome = buffer.submit(&[]);
+                                presented = outcome == DirectScanoutPresentOutcome::Presented;
+                            }
+                        }
+                    }
+                }
+
+                if !presented {
+                    buffer.abort();
+                }
+                crate::perf::window_frame();
+                let mut st = state.borrow_mut();
+                st.scene = Some(recording.scene);
+                #[cfg(target_os = "linux")]
+                if surface_lost {
+                    st.imported_slots.clear();
+                }
+                if !zero_copy_ready {
+                    st.fallback_texture = if fallback_drawn { fallback_texture } else { None };
+                }
+            })),
+        )
+        .with_viewport(PixelSize::new(width as i32, height as i32))
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
+
+        Ok((
+            Box::new(context),
+            RenderTargetDrawingContextProperties {
+                previous_frame_is_retained: retained,
+            },
+        ))
+    }
+
+    fn platform_render_target_state(&self) -> PlatformRenderTargetState {
+        match &*self.target.borrow() {
+            Some(target) => target.state(),
+            None => PlatformRenderTargetState::DISPOSED,
+        }
+    }
+
+    fn dispose(&self) {
+        let mut st = self.state.borrow_mut();
+        st.scene = None;
+        st.fallback_texture = None;
+        #[cfg(target_os = "linux")]
+        st.imported_slots.clear();
+        drop(st);
         if let Some(target) = self.target.borrow_mut().take() {
             target.dispose();
         }
@@ -566,3 +968,205 @@ mod metal {
         }
     }
 }
+
+#[cfg(test)]
+mod direct_scanout_tests {
+    use super::*;
+    use crate::context::ProGpuContext;
+    use ferroui_rendering_contracts::platform::surfaces::{
+        DirectScanoutDamageRect, DirectScanoutStats, IDirectScanoutBuffer,
+        IDirectScanoutPlatformSurface, IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget,
+    };
+    use ferroui_rendering_contracts::graphics::{Color, CompositionTransparencyLevel};
+    use ferroui_rendering_contracts::platform::IPlatformRenderInterfaceContext;
+    use std::any::{Any, TypeId};
+    use std::sync::Arc;
+
+    struct FakeScanoutBuffer {
+        width: i32,
+        height: i32,
+        pixels: RefCell<Vec<u8>>,
+        submitted: Cell<u32>,
+        aborted: Cell<u32>,
+    }
+
+    impl IDirectScanoutBuffer for FakeScanoutBuffer {
+        fn slot(&self) -> u32 {
+            0
+        }
+        fn size(&self) -> PixelSize {
+            PixelSize::new(self.width, self.height)
+        }
+        fn scaling(&self) -> f64 {
+            1.0
+        }
+        fn format(&self) -> DirectScanoutPixelFormat {
+            DirectScanoutPixelFormat::Xrgb8888
+        }
+        fn buffer_kind(&self) -> DirectScanoutBufferKind {
+            DirectScanoutBufferKind::MappedScanout {
+                stride: (self.width * 4) as u32,
+                format: DirectScanoutPixelFormat::Xrgb8888,
+            }
+        }
+        fn with_mapped_data(&self, writer: &mut dyn FnMut(&mut [u8], u32)) -> bool {
+            let mut buf = self.pixels.borrow_mut();
+            writer(&mut buf, (self.width * 4) as u32);
+            true
+        }
+        fn submit(&self, _damage: &[DirectScanoutDamageRect]) -> DirectScanoutPresentOutcome {
+            self.submitted.set(self.submitted.get() + 1);
+            DirectScanoutPresentOutcome::Presented
+        }
+        fn abort(&self) {
+            self.aborted.set(self.aborted.get() + 1);
+        }
+    }
+
+    struct FakeScanoutTarget {
+        orientation: SurfaceOrientation,
+        last_buffer: RefCell<Option<Rc<FakeScanoutBuffer>>>,
+        disposed: Cell<bool>,
+    }
+
+    impl IPlatformRenderSurfaceRenderTarget for FakeScanoutTarget {
+        fn state(&self) -> PlatformRenderTargetState {
+            if self.disposed.get() {
+                PlatformRenderTargetState::DISPOSED
+            } else {
+                PlatformRenderTargetState::READY
+            }
+        }
+    }
+
+    impl IDirectScanoutRenderTarget for FakeScanoutTarget {
+        fn acquire_next_buffer(
+            &self,
+            scene_info: &RenderTargetSceneInfo,
+        ) -> Option<Rc<dyn IDirectScanoutBuffer>> {
+            let w = scene_info.size.width.max(1);
+            let h = scene_info.size.height.max(1);
+            let buf = Rc::new(FakeScanoutBuffer {
+                width: w,
+                height: h,
+                pixels: RefCell::new(vec![0u8; (w * h * 4) as usize]),
+                submitted: Cell::new(0),
+                aborted: Cell::new(0),
+            });
+            *self.last_buffer.borrow_mut() = Some(buf.clone());
+            Some(buf)
+        }
+
+        fn required_rotation_for_orientation(&self) -> SurfaceOrientation {
+            self.orientation
+        }
+
+        fn dispose(&self) {
+            self.disposed.set(true);
+        }
+    }
+
+    struct FakeScanoutSurface {
+        orientation: SurfaceOrientation,
+        created: Rc<Cell<u32>>,
+        target: Rc<FakeScanoutTarget>,
+    }
+
+    impl IPlatformRenderSurface for FakeScanoutSurface {
+        fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+            if kind == TypeId::of::<dyn IDirectScanoutPlatformSurface>() {
+                let view: Rc<dyn IDirectScanoutPlatformSurface> = Rc::new(FakeScanoutSurface {
+                    orientation: self.orientation,
+                    created: self.created.clone(),
+                    target: self.target.clone(),
+                });
+                return Some(Rc::new(view));
+            }
+            None
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    impl IDirectScanoutPlatformSurface for FakeScanoutSurface {
+        fn create_direct_scanout_render_target(&self) -> Rc<dyn IDirectScanoutRenderTarget> {
+            self.created.set(self.created.get() + 1);
+            self.target.clone()
+        }
+
+        fn direct_scanout_stats(&self) -> DirectScanoutStats {
+            DirectScanoutStats::default()
+        }
+    }
+
+    // SAFETY: test-only mock used on a single test thread.
+    unsafe impl Send for FakeScanoutSurface {}
+    unsafe impl Sync for FakeScanoutSurface {}
+
+    #[test]
+    fn direct_scanout_format_mapping_selects_expected_wgpu_formats() {
+        assert_eq!(
+            direct_scanout_wgpu_format(DirectScanoutPixelFormat::Xrgb8888),
+            Some((wgpu::TextureFormat::Bgra8Unorm, true))
+        );
+        assert_eq!(
+            direct_scanout_wgpu_format(DirectScanoutPixelFormat::Argb8888),
+            Some((wgpu::TextureFormat::Bgra8Unorm, true))
+        );
+        assert_eq!(
+            direct_scanout_wgpu_format(DirectScanoutPixelFormat::Xbgr8888),
+            Some((wgpu::TextureFormat::Rgba8Unorm, false))
+        );
+        assert_eq!(
+            direct_scanout_wgpu_format(DirectScanoutPixelFormat::Abgr8888),
+            Some((wgpu::TextureFormat::Rgba8Unorm, false))
+        );
+        assert_eq!(
+            direct_scanout_wgpu_format(DirectScanoutPixelFormat::Xrgb2101010),
+            None
+        );
+    }
+
+    #[test]
+    fn context_selects_direct_scanout_target_and_presents_frame_when_device_available() {
+        let context = ProGpuContext::new(None);
+        let created = Rc::new(Cell::new(0));
+        let target_impl = Rc::new(FakeScanoutTarget {
+            orientation: SurfaceOrientation::Rotation270,
+            last_buffer: RefCell::new(None),
+            disposed: Cell::new(false),
+        });
+        let surface: Arc<dyn IPlatformRenderSurface> = Arc::new(FakeScanoutSurface {
+            orientation: SurfaceOrientation::Rotation270,
+            created: created.clone(),
+            target: target_impl.clone(),
+        });
+        let rt = context.create_render_target(&[surface]);
+        if !context.has_device() {
+            // Headless environment without any Vulkan/GL adapter cleanly returns UnavailableRenderTarget.
+            assert!(!rt.platform_render_target_state().is_ready);
+            return;
+        }
+        assert_eq!(created.get(), 1);
+        assert_eq!(rt.required_rotation_for_orientation(), SurfaceOrientation::Rotation270);
+        assert!(rt.platform_render_target_state().is_ready);
+
+        let scene = RenderTargetSceneInfo::new(
+            PixelSize::new(64, 64),
+            1.0,
+            CompositionTransparencyLevel::None,
+        );
+        let (mut dc, _) = rt.try_create_drawing_context(&scene).unwrap();
+        dc.clear(Color::new(255, 0x10, 0x40, 0x80));
+        dc.dispose();
+
+        let last = target_impl.last_buffer.borrow().clone().unwrap();
+        assert_eq!(last.submitted.get(), 1);
+        assert_eq!(last.aborted.get(), 0);
+        rt.dispose();
+        assert!(target_impl.disposed.get());
+    }
+}
+

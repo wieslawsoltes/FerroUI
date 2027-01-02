@@ -10,7 +10,7 @@ use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_graphics_contracts::platform::ISurfaceOrientation;
 use ferroui_platform_core::platform::IOptionalFeatureProvider;
 use ferroui_platform_core::IDisposable;
-use ferroui_windowing_contracts::input::raw::{PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::input::raw::{PlatformRawInputEvent, PlatformRawInputEventKind, WindowId};
 use ferroui_windowing_contracts::platform::{
     AcrylicPlatformCompensationLevels, ICursorImpl, IPlatformHandle, IPopupImpl, ITopLevelImpl, PlatformThemeVariant,
     WindowResizeReason, WindowTransparencyLevel,
@@ -74,15 +74,42 @@ impl FramebufferToplevelImpl {
         });
 
         // The backend calls on the UI thread (the reference posts each
-        // event to it here, with the priority `Send`).
+        // event to it here, with the priority `Send`). Hardware cursor plane
+        // position and touch auto-hide update immediately before event grouping
+        // so pointer motion stays decoupled from UI-thread frame latency.
         let input_queue = this.input_queue.clone();
+        let hw_cursor = this.output_backend.hardware_cursor();
         let screen: Rc<dyn IScreenInfoProvider> = this.clone();
-        this.input_backend.initialize(screen, Rc::new(move |e: RawEvent| input_queue.handle_event(e)));
+        this.input_backend.initialize(
+            screen,
+            Rc::new(move |e: RawEvent| {
+                if let Some(cursor) = &hw_cursor {
+                    match e.kind() {
+                        PlatformRawInputEventKind::Pointer(pointer) => {
+                            cursor.set_logical_position(pointer.point.position);
+                        }
+                        PlatformRawInputEventKind::Wheel(wheel) => {
+                            cursor.set_logical_position(wheel.point.position);
+                        }
+                        PlatformRawInputEventKind::Touch(_) => {
+                            cursor.on_touch_input();
+                        }
+                        _ => {}
+                    }
+                }
+                input_queue.handle_event(e);
+            }),
+        );
         this
     }
 
     pub fn frame_size(&self) -> Option<Size> {
         None
+    }
+
+    /// The output backend driving this top-level.
+    pub fn output_backend(&self) -> &Arc<dyn IOutputBackend> {
+        &self.output_backend
     }
 }
 
@@ -197,7 +224,11 @@ impl ITopLevelImpl for FramebufferToplevelImpl {
         PixelPoint::from_point(point, 1.0)
     }
 
-    fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {}
+    fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
+        if let Some(hw_cursor) = self.output_backend.hardware_cursor() {
+            hw_cursor.set_cursor_impl(cursor.as_deref());
+        }
+    }
 
     fn closed(&self) -> Option<Rc<dyn Fn()>> {
         self.callbacks.closed.borrow().clone()
@@ -267,5 +298,97 @@ mod tests {
         output.set_scaling(1.0);
         assert_eq!(top_level.client_size(), Size::new(320.0, 240.0));
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn toplevel_routes_cursor_shapes_pointer_positions_and_touch_auto_hide_to_hardware_cursor() {
+        use crate::output::drm_cursor::tests::MockCursorPlaneOps;
+        use crate::output::{DrmCursorFactory, DrmHardwareCursorController};
+        use crate::{DrmOutputOptions, HardwareCursorPolicy};
+        use ferroui_geometry::PixelSize;
+        use ferroui_windowing_contracts::input::raw::{
+            InputDeviceId, InputDeviceKind, PlatformRawPointerEvent, PlatformRawTouchEvent, RawPointerEventType,
+            RawPointerPoint,
+        };
+        use ferroui_windowing_contracts::input::{RawInputModifiers, StandardCursorType};
+        use ferroui_windowing_contracts::platform::ICursorFactory;
+
+        struct MockCursorOutput {
+            cursor: Arc<DrmHardwareCursorController>,
+        }
+        impl IPlatformRenderSurface for MockCursorOutput {
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+        }
+        impl IOutputBackend for MockCursorOutput {
+            fn pixel_size(&self) -> PixelSize {
+                PixelSize::new(1280, 720)
+            }
+            fn scaling(&self) -> f64 {
+                1.0
+            }
+            fn set_scaling(&self, _value: f64) {}
+            fn as_render_surface(self: Arc<Self>) -> Arc<dyn IPlatformRenderSurface> {
+                self
+            }
+            fn hardware_cursor(&self) -> Option<Arc<DrmHardwareCursorController>> {
+                Some(self.cursor.clone())
+            }
+        }
+
+        struct TestInput {
+            cb: RefCell<Option<Rc<dyn Fn(RawEvent)>>>,
+        }
+        impl IInputBackend for TestInput {
+            fn initialize(&self, _screen: Rc<dyn IScreenInfoProvider>, on_input: Rc<dyn Fn(RawEvent)>) {
+                *self.cb.borrow_mut() = Some(on_input);
+            }
+        }
+
+        let ops = MockCursorPlaneOps::new(true);
+        let opts = DrmOutputOptions { cursor_policy: HardwareCursorPolicy::Auto, ..Default::default() };
+        let cursor =
+            DrmHardwareCursorController::new_with_ops(ops, 10, PixelSize::new(1280, 720), &opts).unwrap();
+        let output = Arc::new(MockCursorOutput { cursor: cursor.clone() });
+        let input = Rc::new(TestInput { cb: RefCell::new(None) });
+        let top_level = FramebufferToplevelImpl::new(output, input.clone(), None);
+
+        let factory = DrmCursorFactory;
+        top_level.set_cursor(Some(factory.get_cursor(StandardCursorType::Hand)));
+        assert!(!cursor.is_visible(), "Auto policy keeps cursor hidden before pointer input");
+
+        let emit = input.cb.borrow().clone().unwrap();
+        let wid = ITopLevelImpl::window_id(&*top_level);
+        let ptr_event = Rc::new(PlatformRawInputEvent::new(
+            wid,
+            InputDeviceId::new(1),
+            InputDeviceKind::Mouse,
+            1,
+            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                RawPointerEventType::Move,
+                RawPointerPoint::at(Point::new(320.0, 240.0)),
+                RawInputModifiers::NONE,
+            )),
+        ));
+        emit(ptr_event);
+        assert!(cursor.is_visible());
+        assert_eq!(cursor.physical_position(), (320, 240));
+
+        let touch_event = Rc::new(PlatformRawInputEvent::new(
+            wid,
+            InputDeviceId::new(2),
+            InputDeviceKind::Touch,
+            2,
+            PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                RawPointerEventType::TouchBegin,
+                RawPointerPoint::at(Point::new(100.0, 100.0)),
+                1,
+                RawInputModifiers::NONE,
+            )),
+        ));
+        emit(touch_event);
+        assert!(!cursor.is_visible());
+        assert_eq!(cursor.stats().touch_auto_hides, 1);
     }
 }

@@ -1,6 +1,8 @@
 //! The outputs of the platform: what the one top-level is drawn onto.
 
 pub mod drm;
+pub mod drm_atomic;
+pub mod drm_cursor;
 #[cfg(feature = "dawn")]
 pub mod dawn_drm_output;
 mod drm_bindings;
@@ -13,10 +15,19 @@ mod fbdev_output;
 mod i_gl_output_backend;
 mod i_output_backend;
 pub mod output_backend_selection;
+pub mod progpu_drm_output;
 #[cfg(feature = "vulkan")]
 pub mod vulkan_drm_output;
 
 pub use drm::{DrmModeConnection, DrmModeSubPixel};
+pub use drm_atomic::{
+    AtomicPlaneState, DrmAtomicController, DrmAtomicStats, DrmCapabilities, DrmDpmsMode, DrmFormatModifierSet,
+    DrmPlaneInfo, DrmPlaneProps, DrmPlaneType,
+};
+pub use drm_cursor::{
+    logical_to_physical_cursor_position, CursorImageData, DrmCursorFactory, DrmCursorImpl,
+    DrmHardwareCursorController, HardwareCursorStats,
+};
 pub use drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
 #[cfg(target_os = "linux")]
 pub use drm_output::DrmOutput;
@@ -36,6 +47,9 @@ pub use i_gl_output_backend::IGlOutputBackend;
 pub use i_output_backend::{DrmPlatformHandle, IOutputBackend};
 pub use output_backend_selection::{
     DrmOutputBackendPreference, OutputBackendKind, VulkanDrmPresentationMode,
+};
+pub use progpu_drm_output::{
+    ExternalDmaBufDescriptor, ProGpuDrmOutput, ProGpuDrmOutputOptions, ProGpuScanoutAllocationMode,
 };
 #[cfg(feature = "vulkan")]
 pub use vulkan_drm_output::VulkanDrmOutputOptions;

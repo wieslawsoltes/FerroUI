@@ -265,4 +265,16 @@ theorem progpu_advanced_blend_region_mask_elision_sound
     w3cAdvancedBlendOut 0 dst = dst := by
   cases multiRegion <;> simp [attachLayerRegionMask, w3cAdvancedBlendOut]
 
+/-- Models `ProGpuDirectScanoutTarget` frame submission (`targets.rs`):
+    `Presented` (`0`) and `Busy` (`1`) preserve scanout allocations, whereas
+    `SurfaceLost` (`2`) signals reallocation on the next frame. -/
+def directScanoutNeedsRealloc (outcome : Nat) : Bool :=
+  outcome == 2
+
+theorem progpu_direct_scanout_target_present_outcome_sound :
+    directScanoutNeedsRealloc 0 = false ∧
+    directScanoutNeedsRealloc 1 = false ∧
+    directScanoutNeedsRealloc 2 = true := by
+  decide
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.Root

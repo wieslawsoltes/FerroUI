@@ -29,6 +29,56 @@ pub struct Pixels {
     pub revision: u64,
 }
 
+/// Zero-copy `zwp_linux_dmabuf_v1` client buffer imported for fullscreen KMS direct scanout.
+#[derive(Clone, Debug)]
+pub struct DmaBufSurface {
+    pub fd: Arc<std::os::fd::OwnedFd>,
+    pub width: u32,
+    pub height: u32,
+    pub stride: u32,
+    pub offset: u32,
+    pub drm_format: u32,
+    pub modifier: u64,
+    pub revision: u64,
+}
+
+/// Current Wayland client pointer cursor state forwarded to hardware cursor planes or host TopLevel.
+#[derive(Clone, Debug, Default)]
+pub enum CursorState {
+    #[default]
+    Default,
+    Hidden,
+    Named(String),
+    Surface {
+        pixels: Arc<Pixels>,
+        hotspot_x: i32,
+        hotspot_y: i32,
+    },
+}
+
+impl CursorState {
+    /// Returns whether two cursor states represent the same visual cursor image and hotspot.
+    pub fn same_visual(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Default, Self::Default) | (Self::Hidden, Self::Hidden) => true,
+            (Self::Named(a), Self::Named(b)) => a == b,
+            (
+                Self::Surface {
+                    pixels: a,
+                    hotspot_x: ax,
+                    hotspot_y: ay,
+                },
+                Self::Surface {
+                    pixels: b,
+                    hotspot_x: bx,
+                    hotspot_y: by,
+                },
+            ) => a.revision == b.revision && a.width == b.width && a.height == b.height && ax == bx && ay == by,
+            _ => false,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Surface {
     pub id: u64,
@@ -37,7 +87,9 @@ pub struct Surface {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    pub opaque: bool,
     pub pixels: Arc<Pixels>,
+    pub dmabuf: Option<Arc<DmaBufSurface>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -65,6 +117,7 @@ pub struct Scene {
     pub windows: Vec<ClientWindow>,
     pub workspace_count: usize,
     pub current_workspace: usize,
+    pub cursor: CursorState,
 }
 
 const INITIAL_WORKSPACES: usize = 4;
@@ -76,6 +129,7 @@ impl Default for Scene {
             windows: Vec::new(),
             workspace_count: INITIAL_WORKSPACES,
             current_workspace: 0,
+            cursor: CursorState::Default,
         }
     }
 }
@@ -148,7 +202,37 @@ pub enum Input {
     AlwaysOnTop(u64),
     Maximize(u64),
     Minimize(u64),
+    TouchDown {
+        id: i32,
+        x: f64,
+        y: f64,
+        time: u32,
+    },
+    TouchMotion {
+        id: i32,
+        x: f64,
+        y: f64,
+        time: u32,
+    },
+    TouchUp {
+        id: i32,
+        time: u32,
+    },
+    TouchCancel,
     Presented(u64),
+}
+
+/// Configuration for the embedded Wayland compositor display.
+#[derive(Clone, Debug)]
+pub struct ServerConfig {
+    /// Initial logical output width.
+    pub width: i32,
+    /// Initial logical output height.
+    pub height: i32,
+    /// Integer Wayland `wl_output` scale factor (clamped to `>= 1`).
+    pub scale: i32,
+    /// Additional `(drm_fourcc, drm_modifier)` pairs advertised by the KMS primary plane.
+    pub dmabuf_formats: Vec<(u32, u64)>,
 }
 
 enum Command {
@@ -170,6 +254,27 @@ impl Server {
         name: Option<&str>,
         wake: impl Fn() + Send + Sync + 'static,
     ) -> io::Result<Self> {
+        Self::start_with_config(
+            ServerConfig {
+                width,
+                height,
+                scale: 1,
+                dmabuf_formats: Vec::new(),
+            },
+            name,
+            wake,
+        )
+    }
+
+    pub fn start_with_config(
+        config: ServerConfig,
+        name: Option<&str>,
+        wake: impl Fn() + Send + Sync + 'static,
+    ) -> io::Result<Self> {
+        let width = config.width;
+        let height = config.height;
+        let scale = config.scale.max(1);
+        let dmabuf_formats = config.dmabuf_formats;
         if width <= 0 || height <= 0 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -224,7 +329,7 @@ impl Server {
                     let mut events = EventLoop::<State>::try_new().map_err(io::Error::other)?;
                     let mut display = Display::<State>::new().map_err(io::Error::other)?;
                     let dh = display.handle();
-                    let mut state = State::new(&dh, width, height)?;
+                    let mut state = State::new(&dh, width, height, scale, &dmabuf_formats)?;
                     let handle = events.handle();
                     handle
                         .insert_source(listener, move |stream, _, state| {

@@ -5235,6 +5235,52 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::surfaces::DirectScanoutPixelFormat` with the value `value`.
+    pub fn direct_scanout_pixel_format_from(value: i32) -> Outcome<::ferroui_base::platform::surfaces::DirectScanoutPixelFormat> {
+        match value {
+            0 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xrgb8888),
+            1 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Argb8888),
+            2 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xbgr8888),
+            3 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Abgr8888),
+            4 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xrgb2101010),
+            5 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Argb2101010),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::surfaces::DirectScanoutPixelFormat`.
+    pub fn direct_scanout_pixel_format_to(value: ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat) -> i32 {
+        match value {
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xrgb8888 => 0,
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Argb8888 => 1,
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xbgr8888 => 2,
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Abgr8888 => 3,
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Xrgb2101010 => 4,
+            ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::Argb2101010 => 5,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::surfaces::DirectScanoutPresentOutcome` with the value `value`.
+    pub fn direct_scanout_present_outcome_from(value: i32) -> Outcome<::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome> {
+        match value {
+            0 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::Presented),
+            1 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::AtomicTestRejected),
+            2 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::SurfaceLost),
+            3 => Ok(::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::Busy),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::surfaces::DirectScanoutPresentOutcome`.
+    pub fn direct_scanout_present_outcome_to(value: ::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome) -> i32 {
+        match value {
+            ::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::Presented => 0,
+            ::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::AtomicTestRejected => 1,
+            ::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::SurfaceLost => 2,
+            ::ferroui_base::platform::surfaces::DirectScanoutPresentOutcome::Busy => 3,
+        }
+    }
+
     /// The member of `ferroui_base::platform::surfaces::SubpixelGeometry` with the value `value`.
     pub fn subpixel_geometry_from(value: i32) -> Outcome<::ferroui_base::platform::surfaces::SubpixelGeometry> {
         match value {
@@ -10119,6 +10165,54 @@ impl FerroBaseWebResourceCacheStats {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::WebResourceCacheStats) -> Self {
         Self { entries: shim::count(value.entries), bytes: shim::count(value.bytes), active_leases: shim::count(value.active_leases), in_flight: shim::count(value.in_flight), hits: value.hits, misses: value.misses, evictions: value.evictions, coalesced_hits: value.coalesced_hits }
+    }
+}
+
+/// `ferroui_base::platform::surfaces::DirectScanoutDamageRect` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseDirectScanoutDamageRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl FerroBaseDirectScanoutDamageRect {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::surfaces::DirectScanoutDamageRect> {
+        Ok(::ferroui_base::platform::surfaces::DirectScanoutDamageRect { x: self.x, y: self.y, width: self.width, height: self.height })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::surfaces::DirectScanoutDamageRect) -> Self {
+        Self { x: value.x, y: value.y, width: value.width, height: value.height }
+    }
+}
+
+/// `ferroui_base::platform::surfaces::DirectScanoutStats` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseDirectScanoutStats {
+    pub frames_presented: u64,
+    pub zero_copy_frames: u64,
+    pub mapped_frames: u64,
+    pub atomic_commits: u64,
+    pub legacy_flips: u64,
+    pub test_only_rejections: u64,
+    pub atomic_active: bool,
+    pub hardware_cursor_active: bool,
+}
+
+impl FerroBaseDirectScanoutStats {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::surfaces::DirectScanoutStats> {
+        Ok(::ferroui_base::platform::surfaces::DirectScanoutStats { frames_presented: self.frames_presented, zero_copy_frames: self.zero_copy_frames, mapped_frames: self.mapped_frames, atomic_commits: self.atomic_commits, legacy_flips: self.legacy_flips, test_only_rejections: self.test_only_rejections, atomic_active: self.atomic_active, hardware_cursor_active: self.hardware_cursor_active })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::surfaces::DirectScanoutStats) -> Self {
+        Self { frames_presented: value.frames_presented, zero_copy_frames: value.zero_copy_frames, mapped_frames: value.mapped_frames, atomic_commits: value.atomic_commits, legacy_flips: value.legacy_flips, test_only_rejections: value.test_only_rejections, atomic_active: value.atomic_active, hardware_cursor_active: value.hardware_cursor_active }
     }
 }
 
@@ -66537,6 +66631,325 @@ pub extern "C" fn ferro_i_browser_web_gpu_platform_surface_on_frame_presented(th
     })
 }
 
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_xrgb8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_argb8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XBGR8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_xbgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XBGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ABGR8888` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_abgr8888(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ABGR8888;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB2101010` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_xrgb2101010(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_XRGB2101010;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB2101010` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_direct_scanout_fourcc_argb2101010(out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DIRECT_SCANOUT_FOURCC_ARGB2101010;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::slot` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_slot(this: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::slot(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_size(this: FerroHandle, out: *mut crate::FerroBasePixelSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::size(receiver);
+            out.set(crate::FerroBasePixelSize::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::scaling` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_scaling(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::scaling(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::format` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_format(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::format(receiver);
+            out.set(crate::enums::direct_scanout_pixel_format_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::buffer_kind` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_buffer_kind(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::buffer_kind(receiver);
+            out.set(crate::opaque::insert_value::<::ferroui_base::platform::surfaces::DirectScanoutBufferKind>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::submit` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_buffer_submit(this: FerroHandle, damage: *const crate::FerroBaseDirectScanoutDamageRect, damage_count: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let damage = unsafe { shim::slice(damage, damage_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::submit(receiver, &damage);
+            out.set(crate::enums::direct_scanout_present_outcome_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::mark_zero_copy_rendered` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_direct_scanout_buffer_mark_zero_copy_rendered(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::mark_zero_copy_rendered(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutBuffer::abort` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_direct_scanout_buffer_abort(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer, _>(this, |receiver| {
+            ::ferroui_base::platform::surfaces::IDirectScanoutBuffer::abort(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::acquire_next_buffer` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_render_target_acquire_next_buffer(this: FerroHandle, scene_info: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::platform::RenderTargetSceneInfo, _>(scene_info, |scene_info| {
+                let result = ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::acquire_next_buffer(receiver, scene_info);
+                out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutBuffer>(result));
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_zero_copy_dmabuf` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_render_target_supports_zero_copy_dmabuf(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_zero_copy_dmabuf(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_damage_clips` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_render_target_supports_damage_clips(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::supports_damage_clips(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::required_rotation_for_orientation` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_render_target_required_rotation_for_orientation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::required_rotation_for_orientation(receiver);
+            out.set(crate::enums::surface_orientation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::dispose` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_direct_scanout_render_target_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget, _>(this, |receiver| {
+            ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::is_direct_scanout_eligible` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_platform_surface_is_direct_scanout_eligible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::is_direct_scanout_eligible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::create_direct_scanout_render_target` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_platform_surface_create_direct_scanout_render_target(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::create_direct_scanout_render_target(receiver);
+            out.set(crate::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutRenderTarget>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::direct_scanout_stats` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_direct_scanout_platform_surface_direct_scanout_stats(this: FerroHandle, out: *mut crate::FerroBaseDirectScanoutStats) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface::direct_scanout_stats(receiver);
+            out.set(crate::FerroBaseDirectScanoutStats::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::try_get_direct_scanout_surface` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_try_get_direct_scanout_surface(surface: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::surfaces::IPlatformRenderSurface, _>(surface, |surface| {
+            let result = ::ferroui_base::platform::surfaces::try_get_direct_scanout_surface(surface);
+            out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::platform::surfaces::IDirectScanoutPlatformSurface>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::surfaces::IFramebufferPlatformSurface::create_framebuffer_render_target` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_framebuffer_platform_surface_create_framebuffer_render_target(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -70054,6 +70467,115 @@ pub unsafe extern "C" fn ferro_png_bitmap_encoder_options_default(out: *mut crat
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::imaging::PngBitmapEncoderOptions::DEFAULT;
         out.set(crate::FerroBasePngBitmapEncoderOptions::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_drm_fourcc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_to_drm_fourcc(this: i32, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_drm_fourcc(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::from_drm_fourcc` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_from_drm_fourcc(fourcc: u32, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::from_drm_fourcc(fourcc);
+        match result { Some(result) => { present.set(true); out.set(crate::enums::direct_scanout_pixel_format_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::bytes_per_pixel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_bytes_per_pixel(this: i32, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::bytes_per_pixel(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_opaque` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_is_opaque(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_opaque(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_rgba_order` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_is_rgba_order(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::is_rgba_order(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_to_pixel_format(this: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format(receiver);
+        out.set(crate::opaque::optional_insert_value::<::ferroui_base::platform::PixelFormat>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_pixel_format_to_pixel_format_by_value(this: i32, out: *mut crate::FerroBasePixelFormat, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = crate::enums::direct_scanout_pixel_format_from(this)?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutPixelFormat::to_pixel_format(receiver);
+        match result { Some(result) => { present.set(true); out.set(crate::FerroBasePixelFormat::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutDamageRect::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_damage_rect_new(x: i32, y: i32, width: i32, height: i32, out: *mut crate::FerroBaseDirectScanoutDamageRect) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutDamageRect::new(x, y, width, height);
+        out.set(crate::FerroBaseDirectScanoutDamageRect::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::surfaces::DirectScanoutDamageRect::clamp_to_bounds` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_direct_scanout_damage_rect_clamp_to_bounds(this: *const crate::FerroBaseDirectScanoutDamageRect, max_width: i32, max_height: i32, out: *mut crate::FerroBaseDirectScanoutDamageRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::platform::surfaces::DirectScanoutDamageRect::clamp_to_bounds(receiver, max_width, max_height);
+        match result { Some(result) => { present.set(true); out.set(crate::FerroBaseDirectScanoutDamageRect::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }

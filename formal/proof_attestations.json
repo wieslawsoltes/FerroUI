@@ -5884,6 +5884,28 @@
         "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
       ],
       "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#2693: generated C ABI base enum bindings for DirectScanoutPresentOutcome and direct-scanout surface types; no hand-written logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/linuxframebuffer.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_linuxframebuffer.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+      ],
+      "reason": "#2693: generated C ABI LinuxFramebuffer enum/type bindings for atomic KMS, hardware cursor policy, and ProGPU direct scanout; no hand-written logic."
     }
   ]
 }

@@ -2,12 +2,13 @@
 use super::{state::State, Input};
 use smithay::input::keyboard::{KeyboardTarget, Layout, SerializedMods};
 use smithay::{
-    backend::input::{Axis, AxisSource, ButtonState, KeyState},
+    backend::input::{Axis, AxisSource, ButtonState, KeyState, TouchSlot},
     delegate_data_device, delegate_seat,
     desktop::{find_popup_root_surface, PopupKeyboardGrab, PopupKind, PopupPointerGrab},
     input::{
         keyboard::FilterResult,
         pointer::{AxisFrame, ButtonEvent, CursorImageStatus, Focus, MotionEvent},
+        touch::{DownEvent as TouchDownEvent, MotionEvent as TouchMotionEvent, UpEvent as TouchUpEvent},
         Seat, SeatHandler, SeatState,
     },
     reexports::{
@@ -283,6 +284,66 @@ impl State {
                 }
                 self.focus(None);
             }
+            Input::TouchDown { id, x, y, time } if x.is_finite() && y.is_finite() => {
+                let Some(touch) = self.seat.get_touch() else {
+                    return;
+                };
+                let point: Point<f64, Logical> = (x, y).into();
+                let hit = self.hit(point);
+                if !touch.is_grabbed() {
+                    if let Some((_, _, win_id)) = &hit {
+                        self.focus(Some(*win_id));
+                    }
+                }
+                let focus = hit.map(|(wl, origin, _)| (wl, origin));
+                touch.down(
+                    self,
+                    focus,
+                    &TouchDownEvent {
+                        slot: TouchSlot::from(Some(id.max(0) as u32)),
+                        location: point,
+                        serial: SERIAL_COUNTER.next_serial(),
+                        time,
+                    },
+                );
+                touch.frame(self);
+            }
+            Input::TouchMotion { id, x, y, time } if x.is_finite() && y.is_finite() => {
+                let Some(touch) = self.seat.get_touch() else {
+                    return;
+                };
+                let point: Point<f64, Logical> = (x, y).into();
+                let focus = self.hit(point).map(|(wl, origin, _)| (wl, origin));
+                touch.motion(
+                    self,
+                    focus,
+                    &TouchMotionEvent {
+                        slot: TouchSlot::from(Some(id.max(0) as u32)),
+                        location: point,
+                        time,
+                    },
+                );
+                touch.frame(self);
+            }
+            Input::TouchUp { id, time } => {
+                let Some(touch) = self.seat.get_touch() else {
+                    return;
+                };
+                touch.up(
+                    self,
+                    &TouchUpEvent {
+                        slot: TouchSlot::from(Some(id.max(0) as u32)),
+                        serial: SERIAL_COUNTER.next_serial(),
+                        time,
+                    },
+                );
+                touch.frame(self);
+            }
+            Input::TouchCancel => {
+                if let Some(touch) = self.seat.get_touch() {
+                    touch.cancel(self);
+                }
+            }
             _ => {}
         }
     }
@@ -445,7 +506,9 @@ impl SeatHandler for State {
     fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
         set_data_device_focus(&self.display, seat, focused.and_then(Resource::client));
     }
-    fn cursor_image(&mut self, _: &Seat<Self>, _: CursorImageStatus) {}
+    fn cursor_image(&mut self, _: &Seat<Self>, status: CursorImageStatus) {
+        self.set_cursor_status(status);
+    }
 }
 impl SelectionHandler for State {
     type SelectionUserData = ();
