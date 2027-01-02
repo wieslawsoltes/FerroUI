@@ -10,8 +10,8 @@ use ferroui_base::{
     FerroObjectImpl, FerroProperty, Ref, StyledElementImpl, StyledProperty,
 };
 use ferroui_base::platform::notifications::{
-    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationButtonStyle, AppNotificationManager,
-    AppNotificationScenario,
+    AppNotification, AppNotificationActivationType, AppNotificationBuilder, AppNotificationButton,
+    AppNotificationButtonStyle, AppNotificationManager, AppNotificationScenario,
 };
 use ferroui_xaml_interactivity::{StyledElementAction, StyledElementActionImpl};
 use std::cell::OnceCell;
@@ -50,6 +50,14 @@ ferro_properties! {
             FerroProperty::register::<AppNotificationButtonDefinition, _>(
                 "ButtonStyle",
                 AppNotificationButtonStyle::Default,
+            )
+        }
+
+        /// Identifies the `ActivationType` property.
+        pub fn activation_type_property() -> StyledProperty<AppNotificationActivationType> {
+            FerroProperty::register::<AppNotificationButtonDefinition, _>(
+                "ActivationType",
+                AppNotificationActivationType::Foreground,
             )
         }
     }
@@ -93,10 +101,20 @@ impl AppNotificationButtonDefinition {
         self.set_value(Self::button_style_property(), value)
     }
 
+    /// Whether a click brings the application to the front.
+    pub fn activation_type(&self) -> AppNotificationActivationType {
+        self.get_value(Self::activation_type_property())
+    }
+
+    pub fn set_activation_type(&self, value: AppNotificationActivationType) {
+        self.set_value(Self::activation_type_property(), value)
+    }
+
     fn to_button(&self) -> AppNotificationButton {
         AppNotificationButton::new(self.content().unwrap_or_default())
             .add_encoded_arguments(self.arguments().as_deref().unwrap_or_default())
             .set_button_style(self.button_style())
+            .set_activation_type(self.activation_type())
     }
 }
 
@@ -152,7 +170,7 @@ ferroui_base::ferro_markup_type!(class AppNotificationButtonDefinitions {
 
 /// Shows a system notification of the application through [`AppNotificationManager`]: a title, a line of text and an optional second one, an
 /// optional hero image, the arguments delivered when the notification is activated, a tag, a
-/// group, a scenario and the buttons (the content of the action in markup).
+/// group, a channel, a sound, a scenario and the buttons (the content of the action in markup).
 ///
 /// The action returns `false` where notifications are not supported or the platform refuses the
 /// notification. The clicks arrive at `AppNotificationManager::notification_invoked` once the
@@ -207,6 +225,16 @@ ferro_properties! {
         /// Identifies the `Group` property.
         pub fn group_property() -> StyledProperty<Option<String>> {
             FerroProperty::register::<ShowAppNotificationAction, _>("Group", None)
+        }
+
+        /// Identifies the `ChannelId` property.
+        pub fn channel_id_property() -> StyledProperty<Option<String>> {
+            FerroProperty::register::<ShowAppNotificationAction, _>("ChannelId", None)
+        }
+
+        /// Identifies the `AudioUri` property.
+        pub fn audio_uri_property() -> StyledProperty<Option<Uri>> {
+            FerroProperty::register::<ShowAppNotificationAction, _>("AudioUri", None)
         }
 
         /// Identifies the `Scenario` property.
@@ -270,6 +298,12 @@ impl ShowAppNotificationAction {
         }
         if let Some(group) = self.group() {
             builder = builder.set_group(group);
+        }
+        if let Some(channel_id) = self.channel_id() {
+            builder = builder.set_channel_id(channel_id);
+        }
+        if let Some(audio) = self.audio_uri() {
+            builder = builder.set_audio_uri(audio.to_string());
         }
         builder = builder.set_scenario(self.scenario());
         for button in self.buttons().to_vec() {
@@ -339,6 +373,26 @@ impl ShowAppNotificationAction {
 
     pub fn set_group(&self, value: Option<String>) {
         self.set_value(Self::group_property(), value)
+    }
+
+    /// The id of the channel the notification is posted to, where the platform has channels
+    /// (Android).
+    pub fn channel_id(&self) -> Option<String> {
+        self.get_value(Self::channel_id_property())
+    }
+
+    pub fn set_channel_id(&self, value: Option<String>) {
+        self.set_value(Self::channel_id_property(), value)
+    }
+
+    /// The sound the notification plays in place of the platform's (see
+    /// `AppNotificationBuilder::set_audio_uri` for the URIs each platform plays).
+    pub fn audio_uri(&self) -> Option<Uri> {
+        self.get_value(Self::audio_uri_property())
+    }
+
+    pub fn set_audio_uri(&self, value: Option<Uri>) {
+        self.set_value(Self::audio_uri_property(), value)
     }
 
     pub fn scenario(&self) -> AppNotificationScenario {

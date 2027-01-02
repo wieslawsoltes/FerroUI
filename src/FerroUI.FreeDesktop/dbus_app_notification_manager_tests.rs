@@ -5,8 +5,8 @@
 use super::*;
 use crate::test_support::{expect_calls, log, peer_call, pump_until, scope, show, Log, TestConnections};
 use ferroui_base::platform::notifications::{
-    AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop, AppNotificationProgressBar,
-    AppNotificationSetting,
+    AppNotificationBuilder, AppNotificationButton, AppNotificationConversation, AppNotificationImageCrop,
+    AppNotificationProgressBar, AppNotificationSetting,
 };
 use ferroui_base::reactive::Subscription;
 use ferroui_base::FerroLocator;
@@ -132,7 +132,7 @@ fn portal_fixture(version: u32, flatpak: Option<FlatpakApplication>) -> Fixture 
     let connections = TestConnections::new(PORTAL_PATH, move |builder| builder.serve_at(PORTAL_PATH, portal));
     connections.start(PORTAL_SERVICE);
     let manager =
-        DBusAppNotificationManager::with_backend(Some(connections.client.clone()), "Chat", Backend::Portal, flatpak);
+        DBusAppNotificationManager::with_backend(Some(connections.client.clone()), "Chat", Backend::Portal, flatpak, None);
     let locator = register(&manager);
     Fixture { connections, log, manager, _locator: locator }
 }
@@ -538,6 +538,54 @@ fn the_server_gets_actions_and_hints() {
         .set_scenario(AppNotificationScenario::Reminder)
         .build_notification();
     assert!(NotificationContent::of(&reminder).server_hints(false).contains_key("resident"));
+}
+
+#[test]
+fn a_conversation_has_a_category_and_a_sound_of_the_application_is_a_file() {
+    let message = AppNotificationBuilder::new()
+        .add_text("Ada")
+        .set_audio_uri("file:///usr/share/chat/My%20Sounds/message.oga")
+        .set_conversation(AppNotificationConversation::new("9"))
+        .build_notification();
+    let content = NotificationContent::of(&message);
+    let hints = content.server_hints(false);
+    assert_eq!(hints.get("category"), Some(&Variant::from("im.received")));
+    assert_eq!(hints.get("sound-file"), Some(&Variant::from("/usr/share/chat/My Sounds/message.oga")));
+    assert!(!hints.contains_key("sound-name"));
+    assert_eq!(content.portal_notification(None, false, 2).get("category"), Some(&Variant::from("im.message")));
+    assert!(!content.portal_notification(None, false, 1).contains_key("category"));
+
+    // Another scheme is no file the server can read, and a notification of no conversation has no
+    // category.
+    let other = AppNotificationBuilder::new()
+        .add_text("Title")
+        .set_audio_uri("ferres://Chat/Assets/message.oga")
+        .build_notification();
+    let hints_of_other = NotificationContent::of(&other);
+    let hints = hints_of_other.server_hints(false);
+    assert!(!hints.contains_key("sound-file"));
+    assert!(!hints.contains_key("category"));
+}
+
+#[test]
+fn the_server_is_told_the_desktop_entry() {
+    let _scope = scope();
+    let log: Log = Arc::default();
+    let server =
+        Server { next_id: Arc::new(AtomicU32::new(100)), capabilities: vec!["body".to_string()], log: log.clone() };
+    let connections = TestConnections::new(PATH, move |builder| builder.serve_at(PATH, server));
+    connections.start(SERVICE);
+    let manager = DBusAppNotificationManager::with_backend(
+        Some(connections.client.clone()),
+        "Chat",
+        Backend::Server,
+        None,
+        Some("org.example.Chat".to_string()),
+    );
+    let _locator = register(&manager);
+    shown(&mut AppNotificationBuilder::new().add_text("Ada").build_notification());
+    pump_until(|| !log.lock().unwrap().is_empty());
+    assert!(log.lock().unwrap()[0].contains("desktop-entry=org.example.Chat"), "{:?}", log.lock().unwrap());
 }
 
 #[test]

@@ -8,11 +8,14 @@
 //!
 //! The first text is the summary; the other texts, the attribution text and the status of the
 //! progress bar are the body, escaped where the server reads markup (`body-markup`). The sound
-//! event is the `sound-name` hint (sound theme names), the progress bar the `value` hint, and the
+//! event is the `sound-name` hint (sound theme names), the sound of a `file:` URI the `sound-file`
+//! hint, the progress bar the `value` hint, and the
 //! first image of a `file:` URI (the hero image, the inline image, the logo override) the
 //! `image-path` hint; the logo override is also the icon of the application. The portal takes no
 //! path from a sandbox: it is given the icon (the logo override, else the image) as bytes, of at
-//! most 4 MiB. The `Alarm`, `IncomingCall` and `Urgent` scenarios are critical (`urgent` on the
+//! most 4 MiB. A notification of a conversation is of the category of received messages
+//! (`im.received`, `im.message` on version 2 of the portal), and the server is told the desktop
+//! entry of the application (`desktop-entry`) where the process has one. The `Alarm`, `IncomingCall` and `Urgent` scenarios are critical (`urgent` on the
 //! portal), and so is the `High` priority (`high` on the portal); a suppressed display is of low
 //! urgency and plays no sound (`low` on the portal). Reminders, alarms and calls are resident, and
 //! a notification with a scenario or inputs stays until the user closes it. A muted notification
@@ -52,10 +55,13 @@
 //! without one, and `request_permission` resolves at once (the defaults of the contract). Combo
 //! boxes, the text boxes no button sends (and the one a button sends where there are no replies),
 //! the styles, icons and tool tips of the buttons, the time stamp, the expiration and the expiry on
-//! reboot are not shown, and the portal plays no sound event.
+//! reboot are not shown, the header and the circle of the logo override have no counterpart, and
+//! the portal plays no sound event and no sound of the application. An activation in the
+//! background is one like the others: the server raises no window of the application by itself.
 
 use crate::dbus_call_queue::{DBusCallError, DBusCallQueue};
 use crate::dbus_helper::DBusHelper;
+use crate::desktop_entry::desktop_entry_of_process;
 use crate::signal_watch::watch_stream;
 use crate::ui_thread_object::UiThreadHandle;
 use ferroui_platform_core::logging::{LogEventLevel, Logger};
@@ -226,7 +232,11 @@ pub(crate) struct NotificationContent {
     /// 0 when it stays until it is closed, -1 for the time of the server.
     pub(crate) expire_timeout: i32,
     pub(crate) sound_name: Option<&'static str>,
+    /// The path of the sound of the application.
+    pub(crate) sound_file: Option<String>,
     pub(crate) suppress_sound: bool,
+    /// The notification is one of a conversation.
+    pub(crate) conversation: bool,
     pub(crate) value: Option<i32>,
     pub(crate) image_path: Option<String>,
     /// The path of the logo override: the icon of the application.
@@ -282,7 +292,9 @@ impl NotificationContent {
             ),
             expire_timeout: if stays { 0 } else { -1 },
             sound_name: notification.audio_event().map(sound_name),
+            sound_file: notification.audio_uri().and_then(file_path),
             suppress_sound: notification.is_audio_muted() || suppressed,
+            conversation: notification.conversation().is_some(),
             value: notification.progress_bar().map(|progress| (progress.value() * 100.0).round() as i32),
             image_path: images.into_iter().flatten().find_map(file_path),
             icon_path: notification.app_logo_override().and_then(|(uri, _)| file_path(uri)),
@@ -317,6 +329,12 @@ impl NotificationContent {
         hints.insert("urgency", Variant::U8(self.urgency));
         if let Some(sound_name) = self.sound_name {
             hints.insert("sound-name", Variant::from(sound_name));
+        }
+        if let Some(sound_file) = &self.sound_file {
+            hints.insert("sound-file", Variant::from(sound_file.as_str()));
+        }
+        if self.conversation {
+            hints.insert("category", Variant::from("im.received"));
         }
         if self.suppress_sound {
             hints.insert("suppress-sound", Variant::Bool(true));
@@ -389,6 +407,9 @@ impl NotificationContent {
         }
         if version >= 2 && self.suppress_sound {
             notification.insert("sound", Variant::from("silent"));
+        }
+        if version >= 2 && self.conversation {
+            notification.insert("category", Variant::from("im.message"));
         }
         notification
     }
@@ -647,6 +668,8 @@ pub struct DBusAppNotificationManager {
     backend: Backend,
     /// The name the server shows; empty for the application's name, else the executable's.
     app_name: String,
+    /// The desktop entry of the application, which the server is told.
+    desktop_entry: Option<String>,
     /// The application `register` serves in a Flatpak.
     flatpak: Option<FlatpakApplication>,
     /// The session of the portal identifiers of the notifications without a tag.
@@ -685,28 +708,31 @@ impl DBusAppNotificationManager {
             String::new(),
             backend_of_process(),
             flatpak_application_of_process(),
+            desktop_entry_of_process(),
         )
     }
 
     /// The service over `connection` through the notification server of the desktop, which shows
     /// the notifications as `app_name`.
     pub fn with_connection(connection: Option<Connection>, app_name: impl Into<String>) -> Rc<Self> {
-        Self::with_backend(connection, app_name, Backend::Server, None)
+        Self::with_backend(connection, app_name, Backend::Server, None, None)
     }
 
     /// The service over `connection` through `backend`; `flatpak` is the application `register`
-    /// serves on the portal.
+    /// serves on the portal, and `desktop_entry` the one the server is told.
     pub(crate) fn with_backend(
         connection: Option<Connection>,
         app_name: impl Into<String>,
         backend: Backend,
         flatpak: Option<FlatpakApplication>,
+        desktop_entry: Option<String>,
     ) -> Rc<Self> {
         let app_name = app_name.into();
         Rc::new_cyclic(|this| Self {
             connection,
             backend,
             app_name,
+            desktop_entry,
             flatpak: flatpak.filter(|_| backend == Backend::Portal),
             session: uuid::Uuid::new_v4().simple().to_string(),
             queue: DBusCallQueue::new(|error: DBusCallError| {
@@ -853,6 +879,10 @@ impl DBusAppNotificationManager {
             let (markup, inline_reply) = this.capabilities(&server).await;
             let actions = content.server_actions(inline_reply);
             let actions: Vec<&str> = actions.iter().map(String::as_str).collect();
+            let mut hints = content.server_hints(inline_reply);
+            if let Some(desktop_entry) = this.desktop_entry.as_deref() {
+                hints.insert("desktop-entry", Variant::from(desktop_entry));
+            }
             let result = server
                 .notify(
                     &this.app_name(),
@@ -861,7 +891,7 @@ impl DBusAppNotificationManager {
                     &content.summary,
                     &server_body(&content.body, markup),
                     &actions,
-                    content.server_hints(inline_reply),
+                    hints,
                     content.expire_timeout,
                 )
                 .await;

@@ -21,6 +21,7 @@ struct RecordingService {
     /// The names and icons of `register_with`; with `identity_on_registration` the registration
     /// gives the application the identity it lacked, as on Windows.
     registered_with: RefCell<Vec<(String, Option<String>)>>,
+    channels: RefCell<Vec<AppNotificationChannel>>,
     identity_on_registration: Cell<bool>,
 }
 
@@ -64,6 +65,14 @@ impl IAppNotificationManagerImpl for RecordingService {
 
     fn remove_all(&self) {
         self.removed.borrow_mut().push("all".into());
+    }
+
+    fn create_channel(&self, channel: &AppNotificationChannel) {
+        self.channels.borrow_mut().push(channel.clone());
+    }
+
+    fn delete_channel(&self, id: &str) {
+        self.channels.borrow_mut().retain(|channel| channel.id() != id);
     }
 
     fn unregister_all(&self) {
@@ -288,6 +297,167 @@ fn the_payload_is_the_xml_of_a_windows_notification() {
         "<toast><visual><binding template=\"ToastGeneric\"><text>Quiet</text></binding></visual>\
          <audio silent=\"true\"/></toast>"
     );
+}
+
+#[test]
+fn the_payload_has_the_header_the_sound_and_the_background_activation() {
+    let notification = AppNotificationBuilder::new()
+        .add_text("Ada")
+        .add_header(AppNotificationHeader::new("chat-9", "Walkers & talkers").add_argument("chat", "9"))
+        .set_audio_uri("ms-appx:///Sounds/message.wav")
+        .add_button(
+            AppNotificationButton::new("Mark as read")
+                .add_argument("action", "read")
+                .set_activation_type(AppNotificationActivationType::Background),
+        )
+        // A URI is opened by the system, whatever the activation of the button.
+        .add_button(
+            AppNotificationButton::new("Open")
+                .set_invoke_uri("https://example.com/")
+                .set_activation_type(AppNotificationActivationType::Background),
+        )
+        .build_notification();
+    assert_eq!(
+        notification.payload(),
+        concat!(
+            "<toast><header id=\"chat-9\" title=\"Walkers &amp; talkers\" arguments=\"chat=9\"/>",
+            "<visual><binding template=\"ToastGeneric\"><text>Ada</text></binding></visual><actions>",
+            "<action content=\"Mark as read\" arguments=\"action=read\" activationType=\"background\"/>",
+            "<action content=\"Open\" arguments=\"https://example.com/\" activationType=\"protocol\"/>",
+            "</actions><audio src=\"ms-appx:///Sounds/message.wav\"/></toast>"
+        )
+    );
+    // Windows plays no sound of another scheme: the notification has the default one.
+    let file = AppNotificationBuilder::new().add_text("A").set_audio_uri("file:///message.wav").build_notification();
+    assert_eq!(file.audio_uri(), Some("file:///message.wav"));
+    assert!(!file.payload().contains("<audio"), "{}", file.payload());
+}
+
+#[test]
+fn the_last_sound_that_was_set_is_the_sound() {
+    let uri = || AppNotificationBuilder::new().set_audio_uri("ms-appx:///message.wav");
+    let event = uri().set_audio_event(AppNotificationSoundEvent::IM).build_notification();
+    assert_eq!((event.audio_event(), event.audio_uri()), (Some(AppNotificationSoundEvent::IM), None));
+    let muted = uri().mute_audio().build_notification();
+    assert!(muted.is_audio_muted());
+    assert!(muted.payload().contains("<audio silent=\"true\"/>"), "{}", muted.payload());
+    let again = AppNotificationBuilder::new()
+        .set_audio_event(AppNotificationSoundEvent::IM)
+        .mute_audio()
+        .set_audio_uri("ms-appx:///message.wav")
+        .build_notification();
+    assert_eq!((again.audio_event(), again.audio_uri()), (None, Some("ms-appx:///message.wav")));
+    assert!(!again.is_audio_muted());
+}
+
+#[test]
+fn a_conversation_keeps_its_messages_and_who_wrote_them() {
+    let time = DateTime::new_with_time(2026, 11, 27, 10, 30, 5).specify_kind(DateTimeKind::Utc);
+    let ada = AppNotificationPerson::new("7", "Ada").set_image("file:///pictures/ada.png");
+    let notification = AppNotificationBuilder::new()
+        .add_text("Walkers")
+        .set_channel_id("groups")
+        .set_conversation(
+            AppNotificationConversation::new("9")
+                .set_title("Walkers")
+                .set_group_conversation(true)
+                .set_user_name("You")
+                .set_image("file:///pictures/walkers.png")
+                .add_message(AppNotificationMessage::new("Lunch?").set_sender(ada.clone()).set_time_stamp(time))
+                .add_message(AppNotificationMessage::new("Yes")),
+        )
+        .build_notification();
+    assert_eq!(notification.channel_id(), Some("groups"));
+    let conversation = notification.conversation().unwrap();
+    assert_eq!((conversation.id(), conversation.title()), ("9", Some("Walkers")));
+    assert!(conversation.is_group_conversation());
+    assert_eq!((conversation.user_name(), conversation.image()), (Some("You"), Some("file:///pictures/walkers.png")));
+    let messages = conversation.messages();
+    assert_eq!((messages[0].text(), messages[0].time_stamp(), messages[0].sender()), ("Lunch?", Some(time), Some(&ada)));
+    assert_eq!((ada.id(), ada.name(), ada.image()), ("7", "Ada", Some("file:///pictures/ada.png")));
+    // A message without a sender is of the user.
+    assert_eq!((messages[1].text(), messages[1].time_stamp(), messages[1].sender()), ("Yes", None, None));
+    // The texts of the notification stand for the conversation where a platform has none.
+    assert_eq!(notification.title(), "Walkers");
+}
+
+#[test]
+fn channels_reach_a_service_that_can_show_notifications() {
+    let channel = AppNotificationChannel::new("groups", "Groups", AppNotificationChannelImportance::High)
+        .set_description("Messages of groups")
+        .set_sound("content://media/internal/audio/media/7")
+        .set_vibration(true)
+        .set_shows_badge(false);
+    assert_eq!((channel.id(), channel.name(), channel.description()), ("groups", "Groups", Some("Messages of groups")));
+    assert_eq!(channel.importance(), AppNotificationChannelImportance::High);
+    assert_eq!(channel.sound(), Some("content://media/internal/audio/media/7"));
+    assert!(channel.vibration() && !channel.shows_badge());
+    with_service(true, |service| {
+        let manager = AppNotificationManager::default();
+        manager.create_channel(&channel);
+        assert_eq!(*service.channels.borrow(), [channel.clone()]);
+        manager.delete_channel("groups");
+        assert!(service.channels.borrow().is_empty());
+    });
+    with_service(false, |service| {
+        AppNotificationManager::default().create_channel(&channel);
+        assert!(service.channels.borrow().is_empty());
+    });
+    // A platform without channels ignores them.
+    let bundled = BundledService { supported: true, registered: Cell::new(0) };
+    bundled.create_channel(&channel);
+    bundled.delete_channel("groups");
+}
+
+#[test]
+fn the_platform_waits_for_the_handlers_and_the_deferrals_of_an_activation() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::Arc;
+
+    let completed = Arc::new(AtomicU32::new(0));
+    let activation = || {
+        let counter = completed.clone();
+        AppNotificationActivatedEventArgs::new("action=read", BTreeMap::new())
+            .with_completion(move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+            })
+    };
+    let count = || completed.load(Ordering::SeqCst);
+
+    // Without a deferral, until the handlers returned.
+    let args = activation();
+    assert_eq!(args, AppNotificationActivatedEventArgs::new("action=read", BTreeMap::new()));
+    AppNotificationManager::raise_notification_invoked(&args);
+    assert_eq!(count(), 0);
+    drop(args);
+    assert_eq!(count(), 1);
+
+    // Until the last deferral is complete; one that is dropped is complete too.
+    let deferrals = Rc::new(RefCell::new(Vec::new()));
+    let taken = deferrals.clone();
+    let manager = AppNotificationManager::default();
+    let _subscription =
+        manager.notification_invoked(move |args| taken.borrow_mut().extend([args.get_deferral(), args.get_deferral()]));
+    AppNotificationManager::raise_notification_invoked(&activation());
+    assert_eq!(count(), 1);
+    let second = deferrals.borrow_mut().pop().unwrap();
+    second.complete();
+    assert_eq!(count(), 1);
+    deferrals.borrow_mut().clear();
+    assert_eq!(count(), 2);
+
+    // A platform that does not wait gives deferrals that do nothing.
+    AppNotificationActivatedEventArgs::default().get_deferral().complete();
+    assert_eq!(count(), 2);
+
+    // The activation that started the application is kept without keeping the platform waiting.
+    with_service(true, |service| {
+        service.launch.replace(Some(activation()));
+        manager.register();
+        assert_eq!(manager.launch_activated_event_args().unwrap().argument(), "action=read");
+        deferrals.borrow_mut().clear();
+        assert_eq!(count(), 3);
+    });
 }
 
 #[test]

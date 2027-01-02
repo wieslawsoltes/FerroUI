@@ -22,7 +22,11 @@ fn a_notification_shows_its_first_text_as_the_title_and_the_rest_as_the_body() {
         .set_hero_image("images/hero.png")
         .set_time_stamp(DateTime::UNIX_EPOCH + SignedDuration::from_seconds(2.0))
         .add_button(AppNotificationButton::new("Open").add_argument("action", "open").set_icon("icons/open.png"))
-        .add_button(AppNotificationButton::new("Agenda").set_invoke_uri("https://example.com/agenda"))
+        .add_button(
+            AppNotificationButton::new("Agenda")
+                .set_invoke_uri("https://example.com/agenda")
+                .set_activation_type(AppNotificationActivationType::Background),
+        )
         .set_scenario(AppNotificationScenario::Reminder)
         .mute_audio()
         .set_tag("meeting-42")
@@ -33,6 +37,7 @@ fn a_notification_shows_its_first_text_as_the_title_and_the_rest_as_the_body() {
     assert_eq!(shown.body, "Room 4\nCalendar");
     assert_eq!((shown.tag.as_str(), shown.group.as_str()), ("meeting-42", "meetings"));
     assert_eq!(shown.icon.as_deref(), Some("https://example.com/logo.png"));
+    assert!(shown.round_icon);
     assert_eq!(shown.image.as_deref(), Some("images/hero.png"));
     assert_eq!(shown.timestamp, Some(2000.0));
     assert!(shown.silent && shown.require_interaction);
@@ -45,12 +50,14 @@ fn a_notification_shows_its_first_text_as_the_title_and_the_rest_as_the_body() {
                 argument: "action=open".to_string(),
                 icon: Some("icons/open.png".to_string()),
                 invoke_uri: None,
+                background: false,
             },
             ShownButton {
                 content: "Agenda".to_string(),
                 argument: String::new(),
                 icon: None,
                 invoke_uri: Some("https://example.com/agenda".to_string()),
+                background: true,
             },
         ]
     );
@@ -66,6 +73,7 @@ fn an_image_the_page_cannot_load_is_left_out_and_a_plain_notification_goes_away_
         .build_notification();
     let shown = ShownNotification::of(&notification);
     assert_eq!(shown.icon, None);
+    assert!(!shown.round_icon);
     // The hero image cannot be loaded: the inline image is the image.
     assert_eq!(shown.image.as_deref(), Some("data:image/png;base64,AAAA"));
     assert_eq!(shown.body, "");

@@ -49,10 +49,12 @@ pub trait AppBuilderDesktopExtensions {
 
     /// Registers the badge service of the operating system once the platform services are set
     /// up, so that `BadgeNotificationManager` shows the badge of the application's icon (#1276):
-    /// the badge of the Dock tile on macOS and the badge of a packaged application (one with a
-    /// package identity) on the taskbar and the Start tile on Windows 10 and later. Linux has no
-    /// common badge service: nothing is registered there. Without this call, or where the service
-    /// cannot serve the application, `BadgeNotificationManager::is_supported()` is `false`.
+    /// the badge of the Dock tile on macOS, on Windows the badge of the taskbar and the Start
+    /// tile for a packaged application (one with a package identity) and the overlay icon of the
+    /// taskbar buttons for another one, and on Linux the count on the icon of the application's
+    /// desktop entry in the docks that show one (`com.canonical.Unity.LauncherEntry`). Without
+    /// this call, or where the service cannot serve the application,
+    /// `BadgeNotificationManager::is_supported()` is `false`.
     fn use_platform_badge_notifications(&self) -> AppBuilder;
 
     /// Registers the jump list service of the operating system once the platform services are
@@ -247,9 +249,12 @@ fn register_badge_notifications() {
     ferroui_win32::Win32BadgeNotificationManager::register();
 }
 
-/// Linux has no common badge service: some docks show the count of the
-/// `com.canonical.Unity.LauncherEntry` signal of a desktop entry, which is not sent.
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(all(target_os = "linux", feature = "linux-dbus"))]
+fn register_badge_notifications() {
+    ferroui_freedesktop::DBusBadgeNotificationManager::register();
+}
+
+#[cfg(not(any(target_os = "macos", windows, all(target_os = "linux", feature = "linux-dbus"))))]
 fn register_badge_notifications() {}
 
 #[cfg(target_os = "macos")]

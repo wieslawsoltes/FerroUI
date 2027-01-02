@@ -61,6 +61,8 @@ pub mod interop;
 // system, and is used on iOS.
 #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 mod app_notification_manager;
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+mod app_notification_conversation;
 #[cfg(target_os = "ios")]
 mod badge_notification_manager;
 #[cfg(target_os = "ios")]
