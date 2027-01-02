@@ -18,6 +18,7 @@ mod pointer;
 mod selection;
 mod shape_text;
 mod shape_view;
+mod slicers;
 mod surface;
 #[cfg(test)]
 mod tests;
@@ -68,6 +69,7 @@ use pointer::Drag;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The smallest and the largest zoom in percent, which are those of Excel.
 pub const MIN_ZOOM: u32 = 10;
@@ -111,6 +113,9 @@ pub enum GridRequest {
     PivotDetails(CellRef),
     /// A double click on a drawing whose text is not edited with it.
     OpenDrawing(u32),
+    /// Items of a slicer were chosen, by their places: the name of its filter, and the items that
+    /// stay. Without one everything does.
+    Slice(Arc<str>, Vec<usize>),
     /// A link to a place outside of the workbook.
     OpenAddress(String),
     /// The text that tells how to insert a function.
@@ -146,6 +151,9 @@ pub struct SpreadsheetGrid {
     bar_events: RefCell<Vec<Subscription>>,
     is_fetching: Cell<bool>,
     drag: RefCell<Drag>,
+    hovered_slicer: Cell<Option<u32>>,
+    /// The item of a slicer that a click with Shift begins at.
+    last_sliced: Cell<Option<(u32, usize)>>,
     /// The timer that scrolls while something is dragged beyond the edge, and where the pointer is.
     auto_scroll: RefCell<Option<Subscription>>,
     pointer: Cell<Option<Point>>,
@@ -355,6 +363,8 @@ impl SpreadsheetGrid {
             bar_events: RefCell::default(),
             is_fetching: Cell::new(false),
             drag: RefCell::new(Drag::None),
+            hovered_slicer: Cell::default(),
+            last_sliced: Cell::default(),
             auto_scroll: RefCell::default(),
             pointer: Cell::new(None),
             cursor: Cell::new(None),

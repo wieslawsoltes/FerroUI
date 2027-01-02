@@ -1,7 +1,7 @@
 //! Pictures, shapes and charts: adding, changing and removing them, and which lies above which.
 
 use super::{EditError, Result};
-use crate::drawing::Drawing;
+use crate::drawing::{Drawing, DrawingContent};
 use crate::workbook::Workbook;
 use crate::worksheet::{SheetId, Worksheet};
 use std::sync::Arc;
@@ -37,7 +37,10 @@ impl Workbook {
         let worksheet = self.drawings_mut(sheet, &[])?;
         let id = worksheet.drawings.iter().map(|drawing| drawing.id).max().unwrap_or(0).max(1) + 1;
         drawing.id = id;
-        drawing.name = free_name(worksheet, &drawing.name);
+        // The names of slicers are free in the whole workbook, see `tidy_slicers`.
+        if !matches!(drawing.content, DrawingContent::Slicer(_)) {
+            drawing.name = free_name(worksheet, &drawing.name);
+        }
         Arc::make_mut(&mut worksheet.drawings).push(drawing);
         Ok(id)
     }

@@ -680,6 +680,11 @@ impl PivotFieldList {
                 entries.push(entry(&format!("{verb} {name}"), Some((area, usize::MAX))));
             }
         }
+        if let (Item::Field(field), false) = (item, is_calculated) {
+            entries.push(Entry::Line);
+            let add = move |editor: &SpreadsheetEditor| editor.add_as_slicer(field);
+            entries.push(Entry::other("Add as Slicer".to_owned(), false, add));
+        }
         let is_removable = own.is_some() || field.is_some_and(|field| table.is_on_axis(field));
         if is_removable {
             entries.extend([Entry::Line, entry("Remove Field", None)]);

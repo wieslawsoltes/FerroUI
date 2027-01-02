@@ -434,7 +434,9 @@ fn renamed_data(part: &EmbeddedPart, changed: &[(SmallStr, SmallStr)]) -> Option
 #[derive(Default)]
 pub(crate) struct DrawingWriter {
     /// The pictures that are in the package, by their data.
-    pictures: FxHashMap<Arc<[u8]>, String>,
+    pub pictures: FxHashMap<Arc<[u8]>, String>,
+    /// The filters of slicers that are of a table.
+    pub table_slicers: Vec<Arc<str>>,
 }
 
 fn extension_of(content_type: &str) -> &'static str {
@@ -512,6 +514,11 @@ impl DrawingWriter {
         for drawing in drawings {
             let (content, alternative) = match &drawing.content {
                 DrawingContent::Picture(picture) => (self.write_picture(package, uri, drawing, picture), None),
+                DrawingContent::Slicer(slicer) => {
+                    let mut frame = crate::slicers::write_frame(drawing, self.table_slicers.contains(&slicer.cache));
+                    update_properties(&mut frame, drawing);
+                    (frame, None)
+                }
                 DrawingContent::Other(payload) => {
                     let Some(mut object) = payload.as_any().downcast_ref::<DrawingObject>() else { continue };
                     let embedded =

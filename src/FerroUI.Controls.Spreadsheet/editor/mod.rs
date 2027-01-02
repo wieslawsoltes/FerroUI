@@ -9,6 +9,7 @@ mod numbers;
 pub(crate) mod objects;
 mod pivots;
 pub(crate) mod run;
+pub(crate) mod slicers;
 mod status;
 #[cfg(test)]
 mod tests;
@@ -549,6 +550,9 @@ impl SpreadsheetEditor {
                 let has_text = self.status().is_some_and(|status| status.is_enabled(EditorCommand::EditDrawingText));
                 let is_shape = has_text && self.grid().chart_part().is_none();
                 self.execute(if is_shape { EditorCommand::EditDrawingText } else { EditorCommand::FormatObject });
+            }
+            GridRequest::Slice(cache, items) => {
+                self.slice(cache, items);
             }
             GridRequest::OpenAddress(address) => {
                 if !crate::util::open_address(self, address) {

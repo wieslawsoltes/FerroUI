@@ -171,6 +171,7 @@ const INSERT: Groups = &[
         40,
         &[Command(C::InsertSparklines, Large)],
     ),
+    group("Filters", "Filter", 45, &[Command(C::InsertSlicer, Large)]),
     group(
         "Links",
         "InsertLink",
@@ -463,6 +464,15 @@ const PIVOT_ANALYZE: Groups = &[
         ],
     ),
     group(
+        "Filter",
+        "Filter",
+        45,
+        &[
+            Command(C::InsertSlicer, Medium),
+            Command(C::PivotConnections, Medium),
+        ],
+    ),
+    group(
         "Data",
         "Update",
         90,
@@ -553,6 +563,7 @@ const TABLE: Groups = &[
         &[
             Command(C::RemoveDuplicates, Medium),
             Command(C::ConvertToRange, Medium),
+            Command(C::InsertSlicer, Medium),
             Command(C::InsertChart, Medium),
         ],
     ),
@@ -805,6 +816,48 @@ const SPARKLINE: Groups = &[
     ),
 ];
 
+const SLICER: Groups = &[
+    group(
+        "Slicer",
+        "Filter",
+        40,
+        &[
+            Command(C::SlicerSettings, Medium),
+            Command(C::SlicerConnections, Medium),
+            Command(C::SlicerMultiSelect, Medium),
+            Command(C::ClearSlicer, Medium),
+        ],
+    ),
+    group(
+        "Slicer Styles",
+        "QuickStyles",
+        30,
+        &[Gallery(F::SlicerStyles)],
+    ),
+    group("Arrange", "Arrange", 10, ARRANGE),
+    group(
+        "Buttons",
+        "TextColumns",
+        50,
+        &[
+            Number(N::SlicerColumns),
+            Number(N::SlicerButtonHeight),
+            Number(N::SlicerButtonWidth),
+        ],
+    ),
+    group(
+        "Size",
+        "TableProperties",
+        45,
+        &[
+            Number(N::DrawingHeight),
+            Number(N::DrawingWidth),
+            Flyout(F::DrawingPlacement, Medium),
+            Command(C::FormatObject, Medium),
+        ],
+    ),
+];
+
 const TABS: &[Tab<Excel>] = &[
     tab("home", "Home", "H", HOME),
     tab("insert", "Insert", "N", INSERT),
@@ -823,6 +876,7 @@ const TABS: &[Tab<Excel>] = &[
     tab("shape", "Shape Format", "JD", SHAPE).of(Context::Shape),
     tab("picture", "Picture Format", "JP", PICTURE).of(Context::Picture),
     tab("sparkline", "Sparkline", "JS", SPARKLINE).of(Context::Sparkline),
+    tab("slicer", "Slicer", "JT", SLICER).of(Context::Slicer),
 ];
 
 /// The ribbon of the application.
@@ -835,6 +889,7 @@ pub const RIBBON: Table<Excel> = Table {
         Context::Shape,
         Context::Picture,
         Context::Sparkline,
+        Context::Slicer,
     ],
     tabs: TABS,
     quick: &[C::Save, C::Undo, C::Redo],

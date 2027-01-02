@@ -22,7 +22,7 @@ use ferroui_drawingml::picture::{PictureEffect, PictureFill};
 use ferroui_drawingml::text::{Autofit, BodyProperties, CharacterProperties, TextAnchor, TextWrap, VerticalText};
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml::{Element, Ns};
-use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, DrawingContent};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -119,6 +119,7 @@ impl ObjectPane {
         add_bevel(&form);
         add_rotation(&form);
         add_picture(&form);
+        add_slicer(&form, editor.is_metric());
         add_size(&form, editor.is_metric());
         add_placement(&form);
         add_text_box(&form, editor.is_metric());
@@ -387,6 +388,42 @@ fn add_size(form: &ObjectForm, is_metric: bool) {
             });
         },
     );
+}
+
+fn add_slicer(form: &ObjectForm, is_metric: bool) {
+    let part = form.section("Position and Layout", true, |objects| objects.slicer.is_some());
+    let (inches, _) = length(is_metric);
+    let numbers = [
+        ("Number of columns", EditorNumber::SlicerColumns, Number { format: "0", step: 1.0, ..inches }),
+        ("Button height", EditorNumber::SlicerButtonHeight, inches),
+        ("Button width", EditorNumber::SlicerButtonWidth, inches),
+    ];
+    for (index, (name, number, shown)) in numbers.into_iter().enumerate() {
+        let (least, most) = number.range(is_metric);
+        part.number(
+            name,
+            shown.from(least, most),
+            move |objects| Some(objects.slicer?[index]),
+            move |objects, value| {
+                objects.does_later(move |editor| {
+                    editor.set_number(number, value);
+                });
+            },
+        );
+    }
+    let locked = |objects: &Objects| {
+        objects.drawings.iter().find_map(|drawing| match &drawing.content {
+            DrawingContent::Slicer(slicer) => Some(slicer.is_position_locked),
+            _ => None,
+        })
+    };
+    part.check("Disable resizing and moving", locked, |objects, locks| {
+        objects.change_each("Lock Slicer", |drawing| {
+            if let DrawingContent::Slicer(slicer) = &mut drawing.content {
+                Arc::make_mut(slicer).is_position_locked = locks;
+            }
+        });
+    });
 }
 
 fn add_placement(form: &ObjectForm) {

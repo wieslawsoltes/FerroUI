@@ -1301,3 +1301,187 @@ fn the_spelling_is_checked_in_cells_notes_and_shapes() {
         stage.close();
     });
 }
+
+impl Stage<SpreadsheetEditor> {
+    #[track_caller]
+    fn slicer(&self, name: &str) -> u32 {
+        let drawings = self.session.read_sheet(|_, sheet| sheet.drawings.clone()).unwrap();
+        let names: Vec<&str> = drawings.iter().map(|drawing| &*drawing.name).collect();
+        drawings.iter().find(|drawing| &*drawing.name == name).unwrap_or_else(|| panic!("{name} is not in {names:?}")).id
+    }
+
+    /// The items of a slicer, those that are left out in brackets.
+    #[track_caller]
+    fn items_of(&self, name: &str) -> String {
+        let painted = self.control.grid().painted_slicer(self.slicer(name)).expect("a slicer");
+        let item = |item: &ferroui_spreadsheet_core::slicer::SlicerItem| match item.is_selected {
+            true => item.text.to_string(),
+            false => format!("({})", item.text),
+        };
+        painted.items.iter().map(item).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The middle of a button of a slicer in the window.
+    fn button_of(&self, name: &str, item: usize) -> ferroui_base::Point {
+        let (id, grid) = (self.slicer(name), self.control.grid());
+        let place = grid.painted_slicer(id).unwrap().button(item).expect("a button that is seen").center();
+        self.at_grid(grid.place_in_slicer(id, place).unwrap())
+    }
+
+    fn header_of(&self, name: &str, part: ferroui_spreadsheet_rendering::SlicerPart) -> ferroui_base::Point {
+        let (id, grid) = (self.slicer(name), self.control.grid());
+        let place = grid.painted_slicer(id).unwrap().header_button(part).expect("a button").center();
+        self.at_grid(grid.place_in_slicer(id, place).unwrap())
+    }
+
+    fn hidden_rows(&self) -> Vec<u32> {
+        let is_hidden = |row: &u32| self.session.read_sheet(|_, sheet| sheet.rows.get(*row).is_hidden) == Some(true);
+        (0..10).filter(is_hidden).map(|row| row + 1).collect()
+    }
+}
+
+#[test]
+fn slicers_filter_a_table() {
+    use ferroui_spreadsheet_rendering::SlicerPart;
+    run(|| {
+        let stage = stage(&SALES);
+        stage.select("B2");
+        assert!(!stage.execute(C::InsertSlicer));
+        stage.execute(C::InsertTable);
+        stage.accept();
+        assert!(stage.execute(C::InsertSlicer));
+        stage.press_named("Region");
+        stage.press_named("Product");
+        stage.accept();
+        assert_eq!((stage.drawings(), stage.control.grid().selected_drawings()), (2, vec![stage.slicer("Product")]));
+        assert_eq!(stage.items_of("Product"), "Coffee Juice Tea");
+        stage.click_at(stage.button_of("Product", 2), NONE);
+        assert_eq!((stage.items_of("Product"), stage.hidden_rows()), ("(Coffee) (Juice) Tea".to_owned(), vec![3, 5]));
+        // With Control, with the button that takes several, and with Shift.
+        stage.click_at(stage.button_of("Product", 0), CONTROL);
+        assert_eq!((stage.items_of("Product"), stage.hidden_rows()), ("Coffee (Juice) Tea".to_owned(), vec![5]));
+        stage.click_at(stage.header_of("Product", SlicerPart::Several), NONE);
+        assert!(stage.control.status().unwrap().is_checked(C::SlicerMultiSelect));
+        stage.click_at(stage.button_of("Product", 2), NONE);
+        assert_eq!(stage.items_of("Product"), "Coffee (Juice) (Tea)");
+        assert!(stage.execute(C::SlicerMultiSelect) && !stage.control.grid().slicer_adds(stage.slicer("Product")));
+        stage.click_at(stage.button_of("Product", 0), NONE);
+        stage.click_at(stage.button_of("Product", 1), SHIFT);
+        assert_eq!(stage.items_of("Product"), "Coffee Juice (Tea)");
+        // Each is a step of its own, and the other slicer knows what has no data.
+        stage.session.undo();
+        settle();
+        assert_eq!(stage.items_of("Product"), "Coffee (Juice) (Tea)");
+        let regions = stage.control.grid().painted_slicer(stage.slicer("Region")).unwrap();
+        let with_data: Vec<String> =
+            regions.items.iter().filter(|item| item.has_data).map(|item| item.text.to_string()).collect();
+        assert_eq!(with_data, ["North"]);
+        stage.click_at(stage.header_of("Product", SlicerPart::Clear), NONE);
+        assert_eq!((stage.items_of("Product"), stage.hidden_rows()), ("Coffee Juice Tea".to_owned(), vec![]));
+        assert!(!stage.execute(C::ClearSlicer));
+        // Over several buttons.
+        stage.drag_plain(stage.button_of("Product", 1), stage.button_of("Product", 2));
+        assert_eq!(stage.items_of("Product"), "(Coffee) Juice Tea");
+        stage.key(Key::C, ferroui_base::input::RawInputModifiers::ALT);
+        assert_eq!(stage.items_of("Product"), "Coffee Juice Tea");
+        // With the keys.
+        stage.key(Key::Enter, NONE);
+        stage.key(Key::Down, NONE);
+        stage.key(Key::Enter, NONE);
+        assert_eq!(stage.items_of("Product"), "(Coffee) Juice (Tea)");
+        stage.key(Key::Up, NONE);
+        stage.key(Key::Space, CONTROL);
+        assert_eq!(stage.items_of("Product"), "Coffee Juice (Tea)");
+        stage.key(Key::Escape, NONE);
+        assert_eq!(stage.control.grid().selected_drawings().len(), 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn slicers_have_settings_and_sizes() {
+    use crate::editor::EditorNumber as N;
+    run(|| {
+        let stage = stage(&SALES);
+        stage.select("B2");
+        stage.execute(C::InsertTable);
+        stage.accept();
+        stage.execute(C::InsertSlicer);
+        stage.press_named("Product");
+        stage.accept();
+        assert!(stage.execute(C::SlicerSettings));
+        stage.type_in("Name", "Goods");
+        stage.type_in("Caption", "What");
+        stage.press_named("Descending (Z to A)");
+        stage.accept();
+        assert_eq!(stage.items_of("Goods"), "Tea Juice Coffee");
+        let id = stage.slicer("Goods");
+        let painted = || stage.control.grid().painted_slicer(id).unwrap();
+        assert_eq!(&*painted().slicer.caption, "What");
+        // Two columns, whose buttons have a size.
+        let number = |number: N| stage.control.number(number, &stage.control.status().unwrap()).unwrap();
+        assert!(stage.control.set_number(N::SlicerColumns, 2.0));
+        assert!(stage.control.set_number(N::SlicerButtonHeight, 0.5));
+        assert!(stage.control.set_number(N::SlicerButtonWidth, 1.5));
+        settle();
+        assert_eq!([N::SlicerColumns, N::SlicerButtonHeight].map(number), [2.0, 0.5]);
+        assert!((number(N::SlicerButtonWidth) - 1.5).abs() < 0.03, "{}", number(N::SlicerButtonWidth));
+        assert_eq!(painted().row_count, 2);
+        // It is moved by its header, and stays where it is when that is not wanted.
+        let (frame, top) = (stage.control.grid().bounds_of_drawing(id).unwrap(), 12.0);
+        let start = stage.at_grid(ferroui_base::Point::new(frame.x + 20.0, frame.y + top));
+        stage.drag_plain(start, ferroui_base::Point::new(start.x - 60.0, start.y));
+        let moved = stage.control.grid().bounds_of_drawing(id).unwrap();
+        assert!((frame.x - moved.x - 60.0).abs() < 2.0, "{frame:?} {moved:?}");
+        stage.control.change_slicers("Lock Slicer", |slicer| slicer.is_position_locked = true);
+        settle();
+        let start = stage.at_grid(ferroui_base::Point::new(moved.x + 20.0, moved.y + top));
+        stage.drag_plain(start, ferroui_base::Point::new(start.x - 60.0, start.y));
+        assert_eq!(stage.control.grid().bounds_of_drawing(id).unwrap(), moved);
+        // A copy has the same filter, and comes back after it was cut.
+        stage.execute(C::Copy);
+        stage.execute(C::Paste);
+        assert_eq!(stage.drawings(), 2);
+        stage.session.undo();
+        settle();
+        stage.control.grid().select_drawings(&[id]);
+        stage.click_at(stage.button_of("Goods", 0), NONE);
+        stage.execute(C::Cut);
+        assert_eq!((stage.drawings(), stage.session.read_workbook(|workbook| workbook.slicer_caches.len())), (0, 0));
+        stage.execute(C::Paste);
+        assert_eq!((stage.drawings(), stage.items_of("Goods")), (1, "Tea (Juice) (Coffee)".to_owned()));
+        assert!(!stage.control.status().unwrap().is_enabled(C::RotateRight));
+        stage.close();
+    });
+}
+
+#[test]
+fn slicers_filter_pivot_tables() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        assert!(stage.execute(C::InsertSlicer));
+        stage.press_named("Product");
+        stage.accept();
+        assert_eq!(stage.items_of("Product"), "Coffee Juice Tea");
+        let shown = || stage.grid_of("A3:B7").into_iter().filter(|row| row != "|").collect::<Vec<_>>();
+        let whole = shown();
+        stage.click_at(stage.button_of("Product", 0), NONE);
+        assert_eq!(shown(), ["Row Labels|Sum of Units", "North|3", "Grand Total|3"]);
+        assert_eq!(stage.control.grid().selected_drawings().len(), 1);
+        // Without a connection the table is whole again.
+        assert!(stage.execute(C::SlicerConnections));
+        assert_eq!(stage.title(), "Report Connections (Product)");
+        stage.press_named("PivotTable1 (Sheet2)");
+        stage.accept();
+        assert_eq!(shown(), whole);
+        stage.control.grid().select_drawings(&[]);
+        stage.select("A4");
+        assert!(stage.execute(C::PivotConnections));
+        stage.press_named("Product");
+        stage.accept();
+        stage.click_at(stage.button_of("Product", 1), NONE);
+        assert_eq!(shown(), ["Row Labels|Sum of Units", "South|1", "Grand Total|1"]);
+        stage.close();
+    });
+}

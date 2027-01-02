@@ -382,7 +382,7 @@ fn advance(face: &Face, code: u8) -> Option<f64> {
 }
 
 /// Excel sets neither kerning nor ligatures.
-fn run_style(font: &Font, size: f64) -> RunStyle {
+pub(crate) fn run_style(font: &Font, size: f64) -> RunStyle {
     let mut style = RunStyle::new(&font.name, size as f32);
     style.kerning = false;
     style.ligatures = false;

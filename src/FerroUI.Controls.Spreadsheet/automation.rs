@@ -1,7 +1,7 @@
 //! What screen readers and other programs that help people find in a spreadsheet: the cells on the
 //! screen that hold something, the drawings, and the tabs of the worksheets.
 
-use crate::charts::{is_chart, is_diagram};
+use crate::charts::{is_chart, is_diagram, is_slicer};
 use crate::grid::SpreadsheetGrid;
 use crate::objects::is_picture;
 use crate::session::{now, SpreadsheetSession};
@@ -17,6 +17,8 @@ use std::rc::Rc;
 /// bit of their own.
 const COLUMN_BITS: u32 = 14;
 const DRAWING: u64 = 1 << 40;
+/// The buttons of slicers have the number of their item, from one, above that of the drawing.
+const ITEM_SHIFT: u32 = 41;
 /// More cells on the screen say nothing one by one.
 const MOST: usize = 4_000;
 
@@ -26,6 +28,11 @@ fn key_of(cell: CellRef) -> u64 {
 
 fn cell_of(key: u64) -> CellRef {
     CellRef::new((key >> COLUMN_BITS) as u32, (key & ((1 << COLUMN_BITS) - 1)) as u32)
+}
+
+/// The item of a slicer that a part is the button of.
+fn item_of(part: u64) -> Option<usize> {
+    ((part >> ITEM_SHIFT) as usize).checked_sub(1)
 }
 
 /// What a screen reader says of a cell: what it shows, its address, and what else there is to know.
@@ -92,8 +99,12 @@ impl AutomationParts for GridParts {
             cells.push(key_of(sheet.view.active_cell));
             cells.sort_unstable();
             cells.dedup();
-            let drawings = sheet.drawings.iter().filter(|drawing| !drawing.is_hidden);
-            cells.extend(drawings.map(|drawing| u64::from(drawing.id) | DRAWING));
+            for drawing in sheet.drawings.iter().filter(|drawing| !drawing.is_hidden) {
+                let part = u64::from(drawing.id) | DRAWING;
+                cells.push(part);
+                let buttons = if is_slicer(drawing) { grid.slicer_buttons(drawing.id) } else { Vec::new() };
+                cells.extend(buttons.iter().map(|(item, _)| part | (*item as u64 + 1) << ITEM_SHIFT));
+            }
             Some(cells)
         });
         parts.unwrap_or_default()
@@ -104,6 +115,19 @@ impl AutomationParts for GridParts {
             if part & DRAWING != 0 {
                 let id = part as u32;
                 let drawing = sheet.drawings.iter().find(|drawing| drawing.id == id)?;
+                if let Some(item) = item_of(part) {
+                    let painted = grid.painted_slicer(id)?;
+                    let known = painted.items.get(item)?;
+                    let place = grid.slicer_buttons(id).into_iter().find(|(at, _)| *at == item);
+                    return Some(PartState {
+                        kind: AutomationControlType::ListItem,
+                        name: format!("{} {}", painted.slicer.caption, known.text),
+                        description: (!known.has_data).then(|| "no data".to_owned()),
+                        value: None,
+                        bounds: place.map(|(_, place)| place).unwrap_or_default(),
+                        is_selected: Some(known.is_selected),
+                    });
+                }
                 let description = drawing.description.trim();
                 return Some(PartState {
                     kind: if is_chart(drawing) || is_diagram(drawing) || is_picture(drawing) {
@@ -142,6 +166,18 @@ impl AutomationParts for GridParts {
         let Some((grid, session)) = self.edit() else { return false };
         if part & DRAWING != 0 {
             let id = part as u32;
+            if let Some(item) = item_of(part) {
+                grid.choose_item(
+                    id,
+                    item,
+                    match choice {
+                        PartChoice::Only => None,
+                        PartChoice::Add => Some(true),
+                        PartChoice::Remove => Some(false),
+                    },
+                );
+                return true;
+            }
             let mut chosen = grid.selected_drawings();
             match choice {
                 PartChoice::Only => chosen = vec![id],

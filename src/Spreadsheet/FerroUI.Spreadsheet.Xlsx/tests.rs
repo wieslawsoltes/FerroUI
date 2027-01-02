@@ -6,6 +6,7 @@ use ferroui_spreadsheet_core::conditional::{
 use ferroui_spreadsheet_core::drawing::{
     Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind,
 };
+use ferroui_spreadsheet_core::edit::SlicerTarget;
 use ferroui_spreadsheet_core::filter::{
     AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
     TotalsFunction,
@@ -16,6 +17,7 @@ use ferroui_spreadsheet_core::pivot::{
     Subtotals, TopUnit,
 };
 use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
+use ferroui_spreadsheet_core::slicer::CrossFilter;
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
@@ -55,8 +57,8 @@ fn describe(workbook: &Workbook) -> String {
         .collect();
     names.sort();
     let mut text = format!(
-        "{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n",
-        names, workbook.calculation, workbook.protection, workbook.palette, workbook.styles.named
+        "{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n{:?}\n",
+        names, workbook.calculation, workbook.protection, workbook.palette, workbook.styles.named, workbook.slicer_caches
     );
     for sheet in workbook.sheets() {
         sheet.cells.for_each_by_row(RangeRef::ALL, |at, cell| {
@@ -70,6 +72,7 @@ fn describe(workbook: &Workbook) -> String {
             .map(|drawing| {
                 let kind = match &drawing.content {
                     DrawingContent::Picture(picture) => format!("{picture:?}"),
+                    DrawingContent::Slicer(slicer) => format!("{slicer:?}"),
                     DrawingContent::Other(_) => "other".to_owned(),
                 };
                 format!("{} {} {:?} {} {kind}", drawing.id, drawing.name, drawing.anchor, drawing.rotation)
@@ -636,4 +639,89 @@ fn pivot_tables_read_as_they_were_written() {
     let package = Package::open(file.clone()).unwrap();
     assert!(!package.parts().iter().any(|part| part.uri().contains("pivot")));
     assert!(read(file).unwrap().0.pivot_caches.is_empty());
+}
+
+#[test]
+fn slicers_read_as_they_were_written() {
+    let environment = CalculationEnvironment::default();
+    let mut workbook = sample_with_pivots();
+    let data = workbook.active_sheet;
+    let (report, other) = (workbook.sheet_named("Report").unwrap().id, workbook.sheet_named("Another").unwrap().id);
+    let place = Anchor::OneCell { from: Marker { cell: cell("J4"), ..Default::default() }, width: 1_828_800, height: 2_524_125 };
+    let pivot = |field| SlicerTarget::Pivot { sheet: report, name: "PivotTable1".into(), field };
+    let region = workbook.insert_slicer(report, &pivot(0), place).unwrap();
+    // A field that is on no axis.
+    workbook.insert_slicer(report, &pivot(4), place).unwrap();
+    workbook.slice("Slicer_Region", &[2], false, &environment).unwrap();
+    workbook.slice("Slicer_Price", &[0, 1, 2, 3, 4, 5, 6, 7], false, &environment).unwrap();
+    let both = [(report, "PivotTable1".into()), (other, "PivotTable2".into())];
+    workbook.connect_slicer("Slicer_Region", &both, true, &environment).unwrap();
+    workbook
+        .change_drawings(report, &[region], |drawing| {
+            if let DrawingContent::Slicer(slicer) = &mut drawing.content {
+                let slicer = Arc::make_mut(slicer);
+                (slicer.columns, slicer.style, slicer.caption) = (2, Some("SlicerStyleDark3".into()), "Where & \"how\"".into());
+            }
+        })
+        .unwrap();
+    let small = workbook.push_sheet("Small").unwrap();
+    for (at, text) in
+        [("A1", "Name"), ("B1", "Count"), ("A2", "a"), ("B2", "1"), ("A3", "b"), ("B3", "2"), ("A4", "a"), ("B4", "3")]
+    {
+        set(workbook.sheet_mut(small).unwrap(), at, text);
+    }
+    let table = workbook.create_table(small, range("A1:B4"), true, None).unwrap();
+    for column in [0, 1] {
+        workbook.insert_slicer(data, &SlicerTarget::Table { sheet: small, table, column }, place).unwrap();
+    }
+    workbook.slice("Slicer_Name", &[0], false, &environment).unwrap();
+    workbook
+        .change_slicer_cache("Slicer_Count", |cache| {
+            (cache.is_descending, cache.cross_filter, cache.hides_items_without_data) = (true, CrossFilter::InPlace, true);
+        })
+        .unwrap();
+    let file = write(&workbook, &Source::default()).unwrap();
+    if let Some(path) = std::env::var_os("XLSX_SLICERS") {
+        std::fs::write(path, &file).unwrap();
+    }
+    assert_valid(&file);
+    let items = |workbook: &Workbook| -> Vec<_> {
+        workbook.slicer_caches.iter().map(|cache| workbook.slicer_items(cache, &environment)).collect()
+    };
+    let (again, source) = read(file.clone()).unwrap();
+    assert_eq!(again.slicer_caches.len(), 4);
+    assert_same(&workbook, &again);
+    assert_eq!(items(&workbook), items(&again));
+    assert_eq!(write(&again, &source).unwrap(), file);
+
+    // A choice changes the parts of the filter and of its tables, and those alone.
+    let mut workbook = again;
+    workbook.slice("Slicer_Region", &[0, 1], true, &environment).unwrap();
+    let changed = write(&workbook, &source).unwrap();
+    assert_valid(&changed);
+    let (before, after) = (Package::open(file).unwrap(), Package::open(changed.clone()).unwrap());
+    let is_same = |uri: &str| before.part(uri).unwrap().data().unwrap() == after.part(uri).unwrap().data().unwrap();
+    assert!(!is_same("/xl/slicerCaches/slicerCache1.xml") && is_same("/xl/slicerCaches/slicerCache3.xml"));
+    assert!(is_same("/xl/slicers/slicer1.xml") && is_same("/xl/drawings/drawing1.xml"));
+    let (again, source) = read(changed).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(items(&workbook), items(&again));
+
+    // What is gone leaves nothing behind.
+    let mut workbook = again;
+    workbook.remove_drawings(report, &[region]).unwrap();
+    workbook.remove_sheet(small).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let (again, source) = read(file).unwrap();
+    assert_eq!(again.slicer_caches.iter().map(|cache| &*cache.name).collect::<Vec<_>>(), ["Slicer_Price"]);
+    let ids: Vec<u32> = again.sheet(report).unwrap().drawings.iter().map(|drawing| drawing.id).collect();
+    let mut workbook = again;
+    workbook.remove_drawings(report, &ids).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let package = Package::open(file).unwrap();
+    assert!(!package.parts().iter().any(|part| part.uri().contains("slicer")));
+    let text = String::from_utf8(package.part("/xl/workbook.xml").unwrap().data().unwrap().to_vec()).unwrap();
+    assert!(!text.to_lowercase().contains("slicer"), "{text}");
 }

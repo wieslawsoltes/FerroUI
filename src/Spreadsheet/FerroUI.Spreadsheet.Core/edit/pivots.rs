@@ -1171,6 +1171,22 @@ impl PivotTable {
         }
     }
 
+    /// Shows only some items of a field, by the places of their values, without other filters of it.
+    pub fn show_items(&mut self, field: u32, is_shown: impl Fn(u32) -> bool) {
+        let Some(known) = self.fields.get_mut(field as usize) else { return };
+        known.items.iter_mut().for_each(|item| item.is_hidden = !is_shown(item.value));
+        let mut shown = known.items.iter().enumerate().filter(|(_, item)| !item.is_hidden).map(|(place, _)| place as u32);
+        let only = shown.next().filter(|_| shown.next().is_none() && known.items.len() > 1);
+        self.filters.retain(|filter| filter.field != field);
+        if let Some(page) = self.pages.iter_mut().find(|page| page.field == field) {
+            page.item = only;
+            known.has_several_items = only.is_none() && known.has_hidden_items();
+            if only.is_some() {
+                known.items.iter_mut().for_each(|item| item.is_hidden = false);
+            }
+        }
+    }
+
     /// Whether a filter hides something.
     pub fn is_filtered(&self) -> bool {
         !self.filters.is_empty()

@@ -225,6 +225,19 @@ impl Workbook {
         Ok(())
     }
 
+    /// Takes the rows away whose cells do not meet a condition. `rows` has one place for each cell.
+    pub(super) fn leave_rows(
+        &self,
+        id: SheetId,
+        criteria: &FilterCriteria,
+        cells: RangeRef,
+        environment: &CalculationEnvironment,
+        rows: &mut [bool],
+    ) {
+        let (test, _) = self.test(id, criteria, cells, environment);
+        self.apply_test(id, &test, cells, environment, rows);
+    }
+
     fn apply_test(
         &self,
         id: SheetId,

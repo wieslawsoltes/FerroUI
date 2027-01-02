@@ -12,6 +12,7 @@ use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use ferroui_openxml_charts::ChartKind;
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_spreadsheet_core::drawing::{Sparkline, SparklineGroup};
+use ferroui_spreadsheet_core::edit::SlicerTarget;
 use ferroui_spreadsheet_core::pivot::{AxisField, PivotSource};
 use ferroui_spreadsheet_core::style::{CellStyle, Color, Fill};
 use ferroui_spreadsheet_core::Worksheet;
@@ -35,6 +36,7 @@ struct Editors {
     picture: u32,
     chart: u32,
     diagram: u32,
+    slicer: u32,
 }
 
 fn editors() -> Editors {
@@ -85,7 +87,10 @@ fn editors() -> Editors {
         })
     });
     assert!(done.is_some());
-    let editors = Editors { stage: Stage { window, control, session }, shape, picture, chart, diagram };
+    let name = session.read_sheet(|_, sheet| sheet.pivots[0].name.clone()).unwrap();
+    assert!(control.insert_slicers(&[SlicerTarget::Pivot { sheet: id, name, field: 0 }]));
+    let slicer = last();
+    let editors = Editors { stage: Stage { window, control, session }, shape, picture, chart, diagram, slicer };
     editors.select(None);
     editors
 }
@@ -106,6 +111,7 @@ impl Editors {
             }
             K::PictureStyles | K::PictureCorrections | K::PictureColor | K::PictureTransparency => Some(self.picture),
             K::DiagramLayouts | K::DiagramStyles | K::DiagramColors | K::AddNode | K::DiagramBranch => Some(self.diagram),
+            K::SlicerStyles => Some(self.slicer),
             K::ShapeStyles | K::ShapeFill | K::ShapeOutline | K::ShapeEffects | K::ChangeShape => Some(self.shape),
             _ => None,
         });

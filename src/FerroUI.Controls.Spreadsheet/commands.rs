@@ -210,6 +210,7 @@ commands! {
 
     // Insert
     InsertPivotTable, "PivotTable…", "";
+    InsertSlicer, "Slicer…", "";
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
     InsertPicture, "Pictures…", "";
     InsertChart, "Insert Chart…", "Alt+F1";
@@ -358,6 +359,13 @@ commands! {
     PivotColumnHeaders, "Column Headers", "";
     PivotBandedRows, "Banded Rows", "";
     PivotBandedColumns, "Banded Columns", "";
+    PivotConnections, "Filter Connections…", "";
+
+    // Slicers
+    SlicerSettings, "Slicer Settings…", "";
+    SlicerConnections, "Report Connections…", "";
+    SlicerMultiSelect, "Multi-Select", "Alt+S";
+    ClearSlicer, "Clear Filter from Slicer", "Alt+C";
 
     // Drawings
     BringToFront, "Bring to Front", "";
@@ -484,6 +492,11 @@ impl EditorCommand {
             C::RemovePrecedentArrows | C::RemoveDependentArrows => "RemoveArrows",
             C::EvaluateFormula => "Evaluate",
             C::InsertPivotTable => "PivotTable",
+            C::InsertSlicer | C::PivotConnections => "Filter",
+            C::SlicerSettings => "Settings",
+            C::SlicerConnections => "PivotTable",
+            C::SlicerMultiSelect => "SelectObjects",
+            C::ClearSlicer => "FilterClear",
             C::PivotFields => "NavigationPane",
             C::PivotButtons | C::ExpandItem | C::ExpandField => "ShowDetail",
             C::CollapseItem | C::CollapseField => "HideDetail",

@@ -18,6 +18,7 @@ pub mod number_format;
 pub mod page;
 pub mod pivot;
 pub mod problems;
+pub mod slicer;
 pub mod store;
 pub mod style;
 pub mod validation;

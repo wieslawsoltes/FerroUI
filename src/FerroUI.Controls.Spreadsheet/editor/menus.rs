@@ -159,6 +159,13 @@ impl SpreadsheetEditor {
                 }
                 entries.push(Entry::Line);
                 entries.extend(commands(&[C::DiagramTextPane, C::ReverseDiagram, C::ResetDiagram, C::DiagramToShapes]));
+            } else if let Some(slicer) = &status.slicer {
+                entries.extend(commands(&[C::ClearSlicer, C::SlicerMultiSelect]));
+                entries.push(Entry::Line);
+                if slicer.is_of_pivot {
+                    entries.push(C::SlicerConnections.into());
+                }
+                entries.push(C::SlicerSettings.into());
             } else {
                 entries.extend(commands(&[C::EditDrawingText, C::GroupDrawings, C::UngroupDrawings]));
             }

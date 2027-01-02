@@ -103,7 +103,7 @@ impl SheetSource {
         self.children.iter().find(|child| child.local == local)
     }
 
-    fn extension(&self, uri: &str) -> Option<&Element> {
+    pub fn extension(&self, uri: &str) -> Option<&Element> {
         let list = self.child("extLst")?;
         list.elements().find(|ext| ext.attr("uri").is_some_and(|known| known.eq_ignore_ascii_case(uri)))?.elements().next()
     }
@@ -748,6 +748,8 @@ pub(crate) struct SheetParts {
     pub elements: Vec<Element>,
     /// The elements of the source that `elements` stand for.
     pub replaced: Vec<&'static str>,
+    /// The relationships to the slicers of pivot tables and of tables, where they were written.
+    pub slicers: Option<[Option<SmallStr>; 2]>,
 }
 
 fn list(local: &str, children: Vec<Element>, with_count: bool) -> Option<Element> {
@@ -848,7 +850,7 @@ pub(crate) fn write_sheet(
     let links = sheet.hyperlinks.iter().map(|link| write_hyperlink(link, relationships)).collect();
     children.extend(list("hyperlinks", links, false));
     children.extend(write_page(&sheet.page, old("pageSetup")));
-    children.extend(write_extensions(source, sheet, formats_extension));
+    children.extend(write_extensions(source, sheet, formats_extension, parts.slicers.as_ref()));
 
     if sheet.kind == SheetKind::Chart {
         children.retain(|child| CHART_SHEET.contains(&&*child.local));
@@ -1021,7 +1023,12 @@ fn write_page(page: &PageSetup, old: Option<&Element>) -> Vec<Element> {
     elements
 }
 
-fn write_extensions(source: Option<&SheetSource>, sheet: &Worksheet, formats: Option<Element>) -> Option<Element> {
+fn write_extensions(
+    source: Option<&SheetSource>,
+    sheet: &Worksheet,
+    formats: Option<Element>,
+    slicers: Option<&[Option<SmallStr>; 2]>,
+) -> Option<Element> {
     let mut list = source.and_then(|source| source.child("extLst")).cloned().unwrap_or_else(|| Element::x("extLst"));
     list.children.retain(|ext| {
         let Node::Element(ext) = ext else { return false };
@@ -1036,6 +1043,9 @@ fn write_extensions(source: Option<&SheetSource>, sheet: &Worksheet, formats: Op
             ext.set("uri", uri);
             list.push(ext.with_child(content));
         }
+    }
+    if let Some(ids) = slicers {
+        crate::slicers::replace_sheet_lists(&mut list, ids);
     }
     (!list.children.is_empty()).then_some(list)
 }

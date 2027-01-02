@@ -9,6 +9,7 @@ mod gallery;
 mod menus;
 mod page;
 mod sample;
+mod slicers;
 mod sparklines;
 mod symbols;
 #[cfg(test)]
@@ -159,6 +160,8 @@ flyouts! {
     PivotBlankRows, "Blank Rows", "InsertRowBelow";
     PivotSummaries, "Summarize Values By", "AutoSum";
     PivotShowAs, "Show Values As", "FormatPercentage";
+    // Slicers
+    SlicerStyles, "Slicer Styles", "QuickStyles";
     // Shapes and pictures
     ShapeStyles, "Shape Styles", "QuickStyles";
     ShapeFill, "Shape Fill", "ShapeFill";
@@ -242,6 +245,7 @@ impl SpreadsheetEditor {
             F::PictureCorrections => drawings::correction_gallery(self),
             F::PictureColor => drawings::recolor_gallery(self),
             F::PictureTransparency => drawings::transparency_gallery(self),
+            F::SlicerStyles => slicers::style_gallery(self),
             F::SparklineStyles => sparklines::style_gallery(self),
             _ => None,
         }

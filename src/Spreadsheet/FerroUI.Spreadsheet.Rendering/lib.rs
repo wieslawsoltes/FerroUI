@@ -17,6 +17,7 @@ mod pages;
 mod paint;
 mod scene;
 mod shapes;
+mod slicers;
 #[cfg(test)]
 mod testing;
 mod text;
@@ -37,5 +38,6 @@ pub use pages::{
 };
 pub use paint::{expand_button, filter_button, PaintOptions, SheetPainter};
 pub use scene::{SceneView, SheetScene, Work};
+pub use slicers::{slicer_styles, PaintedSlicer, SlicerButtonColors, SlicerColors, SlicerPart, SlicerView};
 pub use theme::Colors;
 pub use view::{Band, Hit, ViewLayout, ViewOptions};

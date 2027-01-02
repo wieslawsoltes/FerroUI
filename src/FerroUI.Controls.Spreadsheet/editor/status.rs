@@ -2,8 +2,9 @@
 //! items of a ribbon or a menu.
 
 use super::pivots::ActivePivot;
+use super::slicers::SlicerStatus;
 use super::{EditorChrome, SpreadsheetEditor};
-use crate::charts::{is_chart, is_diagram, is_picture};
+use crate::charts::{is_chart, is_diagram, is_picture, is_slicer};
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
 use crate::grid::{CellEditMode, SpreadsheetGrid};
@@ -81,6 +82,10 @@ pub struct EditorStatus {
     pub chart_part: Option<Part>,
     /// The selected drawing is one SmartArt graphic.
     pub diagram: Option<DiagramStatus>,
+    /// The selected drawing is one slicer.
+    pub slicer: Option<SlicerStatus>,
+    /// Slicers are among the selected drawings, which cannot be turned and not be grouped.
+    pub has_slicer: bool,
     /// What is selected among the drawings has a text that can be formatted, which then has the style
     /// that is here in place of that of the active cell.
     pub has_drawing_text: bool,
@@ -131,6 +136,7 @@ pub enum EditorContext {
     Shape,
     Picture,
     Sparkline,
+    Slicer,
 }
 
 /// The name of the kind of a number format, as the list of a ribbon has it.
@@ -227,12 +233,16 @@ impl EditorStatus {
                 has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
                 chart_part: grid.chart_part(),
                 diagram: DiagramStatus::of(grid),
+                slicer: SlicerStatus::of(grid, workbook),
+                has_slicer: chosen.iter().any(|drawing| is_slicer(drawing)),
                 has_drawing_text,
                 shows_format_pane: owner.shows_format_pane(),
                 shows_selection_pane: owner.shows_selection_pane(),
                 shows_diagram_pane: owner.shows_diagram_pane(),
                 has_picture: chosen.iter().any(|drawing| is_picture(drawing)),
-                has_shape: chosen.iter().any(|drawing| !is_picture(drawing) && !is_chart(drawing) && !is_diagram(drawing)),
+                has_shape: chosen
+                    .iter()
+                    .any(|drawing| !is_picture(drawing) && !is_chart(drawing) && !is_diagram(drawing) && !is_slicer(drawing)),
                 anchor: chosen.first().map(|drawing| match drawing.anchor {
                     Anchor::TwoCells { behavior, .. } => behavior,
                     Anchor::OneCell { .. } => AnchorBehavior::Move,
@@ -314,6 +324,7 @@ impl EditorStatus {
                 | C::SelectionPane
                 | C::DiagramTextPane
                 | C::ReverseDiagram
+                | C::SlicerMultiSelect
         )
     }
 
@@ -380,6 +391,7 @@ impl EditorStatus {
             C::SelectionPane => self.shows_selection_pane,
             C::DiagramTextPane => self.shows_diagram_pane,
             C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.is_reversed),
+            C::SlicerMultiSelect => self.slicer.as_ref().is_some_and(|slicer| slicer.adds),
             C::PivotQueries => self.writes_pivot_queries,
             C::PivotButtons => pivot(|table| table.options.has_expand_buttons),
             C::PivotHeaders => pivot(|table| table.options.has_headers),
@@ -509,6 +521,12 @@ impl EditorStatus {
             | C::InsertTableColumnLeft
             | C::DeleteTableRows
             | C::DeleteTableColumns => self.table.is_some() && !is_protected,
+            C::InsertSlicer => self.table.is_some(),
+            C::SlicerSettings | C::SlicerMultiSelect => self.slicer.is_some(),
+            C::SlicerConnections => self.slicer.as_ref().is_some_and(|slicer| slicer.is_of_pivot),
+            C::ClearSlicer => self.slicer.as_ref().is_some_and(|slicer| slicer.is_filtered),
+            C::PivotConnections => self.pivot.is_some(),
+            C::RotateRight | C::RotateLeft | C::FlipHorizontal | C::FlipVertical | C::GroupDrawings if self.has_slicer => false,
             C::BringToFront
             | C::BringForward
             | C::SendToBack
@@ -582,6 +600,7 @@ impl EditorStatus {
                 table.is_some_and(PivotTable::is_filtered) && is_allowed
             }
             C::InsertTable if self.pivot.is_some() => false,
+            C::InsertSlicer if self.pivot.is_some() => is_allowed,
             C::SelectPivot | C::PivotFields | C::PivotQueries => self.pivot.is_some(),
             C::PivotButtons
             | C::PivotHeaders
@@ -623,6 +642,7 @@ impl EditorStatus {
             (X::Diagram, self.diagram.is_some()),
             (X::Shape, self.has_shape),
             (X::Picture, self.has_picture),
+            (X::Slicer, self.has_slicer),
         ];
         // The cells behind a selected drawing are not what the next command is for.
         let has_cells = self.drawings.is_empty();
@@ -671,6 +691,7 @@ impl EditorStatus {
             F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => !self.drawings.is_empty(),
             F::RotateDrawings => self.has_shape || self.has_picture,
             F::AlignDrawings => self.drawings.len() > 1,
+            F::SlicerStyles => self.has_slicer,
             F::SparklineStyles | F::SparklineColor | F::SparklineMarkers | F::SparklineAxis => self.has_sparkline,
             F::PivotStyles | F::PivotSubtotals | F::PivotGrandTotals | F::PivotLayouts | F::PivotBlankRows => {
                 self.pivot.is_some()

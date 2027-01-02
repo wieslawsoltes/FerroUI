@@ -16,6 +16,7 @@ use crate::layout::{SheetLayout, Track};
 use crate::overlay::Overlay;
 use crate::pages::{PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
 use crate::paint::{PaintOptions, SheetPainter};
+use crate::slicers::SlicerView;
 use crate::view::{Hit, ViewLayout, ViewOptions};
 use ferroui_compositor::drawing::{CompositionRenderData, RenderDataDrawingContext};
 use ferroui_compositor::{
@@ -784,6 +785,17 @@ impl SheetScene {
         let drawing = shown.worksheet()?.drawings.get(place.index)?;
         let input = DrawingInput { workbook: &shown.workbook, environment: &shown.environment, sheet: shown.sheet };
         Some(self.drawings.paint(&self.cache, input, drawing, place.size))
+    }
+
+    /// How a slicer of the worksheet is scrolled, and what the pointer is over.
+    pub fn slicer_view(&self, id: u32) -> SlicerView {
+        self.shown.as_ref().map(|shown| self.drawings.slicer_view(shown.sheet, id)).unwrap_or_default()
+    }
+
+    /// Shows a slicer of the worksheet in another way. Returns whether that changes something.
+    pub fn set_slicer_view(&mut self, id: u32, view: SlicerView) -> bool {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        sheet.is_some_and(|sheet| self.drawings.set_slicer_view(sheet, id, view))
     }
 
     /// Says which shape of the worksheet is typed into: one that bends its text does not, while it is.

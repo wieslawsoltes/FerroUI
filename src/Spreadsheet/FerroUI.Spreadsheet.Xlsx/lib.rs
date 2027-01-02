@@ -37,6 +37,7 @@ mod objects;
 mod passwords;
 mod pivots;
 mod sheet;
+mod slicers;
 mod sparklines;
 mod strings;
 mod styles;
@@ -58,6 +59,7 @@ use ferroui_openxml::{ct, Element, Package, Result};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
 use pivots::CacheEntry;
 use rustc_hash::FxHashMap;
+use slicers::SlicerEntry;
 use std::sync::Arc;
 use strings::SharedStrings;
 use styles::StyleSource;
@@ -134,6 +136,7 @@ pub struct Source {
     sheets: FxHashMap<SheetId, SheetEntry>,
     /// The records of pivot tables, in the order of the workbook.
     caches: Vec<CacheEntry>,
+    slicers: Vec<SlicerEntry>,
 }
 
 impl Source {

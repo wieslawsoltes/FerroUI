@@ -1588,6 +1588,12 @@ impl SpreadsheetEditor {
             | C::DiagramToShapes
             | C::DiagramTextPane
             | C::DiagramPicture => self.run_diagram(command),
+            C::InsertSlicer => self.show_insert_slicers(),
+            C::SlicerSettings => self.show_slicer_settings(),
+            C::SlicerConnections => self.show_slicer_connections(),
+            C::PivotConnections => self.show_pivot_connections(),
+            C::SlicerMultiSelect => self.toggle_slicer_adds(),
+            C::ClearSlicer => self.clear_slicer(),
             // The active cell is in no pivot table.
             C::InsertPivotTable
             | C::PivotFields

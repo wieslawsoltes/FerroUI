@@ -33,6 +33,7 @@ pub(crate) fn markup_of(drawing: &Drawing) -> Option<DrawingObject> {
     match &drawing.content {
         DrawingContent::Picture(picture) => Some(DrawingObject::of_picture(picture)),
         DrawingContent::Other(_) => object_of(drawing).cloned(),
+        DrawingContent::Slicer(_) => None,
     }
 }
 
@@ -41,6 +42,7 @@ pub(crate) fn is_picture(drawing: &Drawing) -> bool {
     match &drawing.content {
         DrawingContent::Picture(_) => true,
         DrawingContent::Other(_) => object_of(drawing).is_some_and(|object| object.content().local == "pic"),
+        DrawingContent::Slicer(_) => false,
     }
 }
 

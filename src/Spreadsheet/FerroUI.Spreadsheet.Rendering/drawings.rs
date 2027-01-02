@@ -7,6 +7,7 @@ use crate::cache::Cache;
 use crate::canvas::Canvas;
 use crate::diagrams::{ground_of, lay_out_diagram, PaintedDiagram};
 use crate::layout::SheetLayout;
+use crate::slicers::{is_same_slicer, PaintedSlicer, SlicerView};
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::diagram::read_drawing;
 use ferroui_drawingml::drawing::{Image, ImageSource, Painter, Scene};
@@ -205,6 +206,7 @@ pub struct Painted {
     pub diagram: Option<Rc<PaintedDiagram>>,
     /// The text of a shape, for a caret in it.
     pub text: Option<Rc<FigureText>>,
+    pub slicer: Option<Rc<PaintedSlicer>>,
 }
 
 /// The cells that a drawing shows.
@@ -225,6 +227,7 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
     match (one, two) {
         (DrawingContent::Picture(one), DrawingContent::Picture(two)) => Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop,
         (DrawingContent::Other(one), DrawingContent::Other(two)) => Arc::ptr_eq(one, two),
+        (DrawingContent::Slicer(one), DrawingContent::Slicer(two)) => one == two,
         _ => false,
     }
 }
@@ -232,7 +235,7 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
 fn object(content: &DrawingContent) -> Option<&DrawingObject> {
     match content {
         DrawingContent::Other(payload) => payload.as_any().downcast_ref(),
-        DrawingContent::Picture(_) => None,
+        DrawingContent::Picture(_) | DrawingContent::Slicer(_) => None,
     }
 }
 
@@ -248,6 +251,8 @@ fn read_figure(content: &DrawingContent) -> Figure {
             let crop = RelativeInsets { left, top, right, bottom };
             Figure::picture(PictureFill { crop, ..PictureFill::stretched(Blip::embedded("image")) })
         }
+        // It is no figure.
+        DrawingContent::Slicer(_) => Figure::picture(PictureFill::stretched(Blip::default())),
         DrawingContent::Other(_) => {
             let object = object(content);
             let figure = object.and_then(|object| Figure::read(object.content()));
@@ -291,6 +296,7 @@ pub struct DrawingLayer {
     pub shows_prompts: bool,
     /// The shape whose text is typed into. It is not bent while it is.
     edited: Option<(SheetId, u32)>,
+    slicers: FxHashMap<(SheetId, u32), SlicerView>,
     entries: FxHashMap<(SheetId, u32), Entry>,
 }
 
@@ -304,6 +310,7 @@ impl Default for DrawingLayer {
             styles: plain_styles(TEXT_SIZE),
             shows_prompts: false,
             edited: None,
+            slicers: FxHashMap::default(),
             entries: FxHashMap::default(),
         }
     }
@@ -347,7 +354,14 @@ impl DrawingLayer {
             }
             _ => false,
         };
+        let is_other_cache = !Arc::ptr_eq(&old.slicer_caches, &new.slicer_caches);
         for entry in self.entries.values_mut() {
+            if let DrawingContent::Slicer(slicer) = &entry.content {
+                if (is_any || is_other_cache) && !is_same_slicer(old, new, slicer) {
+                    entry.painted = None;
+                }
+                continue;
+            }
             let is_stale = entry.painted.as_ref().is_some_and(|(_, _, sources)| {
                 ((is_any || is_other_name) && sources.is_any) || (is_any && !sources.areas.iter().all(is_same))
             });
@@ -378,7 +392,15 @@ impl DrawingLayer {
             return painted.clone();
         }
         let figure = self.entries[&id].figure.clone();
-        let (painted, sources) = self.paint_figure(cache, input, &drawing.content, &figure, size, turn_of(drawing).matrix());
+        let (painted, sources) = match &drawing.content {
+            DrawingContent::Slicer(slicer) => {
+                let view = self.slicers.get(&id).copied().unwrap_or_default();
+                let (scene, slicer) = crate::slicers::paint(cache, input.workbook, input.environment, slicer, view, size);
+                let scene = Rc::new(scene);
+                (Painted { scene, chart: None, diagram: None, text: None, slicer: Some(Rc::new(slicer)) }, Sources::default())
+            }
+            content => self.paint_figure(cache, input, content, &figure, size, turn_of(drawing).matrix()),
+        };
         let painted = Rc::new(painted);
         if let Some(entry) = self.entries.get_mut(&id) {
             entry.painted = Some((key, painted.clone(), sources));
@@ -394,6 +416,22 @@ impl DrawingLayer {
                 self.entries.remove(&id);
             }
         }
+    }
+
+    /// How a slicer is scrolled, and what the pointer is over.
+    pub fn slicer_view(&self, sheet: SheetId, id: u32) -> SlicerView {
+        self.slicers.get(&(sheet, id)).copied().unwrap_or_default()
+    }
+
+    /// Shows a slicer in another way. Returns whether that changes something.
+    pub fn set_slicer_view(&mut self, sheet: SheetId, id: u32, view: SlicerView) -> bool {
+        if self.slicers.insert((sheet, id), view).unwrap_or_default() == view {
+            return false;
+        }
+        if let Some(entry) = self.entries.get_mut(&(sheet, id)) {
+            entry.painted = None;
+        }
+        true
     }
 
     /// The color of a paragraph of a shape, `0xAARRGGBB`, for a caret in it.
@@ -443,6 +481,7 @@ impl DrawingLayer {
             chart: chart.into_inner().filter(|_| is_graphic),
             diagram: diagram.into_inner().filter(|_| is_graphic),
             text: text.map(Rc::new),
+            slicer: None,
         };
         (painted, sources.into_inner())
     }

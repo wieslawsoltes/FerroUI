@@ -273,6 +273,7 @@ impl Host for Excel {
                 EditorFlyout::ChartStyles
                     | EditorFlyout::PictureStyles
                     | EditorFlyout::DiagramStyles
+                    | EditorFlyout::SlicerStyles
             );
             let content = is_of_drawing.then(|| {
                 let chosen = self.editor.grid().selected_drawings();
@@ -284,6 +285,7 @@ impl Host for Excel {
                         Arc::as_ptr(&picture.data).cast::<u8>() as usize
                     }
                     DrawingContent::Other(payload) => Arc::as_ptr(payload).cast::<u8>() as usize,
+                    DrawingContent::Slicer(slicer) => Arc::as_ptr(slicer) as usize,
                 })
             });
             format!("{styles} {theme:?} {fonts:?} {content:?}")
@@ -372,6 +374,7 @@ impl Host for Excel {
             EditorContext::Shape => ("shape", "Drawing Tools"),
             EditorContext::Picture => ("picture", "Picture Tools"),
             EditorContext::Sparkline => ("sparkline", "Sparkline Tools"),
+            EditorContext::Slicer => ("slicer", "Slicer Tools"),
         }
     }
 

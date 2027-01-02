@@ -209,7 +209,7 @@ fn read_records(bytes: &[u8], fields: &mut [CacheField], places: &[usize], dates
     Ok(count)
 }
 
-fn extension<'a>(element: &'a Element, uri: &str) -> Option<&'a Element> {
+pub(crate) fn extension<'a>(element: &'a Element, uri: &str) -> Option<&'a Element> {
     let list = element.child_local("extLst")?;
     list.elements().find(|ext| ext.attr("uri").is_some_and(|known| known.eq_ignore_ascii_case(uri)))?.elements().next()
 }
@@ -505,6 +505,7 @@ pub(crate) fn read_pivot(root: &Element, caches: &[CacheEntry], formats: &Number
             values_are_compact: root.flag("compactData", true),
             values_are_outline: root.flag("outlineData", false),
         },
+        slicers: Vec::new(),
         is_fixed: entry.is_fixed || !is_sound,
     })
 }
@@ -810,7 +811,7 @@ const TABLE_ORDER: [&str; 17] = [
 ];
 
 /// Sets or removes an attribute of an extension that has nothing else in this crate.
-fn set_extension(element: &mut Element, uri: &str, local: &str, attribute: &str, value: Option<&str>) {
+pub(crate) fn set_extension(element: &mut Element, uri: &str, local: &str, attribute: &str, value: Option<&str>) {
     let mut list = take(element, "extLst").unwrap_or_else(|| Element::x("extLst"));
     let is_own = |child: &Node| matches!(child, Node::Element(child) if child.attr("uri").is_some_and(|known| known.eq_ignore_ascii_case(uri)));
     let known = list.children.iter().position(is_own);

@@ -2,6 +2,7 @@
 
 use crate::address::{CellRef, RangeRef};
 use crate::formula::{Reference, StructureChange};
+use crate::slicer::Slicer;
 use crate::style::Color;
 use std::any::Any;
 use std::fmt::Debug;
@@ -82,6 +83,7 @@ pub struct Picture {
 #[derive(Clone, Debug)]
 pub enum DrawingContent {
     Picture(Picture),
+    Slicer(Arc<Slicer>),
     Other(Arc<dyn DrawingPayload>),
 }
 

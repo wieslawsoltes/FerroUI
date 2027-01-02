@@ -264,7 +264,7 @@ impl DrawingObject {
     }
 
     /// Several drawings as one. Each comes with its place before it is turned, and `around` is the
-    /// rectangle around all of them.
+    /// rectangle around all of them. Slicers cannot be in a group.
     pub fn group(members: &[(&Drawing, EmuRect)], around: EmuRect) -> Self {
         let [offset, extent] = rectangle(around);
         let [mut child_offset, mut child_extent] = rectangle(around);
@@ -280,6 +280,7 @@ impl DrawingObject {
                     Some(object) => object.clone(),
                     None => continue,
                 },
+                DrawingContent::Slicer(_) => continue,
             };
             let mut child = Element::clone(&object.element);
             // Every drawing counts its relationships from the beginning.

@@ -87,7 +87,7 @@ impl SpreadsheetGrid {
             };
             let edge = dashed_pen(OUTLINE, 1.0, &[]);
             outline(context, &frame, &edge);
-            if self.is_read_only() {
+            if !self.has_handles(id) {
                 continue;
             }
             if self.can_turn(id) {

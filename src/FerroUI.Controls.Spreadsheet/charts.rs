@@ -17,7 +17,7 @@ pub(crate) fn free_drawing_name(sheet: &Worksheet, stem: &str) -> Arc<str> {
 pub(crate) fn object_of(drawing: &Drawing) -> Option<&DrawingObject> {
     match &drawing.content {
         DrawingContent::Other(payload) => payload.as_any().downcast_ref(),
-        DrawingContent::Picture(_) => None,
+        DrawingContent::Picture(_) | DrawingContent::Slicer(_) => None,
     }
 }
 
@@ -30,10 +30,15 @@ pub(crate) fn is_diagram(drawing: &Drawing) -> bool {
     object_of(drawing).is_some_and(DrawingObject::has_diagram)
 }
 
+pub(crate) fn is_slicer(drawing: &Drawing) -> bool {
+    matches!(drawing.content, DrawingContent::Slicer(_))
+}
+
 pub(crate) fn is_picture(drawing: &Drawing) -> bool {
     match &drawing.content {
         DrawingContent::Picture(_) => true,
         DrawingContent::Other(_) => object_of(drawing).is_some_and(|object| object.content().local == "pic"),
+        DrawingContent::Slicer(_) => false,
     }
 }
 

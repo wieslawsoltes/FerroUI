@@ -21,6 +21,7 @@ mod problems;
 mod ranged;
 mod rules;
 mod scenarios;
+mod slicers;
 mod sort;
 mod special;
 mod tables;
@@ -40,6 +41,7 @@ pub use outline::Group;
 pub use pivots::{rename_field, rename_value};
 pub use problems::Fix;
 pub use scenarios::{ScenarioRow, ScenarioSummary};
+pub use slicers::{CopiedSlicer, SlicerTarget};
 pub use special::{CellKind, Goal, ValueKinds};
 pub use tables::{built_in_table_style, style_of_cell};
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
@@ -288,6 +290,7 @@ impl Document {
     }
 
     fn recalculate(&mut self) {
+        self.workbook.tidy_slicers();
         self.environment.seed = self.environment.seed.wrapping_add(1);
         let result = self.calculator.recalculate(&mut self.workbook, &self.environment);
         self.note(result);

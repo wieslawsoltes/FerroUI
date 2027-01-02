@@ -13,17 +13,30 @@ pub enum EditorNumber {
     DrawingWidth,
     /// How far the first selected drawing is turned clockwise, in degrees.
     DrawingRotation,
+    /// How many buttons of the selected slicers are beside each other.
+    SlicerColumns,
+    SlicerButtonHeight,
+    SlicerButtonWidth,
     /// How large the worksheet is printed, in percent.
     PrintScale,
 }
 
 impl EditorNumber {
-    pub const ALL: &'static [Self] = &[Self::DrawingHeight, Self::DrawingWidth, Self::DrawingRotation, Self::PrintScale];
+    pub const ALL: &'static [Self] = &[
+        Self::DrawingHeight,
+        Self::DrawingWidth,
+        Self::DrawingRotation,
+        Self::SlicerColumns,
+        Self::SlicerButtonHeight,
+        Self::SlicerButtonWidth,
+        Self::PrintScale,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::DrawingHeight => "Height",
-            Self::DrawingWidth => "Width",
+            Self::DrawingHeight | Self::SlicerButtonHeight => "Height",
+            Self::DrawingWidth | Self::SlicerButtonWidth => "Width",
+            Self::SlicerColumns => "Columns",
             Self::DrawingRotation => "Rotation",
             Self::PrintScale => "Scale",
         }
@@ -32,15 +45,12 @@ impl EditorNumber {
     /// The name of its [office icon](ferroui_controls_office::icon_text).
     pub fn icon(self) -> &'static str {
         match self {
-            Self::DrawingHeight => "RowHeight",
-            Self::DrawingWidth => "ColumnWidth",
+            Self::DrawingHeight | Self::SlicerButtonHeight => "RowHeight",
+            Self::DrawingWidth | Self::SlicerButtonWidth => "ColumnWidth",
+            Self::SlicerColumns => "TextColumns",
             Self::DrawingRotation => "RotateRight",
             Self::PrintScale => "ZoomTo100",
         }
-    }
-
-    fn is_length(self) -> bool {
-        matches!(self, Self::DrawingHeight | Self::DrawingWidth)
     }
 
     /// What is written behind the number.
@@ -48,6 +58,7 @@ impl EditorNumber {
         match self {
             Self::DrawingRotation => "°",
             Self::PrintScale => "%",
+            Self::SlicerColumns => "",
             _ if is_metric => "cm",
             _ => "\"",
         }
@@ -57,6 +68,7 @@ impl EditorNumber {
         match self {
             Self::DrawingRotation => 15.0,
             Self::PrintScale => 5.0,
+            Self::SlicerColumns => 1.0,
             _ if is_metric => 0.25,
             _ => 0.1,
         }
@@ -66,6 +78,7 @@ impl EditorNumber {
         match self {
             Self::DrawingRotation => (-3_600.0, 3_600.0),
             Self::PrintScale => (10.0, 400.0),
+            Self::SlicerColumns => (1.0, 20_000.0),
             _ if is_metric => (0.05, 430.0),
             _ => (0.02, 169.0),
         }
@@ -80,10 +93,16 @@ impl SpreadsheetEditor {
             // Pages that are fitted have the scale that comes out of it.
             return (status.is_worksheet && status.page.fit_to.is_none()).then(|| f64::from(status.page.scale));
         }
+        match number {
+            EditorNumber::SlicerColumns => return Some(self.slicer_numbers()?[0]),
+            EditorNumber::SlicerButtonHeight => return Some(self.slicer_numbers()?[1]),
+            EditorNumber::SlicerButtonWidth => return Some(self.slicer_numbers()?[2]),
+            _ => {}
+        }
         let id = *status.drawings.first()?;
         let frame = self.grid().size_of(id);
         match number {
-            EditorNumber::DrawingRotation if status.has_chart => None,
+            EditorNumber::DrawingRotation if !self.grid().can_turn(id) => None,
             EditorNumber::DrawingRotation => self.grid().angle_of(id),
             EditorNumber::DrawingHeight => Some(self.to_shown(frame?.height)),
             _ => Some(self.to_shown(frame?.width)),
@@ -103,7 +122,7 @@ impl SpreadsheetEditor {
         (if self.is_metric() { CENTIMETERS_PER_INCH } else { 1.0 }) / PIXELS_PER_INCH
     }
 
-    fn to_shown(&self, pixels: f64) -> f64 {
+    pub(super) fn to_shown(&self, pixels: f64) -> f64 {
         // Cells end at whole pixels, so more decimal places would say nothing.
         (pixels * self.per_pixel() * 100.0).round() / 100.0
     }
@@ -123,10 +142,15 @@ impl SpreadsheetEditor {
         if grid.selected_drawings().is_empty() {
             return false;
         }
-        if number.is_length() {
-            grid.size_drawings(number == EditorNumber::DrawingWidth, value / self.per_pixel());
-        } else {
-            grid.set_drawing_angle(value.rem_euclid(360.0));
+        let pixels = value / self.per_pixel();
+        match number {
+            EditorNumber::DrawingHeight | EditorNumber::DrawingWidth => {
+                grid.size_drawings(number == EditorNumber::DrawingWidth, pixels);
+            }
+            EditorNumber::SlicerColumns => return self.set_slicer_columns(value.round() as u32),
+            EditorNumber::SlicerButtonHeight => return self.set_slicer_button_height(pixels),
+            EditorNumber::SlicerButtonWidth => return self.set_slicer_button_width(pixels),
+            EditorNumber::DrawingRotation | EditorNumber::PrintScale => grid.set_drawing_angle(value.rem_euclid(360.0)),
         }
         true
     }

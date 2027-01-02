@@ -88,6 +88,8 @@ pub(crate) struct Objects {
     next_part: Option<Option<Part>>,
     then: Vec<Then>,
     numbers: [Option<f64>; 3],
+    /// The columns of a slicer, and the height and the width of its buttons.
+    slicer: Option<[f64; 3]>,
     is_metric: bool,
 }
 
@@ -107,6 +109,7 @@ impl Objects {
             next_part: None,
             then: Vec::new(),
             numbers: [None; 3],
+            slicer: None,
             is_metric: false,
         }
     }
@@ -371,6 +374,7 @@ impl SpreadsheetEditor {
             objects.chart = OnceCell::from(Some(Rc::clone(&chart.space)));
         }
         objects.numbers = self.drawing_numbers();
+        objects.slicer = self.slicer_numbers();
         objects.is_metric = self.is_metric();
         Some(objects)
     }

@@ -18,7 +18,7 @@ use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
-use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift};
+use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift, SlicerTarget};
 use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::worksheet::{Comment, SheetView, ViewMode};
@@ -60,6 +60,10 @@ impl Host {
         let context = TextContext::new().into();
         let cache = Rc::new(Cache::new(renderer.render_interface().clone(), context, Colors::default()));
         Self { compositor, render_loop, renderer, cache }
+    }
+
+    pub(crate) fn cache(&self) -> &Cache {
+        &self.cache
     }
 
     fn screen(&self, view: SceneView) -> Screen {
@@ -194,8 +198,23 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomN
     let drawings = &document.workbook().sheet(sheet).expect("the worksheet is there").drawings;
     let one = (!drawings.is_empty()).then(|| drawings[random.below(drawings.len() as u32) as usize].clone());
     let other = drawing(document, sheet, random);
-    let what = random.below(5);
+    let what = random.below(8);
+    let places = [random.below(4) as usize, random.below(7) as usize];
     let result = match (what, one) {
+        (5 | 6, _) => document.edit("slicer", |book| {
+            let table = book.sheet(sheet).and_then(|sheet| sheet.tables.last()).map(|table| table.id).unwrap_or(0);
+            let target = SlicerTarget::Table { sheet, table, column: places[0] as u32 };
+            let id = book.insert_slicer(sheet, &target, other.anchor)?;
+            book.change_drawings(sheet, &[id], |drawing| {
+                if let DrawingContent::Slicer(slicer) = &mut drawing.content {
+                    Arc::make_mut(slicer).columns = places[1] as u32 / 2;
+                }
+            })
+        }),
+        (7, _) => document.edit("slice", |book| {
+            let cache = book.slicer_caches.last().map(|cache| cache.name.clone()).unwrap_or_else(|| "".into());
+            book.slice(&cache, &places, false, &CalculationEnvironment::default())
+        }),
         (1, Some(one)) => document.edit("move", |book| {
             book.change_drawings(sheet, &[one.id], |one| (one.anchor, one.rotation) = (other.anchor, other.rotation))
         }),

@@ -11,16 +11,19 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::Point;
 use ferroui_controls::TopLevel;
 use ferroui_spreadsheet_core::address::RangeRef;
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, Marker};
-use ferroui_spreadsheet_core::edit::{Clip, PasteOptions, PasteWhat};
+use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker};
+use ferroui_spreadsheet_core::edit::{Clip, CopiedSlicer, PasteOptions, PasteWhat};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
 ferroui_base::ferro_thread_local! {
     /// The drawings that were copied last, with a number that is also on the clipboard.
-    static DRAWINGS: RefCell<(u64, Vec<Drawing>)> = const { RefCell::new((0, Vec::new())) };
+    static DRAWINGS: RefCell<(u64, Vec<CopiedDrawing>)> = const { RefCell::new((0, Vec::new())) };
 }
+
+/// A drawing on the clipboard, and the filter of a slicer.
+type CopiedDrawing = (Drawing, Option<CopiedSlicer>);
 
 /// Marks what this program put on the clipboard: the number of the copy.
 fn own_format() -> DataFormatOf<Rc<[u8]>> {
@@ -55,8 +58,16 @@ impl SpreadsheetGrid {
         let sheet = session.active_sheet();
         let drawings = self.selected_drawings();
         if !drawings.is_empty() {
-            let copied = self.read(|_, sheet| {
-                sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id)).cloned().collect::<Vec<_>>()
+            let copied = self.read(|workbook, sheet| {
+                let chosen = sheet.drawings.iter().filter(|drawing| drawings.contains(&drawing.id));
+                let copy = |drawing: &Drawing| {
+                    let slicer = match &drawing.content {
+                        DrawingContent::Slicer(slicer) => workbook.copy_slicer(&slicer.cache),
+                        _ => None,
+                    };
+                    (drawing.clone(), slicer)
+                };
+                chosen.map(copy).collect::<Vec<_>>()
             });
             let number = DRAWINGS.with_borrow_mut(|(number, known)| {
                 *number += 1;
@@ -252,13 +263,16 @@ impl SpreadsheetGrid {
         pasted.is_some()
     }
 
-    fn paste_drawings(&self, session: &SpreadsheetSession, drawings: Vec<Drawing>) {
+    fn paste_drawings(&self, session: &SpreadsheetSession, drawings: Vec<CopiedDrawing>) {
         let sheet = session.active_sheet();
         let Some(layout) = self.sheet_layout() else {
             return;
         };
         let added = session.edit("Paste", None, |workbook| {
-            let add = |drawing: Drawing| {
+            let add = |(drawing, slicer): CopiedDrawing| {
+                if let Some(slicer) = &slicer {
+                    workbook.paste_slicer(slicer)?;
+                }
                 // A little beside the one it was copied from.
                 let step = 16.0 * layout.scale.pixels();
                 let [left, top, right, bottom] = ferroui_spreadsheet_rendering::anchor_area(&layout, &drawing.anchor);

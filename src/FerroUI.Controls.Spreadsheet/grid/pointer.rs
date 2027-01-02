@@ -7,6 +7,7 @@ use super::drawings::DrawingHandle;
 use super::editing::CellEditMode;
 use super::keyboard::{platform_keys, rows_of};
 use super::selection::between;
+use super::slicers::SlicerDrag;
 use super::{Extends, GridMenu, GridRequest, SpreadsheetGrid, MAX_ZOOM, MIN_ZOOM, WHEEL_STEP, WHEEL_ZOOM_STEP};
 use ferroui_base::input::{
     InputElement, KeyModifiers, MouseButton, PinchEventArgs, PointerCaptureLostEventArgs, PointerEventArgs,
@@ -107,6 +108,8 @@ pub(super) enum Drag {
     Chart(ChartDrag),
     /// A node of the selected SmartArt graphic.
     Node(NodeDrag),
+    /// Buttons of a slicer, or its scroll bar.
+    Slicer(SlicerDrag),
     /// The end of the selection in the text of a shape.
     Text {
         now: Point,
@@ -149,6 +152,7 @@ pub(super) fn register() {
     InputElement::pointer_exited_event()
         .add_class_handler::<SpreadsheetGrid>(|grid, _| {
             grid.close_note();
+            grid.hover_slicer(None);
         })
         .detach();
     InputElement::pointer_capture_lost_event()
@@ -207,6 +211,10 @@ impl SpreadsheetGrid {
                 self.zoom_at(to.clamp(f64::from(MIN_ZOOM), f64::from(MAX_ZOOM)), e.get_position(Some(self)));
             }
         } else {
+            if self.wheel_slicer(e.get_position(Some(self)), delta) {
+                e.set_handled(true);
+                return;
+            }
             let delta = if keys.shift && delta.x == 0.0 { Vector::new(delta.y, 0.0) } else { delta };
             self.scroll_by(Vector::new(-delta.x * WHEEL_STEP, -delta.y * WHEEL_STEP));
         }
@@ -260,6 +268,7 @@ impl SpreadsheetGrid {
         match &*self.drag.borrow() {
             Drag::None => {
                 self.update_cursor_at(at, Keys::of(e.key_modifiers()));
+                self.hover_slicer(Some(at));
                 self.hover(at);
                 return;
             }
@@ -300,6 +309,7 @@ impl SpreadsheetGrid {
         match drag {
             Drag::None => return false,
             Drag::Reference { at, before, .. } => self.move_reference(at, before),
+            Drag::Slicer(drag) => self.end_slicer_drag(&drag),
             _ => {}
         }
         self.update_overlay();
@@ -1011,6 +1021,7 @@ impl SpreadsheetGrid {
         enum Then {
             Nothing,
             SelectText,
+            Slice,
             Draw,
             Extend(Line),
             Point(Line, CellRef),
@@ -1100,6 +1111,7 @@ impl SpreadsheetGrid {
                 drag.follow(at, keys.shift);
                 Then::Draw
             }
+            Drag::Slicer(_) => Then::Slice,
             Drag::Text { now } => {
                 let is_moved = Point::distance(at, *now) >= 1.0;
                 *now = at;
@@ -1122,6 +1134,7 @@ impl SpreadsheetGrid {
             Then::Nothing => {}
             Then::Draw => self.update_overlay(),
             Then::SelectText => self.put_caret(at, true),
+            Then::Slice => self.drag_slicer(at),
             Then::Extend(line) => {
                 let end = self.anchor.get();
                 if line != Line::Cells || end != Some(cell) {
@@ -1252,6 +1265,7 @@ impl SpreadsheetGrid {
             }
             Drag::Chart(drag) => self.release_chart(&drag),
             Drag::Node(drag) => self.release_node(&drag),
+            Drag::Slicer(drag) => self.release_slicer(&drag, at),
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
             Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}

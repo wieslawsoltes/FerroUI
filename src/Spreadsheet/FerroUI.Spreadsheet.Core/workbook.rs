@@ -153,6 +153,8 @@ pub struct Workbook {
     pub external: Arc<Vec<ExternalWorkbook>>,
     /// The records of pivot tables.
     pub pivot_caches: Arc<Vec<Arc<crate::pivot::PivotCache>>>,
+    /// The filters of slicers.
+    pub slicer_caches: Arc<Vec<Arc<crate::slicer::SlicerCache>>>,
 }
 
 /// Another workbook that formulas refer to, with the values its cells had.
@@ -198,6 +200,7 @@ impl Workbook {
             active_sheet: SheetId(1),
             external: Arc::default(),
             pivot_caches: Arc::default(),
+            slicer_caches: Arc::default(),
         }
     }
 
@@ -356,8 +359,10 @@ impl Workbook {
         copy.code_name = None;
         // Tables need names of their own.
         let mut number = self.sheets().flat_map(|sheet| sheet.tables.iter()).map(|table| table.id).max().unwrap_or(0);
+        let mut numbers = Vec::new();
         for table in Arc::make_mut(&mut copy.tables) {
             number += 1;
+            numbers.push((table.id, number));
             table.id = number;
             table.name = self.free_table_name(&format!("{}_", table.name)).into();
         }
@@ -371,6 +376,7 @@ impl Workbook {
             name
         }));
         self.sheets.insert(position.min(self.sheets.len()), Arc::new(copy));
+        self.copy_slicers(new_id, &numbers);
         Ok(new_id)
     }
 

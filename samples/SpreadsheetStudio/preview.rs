@@ -16,6 +16,7 @@ use ferroui_platform_integration::headless::{
     HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_spreadsheet_core::edit::SlicerTarget;
 use ferroui_spreadsheet_core::pivot::AxisField;
 use ferroui_spreadsheet_core::RangeRef;
 use ferroui_spreadsheet_xlsx::Source;
@@ -67,6 +68,27 @@ fn fill_pivot(studio: &Studio) {
                 .for_each(|field| table.add_value(cache, field, usize::MAX));
             Ok(())
         })
+    });
+}
+
+/// Slicers for two columns of the table, with two items chosen.
+fn slice_table(studio: &Studio) {
+    let Some((sheet, table)) = studio.session().read_sheet(|_, sheet| {
+        let table = sheet.tables.first().expect("the template has a table");
+        (sheet.id, table.id)
+    }) else {
+        return;
+    };
+    let target = |column: u32| SlicerTarget::Table {
+        sheet,
+        table,
+        column,
+    };
+    studio.editor().insert_slicers(&[target(0), target(1)]);
+    let environment = studio.session().environment();
+    studio.session().edit("Slicer", None, |workbook| {
+        let name = workbook.slicer_caches[0].name.clone();
+        workbook.slice(&name, &[0, 2], false, &environment)
     });
 }
 
@@ -161,6 +183,13 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         fill_pivot(&studio);
         save_tab("pivot-analyze");
         save_tab("pivot-design");
+        open("Sales Report");
+        select("C5");
+        editor.execute(EditorCommand::InsertSlicer);
+        save(&window, &folder.join("slicer-insert.png"));
+        editor.close_dialog();
+        slice_table(&studio);
+        save_tab("slicer");
         open("Sales Report");
         run(60);
     }
