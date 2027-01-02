@@ -47,11 +47,12 @@ theorem model_file_kind_public_items : ([
     "Presentation::has_macros", "Presentation::save_as", "ThemeFile", "ThemeFile::open"] : List String).Nodup := by
   decide
 
-/-- `model/import.rs`: its 11 public items have different names. -/
+/-- `model/import.rs`: its 12 public items have different names. -/
 theorem model_import_public_items : ([
-    "PasteLook", "baked", "released", "Presentation::is_same_document", "Presentation::import_shapes",
-    "Presentation::import_text", "Presentation::import_slides", "Presentation::add_design",
-    "Presentation::apply_design", "Presentation::remove_unused_masters", "Presentation::copy_of_slide"] : List String).Nodup := by
+    "PasteLook", "forget_links", "baked", "released", "Presentation::is_same_document",
+    "Presentation::import_shapes", "Presentation::import_text", "Presentation::import_slides",
+    "Presentation::add_design", "Presentation::apply_design", "Presentation::remove_unused_masters",
+    "Presentation::copy_of_slide"] : List String).Nodup := by
   decide
 
 /-- `model/legacy.rs`: its 1 public item has a name. -/
@@ -65,10 +66,10 @@ theorem model_lists_public_items : ([
     "Guide", "Guide::read", "Guide::write"] : List String).Nodup := by
   decide
 
-/-- `model/mod.rs`: its 18 items have different names. -/
+/-- `model/mod.rs`: its 19 items have different names. -/
 theorem model_mod_items : ([
     "comments", "context", "design", "diagram", "equation", "file_kind", "import", "legacy", "lists", "paper",
-    "placeholder", "presentation", "protection", "scale", "shape", "sheet", "template", "tests"] : List String).Nodup := by
+    "placeholder", "presentation", "protection", "scale", "shape", "sheet", "template", "tests", "zoom"] : List String).Nodup := by
   decide
 
 /-- `model/paper.rs`: its 8 public items have different names. -/
@@ -95,15 +96,16 @@ theorem model_protection_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `model/shape.rs`: its 51 public items have different names. -/
+/-- `model/shape.rs`: its 54 public items have different names. -/
 theorem model_shape_public_items : ([
     "ShapeContent", "Alternate", "ShapeLock", "Connection", "MediaCut", "Media", "Shape", "Shape::new",
     "Shape::text_box", "Shape::placeholder", "Shape::picture", "Shape::connector", "Shape::group",
     "Shape::table", "Shape::chart", "Shape::become_content", "Shape::set_chart", "Shape::read",
     "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram", "Shape::has_relationship",
-    "Shape::diagram_point", "Shape::read_all", "Shape::write", "Shape::move_other_form", "Shape::transform",
-    "Shape::set_transform", "Shape::properties_mut", "Shape::text_mut", "Shape::children",
-    "Shape::children_mut", "Shape::parts", "Shape::parts_mut", "Shape::is_group", "Shape::is_text_box",
+    "Shape::diagram_point", "Shape::read_all", "Shape::write", "Shape::write_alternate",
+    "Shape::move_other_form", "Shape::write_plain", "Shape::transform", "Shape::set_transform",
+    "Shape::properties_mut", "Shape::text_mut", "Shape::children", "Shape::children_mut", "Shape::parts",
+    "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions", "Shape::is_text_box",
     "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative", "Shape::is_locked",
     "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media", "Shape::set_media_cut",
     "Shape::set_media", "Shape::application_properties", "Shape::picture_fill", "Shape::visit",
@@ -115,6 +117,13 @@ theorem model_template_public_items : ([
     "notes_page", "notes_place", "notes_master", "Presentation::insert_layout", "Presentation::insert_master",
     "Presentation::set_placeholder", "Presentation::new_placeholder", "Presentation::new",
     "Presentation::with_size"] : List String).Nodup := by
+  decide
+
+/-- `model/zoom.rs`: its 12 public items have different names. -/
+theorem model_zoom_public_items : ([
+    "ZoomTarget", "Zoom", "Zoom::is_as_in_file", "Summary", "Zoom::new", "Shape::read_zooms",
+    "Shape::keep_as_summary", "Shape::is_summary", "Shape::forget_zooms", "Shape::renew_zooms",
+    "Shape::has_zooms", "Shape::write_zooms"] : List String).Nodup := by
   decide
 
 /-- `render/animated.rs`: its 8 public items have different names. -/
@@ -242,17 +251,10 @@ theorem timing_presets_public_items : ([
     "MediaCommand::name"] : List String).Nodup := by
   decide
 
-/-- `transition/draw.rs`: its 6 public items have different names. -/
+/-- `transition/draw.rs`: its 7 public items have different names. -/
 theorem transition_draw_public_items : ([
-    "Frame", "Frame::new", "TransitionKind::is_of_pictures", "TransitionKind::moves_content",
+    "Frame", "Frame::new", "smooth", "TransitionKind::is_of_pictures", "TransitionKind::moves_content",
     "TransitionKind::chosen", "TransitionKind::draw"] : List String).Nodup := by
-  decide
-
-/-- `transition/mod.rs`: its 14 public items have different names. -/
-theorem transition_mod_public_items : ([
-    "Direction", "MorphBy", "TransitionKind", "TransitionKind::usual_duration", "TransitionKind::name",
-    "TransitionKind::option_name", "TransitionKind::all", "TransitionSound", "Transition", "Transition::new",
-    "Transition::read", "Transition::write", "Transition::of_sheet", "Transition::set_on"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

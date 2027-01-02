@@ -39,6 +39,9 @@ mod table;
 #[cfg(test)]
 mod tests;
 mod text;
+mod zoom;
+#[cfg(test)]
+mod zoom_tests;
 
 pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel};
 pub use animate::EffectBuild;
@@ -130,6 +133,10 @@ pub struct Editor {
     now: Option<crate::render::SlideTime>,
     /// The shapes that were duplicated last, and the copies.
     duplicated: Option<(Vec<u32>, Vec<u32>)>,
+    /// The pictures of slides that were made for zooms.
+    drawn: Vec<zoom::Drawn>,
+    /// How often pictures of zooms were drawn again without a command.
+    redrawn: u64,
 }
 
 /// How many steps can be undone.
@@ -160,6 +167,8 @@ impl Editor {
             laid: RefCell::default(),
             now: None,
             duplicated: None,
+            drawn: Vec::new(),
+            redrawn: 0,
         };
         editor.complete_diagrams();
         editor
@@ -219,6 +228,7 @@ impl Editor {
         }
         self.state.view = view;
         self.complete_diagrams();
+        self.update_zooms_on(view);
         if let SheetRef::Slide(index) | SheetRef::Notes(index) = view {
             if !self.state.slides.contains(&index) {
                 self.state.slides = vec![index];

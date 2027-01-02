@@ -22,17 +22,18 @@ theorem editor_comments_public_items : ([
     "PresentationEditor::go_to_comment"] : List String).Nodup := by
   decide
 
-/-- `editor/dialogs.rs`: its 23 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `editor/dialogs.rs`: its 25 public items have different names. -/
 theorem editor_dialogs_public_items : ([
     "Dialog", "Questions", "Questions::new", "Questions::add", "Questions::text", "Questions::check",
-    "Questions::choice", "PresentationEditor::ask", "PresentationEditor::accept_dialog",
+    "Questions::choice", "ZoomKind", "PresentationEditor::ask", "PresentationEditor::accept_dialog",
     "PresentationEditor::has_dialog", "PresentationEditor::close_dialog", "PresentationEditor::leave",
     "PresentationEditor::tell", "PresentationEditor::ask_for_section",
     "PresentationEditor::ask_for_chart_title", "PresentationEditor::ask_for_layout_name",
     "PresentationEditor::ask_for_split", "PresentationEditor::ask_for_link",
     "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
-    "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_custom_shows",
-    "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
+    "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_zooms",
+    "PresentationEditor::ask_for_custom_shows", "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
   decide
 
 /-- `editor/files.rs`: its 19 public items have different names. -/
@@ -251,11 +252,6 @@ theorem show_host_public_items : ([
 theorem show_ink_public_items : ([
     "InkStroke", "InkStroke::new", "InkStroke::add", "InkStroke::is_near", "Overlay", "ShowInkLayer",
     "ShowInkLayer::construct", "ShowInkLayer::new", "ShowInkLayer::of", "ShowInkLayer::set_session"] : List String).Nodup := by
-  decide
-
-/-- `show/media_player.rs`: its 2 public items have different names. -/
-theorem show_media_player_public_items : ([
-    "MediaElementPlayers", "MediaElementPlayers::new"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

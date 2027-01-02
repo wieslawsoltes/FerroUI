@@ -240,6 +240,10 @@ impl Editor {
                         place.bounds.height = height as i64;
                         shape.set_transform(Some(place));
                     }
+                    if let Some(zoom) = &mut shape.zoom {
+                        // The picture is not one of its slide any more.
+                        Arc::make_mut(zoom).has_own_picture = true;
+                    }
                     true
                 })
             });
@@ -420,7 +424,7 @@ impl Editor {
     }
 
     /// A link for the sheet that is edited, with the relationship it needs.
-    fn hyperlink(&mut self, action: &LinkAction, tooltip: Option<&str>) -> Option<Hyperlink> {
+    pub(super) fn hyperlink(&mut self, action: &LinkAction, tooltip: Option<&str>) -> Option<Hyperlink> {
         let id = match action {
             LinkAction::Open(target) => self.change_sheet(|sheet| sheet.relate_external(rel::HYPERLINK, target))?,
             LinkAction::Program(target) => self.change_sheet(|sheet| sheet.relate_external(rel::HYPERLINK, target))?,

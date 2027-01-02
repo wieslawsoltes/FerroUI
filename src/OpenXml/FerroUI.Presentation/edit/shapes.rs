@@ -66,16 +66,18 @@ pub(super) fn into_group(transform: &Transform2D, group: &Transform2D) -> Transf
     result
 }
 
+/// The smallest rectangle around two.
+pub(super) fn union(one: EmuRect, two: EmuRect) -> EmuRect {
+    let (left, top) = (one.x.min(two.x), one.y.min(two.y));
+    let right = (one.x + one.width).max(two.x + two.width);
+    let bottom = (one.y + one.height).max(two.y + two.height);
+    EmuRect::new(left, top, right - left, bottom - top)
+}
+
 /// Makes a group as large as its shapes, which stay where they are.
 pub(super) fn fit_group(group: &mut Shape) {
     let Some(mut transform) = group.transform() else { return };
     let children = group.children().iter().filter_map(|child| child.transform());
-    let union = |one: EmuRect, two: EmuRect| {
-        let (left, top) = (one.x.min(two.x), one.y.min(two.y));
-        let right = (one.x + one.width).max(two.x + two.width);
-        let bottom = (one.y + one.height).max(two.y + two.height);
-        EmuRect::new(left, top, right - left, bottom - top)
-    };
     let Some(inner) = children.map(|child| child.outer_bounds()).reduce(union) else { return };
     let old = transform.children.unwrap_or(transform.bounds);
     if inner == old && transform.children.is_some() {

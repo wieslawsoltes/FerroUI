@@ -2,21 +2,24 @@
 //! the same in a window, on a phone and in a browser.
 
 use super::PresentationEditor;
+use crate::flyouts::slide_tile;
 use crate::panes::form::{button, label, Number};
+use crate::session::PresentationSession;
 use ferroui_base::input::{InputElement, Key, KeyEventArgs};
-use ferroui_base::layout::{HorizontalAlignment, Orientation};
-use ferroui_base::media::{FontWeight, TextWrapping};
+use ferroui_base::layout::{HorizontalAlignment, Orientation, VerticalAlignment};
+use ferroui_base::media::{FontWeight, TextTrimming, TextWrapping};
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{IntoRef, Ref, WeakRef};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
     CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ScrollViewer, SelectionMode, StackPanel,
     TextBox,
 };
-use ferroui_controls_office::{ColorButton, PaletteColor};
+use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_presentation::edit::{FooterDate, Footers, PaperFooters};
-use ferroui_presentation::model::{CustomShow, SheetRef, SizeMode};
+use ferroui_presentation::model::{CustomShow, Presentation, Section, SheetRef, SizeMode, ZoomTarget};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -196,6 +199,54 @@ const SIZES: [(&str, f64, f64); 9] = [
     ("Banner", 8.0, 1.0),
     ("Custom", 0.0, 0.0),
 ];
+
+/// What zooms are made for.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum ZoomKind {
+    Summary,
+    Sections,
+    Slides,
+}
+
+/// What a list calls a slide.
+fn slide_name(document: &Presentation, slide: usize) -> String {
+    match document.slide(slide).title().unwrap_or_default().trim() {
+        "" => format!("{}. Slide", slide + 1),
+        title => format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " ")),
+    }
+}
+
+/// A list in which any number of slides is chosen by clicks: their numbers, and what they are called.
+fn slide_chooser(session: &PresentationSession, slides: impl IntoIterator<Item = (usize, String)>) -> Ref<ListBox> {
+    let (renderer, document) = (session.renderer(), session.read(|editor| editor.document().clone()));
+    let size = document.slide_size();
+    let list = ListBox::new();
+    list.set_selection_mode(SelectionMode::MULTIPLE | SelectionMode::TOGGLE);
+    list.set_max_height(300.0);
+    for (slide, name) in slides {
+        let own = document.clone();
+        let picture = slide_tile(&renderer, "", move || Some((own.clone(), SheetRef::Slide(slide))));
+        let row = StackPanel::new();
+        row.set_orientation(Orientation::Horizontal);
+        row.set_spacing(12.0);
+        row.children().add(TileView::of(picture.draw, 48.0 * size.0 as f64 / size.1.max(1) as f64, 48.0));
+        let text = label(&name);
+        text.set_vertical_alignment(VerticalAlignment::Center);
+        text.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
+        text.set_max_width(220.0);
+        row.children().add(text);
+        AutomationProperties::set_name(&row, Some(&name));
+        list.items().add(Some(Rc::new(row.upcast::<Control>())));
+    }
+    list
+}
+
+fn chosen_in(list: &Ref<ListBox>) -> Vec<usize> {
+    let chosen = list.selection().selected_indexes();
+    let mut chosen: Vec<usize> = chosen.iter().filter_map(|index| usize::try_from(index).ok()).collect();
+    chosen.sort_unstable();
+    chosen
+}
 
 impl PresentationEditor {
     /// Opens a question. `accept` does what was asked for and says whether the card goes away.
@@ -690,28 +741,85 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks which slides or sections zooms are made for.
+    pub(super) fn ask_for_zooms(&self, kind: ZoomKind) -> bool {
+        let Some(session) = self.session() else { return false };
+        let (slides, begins) = session.read(|editor| {
+            let document = editor.document();
+            let sections = document.sections();
+            let begins = |slide: usize| {
+                let id = document.slide_id(slide);
+                id.is_some() && sections.iter().any(|section| section.slides.first().copied() == id)
+            };
+            match kind {
+                ZoomKind::Sections => {
+                    let count = |count: usize| if count == 1 { "1 slide".into() } else { format!("{count} slides") };
+                    let row = |section: &Section| {
+                        let first = document.index_of(*section.slides.first()?)?;
+                        Some((first, format!("{} ({})", section.name, count(section.slides.len()))))
+                    };
+                    (sections.iter().filter_map(row).collect::<Vec<_>>(), Vec::new())
+                }
+                _ => {
+                    let all = 0..document.slide_count();
+                    let rows = all.clone().map(|slide| (slide, slide_name(document, slide)));
+                    (rows.collect(), all.map(begins).collect())
+                }
+            }
+        });
+        let questions = Questions::new();
+        let (title, text) = match kind {
+            ZoomKind::Summary => ("Insert Summary Zoom", "The first slides of the sections to show"),
+            ZoomKind::Sections => ("Insert Section Zoom", "The sections to zoom to"),
+            ZoomKind::Slides => ("Insert Slide Zoom", "The slides to zoom to"),
+        };
+        let list = slide_chooser(&session, slides);
+        if kind == ZoomKind::Summary {
+            // A presentation that has sections already is likely to be summed up by them.
+            for (slide, _) in begins.iter().enumerate().filter(|(_, begins)| **begins) {
+                list.selection().select(slide as i32);
+            }
+        }
+        questions.add(label(text));
+        questions.add(list.clone());
+        self.ask(title, &questions, &[("Insert", false)], None, move |_, _| {
+            let chosen = chosen_in(&list);
+            session.edit(|editor| {
+                let document = editor.document();
+                let targets: Vec<ZoomTarget> = match kind {
+                    ZoomKind::Summary => return editor.insert_summary(&chosen),
+                    ZoomKind::Sections => {
+                        let mut sections = document.sections();
+                        sections.retain(|section| !section.slides.is_empty());
+                        chosen
+                            .iter()
+                            .filter_map(|index| Some(ZoomTarget::Section(sections.get(*index)?.id.clone())))
+                            .collect()
+                    }
+                    ZoomKind::Slides => {
+                        chosen.iter().filter_map(|slide| Some(ZoomTarget::Slide(document.slide_id(*slide)?))).collect()
+                    }
+                };
+                editor.insert_zooms(&targets)
+            })
+        })
+    }
+
     /// Asks for a custom show: a new one, or the changes of one that is there.
     pub(super) fn ask_for_custom_shows(&self) -> bool {
         let Some(session) = self.session() else { return false };
         let (shows, slides) = session.read(|editor| {
             let document = editor.document();
-            let slides = (0..document.slide_count()).map(|slide| {
-                let sheet = document.slide(slide);
-                let title = sheet.title().unwrap_or_default();
-                (sheet.uri.clone(), format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " ")))
-            });
+            let slides = 0..document.slide_count();
+            let slides = slides.map(|slide| (document.slide(slide).uri.clone(), slide_name(document, slide)));
             (document.custom_shows(), slides.collect::<Vec<_>>())
         });
         let questions = Questions::new();
         let names: Vec<&str> = shows.iter().map(|show| &*show.name).chain(["New…"]).collect();
         let which = questions.choice("Show", &names, 0);
         let name = questions.text("Slide show name", shows.first().map_or("Custom Show 1", |show| &*show.name));
-        let list = ListBox::new();
-        list.set_selection_mode(SelectionMode::MULTIPLE | SelectionMode::TOGGLE);
-        list.set_max_height(220.0);
-        for (_, title) in &slides {
-            list.items().add(Some(Rc::new(title.clone())));
-        }
+        let names = slides.iter().enumerate();
+        let list = slide_chooser(&session, names.map(|(slide, (_, title))| (slide, title.clone())));
         let choose = {
             let (list, name, shows, slides) = (list.clone(), name.clone(), shows.clone(), slides.clone());
             move |show: usize| {
@@ -743,9 +851,8 @@ impl PresentationEditor {
                     all.remove(index);
                 }
             } else {
-                let mut chosen: Vec<i32> = list.selection().selected_indexes().iter().collect();
-                chosen.sort_unstable();
-                let chosen = chosen.iter().filter_map(|index| slides.get(usize::try_from(*index).ok()?));
+                let chosen = chosen_in(&list);
+                let chosen = chosen.iter().filter_map(|index| slides.get(*index));
                 let show = CustomShow {
                     name: text_of(&name),
                     id: all

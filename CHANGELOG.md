@@ -45,7 +45,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 ### Added
 
 - **Presentations** (#2632, part of #2625, [docs/presentation.md](docs/presentation.md)): PowerPoint files (`.pptx`, `.pptm`, `.potx`, `.ppsx` and their like) are opened, shown, edited, played, printed and exported.
-  - `ferroui-presentation`: the model of a presentation, which writes again what it does not know; slides drawn through the rendering contracts; every change with undo; transitions, animations and the slide show.
+  - `ferroui-presentation`: the model of a presentation, which writes again what it does not know; slides drawn through the rendering contracts; every change with undo; transitions, animations, zooms and the slide show.
   - `ferroui-drawingml`: shapes, fills, lines, effects, text, tables, themes and pictures, as the drawings of all Office documents have them, with merged shapes and the editing of points.
   - `ferroui-openxml-encryption`: Office files that are encrypted with a password, opened and written. The editor asks for the password.
   - `ferroui-controls-office`: the icons, galleries, color palettes, format panes and choices that editors of Office documents share, a pane for the text of SmartArt, and an SVG reader for their pictures.

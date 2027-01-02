@@ -120,6 +120,31 @@ fn bake(element: &mut Element, context: &SheetContext, placeholder: Option<ferro
     });
 }
 
+/// Makes what shapes of a sheet lead to by some relationships nothing.
+pub(super) fn forget_links(sheet: &mut Sheet, is_gone: &dyn Fn(&str) -> bool) {
+    for shape in &mut sheet.shapes {
+        let mut has_gone = false;
+        let mut element = shape.write();
+        element.visit_mut(&mut |element| {
+            for attribute in &mut element.attributes {
+                if attribute.ns == Ns::R && is_gone(&attribute.value) {
+                    attribute.value = SmallStr::default();
+                    has_gone = true;
+                }
+            }
+            let is_dead = matches!(&*element.local, "hlinkClick" | "hlinkHover" | "hlinkMouseOver")
+                && element.attr("action").is_some_and(|action| action.contains("hlinksldjump"))
+                && element.attr_ns(Ns::R, "id") == Some("");
+            if is_dead {
+                element.put("action", Some("ppaction://noaction"));
+            }
+        });
+        if let Some(changed) = has_gone.then(|| Shape::read(&element)).flatten() {
+            *shape = Arc::new(changed);
+        }
+    }
+}
+
 fn baked_fill(fill: &Styled<Fill>, context: &SheetContext) -> Option<Fill> {
     let mut element = fill.value.write();
     bake(&mut element, context, fill.placeholder);
@@ -249,6 +274,11 @@ impl Presentation {
             }
             let frames = shape.diagrams();
             let drawings = frames.into_iter().map(|frame| frame.saved_drawing(&source.package, &from)).collect();
+            match copier.is_same {
+                true => shape.renew_zooms(),
+                // What they lead to is not here.
+                false => shape.forget_zooms(),
+            }
             if shape.has_relationships() {
                 shape.map_relationships(&mut |id| copier.relate(self, &from, &mut sheet, id));
             }
@@ -373,6 +403,12 @@ impl Presentation {
                 let (master, layout) = self.alike_layout(source, &from, master)?;
                 Some(self.layout(master, layout)?.uri.to_string())
             });
+            for shape in sheet.shapes.iter_mut().filter(|shape| shape.has_zooms()) {
+                match copier.is_same {
+                    true => Arc::make_mut(shape).renew_zooms(),
+                    false => Arc::make_mut(shape).forget_zooms(),
+                }
+            }
             self.copy_relationships(&mut copier, &from, &mut sheet);
             super::diagram::reload(&mut sheet, &self.package);
             if let Some(layout) = layout {
@@ -430,27 +466,7 @@ impl Presentation {
         // Links to slides that are not here do nothing.
         let is_gone =
             |id: &str| !id.is_empty() && relationships.get(id).is_none() && from.relationships.get(id).is_some();
-        for shape in &mut sheet.shapes {
-            let mut has_gone = false;
-            let mut element = shape.write();
-            element.visit_mut(&mut |element| {
-                for attribute in &mut element.attributes {
-                    if attribute.ns == Ns::R && is_gone(&attribute.value) {
-                        attribute.value = SmallStr::default();
-                        has_gone = true;
-                    }
-                }
-                let is_dead = element.local == "hlinkClick"
-                    && element.attr("action").is_some_and(|action| action.contains("hlinksldjump"))
-                    && element.attr_ns(Ns::R, "id") == Some("");
-                if is_dead {
-                    element.put("action", Some("ppaction://noaction"));
-                }
-            });
-            if let Some(changed) = has_gone.then(|| Shape::read(&element)).flatten() {
-                *shape = Arc::new(changed);
-            }
-        }
+        forget_links(sheet, &is_gone);
         sheet.relationships = Arc::new(relationships);
     }
 

@@ -167,6 +167,14 @@ fn what_is_selected_brings_its_tab() {
         stage.session().edit(|editor| editor.insert_media(&sound, "Music", None));
         settle();
         assert!(has("playback") && has("picture") && !has("diagramDesign"));
+        assert!(!has("zoomFormat"));
+        stage.editor().execute(EditorCommand::NewSlide);
+        stage.session().edit(|editor| editor.insert_summary(&[0, 1]));
+        settle();
+        assert!(has("zoomFormat") && !has("playback"));
+        stage.session().edit(|editor| editor.undo());
+        stage.session().edit(|editor| editor.insert_media(&sound, "Music", None));
+        settle();
         stage.editor().execute(EditorCommand::PlayInBackground);
         assert!(stage.editor().status().unwrap().is_checked(EditorCommand::PlayInBackground));
         // What an equation is built of is at hand when one is begun.

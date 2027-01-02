@@ -206,6 +206,10 @@ impl PresentationEditor {
                 menu.extend(commands(&[C::SetTransparentColor, C::CompressPictures]));
                 menu.push(Entry::Line);
             }
+            if status.slide_zoom.is_some() {
+                menu.extend(commands(&[C::ReturnToZoom, C::ZoomTransition, C::ZoomBackground, C::ResetZoomPicture]));
+                menu.push(Entry::Line);
+            }
             if status.media.is_some() {
                 menu.extend([C::PlayMedia.into(), Entry::Menu("Start", crate::flyouts::media_starts(self))]);
                 menu.extend([C::TrimMedia.into(), Entry::Line]);

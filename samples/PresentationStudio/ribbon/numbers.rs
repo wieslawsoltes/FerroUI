@@ -15,6 +15,7 @@ pub enum Number {
     EffectDelay,
     FadeIn,
     FadeOut,
+    ZoomDuration,
     Width,
     Height,
 }
@@ -22,7 +23,7 @@ pub enum Number {
 impl Number {
     pub fn label(self) -> &'static str {
         match self {
-            Self::TransitionDuration | Self::EffectDuration => "Duration",
+            Self::TransitionDuration | Self::EffectDuration | Self::ZoomDuration => "Duration",
             Self::AdvanceAfter => "Seconds",
             Self::EffectDelay => "Delay",
             Self::FadeIn => "Fade In",
@@ -74,6 +75,7 @@ impl Number {
             Self::EffectDelay => Some(editor.selected_effects().first()?.delay / 1_000.0),
             Self::FadeIn => Some(editor.media_playback()?.cut.fade_in / 1_000.0),
             Self::FadeOut => Some(editor.media_playback()?.cut.fade_out / 1_000.0),
+            Self::ZoomDuration => Some(editor.zoom()?.duration? / 1_000.0),
             Self::Width => Some(first()?.transform.bounds.width as f64 / EMU_PER_INCH),
             Self::Height => Some(first()?.transform.bounds.height as f64 / EMU_PER_INCH),
         }
@@ -94,6 +96,7 @@ impl Number {
             Self::EffectDelay => editor.change_effects_of_selected("Delay", |effect| effect.delay = time),
             Self::FadeIn => editor.change_media_playback("Fade", |playback| playback.cut.fade_in = time),
             Self::FadeOut => editor.change_media_playback("Fade", |playback| playback.cut.fade_out = time),
+            Self::ZoomDuration => editor.change_zooms("Duration", |zoom| zoom.duration = Some(time)),
             Self::Width => editor.set_size(length, None, keeps_ratio(editor)),
             Self::Height => editor.set_size(None, length, keeps_ratio(editor)),
         };
@@ -105,6 +108,7 @@ impl Number {
             Self::TransitionDuration | Self::AdvanceAfter => is_open && status.slide.is_some(),
             Self::EffectDuration | Self::EffectDelay => is_open && status.effects.1 > 0,
             Self::FadeIn | Self::FadeOut => is_open && status.media.is_some(),
+            Self::ZoomDuration => is_open && status.slide_zoom.as_ref().is_some_and(|zoom| zoom.duration.is_some()),
             Self::Width | Self::Height => is_open && !status.shapes.is_empty(),
         }
     }

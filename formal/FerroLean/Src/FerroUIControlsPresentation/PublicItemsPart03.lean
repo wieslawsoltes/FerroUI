@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `show/media_player.rs`: its 2 public items have different names. -/
+theorem show_media_player_public_items : ([
+    "MediaElementPlayers", "MediaElementPlayers::new"] : List String).Nodup := by
+  decide
+
 /-- `show/mod.rs`: its 9 items have different names. -/
 theorem show_mod_items : ([
     "host", "ink", "media", "media_player", "presenter", "session", "surface", "tests", "view"] : List String).Nodup := by

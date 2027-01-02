@@ -34,7 +34,7 @@ fn span(progress: f64, from: f64, to: f64) -> f64 {
     ((progress - from) / (to - from)).clamp(0.0, 1.0)
 }
 
-fn smooth(progress: f64) -> f64 {
+pub(super) fn smooth(progress: f64) -> f64 {
     ease(progress.clamp(0.0, 1.0), 0.4, 0.4)
 }
 

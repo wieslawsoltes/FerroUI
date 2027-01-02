@@ -124,13 +124,13 @@ theorem edit_fit_public_items : ([
     "resized", "Editor::fit"] : List String).Nodup := by
   decide
 
-/-- `edit/insert.rs`: its 18 public items have different names. -/
+/-- `edit/insert.rs`: its 19 public items have different names. -/
 theorem edit_insert_public_items : ([
     "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::insert_picture",
     "Editor::paste_picture", "Editor::free_placeholder", "Editor::replace_picture", "Editor::change_pictures",
     "Editor::correct_pictures", "Editor::crop_picture", "Editor::fill_with_picture",
     "Editor::set_background_picture", "Editor::insert_media", "Editor::insert_action_button", "Editor::link",
-    "Editor::hover_link", "Editor::set_link"] : List String).Nodup := by
+    "Editor::hover_link", "Editor::set_link", "Editor::hyperlink"] : List String).Nodup := by
   decide
 
 /-- `edit/inspect.rs`: its 3 public items have different names. -/
@@ -188,9 +188,9 @@ theorem edit_selection_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `edit/shapes.rs`: its 40 public items have different names. -/
+/-- `edit/shapes.rs`: its 41 public items have different names. -/
 theorem edit_shapes_public_items : ([
-    "ResizeHandle", "ResizeOptions", "direction", "into_group", "fit_group", "Shape::drawn",
+    "ResizeHandle", "ResizeOptions", "direction", "into_group", "union", "fit_group", "Shape::drawn",
     "Shape::drawn_line", "Shape::drawn_path", "Shape::drawn_text_box", "Editor::selected", "Editor::leaves",
     "Editor::change_shapes", "Editor::change_these", "Editor::set_transforms", "Editor::place_only",
     "Editor::move_shapes", "Editor::nudge_shapes", "Editor::resize_shapes", "Editor::set_size",
@@ -250,6 +250,12 @@ theorem edit_text_public_items : ([
     "Editor::change_case", "Editor::change_paragraphs", "Editor::format_paragraphs", "Editor::align_text",
     "Editor::change_text_box", "Editor::bend_text", "Editor::anchor_text", "Editor::turn_text",
     "Editor::set_columns", "Editor::set_autofit", "Editor::insert_field"] : List String).Nodup := by
+  decide
+
+/-- `edit/zoom.rs`: its 9 public items have different names. -/
+theorem edit_zoom_public_items : ([
+    "Drawn", "Editor::insert_zooms", "Editor::insert_summary", "Editor::zoom", "Editor::change_zooms",
+    "Editor::reset_zoom_pictures", "Editor::update_zooms", "Editor::zooms_version", "Editor::update_zooms_on"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart01

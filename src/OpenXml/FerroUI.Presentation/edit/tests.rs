@@ -1156,6 +1156,49 @@ fn guides_and_links_are_saved() {
 }
 
 #[test]
+fn links_to_a_deleted_slide_do_nothing() {
+    use crate::show::LinkAction;
+    let mut editor = deck(&["a", "b", "c"]);
+    editor.show_masters(true);
+    let master = editor.view();
+    let on_master = add(&mut editor, place(10, 10, 50, 50));
+    assert!(editor.set_link(Some(&LinkAction::Slide(2)), None, false));
+    editor.show_masters(false);
+    editor.select_slides(&[0], 0);
+    let text = add(&mut editor, place(100, 100, 300, 100));
+    editor.insert_text("more");
+    editor.select_all();
+    assert!(editor.set_link(Some(&LinkAction::Slide(2)), None, false));
+    let [gone, stays] = [2, 1].map(|slide| {
+        let id = add(&mut editor, place(100, 300, 50, 50));
+        assert!(editor.set_link(Some(&LinkAction::Slide(slide)), None, false));
+        id
+    });
+    editor.select_slides(&[2], 2);
+    assert!(editor.delete_slides());
+    let back = check(&editor);
+    let slide = back.slide(0);
+    let action = |sheet: &crate::model::Sheet, id: u32| {
+        sheet.shape(id).unwrap().click.as_ref().unwrap().action().map(str::to_owned)
+    };
+    let nothing = Some("ppaction://noaction".to_owned());
+    assert!(action(&slide, gone) == nothing && action(&slide, stays) != nothing);
+    let text = slide.shape(text).unwrap().text.clone().unwrap();
+    assert!(text.paragraphs[0]
+        .runs
+        .iter()
+        .all(|run| run.properties.click.as_ref().unwrap().action() == nothing.as_deref()));
+    let links = |sheet: &crate::model::Sheet| {
+        sheet.relationships.iter().filter(|known| &*known.rel_type == ferroui_openxml::rel::SLIDE).count()
+    };
+    assert_eq!(links(&slide), 1);
+    let master = back.sheet(master).unwrap();
+    assert!(action(&master, on_master) == nothing && links(&master) == 0);
+    editor.undo();
+    assert!(action(&editor.document().slide(0), gone) != nothing);
+}
+
+#[test]
 fn typing_is_corrected() {
     let mut editor = editor();
     let id = add(&mut editor, place(100, 100, 600, 300));

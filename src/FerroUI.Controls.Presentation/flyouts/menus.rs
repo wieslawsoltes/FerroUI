@@ -266,6 +266,7 @@ impl PresentationEditor {
             F::Borders => borders(),
             F::ResetPicture => commands(&[C::ResetPicture, C::ResetPictureSize]),
             F::AnimationStart => starts(self),
+            F::InsertZoom => commands(&[C::InsertSummaryZoom, C::InsertSectionZoom, C::InsertSlideZoom]),
             F::MediaStart => media_starts(self),
             F::MediaVolume => media_volumes(self),
             F::AnimationTrigger => triggers(self),
@@ -355,6 +356,7 @@ impl EditorStatus {
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => {
                 is_open && status.has_pictures()
             }
+            F::InsertZoom => has(&[C::InsertSlideZoom]),
             F::MediaStart | F::MediaVolume => is_open && status.media.is_some(),
             F::CharacterSpacing => has(&[C::Bold]),
             // A menu is there for its commands.

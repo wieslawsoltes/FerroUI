@@ -145,7 +145,7 @@ fn main() {
             let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
             let axis = studio.session().edit(|editor| {
                 editor.set_chart_series_kind(2, line, false);
-                editor.chart_parts().into_iter().filter(|part| matches!(part, Part::Axis(_))).next_back()
+                editor.chart_parts().into_iter().rfind(|part| matches!(part, Part::Axis(_)))
             });
             studio.editor().show_pane(Some(EditorPane::Format));
             for (name, part) in [("chart-axis", axis), ("chart-series", Some(Part::Series { group: 1, series: 0 }))] {
@@ -256,6 +256,18 @@ fn main() {
             save(&window, &folder.join("playback.png"));
             save_flyouts(&studio, &folder, &[F::AddAnimation]);
             studio.editor().show_pane(None);
+            studio.editor().execute(EditorCommand::InsertSummaryZoom);
+            run(200);
+            save(&window, &folder.join("zoom-dialog.png"));
+            studio.editor().close_dialog();
+            session.edit(|editor| {
+                let count = editor.document().slide_count();
+                editor.insert_summary(&(0..count).step_by(3).collect::<Vec<_>>());
+            });
+            // The pictures of all slides are drawn anew before the ribbon has its turn.
+            run(5_000);
+            assert!(ribbon.select_tab_id("zoomFormat"), "the summary has a tab");
+            save(&window, &folder.join("zoom.png"));
             studio.editor().execute(EditorCommand::MasterView);
             run(1_500);
             assert!(ribbon.select_tab_id("master"), "the masters have a tab");

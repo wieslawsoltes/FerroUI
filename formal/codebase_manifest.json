@@ -1292,7 +1292,7 @@
     {
       "path": "src/OpenXml/FerroUI.Presentation",
       "domain": "textAndEdit",
-      "fileCount": 83,
+      "fileCount": 87,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"
     },
     {

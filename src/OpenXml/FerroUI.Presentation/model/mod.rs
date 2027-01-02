@@ -19,6 +19,7 @@ mod sheet;
 mod template;
 #[cfg(test)]
 mod tests;
+mod zoom;
 
 pub(crate) use comments::new_guid;
 pub use comments::{Comment, CommentAuthor, CommentStatus};
@@ -31,8 +32,10 @@ pub use import::PasteLook;
 pub use lists::{CustomShow, Guide, Section};
 pub(crate) use paper::CORNERS;
 pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
+pub(crate) use presentation::SlideLook;
 pub use presentation::{Presentation, SheetRef};
 pub use scale::SizeMode;
 pub use shape::{Connection, Media, MediaCut, Shape, ShapeContent, ShapeLock};
 pub use sheet::{Background, Sheet, SheetKind, TextStyles};
 pub(crate) use template::NEW_TITLE;
+pub use zoom::{Zoom, ZoomTarget};

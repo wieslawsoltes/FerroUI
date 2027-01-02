@@ -8,12 +8,24 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+/-- `transition/mod.rs`: its 14 public items have different names. -/
+theorem transition_mod_public_items : ([
+    "Direction", "MorphBy", "TransitionKind", "TransitionKind::usual_duration", "TransitionKind::name",
+    "TransitionKind::option_name", "TransitionKind::all", "TransitionSound", "Transition", "Transition::new",
+    "Transition::read", "Transition::write", "Transition::of_sheet", "Transition::set_on"] : List String).Nodup := by
+  decide
+
 /-- `transition/stage.rs`: its 23 public items have different names. -/
 theorem transition_stage_public_items : ([
     "Place", "Place::turn_y", "Place::turn_x", "Place::turn", "Place::moved", "Stage", "solid", "Stage::new",
     "Stage::area", "Stage::polygon", "Stage::outline", "Stage::rectangle", "Stage::fill", "Stage::black",
     "Stage::add", "Stage::whole", "Stage::moved", "Stage::visible", "Stage::place", "Stage::height",
     "Stage::project", "Stage::plane", "mapping"] : List String).Nodup := by
+  decide
+
+/-- `transition/zoom.rs`: its 3 public items have different names. -/
+theorem transition_zoom_public_items : ([
+    "ZoomWay", "ZoomWay::camera", "ZoomWay::draw"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03

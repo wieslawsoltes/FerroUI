@@ -158,6 +158,10 @@ commands! {
     InsertPicture, "Pictures…", "";
     InsertVideo, "Video…", "";
     InsertAudio, "Audio…", "";
+    /// A slide with a picture of each section that is chosen, which the show goes into.
+    InsertSummaryZoom, "Summary Zoom…", "";
+    InsertSectionZoom, "Section Zoom…", "";
+    InsertSlideZoom, "Slide Zoom…", "";
     TextBox, "Text Box", "";
     VerticalTextBox, "Vertical Text Box", "";
     InsertLink, "Link…", "Ctrl+K";
@@ -259,6 +263,14 @@ commands! {
     CompressPictures, "Compress Pictures…", "";
     /// Makes the color of the picture that is clicked transparent.
     SetTransparentColor, "Set Transparent Color", "";
+
+    // Zooms
+    /// Whether the show comes back to the zoom from its slide or its section.
+    ReturnToZoom, "Return to Zoom", "";
+    ZoomTransition, "Zoom Transition", "";
+    /// Whether the picture has the background of its slide.
+    ZoomBackground, "Zoom Background", "";
+    ResetZoomPicture, "Reset Image", "";
 
     // Sounds and videos
     /// Plays what is selected over the slide, or stops it.
@@ -453,6 +465,8 @@ impl EditorCommand {
             C::DiagramToShapes => "Shapes",
             C::DiagramTextPane => "OutlineView",
             C::DiagramPicture => "InsertPicture",
+            C::ZoomBackground => "Background",
+            C::ResetZoomPicture => "ResetPicture",
             C::CheckSpelling => "Spelling",
             C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
             C::MarkAsFinal => "Info",

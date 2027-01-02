@@ -156,6 +156,8 @@ flyouts! {
     PictureColor, "Color", "PictureColor";
     PictureTransparency, "Transparency", "Transparency";
     ResetPicture, "Reset Picture", "ResetPicture";
+    // Zooms
+    InsertZoom, "Zoom", "InsertSlideZoom";
     // Sounds and videos
     /// What starts the sound or the video.
     MediaStart, "Start", "Clock";

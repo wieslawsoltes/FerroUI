@@ -12,7 +12,7 @@ use ferroui_drawingml::text::{
 };
 use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, MediaPlayback, SnapOptions, TextFormat};
-use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
+use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef, Zoom};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
 
@@ -87,6 +87,8 @@ pub struct EditorStatus {
     pub diagram: Option<DiagramStatus>,
     /// The sounds and videos among the selected shapes.
     pub media: Option<MediaStatus>,
+    /// The first zoom among the selected shapes.
+    pub slide_zoom: Option<Zoom>,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
     /// What new shapes of a kind can look like the selected one.
@@ -203,6 +205,7 @@ impl EditorStatus {
                     can_play: owner.can_play_media(),
                     is_playing: owner.is_playing_media(),
                 }),
+                slide_zoom: editor.zoom(),
                 default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
                 chart: editor.selected_chart().map(|_| ChartStatus {
@@ -318,6 +321,10 @@ impl EditorStatus {
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
             C::PreviewAnimations => return self.effects.0 > 0,
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
+            C::InsertSummaryZoom | C::InsertSlideZoom => has_slide,
+            C::InsertSectionZoom => has_slide && self.sections > 0,
+            C::ReturnToZoom | C::ZoomTransition | C::ZoomBackground => self.slide_zoom.is_some(),
+            C::ResetZoomPicture => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.has_own_picture),
             C::PlayMedia => return has_slide && self.media.as_ref().is_some_and(|media| media.can_play),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
@@ -494,6 +501,9 @@ impl EditorStatus {
             C::LockAspectRatio => all(|shape| shape.is_locked(ShapeLock::ChangeAspect)),
             C::Crop => self.is_cropping,
             C::EditPoints => self.is_editing_points,
+            C::ReturnToZoom => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.returns),
+            C::ZoomTransition => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.duration.is_some()),
+            C::ZoomBackground => self.slide_zoom.as_ref().is_some_and(|zoom| zoom.shows_background),
             C::PlayMedia => self.media.as_ref().is_some_and(|media| media.is_playing),
             C::PlayInBackground => self.media.as_ref().is_some_and(|media| media.is_in_background),
             C::PlayAcrossSlides => plays(|playback| playback.slides > 1),
@@ -602,6 +612,9 @@ impl EditorStatus {
                 | C::BandedColumns
                 | C::NormalView
                 | C::OutlineView
+                | C::ReturnToZoom
+                | C::ZoomTransition
+                | C::ZoomBackground
                 | C::PlayMedia
                 | C::PlayInBackground
                 | C::PlayAcrossSlides

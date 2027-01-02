@@ -151,10 +151,11 @@ impl PresentationSession {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
             let (version, view, modified) = (editor.version(), editor.view(), editor.is_modified());
+            let zooms = editor.zooms_version();
             let (selection, slides) = (editor.selection().clone(), editor.selected_slides().to_vec());
             let result = edit(&mut editor);
             let change = SessionChange {
-                document: editor.version() != version,
+                document: editor.version() != version || editor.zooms_version() != zooms,
                 view: editor.view() != view,
                 selection: *editor.selection() != selection,
                 slides: editor.selected_slides() != slides,
@@ -237,7 +238,10 @@ impl PresentationSession {
         self.raise_options();
     }
 
+    /// The presentation as it is now, to save it, to show it and so on. The pictures of its zooms are
+    /// those of their slides as they are now.
     pub fn document(&self) -> Presentation {
+        self.change(Editor::update_zooms);
         self.read(|editor| editor.document().clone())
     }
 

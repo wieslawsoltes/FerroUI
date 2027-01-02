@@ -774,6 +774,80 @@ fn questions_do_what_they_ask_for() {
 }
 
 #[test]
+fn zooms_are_inserted_and_changed() {
+    run(|| {
+        let stage = stage();
+        let list = || stage.all::<ListBox>().into_iter().find(|list| list.items().count() > 1).unwrap();
+        let status = || stage.control.status().unwrap();
+        (0..3).for_each(|_| stage.execute(C::NewSlide));
+        stage.execute(C::FirstSlide);
+        assert!(!status().is_enabled(C::InsertSectionZoom), "there are no sections");
+        stage.execute(C::InsertSlideZoom);
+        assert_eq!(list().items().count(), 4);
+        list().selection().select(2);
+        stage.control.accept_dialog();
+        settle();
+        let zoom = || stage.session.read(|editor| editor.zoom()).unwrap();
+        assert!(!zoom().returns && status().is_checked(C::ZoomTransition) && !status().is_enabled(C::ResetZoomPicture));
+        stage.execute(C::ReturnToZoom);
+        stage.execute(C::ZoomTransition);
+        assert!(zoom().returns && zoom().duration.is_none() && status().is_checked(C::ReturnToZoom));
+        stage.execute(C::FormatPane);
+        let sections = stage.all::<Expander>().into_iter().filter(|section| section.is_visible());
+        let headers: Vec<String> =
+            sections.filter_map(|section| section.header()?.downcast_ref::<String>().cloned()).collect();
+        assert!(headers.iter().any(|header| header == "Zoom"), "{headers:?}");
+
+        // What is saved shows the slides as they are, and there is nothing more to undo or to save.
+        let picture = |document: &ferroui_presentation::model::Presentation| {
+            let sheet = document.slide(0);
+            let mut found = None;
+            sheet.visit(&mut |shape| {
+                if let (Some(_), Some(fill)) = (&shape.zoom, shape.picture_fill()) {
+                    found = sheet.resolve(fill.blip.embed.as_deref().unwrap());
+                }
+            });
+            found.unwrap()
+        };
+        let before = picture(&stage.session.document());
+        stage.session.edit(|editor| {
+            editor.change_document("Title", |document| {
+                document.change_slide(2, |sheet| sheet.shapes.clear());
+                let mut shape = ferroui_presentation::model::Shape::new(
+                    ferroui_drawingml::properties::Geometry::rectangle(),
+                    ferroui_drawingml::transform::EmuRect::new(0, 0, 9_144_000, 5_143_500),
+                );
+                shape.properties_mut().fill =
+                    Some(ferroui_drawingml::fill::Fill::Solid(ferroui_drawingml::color::DrawingColor::rgb(0xFF_0000)));
+                document.change_slide(2, |sheet| sheet.add_shape(shape, "Red"));
+                true
+            })
+        });
+        let version = stage.session.read(|editor| editor.version());
+        assert_ne!(picture(&stage.session.document()), before);
+        assert_eq!(stage.session.read(|editor| editor.version()), version);
+
+        stage.execute(C::InsertSummaryZoom);
+        list().selection().select(1);
+        list().selection().select(3);
+        stage.control.accept_dialog();
+        settle();
+        let (slides, sections) = stage.session.read(|editor| {
+            let document = editor.document();
+            (document.slide_count(), document.sections().len())
+        });
+        assert_eq!((slides, sections, status().slide), (5, 4, Some(1)));
+        assert!(status().is_enabled(C::InsertSectionZoom) && zoom().returns);
+        stage.execute(C::InsertSectionZoom);
+        list().selection().select(3);
+        stage.control.accept_dialog();
+        settle();
+        assert!(matches!(zoom().target, ferroui_presentation::model::ZoomTarget::Section(_)));
+        stage.close();
+    });
+}
+
+#[test]
 fn charts_are_changed_in_the_pane_and_the_menu() {
     run(|| {
         let stage = stage();

@@ -1,5 +1,6 @@
 //! What the commands do.
 
+use super::dialogs::ZoomKind;
 use super::status::FOOTERS;
 use super::{EditorPane, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
@@ -383,6 +384,9 @@ impl PresentationEditor {
             C::InsertPicture => self.insert_picture_files(),
             C::InsertVideo => self.insert_media_file(true),
             C::InsertAudio => self.insert_media_file(false),
+            C::InsertSummaryZoom => self.ask_for_zooms(ZoomKind::Summary),
+            C::InsertSectionZoom => self.ask_for_zooms(ZoomKind::Sections),
+            C::InsertSlideZoom => self.ask_for_zooms(ZoomKind::Slides),
             C::TextBox => self.take_tool(EditorTool::TextBox { is_vertical: false }),
             C::VerticalTextBox => self.take_tool(EditorTool::TextBox { is_vertical: true }),
             C::InsertLink => self.ask_for_link(false),
@@ -492,6 +496,20 @@ impl PresentationEditor {
             C::ResetPicture => edit(&|editor| reset_pictures(editor, false)),
             C::ResetPictureSize => edit(&|editor| reset_pictures(editor, true)),
             C::CompressPictures => self.ask_to_compress(),
+            // Zooms
+            C::ReturnToZoom => edit(&|editor| {
+                let returns = editor.zoom().is_some_and(|zoom| zoom.returns);
+                editor.change_zooms("Return to Zoom", |zoom| zoom.returns = !returns)
+            }),
+            C::ZoomTransition => edit(&|editor| {
+                let duration = editor.zoom().is_some_and(|zoom| zoom.duration.is_none()).then_some(1_000.0);
+                editor.change_zooms("Zoom Transition", |zoom| zoom.duration = duration)
+            }),
+            C::ZoomBackground => edit(&|editor| {
+                let shows = editor.zoom().is_some_and(|zoom| zoom.shows_background);
+                editor.change_zooms("Zoom Background", |zoom| zoom.shows_background = !shows)
+            }),
+            C::ResetZoomPicture => edit(&|editor| editor.reset_zoom_pictures()),
             // Sounds and videos
             C::PlayMedia => self.play_media(),
             C::TrimMedia => self.show_format(FormatSection::Playback),

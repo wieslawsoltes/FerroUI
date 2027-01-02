@@ -61,6 +61,7 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Transitions | Every transition of PowerPoint, with Morph. |
 | Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
 | Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not. Bookmarks are kept. |
+| Zooms | Zooms of slides, of sections and of summaries, with their time, their background and the way back. Programs that do not know them get pictures with a link. |
 | What is kept only | Macros, and ActiveX controls, embedded OLE objects and 3-D models, whose picture is shown. |
 
 ## 3. Controls
@@ -125,6 +126,8 @@ history until it is taken.
   without a description, slides without a title and text with too little contrast, and helps to fix it.
 - **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
   the pointer comes over a shape.
+- **Zooms:** pictures of slides or of sections that the show goes into, and a summary slide with a
+  picture of every section. The pictures follow their slides until one of your own takes their place.
 - **Protection:** a password to open the file, which encrypts it; a password to modify it; and the mark
   that it is final. What is not to be changed is open for reading, and a bar above the slide says how
   to change it. *Inspect Document* removes
@@ -196,4 +199,4 @@ notes, handouts with one to nine slides, and the outline through `ferroui-printi
 ## 6. Limits
 
 - The older format `.ppt` is not read.
-- Cameos, 3-D models and zooms of sections are shown by their pictures.
+- Cameos and 3-D models are shown by their pictures.
