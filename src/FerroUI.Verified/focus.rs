@@ -1,13 +1,14 @@
 //! Verified focus navigation, modal focus containment, keyboard routing, IME protection,
-//! and ProGPU modifier remapping.
+//! live FerroUI `KeyboardNavigation` / `KeyModifiers` integration, and ProGPU modifier remapping.
 //!
 //! Directly mirrors and enforces `FerroLean.Src.FerroUIVerified.FocusKeyboardRouting`
 //! and `FerroLean.Interconnected.VerifiedSpecsEndToEndBridge`.
 
 use crate::verified_bindings::{
-    NAV_MODE_CONTAINED, NAV_MODE_CONTINUE, NAV_MODE_CYCLE, NAV_MODE_LOCAL, NAV_MODE_NONE, NAV_MODE_ONCE,
+    ModalDialogEvent, ModalDialogState, NAV_MODE_CONTAINED, NAV_MODE_CONTINUE, NAV_MODE_CYCLE, NAV_MODE_LOCAL,
+    NAV_MODE_NONE, NAV_MODE_ONCE,
 };
-use ferroui_base::input::{InputElement, KeyboardNavigationMode};
+use ferroui_base::input::{InputElement, KeyModifiers, KeyboardNavigation, KeyboardNavigationMode};
 use ferroui_base::{Ref, Visual};
 
 /// Exact mirror of Lean `NavMode` and `ferroui_base::input::KeyboardNavigationMode`.
@@ -55,6 +56,11 @@ impl VerifiedNavMode {
             "Local" => Some(Self::Local),
             _ => None,
         }
+    }
+
+    /// Reads the live FerroUI `KeyboardNavigation.TabNavigation` mode attached to `element`.
+    pub fn of_element(element: &InputElement) -> Self {
+        Self::from(KeyboardNavigation::get_tab_navigation(element))
     }
 }
 
@@ -157,7 +163,7 @@ pub const fn tab_step_index(
 }
 
 /// Deterministic, Lean-verified focus router operating over either abstract [`FocusNode`]s
-/// or live FerroUI [`InputElement`] trees.
+/// or live FerroUI [`InputElement`] / [`Visual`] trees.
 #[derive(Clone, Debug, Default)]
 pub struct VerifiedFocusRouter {
     nodes: Vec<FocusNode>,
@@ -168,7 +174,13 @@ impl VerifiedFocusRouter {
         Self { nodes }
     }
 
-    /// Snapshots live FerroUI [`InputElement`] eligibility, tab-stop, and tab-index state.
+    pub fn nodes(&self) -> &[FocusNode] {
+        &self.nodes
+    }
+
+    /// Snapshots live FerroUI [`InputElement`] eligibility, tab-stop, visual-tree attachment,
+    /// and tab-index state. When `in_tree_override` is `None`, queries
+    /// `Visual::is_attached_to_visual_tree` directly.
     pub fn from_ferroui_elements(
         elements: &[Ref<InputElement>],
         scope_id: u32,
@@ -177,7 +189,7 @@ impl VerifiedFocusRouter {
     ) -> Self {
         let mut nodes = Vec::with_capacity(elements.len());
         for (idx, el) in elements.iter().enumerate() {
-            let in_tree = in_tree_override.unwrap_or_else(|| Visual::is_visible(&**el));
+            let in_tree = in_tree_override.unwrap_or_else(|| Visual::is_attached_to_visual_tree(&**el));
             nodes.push(FocusNode {
                 id: idx as u32,
                 tab_index: el.tab_index(),
@@ -192,6 +204,34 @@ impl VerifiedFocusRouter {
             });
         }
         Self { nodes }
+    }
+
+    /// Walks a live FerroUI [`Visual`] subtree in pre-order, collecting every descendant
+    /// [`InputElement`] into a [`VerifiedFocusRouter`].
+    pub fn from_visual_tree(
+        root: &Visual,
+        scope_id: u32,
+        modal_id: u32,
+        in_tree_override: Option<bool>,
+    ) -> Self {
+        let mut elements = Vec::new();
+        let mut stack: Vec<Ref<Visual>> = Vec::new();
+        if let Some(children) = root.visual_children_snapshot() {
+            for ch in children.iter().rev() {
+                stack.push(ch.clone());
+            }
+        }
+        while let Some(vis) = stack.pop() {
+            if let Some(children) = vis.visual_children_snapshot() {
+                for ch in children.iter().rev() {
+                    stack.push(ch.clone());
+                }
+            }
+            if let Ok(input_el) = vis.downcast::<InputElement>() {
+                elements.push(input_el);
+            }
+        }
+        Self::from_ferroui_elements(&elements, scope_id, modal_id, in_tree_override)
     }
 
     /// Returns deterministically ordered eligible tab candidates filtered by `active_modal`.
@@ -236,6 +276,88 @@ impl VerifiedFocusRouter {
             }
         }
         true
+    }
+}
+
+/// Coupled Modal Dialog + Focus Trap controller directly realizing
+/// `FerroLean.Interconnected.VerifiedSpecsEndToEndBridge.verified_modal_dialog_state_enforces_focus_trap`.
+///
+/// Focus containment to `modal_surface_id` is activated automatically iff the dialog state is
+/// [`ModalDialogState::Open`], and tab navigation uses [`VerifiedNavMode::Cycle`] while trapped.
+#[derive(Clone, Debug)]
+pub struct VerifiedModalFocusController {
+    dialog_state: ModalDialogState,
+    modal_surface_id: u32,
+    router: VerifiedFocusRouter,
+    focused_id: Option<u32>,
+}
+
+impl VerifiedModalFocusController {
+    pub fn new(modal_surface_id: u32, router: VerifiedFocusRouter) -> Self {
+        Self {
+            dialog_state: ModalDialogState::initial(),
+            modal_surface_id,
+            router,
+            focused_id: None,
+        }
+    }
+
+    pub const fn dialog_state(&self) -> ModalDialogState {
+        self.dialog_state
+    }
+
+    pub const fn modal_surface_id(&self) -> u32 {
+        self.modal_surface_id
+    }
+
+    pub const fn focused_id(&self) -> Option<u32> {
+        self.focused_id
+    }
+
+    /// Active modal surface filter: `Some(modal_surface_id)` iff `dialog_state == Open`.
+    pub const fn active_modal(&self) -> Option<u32> {
+        if self.dialog_state.is_focus_trap_active() {
+            Some(self.modal_surface_id)
+        } else {
+            None
+        }
+    }
+
+    /// Dispatches a Lean-verified [`ModalDialogEvent`]. Entering `Open` automatically focuses
+    /// the first eligible modal candidate if current focus lies outside the modal surface.
+    pub fn dispatch_dialog_event(&mut self, event: ModalDialogEvent) -> Option<ModalDialogState> {
+        let next = self.dialog_state.step(event)?;
+        self.dialog_state = next;
+        if let Some(modal_id) = self.active_modal() {
+            let candidates = self.router.eligible_tab_candidates(Some(modal_id));
+            let still_inside = self
+                .focused_id
+                .is_some_and(|fid| candidates.iter().any(|c| c.id == fid));
+            if !still_inside {
+                self.focused_id = candidates.first().map(|c| c.id);
+            }
+        }
+        Some(next)
+    }
+
+    /// Steps focus using `Cycle` when trapped in an open modal dialog, or `mode` otherwise.
+    pub fn step_tab(&mut self, non_modal_mode: VerifiedNavMode, forward: bool) -> Option<u32> {
+        let active_modal = self.active_modal();
+        let mode = if active_modal.is_some() {
+            VerifiedNavMode::Cycle
+        } else {
+            non_modal_mode
+        };
+        let next = self.router.step_tab(mode, forward, active_modal, self.focused_id);
+        if next.is_some() {
+            self.focused_id = next;
+        }
+        next
+    }
+
+    /// Routes a keyboard event through the Lean-verified IME/Tunnel/Bubble/Shortcut/Nav pipeline.
+    pub fn route_key(&self, shortcuts: &[KeyShortcutSpec], input: KeyRoutingInput) -> KeyRouteOutcome {
+        route_key_event(shortcuts, input)
     }
 }
 
@@ -302,8 +424,10 @@ pub const fn handled_events_too_fires(input: KeyRoutingInput) -> bool {
     !input.is_composing
 }
 
-/// Exact 6-bit modifier bit remapping between FerroUI `KeyModifiers` and ProGPU `ProGpuModifiers`
-/// (proved an involution on `Fin 64` in both ProGPU and FerroUI Lean suites).
+/// Exact 6-bit modifier bit remapping between FerroUI `KeyModifiers`
+/// (`1=Alt, 2=Ctrl, 4=Shift, 8=Meta, 16=Caps, 32=Num`) and ProGPU `ProGpuModifiers`
+/// (`1=Shift, 2=Ctrl, 4=Alt, 8=Super, 16=Caps, 32=Num`) — proved an involution on `Fin 64`
+/// in both ProGPU and FerroUI Lean suites.
 pub const fn remap_progpu_modifiers(raw: u8) -> u8 {
     let mut out: u8 = 0;
     if (raw & 1) != 0 { out |= 4; }
@@ -313,4 +437,14 @@ pub const fn remap_progpu_modifiers(raw: u8) -> u8 {
     if (raw & 16) != 0 { out |= 16; }
     if (raw & 32) != 0 { out |= 32; }
     out
+}
+
+/// Remaps a live FerroUI [`KeyModifiers`] value into ProGPU's 6-bit `ProGpuModifiers` bitmask.
+pub const fn remap_ferro_key_modifiers(mods: KeyModifiers) -> u8 {
+    remap_progpu_modifiers((mods.bits() & 0x3F) as u8)
+}
+
+/// Remaps a ProGPU 6-bit `ProGpuModifiers` bitmask back into FerroUI's [`KeyModifiers`] (low 4 bits).
+pub const fn progpu_modifiers_to_ferro(progpu_bits: u8) -> KeyModifiers {
+    KeyModifiers::from_bits_truncate((remap_progpu_modifiers(progpu_bits) & 0x0F) as i32)
 }

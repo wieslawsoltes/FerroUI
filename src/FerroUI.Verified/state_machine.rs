@@ -1,11 +1,12 @@
-//! Verified state-machine runtime checks, orthogonal `VisualStateGroup` isolation,
-//! and live FerroUI `VisualStateManager` bridge.
+//! Verified state-machine runtime checks, generic [`VerifiedMachineDriver`], custom machine
+//! checked XAML emission, orthogonal `VisualStateGroup` isolation, and live FerroUI
+//! `VisualStateManager` bridge.
 //!
 //! Directly mirrors and enforces:
 //! - `FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01`
 //! - `FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02`
 
-use crate::verified_bindings::StateMachineDesc;
+use crate::verified_bindings::{StateMachineDesc, VerifiedStateMachine};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::Ref;
 use ferroui_controls::visual_state::{VisualState, VisualStateGroup, VisualStateManager, VisualTransition};
@@ -16,6 +17,7 @@ use std::fmt;
 /// Structural violation found when checking a user-defined state-machine specification.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StateMachineViolation {
+    InvalidIdentifier { kind: &'static str, value: String },
     EmptyStates,
     DuplicateState(String),
     DuplicateEvent(String),
@@ -32,6 +34,9 @@ pub enum StateMachineViolation {
 impl fmt::Display for StateMachineViolation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidIdentifier { kind, value } => {
+                write!(f, "invalid {kind} identifier '{value}' (must be non-empty and XML-safe)")
+            }
             Self::EmptyStates => write!(f, "state machine must declare at least one state"),
             Self::DuplicateState(s) => write!(f, "duplicate state '{s}'"),
             Self::DuplicateEvent(e) => write!(f, "duplicate event '{e}'"),
@@ -57,6 +62,118 @@ impl fmt::Display for StateMachineViolation {
 
 impl std::error::Error for StateMachineViolation {}
 
+fn is_valid_xaml_ident(s: &str) -> bool {
+    !s.is_empty()
+        && !s.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | '&'))
+}
+
+fn format_millis_timespan(ms: u32) -> String {
+    let total_secs = ms / 1000;
+    let hours = total_secs / 3600;
+    let mins = (total_secs % 3600) / 60;
+    let secs = total_secs % 60;
+    let rem = ms % 1000;
+    format!("{hours}:{mins}:{secs}.{rem:03}")
+}
+
+/// Generic typed runtime driver for any Lean 4 kernel-verified [`VerifiedStateMachine`]
+/// (`CommonControlState`, `FocusVisualState`, `ModalDialogState`, `AsyncViewState`,
+/// `WizardFlowState`).
+///
+/// Tracks transition history and optionally synchronizes every accepted transition directly
+/// with FerroUI's [`VisualStateManager`].
+#[derive(Clone, Debug)]
+pub struct VerifiedMachineDriver<S: VerifiedStateMachine> {
+    current: S,
+    history: Vec<(S, S::Event, S)>,
+}
+
+impl<S: VerifiedStateMachine> Default for VerifiedMachineDriver<S> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<S: VerifiedStateMachine> VerifiedMachineDriver<S> {
+    pub fn new() -> Self {
+        Self {
+            current: S::INITIAL,
+            history: Vec::new(),
+        }
+    }
+
+    pub fn with_state(initial: S) -> Self {
+        Self {
+            current: initial,
+            history: Vec::new(),
+        }
+    }
+
+    pub const fn current(&self) -> S {
+        self.current
+    }
+
+    pub fn is_terminal(&self) -> bool {
+        self.current.is_terminal()
+    }
+
+    pub fn history(&self) -> &[(S, S::Event, S)] {
+        &self.history
+    }
+
+    pub fn clear_history(&mut self) {
+        self.history.clear();
+    }
+
+    pub fn can_step(&self, event: S::Event) -> bool {
+        self.current.step(event).is_some()
+    }
+
+    pub fn allowed_events(&self) -> Vec<S::Event> {
+        S::all_events()
+            .iter()
+            .copied()
+            .filter(|&ev| self.current.step(ev).is_some())
+            .collect()
+    }
+
+    /// Executes a single certified transition; returns `Some(next)` if allowed by the proof table.
+    pub fn step(&mut self, event: S::Event) -> Option<S> {
+        let next = self.current.step(event)?;
+        let prev = self.current;
+        self.current = next;
+        self.history.push((prev, event, next));
+        Some(next)
+    }
+
+    /// Applies an event trace; unmatched events leave state unchanged (preserving state closure).
+    pub fn run_trace(&mut self, events: &[S::Event]) -> S {
+        for &ev in events {
+            let _ = self.step(ev);
+        }
+        self.current
+    }
+
+    /// Attaches the Lean-verified `VisualStateGroup` for `S` to `template_root`.
+    pub fn attach_visual_states(&self, template_root: &Control) -> Ref<VisualStateGroup> {
+        attach_verified_visual_states(template_root, S::descriptor())
+    }
+
+    /// Atomically advances the verified Rust state AND invokes `VisualStateManager::go_to_state`
+    /// on `control`, committing the state transition only if both accept it.
+    pub fn step_visual_state(&mut self, control: &Control, event: S::Event, use_transitions: bool) -> Option<S> {
+        let next = self.current.step(event)?;
+        if VisualStateManager::go_to_state(control, next.xaml_name(), use_transitions) {
+            let prev = self.current;
+            self.current = next;
+            self.history.push((prev, event, next));
+            Some(next)
+        } else {
+            None
+        }
+    }
+}
+
 /// Owned transition rule for opt-in user-defined state machines checked at runtime.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CustomTransitionRule {
@@ -79,7 +196,7 @@ pub struct CustomStateMachineSpec {
 }
 
 /// Proof-checked custom state machine guaranteed unique, closed, deterministic, reachable,
-/// and deadlock-free on all non-terminal states.
+/// XML-safe, and deadlock-free on all non-terminal states.
 #[derive(Clone, Debug)]
 pub struct VerifiedCustomMachine {
     spec: CustomStateMachineSpec,
@@ -87,21 +204,46 @@ pub struct VerifiedCustomMachine {
 }
 
 impl VerifiedCustomMachine {
-    /// Checks all five Lean `isWellFormedSpec` invariants before constructing the machine.
+    /// Checks all five Lean `isWellFormedSpec` invariants plus XAML identifier validity before
+    /// constructing the machine.
     pub fn try_new(spec: CustomStateMachineSpec) -> Result<Self, Vec<StateMachineViolation>> {
         let mut violations = Vec::new();
+        if !is_valid_xaml_ident(&spec.spec_id) {
+            violations.push(StateMachineViolation::InvalidIdentifier {
+                kind: "spec_id",
+                value: spec.spec_id.clone(),
+            });
+        }
+        if !is_valid_xaml_ident(&spec.group_name) {
+            violations.push(StateMachineViolation::InvalidIdentifier {
+                kind: "group_name",
+                value: spec.group_name.clone(),
+            });
+        }
         if spec.states.is_empty() {
             violations.push(StateMachineViolation::EmptyStates);
         }
 
         let mut state_set = BTreeSet::new();
         for st in &spec.states {
+            if !is_valid_xaml_ident(st) {
+                violations.push(StateMachineViolation::InvalidIdentifier {
+                    kind: "state",
+                    value: st.clone(),
+                });
+            }
             if !state_set.insert(st.as_str()) {
                 violations.push(StateMachineViolation::DuplicateState(st.clone()));
             }
         }
         let mut event_set = BTreeSet::new();
         for ev in &spec.events {
+            if !is_valid_xaml_ident(ev) {
+                violations.push(StateMachineViolation::InvalidIdentifier {
+                    kind: "event",
+                    value: ev.clone(),
+                });
+            }
             if !event_set.insert(ev.as_str()) {
                 violations.push(StateMachineViolation::DuplicateEvent(ev.clone()));
             }
@@ -192,6 +334,26 @@ impl VerifiedCustomMachine {
         &self.current
     }
 
+    pub fn is_terminal(&self) -> bool {
+        self.spec.terminal_states.iter().any(|t| t == &self.current)
+    }
+
+    pub fn can_step(&self, event: &str) -> bool {
+        self.spec
+            .transitions
+            .iter()
+            .any(|t| t.from == self.current && t.event == event)
+    }
+
+    pub fn allowed_events(&self) -> Vec<&str> {
+        self.spec
+            .transitions
+            .iter()
+            .filter(|t| t.from == self.current)
+            .map(|t| t.event.as_str())
+            .collect()
+    }
+
     /// Attempts a single deterministic transition; returns `Some(new_state)` if valid.
     pub fn step(&mut self, event: &str) -> Option<&str> {
         let next = self
@@ -211,6 +373,60 @@ impl VerifiedCustomMachine {
             let _ = self.step(ev);
         }
         self.current.as_str()
+    }
+
+    /// Emits a checked FerroUI XAML `<VisualStateGroup>` fragment directly from this verified
+    /// custom state machine (guaranteed unique states, XML-safe identifiers, and closed transitions).
+    pub fn to_xaml_visual_state_group(&self) -> String {
+        let mut out = format!("<VisualStateGroup x:Name=\"{}\">\n", self.spec.group_name);
+        for st in &self.spec.states {
+            out.push_str(&format!("  <VisualState x:Name=\"{st}\" />\n"));
+        }
+        out.push_str("  <VisualStateGroup.Transitions>\n");
+        for tr in &self.spec.transitions {
+            let dur = format_millis_timespan(tr.duration_ms);
+            out.push_str(&format!(
+                "    <VisualTransition From=\"{}\" To=\"{}\" GeneratedDuration=\"{dur}\" />\n",
+                tr.from, tr.to
+            ));
+        }
+        out.push_str("  </VisualStateGroup.Transitions>\n");
+        out.push_str("</VisualStateGroup>");
+        out
+    }
+
+    /// Constructs and attaches this verified custom machine's `VisualStateGroup` to `template_root`.
+    pub fn attach_visual_states(&self, template_root: &Control) -> Ref<VisualStateGroup> {
+        let group = VisualStateGroup::new();
+        group.set_name(self.spec.group_name.as_str());
+        for state_name in &self.spec.states {
+            group.states().add(VisualState::with_name(state_name.as_str()));
+        }
+        for tr in &self.spec.transitions {
+            let vt = VisualTransition::new();
+            vt.set_from(tr.from.as_str());
+            vt.set_to(tr.to.as_str());
+            vt.set_generated_duration(SignedDuration::from_milliseconds(tr.duration_ms as f64));
+            group.transitions().add(vt);
+        }
+        VisualStateManager::get_visual_state_groups(template_root).add(group.clone());
+        group
+    }
+
+    /// Atomically advances this verified custom machine and calls `VisualStateManager::go_to_state`.
+    pub fn step_visual_state(&mut self, control: &Control, event: &str, use_transitions: bool) -> Option<&str> {
+        let next = self
+            .spec
+            .transitions
+            .iter()
+            .find(|t| t.from == self.current && t.event == event)
+            .map(|t| t.to.clone())?;
+        if VisualStateManager::go_to_state(control, next.as_str(), use_transitions) {
+            self.current = next;
+            Some(self.current.as_str())
+        } else {
+            None
+        }
     }
 }
 

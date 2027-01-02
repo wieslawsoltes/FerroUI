@@ -120,4 +120,61 @@ theorem progpu_modifier_remap_preserves_verified_shortcut_exactness
     subst heq
     exact ⟨rfl, rfl⟩
 
+/-- ProGPU scissor/clip rectangle `[x0, x1] × [y0, y1]` mirroring
+    `ProGpuLean.Interconnected.SceneReplayMaskHitPipeline.ClipRect`. -/
+structure ProGpuClipRect where
+  x0 : Int
+  y0 : Int
+  x1 : Int
+  y1 : Int
+  deriving DecidableEq
+
+def ProGpuClipRect.intersect (a b : ProGpuClipRect) : ProGpuClipRect :=
+  ⟨max a.x0 b.x0, max a.y0 b.y0, min a.x1 b.x1, min a.y1 b.y1⟩
+
+def ProGpuClipRect.contains (r : ProGpuClipRect) (px py : Int) : Prop :=
+  r.x0 ≤ px ∧ px ≤ r.x1 ∧ r.y0 ≤ py ∧ py ≤ r.y1
+
+def ProGpuClipRect.strictInterior (r : ProGpuClipRect) (px py : Int) : Prop :=
+  r.x0 < px ∧ px < r.x1 ∧ r.y0 < py ∧ py < r.y1
+
+def layoutRectToProGpuClip (r : LayoutRect) : ProGpuClipRect :=
+  ⟨Int.ofNat r.x, Int.ofNat r.y, Int.ofNat (r.x + r.width), Int.ofNat (r.y + r.height)⟩
+
+/-- **End-to-End FerroUI Layout -> ProGPU Scissor Clip & Hit-Test Disjointness**:
+    Intersecting any ProGPU viewport scissor `vp` with two non-overlapping FerroUI
+    `LayoutRect`s preserves ProGPU's `scissor_clip_hit_test_composition_sound` law AND
+    guarantees that no strict-interior hit point `(px, py)` can hit both clipped siblings. -/
+theorem verified_layout_to_progpu_scissor_clip_hit_disjoint
+    (vp : ProGpuClipRect) (a b : LayoutRect) (px py : Int) (hdis : rectDisjoint a b) :
+    ((vp.intersect (layoutRectToProGpuClip a)).contains px py ↔
+      vp.contains px py ∧ (layoutRectToProGpuClip a).contains px py) ∧
+    ¬ ((vp.intersect (layoutRectToProGpuClip a)).strictInterior px py ∧
+       (vp.intersect (layoutRectToProGpuClip b)).strictInterior px py) := by
+  refine ⟨?_, ?_⟩
+  · unfold ProGpuClipRect.intersect ProGpuClipRect.contains
+    dsimp only
+    omega
+  · rintro ⟨ha, hb⟩
+    unfold ProGpuClipRect.intersect ProGpuClipRect.strictInterior layoutRectToProGpuClip at ha hb
+    unfold rectDisjoint at hdis
+    dsimp only at ha hb
+    simp only [Int.ofNat_eq_natCast, Int.natCast_add] at ha hb
+    omega
+
+/-- **End-to-End Acyclic Layout Convergence + Pairwise Non-Overlap Composition**:
+    An acyclic Measure/Arrange pass converges in at most one pass AND both `StackPanel`
+    and `DockPanel` arrangements yield certified pairwise non-overlapping, contained rects. -/
+theorem verified_layout_convergence_and_non_overlap_end_to_end
+    (s : LayoutPassState) (hrem : s.passCount < s.maxPasses)
+    (horizontal : Bool) (spacing cross : Nat) (sizes : List Nat)
+    (container : LayoutRect) (fill : Bool) (dockChildren : List (DockSide × Nat × Nat)) :
+    (runConvergence (fun _ => 0) s).2 = .converged ∧
+    checkNonOverlapping (stackArrangeRects horizontal spacing cross sizes) = true ∧
+    checkNonOverlapping (dockArrangeRects container fill dockChildren) = true := by
+  have hconv := acyclic_measure_arrange_converges_in_one_pass s hrem
+  have hstack := stack_arrange_pairwise_non_overlapping horizontal spacing cross sizes
+  have hdock := dock_arrange_non_overlapping_and_contained container fill dockChildren
+  exact ⟨hconv.2.1, hstack.2, hdock.2.2⟩
+
 end FerroLean.Interconnected.VerifiedSpecsEndToEndBridge

@@ -1,11 +1,11 @@
 //! Verified Measure/Arrange fixed-point and multi-pass convergence engine.
 //!
 //! Directly mirrors and enforces `FerroLean.Src.FerroUIVerified.LayoutConvergence`
-//! against both abstract pass models and live FerroUI [`Layoutable`] trees.
+//! against both abstract pass models and live FerroUI [`Layoutable`] visual subtrees.
 
 use crate::verified_bindings::LAYOUT_MAX_PASSES;
 use ferroui_base::layout::Layoutable;
-use ferroui_base::{Rect, Size, Visual};
+use ferroui_base::{Rect, Ref, Size, Visual};
 
 /// Terminal convergence classification matching Lean `ConvergenceStatus`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -40,8 +40,8 @@ impl LayoutPassState {
         self.dirty_measure == 0 && self.dirty_arrange == 0
     }
 
-    pub const fn potential(self) -> u32 {
-        self.dirty_measure.saturating_add(self.dirty_arrange)
+    pub const fn potential(self) -> u64 {
+        self.dirty_measure as u64 + self.dirty_arrange as u64
     }
 }
 
@@ -108,15 +108,18 @@ pub fn run_convergence<F: Fn(u32) -> u32>(
     (state, status)
 }
 
-/// Exact mirror of Lean `composedLayoutExtent` (`margin_minmax_dpi_composition_monotone_and_lower_bounded`).
-pub const fn composed_layout_extent(min_sz: u32, max_sz: u32, margin: u32, dpi_step: u32, raw: u32) -> u32 {
+/// Exact overflow-free mirror of Lean `composedLayoutExtent`
+/// (`margin_minmax_dpi_composition_monotone_and_lower_bounded`), computed in `u64`
+/// so intermediate addition/rounding can never wrap below `min_sz + margin`.
+pub const fn composed_layout_extent(min_sz: u32, max_sz: u32, margin: u32, dpi_step: u32, raw: u32) -> u64 {
     let min_clamped = if raw < max_sz { raw } else { max_sz };
     let clamped = if min_clamped < min_sz { min_sz } else { min_clamped };
-    let inflated = clamped.saturating_add(margin);
+    let inflated = clamped as u64 + margin as u64;
     if dpi_step == 0 {
         inflated
     } else {
-        ((inflated.saturating_add(dpi_step - 1)) / dpi_step).saturating_mul(dpi_step)
+        let step = dpi_step as u64;
+        ((inflated + step - 1) / step) * step
     }
 }
 
@@ -145,12 +148,55 @@ pub struct LayoutConvergenceReport {
     pub desired_size: Size,
     pub final_bounds: Rect,
     pub fixed_point_verified: bool,
+    pub descendants_verified: usize,
+}
+
+fn collect_subtree_layoutables(root: &Layoutable) -> Vec<Ref<Layoutable>> {
+    let mut out = Vec::new();
+    let mut stack: Vec<Ref<Visual>> = Vec::new();
+    if let Some(children) = Visual::visual_children_snapshot(root) {
+        for ch in children.iter() {
+            stack.push(ch.clone());
+        }
+    }
+    while let Some(vis) = stack.pop() {
+        if let Some(children) = vis.visual_children_snapshot() {
+            for ch in children.iter() {
+                stack.push(ch.clone());
+            }
+        }
+        if let Ok(lay) = vis.downcast::<Layoutable>() {
+            out.push(lay);
+        }
+    }
+    out
+}
+
+fn rect_approx_eq(a: Rect, b: Rect) -> bool {
+    const EPS: f64 = 1e-6;
+    (a.x - b.x).abs() <= EPS
+        && (a.y - b.y).abs() <= EPS
+        && (a.width - b.width).abs() <= EPS
+        && (a.height - b.height).abs() <= EPS
+}
+
+fn size_approx_eq(a: Size, b: Size) -> bool {
+    const EPS: f64 = 1e-6;
+    (a.width - b.width).abs() <= EPS && (a.height - b.height).abs() <= EPS
+}
+
+fn all_layoutables_valid(root: &Layoutable, descendants: &[Ref<Layoutable>]) -> bool {
+    root.is_measure_valid()
+        && root.is_arrange_valid()
+        && descendants
+            .iter()
+            .all(|d| !Visual::is_visible(&**d) || (d.is_measure_valid() && d.is_arrange_valid()))
 }
 
 /// Executes bounded Measure -> Arrange passes on a live FerroUI [`Layoutable`] root and
-/// verifies that the tree converges to `is_measure_valid() && is_arrange_valid()` within
-/// `spec.max_passes` (capped at Lean `LAYOUT_MAX_PASSES = 10`) and remains fixed-point stable
-/// under a repeat pass.
+/// verifies that the **entire visual subtree** converges to `is_measure_valid() && is_arrange_valid()`
+/// within `spec.max_passes` (capped at Lean `LAYOUT_MAX_PASSES = 10`) and remains fixed-point
+/// stable across root and every descendant on a repeat pass.
 pub fn verify_layout_convergence(
     root: &Layoutable,
     available: Size,
@@ -170,37 +216,41 @@ pub fn verify_layout_convergence(
             desired_size: Size::default(),
             final_bounds: Rect::default(),
             fixed_point_verified: false,
+            descendants_verified: 0,
         };
     }
 
     let final_rect = Rect::new(0.0, 0.0, available.width, available.height);
     let mut passes: u32 = 0;
+    let mut descendants = Vec::new();
 
     while passes < spec.max_passes {
-        if root.is_measure_valid() && root.is_arrange_valid() && passes > 0 {
-            break;
-        }
         root.measure(available);
         root.arrange(final_rect);
         passes += 1;
-        if root.is_measure_valid() && root.is_arrange_valid() {
+        descendants = collect_subtree_layoutables(root);
+        if all_layoutables_valid(root, &descendants) {
             break;
         }
     }
 
     let desired_before = root.desired_size();
     let bounds_before = Visual::bounds(root);
-    let valid_now = root.is_measure_valid() && root.is_arrange_valid();
+    let desc_bounds_before: Vec<Rect> = descendants.iter().map(|d| Visual::bounds(&**d)).collect();
+    let valid_now = all_layoutables_valid(root, &descendants);
 
     let fixed_point_verified = if valid_now && spec.verify_fixed_point {
         root.measure(available);
         root.arrange(final_rect);
-        root.is_measure_valid()
-            && root.is_arrange_valid()
-            && (root.desired_size().width - desired_before.width).abs() <= 1e-6
-            && (root.desired_size().height - desired_before.height).abs() <= 1e-6
-            && (Visual::bounds(root).width - bounds_before.width).abs() <= 1e-6
-            && (Visual::bounds(root).height - bounds_before.height).abs() <= 1e-6
+        let desc_after = collect_subtree_layoutables(root);
+        all_layoutables_valid(root, &desc_after)
+            && size_approx_eq(root.desired_size(), desired_before)
+            && rect_approx_eq(Visual::bounds(root), bounds_before)
+            && desc_after.len() == desc_bounds_before.len()
+            && desc_after
+                .iter()
+                .zip(desc_bounds_before.iter())
+                .all(|(d, &b)| rect_approx_eq(Visual::bounds(&**d), b))
     } else {
         valid_now
     };
@@ -218,5 +268,6 @@ pub fn verify_layout_convergence(
         desired_size: root.desired_size(),
         final_bounds: Visual::bounds(root),
         fixed_point_verified,
+        descendants_verified: descendants.len(),
     }
 }

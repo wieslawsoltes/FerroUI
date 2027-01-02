@@ -2,10 +2,9 @@
 <!-- Proof provenance: FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.all_verified_state_machines_well_formed -->
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:verify="using:FerroUI.Verified"
-             verify:VerifiedSpec.StateMachine="CommonControl">
-  <Grid verify:VerifiedSpec.LayoutInvariant="NonOverlappingGrid"
-        verify:VerifiedSpec.MaxLayoutPasses="10">
+             VerifiedSpec.StateMachine="CommonControl">
+  <Grid VerifiedSpec.LayoutInvariant="NonOverlappingGrid"
+        VerifiedSpec.MaxLayoutPasses="10">
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup x:Name="CommonStates">
         <VisualState x:Name="Normal" />

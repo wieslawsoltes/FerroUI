@@ -193,6 +193,10 @@
     {
       "crate": "ferroui_gaming_partner_spi",
       "reason": "NDA-free closed-console Partner Service Provider Interface (IConsoleRhiPartner, IConsolePlatformServices, conformance suite for PS5/Switch partners) added for #1731 (Epic E9.3)."
+    },
+    {
+      "crate": "ferroui_verified",
+      "reason": "Opt-in Lean 4 formal verification bindings crate (layout invariants, convergence, focus/keyboard routing, verified UI state machines, and proof-generated Rust/XAML bindings) added in #2691; consumed from Rust applications and XAML verification tooling rather than across the C ABI."
     }
   ],
   "rules": [

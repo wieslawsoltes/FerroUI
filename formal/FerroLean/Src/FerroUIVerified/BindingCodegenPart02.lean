@@ -44,7 +44,9 @@ def certifiedTheoremRefs : List (String × String) := [
   ("FerroLean.Src.FerroUIVerified.StateMachineSpecsPart01.orthogonal_group_update_preserves_other_groups", "StateMachine"),
   ("FerroLean.Src.FerroUIVerified.StateMachineSpecsPart02.all_verified_state_machines_well_formed", "StateMachine"),
   ("FerroLean.Src.FerroUIVerified.BindingCodegenPart01.codegen_xaml_transitions_closed_under_group_states", "XamlBindings"),
-  ("FerroLean.Interconnected.VerifiedSpecsEndToEndBridge.verified_modal_dialog_state_enforces_focus_trap", "EndToEnd")
+  ("FerroLean.Interconnected.VerifiedSpecsEndToEndBridge.verified_modal_dialog_state_enforces_focus_trap", "EndToEnd"),
+  ("FerroLean.Interconnected.VerifiedSpecsEndToEndBridge.verified_layout_to_progpu_scissor_clip_hit_disjoint", "EndToEnd"),
+  ("FerroLean.Interconnected.VerifiedSpecsEndToEndBridge.verified_layout_convergence_and_non_overlap_end_to_end", "EndToEnd")
 ]
 
 private def renderTransitionDesc (t : TransitionRule) : String :=
@@ -72,6 +74,7 @@ private def renderStateMachineEnum (spec : StateMachineSpec) : String :=
   let stateVars := String.intercalate "\n" (spec.states.map fun st => s!"    {st},")
   let eventVars := String.intercalate "\n" (spec.events.map fun ev => s!"    {ev},")
   let allStateItems := String.intercalate ", " (spec.states.map fun st => s!"Self::{st}")
+  let allEventItems := String.intercalate ", " (spec.events.map fun ev => s!"Self::{ev}")
   let stateToStrArms := String.intercalate "\n" (spec.states.map fun st => s!"            Self::{st} => \"{st}\",")
   let strToStateArms := String.intercalate "\n" (spec.states.map fun st => s!"            \"{st}\" => Some(Self::{st}),")
   let eventToStrArms := String.intercalate "\n" (spec.events.map fun ev => s!"            Self::{ev} => \"{ev}\",")
@@ -95,10 +98,17 @@ private def renderStateMachineEnum (spec : StateMachineSpec) : String :=
   s!"/// Lean-verified states for `{spec.specId}` (`VisualStateGroup` `{spec.groupName}`).\n" ++
   "#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n" ++
   s!"pub enum {sTy} \{\n{stateVars}\n}\n\n" ++
+  s!"impl core::fmt::Display for {sTy} \{\n" ++
+  "    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result { f.write_str(self.xaml_name()) }\n" ++
+  "}\n\n" ++
   s!"/// Lean-verified events for `{spec.specId}`.\n" ++
   "#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]\n" ++
   s!"pub enum {eTy} \{\n{eventVars}\n}\n\n" ++
+  s!"impl core::fmt::Display for {eTy} \{\n" ++
+  "    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result { f.write_str(self.name()) }\n" ++
+  "}\n\n" ++
   s!"impl {eTy} \{\n" ++
+  s!"    pub const fn all() -> &'static [Self] \{ &[{allEventItems}] }\n\n" ++
   "    pub const fn name(self) -> &'static str {\n" ++
   s!"        match self \{\n{eventToStrArms}\n        }\n" ++
   "    }\n\n" ++
@@ -109,27 +119,22 @@ private def renderStateMachineEnum (spec : StateMachineSpec) : String :=
   s!"impl {sTy} \{\n" ++
   s!"    pub const SPEC_ID: &'static str = \"{spec.specId}\";\n" ++
   s!"    pub const GROUP_NAME: &'static str = \"{spec.groupName}\";\n\n" ++
-  "    pub const fn initial() -> Self {\n" ++
-  s!"        Self::{spec.initial}\n" ++
-  "    }\n\n" ++
-  "    pub const fn all() -> &'static [Self] {\n" ++
-  s!"        &[{allStateItems}]\n" ++
-  "    }\n\n" ++
+  s!"    pub const fn initial() -> Self \{ Self::{spec.initial} }\n\n" ++
+  s!"    pub const fn all() -> &'static [Self] \{ &[{allStateItems}] }\n\n" ++
   "    pub const fn xaml_name(self) -> &'static str {\n" ++
   s!"        match self \{\n{stateToStrArms}\n        }\n" ++
   "    }\n\n" ++
   "    pub fn from_xaml_name(name: &str) -> Option<Self> {\n" ++
   s!"        match name \{\n{strToStateArms}\n            _ => None,\n        }\n" ++
   "    }\n\n" ++
-  "    pub const fn is_terminal(self) -> bool {\n" ++
-  s!"{termBody}\n" ++
-  "    }\n\n" ++
+  s!"    pub const fn is_terminal(self) -> bool \{\n{termBody}\n    }\n\n" ++
   s!"    pub const fn step(self, event: {eTy}) -> Option<Self> \{\n" ++
   s!"        match (self, event) \{\n{stepArms}\n            _ => None,\n        }\n" ++
   "    }\n\n" ++
   s!"    pub const fn transition_duration_ms(self, event: {eTy}) -> Option<u32> \{\n" ++
   s!"        match (self, event) \{\n{durArms}\n            _ => None,\n        }\n" ++
   "    }\n\n" ++
+  s!"    pub const fn can_step(self, event: {eTy}) -> bool \{ self.step(event).is_some() }\n\n" ++
   s!"    pub const fn apply(self, event: {eTy}) -> Self \{\n" ++
   "        match self.step(event) {\n" ++
   "            Some(next) => next,\n" ++
@@ -142,7 +147,25 @@ private def renderStateMachineEnum (spec : StateMachineSpec) : String :=
   "            cur = cur.apply(ev);\n" ++
   "        }\n" ++
   "        cur\n" ++
-  s!"    }\n{extraMethod}}\n"
+  "    }\n\n" ++
+  "    pub fn descriptor() -> &'static StateMachineDesc {\n" ++
+  "        find_state_machine_desc(Self::SPEC_ID).expect(\"kernel-verified spec descriptor\")\n" ++
+  s!"    }\n{extraMethod}}\n\n" ++
+  s!"impl VerifiedStateMachine for {sTy} \{\n" ++
+  s!"    type Event = {eTy};\n" ++
+  "    const SPEC_ID: &'static str = Self::SPEC_ID;\n" ++
+  "    const GROUP_NAME: &'static str = Self::GROUP_NAME;\n" ++
+  s!"    const INITIAL: Self = Self::{spec.initial};\n" ++
+  "    fn all_states() -> &'static [Self] { Self::all() }\n" ++
+  s!"    fn all_events() -> &'static [Self::Event] \{ {eTy}::all() }\n" ++
+  "    fn xaml_name(self) -> &'static str { Self::xaml_name(self) }\n" ++
+  "    fn from_xaml_name(name: &str) -> Option<Self> { Self::from_xaml_name(name) }\n" ++
+  s!"    fn event_name(event: Self::Event) -> &'static str \{ {eTy}::name(event) }\n" ++
+  "    fn is_terminal(self) -> bool { Self::is_terminal(self) }\n" ++
+  "    fn step(self, event: Self::Event) -> Option<Self> { Self::step(self, event) }\n" ++
+  "    fn transition_duration_ms(self, event: Self::Event) -> Option<u32> { Self::transition_duration_ms(self, event) }\n" ++
+  "    fn descriptor() -> &'static StateMachineDesc { Self::descriptor() }\n" ++
+  "}\n"
 
 /-- Emit the complete checked Rust module `src/FerroUI.Verified/verified_bindings.rs` directly from proofs. -/
 def renderVerifiedBindingsRust : String :=
@@ -154,7 +177,7 @@ def renderVerifiedBindingsRust : String :=
   let allXamlEsc := escapeRustStr renderAllStateMachinesXaml
   let layoutFocusXamlEsc := escapeRustStr renderLayoutAndFocusXaml
   "// @generated by formal/ExportConformance.lean --verified-bindings: do not edit.\n" ++
-  "// Regenerate with: cd formal && lake exe export_conformance --verified-bindings ..\n" ++
+  "// Regenerate with: lake -d formal exe export_conformance --verified-bindings .\n" ++
   "//! Proof-generated checked Rust and XAML bindings exported directly from Lean 4 (`FerroLean`).\n\n" ++
   "pub const LEAN_TOOLCHAIN: &str = \"leanprover/lean4:v4.36.0\";\n" ++
   s!"pub const VERIFIED_SPEC_SCHEMA_VERSION: u32 = {VERIFIED_SPEC_SCHEMA_VERSION};\n" ++
@@ -198,6 +221,23 @@ def renderVerifiedBindingsRust : String :=
   "    pub transitions: &'static [TransitionDesc],\n" ++
   "    pub xaml_visual_state_group: &'static str,\n" ++
   "}\n\n" ++
+  "/// Uniform trait implemented by every Lean 4 kernel-verified FerroUI state machine.\n" ++
+  "pub trait VerifiedStateMachine: Copy + Eq + core::fmt::Debug + core::fmt::Display + 'static {\n" ++
+  "    type Event: Copy + Eq + core::fmt::Debug + core::fmt::Display + 'static;\n" ++
+  "    const SPEC_ID: &'static str;\n" ++
+  "    const GROUP_NAME: &'static str;\n" ++
+  "    const INITIAL: Self;\n" ++
+  "    fn all_states() -> &'static [Self];\n" ++
+  "    fn all_events() -> &'static [Self::Event];\n" ++
+  "    fn xaml_name(self) -> &'static str;\n" ++
+  "    fn from_xaml_name(name: &str) -> Option<Self>;\n" ++
+  "    fn event_name(event: Self::Event) -> &'static str;\n" ++
+  "    fn is_terminal(self) -> bool;\n" ++
+  "    fn step(self, event: Self::Event) -> Option<Self>;\n" ++
+  "    fn transition_duration_ms(self, event: Self::Event) -> Option<u32>;\n" ++
+  "    fn descriptor() -> &'static StateMachineDesc;\n" ++
+  "    fn apply(self, event: Self::Event) -> Self { self.step(event).unwrap_or(self) }\n" ++
+  "}\n\n" ++
   "pub const ALL_VERIFIED_STATE_MACHINES: &[StateMachineDesc] = &[\n" ++
   s!"{descLines}\n" ++
   "];\n\n" ++
@@ -212,7 +252,7 @@ theorem codegen_rust_constants_and_provenance_valid :
     VERIFIED_SPEC_SCHEMA_VERSION = 1 ∧
     NavMode.continueMode.toNat = 0 ∧
     NavMode.localMode.toNat = 5 ∧
-    certifiedTheoremRefs.length = 17 ∧
+    certifiedTheoremRefs.length = 19 ∧
     allDistinctStr (certifiedTheoremRefs.map Prod.fst) = true := by
   decide
 

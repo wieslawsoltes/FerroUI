@@ -6,31 +6,33 @@ use crate::convergence::{
     LayoutPassState,
 };
 use crate::focus::{
-    handled_events_too_fires, remap_progpu_modifiers, route_key_event, tab_step_index, FocusNode, KeyRouteOutcome,
-    KeyRoutingInput, KeyShortcutSpec, VerifiedFocusRouter, VerifiedNavMode,
+    handled_events_too_fires, progpu_modifiers_to_ferro, remap_ferro_key_modifiers, remap_progpu_modifiers,
+    route_key_event, tab_step_index, FocusNode, KeyRouteOutcome, KeyRoutingInput, KeyShortcutSpec,
+    VerifiedFocusRouter, VerifiedModalFocusController, VerifiedNavMode,
 };
 use crate::layout::{
-    arrange_dock, arrange_grid, arrange_stack, arrange_wrap, check_contained_in, check_non_overlapping,
-    check_non_overlapping_bool, verify_panel_children_non_overlapping, DockSide, GridCellSpec, LayoutRect,
-    LayoutViolation,
+    arrange_dock, arrange_grid, arrange_stack, arrange_wrap, check_contained_in,
+    check_ferro_rects_contained_and_non_overlapping, check_non_overlapping, check_non_overlapping_bool,
+    try_arrange_dock, try_arrange_stack, verify_panel_children_non_overlapping, DockSide, GridCellSpec, LayoutRect,
+    LayoutViolation, ProGpuClipRect,
 };
 use crate::state_machine::{
     attach_verified_visual_states, go_to_verified_state, visual_transition_score, CustomStateMachineSpec,
-    CustomTransitionRule, OrthogonalGroupStateMap, StateMachineViolation, VerifiedCustomMachine,
+    CustomTransitionRule, OrthogonalGroupStateMap, StateMachineViolation, VerifiedCustomMachine, VerifiedMachineDriver,
 };
 use crate::verified_bindings::{
     find_state_machine_desc, AsyncViewEvent, AsyncViewState, CommonControlEvent, CommonControlState,
-    FocusVisualEvent, FocusVisualState, ModalDialogEvent, ModalDialogState, WizardFlowEvent, WizardFlowState,
-    ALL_VERIFIED_STATE_MACHINES, CERTIFIED_THEOREMS, GENERATED_LAYOUT_AND_FOCUS_XAML,
-    GENERATED_STATE_MACHINES_XAML, LAYOUT_MAX_PASSES,
+    FocusVisualEvent, FocusVisualState, ModalDialogEvent, ModalDialogState, VerifiedStateMachine, WizardFlowEvent,
+    WizardFlowState, ALL_VERIFIED_STATE_MACHINES, CERTIFIED_THEOREMS, GENERATED_LAYOUT_AND_FOCUS_XAML,
+    GENERATED_STATE_MACHINES_XAML, LAYOUT_MAX_PASSES, VERIFIED_XAML_NAMESPACE,
 };
-use crate::xaml_bindings::{VerifiedSpec, VerifiedXamlBinder, XamlSpecViolation};
-use ferroui_base::input::InputElement;
+use crate::xaml_bindings::{LiveTreeViolation, VerifiedSpec, VerifiedXamlBinder, XamlSpecViolation};
+use ferroui_base::input::{InputElement, KeyModifiers, KeyboardNavigation, KeyboardNavigationMode};
 use ferroui_base::layout::{Layoutable, Orientation};
-use ferroui_base::{Ref, Size};
+use ferroui_base::{Rect, Ref, Size, Visual};
 use ferroui_controls::{
     Border, Button, ColumnDefinition, Control, Dock, DockPanel, Grid, GridLength, Panel, RowDefinition, StackPanel,
-    UserControl, VisualStateManager,
+    UserControl, VisualStateManager, WrapPanel,
 };
 use std::io::Write;
 use std::path::PathBuf;
@@ -476,32 +478,54 @@ fn proof_generated_xaml_bindings_validate_and_reject_violations() {
     assert_eq!(rep_lf.grid_cells_checked, 3);
     assert_eq!(rep_lf.visual_state_groups_checked, 1);
 
-    // 3. Negative XAML checks: overlapping Grid cells, >10 passes, incompatible TabNavigation, dangling VisualTransition
+    // 3. Negative XAML checks: overlapping Grid cells, >10 passes, incompatible TabNavigation,
+    //    dangling VisualTransition, missing state, disallowed transition, panel mismatch, bad grid attrs
     let bad_xaml = r#"
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:verify="using:FerroUI.Verified"
-             verify:VerifiedSpec.StateMachine="ModalDialog">
-  <Grid verify:VerifiedSpec.LayoutInvariant="NonOverlappingGrid"
-        verify:VerifiedSpec.MaxLayoutPasses="99"
-        verify:VerifiedSpec.FocusRouting="ModalContainedCycle"
+             VerifiedSpec.StateMachine="ModalDialog">
+  <Grid VerifiedSpec.LayoutInvariant="NonOverlappingGrid"
+        VerifiedSpec.MaxLayoutPasses="99"
+        VerifiedSpec.FocusRouting="ModalContainedCycle"
         KeyboardNavigation.TabNavigation="Continue">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="40" />
+      <RowDefinition Height="40" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="40" />
+      <ColumnDefinition Width="40" />
+    </Grid.ColumnDefinitions>
     <VisualStateManager.VisualStateGroups>
       <VisualStateGroup x:Name="DialogStates">
         <VisualState x:Name="Closed" />
+        <VisualState x:Name="Open" />
         <VisualStateGroup.Transitions>
           <VisualTransition From="Closed" To="GhostState" />
+          <VisualTransition From="Closed" To="Open" />
         </VisualStateGroup.Transitions>
       </VisualStateGroup>
     </VisualStateManager.VisualStateGroups>
     <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Grid.ColumnSpan="2" />
     <Border Grid.Row="1" Grid.Column="1" Grid.RowSpan="1" Grid.ColumnSpan="1" />
+    <Border Grid.Row="2" Grid.Column="0" Grid.RowSpan="0" Grid.ColumnSpan="1" />
   </Grid>
 </UserControl>
 "#;
     let errs = VerifiedXamlBinder::validate_xaml_document(bad_xaml).unwrap_err();
     assert!(errs.contains(&XamlSpecViolation::InvalidMaxLayoutPasses("99".into())));
     assert!(errs.contains(&XamlSpecViolation::OverlappingGridCells { first_index: 0, second_index: 1 }));
+    assert!(errs.contains(&XamlSpecViolation::InvalidGridCellAttribute {
+        attribute: "Grid.RowSpan".into(),
+        value: "0".into(),
+    }));
+    assert!(errs.contains(&XamlSpecViolation::GridCellOutOfBounds {
+        cell_index: 2,
+        row_end: 3,
+        col_end: 1,
+        rows: 2,
+        cols: 2,
+    }));
     assert!(errs.contains(&XamlSpecViolation::IncompatibleTabNavigationMode {
         spec_id: "ModalContainedCycle".into(),
         found_mode: Some("Continue".into()),
@@ -510,11 +534,36 @@ fn proof_generated_xaml_bindings_validate_and_reject_violations() {
         group_name: "DialogStates".into(),
         endpoint: "GhostState".into(),
     }));
+    assert!(errs.contains(&XamlSpecViolation::DisallowedVisualTransition {
+        spec_id: "ModalDialog".into(),
+        group_name: "DialogStates".into(),
+        from: "Closed".into(),
+        to: "Open".into(),
+    }));
     assert!(errs.contains(&XamlSpecViolation::MissingRequiredVisualState {
         spec_id: "ModalDialog".into(),
         group_name: "DialogStates".into(),
-        state_name: "Open".into(),
+        state_name: "Opening".into(),
     }));
+
+    // 3b. Missing VisualStateGroup & panel-type mismatch MUST be rejected (never silently pass)
+    let missing_group_xaml = r#"
+<UserControl xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             VerifiedSpec.StateMachine="ModalDialog">
+  <StackPanel VerifiedSpec.LayoutInvariant="NonOverlappingGrid" />
+</UserControl>
+"#;
+    let missing_errs = VerifiedXamlBinder::validate_xaml_document(missing_group_xaml).unwrap_err();
+    assert!(missing_errs.contains(&XamlSpecViolation::MissingVisualStateGroup {
+        spec_id: "ModalDialog".into(),
+        group_name: "DialogStates".into(),
+    }));
+    assert!(missing_errs.contains(&XamlSpecViolation::IncompatibleLayoutElement {
+        spec_id: "NonOverlappingGrid".into(),
+        element_tag: "StackPanel".into(),
+    }));
+    assert_eq!(VERIFIED_XAML_NAMESPACE, "https://github.com/ferroui");
 
     // 4. VerifiedSpec attached property round-trip on live FerroUI Control
     let ctrl = Border::new();
@@ -529,22 +578,242 @@ fn proof_generated_xaml_bindings_validate_and_reject_violations() {
     assert_eq!(VerifiedSpec::get_state_machine(&ctrl_ref).as_deref(), Some("ModalDialog"));
 }
 
+#[test]
+fn subpixel_overflow_progpu_scissor_wrap_panel_and_typed_drivers() {
+    let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+
+    // 1. Subpixel overlap detection (catches overlaps that integer .round() would miss)
+    let sub_err = check_ferro_rects_contained_and_non_overlapping(
+        &[Rect::new(0.0, 0.0, 10.4, 20.0), Rect::new(10.1, 0.0, 10.0, 20.0)],
+        Rect::new(0.0, 0.0, 50.0, 50.0),
+    )
+    .unwrap_err();
+    assert!(matches!(sub_err, LayoutViolation::SubpixelOverlap { first_index: 0, second_index: 1, .. }));
+
+    // Touching fractional rects [0, 10.5) and [10.5, 20) are cleanly disjoint
+    let touching = check_ferro_rects_contained_and_non_overlapping(
+        &[Rect::new(0.0, 0.0, 10.5, 20.0), Rect::new(10.5, 0.0, 9.5, 20.0)],
+        Rect::new(0.0, 0.0, 20.0, 20.0),
+    )
+    .expect("touching fractional rects are disjoint");
+    assert_eq!(touching.rect_count(), 2);
+
+    // True outward snapping encloses fractional rect
+    let snapped = LayoutRect::from_ferro_rect_outward(Rect::new(1.7, 2.3, 10.4, 5.1)).unwrap();
+    assert_eq!(snapped, LayoutRect::new(1, 2, 12, 6));
+
+    // Overflow & invalid grid span guards
+    assert!(matches!(
+        try_arrange_stack(true, 1, 10, &[u64::MAX, 1]),
+        Err(LayoutViolation::CoordinateOverflow { .. })
+    ));
+    assert!(matches!(
+        try_arrange_dock(LayoutRect::new(u64::MAX, 0, 10, 10), false, &[]),
+        Err(LayoutViolation::CoordinateOverflow { .. })
+    ));
+    assert!(matches!(
+        arrange_grid(&[10], &[10], &[GridCellSpec::new(0, 0, 0, 1)]),
+        Err(LayoutViolation::InvalidGridSpan { cell_index: 0, .. })
+    ));
+
+    // Overflow-free composed_layout_extent near u32::MAX preserves lower bound & monotonicity
+    let ext_lo = composed_layout_extent(10, u32::MAX, 100, 8, u32::MAX - 1);
+    let ext_hi = composed_layout_extent(10, u32::MAX, 100, 8, u32::MAX);
+    assert!(ext_lo >= (u32::MAX - 1) as u64 + 100);
+    assert!(ext_lo <= ext_hi);
+    assert_eq!(ext_hi % 8, 0);
+
+    // InvalidConstraint guards on verify_layout_convergence
+    let dummy = Border::new();
+    let dummy_lay: Ref<Layoutable> = dummy.upcast();
+    assert_eq!(
+        verify_layout_convergence(&dummy_lay, Size::new(f64::NAN, 100.0), LayoutConvergenceSpec::default()).status,
+        ConvergenceStatus::InvalidConstraint
+    );
+    assert_eq!(
+        verify_layout_convergence(
+            &dummy_lay,
+            Size::new(100.0, 100.0),
+            LayoutConvergenceSpec { max_passes: 0, verify_fixed_point: true }
+        )
+        .status,
+        ConvergenceStatus::InvalidConstraint
+    );
+    assert_eq!(
+        verify_layout_convergence(
+            &dummy_lay,
+            Size::new(100.0, 100.0),
+            LayoutConvergenceSpec { max_passes: LAYOUT_MAX_PASSES + 1, verify_fixed_point: true }
+        )
+        .status,
+        ConvergenceStatus::InvalidConstraint
+    );
+
+    // 2. ProGPU Scissor/Clip hit-test disjointness bridge
+    let vp = ProGpuClipRect::new(0, 0, 800, 600);
+    let dock = arrange_dock(LayoutRect::new(0, 0, 800, 600), true, &[(DockSide::Top, 800, 48), (DockSide::Left, 200, 552), (DockSide::Left, 0, 0)]);
+    let c0 = vp.intersect(dock.rects()[0].to_progpu_clip());
+    let c1 = vp.intersect(dock.rects()[1].to_progpu_clip());
+    assert!(c0.strict_interior(100, 24));
+    assert!(!c1.strict_interior(100, 24));
+    assert!(c1.strict_interior(100, 100));
+    assert!(!c0.strict_interior(100, 100));
+
+    // 3. Live FerroUI WrapPanel convergence & pairwise non-overlap
+    let wrap = WrapPanel::new();
+    wrap.set_orientation(Orientation::Horizontal);
+    for _ in 0..5 {
+        let tile = Border::new();
+        tile.set_width(70.0);
+        tile.set_height(30.0);
+        wrap.children().add(tile.upcast::<Control>());
+    }
+    let wrap_lay: Ref<Layoutable> = wrap.clone().upcast();
+    let wrap_rep = verify_layout_convergence(&wrap_lay, Size::new(160.0, 200.0), LayoutConvergenceSpec::default());
+    assert_eq!(wrap_rep.status, ConvergenceStatus::Converged);
+    assert!(wrap_rep.descendants_verified >= 5);
+    let wrap_panel: Ref<Panel> = wrap.upcast();
+    let wrap_w = verify_panel_children_non_overlapping(&wrap_panel).expect("live WrapPanel non-overlapping");
+    assert_eq!(wrap_w.rect_count(), 5);
+
+    // 4. Live KeyModifiers <-> ProGPU modifier involution & VerifiedModalFocusController
+    for raw in 0..=15i32 {
+        let km = KeyModifiers::from_bits_truncate(raw);
+        assert_eq!(progpu_modifiers_to_ferro(remap_ferro_key_modifiers(km)), km);
+    }
+    assert_eq!(remap_ferro_key_modifiers(KeyModifiers::ALT), 4);
+    assert_eq!(remap_ferro_key_modifiers(KeyModifiers::SHIFT), 1);
+
+    let nodes = vec![
+        FocusNode { id: 1, tab_index: 0, tree_order: 0, focusable: true, is_tab_stop: true, enabled: true, visible: true, in_tree: true, scope_id: 1, modal_id: 0 },
+        FocusNode { id: 2, tab_index: 0, tree_order: 1, focusable: true, is_tab_stop: true, enabled: true, visible: true, in_tree: true, scope_id: 2, modal_id: 7 },
+        FocusNode { id: 3, tab_index: 1, tree_order: 2, focusable: true, is_tab_stop: true, enabled: true, visible: true, in_tree: true, scope_id: 2, modal_id: 7 },
+    ];
+    let mut modal_ctrl = VerifiedModalFocusController::new(7, VerifiedFocusRouter::new(nodes));
+    assert_eq!(modal_ctrl.active_modal(), None);
+    assert_eq!(modal_ctrl.step_tab(VerifiedNavMode::Continue, true), Some(1));
+    assert_eq!(modal_ctrl.dispatch_dialog_event(ModalDialogEvent::BeginOpen), Some(ModalDialogState::Opening));
+    assert_eq!(modal_ctrl.active_modal(), None);
+    assert_eq!(modal_ctrl.dispatch_dialog_event(ModalDialogEvent::Opened), Some(ModalDialogState::Open));
+    assert_eq!(modal_ctrl.active_modal(), Some(7));
+    assert_eq!(modal_ctrl.focused_id(), Some(2));
+    assert_eq!(modal_ctrl.step_tab(VerifiedNavMode::Continue, true), Some(3));
+    assert_eq!(modal_ctrl.step_tab(VerifiedNavMode::Continue, true), Some(2));
+    assert_eq!(modal_ctrl.step_tab(VerifiedNavMode::Continue, false), Some(3));
+
+    // 5. Generic VerifiedMachineDriver + live VisualStateManager + CustomMachine XAML emission
+    let uc = UserControl::new();
+    let root = Border::new();
+    let root_ctrl: Ref<Control> = root.clone().upcast();
+    uc.set_content(Some(Control::boxed(root)));
+    let uc_ctrl: Ref<Control> = uc.upcast();
+
+    let mut driver = VerifiedMachineDriver::<WizardFlowState>::new();
+    driver.attach_visual_states(&root_ctrl);
+    assert_eq!(<WizardFlowState as VerifiedStateMachine>::SPEC_ID, "WizardFlow");
+    assert_eq!(<WizardFlowState as VerifiedStateMachine>::GROUP_NAME, "WizardStates");
+    assert_eq!(driver.step_visual_state(&uc_ctrl, WizardFlowEvent::Next, false), Some(WizardFlowState::Configure));
+    assert_eq!(driver.step_visual_state(&uc_ctrl, WizardFlowEvent::Apply, false), None);
+    assert_eq!(driver.step_visual_state(&uc_ctrl, WizardFlowEvent::Next, false), Some(WizardFlowState::Review));
+    assert_eq!(driver.step_visual_state(&uc_ctrl, WizardFlowEvent::Apply, false), Some(WizardFlowState::Applying));
+    assert_eq!(driver.step_visual_state(&uc_ctrl, WizardFlowEvent::ApplySucceeded, false), Some(WizardFlowState::Complete));
+    assert!(driver.is_terminal());
+    assert_eq!(driver.history().len(), 4);
+
+    // Custom machine checked XAML generation + XML identifier guard
+    let mut custom = VerifiedCustomMachine::try_new(CustomStateMachineSpec {
+        spec_id: "ToastBanner".into(),
+        group_name: "ToastStates".into(),
+        states: vec!["Hidden".into(), "Visible".into()],
+        events: vec!["Show".into(), "Hide".into()],
+        initial: "Hidden".into(),
+        terminal_states: vec![],
+        transitions: vec![
+            CustomTransitionRule { from: "Hidden".into(), event: "Show".into(), to: "Visible".into(), duration_ms: 150 },
+            CustomTransitionRule { from: "Visible".into(), event: "Hide".into(), to: "Hidden".into(), duration_ms: 120 },
+        ],
+    })
+    .expect("valid custom machine");
+    let custom_group_xaml = custom.to_xaml_visual_state_group();
+    let wrapped_xaml = format!(
+        "<UserControl xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"><Grid><VisualStateManager.VisualStateGroups>{custom_group_xaml}</VisualStateManager.VisualStateGroups></Grid></UserControl>"
+    );
+    VerifiedXamlBinder::validate_xaml_document(&wrapped_xaml).expect("custom machine XAML valid");
+    custom.attach_visual_states(&root_ctrl);
+    assert_eq!(custom.step_visual_state(&uc_ctrl, "Show", false), Some("Visible"));
+
+    let bad_id_err = VerifiedCustomMachine::try_new(CustomStateMachineSpec {
+        spec_id: "".into(),
+        group_name: "Bad\"Group".into(),
+        states: vec!["Ok".into()],
+        events: vec![],
+        initial: "Ok".into(),
+        terminal_states: vec!["Ok".into()],
+        transitions: vec![],
+    })
+    .unwrap_err();
+    assert!(bad_id_err.iter().any(|e| matches!(e, StateMachineViolation::InvalidIdentifier { kind: "spec_id", .. })));
+    assert!(bad_id_err.iter().any(|e| matches!(e, StateMachineViolation::InvalidIdentifier { kind: "group_name", .. })));
+
+    // 6. Live control-tree verifier catches mismatched live KeyboardNavigation mode & missing group
+    let bad_panel = StackPanel::new();
+    let bad_ctrl: Ref<Control> = bad_panel.clone().upcast();
+    let bad_input: Ref<InputElement> = bad_panel.upcast();
+    KeyboardNavigation::set_tab_navigation(&bad_input, KeyboardNavigationMode::Continue);
+    VerifiedSpec::set_focus_routing(&bad_ctrl, Some("ModalContainedCycle".into()));
+    VerifiedSpec::set_state_machine(&bad_ctrl, Some("ModalDialog".into()));
+    let live_errs = VerifiedXamlBinder::verify_live_control_tree(&bad_ctrl, Size::new(200.0, 100.0)).unwrap_err();
+    assert!(live_errs.iter().any(|e| matches!(e, LiveTreeViolation::FocusModeIncompatible { .. })));
+    assert!(live_errs.iter().any(|e| matches!(e, LiveTreeViolation::StateMachineGroupMissing { .. })));
+
+    // Also test VerifiedFocusRouter::from_visual_tree on live subtree
+    let scope_panel = StackPanel::new();
+    let btn_a = Button::new();
+    btn_a.set_focusable(true);
+    btn_a.set_is_tab_stop(true);
+    btn_a.set_tab_index(1);
+    let btn_b = Button::new();
+    btn_b.set_focusable(true);
+    btn_b.set_is_tab_stop(true);
+    btn_b.set_tab_index(0);
+    scope_panel.children().add(btn_a.upcast::<Control>());
+    scope_panel.children().add(btn_b.upcast::<Control>());
+    let scope_vis: Ref<Visual> = scope_panel.upcast();
+    let tree_router = VerifiedFocusRouter::from_visual_tree(&scope_vis, 1, 1, Some(true));
+    assert!(tree_router.verify_cycle_reversibility(Some(1)));
+    assert_eq!(tree_router.eligible_tab_candidates(Some(1)).len(), 2);
+}
+
 #[cfg(feature = "xaml")]
 #[test]
 fn live_runtime_xaml_loader_loads_proof_generated_xaml_bindings() {
     let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
-    let (ctrl, report) = crate::load_and_verify_xaml(GENERATED_LAYOUT_AND_FOCUS_XAML)
-        .expect("proof-generated XAML loads through FerroRuntimeXamlLoader");
-    assert_eq!(report.layout_specs_checked, 3);
+
+    // End-to-end: static XAML check -> FerroRuntimeXamlLoader -> live Measure/Arrange convergence ->
+    // live DockPanel/StackPanel/Grid non-overlap + live KeyboardNavigation + live VisualStateManager!
+    let (ctrl, static_rep, live_rep) =
+        crate::load_and_verify_xaml_with_layout(GENERATED_LAYOUT_AND_FOCUS_XAML, Size::new(400.0, 300.0))
+            .expect("proof-generated XAML loads AND passes full live tree verification");
+    assert_eq!(static_rep.layout_specs_checked, 3);
+    assert_eq!(live_rep.panels_verified, 3);
+    assert_eq!(live_rep.focus_scopes_verified, 2);
+    assert_eq!(live_rep.state_machines_verified, 1);
+    assert!(live_rep.root_passes_executed <= LAYOUT_MAX_PASSES);
     assert_eq!(VerifiedSpec::get_state_machine(&ctrl).as_deref(), Some("ModalDialog"));
     assert!(VisualStateManager::go_to_state(&ctrl, ModalDialogState::Opening.xaml_name(), false));
     assert!(VisualStateManager::go_to_state(&ctrl, ModalDialogState::Open.xaml_name(), false));
 
-    let (sm_ctrl, sm_report) = crate::load_and_verify_xaml(GENERATED_STATE_MACHINES_XAML)
-        .expect("proof-generated state machines XAML loads cleanly");
+    let (sm_ctrl, sm_report, sm_live) =
+        crate::load_and_verify_xaml_with_layout(GENERATED_STATE_MACHINES_XAML, Size::new(400.0, 300.0))
+            .expect("proof-generated state machines XAML loads & verifies live");
     assert_eq!(sm_report.visual_state_groups_checked, 5);
+    assert_eq!(sm_live.state_machines_verified, 1);
     assert_eq!(VerifiedSpec::get_state_machine(&sm_ctrl).as_deref(), Some("CommonControl"));
     assert!(VisualStateManager::go_to_state(&sm_ctrl, CommonControlState::PointerOver.xaml_name(), false));
     assert!(VisualStateManager::go_to_state(&sm_ctrl, FocusVisualState::Focused.xaml_name(), false));
     assert!(VisualStateManager::go_to_state(&sm_ctrl, WizardFlowState::Configure.xaml_name(), false));
+
+    // Verify Display impl on VerifiedXamlLoadError
+    let err = crate::load_and_verify_xaml("<Bad").unwrap_err();
+    assert!(err.to_string().contains("XAML"));
 }
