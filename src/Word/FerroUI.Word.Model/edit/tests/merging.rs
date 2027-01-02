@@ -229,7 +229,7 @@ fn a_document_remembers_its_merge() {
     let merge = people();
     let settings = MergeSettings {
         kind: MergeKind::Email,
-        source: Some("/home/ann/my list.csv".into()),
+        source: Some("/lists/my list.csv".into()),
         parts: merge.parts.clone(),
         keeps_blank_lines: true,
         record: 2,

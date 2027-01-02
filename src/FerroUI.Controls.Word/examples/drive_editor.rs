@@ -6,7 +6,7 @@
 //! `menu X Y`, `drag X Y X Y`, `move X Y`,
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
 //! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
-//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `picture NAME` and
+//! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `data FILE`, `picture NAME` and
 //! `save NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
 
 use ferroui_base::input::{
@@ -14,7 +14,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Border, Control, Dock, DockPanel, Window};
 use ferroui_controls_word::{
@@ -32,7 +32,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 fn settle() {
-    Dispatcher::ui_thread().run_jobs(None);
+    let dispatcher = Dispatcher::ui_thread();
+    // Timers are only looked at with a job.
+    dispatcher.post(|| {}, DispatcherPriority::INPUT);
+    dispatcher.run_jobs(None);
 }
 
 fn save(window: &Ref<Window>, path: &Path) {
@@ -190,6 +193,11 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
                 &Default::default(),
             );
             editor.show_changes(result);
+        }
+        "data" => {
+            let text = std::fs::read(rest).expect("the data can be read");
+            let element = ferroui_openxml::Element::parse_bytes(&text).expect("it is XML");
+            session.edit(|editor| editor.add_data(element));
         }
         "recipients" => {
             let data = std::fs::read(rest).expect("the list can be read");

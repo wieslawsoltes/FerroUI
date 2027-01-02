@@ -6,6 +6,7 @@ mod compare;
 mod diagrams;
 mod exchange;
 mod mailings;
+mod mapping;
 mod references;
 mod touch;
 mod views;

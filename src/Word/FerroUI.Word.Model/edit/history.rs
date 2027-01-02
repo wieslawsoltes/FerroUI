@@ -6,6 +6,7 @@ use crate::props::SectionProps;
 use crate::{Comment, Document, Note, Numbering, Settings, Styles, Theme};
 use ferroui_openxml::properties::{CoreProperties, CustomProperties, ExtendedProperties};
 use ferroui_openxml::Element;
+use std::ops::Range;
 use std::sync::Arc;
 
 /// The steps that are kept.
@@ -187,6 +188,22 @@ impl Head {
             && Arc::ptr_eq(&self.data, &other.data)
     }
 
+    /// Whether the data that content controls show is still that of a document.
+    pub fn has_data_of(&self, document: &Document) -> bool {
+        Arc::ptr_eq(&self.data, &document.data)
+            && self.core == document.core
+            && self.extended == document.extended
+    }
+
+    /// Whether nothing but that data is different.
+    fn is_but_data(&self, other: &Self) -> bool {
+        let mut own = self.clone();
+        own.data.clone_from(&other.data);
+        own.core.clone_from(&other.core);
+        own.extended.clone_from(&other.extended);
+        own.is(other)
+    }
+
     pub fn swap(&mut self, document: &mut Document) {
         use std::mem::swap;
         swap(&mut self.section, &mut document.section);
@@ -233,6 +250,32 @@ impl Record {
             starts_word: false,
             id: 0,
         }
+    }
+
+    /// The blocks that the change put in the place of others, by their places now.
+    pub fn changed_blocks(&self) -> Vec<(StoryId, Range<usize>)> {
+        let mut changed: Vec<(StoryId, Range<usize>)> = Vec::new();
+        for splice in &self.splices {
+            let old = splice.start..splice.start + splice.old.len();
+            let mut new = splice.start..splice.start + splice.length;
+            let moved = |at: usize| at + splice.length - splice.old.len();
+            changed.retain_mut(|(story, range)| {
+                if *story != splice.story || range.end <= old.start {
+                    return true;
+                }
+                if range.start >= old.end {
+                    *range = moved(range.start)..moved(range.end);
+                    return true;
+                }
+                new.start = new.start.min(range.start);
+                if range.end > old.end {
+                    new.end = new.end.max(moved(range.end));
+                }
+                false
+            });
+            changed.push((splice.story, new));
+        }
+        changed
     }
 
     /// Lets the record join the one before when both are of the same kind.
@@ -283,7 +326,9 @@ impl History {
         }
         record.after = after;
         self.redo.clear();
-        if !self.closed && !head_changed {
+        // What is typed into a content control can change the data that it shows.
+        let joins = !head_changed || (record.typed.is_some() && record.head.is_but_data(&head));
+        if !self.closed && joins {
             if let Some(last) = self.undo.last_mut() {
                 if last.takes(&record) && self.saved != Some(last.id) {
                     for splice in record.splices {

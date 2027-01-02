@@ -15,7 +15,7 @@ const PEOPLE: &str = "Title,First Name,Last Name,Address,City,Zip,Amount\n\
                       ,Cy,Poe,3 Short Street,Boston,02101,120\n";
 
 impl Stage {
-    fn body(&self) -> String {
+    pub(super) fn body(&self) -> String {
         let document = self.session.document();
         document.body().plain_text()
     }

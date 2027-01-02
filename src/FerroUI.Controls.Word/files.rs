@@ -422,6 +422,23 @@ impl WordEditor {
         })
     }
 
+    /// Adds the data of an XML file to the document.
+    pub(crate) fn add_data_from_file(&self) -> bool {
+        self.run_files("Add XML Part", |session, storage| async move {
+            let kind = kind("XML Files", &["*.xml"], &["application/xml", "text/xml"]);
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![kind]);
+            let files = storage.open_file_picker_async(options).await;
+            let files = files.map_err(|error| error.to_string())?;
+            if let Some(file) = files.first() {
+                let data = read(file).await?;
+                let element = ferroui_openxml::Element::parse_bytes(&data);
+                let element = element.map_err(|error| error.to_string())?;
+                session.edit(|editor| editor.add_data(element));
+            }
+            Ok(())
+        })
+    }
+
     /// Reads the list that the document names, which the user has asked for.
     pub(crate) fn use_recipients_of_document(&self) -> bool {
         let path = self.session().and_then(|session| session.recipients_path());

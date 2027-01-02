@@ -22,6 +22,7 @@
 #[macro_use]
 mod macros;
 
+mod binding;
 mod builtin;
 pub mod chars;
 pub mod cite;
@@ -52,6 +53,7 @@ mod sources;
 mod styles;
 mod theme;
 
+pub use binding::*;
 pub use builtin::*;
 pub use content::*;
 pub use data_parts::DataPart;

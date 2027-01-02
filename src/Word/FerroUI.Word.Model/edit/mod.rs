@@ -17,6 +17,7 @@ mod comment;
 mod compare;
 mod control;
 mod convert;
+mod data;
 mod design;
 mod diagram;
 mod equation;
@@ -28,6 +29,7 @@ mod gesture;
 mod guard;
 mod history;
 mod import;
+mod items;
 mod list;
 mod mailings;
 mod merge;
@@ -241,6 +243,9 @@ impl Editor {
         }
         self.depth += 1;
         let result = change(self);
+        if self.depth == 1 {
+            self.keep_data();
+        }
         self.depth -= 1;
         if self.depth == 0 {
             self.selection = self.selection.valid(&self.document);

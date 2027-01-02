@@ -46,6 +46,25 @@ impl CoreProperties {
         ]
     }
 
+    /// The property that an element of the file stands for, by its local name.
+    pub fn get(&self, name: &str) -> Option<String> {
+        let mut own = self.clone();
+        let field = own.fields().into_iter().find(|(_, local, _)| *local == name);
+        field.and_then(|(_, _, value)| value.take())
+    }
+
+    /// Sets the property with the local name of its element, and returns whether there is one.
+    pub fn set(&mut self, name: &str, value: Option<String>) -> bool {
+        let field = self.fields().into_iter().find(|(_, local, _)| *local == name);
+        match field {
+            Some((_, _, slot)) => {
+                *slot = value;
+                true
+            }
+            None => false,
+        }
+    }
+
     pub fn from_element(root: &Element) -> Self {
         let mut properties = Self::default();
         for (ns, local, field) in properties.fields() {

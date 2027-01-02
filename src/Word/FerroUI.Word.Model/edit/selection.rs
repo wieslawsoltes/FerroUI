@@ -62,6 +62,34 @@ impl CellRange {
 }
 
 impl Selection {
+    /// The same selection after the text from `start` to `old` was replaced by text that ends at
+    /// `new`.
+    pub(super) fn carried(&self, start: &Position, old: &Position, new: &Position) -> Self {
+        let moved = |position: &Position| {
+            if old == new || position.story != old.story || position <= start {
+                return position.clone();
+            }
+            let mut moved = position.clone();
+            if position < old {
+                moved = new.clone();
+            } else if position.path == old.path {
+                moved.path = new.path.clone();
+                moved.offset = position.offset - old.offset + new.offset;
+            } else if position.path.is_beside(&old.path) {
+                let index = position.path.index() + new.path.index() - old.path.index();
+                moved.path = position.path.with_index(index);
+            } else if old.path.steps.is_empty() {
+                moved.path.block = position.path.block + new.path.block - old.path.block;
+            }
+            moved
+        };
+        Self {
+            anchor: moved(&self.anchor),
+            focus: moved(&self.focus),
+            ..self.clone()
+        }
+    }
+
     pub fn new(anchor: Position, focus: Position) -> Self {
         Self {
             anchor,

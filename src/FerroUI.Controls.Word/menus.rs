@@ -200,7 +200,7 @@ impl WordEditor {
         if is_on(C::ControlDialog) {
             menu.extend(commands(&[C::ControlDialog, C::RemoveControl]));
             if is_on(C::RepeatItem) {
-                menu.push(C::RepeatItem.into());
+                menu.extend(commands(&[C::RepeatItem, C::RemoveItem]));
             }
             menu.push(Entry::Line);
         }

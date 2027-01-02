@@ -155,6 +155,33 @@ A document remembers the path of its list, and the list is read only when the us
 Queries in a document are never run, and letters are not sent as e-mails: a merge for e-mails makes
 the same documents as one for letters.
 
+## Data in content controls
+
+A content control can show a place of the data that is in the document: a property such as the title
+or the company, or an element of a custom XML part. What is typed into the control goes into the
+data, and every other control for the same place shows it too. When a program has written other data
+into the file, the text has it as soon as the document is opened:
+
+```rust
+use ferroui_openxml::Element;
+use ferroui_word_model::{ControlKind, DataBinding, DocumentProperty};
+
+editor.insert_property(DocumentProperty::Title);
+
+let order = Element::parse("<order><customer>Fish &amp; Sons</customer></order>")?;
+editor.add_data(order);
+let customer = DataBinding {
+    path: "/order/customer".into(),
+    ..DataBinding::default()
+};
+editor.insert_bound(ControlKind::Text { multi_line: false }, "Customer", &customer);
+```
+
+A repeating section has one item for every element of its data: paragraphs, or rows of a table. An
+item that is added or deleted in the text is added or deleted in the data. In the editor, the Quick
+Parts menu has the properties, and the XML Mapping pane shows all data with what it has to put it
+into the text or to map a control to it.
+
 ## Other kinds of files, and the clipboard
 
 `files::read` opens a file of any kind that the model knows, by what is in it. `FileFormat` has the

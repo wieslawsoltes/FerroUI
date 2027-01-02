@@ -272,6 +272,8 @@ commands! {
     DateControl = "Date Picker Content Control";
     RepeatingControl = "Repeating Section Content Control";
     RepeatItem = "Insert Item After";
+    RemoveItem = "Delete Item";
+    MappingPane = "XML Mapping";
     OpenLink = "Open Link";
     RemoveControl = "Remove Content Control";
     ControlDialog = "Content Control Properties";
@@ -1292,6 +1294,7 @@ impl WordCanvas {
                 None => false,
             }),
             Is::RepeatItem => edit(&mut |editor| editor.repeat_item()),
+            Is::RemoveItem => edit(&mut |editor| editor.remove_item()),
             Is::InsertEquation => self.insert_equation(None),
             _ if command.control().is_some() => edit(&mut |editor| match command.control() {
                 Some(kind) => editor.insert_control(kind),
@@ -1551,6 +1554,7 @@ impl WordCanvas {
             }
             Is::UpdateLabels => session.merge_kind() == Some(MergeKind::Labels),
             Is::RepeatItem => session.read(Editor::is_in_item),
+            Is::RemoveItem => session.read(Editor::can_remove_item),
             Is::RestartList | Is::ContinueList | Is::NumberValueDialog | Is::RemoveList => {
                 matches!(format.list, Some(Some(_)))
             }

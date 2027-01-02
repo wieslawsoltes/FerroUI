@@ -7,6 +7,7 @@ mod data;
 mod diagram;
 mod equation;
 mod format;
+mod mapping;
 mod navigation;
 mod replace;
 mod rows;
@@ -66,6 +67,8 @@ pub enum WordPane {
     ChartData,
     /// The texts of the selected SmartArt graphic.
     DiagramText,
+    /// The data of the document that content controls can show.
+    Mapping,
 }
 
 impl WordPane {
@@ -90,6 +93,7 @@ impl WordPane {
             Self::Format => "Format",
             Self::ChartData => "Chart Data",
             Self::DiagramText => "SmartArt Text",
+            Self::Mapping => "XML Mapping",
         }
     }
 
@@ -105,6 +109,7 @@ impl WordPane {
             WordCommand::FormatPane => Self::Format,
             WordCommand::EditChartData => Self::ChartData,
             WordCommand::DiagramTextPane => Self::DiagramText,
+            WordCommand::MappingPane => Self::Mapping,
             _ => return None,
         })
     }
@@ -167,6 +172,7 @@ impl Pane {
             WordPane::Format => format::fill(&this),
             WordPane::ChartData => data::fill(&this),
             WordPane::DiagramText => diagram::fill(&this),
+            WordPane::Mapping => mapping::fill(&this),
         }
         let weak = Rc::downgrade(&this);
         *this.changed.borrow_mut() = Some(session.changed(move |change| {

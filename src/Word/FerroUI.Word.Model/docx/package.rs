@@ -165,6 +165,7 @@ pub fn read(package: Package) -> Result<Document> {
         story_parts,
         resources,
         headers,
+        has_bindings,
         ..
     } = context;
     let mut document = Document {
@@ -207,6 +208,9 @@ pub fn read(package: Package) -> Result<Document> {
         custom: document.custom.clone(),
         data: document.data.clone(),
     }));
+    if has_bindings {
+        document.show_data();
+    }
     Ok(document)
 }
 

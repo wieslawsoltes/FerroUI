@@ -1,7 +1,8 @@
 //! The properties of a content control.
 
-use super::form::{above, column, grid, heading, nothing, row, wide, Form};
+use super::form::{above, column, grid, heading, nothing, row, text, wide, Form};
 use super::DialogButtons;
+use ferroui_base::Thickness;
 use ferroui_word_model::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -26,9 +27,9 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         return false;
     };
     let known = placed.control.clone();
-    let text = |value: &Option<Str>| value.as_deref().unwrap_or_default().to_owned();
-    let title = form.line(Some(&text(&known.title)));
-    let tag = form.line(Some(&text(&known.tag)));
+    let text_of = |value: &Option<Str>| value.as_deref().unwrap_or_default().to_owned();
+    let title = form.line(Some(&text_of(&known.title)));
+    let tag = form.line(Some(&text_of(&known.tag)));
     let look = form.choice(
         &[
             (ControlAppearance::Box, "Bounding box"),
@@ -71,6 +72,15 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         keeps.view(),
         fixed.view(),
     ];
+    let binding = known.binding();
+    let path = binding.as_ref().map_or("", |binding| &*binding.path);
+    let mapped = form.check("Show the data of the document", Some(binding.is_some()));
+    if !path.is_empty() {
+        let place = text(path);
+        place.set_opacity(0.65);
+        place.set_margin(Thickness::new(28.0, 0.0, 0.0, 0.0));
+        parts.extend([heading("XML mapping"), mapped.view(), place.upcast()]);
+    }
 
     // ----- What only controls of this kind have -----
     let multi = form.check(
@@ -78,7 +88,7 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
         Some(matches!(known.kind, ControlKind::Text { multi_line: true })),
     );
     let picture = match &known.kind {
-        ControlKind::Date(date) => text(&date.format),
+        ControlKind::Date(date) => text_of(&date.format),
         _ => String::new(),
     };
     let picture = form.editable(&DATES, &picture);
@@ -206,6 +216,9 @@ pub(super) fn open(form: &Rc<Form>) -> bool {
                 };
             }
             new.temporary = temporary.is_on();
+            if !mapped.is_on() && new.binding().is_some() {
+                new.set_binding(None);
+            }
             new.lock = match (keeps.is_on(), fixed.is_on()) {
                 (true, true) => Some(ControlLock::Both),
                 (true, false) => Some(ControlLock::Control),

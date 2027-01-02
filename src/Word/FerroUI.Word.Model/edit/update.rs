@@ -1,7 +1,7 @@
 //! Computing what fields show.
 
 use super::refs::{heading_level, number_of};
-use super::{Action, Editor, Field, Selection};
+use super::{Action, Editor, Field};
 use crate::cite::Citation;
 use crate::content::*;
 use crate::dates::{DateNames, DateTime};
@@ -863,34 +863,8 @@ impl Editor {
         let Some(now) = story.and_then(|story| story.field_from(&field.begin)) else {
             return;
         };
-        let (old, new) = (&field.end, &now.end);
-        if old == new {
-            return;
-        }
-        let shown = field.separator.as_ref().unwrap_or(old);
-        let moved = |position: &Position| {
-            if position.story != old.story || position <= shown {
-                return position.clone();
-            }
-            let mut moved = position.clone();
-            if position < old {
-                moved = new.clone();
-            } else if position.path == old.path {
-                moved.path = new.path.clone();
-                moved.offset = position.offset - old.offset + new.offset;
-            } else if position.path.is_beside(&old.path) {
-                let index = position.path.index() + new.path.index() - old.path.index();
-                moved.path = position.path.with_index(index);
-            } else if old.path.steps.is_empty() {
-                moved.path.block = position.path.block + new.path.block - old.path.block;
-            }
-            moved
-        };
-        self.selection = Selection {
-            anchor: moved(&self.selection.anchor),
-            focus: moved(&self.selection.focus),
-            ..self.selection.clone()
-        };
+        let shown = field.separator.as_ref().unwrap_or(&field.end);
+        self.selection = self.selection.carried(shown, &field.end, &now.end);
     }
 
     /// Puts what a field shows in the place of what it showed before.

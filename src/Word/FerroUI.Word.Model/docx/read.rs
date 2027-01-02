@@ -67,6 +67,8 @@ pub struct Context<'p> {
     pub notes: FxHashMap<(bool, i32), StoryId>,
     /// The properties after the last paragraph of the body.
     pub final_section: Option<SectionProps>,
+    /// A content control is bound to data.
+    pub has_bindings: bool,
     runs: Interner<RunProps>,
     paragraphs: Interner<ParagraphProps>,
     cells: Interner<CellProps>,
@@ -89,6 +91,7 @@ impl<'p> Context<'p> {
             headers: FxHashMap::default(),
             notes: FxHashMap::default(),
             final_section: None,
+            has_bindings: false,
             runs: Interner::default(),
             paragraphs: Interner::default(),
             cells: Interner::default(),
@@ -513,6 +516,7 @@ impl<'p> Context<'p> {
                 }
                 (Ns::W15, "repeatingSectionItem") => control.kind = ControlKind::RepeatingItem,
                 _ => {
+                    self.has_bindings |= start.local == "dataBinding";
                     control.extra.push(Arc::new(self.read_element(reader)?));
                     continue;
                 }

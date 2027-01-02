@@ -10,8 +10,9 @@ use crate::word_editor::{WordEditor, ZoomMode};
 use ferroui_word_model::cite::CitationStyle;
 use ferroui_word_model::edit::{Case, DropCapLook, Editor, PageNumberPlace, SectionScope, Side};
 use ferroui_word_model::{
-    Anchor, AnchorAlign, Border, Color, DropCap, HorizontalBase, Justification, LineNumberRestart,
-    LineNumbers, LineRule, PageSize, ParagraphProps, Place, TextDirection, VerticalBase,
+    Anchor, AnchorAlign, Border, Color, DocumentProperty, DropCap, HorizontalBase, Justification,
+    LineNumberRestart, LineNumbers, LineRule, PageSize, ParagraphProps, Place, TextDirection,
+    VerticalBase,
 };
 use std::rc::Rc;
 
@@ -224,28 +225,10 @@ fn page_numbers() -> Vec<Entry> {
 
 /// Fields with the properties of the document.
 fn quick_parts() -> Vec<Entry> {
-    const PROPERTIES: [(&str, &str); 7] = [
-        ("Author", "AUTHOR"),
-        ("Comments", "COMMENTS"),
-        ("Keywords", "KEYWORDS"),
-        ("Last Saved By", "LASTSAVEDBY"),
-        ("File Name", "FILENAME"),
-        ("Subject", "SUBJECT"),
-        ("Title", "TITLE"),
-    ];
-    let properties = PROPERTIES.map(|(name, code)| {
-        let run = move |this: &WordEditor| {
-            if this.is_read_only() {
-                return;
-            }
-            if let Some(session) = this.session() {
-                session.edit(|editor| editor.insert_field(code, name));
-                let at = session.read(|editor| editor.selection().range());
-                session.update_fields(Some(&at));
-            }
-            this.canvas().focus();
-        };
-        Entry::Other(name.to_owned(), false, Rc::new(run))
+    let properties = DocumentProperty::ALL.map(|property| {
+        edit(property.title(), false, move |editor| {
+            editor.insert_property(property);
+        })
     });
     groups([
         vec![Entry::Menu("Document Property", properties.into())],
@@ -620,7 +603,7 @@ impl F {
 
 impl WordEditor {
     /// The entries of a flyout that is a menu, for what is selected now.
-    pub(super) fn flyout_menu(&self, flyout: F) -> Option<Vec<Entry>> {
+    pub(crate) fn flyout_menu(&self, flyout: F) -> Option<Vec<Entry>> {
         let session = self.session()?;
         Some(match flyout {
             F::PasteOptions => commands(&[C::Paste, C::PasteSource, C::PasteMerge, C::PasteText]),
@@ -643,7 +626,7 @@ impl WordEditor {
                     C::DateControl,
                     C::RepeatingControl,
                 ]),
-                commands(&[C::ControlDialog, C::RemoveControl]),
+                commands(&[C::ControlDialog, C::MappingPane, C::RemoveControl]),
             ]),
             F::Links => groups([
                 commands(&[C::LinkDialog, C::OpenLink, C::RemoveLink]),

@@ -1,10 +1,10 @@
 //! Content controls.
 
 use super::text::{wrap_between, wrap_without};
-use super::{Action, Editor, Selection};
+use super::{Action, CellRange, Editor, Selection};
 use crate::content::*;
 use crate::props::*;
-use crate::{DateNames, DateTime, Document, Path, Position, Str, TextRange};
+use crate::{DataBinding, DateNames, DateTime, Document, Path, Position, Str, TextRange};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ pub struct PlacedControl {
     /// It holds whole paragraphs or tables.
     pub is_block: bool,
     pub control: Control,
-    wrap: Arc<Wrap>,
+    pub(super) wrap: Arc<Wrap>,
 }
 
 impl PlacedControl {
@@ -32,7 +32,7 @@ impl PlacedControl {
 }
 
 impl Control {
-    /// The text that is shown while the control is empty.
+    /// The text that is shown while the control is empty, when the document has no other one.
     pub fn placeholder_text(&self) -> &'static str {
         match self.kind {
             ControlKind::ComboBox(_) | ControlKind::DropDown(_) => PLACEHOLDER_CHOICE,
@@ -53,12 +53,14 @@ impl Control {
     }
 }
 
-fn is_within(wrap: Option<&Arc<Wrap>>, control: &Arc<Wrap>) -> bool {
+pub(super) fn is_within(wrap: Option<&Arc<Wrap>>, control: &Arc<Wrap>) -> bool {
     Wrap::chain(wrap).any(|wrap| Arc::ptr_eq(wrap, control))
 }
 
 /// The controls around something, from the inside out.
-fn controls_of(wrap: Option<&Arc<Wrap>>) -> impl Iterator<Item = (&Arc<Wrap>, &Control)> {
+pub(super) fn controls_of(
+    wrap: Option<&Arc<Wrap>>,
+) -> impl Iterator<Item = (&Arc<Wrap>, &Control)> {
     Wrap::chain(wrap).filter_map(|wrap| match &wrap.kind {
         WrapKind::Control(control) => Some((wrap, control)),
         _ => None,
@@ -75,6 +77,42 @@ fn inline_range(paragraph: &Paragraph, control: &Arc<Wrap>) -> Option<(usize, us
         }
     }
     range
+}
+
+/// The first and the last of some things in a row that are in the same element as one of them.
+pub(super) fn beside<'w>(
+    count: usize,
+    at: usize,
+    control: &Arc<Wrap>,
+    wrap: &dyn Fn(usize) -> Option<&'w Arc<Wrap>>,
+) -> (usize, usize) {
+    let inside = |at: &usize| is_within(wrap(*at), control);
+    let first = at - (0..at).rev().take_while(inside).count();
+    let last = at + (at + 1..count).take_while(inside).count();
+    (first, last)
+}
+
+impl Story {
+    fn placed_blocks(
+        &self,
+        id: StoryId,
+        start: Option<Path>,
+        end: Option<Path>,
+        wrap: &Arc<Wrap>,
+        control: &Control,
+    ) -> Option<PlacedControl> {
+        let end = end?;
+        let length = self.paragraph(&end).map_or(0, |last| last.len());
+        Some(PlacedControl {
+            range: TextRange {
+                start: Position::new(id, start?, 0),
+                end: Position::new(id, end, length),
+            },
+            is_block: true,
+            control: control.clone(),
+            wrap: wrap.clone(),
+        })
+    }
 }
 
 impl Document {
@@ -109,34 +147,46 @@ impl Document {
                 wrap: wrap.clone(),
             });
         }
-        // Around blocks; those in a cell can be in a control around their table.
+        // Around blocks, and around the cells and rows that they are in.
         for depth in (0..=position.path.steps.len()).rev() {
             let path = position.path.at_depth(depth);
             let Some(blocks) = story.blocks_beside(&path) else {
                 continue;
             };
+            let mut add = |placed: Option<PlacedControl>| found.extend(placed);
             let at = path.index();
-            let wraps = blocks.get(at).and_then(|block| block.wrap());
-            for (wrap, control) in controls_of(wraps) {
-                let inside = |block: &&Arc<Block>| is_within(block.wrap(), wrap);
-                let first = at - blocks[..at].iter().rev().take_while(inside).count();
-                let last = at + blocks[at + 1..].iter().take_while(inside).count();
-                let (Some(start), Some(end)) = (
-                    story.first_in(&path.with_index(first)),
-                    story.last_in(&path.with_index(last)),
-                ) else {
-                    continue;
-                };
-                let length = story.paragraph(&end).map_or(0, |last| last.len());
-                found.push(PlacedControl {
-                    range: TextRange {
-                        start: Position::new(position.story, start, 0),
-                        end: Position::new(position.story, end, length),
-                    },
-                    is_block: true,
-                    control: control.clone(),
-                    wrap: wrap.clone(),
-                });
+            let block_wrap = |at: usize| blocks.get(at)?.wrap();
+            for (wrap, control) in controls_of(block_wrap(at)) {
+                let (first, last) = beside(blocks.len(), at, wrap, &block_wrap);
+                let start = story.first_in(&path.with_index(first));
+                let end = story.last_in(&path.with_index(last));
+                add(story.placed_blocks(position.story, start, end, wrap, control));
+            }
+            let Some((way, row, cell)) = path.table() else {
+                continue;
+            };
+            let Some(table) = story.table(&way) else {
+                continue;
+            };
+            let corner = |row: usize, cell: usize| way.inside(row, cell, 0);
+            let end_of = |row: usize, cell: usize| {
+                let blocks = &table.rows.get(row)?.cells.get(cell)?.blocks;
+                story.last_in(&way.inside(row, cell, blocks.len().checked_sub(1)?))
+            };
+            let cells = &table.rows[row].cells;
+            let cell_wrap = |at: usize| cells.get(at)?.wrap.as_ref();
+            for (wrap, control) in controls_of(cell_wrap(cell)) {
+                let (first, last) = beside(cells.len(), cell, wrap, &cell_wrap);
+                let start = story.first_in(&corner(row, first));
+                let end = end_of(row, last);
+                add(story.placed_blocks(position.story, start, end, wrap, control));
+            }
+            let row_wrap = |at: usize| table.rows.get(at)?.wrap.as_ref();
+            for (wrap, control) in controls_of(row_wrap(row)) {
+                let (first, last) = beside(table.rows.len(), row, wrap, &row_wrap);
+                let start = story.first_in(&corner(first, 0));
+                let end = end_of(last, table.rows[last].cells.len().saturating_sub(1));
+                add(story.placed_blocks(position.story, start, end, wrap, control));
             }
         }
         found
@@ -147,8 +197,21 @@ impl Document {
         let Some(story) = self.story(id) else {
             return Vec::new();
         };
+        self.controls_between(id, &story.first(), &story.last())
+    }
+
+    /// The content controls that are around or in some of the blocks of a story.
+    pub(super) fn controls_between(
+        &self,
+        id: StoryId,
+        from: &Path,
+        to: &Path,
+    ) -> Vec<PlacedControl> {
+        let Some(story) = self.story(id) else {
+            return Vec::new();
+        };
         let mut found: Vec<PlacedControl> = Vec::new();
-        for (path, paragraph) in story.paragraphs(&story.first(), &story.last()) {
+        for (path, paragraph) in story.paragraphs(from, to) {
             let mut add = |placed: Vec<PlacedControl>| {
                 // Those around others come first.
                 for placed in placed.into_iter().rev() {
@@ -188,37 +251,58 @@ impl Document {
     }
 }
 
-/// Gives elements another one in the place of one of them, each once.
-struct Rewrap<'a> {
-    old: &'a Arc<Wrap>,
-    new: Option<&'a WrapKind>,
+/// What becomes of an element that content is in.
+pub(super) enum Rewrapped {
+    /// It is the same, unless one around it is another.
+    Same,
+    /// It and those around it stay as they are.
+    Kept,
+    Gone,
+    New(Box<WrapKind>),
+}
+
+/// Changes the elements that content is in, each once.
+pub(super) struct Rewrap<'a> {
+    change: &'a dyn Fn(&Arc<Wrap>) -> Rewrapped,
     known: FxHashMap<usize, Option<Arc<Wrap>>>,
 }
 
-impl Rewrap<'_> {
+impl<'a> Rewrap<'a> {
+    pub fn new(change: &'a dyn Fn(&Arc<Wrap>) -> Rewrapped) -> Self {
+        Self {
+            change,
+            known: FxHashMap::default(),
+        }
+    }
+
     fn of(&mut self, wrap: Option<&Arc<Wrap>>) -> Option<Arc<Wrap>> {
         let wrap = wrap?;
-        if !is_within(Some(wrap), self.old) {
-            return Some(wrap.clone());
-        }
         let key = Arc::as_ptr(wrap) as usize;
         if let Some(known) = self.known.get(&key) {
             return known.clone();
         }
-        let parent = self.of(wrap.parent.as_ref());
-        let new = if Arc::ptr_eq(wrap, self.old) {
-            match self.new {
-                Some(kind) => Some(Wrap::new(parent, kind.clone())),
-                None => parent,
-            }
+        let change = (self.change)(wrap);
+        let new = if matches!(change, Rewrapped::Kept) {
+            Some(wrap.clone())
         } else {
-            Some(Wrap::new(parent, wrap.kind.clone()))
+            let parent = self.of(wrap.parent.as_ref());
+            let is_same = match (&parent, &wrap.parent) {
+                (Some(new), Some(old)) => Arc::ptr_eq(new, old),
+                (None, None) => true,
+                _ => false,
+            };
+            match change {
+                Rewrapped::Gone => parent,
+                Rewrapped::New(kind) => Some(Wrap::new(parent, *kind)),
+                _ if is_same => Some(wrap.clone()),
+                _ => Some(Wrap::new(parent, wrap.kind.clone())),
+            }
         };
         self.known.insert(key, new.clone());
         new
     }
 
-    fn block(&mut self, block: &Arc<Block>) -> Arc<Block> {
+    pub fn block(&mut self, block: &Arc<Block>) -> Arc<Block> {
         let mut new = (**block).clone();
         let wrap = self.of(new.wrap());
         new.set_wrap(wrap);
@@ -231,20 +315,25 @@ impl Rewrap<'_> {
             }
             Block::Table(table) => {
                 for row in &mut table.rows {
-                    let row = Arc::make_mut(row);
-                    row.wrap = self.of(row.wrap.as_ref());
-                    for cell in &mut row.cells {
-                        let cell = Arc::make_mut(cell);
-                        cell.wrap = self.of(cell.wrap.as_ref());
-                        for block in &mut cell.blocks {
-                            *block = self.block(block);
-                        }
-                    }
+                    *row = self.row(row);
                 }
             }
             Block::Other(_) => {}
         }
         Arc::new(new)
+    }
+
+    pub fn row(&mut self, row: &Arc<Row>) -> Arc<Row> {
+        let mut row = (**row).clone();
+        row.wrap = self.of(row.wrap.as_ref());
+        for cell in &mut row.cells {
+            let cell = Arc::make_mut(cell);
+            cell.wrap = self.of(cell.wrap.as_ref());
+            for block in &mut cell.blocks {
+                *block = self.block(block);
+            }
+        }
+        Arc::new(row)
     }
 }
 
@@ -252,28 +341,62 @@ impl Editor {
     /// The content control at the caret or around the selection.
     pub fn control(&self) -> Option<PlacedControl> {
         let range = self.selection.range();
-        let placed = self.document.control_at(&range.start)?;
-        (range.end <= placed.range.end || range.is_empty()).then_some(placed)
+        let around = self.document.controls_at(&range.start).into_iter();
+        let mut around = around.filter(|placed| range.is_empty() || range.end <= placed.range.end);
+        around.next()
     }
 
     /// Puts a content control around the selected text, or an empty one at the caret.
     pub fn insert_control(&mut self, kind: ControlKind) -> bool {
+        self.insert_control_with(kind, None, None)
+    }
+
+    /// Puts a control with a title and with the data that it shows into the text.
+    pub(super) fn insert_control_with(
+        &mut self,
+        kind: ControlKind,
+        title: Option<Str>,
+        binding: Option<&DataBinding>,
+    ) -> bool {
         let range = self.selection.range();
         if !self.can_edit_selection() {
             return false;
         }
+        let cells = self.selection.cell_range(&self.document);
+        // In one cell it is around the paragraphs.
+        let cells = cells.filter(|_| !range.start.path.is_beside(&range.end.path));
+        let is_around = matches!(
+            kind,
+            ControlKind::RepeatingSection(_)
+                | ControlKind::Any
+                | ControlKind::RichText
+                | ControlKind::Group
+        );
+        if let Some(cells) = &cells {
+            let table = self.document.story(cells.story);
+            let table = table.and_then(|story| story.table(&cells.table));
+            if !is_around || !table.is_some_and(|table| cells.is_whole_rows(table)) {
+                return false;
+            }
+        }
         if matches!(kind, ControlKind::RepeatingSection(_)) {
-            // Around the paragraphs, which are its first item.
+            // Around the paragraphs or the rows, which are its first item.
             let id = self.free_control();
             self.change(Action::Control, |editor| {
-                for (id, kind) in [(id, kind), (id + 1, ControlKind::RepeatingItem)] {
-                    let control = Control {
-                        kind,
-                        id: Some(id),
-                        ..Control::default()
-                    };
-                    editor.surround_blocks(&range, control);
-                }
+                let mut section = Control {
+                    kind,
+                    id: Some(id),
+                    title,
+                    ..Control::default()
+                };
+                section.set_binding(binding);
+                let item = Control {
+                    kind: ControlKind::RepeatingItem,
+                    id: Some(id + 1),
+                    ..Control::default()
+                };
+                editor.surround(&range, cells.as_ref(), section);
+                editor.surround(&range, cells.as_ref(), item);
             });
             return true;
         }
@@ -287,8 +410,10 @@ impl Editor {
         let mut control = Control {
             kind,
             id: Some(self.free_control()),
+            title,
             ..Control::default()
         };
+        control.set_binding(binding);
         self.change(Action::Control, |editor| {
             let whole = range.start.path != range.end.path
                 || (!range.is_empty()
@@ -304,37 +429,21 @@ impl Editor {
                 return;
             }
             if whole {
-                editor.surround_blocks(&range, control);
+                editor.surround(&range, cells.as_ref(), control);
                 return;
             }
             control.shows_placeholder = false;
-            let mut known: Vec<(Option<Arc<Wrap>>, Arc<Wrap>)> = Vec::new();
             let outer = {
                 let Some(paragraph) = editor.paragraph_at(&range.start) else {
                     return;
                 };
                 common_wrap(paragraph, &range)
             };
-            let new = Wrap::new(outer.clone(), WrapKind::Control(control));
+            let mut around = Around::new(outer, control);
             editor.update_paragraph(range.start.story, &range.start.path, |paragraph| {
                 let span = super::span(range.start.offset, range.end.offset);
                 paragraph.change_runs(span, &mut |run| {
-                    let found = known.iter().find(|(old, _)| same_wrap(old, &run.wrap));
-                    let wrap = match found {
-                        Some((_, new)) => new.clone(),
-                        None => {
-                            // What is around single runs goes inside.
-                            let mut inner = new.clone();
-                            for wrap in Wrap::outside_in(run.wrap.as_ref()) {
-                                if !is_within(outer.as_ref(), wrap) {
-                                    inner = Wrap::new(Some(inner), wrap.kind.clone());
-                                }
-                            }
-                            known.push((run.wrap.clone(), inner.clone()));
-                            inner
-                        }
-                    };
-                    run.wrap = Some(wrap);
+                    run.wrap = Some(around.of(&run.wrap));
                 });
             });
         });
@@ -357,7 +466,7 @@ impl Editor {
         id
     }
 
-    fn put_control(&mut self, at: &Position, mut control: Control) {
+    pub(super) fn put_control(&mut self, at: &Position, mut control: Control) {
         let outer = self.wrap_at(at);
         let typing = self.typing_props();
         let mut piece = Paragraph::default();
@@ -379,17 +488,31 @@ impl Editor {
                     style: self.need_style("Placeholder Text"),
                     ..RunProps::default()
                 });
-                let text = control.placeholder_text();
+                let text = self.document.placeholder(&control);
                 let wrap = Wrap::new(outer, WrapKind::Control(control));
-                piece.push_units(text, &props, Content::Text, Some(wrap));
+                piece.push_units(&text, &props, Content::Text, Some(wrap));
             }
         }
         let end = self.put_piece(at, &piece);
         self.selection = Selection::new(at.clone(), end);
     }
 
-    /// Puts a control around whole blocks.
-    fn surround_blocks(&mut self, range: &TextRange, control: Control) {
+    /// Puts a control around whole blocks or rows.
+    fn surround(&mut self, range: &TextRange, rows: Option<&CellRange>, control: Control) {
+        if let Some(cells) = rows {
+            let (first, last) = cells.rows;
+            self.update_table(cells.story, &cells.table, |table| {
+                let last = last.min(table.rows.len().saturating_sub(1));
+                let rows = &mut table.rows[first..=last];
+                let outer = common(rows.iter().map(|row| row.wrap.as_ref()));
+                let mut around = Around::new(outer, control);
+                for row in rows {
+                    let row = Arc::make_mut(row);
+                    row.wrap = Some(around.of(&row.wrap));
+                }
+            });
+            return;
+        }
         let story = range.start.story;
         let Some(content) = self.document.story(story).cloned() else {
             return;
@@ -411,12 +534,13 @@ impl Editor {
             return;
         };
         let (from, to) = (first.index(), last.index());
-        let new = Wrap::new(blocks[from].wrap().cloned(), WrapKind::Control(control));
-        let blocks = blocks[from..=to]
+        let blocks = &blocks[from..=to];
+        let mut around = Around::new(common(blocks.iter().map(|block| block.wrap())), control);
+        let blocks = blocks
             .iter()
             .map(|block| {
                 let mut block = (**block).clone();
-                block.set_wrap(Some(new.clone()));
+                block.set_wrap(Some(around.of(&block.wrap().cloned())));
                 Arc::new(block)
             })
             .collect();
@@ -453,17 +577,17 @@ impl Editor {
         true
     }
 
-    fn rewrap(&mut self, placed: &PlacedControl, control: Option<Control>) {
+    pub(super) fn rewrap(&mut self, placed: &PlacedControl, control: Option<Control>) {
         let id = placed.range.start.story;
         let Some(story) = self.document.story(id).cloned() else {
             return;
         };
-        let kind = control.map(WrapKind::Control);
-        let mut rewrap = Rewrap {
-            old: &placed.wrap,
-            new: kind.as_ref(),
-            known: FxHashMap::default(),
+        let change = |wrap: &Arc<Wrap>| match &control {
+            _ if !Arc::ptr_eq(wrap, &placed.wrap) => Rewrapped::Same,
+            Some(control) => Rewrapped::New(Box::new(WrapKind::Control(control.clone()))),
+            None => Rewrapped::Gone,
         };
+        let mut rewrap = Rewrap::new(&change);
         let first = placed.range.start.path.at_depth(0).index();
         let last = placed.range.end.path.at_depth(0).index();
         let blocks = story.blocks[first..=last]
@@ -488,7 +612,7 @@ impl Editor {
         true
     }
 
-    fn fill_control(
+    pub(super) fn fill_control(
         &mut self,
         placed: &PlacedControl,
         text: &str,
@@ -515,14 +639,14 @@ impl Editor {
         control.shows_placeholder = empty;
         change(&mut control);
         let shown = if empty {
-            control.placeholder_text()
+            self.document.placeholder(&control)
         } else {
-            text
+            text.to_owned()
         };
         if placed.is_block {
             self.rewrap(placed, Some(control));
             let at = self.cut(&placed.range);
-            let end = self.put_text(&at, shown, &props);
+            let end = self.put_text(&at, &shown, &props);
             self.selection = if empty {
                 Selection::new(at, end)
             } else {
@@ -546,7 +670,7 @@ impl Editor {
             }
         };
         let mut piece = Paragraph::default();
-        piece.push_units(shown, &props, Content::Text, Some(wrap));
+        piece.push_units(&shown, &props, Content::Text, Some(wrap));
         let end = self.put_piece(&gap.end, &piece);
         self.selection = if empty {
             Selection::new(gap.end, end)
@@ -626,22 +750,24 @@ impl Editor {
         }
         let mut check = check.clone();
         check.checked = !check.checked;
+        self.change(Action::Control, |editor| editor.put_check(placed, check));
+        true
+    }
+
+    pub(super) fn put_check(&mut self, placed: &PlacedControl, check: ControlCheck) {
         let (font, unit) = check_symbol(&check);
         let font = font.clone();
-        self.change(Action::Control, |editor| {
-            let text = String::from_utf16_lossy(&[unit]);
-            editor.fill_control(placed, &text, |control| {
-                control.kind = ControlKind::CheckBox(check);
-            });
-            let end = editor.selection.focus.clone();
-            let at = end.offset.saturating_sub(1) as usize;
-            editor.update_paragraph(end.story, &end.path, |paragraph| {
-                paragraph.change_runs(at..at + 1, &mut |run| {
-                    run.props = Arc::new(with_font(&run.props, &font));
-                });
+        let text = String::from_utf16_lossy(&[unit]);
+        self.fill_control(placed, &text, |control| {
+            control.kind = ControlKind::CheckBox(check);
+        });
+        let end = self.selection.focus.clone();
+        let at = end.offset.saturating_sub(1) as usize;
+        self.update_paragraph(end.story, &end.path, |paragraph| {
+            paragraph.change_runs(at..at + 1, &mut |run| {
+                run.props = Arc::new(with_font(&run.props, &font));
             });
         });
-        true
     }
 
     // ----- Placeholders -----
@@ -735,102 +861,58 @@ impl Editor {
         self.fill_control(&placed, "", |_| {});
         true
     }
-
-    // ----- Repeated sections -----
-
-    /// Whether the caret is in an item of a repeating section.
-    pub fn is_in_item(&self) -> bool {
-        let position = self.selection.range().start;
-        let Some(story) = self.document.story(position.story) else {
-            return false;
-        };
-        (0..=position.path.steps.len()).any(|depth| {
-            let path = position.path.at_depth(depth);
-            let block = story.block(&path).and_then(|block| block.wrap());
-            let row = path.table().and_then(|(table, row, _)| {
-                let table = story.table(&table)?;
-                table.rows.get(row)?.wrap.as_ref()
-            });
-            Wrap::chain(block)
-                .chain(Wrap::chain(row))
-                .any(|wrap| is_item(&wrap.kind))
-        })
-    }
-
-    /// Adds an item to a repeating section behind the one at the caret.
-    pub fn repeat_item(&mut self) -> bool {
-        let position = self.selection.range().start;
-        let id = position.story;
-        let Some(story) = self.document.story(id).cloned() else {
-            return false;
-        };
-        if !self.can_edit_selection() {
-            return false;
-        }
-        for depth in (0..=position.path.steps.len()).rev() {
-            let path = position.path.at_depth(depth);
-            let Some(blocks) = story.blocks_beside(&path) else {
-                continue;
-            };
-            let at = path.index();
-            let item = Wrap::chain(blocks[at].wrap()).find(|wrap| is_item(&wrap.kind));
-            if let Some(item) = item.cloned() {
-                let inside = |block: &&Arc<Block>| is_within(block.wrap(), &item);
-                let first = at - blocks[..at].iter().rev().take_while(inside).count();
-                let last = at + blocks[at + 1..].iter().take_while(inside).count();
-                let mut rewrap = Rewrap {
-                    old: &item,
-                    new: Some(&item.kind),
-                    known: FxHashMap::default(),
-                };
-                let copy: Vec<Arc<Block>> = blocks[first..=last]
-                    .iter()
-                    .map(|block| rewrap.block(block))
-                    .collect();
-                self.change(Action::Control, |editor| {
-                    let behind = path.with_index(last + 1);
-                    editor.replace_blocks(id, &behind, 0, copy);
-                    if let Some(content) = editor.document.story(id) {
-                        let path = content.nearest(&behind);
-                        editor.selection = Selection::at(Position::new(id, path, 0));
-                    }
-                });
-                return true;
-            }
-            // Rows of a table can be the items.
-            let Some((table_path, row, _)) = path.table() else {
-                continue;
-            };
-            let is_row = story.table(&table_path).is_some_and(|table| {
-                Wrap::chain(table.rows[row].wrap.as_ref()).any(|wrap| is_item(&wrap.kind))
-            });
-            if is_row {
-                return self.insert_rows(true);
-            }
-        }
-        false
-    }
 }
 
-fn is_item(kind: &WrapKind) -> bool {
-    matches!(kind, WrapKind::Control(control)
-        if matches!(control.kind, ControlKind::RepeatingItem))
+/// The innermost element that all of them are in.
+fn common<'a>(mut wraps: impl Iterator<Item = Option<&'a Arc<Wrap>>>) -> Option<Arc<Wrap>> {
+    let first = wraps.next()?;
+    let others: Vec<_> = wraps.collect();
+    Wrap::chain(first)
+        .find(|wrap| others.iter().all(|other| is_within(*other, wrap)))
+        .cloned()
 }
 
 /// The elements that all runs of a range are in.
 fn common_wrap(paragraph: &Paragraph, range: &TextRange) -> Option<Arc<Wrap>> {
     let (from, to) = (range.start.offset as usize, range.end.offset as usize);
-    let mut runs = paragraph
+    let runs = paragraph
         .spans()
-        .filter(|(start, run)| *start < to && start + run.length as usize > from)
-        .map(|(_, run)| run);
-    let first = runs.next()?.wrap.clone();
-    let runs: Vec<&Run> = runs.collect();
-    let common = Wrap::chain(first.as_ref())
-        .find(|wrap| runs.iter().all(|run| is_within(run.wrap.as_ref(), wrap)))
-        .cloned();
+        .filter(|(start, run)| *start < to && start + run.length as usize > from);
+    let common = common(runs.map(|(_, run)| run.wrap.as_ref()));
     // A tracked insertion stays around the single runs.
     wrap_without(common, &|kind| matches!(kind, WrapKind::Revision(_)))
+}
+
+/// A control that is put around content. What is around single parts of it goes inside.
+struct Around {
+    outer: Option<Arc<Wrap>>,
+    new: Arc<Wrap>,
+    known: Vec<(Option<Arc<Wrap>>, Arc<Wrap>)>,
+}
+
+impl Around {
+    fn new(outer: Option<Arc<Wrap>>, control: Control) -> Self {
+        Self {
+            new: Wrap::new(outer.clone(), WrapKind::Control(control)),
+            outer,
+            known: Vec::new(),
+        }
+    }
+
+    /// What is around a part after the change.
+    fn of(&mut self, old: &Option<Arc<Wrap>>) -> Arc<Wrap> {
+        if let Some((_, new)) = self.known.iter().find(|(known, _)| same_wrap(known, old)) {
+            return new.clone();
+        }
+        let mut new = self.new.clone();
+        for wrap in Wrap::outside_in(old.as_ref()) {
+            if !is_within(self.outer.as_ref(), wrap) {
+                new = Wrap::new(Some(new), wrap.kind.clone());
+            }
+        }
+        self.known.push((old.clone(), new.clone()));
+        new
+    }
 }
 
 fn check_symbol(check: &ControlCheck) -> (&Str, u16) {
