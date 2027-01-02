@@ -394,3 +394,45 @@ fn media_transport_template_keeps_native_actions_accessible_at_narrow_widths() {
     assert!(!slider("ProgressSlider").is_visible());
     assert!(!button("FullWindowButton").is_visible());
 }
+
+/// The symbols of the transport buttons follow the states of the control (`PlayPauseStates` and
+/// `VolumeMuteStates` of the source; `every_symbol_of_the_template_belongs_to_the_controls` of the
+/// control covers the buttons that a window of this size has no room for).
+#[test]
+fn the_symbols_of_the_transport_controls_follow_their_states() {
+    use ferroui_controls::PathIcon;
+    use ferroui_media_video_controls::MediaTransportControls;
+
+    let _app = start_themed_application();
+    let transport = MediaTransportControls::new();
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&transport)));
+    window.show();
+    window.update_layout();
+    let glyph = |key: &str| {
+        let glyph = window.try_find_resource(&ResourceKey::from(key), None).flatten();
+        let glyph = from_markup_value::<Ref<ferroui_base::media::Geometry>>(&glyph);
+        glyph.unwrap_or_else(|| panic!("the glyph {key}"))
+    };
+    for (state, symbol, key) in [
+        (MediaTransportControls::PC_PAUSE_STATE, "PlayPauseSymbol", "GlyphGeometryF8AE"),
+        (MediaTransportControls::PC_MUTE_STATE, "VolumeMuteSymbol", "GlyphGeometryE198"),
+    ] {
+        let drawn = || {
+            transport
+                .get_visual_descendants()
+                .filter_map(|element| element.cast::<PathIcon>())
+                .find(|element| element.name().as_deref() == Some(symbol))
+                .and_then(|icon| icon.data())
+                .unwrap_or_else(|| panic!("the symbol {symbol}"))
+        };
+        let usual = drawn();
+        assert!(usual != glyph(key), "{symbol} without {state}");
+        transport.pseudo_classes().set(state, true);
+        window.update_layout();
+        assert!(drawn() == glyph(key), "{symbol} with {state}");
+        transport.pseudo_classes().set(state, false);
+        window.update_layout();
+        assert!(drawn() == usual, "{symbol} after {state}");
+    }
+}
