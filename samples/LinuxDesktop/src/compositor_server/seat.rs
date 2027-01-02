@@ -445,7 +445,9 @@ impl SeatHandler for State {
     fn focus_changed(&mut self, seat: &Seat<Self>, focused: Option<&WlSurface>) {
         set_data_device_focus(&self.display, seat, focused.and_then(Resource::client));
     }
-    fn cursor_image(&mut self, _: &Seat<Self>, _: CursorImageStatus) {}
+    fn cursor_image(&mut self, _: &Seat<Self>, status: CursorImageStatus) {
+        self.set_cursor_status(status);
+    }
 }
 impl SelectionHandler for State {
     type SelectionUserData = ();

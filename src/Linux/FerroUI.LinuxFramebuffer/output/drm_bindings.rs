@@ -181,11 +181,12 @@ impl DrmEncoder {
     }
 }
 
-/// The connectors and encoders of a card.
+/// The connectors, CRTCs, and encoders of a card.
 #[derive(Clone, Debug, Default)]
 pub struct DrmResources {
     connectors: Vec<DrmConnector>,
     encoders: HashMap<u32, DrmEncoder>,
+    crtc_ids: Vec<u32>,
 }
 
 impl DrmResources {
@@ -215,7 +216,9 @@ impl DrmResources {
             let mut crtcs = Vec::with_capacity(res.count_crtcs.max(0) as usize);
             for c in 0..res.count_crtcs.max(0) as usize {
                 // SAFETY: see above; the result is null or a CRTC the caller frees.
-                let crtc = unsafe { lib.drm_mode_get_crtc(fd, *res.crtcs.add(c)) };
+                let crtc_id = unsafe { *res.crtcs.add(c) };
+                this.crtc_ids.push(crtc_id);
+                let crtc = unsafe { lib.drm_mode_get_crtc(fd, crtc_id) };
                 if crtc.is_null() {
                     return Err(io::Error::other("drmModeGetCrtc failed"));
                 }
@@ -273,11 +276,30 @@ impl DrmResources {
     /// connector, the mode and the CRTC without a card.
     #[cfg(test)]
     pub(crate) fn from_parts(connectors: Vec<DrmConnector>, encoders: HashMap<u32, DrmEncoder>) -> Self {
-        Self { connectors, encoders }
+        let mut crtc_ids = Vec::new();
+        for enc in encoders.values() {
+            for crtc in enc.possible_crtcs() {
+                if !crtc_ids.contains(&crtc.crtc_id) {
+                    crtc_ids.push(crtc.crtc_id);
+                }
+            }
+        }
+        crtc_ids.sort_unstable();
+        Self { connectors, encoders, crtc_ids }
     }
 
     pub fn connectors(&self) -> &[DrmConnector] {
         &self.connectors
+    }
+
+    /// Ordered CRTC IDs reported by `drmModeGetResources` (index corresponds to `possible_crtcs` bit).
+    pub fn crtc_ids(&self) -> &[u32] {
+        &self.crtc_ids
+    }
+
+    /// Zero-based CRTC index in `drmModeRes::crtcs` used for `possible_crtcs` bitmasks.
+    pub fn crtc_index(&self, crtc_id: u32) -> Option<u32> {
+        self.crtc_ids.iter().position(|&id| id == crtc_id).map(|i| i as u32)
     }
 
     pub(crate) fn encoders(&self) -> &HashMap<u32, DrmEncoder> {

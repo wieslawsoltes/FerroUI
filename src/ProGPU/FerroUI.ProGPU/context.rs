@@ -5,8 +5,10 @@ use crate::device::ProGpuDevice;
 use crate::gpu::Gpu;
 use crate::layer::ProGpuLayer;
 use crate::notes;
-use crate::targets::{FramebufferRenderTarget, UnavailableRenderTarget};
-use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use crate::targets::{DirectScanoutRenderTarget, FramebufferRenderTarget, UnavailableRenderTarget};
+use ferroui_rendering_contracts::platform::surfaces::{
+    try_get_direct_scanout_surface, IPlatformRenderSurface,
+};
 use ferroui_rendering_contracts::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
@@ -251,6 +253,17 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(crate::targets::BrowserWebGpuRenderTarget::new(gpu.clone(), surface));
         }
 
+        if let Some(surface) = surfaces
+            .iter()
+            .find_map(|surface| try_get_direct_scanout_surface(&**surface))
+            .filter(|surface| surface.is_direct_scanout_eligible())
+        {
+            return Rc::new(DirectScanoutRenderTarget::new(
+                gpu.clone(),
+                surface.create_direct_scanout_render_target(),
+            ));
+        }
+
         // The native handle of a window comes before its framebuffer on Linux/Windows/Android.
         #[cfg(any(target_os = "linux", windows, target_os = "android"))]
         if crate::window_surface::has_window(surfaces) {
@@ -267,7 +280,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(FramebufferRenderTarget::new(gpu.clone(), surface.create_framebuffer_render_target()));
         }
 
-        notes::note_once("no-surface", "the ProGPU backend draws to Metal surfaces, window handles, browser WebGPU and framebuffer surfaces only");
+        notes::note_once("no-surface", "the ProGPU backend draws to Metal surfaces, direct-scanout surfaces, window handles, browser WebGPU and framebuffer surfaces only");
         Rc::new(UnavailableRenderTarget)
     }
 

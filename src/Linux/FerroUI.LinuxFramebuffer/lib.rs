@@ -57,13 +57,18 @@ pub mod raw_event_grouping;
 mod stubs;
 
 pub use drm_connector_type::DrmConnectorType;
-pub use drm_output_options::DrmOutputOptions;
+pub use drm_output_options::{DrmOutputOptions, HardwareCursorPolicy};
 #[cfg(target_os = "linux")]
 pub use epoll_dispatcher_impl::EpollDispatcherImpl;
 pub use framebuffer_toplevel_impl::FramebufferToplevelImpl;
 #[cfg(target_os = "linux")]
 pub use linux_framebuffer_platform::{LinuxFramebufferIconLoaderStub, LinuxFramebufferPlatform};
 pub use linux_framebuffer_platform_options::LinuxFramebufferPlatformOptions;
+pub use output::{
+    AtomicPlaneState, CursorImageData, DrmAtomicController, DrmAtomicStats, DrmCapabilities, DrmCursorFactory,
+    DrmDpmsMode, DrmHardwareCursorController, DrmPlaneInfo, DrmPlaneType, ExternalDmaBufDescriptor,
+    HardwareCursorStats, ProGpuDrmOutput, ProGpuDrmOutputOptions, ProGpuScanoutAllocationMode,
+};
 #[cfg(feature = "dawn")]
 pub use output::{
     prepare_drm_dawn_options, resolve_drm_dawn_backends, DawnDrmOutput, DawnDrmOutputOptions,

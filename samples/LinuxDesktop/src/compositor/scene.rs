@@ -1,11 +1,12 @@
 //! A client surface is one retained FerroUI composition visual. Moving,
 //! restacking or scaling it only changes visual properties. A new buffer
 //! replaces its bitmap, leaving the visual and other clients intact.
-use crate::compositor_server::{Input, Scene, Server};
+use crate::compositor_server::{CursorState, Input, Scene, Server};
 use ferroui_base::input::{
-    FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs, KeyModifiers,
-    PhysicalKey, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerReleasedEventArgs, PointerUpdateKind, PointerWheelEventArgs,
+    Cursor, FocusChangedEventArgs, InputElementImpl, InputElementImplExt, KeyEventArgs,
+    KeyModifiers, PhysicalKey, PointerCaptureLostEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerReleasedEventArgs, PointerUpdateKind, PointerWheelEventArgs,
+    StandardCursorType,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -17,8 +18,8 @@ use ferroui_base::rendering::composition::{
 };
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, FerroObjectImplExt,
-    FerroPropertyChangedEventArgs, PixelSize, Point, Rect, Ref, StyledElementImpl, Vector,
-    Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
+    FerroPropertyChangedEventArgs, PixelPoint, PixelSize, Point, Rect, Ref, StyledElementImpl,
+    Vector, Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use ferroui_controls::{Control, ControlImpl};
 use ferroui_view::prelude::{Element, IntoElement};
@@ -28,6 +29,35 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Instant;
+
+/// Maps CSS / XDG / Wayland `cursor-shape-v1` cursor names to FerroUI [`StandardCursorType`].
+pub fn standard_cursor_from_wayland_name(name: &str) -> StandardCursorType {
+    match name {
+        "none" => StandardCursorType::None,
+        "text" | "xterm" | "ibeam" => StandardCursorType::Ibeam,
+        "wait" | "watch" => StandardCursorType::Wait,
+        "crosshair" | "cross" => StandardCursorType::Cross,
+        "pointer" | "hand" | "hand1" | "hand2" => StandardCursorType::Hand,
+        "help" | "question_arrow" => StandardCursorType::Help,
+        "progress" | "left_ptr_watch" => StandardCursorType::AppStarting,
+        "not-allowed" | "no-drop" | "crossed_circle" => StandardCursorType::No,
+        "move" | "all-scroll" | "fleur" | "grabbing" => StandardCursorType::SizeAll,
+        "ew-resize" | "col-resize" | "sb_h_double_arrow" => StandardCursorType::SizeWestEast,
+        "ns-resize" | "row-resize" | "sb_v_double_arrow" => StandardCursorType::SizeNorthSouth,
+        "n-resize" | "top_side" => StandardCursorType::TopSide,
+        "s-resize" | "bottom_side" => StandardCursorType::BottomSide,
+        "w-resize" | "left_side" => StandardCursorType::LeftSide,
+        "e-resize" | "right_side" => StandardCursorType::RightSide,
+        "nw-resize" | "top_left_corner" => StandardCursorType::TopLeftCorner,
+        "ne-resize" | "top_right_corner" => StandardCursorType::TopRightCorner,
+        "sw-resize" | "bottom_left_corner" => StandardCursorType::BottomLeftCorner,
+        "se-resize" | "bottom_right_corner" => StandardCursorType::BottomRightCorner,
+        "nwse-resize" | "nesw-resize" => StandardCursorType::SizeAll,
+        "copy" => StandardCursorType::DragCopy,
+        "alias" => StandardCursorType::DragLink,
+        _ => StandardCursorType::Arrow,
+    }
+}
 
 pub struct ClientScene(Ref<ClientPlane>);
 
@@ -66,6 +96,39 @@ impl ClientScene {
 
     pub fn refresh(&self, scene: &Scene) {
         self.0.apply_scene(scene);
+    }
+
+    /// Forwards the active Wayland client's cursor image/shape to the host `ClientPlane`
+    /// control (which updates the DRM hardware cursor plane or outer Wayland/X11 cursor).
+    pub fn apply_cursor(&self, cursor: &CursorState) {
+        let resolved = match cursor {
+            CursorState::Default => None,
+            CursorState::Hidden => Some(Cursor::new(StandardCursorType::None)),
+            CursorState::Named(name) => Some(Cursor::new(standard_cursor_from_wayland_name(name))),
+            CursorState::Surface {
+                pixels,
+                hotspot_x,
+                hotspot_y,
+            } => {
+                if pixels.width > 0 && pixels.height > 0 {
+                    let bitmap = Bitmap::from_pixels(
+                        PixelFormat::BGRA8888,
+                        AlphaFormat::Premul,
+                        &pixels.bytes,
+                        PixelSize::new(pixels.width, pixels.height),
+                        Vector::new(96., 96.),
+                        pixels.width * 4,
+                    );
+                    Some(Cursor::from_bitmap(
+                        &bitmap,
+                        PixelPoint::new(*hotspot_x, *hotspot_y),
+                    ))
+                } else {
+                    Some(Cursor::new(StandardCursorType::None))
+                }
+            }
+        };
+        self.0.set_cursor(resolved);
     }
 
     pub fn has_keyboard_focus(&self) -> bool {

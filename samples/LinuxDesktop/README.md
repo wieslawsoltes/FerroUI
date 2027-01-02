@@ -73,9 +73,26 @@ On Wayland, each output has its own wallpaper and panels. Panels reserve space t
 
 On X11, the supervisor starts Openbox and the shell on the login display. The shell covers the primary screen and reserves space for the active appearance's panels. **Super+Space** reveals Start, **Super+A** opens Quick Settings, **Super+N** opens notifications, and **Super+Tab** opens the overview. These shortcuts work over a maximized client. Escape restores focus. The shell also updates the titlebars of windows decorated by the managed Openbox instance. Applications that draw their own titlebars control those pixels. Windowed mode leaves the surrounding desktop's work area alone.
 
+## Embedded DRM/KMS & Kiosk mode
+
+Ferro Desktop also runs standalone directly on Linux DRM/KMS (`--platform=drm`) or legacy framebuffer (`--platform=fbdev`) consoles without Sway, Xorg, or an outer Wayland compositor—targeting embedded industrial HMIs, automotive clusters, and custom Linux shells:
+
+```sh
+# Build with pure-Rust ProGPU direct scanout (Vulkan DMA-BUF + mapped fallback)
+samples/LinuxDesktop/build.sh --progpu-rust
+
+# Launch standalone DRM/KMS compositor session with atomic KMS, hardware cursor plane, and direct scanout
+samples/LinuxDesktop/session/ferro-desktop-drm --card=/dev/dri/card0 --mode=1920x1080 --hw-cursor=touch-hide --vrr
+
+# Launch locked-down kiosk mode with a fullscreen Wayland HMI client
+samples/LinuxDesktop/session/ferro-desktop-drm --kiosk --kiosk-app="my-hmi-app --fullscreen"
+```
+
+Key embedded flags: `--card=PATH`, `--mode=WxH`, `--scale=FACTOR`, `--orientation=0|90|180|270`, `--atomic`/`--no-atomic`, `--hw-cursor=auto|on|touch-hide|off`, `--direct-scanout`/`--no-direct-scanout`, `--vrr`, `--async-flip`, `--input=auto|libinput|evdev|null`, `--renderer=auto|skia|progpu|progpu-rust`, `--kiosk`, and `--kiosk-app=CMD`. See [Composition & Embedded DRM/KMS](COMPOSITION.md).
+
 ## Renderer and validation
 
-The build wrapper renders over Vulkan via `ferroui-skia` by default, and supports Skia Graphite over Vulkan with `--graphite` (`--features graphite-vulkan`). Normal frames stay on the GPU. Pass `--software` to run the same visual tree using Skia raster.
+The build wrapper renders over Vulkan via `ferroui-skia` by default, and supports Skia Graphite over Vulkan with `--graphite` (`--features graphite-vulkan`), native ProGPU with `--progpu` (`--features progpu`), and pure-Rust ProGPU with `--progpu-rust` (`--features progpu-rust`, including zero-copy Vulkan DMA-BUF direct scanout on DRM/KMS). Normal frames stay on the GPU. Pass `--software` to run using CPU rasterization / mapped KMS dumb scanout.
 
 The application catalog builds a trigram index for larger catalogs. Substring verification preserves match order and short, multiword and Unicode queries. Search pages mount a bounded number of controls. The window tracker coalesces X11 property notifications before updating the view. The clock schedules its next update at a minute boundary. Set `FERROUI_FRAME_TIMES=1` to collect the compositor's render-time distribution when the window closes.
 

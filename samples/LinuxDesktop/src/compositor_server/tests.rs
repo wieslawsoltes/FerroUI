@@ -1,6 +1,6 @@
 //! An independent Wayland client verifies protocol ordering, client-owned
 //! padded pixels, frame throttling and window state across desktop changes.
-use super::{Input, Scene, Server};
+use super::{CursorState, Input, Scene, Server};
 use smithay::input::keyboard::xkb;
 use std::{
     fs::{self, File},
@@ -17,8 +17,8 @@ use wayland_client::{
     delegate_noop,
     globals::{registry_queue_init, GlobalListContents},
     protocol::{
-        wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_registry, wl_seat, wl_shm,
-        wl_shm_pool, wl_surface,
+        wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_pointer, wl_registry, wl_seat,
+        wl_shm, wl_shm_pool, wl_surface,
     },
     Connection, Dispatch, QueueHandle,
 };
@@ -34,11 +34,26 @@ struct Client {
     keymap_count: usize,
     keyboard: Option<xkb::State>,
     typed: String,
+    pointer_enter_serial: Option<u32>,
 }
 delegate_noop!(Client: ignore wl_compositor::WlCompositor);
 delegate_noop!(Client: ignore wl_shm::WlShm);
 delegate_noop!(Client: ignore wl_shm_pool::WlShmPool);
 delegate_noop!(Client: ignore wl_surface::WlSurface);
+impl Dispatch<wl_pointer::WlPointer, ()> for Client {
+    fn event(
+        client: &mut Self,
+        _: &wl_pointer::WlPointer,
+        event: wl_pointer::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_pointer::Event::Enter { serial, .. } = event {
+            client.pointer_enter_serial = Some(serial);
+        }
+    }
+}
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Client {
     fn event(
         _: &mut Self,
@@ -236,12 +251,21 @@ fn commit_present_and_switch_workspace() {
         Connection::from_socket(UnixStream::connect(dir.join(server.socket_name())).unwrap())
             .unwrap();
     let (globals, mut queue) = registry_queue_init::<Client>(&conn).unwrap();
+    assert!(
+        globals
+            .contents()
+            .clone_list()
+            .iter()
+            .any(|g| g.interface == "zwp_linux_dmabuf_v1"),
+        "embedded Wayland server must advertise zwp_linux_dmabuf_v1"
+    );
     let handle = queue.handle();
     let compositor: wl_compositor::WlCompositor = globals.bind(&handle, 1..=4, ()).unwrap();
     let shm: wl_shm::WlShm = globals.bind(&handle, 1..=1, ()).unwrap();
     let shell: xdg_wm_base::XdgWmBase = globals.bind(&handle, 1..=3, ()).unwrap();
     let seat: wl_seat::WlSeat = globals.bind(&handle, 1..=7, ()).unwrap();
     let _kbd = seat.get_keyboard(&handle, ());
+    let pointer = seat.get_pointer(&handle, ());
     let surface = compositor.create_surface(&handle, ());
     let role = shell.get_xdg_surface(&surface, &handle, ());
     let top = role.get_toplevel(&handle, ());
@@ -271,12 +295,59 @@ fn commit_present_and_switch_workspace() {
     surface.commit();
     queue.roundtrip(&mut client).unwrap();
     let shown = snapshot(&server, &wake, |s| s.surfaces.len() == 1);
+    assert!(shown.surfaces[0].opaque);
     assert_eq!(
         shown.surfaces[0].pixels.bytes,
         [0x33, 0x22, 0x11, 0xff].repeat(6)
     );
     assert_eq!(client.released, 1);
     assert_eq!(client.frames, 0);
+
+    // Move pointer into the mapped surface and verify client cursor forwarding (hidden & custom surface).
+    let hit_x = f64::from(shown.surfaces[0].x) + 1.0;
+    let hit_y = f64::from(shown.surfaces[0].y) + 1.0;
+    server.send(Input::Motion {
+        x: hit_x,
+        y: hit_y,
+        time: 10,
+    });
+    queue.roundtrip(&mut client).unwrap();
+    let enter_serial = client
+        .pointer_enter_serial
+        .expect("pointer enter event delivered to client");
+    pointer.set_cursor(enter_serial, None, 0, 0);
+    queue.roundtrip(&mut client).unwrap();
+    let hidden_cursor = snapshot(&server, &wake, |s| matches!(s.cursor, CursorState::Hidden));
+    assert!(matches!(hidden_cursor.cursor, CursorState::Hidden));
+
+    let cursor_surface = compositor.create_surface(&handle, ());
+    let cursor_buf = pool.create_buffer(0, 2, 2, 16, wl_shm::Format::Xrgb8888, &handle, ());
+    cursor_surface.attach(Some(&cursor_buf), 0, 0);
+    cursor_surface.commit();
+    pointer.set_cursor(enter_serial, Some(&cursor_surface), 1, 1);
+    queue.roundtrip(&mut client).unwrap();
+    let custom_cursor = snapshot(&server, &wake, |s| {
+        matches!(
+            s.cursor,
+            CursorState::Surface {
+                hotspot_x: 1,
+                hotspot_y: 1,
+                ..
+            }
+        )
+    });
+    if let CursorState::Surface {
+        pixels,
+        hotspot_x,
+        hotspot_y,
+    } = &custom_cursor.cursor
+    {
+        assert_eq!((pixels.width, pixels.height), (2, 2));
+        assert_eq!((*hotspot_x, *hotspot_y), (1, 1));
+    } else {
+        panic!("expected custom cursor surface in compositor scene");
+    }
+
     let id = shown.windows[0].id;
     assert!(shown.windows[0].last_activation > 0);
     // Parent uses German layout and holds Shift before the child gained focus.

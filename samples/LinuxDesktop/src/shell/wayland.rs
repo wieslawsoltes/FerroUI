@@ -312,7 +312,7 @@ pub fn run(
     session: Rc<Session>,
     themes: Rc<ThemeController>,
 ) -> Result<(), String> {
-    let shell = create(scene, catalog, Some(session), themes, true);
+    let shell = create(scene, catalog, Some(session), themes, true, false);
     let host = Rc::new(Host {
         shell: shell.clone(),
         clock: clock(),

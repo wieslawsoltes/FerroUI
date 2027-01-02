@@ -1,24 +1,48 @@
 //! Scene host for the FerroUI-composited desktop. Protocol dispatch runs on
 //! its own thread. Only the UI dispatcher touches controls and composition visuals.
+pub mod direct_scanout;
 pub mod scene;
 
-use crate::compositor_server::{Input, Scene, Server};
+use crate::compositor::direct_scanout::{
+    DirectScanoutDecision, DirectScanoutPlanner, DirectScanoutTelemetry,
+};
+use crate::compositor_server::{CursorState, Input, Scene, Server};
+use crate::drm_host::KioskAppSupervisor;
 use crate::session::{ClientWindow, Session, SnapSide, Snapshot};
 use crate::shell::appearance::ThemeController;
 use crate::{services::ApplicationCatalog, shell};
+use ferroui_base::input::StandardCursorType;
+use ferroui_base::platform::surfaces::DirectScanoutPresentOutcome;
 use ferroui_base::rendering::composition::CompositionVisual;
 use ferroui_base::Ref;
+use ferroui_controls::application_lifetimes::ISingleViewApplicationLifetime;
 use ferroui_controls::{Application, Control, Window, WindowState};
 use ferroui_freedesktop::ui_thread_object::UiThreadHandle;
+use ferroui_linuxframebuffer::{
+    CursorImageData, DrmHardwareCursorController, ExternalDmaBufDescriptor, ProGpuDrmOutput,
+};
+use ferroui_platform_integration::LinuxFramebufferLifetime;
 use ferroui_view::Element;
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::io;
+use std::os::fd::AsRawFd;
 use std::rc::{Rc, Weak};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc,
 };
+
+/// Embedded DRM/KMS or fbdev compositor host configuration passed to [`run_embedded`].
+pub struct EmbeddedCompositorHost {
+    pub direct_scanout_output: Option<Arc<ProGpuDrmOutput>>,
+    pub hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
+    pub initial_size: (i32, i32),
+    pub rotated: bool,
+    pub direct_scanout_enabled: bool,
+    pub kiosk: bool,
+    pub kiosk_app: Option<String>,
+}
 
 pub struct Desktop {
     server: Rc<Server>,
@@ -27,13 +51,144 @@ pub struct Desktop {
     changed: RefCell<Option<Rc<dyn Fn()>>>,
     extent: Cell<(i32, i32)>,
     work_area: Cell<(i32, i32)>,
+    direct_scanout_output: Option<Arc<ProGpuDrmOutput>>,
+    hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
+    rotated: bool,
+    overlay_visible: Cell<bool>,
+    planner: RefCell<DirectScanoutPlanner>,
+    last_cursor: RefCell<CursorState>,
 }
 
 impl Desktop {
     fn update(&self) {
         let frame = self.server.snapshot();
-        self.scene.refresh(&frame);
+        self.apply_cursor(&frame.cursor);
         self.update_windows(&frame);
+        if !self.try_direct_scanout(&frame) {
+            self.scene.refresh(&frame);
+        }
+    }
+
+    fn apply_cursor(&self, cursor: &CursorState) {
+        if self.last_cursor.borrow().same_visual(cursor) {
+            return;
+        }
+        *self.last_cursor.borrow_mut() = cursor.clone();
+        self.scene.apply_cursor(cursor);
+        if let Some(hw) = &self.hardware_cursor {
+            match cursor {
+                CursorState::Default => hw.set_standard_cursor(StandardCursorType::Arrow),
+                CursorState::Hidden => hw.set_standard_cursor(StandardCursorType::None),
+                CursorState::Named(name) => {
+                    hw.set_standard_cursor(scene::standard_cursor_from_wayland_name(name));
+                }
+                CursorState::Surface {
+                    pixels,
+                    hotspot_x,
+                    hotspot_y,
+                } => {
+                    if pixels.width > 0 && pixels.height > 0 {
+                        let image = CursorImageData::from_bgra8888(
+                            pixels.width as u32,
+                            pixels.height as u32,
+                            *hotspot_x,
+                            *hotspot_y,
+                            &pixels.bytes,
+                            true,
+                        );
+                        hw.set_custom_cursor(image);
+                    } else {
+                        hw.set_standard_cursor(StandardCursorType::None);
+                    }
+                }
+            }
+        }
+    }
+
+    fn try_direct_scanout(&self, frame: &Scene) -> bool {
+        let decision = self.planner.borrow().evaluate(
+            frame,
+            self.extent.get(),
+            self.overlay_visible.get(),
+            self.rotated,
+            self.direct_scanout_output.is_some(),
+        );
+        let presented = match (&self.direct_scanout_output, decision) {
+            (Some(drm), DirectScanoutDecision::ScanoutDmaBuf { .. }) => {
+                if let Some(dmabuf) = frame.surfaces.first().and_then(|s| s.dmabuf.as_ref()) {
+                    let desc = ExternalDmaBufDescriptor {
+                        fd: dmabuf.fd.as_raw_fd(),
+                        width: dmabuf.width,
+                        height: dmabuf.height,
+                        stride: dmabuf.stride,
+                        offset: dmabuf.offset,
+                        drm_format: dmabuf.drm_format,
+                        modifier: dmabuf.modifier,
+                    };
+                    matches!(
+                        drm.present_external_dmabuf(&desc),
+                        Ok(DirectScanoutPresentOutcome::Presented)
+                    )
+                } else {
+                    false
+                }
+            }
+            (Some(drm), DirectScanoutDecision::ScanoutShm { .. }) => {
+                if let Some(surface) = frame.surfaces.first() {
+                    let p = &surface.pixels;
+                    p.width > 0
+                        && p.height > 0
+                        && matches!(
+                            drm.present_external_bgra8888(
+                                p.width as u32,
+                                p.height as u32,
+                                &p.bytes
+                            ),
+                            Ok(DirectScanoutPresentOutcome::Presented)
+                        )
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        };
+
+        if !presented {
+            if let Some(drm) = &self.direct_scanout_output {
+                drm.end_external_scanout();
+            }
+        }
+        self.planner
+            .borrow_mut()
+            .record_outcome(decision, presented);
+
+        if presented {
+            let serial = frame.serial;
+            (self.server.present_callback())(serial);
+        }
+        presented
+    }
+
+    /// Notifies the compositor whether any shell overlay (launcher, quick settings,
+    /// workspace overview, notification center, or notification banner) is visible above clients.
+    ///
+    /// When an overlay appears during fullscreen direct scanout, the output immediately
+    /// drops back to FerroUI UI composition.
+    pub fn set_overlay_visible(&self, visible: bool) {
+        if self.overlay_visible.replace(visible) == visible {
+            return;
+        }
+        if visible && self.planner.borrow().is_active() {
+            if let Some(drm) = &self.direct_scanout_output {
+                drm.end_external_scanout();
+            }
+        }
+        self.update();
+    }
+
+    /// Returns live direct-scanout eligibility and transition telemetry.
+    pub fn direct_scanout_telemetry(&self) -> DirectScanoutTelemetry {
+        self.planner.borrow().telemetry()
     }
 
     // Pixel commits should not rebuild taskbar buttons or workspace controls.
@@ -231,6 +386,7 @@ pub(crate) fn run(
     themes: Rc<ThemeController>,
     socket: Option<&str>,
     managed: bool,
+    kiosk: bool,
     lease: Option<crate::session::wayland_commands::DisplayLease>,
 ) -> io::Result<()> {
     // Publishing a frame replaces the previous snapshot. Multiple protocol
@@ -264,6 +420,12 @@ pub(crate) fn run(
         changed: RefCell::default(),
         extent: Cell::new((1280, 800)),
         work_area: Cell::default(),
+        direct_scanout_output: None,
+        hardware_cursor: None,
+        rotated: false,
+        overlay_visible: Cell::new(initial != shell::Scene::Desktop && !kiosk),
+        planner: RefCell::new(DirectScanoutPlanner::new(false)),
+        last_cursor: RefCell::new(CursorState::Default),
     });
     recipient.replace(Rc::downgrade(&host));
     let session = Session::composed(host.clone());
@@ -287,10 +449,10 @@ pub(crate) fn run(
     window.set_title(Some("Ferro Desktop — FerroUI compositor".into()));
     window.set_width(1280.0);
     window.set_height(800.0);
-    if managed {
+    if managed || kiosk {
         window.set_window_state(WindowState::FullScreen);
     }
-    let view = shell::view(initial, catalog, Some(session), themes, managed).mount();
+    let view = shell::view_with_kiosk(initial, catalog, Some(session), themes, managed, kiosk).mount();
     window.set_content(Some(Control::boxed(view)));
     host.update();
     eprintln!(
@@ -298,5 +460,93 @@ pub(crate) fn run(
         host.server.socket_name().to_string_lossy()
     );
     app.run_window(window);
+    Ok(())
+}
+
+/// Runs the FerroUI Wayland compositor directly on a fullscreen Linux DRM/KMS or fbdev
+/// [`LinuxFramebufferLifetime`] with hardware cursor forwarding, fullscreen direct scanout,
+/// and optional `--kiosk` / `--kiosk-app` supervision.
+pub(crate) fn run_embedded(
+    app: &Ref<Application>,
+    lifetime: &Rc<LinuxFramebufferLifetime>,
+    initial: shell::Scene,
+    catalog: Rc<ApplicationCatalog>,
+    themes: Rc<ThemeController>,
+    socket: Option<&str>,
+    embedded: EmbeddedCompositorHost,
+) -> io::Result<()> {
+    let (init_w, init_h) = (embedded.initial_size.0.max(1), embedded.initial_size.1.max(1));
+    let recipient = Rc::new(RefCell::new(Weak::<Desktop>::new()));
+    let handle = UiThreadHandle::register(recipient.clone());
+    struct Registration(UiThreadHandle<RefCell<Weak<Desktop>>>);
+    impl Drop for Registration {
+        fn drop(&mut self) {
+            self.0.unregister();
+        }
+    }
+    let _registration = Registration(handle.clone());
+    let queued = Arc::new(AtomicBool::new(false));
+    let server = Rc::new(Server::start(init_w, init_h, socket, move || {
+        if queued.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let queued = queued.clone();
+        drop(handle.call(move |slot| {
+            queued.store(false, Ordering::Release);
+            if let Some(host) = slot.borrow().upgrade() {
+                host.update();
+            }
+        }));
+    })?);
+    let host = Rc::new(Desktop {
+        scene: scene::ClientScene::new(server.clone()),
+        server,
+        windows: RefCell::default(),
+        changed: RefCell::default(),
+        extent: Cell::new((init_w, init_h)),
+        work_area: Cell::default(),
+        direct_scanout_output: embedded.direct_scanout_output,
+        hardware_cursor: embedded.hardware_cursor,
+        rotated: embedded.rotated,
+        overlay_visible: Cell::new(initial != shell::Scene::Desktop && !embedded.kiosk),
+        planner: RefCell::new(DirectScanoutPlanner::new(embedded.direct_scanout_enabled)),
+        last_cursor: RefCell::new(CursorState::Default),
+    });
+    recipient.replace(Rc::downgrade(&host));
+    let session = Session::composed(host.clone());
+    let view = shell::view_with_kiosk(
+        initial,
+        catalog,
+        Some(session),
+        themes,
+        false,
+        embedded.kiosk,
+    )
+    .mount();
+    lifetime.set_main_view(Some(view));
+    host.update();
+    let _kiosk_child = match embedded.kiosk_app.as_deref() {
+        Some(cmd) => Some(KioskAppSupervisor::spawn(cmd, host.server.socket_name())?),
+        None => None,
+    };
+    eprintln!(
+        "FerroUI DRM compositor ready ({}x{}, kiosk={}, direct-scanout={}). WAYLAND_DISPLAY={}",
+        init_w,
+        init_h,
+        embedded.kiosk,
+        embedded.direct_scanout_enabled,
+        host.server.socket_name().to_string_lossy()
+    );
+    app.run_with_token(&lifetime.token());
+    let stats = host.direct_scanout_telemetry();
+    if stats.dmabuf_scanout_frames > 0 || stats.shm_scanout_frames > 0 {
+        eprintln!(
+            "Direct scanout summary: dmabuf_frames={}, shm_frames={}, composed_frames={}, atomic_rejections={}",
+            stats.dmabuf_scanout_frames,
+            stats.shm_scanout_frames,
+            stats.composed_frames,
+            stats.atomic_rejections
+        );
+    }
     Ok(())
 }

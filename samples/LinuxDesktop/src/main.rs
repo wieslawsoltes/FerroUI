@@ -3,6 +3,8 @@ mod compositor;
 #[cfg(target_os = "linux")]
 mod compositor_server;
 #[cfg(target_os = "linux")]
+mod drm_host;
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
 mod services;

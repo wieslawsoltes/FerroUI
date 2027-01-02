@@ -102,6 +102,16 @@ pub trait IOutputBackend: IPlatformRenderSurface {
     fn as_surface_orientation(&self) -> Option<&dyn ISurfaceOrientation> {
         None
     }
+
+    /// Optional DRM/KMS atomic modesetting controller for KMS outputs.
+    fn atomic_controller(&self) -> Option<Arc<super::DrmAtomicController>> {
+        None
+    }
+
+    /// Optional DRM/KMS hardware cursor plane controller for KMS outputs.
+    fn hardware_cursor(&self) -> Option<Arc<super::DrmHardwareCursorController>> {
+        None
+    }
 }
 
 #[cfg(test)]

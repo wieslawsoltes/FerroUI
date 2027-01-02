@@ -921,16 +921,40 @@ mod app {
             Some("270") => SurfaceOrientation::Rotation270,
             _ => SurfaceOrientation::Rotation0,
         };
-        let options = DrmOutputOptions { orientation, ..Default::default() };
+        let use_atomic_modesetting = if flag("--no-atomic") {
+            Some(false)
+        } else if flag("--atomic") {
+            Some(true)
+        } else {
+            None
+        };
+        let (enable_hardware_cursor, cursor_policy) = match argument("--hw-cursor").as_deref() {
+            Some("off") => (false, ferroui_linuxframebuffer::HardwareCursorPolicy::Disabled),
+            Some("on") => (true, ferroui_linuxframebuffer::HardwareCursorPolicy::AlwaysVisible),
+            Some("touch-hide") => (true, ferroui_linuxframebuffer::HardwareCursorPolicy::AutoHideOnTouch),
+            _ => (true, ferroui_linuxframebuffer::HardwareCursorPolicy::Auto),
+        };
+        let options = DrmOutputOptions {
+            orientation,
+            use_atomic_modesetting,
+            enable_hardware_cursor,
+            cursor_policy,
+            enable_vrr: flag("--vrr"),
+            ..Default::default()
+        };
         let output = DrmOutput::from_card(drm_card, false, Some(options)).map_err(|error| format!("{card}: {error}"))?;
         let size = output.pixel_size();
+        let atomic_active = output.atomic_controller().is_atomic();
+        let hw_cursor_active = output.hardware_cursor().is_some();
         let check = (
             size.width > 0 && size.height > 0,
             format!(
-                "{card} is driven by \"{driver}\": CRTC {}, {}x{} as the top-level sees it ({orientation:?})",
+                "{card} is driven by \"{driver}\": CRTC {}, {}x{} as the top-level sees it ({orientation:?}, atomic={}, hw-cursor={})",
                 output.crtc_id(),
                 size.width,
-                size.height
+                size.height,
+                if atomic_active { "on" } else { "legacy" },
+                if hw_cursor_active { "on" } else { "off" }
             ),
         );
         let backend: Arc<dyn IOutputBackend> = output.clone();

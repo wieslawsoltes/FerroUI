@@ -95,12 +95,14 @@ pub(crate) fn rotated_size(orientation: SurfaceOrientation, resolution: PixelSiz
 #[cfg(target_os = "linux")]
 mod imp {
     use super::super::drm::lib_drm::{
-        drmModeModeInfo, gbm_color_formats, DrmEventContext, DrmModePageFlip, GbmBoFlags, LibDrm,
+        drmModeModeInfo, gbm_color_formats, DrmEventContext, GbmBoFlags, LibDrm,
     };
+    use super::super::drm_atomic::{DrmAtomicController, DrmDpmsMode};
     use super::super::drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
+    use super::super::drm_cursor::DrmHardwareCursorController;
     use super::super::{DrmPlatformHandle, IGlOutputBackend, IOutputBackend};
     use super::{get_crtc, rotated_size, select_connector, select_mode};
-    use crate::DrmOutputOptions;
+    use crate::{DrmOutputOptions, HardwareCursorPolicy};
     use ferroui_geometry::{PixelSize, SurfaceOrientation};
     use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
     use ferroui_graphics_contracts::platform::{
@@ -231,6 +233,8 @@ mod imp {
     struct Inner {
         this: Weak<Inner>,
         output_options: Mutex<DrmOutputOptions>,
+        hardware_cursor: Option<Arc<DrmHardwareCursorController>>,
+        atomic: Arc<DrmAtomicController>,
         card: DrmCard,
         lib: &'static LibDrm,
         mode: drmModeModeInfo,
@@ -440,18 +444,11 @@ mod imp {
             // SAFETY: the surface of the output, whose buffers were just swapped.
             let bo = unsafe { self.lib.gbm_surface_lock_front_buffer(self.gbm_target_surface.0) };
             let fb_id = self.get_fb_id_for_bo(bo).map_err(|error| OpenGlError::new(error.to_string()))?;
-            let mut connector_id = self.connector_id;
-            let mut mode = self.mode;
+            let cursor_state = self.hardware_cursor.as_ref().and_then(|c| c.current_atomic_state());
 
-            // SAFETY: the card's descriptor, one connector and the mode, all alive for the call.
-            let res =
-                unsafe { self.lib.drm_mode_set_crtc(self.card.fd(), self.crtc_id, fb_id, 0, 0, &mut connector_id, 1, &mut mode) };
-            if res != 0 {
-                return Err(OpenGlError::new(format!(
-                    "drmModeSetCrtc failed: {} ({res})",
-                    io::Error::last_os_error()
-                )));
-            }
+            self.atomic
+                .commit_modeset(fb_id, cursor_state.as_ref())
+                .map_err(|error| OpenGlError::new(format!("DRM modeset failed: {error}")))?;
 
             let current_bo = Cell::new(bo);
 
@@ -601,12 +598,29 @@ mod imp {
             egl_library()?;
 
             let crtc_id = get_crtc(resources, connector)?;
+            let crtc_index = resources.crtc_index(crtc_id).unwrap_or(0);
+            let resolution = mode_info.resolution();
+            let atomic = Arc::new(DrmAtomicController::new_linux(
+                card.fd(),
+                crtc_id,
+                crtc_index,
+                connector.id(),
+                mode_info.mode,
+                &options,
+            )?);
+            let hardware_cursor = if options.enable_hardware_cursor
+                && options.cursor_policy != HardwareCursorPolicy::Disabled
+            {
+                DrmHardwareCursorController::new_linux(card.fd(), crtc_id, atomic.clone(), resolution, &options).ok()
+            } else {
+                None
+            };
+
             // SAFETY: a call with the card's descriptor; the result is a device or null.
             let device = unsafe { lib.gbm_create_device(card.fd()) };
             if device.is_null() {
                 return Err(io::Error::other("Unable to create GBM device"));
             }
-            let resolution = mode_info.resolution();
             // SAFETY: the device just created, a size and the flags of a scan-out buffer.
             let gbm_target_surface = unsafe {
                 lib.gbm_surface_create(
@@ -624,6 +638,8 @@ mod imp {
             let inner = Arc::new_cyclic(|this| Inner {
                 this: this.clone(),
                 output_options: Mutex::new(options),
+                hardware_cursor,
+                atomic,
                 card,
                 lib,
                 mode: mode_info.mode,
@@ -639,6 +655,9 @@ mod imp {
 
         pub fn set_orientation(&self, value: SurfaceOrientation) {
             self.inner.options().orientation = value;
+            if let Some(cursor) = &self.inner.hardware_cursor {
+                cursor.set_orientation(value);
+            }
         }
 
         /// The card the output drives. An addition, for reading back what
@@ -651,6 +670,31 @@ mod imp {
         /// [`card`](Self::card).
         pub fn crtc_id(&self) -> u32 {
             self.inner.crtc_id
+        }
+
+        /// The DRM connector ID driven by this output.
+        pub fn connector_id(&self) -> u32 {
+            self.inner.connector_id
+        }
+
+        /// The DRM/KMS atomic modesetting controller for this output.
+        pub fn atomic_controller(&self) -> &Arc<DrmAtomicController> {
+            &self.inner.atomic
+        }
+
+        /// The DRM/KMS hardware cursor plane controller, when enabled and supported.
+        pub fn hardware_cursor(&self) -> Option<&Arc<DrmHardwareCursorController>> {
+            self.inner.hardware_cursor.as_ref()
+        }
+
+        /// Sets the output's DPMS display power state (`On`, `Standby`, `Suspend`, `Off`).
+        pub fn set_dpms_mode(&self, mode: DrmDpmsMode) -> io::Result<()> {
+            self.inner.atomic.set_dpms_mode(mode)
+        }
+
+        /// Toggles Variable Refresh Rate (`VRR_ENABLED`) when supported by the CRTC and connector.
+        pub fn set_vrr_enabled(&self, enabled: bool) -> io::Result<bool> {
+            self.inner.atomic.set_vrr_enabled(enabled)
         }
 
         /// The render target over the output's context
@@ -730,6 +774,9 @@ mod imp {
 
         fn set_scaling(&self, value: f64) {
             self.inner.options().scaling = value;
+            if let Some(cursor) = &self.inner.hardware_cursor {
+                cursor.set_scaling(value);
+            }
         }
 
         fn as_render_surface(self: Arc<Self>) -> Arc<dyn IPlatformRenderSurface> {
@@ -746,6 +793,14 @@ mod imp {
 
         fn platform_handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
             Some(Rc::new(DrmPlatformHandle::new(self.inner.card.fd(), self.inner.crtc_id)))
+        }
+
+        fn atomic_controller(&self) -> Option<Arc<DrmAtomicController>> {
+            Some(self.inner.atomic.clone())
+        }
+
+        fn hardware_cursor(&self) -> Option<Arc<DrmHardwareCursorController>> {
+            self.inner.hardware_cursor.clone()
         }
     }
 
@@ -945,21 +1000,17 @@ mod imp {
                 // while this one waits for vblank.
                 parent.wait_for_pending_flip(&egl);
 
-                let fd = parent.card.fd();
                 egl.flip_pending.set(true);
-                // SAFETY: the card's descriptor and numbers; the user data is the flag of this
-                // output, which lives as long as the process.
-                let ret = unsafe {
-                    lib.drm_mode_page_flip(
-                        fd,
-                        parent.crtc_id,
-                        fb,
-                        DrmModePageFlip::EVENT,
-                        (egl.flip_pending as *const Cell<bool>).cast_mut().cast(),
-                    )
-                };
+                let pending_cursor = parent
+                    .hardware_cursor
+                    .as_ref()
+                    .and_then(|c| c.take_pending_atomic_state());
+                let user_data = (egl.flip_pending as *const Cell<bool>).cast_mut() as usize;
+                let flip_res = parent
+                    .atomic
+                    .commit_page_flip(fb, &[], pending_cursor.as_ref(), user_data, None);
 
-                if ret == 0 {
+                if flip_res.is_ok() {
                     egl.pending_bo.set(next_bo);
 
                     // No buffer is left to render the next frame into: wait for the flip now.
@@ -969,7 +1020,9 @@ mod imp {
                     }
                 } else {
                     egl.flip_pending.set(false);
-                    println!("drmModePageFlip failed {ret}");
+                    if let Err(err) = flip_res {
+                        println!("DRM page flip failed: {err}");
+                    }
                     // SAFETY: the buffer object locked above, released once.
                     unsafe { lib.gbm_surface_release_buffer(surface, next_bo) };
                 }

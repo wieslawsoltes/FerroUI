@@ -28,10 +28,14 @@ pub(super) fn background(
     }
     let composed = state.session.as_ref().is_some_and(|s| s.compositor().is_some());
     let scene = state.scene;
-    let shortcuts = match appearance.layout() {
-        Layout::Taskbar => windows_icons(state),
-        Layout::MenuBarDock => Element::Empty,
-        Layout::BottomNavigation => material_home(state, clock),
+    let shortcuts = if state.kiosk {
+        Element::Empty
+    } else {
+        match appearance.layout() {
+            Layout::Taskbar => windows_icons(state),
+            Layout::MenuBarDock => Element::Empty,
+            Layout::BottomNavigation => material_home(state, clock),
+        }
     };
     grid()
         .child(wallpaper::wallpaper(appearance, composed))
@@ -45,7 +49,7 @@ pub(super) fn panel(
     appearance: Appearance,
     top: bool,
 ) -> Element {
-    if state.switching_profile.get() {
+    if state.switching_profile.get() || state.kiosk {
         return Element::Empty;
     }
     match (appearance.layout(), top) {
@@ -65,6 +69,7 @@ pub(super) fn surface(
 ) -> Element {
     let scene = state.scene;
     let bg = state.clone();
+    let kiosk = state.kiosk;
     let hosted = state
         .session
         .as_ref()
@@ -72,8 +77,10 @@ pub(super) fn surface(
         .is_some();
     let snapshot = state.snapshot;
     let panels_visible = memo(move |_| {
-        !hosted || (scene.get() != Scene::Workspaces
-            && !snapshot.with(|s| s.windows.iter().any(|w| w.active && w.fullscreen)))
+        !kiosk
+            && (!hosted
+                || (scene.get() != Scene::Workspaces
+                    && !snapshot.with(|s| s.windows.iter().any(|w| w.active && w.fullscreen))))
     });
 
     let edge = |top: bool| {

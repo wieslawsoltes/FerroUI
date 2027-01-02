@@ -29,6 +29,56 @@ pub struct Pixels {
     pub revision: u64,
 }
 
+/// Zero-copy `zwp_linux_dmabuf_v1` client buffer imported for fullscreen KMS direct scanout.
+#[derive(Clone, Debug)]
+pub struct DmaBufSurface {
+    pub fd: Arc<std::os::fd::OwnedFd>,
+    pub width: u32,
+    pub height: u32,
+    pub stride: u32,
+    pub offset: u32,
+    pub drm_format: u32,
+    pub modifier: u64,
+    pub revision: u64,
+}
+
+/// Current Wayland client pointer cursor state forwarded to hardware cursor planes or host TopLevel.
+#[derive(Clone, Debug, Default)]
+pub enum CursorState {
+    #[default]
+    Default,
+    Hidden,
+    Named(String),
+    Surface {
+        pixels: Arc<Pixels>,
+        hotspot_x: i32,
+        hotspot_y: i32,
+    },
+}
+
+impl CursorState {
+    /// Returns whether two cursor states represent the same visual cursor image and hotspot.
+    pub fn same_visual(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Default, Self::Default) | (Self::Hidden, Self::Hidden) => true,
+            (Self::Named(a), Self::Named(b)) => a == b,
+            (
+                Self::Surface {
+                    pixels: a,
+                    hotspot_x: ax,
+                    hotspot_y: ay,
+                },
+                Self::Surface {
+                    pixels: b,
+                    hotspot_x: bx,
+                    hotspot_y: by,
+                },
+            ) => a.revision == b.revision && a.width == b.width && a.height == b.height && ax == bx && ay == by,
+            _ => false,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Surface {
     pub id: u64,
@@ -37,7 +87,9 @@ pub struct Surface {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    pub opaque: bool,
     pub pixels: Arc<Pixels>,
+    pub dmabuf: Option<Arc<DmaBufSurface>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -65,6 +117,7 @@ pub struct Scene {
     pub windows: Vec<ClientWindow>,
     pub workspace_count: usize,
     pub current_workspace: usize,
+    pub cursor: CursorState,
 }
 
 const INITIAL_WORKSPACES: usize = 4;
@@ -76,6 +129,7 @@ impl Default for Scene {
             windows: Vec::new(),
             workspace_count: INITIAL_WORKSPACES,
             current_workspace: 0,
+            cursor: CursorState::Default,
         }
     }
 }

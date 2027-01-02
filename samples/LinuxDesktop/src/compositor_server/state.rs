@@ -1,8 +1,13 @@
-use super::{buffers, ClientWindow, Input, Pixels, Scene, Surface};
+use super::{buffers, ClientWindow, CursorState, DmaBufSurface, Input, Pixels, Scene, Surface};
 use smithay::{
-    delegate_compositor, delegate_output, delegate_shm, delegate_xdg_shell, delegate_xdg_decoration,
+    backend::allocator::{dmabuf::Dmabuf, Buffer as AllocatorBuffer, Format, Fourcc, Modifier},
+    delegate_compositor, delegate_dmabuf, delegate_output, delegate_shm, delegate_xdg_decoration,
+    delegate_xdg_shell,
     desktop::{PopupKind, PopupManager},
-    input::{Seat, SeatState},
+    input::{
+        pointer::{CursorIcon, CursorImageStatus, CursorImageSurfaceData},
+        Seat, SeatState,
+    },
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
     reexports::{
         wayland_protocols::xdg::shell::server::xdg_toplevel,
@@ -20,9 +25,10 @@ use smithay::{
         buffer::BufferHandler,
         compositor::{
             with_states, with_surface_tree_upward, BufferAssignment, CompositorClientState,
-            CompositorHandler, CompositorState, SubsurfaceCachedState, SurfaceAttributes,
-            TraversalAction,
+            CompositorHandler, CompositorState, RectangleKind, RegionAttributes,
+            SubsurfaceCachedState, SurfaceAttributes, TraversalAction,
         },
+        dmabuf::{DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
         output::{OutputHandler, OutputManagerState},
         selection::data_device::DataDeviceState,
         shell::xdg::{
@@ -33,13 +39,8 @@ use smithay::{
     },
 };
 use smithay::reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode;
-use smithay::wayland::shell::xdg::decoration::{XdgDecorationState, XdgDecorationHandler};
-use std::{
-    collections::HashMap,
-    io,
-    sync::Arc,
-    time::Instant,
-};
+use smithay::wayland::shell::xdg::decoration::{XdgDecorationHandler, XdgDecorationState};
+use std::{collections::HashMap, io, sync::Arc, time::Instant};
 
 #[derive(Default)]
 pub(super) struct ClientData {
@@ -54,8 +55,38 @@ struct Image {
     id: u64,
     source: Arc<Pixels>,
     shown: Arc<Pixels>,
+    buffer_opaque: bool,
+    opaque: bool,
+    dmabuf: Option<Arc<DmaBufSurface>>,
     transform: Transform,
     scale: i32,
+}
+
+fn region_covers_rect(region: &RegionAttributes, width: i32, height: i32) -> bool {
+    if width <= 0 || height <= 0 {
+        return false;
+    }
+    let mut covered = false;
+    for (kind, rect) in &region.rects {
+        let full = rect.loc.x <= 0
+            && rect.loc.y <= 0
+            && rect.loc.x.saturating_add(rect.size.w) >= width
+            && rect.loc.y.saturating_add(rect.size.h) >= height;
+        match kind {
+            RectangleKind::Add if full => covered = true,
+            RectangleKind::Subtract => {
+                if rect.loc.x < width
+                    && rect.loc.y < height
+                    && rect.loc.x.saturating_add(rect.size.w) > 0
+                    && rect.loc.y.saturating_add(rect.size.h) > 0
+                {
+                    covered = false;
+                }
+            }
+            _ => {}
+        }
+    }
+    covered
 }
 
 pub(super) struct Window {
@@ -87,6 +118,8 @@ pub(super) struct State {
     pub running: bool,
     compositor: CompositorState,
     shm: ShmState,
+    dmabuf: DmabufState,
+    _dmabuf_global: DmabufGlobal,
     shell: XdgShellState,
     pub(super) seats: SeatState<Self>,
     pub(super) seat: Seat<Self>,
@@ -105,6 +138,8 @@ pub(super) struct State {
     pub(super) pointer_target: Option<(WlSurface, Point<f64, Logical>)>,
     pub(super) drag: Option<super::seat::Drag>,
     pub(super) host_keyboard: super::seat::HostKeyboard,
+    cursor_status: CursorImageStatus,
+    cursor: CursorState,
     pending_frames: Vec<PendingFrame>,
     visible_since: HashMap<WlSurface, u64>,
     pub(super) dirty: bool,
@@ -133,6 +168,27 @@ impl State {
         output.create_global::<Self>(dh);
         let _manager = OutputManagerState::new_with_xdg_output::<Self>(dh);
         XdgDecorationState::new::<Self>(dh);
+        let mut dmabuf = DmabufState::new();
+        let dmabuf_formats = [
+            Fourcc::Xrgb8888,
+            Fourcc::Argb8888,
+            Fourcc::Xbgr8888,
+            Fourcc::Abgr8888,
+        ]
+        .into_iter()
+        .flat_map(|code| {
+            [
+                Format {
+                    code,
+                    modifier: Modifier::Linear,
+                },
+                Format {
+                    code,
+                    modifier: Modifier::Invalid,
+                },
+            ]
+        });
+        let dmabuf_global = dmabuf.create_global::<Self>(dh, dmabuf_formats);
         let mode = Mode {
             size: (width, height).into(),
             refresh: 60_000,
@@ -149,6 +205,8 @@ impl State {
             running: true,
             compositor: CompositorState::new::<Self>(dh),
             shm: ShmState::new::<Self>(dh, vec![]),
+            dmabuf,
+            _dmabuf_global: dmabuf_global,
             shell: XdgShellState::new::<Self>(dh),
             seats,
             seat,
@@ -167,6 +225,8 @@ impl State {
             pointer_target: None,
             drag: None,
             host_keyboard: Default::default(),
+            cursor_status: CursorImageStatus::default_named(),
+            cursor: CursorState::Default,
             pending_frames: Vec::new(),
             visible_since: HashMap::new(),
             dirty: false,
@@ -175,6 +235,44 @@ impl State {
             next: 1,
             start: Instant::now(),
         })
+    }
+
+    pub(super) fn set_cursor_status(&mut self, status: CursorImageStatus) {
+        self.cursor_status = status;
+        self.refresh_cursor_state();
+        self.dirty = true;
+    }
+
+    fn refresh_cursor_state(&mut self) {
+        self.cursor = match &self.cursor_status {
+            CursorImageStatus::Hidden => CursorState::Hidden,
+            CursorImageStatus::Named(icon) => {
+                if *icon == CursorIcon::Default {
+                    CursorState::Default
+                } else {
+                    CursorState::Named(icon.name().to_owned())
+                }
+            }
+            CursorImageStatus::Surface(wl) => {
+                if !wl.is_alive() {
+                    CursorState::Default
+                } else if let Some(im) = self.images.get(wl) {
+                    let hotspot = with_states(wl, |s| {
+                        s.data_map
+                            .get::<CursorImageSurfaceData>()
+                            .map(|d| d.lock().unwrap().hotspot)
+                            .unwrap_or_default()
+                    });
+                    CursorState::Surface {
+                        pixels: im.shown.clone(),
+                        hotspot_x: hotspot.x,
+                        hotspot_y: hotspot.y,
+                    }
+                } else {
+                    CursorState::Hidden
+                }
+            }
+        };
     }
 
     fn id(&mut self) -> u64 {
@@ -240,7 +338,11 @@ impl State {
                     y: loc.y,
                     width: im.shown.width / im.scale,
                     height: im.shown.height / im.scale,
+                    opaque: im.opaque,
                     pixels: im.shown.clone(),
+                    dmabuf: (im.transform == Transform::Normal && im.scale == 1)
+                        .then(|| im.dmabuf.clone())
+                        .flatten(),
                 };
                 let callbacks = std::mem::take(
                     &mut s
@@ -354,6 +456,7 @@ impl State {
             windows,
             workspace_count: self.workspace_count,
             current_workspace: self.current_workspace,
+            cursor: self.cursor.clone(),
         })
     }
 
@@ -727,7 +830,7 @@ impl CompositorHandler for State {
     }
     fn commit(&mut self, surface: &WlSurface) {
         self.popups.commit(surface);
-        let (assignment, scale, transform) = with_states(surface, |s| {
+        let (assignment, scale, transform, opaque_region) = with_states(surface, |s| {
             let mut cached = s.cached_state.get::<SurfaceAttributes>();
             let attrs = cached.current();
             attrs.damage.clear();
@@ -736,23 +839,33 @@ impl CompositorHandler for State {
                 attrs.buffer.take(),
                 attrs.buffer_scale.max(1),
                 Transform::from(attrs.buffer_transform),
+                attrs.opaque_region.clone(),
             )
         });
         let previously_mapped = self.images.contains_key(surface);
         match assignment {
             Some(BufferAssignment::NewBuffer(buffer)) => {
                 let revision = self.id();
-                let source = buffers::read(&buffer, revision);
+                let imported = buffers::read(&buffer, revision);
                 buffer.release();
-                if let Some(source) = source {
+                if let Some(imported) = imported {
                     let id = self.images.get(surface).map_or(revision, |s| s.id);
-                    let shown = buffers::oriented(&source, transform, revision);
+                    let shown = buffers::oriented(&imported.pixels, transform, revision);
+                    let logical_w = shown.width / scale;
+                    let logical_h = shown.height / scale;
+                    let opaque = imported.opaque
+                        || opaque_region
+                            .as_ref()
+                            .is_some_and(|r| region_covers_rect(r, logical_w, logical_h));
                     self.images.insert(
                         surface.clone(),
                         Image {
                             id,
-                            source,
+                            source: imported.pixels,
                             shown,
+                            buffer_opaque: imported.opaque,
+                            opaque,
+                            dmabuf: imported.dmabuf,
                             transform,
                             scale,
                         },
@@ -770,8 +883,22 @@ impl CompositorHandler for State {
                         im.shown = buffers::oriented(&im.source, transform, revision);
                         im.transform = transform;
                     }
+                    let logical_w = im.shown.width / im.scale;
+                    let logical_h = im.shown.height / im.scale;
+                    im.opaque = im.buffer_opaque
+                        || opaque_region
+                            .as_ref()
+                            .is_some_and(|r| region_covers_rect(r, logical_w, logical_h));
                 }
             }
+        }
+        let is_active_cursor = matches!(
+            &self.cursor_status,
+            CursorImageStatus::Surface(cursor_wl) if cursor_wl == surface
+        );
+        if is_active_cursor {
+            self.refresh_cursor_state();
+            self.dirty = true;
         }
         if let Some(w) = self.windows.iter().find(|w| w.role.wl_surface() == surface) {
             let mapped = self.images.contains_key(surface);
@@ -807,8 +934,8 @@ impl CompositorHandler for State {
                 let _ = popup.send_configure();
             }
         }
-        // Idle cursor/drag-icon clients do not invalidate the output. Their
-        // buffers still have the same release and lifetime guarantees.
+        // Idle drag-icon clients do not invalidate the output. Active cursor
+        // surfaces already set `dirty = true` above to refresh hardware cursors.
         if matches!(
             smithay::wayland::compositor::get_role(surface),
             Some(
@@ -823,7 +950,38 @@ impl CompositorHandler for State {
     fn destroyed(&mut self, surface: &WlSurface) {
         self.images.remove(surface);
         self.pending_frames.retain(|f| f.surface != *surface);
+        if matches!(
+            &self.cursor_status,
+            CursorImageStatus::Surface(cursor_wl) if cursor_wl == surface
+        ) {
+            self.cursor_status = CursorImageStatus::default_named();
+            self.refresh_cursor_state();
+        }
         self.dirty = true;
+    }
+}
+
+impl DmabufHandler for State {
+    fn dmabuf_state(&mut self) -> &mut DmabufState {
+        &mut self.dmabuf
+    }
+
+    fn dmabuf_imported(
+        &mut self,
+        _global: &DmabufGlobal,
+        dmabuf: Dmabuf,
+        notifier: ImportNotifier,
+    ) {
+        let size = dmabuf.size();
+        let supported = matches!(
+            dmabuf.format().code,
+            Fourcc::Xrgb8888 | Fourcc::Argb8888 | Fourcc::Xbgr8888 | Fourcc::Abgr8888
+        );
+        if size.w > 0 && size.h > 0 && dmabuf.num_planes() >= 1 && supported {
+            let _ = notifier.successful::<Self>();
+        } else {
+            notifier.failed();
+        }
     }
 }
 
@@ -965,5 +1123,6 @@ impl XdgDecorationHandler for State {
 delegate_xdg_decoration!(State);
 delegate_compositor!(State);
 delegate_shm!(State);
+delegate_dmabuf!(State);
 delegate_output!(State);
 delegate_xdg_shell!(State);

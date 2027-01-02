@@ -148,11 +148,16 @@ impl LinuxFramebufferPlatform {
 
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(timer);
         let platform_settings: Rc<dyn IPlatformSettings> = Rc::new(DefaultPlatformSettings::new());
+        let cursor_factory: Rc<dyn ICursorFactory> = if self.fb.hardware_cursor().is_some() {
+            Rc::new(crate::output::DrmCursorFactory)
+        } else {
+            Rc::new(CursorFactoryStub)
+        };
         locator
             .bind::<Arc<dyn IRenderLoop>>()
             .to_constant(Rc::new(render_loop))
             .bind::<dyn ICursorFactory>()
-            .to_transient::<CursorFactoryStub>(|stub| stub)
+            .to_constant(cursor_factory)
             .bind::<dyn IPlatformIconLoader>()
             .to_singleton::<LinuxFramebufferIconLoaderStub>(|stub| stub)
             .bind::<dyn IPlatformSettings>()
