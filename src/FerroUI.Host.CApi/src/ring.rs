@@ -2,9 +2,9 @@
 
 use crate::abi::*;
 use crate::compositor::{
-    map_blend_mode, DrawCmd, GradientGeometryData, HostCompositor, HostTarget,
-    LinearGradientRectData, OpacityMaskGradientData, RadialGradientRectData, RoundedRectExtData,
-    StrokeGeometryExtData, VisualDropShadow,
+    hash_positioned_glyphs, map_blend_mode, DrawCmd, GradientGeometryData, HostCompositor,
+    HostTarget, LinearGradientRectData, OpacityMaskGradientData, RadialGradientRectData,
+    ReplayCaches, RoundedRectExtData, StrokeGeometryExtData, VisualDropShadow,
 };
 use crate::store::{set_last_error, HostObject, HostStore};
 use ferroui_geometry::{Matrix, Point, Rect, Size, Vector};
@@ -290,7 +290,7 @@ pub fn decode_display_list_ring(
         let payload = &ring_bytes[payload_start..offset + cmd_total_bytes];
         offset += cmd_total_bytes;
 
-        if let Some(cmd) = decode_draw_command(store, compositor, &mut scratch_glyphs, op, payload)? {
+        if let Some(cmd) = decode_draw_command(store, compositor, &mut scratch_glyphs, None, op, payload)? {
             out.push(cmd);
         }
     }
@@ -598,9 +598,14 @@ fn dispatch_command(
 
         // ---- Immediate / Draw-List 2D Ops (0x30..0x5E) ----
         draw_op => {
-            let mut scratch_glyphs = std::mem::take(&mut target.scratch_glyphs);
-            let res = decode_draw_command(store, compositor, &mut scratch_glyphs, draw_op, payload);
-            target.scratch_glyphs = scratch_glyphs;
+            let res = decode_draw_command(
+                store,
+                compositor,
+                &mut target.scratch_glyphs,
+                Some(&mut target.replay_caches),
+                draw_op,
+                payload,
+            );
             if let Some(cmd) = res? {
                 target.push_draw_cmd(cmd);
             }
@@ -614,6 +619,7 @@ fn decode_draw_command(
     store: &HostStore,
     compositor: &HostCompositor,
     scratch_glyphs: &mut Vec<GlyphInfo>,
+    replay_caches: Option<&mut ReplayCaches>,
     op: u8,
     payload: &[u8],
 ) -> Result<Option<DrawCmd>, FerroHostStatus> {
@@ -799,10 +805,91 @@ fn decode_draw_command(
             let adv_raw = if has_advances { c.read_bytes(adv_bytes)? } else { &[] };
             let off_raw = if has_offsets { c.read_bytes(off_bytes)? } else { &[] };
 
+            let ids_exact = &ids_raw[..glyph_count * 2];
+            let flags_masked = flags & 3;
+            let em_bits = em.to_bits();
+            let cache_eligible = glyph_count <= 2048;
+
+            if let Some(caches) = replay_caches {
+                if cache_eligible {
+                    let hash = hash_positioned_glyphs(
+                        font_handle,
+                        em_bits,
+                        flags_masked,
+                        glyph_count as u32,
+                        ids_exact,
+                        adv_raw,
+                        off_raw,
+                    );
+                    if let Some(cached) = caches.get_positioned(
+                        hash,
+                        font_handle,
+                        em_bits,
+                        flags_masked,
+                        glyph_count as u32,
+                        ids_exact,
+                        adv_raw,
+                        off_raw,
+                    ) {
+                        return Ok(Some(DrawCmd::GlyphRun {
+                            glyph_run: cached,
+                            x: baseline_x,
+                            y: baseline_y,
+                            color: unpack_rgba8(rgba8),
+                        }));
+                    }
+
+                    scratch_glyphs.clear();
+                    scratch_glyphs.reserve(glyph_count);
+                    for i in 0..glyph_count {
+                        let gid = u16::from_le_bytes([ids_exact[i * 2], ids_exact[i * 2 + 1]]);
+                        let adv = if has_advances {
+                            f32::from_le_bytes(adv_raw[i * 4..i * 4 + 4].try_into().unwrap()) as f64
+                        } else {
+                            font.typeface
+                                .try_get_horizontal_glyph_advance(gid)
+                                .unwrap_or((design_em * 0.55) as u16) as f64
+                                * scale
+                        };
+                        let offset = if has_offsets {
+                            let ox = f32::from_le_bytes(off_raw[i * 8..i * 8 + 4].try_into().unwrap()) as f64;
+                            let oy = f32::from_le_bytes(off_raw[i * 8 + 4..i * 8 + 8].try_into().unwrap()) as f64;
+                            Vector::new(ox, oy)
+                        } else {
+                            Vector::new(0.0, 0.0)
+                        };
+                        scratch_glyphs.push(GlyphInfo::with_offset(gid, i as i32, adv, offset));
+                    }
+                    let glyph_run = compositor.renderer.render_interface().create_glyph_run(
+                        &font.typeface,
+                        em,
+                        scratch_glyphs,
+                        Point::new(0.0, 0.0),
+                    );
+                    caches.insert_positioned(
+                        hash,
+                        font_handle,
+                        em_bits,
+                        flags_masked,
+                        glyph_count as u32,
+                        ids_exact,
+                        adv_raw,
+                        off_raw,
+                        Arc::clone(&glyph_run),
+                    );
+                    return Ok(Some(DrawCmd::GlyphRun {
+                        glyph_run,
+                        x: baseline_x,
+                        y: baseline_y,
+                        color: unpack_rgba8(rgba8),
+                    }));
+                }
+            }
+
             scratch_glyphs.clear();
             scratch_glyphs.reserve(glyph_count);
             for i in 0..glyph_count {
-                let gid = u16::from_le_bytes([ids_raw[i * 2], ids_raw[i * 2 + 1]]);
+                let gid = u16::from_le_bytes([ids_exact[i * 2], ids_exact[i * 2 + 1]]);
                 let adv = if has_advances {
                     f32::from_le_bytes(adv_raw[i * 4..i * 4 + 4].try_into().unwrap()) as f64
                 } else {
@@ -824,12 +911,12 @@ fn decode_draw_command(
                 &font.typeface,
                 em,
                 scratch_glyphs,
-                Point::new(baseline_x as f64, baseline_y as f64),
+                Point::new(0.0, 0.0),
             );
             Ok(Some(DrawCmd::GlyphRun {
                 glyph_run,
-                x: 0.0,
-                y: 0.0,
+                x: baseline_x,
+                y: baseline_y,
                 color: unpack_rgba8(rgba8),
             }))
         }
