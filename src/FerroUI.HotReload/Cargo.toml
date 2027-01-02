@@ -19,12 +19,16 @@ group = "tools"
 ferroui-reload-protocol = { workspace = true, features = ["editor-events"] }
 serde_json = "1"
 ferroui-base = { workspace = true, features = ["full-themes", "hot-reload"] }
+ferroui-rendering-contracts = { workspace = true, features = ["shader-effects"] }
 ferroui-controls.workspace = true
 ferroui-markup-xaml = { workspace = true, features = ["hot-reload"] }
 ferroui-markup-xaml-loader = { workspace = true, features = ["hot-reload"] }
 roxmltree.workspace = true
 # `url::Url`, the URL of a document: the base URI of the loaders and the key of the maps (C5 of #423).
 url.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

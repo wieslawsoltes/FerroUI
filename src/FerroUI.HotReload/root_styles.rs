@@ -197,20 +197,38 @@ impl PreparedReload for Change {
         if *self.container.snapshot() != self.original {
             return Err(ReloadError::RestartRequired("Inline styles changed after preparation".into()));
         }
+        let implicit_theme = self.old.iter().any(crate::styles::style_has_implicit_theme)
+            || self.new.iter().any(crate::styles::style_has_implicit_theme);
         self.resources.commit().map_err(ReloadError::RestartRequired)?;
         self.started = true;
         self.container.remove_range(self.index, self.old.len());
         self.container.insert_range(self.index, self.new.clone());
+        if implicit_theme {
+            if let Some(owner) = self.container.owner() {
+                owner.notify_hosted_resources_changed(
+                    ferroui_base::controls::ResourcesChangedEventArgs::create_with_implicit_themes(),
+                );
+            }
+        }
         Ok(())
     }
     fn rollback(&mut self) {
         if self.started {
+            let implicit_theme = self.old.iter().any(crate::styles::style_has_implicit_theme)
+                || self.new.iter().any(crate::styles::style_has_implicit_theme);
             for style in &self.new {
                 self.container.remove(style.clone());
             }
             for (offset, style) in self.old.iter().enumerate() {
                 if !self.container.contains(style.clone()) {
                     self.container.insert(self.index + offset, style.clone());
+                }
+            }
+            if implicit_theme {
+                if let Some(owner) = self.container.owner() {
+                    owner.notify_hosted_resources_changed(
+                        ferroui_base::controls::ResourcesChangedEventArgs::create_with_implicit_themes(),
+                    );
                 }
             }
             self.started = false;

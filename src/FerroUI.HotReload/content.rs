@@ -16,6 +16,7 @@ pub struct ContentReloadTarget {
     accepted_source: Rc<RefCell<String>>,
     state_adapters: Vec<Rc<dyn crate::ControlStateAdapter>>,
     restoration: crate::control_state::StateRestoration,
+    in_place_patching: bool,
 }
 impl ContentReloadTarget {
     pub fn new(
@@ -35,7 +36,14 @@ impl ContentReloadTarget {
             accepted_source: Rc::new(RefCell::new(String::new())),
             state_adapters: Vec::new(),
             restoration: Default::default(),
+            in_place_patching: false,
         }
+    }
+    /// Enables sub-millisecond in-place control-tree patching for literal attribute
+    /// and text edits when the element topology is unchanged.
+    pub fn with_in_place_patching(mut self, enabled: bool) -> Self {
+        self.in_place_patching = enabled;
+        self
     }
     /// Add application state transfer for uniquely identified, compatible controls.
     /// Restoration runs after a successful revision, alongside built-in state transfer.
@@ -114,6 +122,43 @@ impl ReloadTarget for ContentReloadTarget {
                 "A class root requires an explicit reload adapter".into(),
             ));
         }
+        let before_source = {
+            let stored = self.accepted_source.borrow();
+            if stored.is_empty() {
+                crate::accepted_source(&self.uri).unwrap_or_default()
+            } else {
+                stored.clone()
+            }
+        };
+        if crate::can_patch_document_in_place(
+            &self.uri,
+            &self.dependencies,
+            self.in_place_patching,
+            &before_source,
+            source,
+        ) {
+            if let Some(live_root) = host
+                .content()
+                .as_ref()
+                .and_then(ferroui_markup_xaml::FromXamlObject::from_xaml_object)
+            {
+                let context = crate::xaml_patch::PatchContext {
+                    document_uri: &self.uri,
+                    owned_root_properties: None,
+                    panel_child_slice: None,
+                    allow_root_subclass: false,
+                };
+                if let Some(change) = crate::xaml_patch::try_prepare_in_place(
+                    &live_root,
+                    &before_source,
+                    source,
+                    self.accepted_source.clone(),
+                    &context,
+                )? {
+                    return Ok(change);
+                }
+            }
+        }
         let uri = crate::document_url(&self.uri)
             .ok_or_else(|| ReloadError::Failed("Document URI must be absolute".into()))?;
         let runtime_source = crate::identity::runtime_source(source)?;
@@ -125,10 +170,10 @@ impl ReloadTarget for ContentReloadTarget {
             restoration: self.restoration.clone(),
             state: Rc::new(crate::state::ViewState::capture_document(
                 host.content().as_ref(), Some(&self.uri),
-                &self.accepted_source.borrow(),
+                &before_source,
                 &self.state_adapters,
             )),
-            old_source: self.accepted_source.borrow().clone(),
+            old_source: before_source,
             new_source: source.clone(),
             accepted_source: self.accepted_source.clone(),
             detached_context: None,

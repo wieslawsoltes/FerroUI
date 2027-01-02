@@ -90,6 +90,16 @@ impl XamlSourceInfo {
         self
     }
 
+    /// Update source coordinates and revision while keeping existing `source_uri`
+    /// and `loader_uri` intact for in-place hot-reload patching.
+    #[doc(hidden)]
+    pub fn with_location_and_revision(mut self, line: i32, column: i32, revision: u64) -> Self {
+        self.line_number = line;
+        self.line_position = column;
+        self.source_revision = Some(revision);
+        self
+    }
+
     /// The source text's development reload fingerprint, when emitted by the compiler.
     pub fn source_revision(&self) -> Option<u64> {
         self.source_revision

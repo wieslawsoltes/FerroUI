@@ -8,9 +8,24 @@ use crate::{DawnError, DawnTextureFormat, DawnTextureInfo, DawnTextureUsage};
 use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
 use ferroui_rendering_contracts::PixelSize;
 
-/// Returns the shared WGSL shader source for `Viewport3D` rendering on Dawn.
+use std::borrow::Cow;
+
+/// Returns the built-in WGSL shader source for `Viewport3D` rendering on Dawn.
 pub const fn scene3d_wgsl_source() -> &'static str {
     ferroui_render3d::shader::SCENE3D_WGSL
+}
+
+/// Returns the active `(shader_revision, wgsl_source)` for `Viewport3D` rendering on Dawn,
+/// resolving any live override installed in [`ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry`].
+pub fn active_scene3d_wgsl_source() -> (u64, Cow<'static, str>) {
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+        ShaderHotReloadRegistry, ShaderTargetId,
+    };
+    let (revision, active) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::Scene3D);
+    match active {
+        Some(override_entry) => (revision, Cow::Owned(override_entry.source.to_string())),
+        None => (revision, Cow::Borrowed(ferroui_render3d::shader::SCENE3D_WGSL)),
+    }
 }
 
 /// Target texture description for rendering a 3D scene into a Dawn texture for zero-copy Skia

@@ -27,10 +27,18 @@ mod root_styles;
 mod root_preview;
 #[cfg(test)]
 mod root_binding_tests;
+mod shaders;
 mod styles;
 mod source_info;
+mod theme_patch;
+mod xaml_patch;
+pub use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+    ShaderHotReloadRegistry, ShaderOverride, ShaderReloadReceipt, ShaderReloadSubscription,
+    ShaderTargetId, ShaderValidationError,
+};
 pub use panel::PanelReloadTarget;
 pub use resources::ResourceReloadTarget;
+pub use shaders::ShaderReloadTarget;
 pub use styles::StyleReloadTarget;
 mod content;
 mod control_state;
@@ -89,6 +97,7 @@ pub struct ReloadOutcome {
     pub diagnostic: Option<String>,
     pub preparation: Duration,
     pub application: Duration,
+    pub patched_in_place: bool,
 }
 /// An adapter must keep its prior state until `finish`. Rollback must also undo a partially
 /// failed commit. Preparation must not change the live tree or run irreversible user effects.
@@ -128,6 +137,7 @@ pub struct HotReloadSession {
     source_registration: Option<ferroui_markup_xaml::source_overlay::SourceRegistration>,
     contracts: BTreeMap<String, DocumentContract>,
     runtime_contracts: bool,
+    in_place_patching: bool,
     build_contracts: Option<Rc<contract::BuildContracts>>,
     pending: BTreeMap<String, String>,
     read_errors: BTreeMap<String, String>,
@@ -152,14 +162,29 @@ impl HotReloadSession {
         session.runtime_contracts = true;
         session
     }
+    /// Enables sub-millisecond stateful in-place patching across compatible targets
+    /// and skips rebuilding views when a resource edit only touches keys that are
+    /// not consumed via `StaticResource` in those views.
+    pub fn with_in_place_patching(mut self, enabled: bool) -> Self {
+        self.in_place_patching = enabled;
+        self
+    }
+    /// Enables or disables sub-millisecond stateful in-place patching for subsequent reloads.
+    pub fn set_in_place_patching(&mut self, enabled: bool) {
+        self.in_place_patching = enabled;
+    }
     pub fn register_document(&mut self, uri: String, source: String) -> Result<(), ReloadError> {
         let uri = document_key(&uri);
-        if self.contracts.contains_key(&uri) {
+        if self.contracts.contains_key(&uri) || self.accepted.contains_key(&uri) {
             return Err(ReloadError::Failed(format!(
                 "Document already registered: {uri}"
             )));
         }
-        let contract = DocumentContract::parse_with_build(&source, self.build_contracts.as_deref())?;
+        let contract = if is_wgsl_document(&uri) {
+            None
+        } else {
+            Some(DocumentContract::parse_with_build(&source, self.build_contracts.as_deref())?)
+        };
         if self.source_registration.is_none() {
             self.source_registration = Some(
                 ferroui_markup_xaml::source_overlay::SourceRegistration::with_files(
@@ -173,9 +198,25 @@ impl HotReloadSession {
             .check_document(&uri)
             .map_err(ReloadError::Failed)?;
         self.source_registration.as_ref().unwrap().register_compiled_source(&uri, &source);
-        self.contracts.insert(uri.clone(), contract);
+        if let Some(contract) = contract {
+            self.contracts.insert(uri.clone(), contract);
+        }
         Rc::make_mut(&mut self.accepted).insert(uri, source);
         *self.published.borrow_mut() = self.accepted.clone();
+        Ok(())
+    }
+    /// Registers a document alongside its filesystem path so editor protocol
+    /// notifications (`FERROUI_RELOAD_V1`, including `Language::Wgsl` shaders)
+    /// report the source file path when reloads apply or fail.
+    pub fn register_document_file(
+        &mut self,
+        uri: String,
+        path: std::path::PathBuf,
+        source: String,
+    ) -> Result<(), ReloadError> {
+        let key = document_key(&uri);
+        self.register_document(uri, source)?;
+        Rc::make_mut(&mut self.source_files).insert(key, path);
         Ok(())
     }
     /// New instances populate from the last accepted snapshot. Existing instances need
@@ -403,6 +444,7 @@ impl HotReloadSession {
             diagnostic: None,
             preparation: Duration::ZERO,
             application: Duration::ZERO,
+            patched_in_place: false,
         };
         if self
             .watch_revision
@@ -442,6 +484,17 @@ impl HotReloadSession {
         let mut candidate = (*self.accepted).clone();
         let mut candidate_contracts = BTreeMap::new();
         for (uri, text) in &pending {
+            if is_wgsl_document(uri) {
+                if !self.accepted.contains_key(uri) {
+                    outcome.fail(ReloadError::RestartRequired(format!(
+                        "Unregistered document: {uri}"
+                    )));
+                    outcome.preparation = start.elapsed();
+                    return Some(outcome);
+                }
+                candidate.insert(uri.clone(), text.clone());
+                continue;
+            }
             if let (Some(contracts), Some(before)) = (&self.build_contracts, self.accepted.get(uri)) {
                 let check = contracts.fingerprint(before).and_then(|baseline| {
                     if baseline == contracts.fingerprint(text)? {
@@ -489,6 +542,29 @@ impl HotReloadSession {
         let candidate = Rc::new(candidate);
         self.targets.retain(|target| target.strong_count() != 0);
         let affected: BTreeSet<_> = pending.keys().cloned().collect();
+        let changed_resource_keys = self
+            .in_place_patching
+            .then(|| {
+                let mut all_keys = BTreeSet::new();
+                for (uri, new_text) in &pending {
+                    let old_text = self.accepted.get(uri)?;
+                    let keys = theme_patch::diff_literal_resource_keys(old_text, new_text)?;
+                    all_keys.extend(keys);
+                }
+                if !theme_patch::expand_transitive_resource_keys(&mut all_keys, &self.accepted)
+                    || !theme_patch::expand_transitive_resource_keys(&mut all_keys, &candidate)
+                {
+                    return None;
+                }
+                Some(all_keys)
+            })
+            .flatten();
+        let in_place_guard = InPlaceSessionScope::enter(
+            self.in_place_patching,
+            self.accepted.clone(),
+            candidate.clone(),
+            affected.clone(),
+        );
         let prepared = with_sources(candidate.clone(), || {
             let (include_targets, _) = discovered?;
             let ambient_documents: Vec<_> = include_targets
@@ -502,19 +578,43 @@ impl HotReloadSession {
             let mut consumers = Vec::new();
             let mut covered = BTreeSet::new();
             for target in self.targets.iter().filter_map(Weak::upgrade).chain(include_targets) {
-                let mut documents = target.documents();
+                let own_documents = target.documents();
+                let mut documents = own_documents.clone();
                 documents.extend(ambient_documents.iter().cloned());
                 let dependencies = dependencies_of(documents, &candidate);
                 if !dependencies.is_disjoint(&affected) {
                     if let Some(resource) =
                         catch_reload(|| target.clone().resource_preparation(candidate.clone()))?
                     {
+                        note_resource_or_style_affected();
                         resource.register(&previews)?;
                         resources.push(resource);
+                        covered.extend(dependencies);
                     } else {
-                        consumers.push(target);
+                        // When in-place patching is active and only literal ResourceDictionary keys
+                        // changed, skip rebuilding consumer views that do not reference any changed
+                        // (or transitively affected) key through StaticResource (DynamicResource
+                        // consumers update live).
+                        let skip_consumer = changed_resource_keys.as_ref().is_some_and(|keys| {
+                            let own_deps = dependencies_of(own_documents.clone(), &candidate);
+                            let non_resource_docs: Vec<&String> = own_deps
+                                .iter()
+                                .filter(|doc_uri| !affected.contains(*doc_uri))
+                                .collect();
+                            if non_resource_docs.is_empty() {
+                                return false;
+                            }
+                            !non_resource_docs.iter().any(|doc_uri| {
+                                candidate.get(*doc_uri).is_none_or(|src| {
+                                    theme_patch::document_references_any_static_resource(src, keys)
+                                })
+                            })
+                        });
+                        if !skip_consumer {
+                            consumers.push(target);
+                            covered.extend(dependencies);
+                        }
                     }
-                    covered.extend(dependencies);
                 }
             }
             if !affected.is_subset(&covered) {
@@ -556,12 +656,14 @@ impl HotReloadSession {
         let start = Instant::now();
         let result = with_sources(candidate.clone(), || {
             for index in 0..prepared.len() {
+                in_place_guard.begin_target_commit();
                 if let Err(error) = catch_reload(|| prepared[index].commit()) {
                     for previous in prepared[..=index].iter_mut().rev() {
                         previous.rollback();
                     }
                     return Err(error);
                 }
+                in_place_guard.finish_target_commit();
             }
             if let Err(error) = catch_reload(finalize) {
                 for change in prepared.iter_mut().rev() {
@@ -575,6 +677,7 @@ impl HotReloadSession {
         match result {
             Err(error) => outcome.fail(error),
             Ok(()) => {
+                outcome.patched_in_place = in_place_guard.all_committed_in_place(prepared.len());
                 self.pending.clear();
                 self.contracts.extend(candidate_contracts);
                 self.accepted = candidate;
@@ -585,6 +688,7 @@ impl HotReloadSession {
                 }
             }
         }
+        drop(in_place_guard);
         Some(outcome)
     }
 }
@@ -600,6 +704,8 @@ impl ReloadOutcome {
 }
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod sub_ms_tests;
 
 ferroui_base::ferro_thread_local! {
     /// The open scopes of [`catch_reload`] on the thread, innermost last: the depth of the
@@ -607,6 +713,166 @@ ferroui_base::ferro_thread_local! {
     /// it ([`raise_reload_error`]).
     static RELOAD_SCOPES: std::cell::RefCell<Vec<(usize, Option<ReloadError>)>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    static IN_PLACE_SCOPES: std::cell::RefCell<Vec<InPlaceFrame>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+struct InPlaceFrame {
+    enabled: bool,
+    accepted: Rc<Sources>,
+    candidate: Rc<Sources>,
+    affected: BTreeSet<String>,
+    resource_or_style_affected: bool,
+    current_target_in_place: bool,
+    in_place_commits: usize,
+}
+
+struct InPlaceSessionScope {
+    depth: usize,
+}
+
+impl InPlaceSessionScope {
+    fn enter(
+        enabled: bool,
+        accepted: Rc<Sources>,
+        candidate: Rc<Sources>,
+        affected: BTreeSet<String>,
+    ) -> Self {
+        let depth = IN_PLACE_SCOPES.with(|scopes| {
+            let mut scopes = scopes.borrow_mut();
+            scopes.push(InPlaceFrame {
+                enabled,
+                accepted,
+                candidate,
+                affected,
+                resource_or_style_affected: false,
+                current_target_in_place: false,
+                in_place_commits: 0,
+            });
+            scopes.len()
+        });
+        Self { depth }
+    }
+
+    fn begin_target_commit(&self) {
+        IN_PLACE_SCOPES.with(|scopes| {
+            if let Some(frame) = scopes.borrow_mut().get_mut(self.depth - 1) {
+                frame.current_target_in_place = false;
+            }
+        });
+    }
+
+    fn finish_target_commit(&self) {
+        IN_PLACE_SCOPES.with(|scopes| {
+            if let Some(frame) = scopes.borrow_mut().get_mut(self.depth - 1) {
+                if frame.current_target_in_place {
+                    frame.in_place_commits += 1;
+                    frame.current_target_in_place = false;
+                }
+            }
+        });
+    }
+
+    fn all_committed_in_place(&self, total_commits: usize) -> bool {
+        total_commits > 0
+            && IN_PLACE_SCOPES.with(|scopes| {
+                scopes
+                    .borrow()
+                    .get(self.depth - 1)
+                    .is_some_and(|frame| frame.in_place_commits == total_commits)
+            })
+    }
+}
+
+impl Drop for InPlaceSessionScope {
+    fn drop(&mut self) {
+        IN_PLACE_SCOPES.with(|scopes| {
+            let mut scopes = scopes.borrow_mut();
+            if scopes.len() == self.depth {
+                scopes.pop();
+            }
+        });
+    }
+}
+
+pub(crate) fn in_place_patching_enabled() -> bool {
+    IN_PLACE_SCOPES.with(|scopes| {
+        scopes
+            .borrow()
+            .last()
+            .is_some_and(|frame| frame.enabled)
+    })
+}
+
+fn note_resource_or_style_affected() {
+    IN_PLACE_SCOPES.with(|scopes| {
+        if let Some(frame) = scopes.borrow_mut().last_mut() {
+            frame.resource_or_style_affected = true;
+        }
+    });
+}
+
+/// Returns `true` when in-place XML literal patching is enabled for `uri` and no
+/// external resource/style or explicit/transitive dependency document was modified
+/// in the same revision (which could require re-evaluating `StaticResource` lookups).
+pub(crate) fn can_patch_document_in_place(
+    uri: &str,
+    dependencies: &[String],
+    target_enabled: bool,
+    before_source: &str,
+    after_source: &str,
+) -> bool {
+    if before_source == after_source {
+        return false;
+    }
+    IN_PLACE_SCOPES.with(|scopes| {
+        let scopes = scopes.borrow();
+        let Some(frame) = scopes.last() else {
+            return target_enabled;
+        };
+        if !(target_enabled || frame.enabled) {
+            return false;
+        }
+        if frame.resource_or_style_affected {
+            return false;
+        }
+        if dependencies
+            .iter()
+            .any(|dep| dep != uri && frame.affected.contains(dep))
+        {
+            return false;
+        }
+        let mut roots = dependencies.to_vec();
+        roots.push(uri.to_owned());
+        let candidate_deps = dependencies_of(roots.clone(), &frame.candidate);
+        if candidate_deps
+            .iter()
+            .any(|dep| dep != uri && frame.affected.contains(dep))
+        {
+            return false;
+        }
+        let accepted_deps = dependencies_of(roots, &frame.accepted);
+        !accepted_deps
+            .iter()
+            .any(|dep| dep != uri && frame.affected.contains(dep))
+    })
+}
+
+pub(crate) fn note_in_place_patch() {
+    IN_PLACE_SCOPES.with(|scopes| {
+        if let Some(frame) = scopes.borrow_mut().last_mut() {
+            frame.current_target_in_place = true;
+        }
+    });
+}
+
+pub(crate) fn accepted_source(uri: &str) -> Option<String> {
+    IN_PLACE_SCOPES.with(|scopes| {
+        scopes
+            .borrow()
+            .last()
+            .and_then(|frame| frame.accepted.get(uri).cloned())
+    })
 }
 
 /// An open scope of [`catch_reload`]; closed when dropped, also when the action panics.
@@ -758,12 +1024,25 @@ pub(crate) fn include_key(base: &url::Url, source: &str) -> Option<String> {
     reference.resolve(base).ok().map(String::from)
 }
 
+pub(crate) fn is_wgsl_document(uri: &str) -> bool {
+    let path = document_url(uri)
+        .map(|url| url.path().to_owned())
+        .unwrap_or_else(|| uri.split(['?', '#']).next().unwrap_or(uri).to_owned());
+    let file_name = path.rsplit('/').next().unwrap_or(&path);
+    file_name
+        .rsplit_once('.')
+        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("wgsl"))
+}
+
 fn dependencies_of(roots: Vec<String>, sources: &Sources) -> BTreeSet<String> {
     let mut seen = BTreeSet::new();
     let mut pending = roots;
     while let Some(uri) = pending.pop() {
         let key = document_key(&uri);
         if !seen.insert(key.clone()) {
+            continue;
+        }
+        if is_wgsl_document(&key) {
             continue;
         }
         let Some(source) = sources.get(&key) else {

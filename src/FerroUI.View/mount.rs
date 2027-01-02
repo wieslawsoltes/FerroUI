@@ -748,6 +748,8 @@ struct ControlState {
     /// the description of #811). Empty for an instance that can be patched, whose `props` are all
     /// of them.
     listed: ListedProps,
+    /// Owned styles installed by `El::styles` / `styles: [...]`.
+    styles: Option<Box<Vec<Ref<ferroui_base::styling::Style>>>>,
 }
 
 struct MountedProp {
@@ -1042,10 +1044,27 @@ fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInst
             let flat = flatten(raw_children);
             (!flat.is_empty()).then(|| Children::mount(Host::of_control(&control), flat))
         };
+        let styles = element.styles.take();
+        if let Some(styles) = &styles {
+            let target = control.styles();
+            for style in styles.iter() {
+                target.add(style.clone());
+            }
+        }
         control.end_init();
         for attach in &element.on_mount {
             attach(&control);
         }
+        #[cfg(feature = "hot-reload")]
+        if let Some(hot_source) = element.hot_source {
+            crate::hot::register_mounted_control(
+                &control,
+                hot_source,
+                &element.classes,
+                styles.as_deref().map(Vec::as_slice),
+            );
+        }
+        let kept_styles = if patched || cfg!(feature = "hot-reload") { styles } else { None };
         let slot = Slot::single(host, Placed::Control(control.clone()));
         let instance = Rc::new(ControlInstance {
             class: element.class,
@@ -1061,6 +1080,7 @@ fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInst
                 attached,
                 children,
                 listed,
+                styles: kept_styles,
             }),
         });
         // What holds the instances of a tree holds this one; an owner keeps its own as well.
@@ -1265,7 +1285,7 @@ fn update_dynamic(
     unkeyed: &RefCell<Vec<MountedItem>>,
     entries: Vec<Entry>,
 ) {
-    let refresh = state.refresh.replace(false);
+    let refresh = state.refresh.replace(false) || crate::hot::is_hot_patching();
     let parent = state.owner;
     let make = |render: &Rc<dyn Fn() -> Element>, value: Option<Rc<dyn AnyValueEq>>| -> MountedItem {
         let owner = parent.with(Owner::new);
@@ -1569,6 +1589,8 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
             }
         }
         state.classes = element.classes;
+        #[cfg(feature = "hot-reload")]
+        crate::hot::sync_mounted_classes(control, &state.classes);
     }
 
     // Properties: the old values by property; what is equal stays.
@@ -1636,6 +1658,29 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
         state.attached = element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect();
     }
 
+    // Styles: reconcile owned styles in place without recreating the control,
+    // preserving their original cascade position inside `control.styles()`.
+    if state.styles.is_some() || element.styles.is_some() {
+        let same = match (&state.styles, &element.styles) {
+            (Some(old), Some(new)) => styles_equivalent(old, new),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            let target = control.styles();
+            let old = state.styles.take().unwrap_or_default();
+            let new = element.styles.take();
+            replace_styles_preserving_order(
+                &target,
+                &old,
+                new.as_deref().map_or(&[], Vec::as_slice),
+            );
+            state.styles = new;
+            #[cfg(feature = "hot-reload")]
+            crate::hot::sync_mounted_styles(control, state.styles.as_deref().map(Vec::as_slice));
+        }
+    }
+
     // Children.
     let children = flatten(element.children);
     instance.owned(|| match &mut state.children {
@@ -1643,6 +1688,104 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
         None if children.is_empty() => {}
         None => state.children = Some(Children::mount(Host::of_control(control), children)),
     });
+}
+
+/// Replaces `old` styles in `target` with `new` styles while preserving the
+/// cascade insertion index of the first replaced style.
+pub(crate) fn replace_styles_preserving_order(
+    target: &ferroui_base::styling::Styles,
+    old: &[Ref<ferroui_base::styling::Style>],
+    new: &[Ref<ferroui_base::styling::Style>],
+) {
+    let insert_at = old
+        .iter()
+        .filter_map(|style| target.index_of(style.clone()))
+        .min()
+        .unwrap_or_else(|| target.count());
+    for style in old {
+        target.remove(style.clone());
+    }
+    let base = insert_at.min(target.count());
+    for (offset, style) in new.iter().enumerate() {
+        target.insert(base + offset, style.clone());
+    }
+}
+
+fn styles_equivalent(
+    a: &[Ref<ferroui_base::styling::Style>],
+    b: &[Ref<ferroui_base::styling::Style>],
+) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(left, right)| style_equivalent(left, right))
+}
+
+fn style_equivalent(
+    a: &ferroui_base::styling::Style,
+    b: &ferroui_base::styling::Style,
+) -> bool {
+    use ferroui_base::styling::{Setter, SetterValue, Style};
+    if std::ptr::eq(a, b) {
+        return true;
+    }
+    if a.to_display_string() != b.to_display_string() {
+        return false;
+    }
+    if a.has_resources() || b.has_resources() {
+        return false;
+    }
+    if a.has_animations() || b.has_animations() {
+        return false;
+    }
+    let setters_a = a.setters().to_vec();
+    let setters_b = b.setters().to_vec();
+    if setters_a.len() != setters_b.len() {
+        return false;
+    }
+    for (sa, sb) in setters_a.iter().zip(&setters_b) {
+        let (Some(sa), Some(sb)) = (
+            sa.as_any().and_then(|v| v.downcast_ref::<Setter>()),
+            sb.as_any().and_then(|v| v.downcast_ref::<Setter>()),
+        ) else {
+            return false;
+        };
+        let same_prop = match (sa.property(), sb.property()) {
+            (Some(pa), Some(pb)) => std::ptr::eq(pa, pb),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same_prop {
+            return false;
+        }
+        match (sa.value().as_ref(), sb.value().as_ref()) {
+            (Some(SetterValue::Value(va)), Some(SetterValue::Value(vb))) if va == vb => {}
+            (None, None) => {}
+            _ => return false,
+        }
+    }
+    let has_children_a = a.has_children();
+    let has_children_b = b.has_children();
+    if has_children_a != has_children_b {
+        return false;
+    }
+    if !has_children_a {
+        return true;
+    }
+    let children_a = a.children().snapshot();
+    let children_b = b.children().snapshot();
+    if children_a.len() != children_b.len() {
+        return false;
+    }
+    for (ca, cb) in children_a.iter().zip(children_b.iter()) {
+        let (Some(ca), Some(cb)) = (
+            ca.as_object().and_then(|o| o.downcast_ref::<Style>()),
+            cb.as_object().and_then(|o| o.downcast_ref::<Style>()),
+        ) else {
+            return false;
+        };
+        if !style_equivalent(ca, cb) {
+            return false;
+        }
+    }
+    true
 }
 
 /// Stops what a property value started.

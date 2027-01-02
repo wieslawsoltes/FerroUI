@@ -62,6 +62,12 @@ impl<T: ViewClass> Builder for T {
 
     #[inline]
     fn with_editor_source(output: El<T>, location: crate::RsxSourceInfo) -> El<T> {
+        #[cfg(feature = "hot-reload")]
+        let output = {
+            let mut output = output;
+            output.element.hot_source = Some(location);
+            output
+        };
         if crate::hot::record_source_locations() {
             let location = location.with_resolver(crate::hot::source_location);
             return output.prop(crate::RsxSourceInfo::location_property(), Some(location));
@@ -688,17 +694,16 @@ impl<T> El<T> {
     }
 
     /// Adds styles to the control (`Styles` of the control): they apply to
-    /// it and to the controls below it. They are added when the control is
-    /// made.
+    /// it and to the controls below it. Owned styles are reconciled in place
+    /// when a component rerenders or hot-reloads.
     pub fn styles(mut self, styles: impl IntoIterator<Item = crate::style::StyleBuilder>) -> Self {
-        let styles: Vec<_> = styles.into_iter().map(crate::style::StyleBuilder::build).collect();
-        let attach: Attach = Rc::new(move |control: &Ref<Control>| {
-            let target = control.styles();
-            for style in &styles {
-                target.add(style.clone());
-            }
-        });
-        self.element.on_mount.push(attach);
+        let built: Vec<_> = styles.into_iter().map(crate::style::StyleBuilder::build).collect();
+        if !built.is_empty() {
+            self.element
+                .styles
+                .get_or_insert_with(|| Box::new(Vec::new()))
+                .extend(built);
+        }
         self
     }
 

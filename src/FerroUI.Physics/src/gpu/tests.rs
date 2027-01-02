@@ -529,3 +529,144 @@ fn asynchronous_rigid_snapshots_keep_matching_bounds_and_report_mapping_failure(
     drop(integrator);
     device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
 }
+
+#[test]
+fn wgsl_hot_reload_swaps_compute_pipelines_without_dropping_gpu_buffers() {
+    let _gpu = test_gpu_lock();
+    let Some(mut solver) = test_particle_solver(4) else {
+        eprintln!("GPU shader hot-reload test skipped: no compatible adapter");
+        return;
+    };
+
+    // Upload a single particle and advance once on the baseline shader.
+    assert!(solver.try_upload_particles(&[GpuParticle {
+        pos: [0.0, 0.0],
+        vel: [2.0, 0.0],
+        ..Default::default()
+    }]));
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    let mut after_step1 = Vec::new();
+    assert!(solver.readback_particles(&mut after_step1));
+    assert!((after_step1[0].pos[0] - 0.2).abs() < 1e-4, "baseline pos={:?}", after_step1[0].pos);
+
+    // Hot-reload particle compute shader to move at 3x speed WITHOUT re-uploading GPU buffers!
+    let boosted_particle_wgsl = PARTICLE_PHYSICS_WGSL.replace(
+        "p.pos = p.pos + p.vel * params.dt;",
+        "p.pos = p.pos + p.vel * params.dt * 3.0;",
+    );
+    assert_ne!(boosted_particle_wgsl, PARTICLE_PHYSICS_WGSL);
+    solver
+        .reload_shader(&boosted_particle_wgsl)
+        .expect("valid particle WGSL hot reload");
+    assert_eq!(solver.particle_count(), 1, "resident particle count must survive shader swap");
+
+    // Step again on the resident GPU buffer: 0.2 + (2.0 * 0.1 * 3.0) = 0.8!
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    let mut after_step2 = Vec::new();
+    assert!(solver.readback_particles(&mut after_step2));
+    assert!(
+        (after_step2[0].pos[0] - 0.8).abs() < 1e-4,
+        "hot-reloaded shader must operate on preserved GPU particle buffer: {:?}",
+        after_step2[0].pos
+    );
+
+    // Invalid WGSL must fail cleanly while preserving the active boosted pipeline and GPU buffers.
+    assert!(solver.reload_shader("fn invalid_wgsl( {{{").is_err());
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    let mut after_step3 = Vec::new();
+    assert!(solver.readback_particles(&mut after_step3));
+    assert!(
+        (after_step3[0].pos[0] - 1.4).abs() < 1e-4,
+        "failed shader reload must preserve live pipeline and GPU state: {:?}",
+        after_step3[0].pos
+    );
+
+    // Rigid-body compute integrator: verify zero-buffer-drop hot reload too.
+    let Some(mut integrator) = test_rigid_integrator() else {
+        return;
+    };
+    let body = GpuRigidBodyRecord {
+        pos: [1.0, 0.0],
+        vel: [2.0, 0.0],
+        inv_mass: 1.0,
+        ..Default::default()
+    };
+    assert!(integrator.upload_bodies(&[body], &[0.5]));
+    assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    let mut bodies = Vec::new();
+    let mut aabbs = Vec::new();
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert!((bodies[0].pos[0] - 1.2).abs() < 1e-4);
+
+    let boosted_rigid_wgsl = RIGID_INTEGRATE_WGSL.replace(
+        "b.pos = b.pos + b.vel * params.dt;",
+        "b.pos = b.pos + b.vel * params.dt * 4.0;",
+    );
+    assert_ne!(boosted_rigid_wgsl, RIGID_INTEGRATE_WGSL);
+    integrator
+        .reload_shader(&boosted_rigid_wgsl)
+        .expect("valid rigid WGSL hot reload");
+    assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    // Resident position 1.2 + (2.0 * 0.1 * 4.0) = 2.0 without re-uploading!
+    assert!(
+        (bodies[0].pos[0] - 2.0).abs() < 1e-4,
+        "hot-reloaded rigid shader must preserve GPU body buffer: {:?}",
+        bodies[0].pos
+    );
+    assert!(integrator.reload_shader("broken wgsl {{{{").is_err());
+    assert!(integrator.step_gpu([0.0, 0.0], 0.1));
+    assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
+    assert!((bodies[0].pos[0] - 2.8).abs() < 1e-4);
+}
+
+#[cfg(feature = "ferroui")]
+#[test]
+fn wgsl_hot_reload_registry_drives_physics_step_and_guards_invalid_initial_override() {
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+        ShaderHotReloadRegistry, ShaderTargetId,
+    };
+
+    let _gpu = test_gpu_lock();
+    struct ResetGuard;
+    impl Drop for ResetGuard {
+        fn drop(&mut self) {
+            ShaderHotReloadRegistry::clear(&ShaderTargetId::PhysicsParticles);
+            ShaderHotReloadRegistry::clear(&ShaderTargetId::PhysicsRigidBodies);
+        }
+    }
+    let _reset = ResetGuard;
+
+    // An active invalid override at solver construction time must fall back cleanly to built-in WGSL.
+    let _bad_init = ShaderHotReloadRegistry::install(ShaderTargetId::PhysicsParticles, "not valid wgsl {{{");
+    let Some(mut solver) = test_particle_solver(4) else {
+        eprintln!("GPU shader hot-reload registry test skipped: no compatible adapter");
+        return;
+    };
+    assert!(solver.try_upload_particles(&[GpuParticle {
+        pos: [0.0, 0.0],
+        vel: [1.0, 0.0],
+        ..Default::default()
+    }]));
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    let mut out = Vec::new();
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.1).abs() < 1e-4, "fallback pos={:?}", out[0].pos);
+
+    // Installing a live override in ShaderHotReloadRegistry is picked up automatically by step_gpu().
+    let fast_wgsl = PARTICLE_PHYSICS_WGSL.replace(
+        "p.pos = p.pos + p.vel * params.dt;",
+        "p.pos = p.pos + p.vel * params.dt * 5.0;",
+    );
+    let receipt = ShaderHotReloadRegistry::install(ShaderTargetId::PhysicsParticles, fast_wgsl);
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.6).abs() < 1e-4, "registry boosted pos={:?}", out[0].pos);
+
+    // Clearing the registry restores built-in WGSL from the LRU cache cleanly without dropping buffers.
+    ShaderHotReloadRegistry::restore(ShaderTargetId::PhysicsParticles, None);
+    let _ = receipt;
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.7).abs() < 1e-4, "restored built-in pos={:?}", out[0].pos);
+}

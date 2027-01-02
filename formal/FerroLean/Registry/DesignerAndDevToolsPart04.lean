@@ -238,7 +238,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_tui_step_count_exact" "Tools/Cli" "src/tools/FerroUI.Cli/src/tui.rs" "L1-L180" "ferroui-cli terminal wizard executes all 6 canonical setup steps.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICli.Root.ferroui_cli_completions_four_shells_distinct" "Tools/Cli" "src/tools/FerroUI.Cli/src/completions.rs" "L1-L40" "ferroui-cli shell completion generator supports 4 distinct shells (bash, zsh, fish, powershell).",
   LawEntry.mk "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_host_theme_partition_total" "Tools/SetupUI" "src/tools/FerroUI.Setup.Ui/src/lib.rs" "L1-L45" "ferroui-setup-ui host_theme_style cleanly partitions macOS, Windows, and Linux/other themes.",
-  LawEntry.mk "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_main_arg_parse_terminates" "Tools/SetupUI" "src/tools/FerroUI.Setup.Ui/src/main.rs" "L1-L35" "ferroui-setup-ui CLI argument loop advances strictly monotonically and terminates."
+  LawEntry.mk "FerroLean.Src.Tools.FerroUISetupUI.Root.ferroui_setup_ui_main_arg_parse_terminates" "Tools/SetupUI" "src/tools/FerroUI.Setup.Ui/src/main.rs" "L1-L35" "ferroui-setup-ui CLI argument loop advances strictly monotonically and terminates.",
+  LawEntry.mk "FerroLean.Src.FerroUIDesigner.RootFilesPart13.runtime_patch_property_slot_precedence" "designerAndDevTools" "src/FerroUI.Designer/runtime_patch.rs" "L1-L40" "runtime_patch.rs: transactional Designer artboard property patch slots satisfy local-over-default precedence and idempotent clear."
 ]
 
 end FerroLean.Registry.DesignerAndDevToolsPart04

@@ -194,6 +194,8 @@ pub struct FerroXamlIlCompiler {
     binding_transformer: Rc<FerroBindingExtensionTransformer>,
     add_source_info_transformer: Rc<FerroXamlIlAddSourceInfoTransformer>,
     resource_transformer: Rc<FerroXamlResourceTransformer>,
+    #[cfg(feature = "loader")]
+    resource_capacity_transformer: Rc<FerroXamlIlEnsureResourceDictionaryCapacityTransformer>,
     /// How custom conditions of conditional namespaces are answered.
     custom_conditions: std::cell::Cell<CustomConditions>,
 }
@@ -225,6 +227,8 @@ impl FerroXamlIlCompiler {
         let binding_transformer = Rc::new(FerroBindingExtensionTransformer::new());
         let add_source_info_transformer = Rc::new(FerroXamlIlAddSourceInfoTransformer::new());
         let resource_transformer = Rc::new(FerroXamlResourceTransformer::new());
+        let resource_capacity_transformer =
+            Rc::new(FerroXamlIlEnsureResourceDictionaryCapacityTransformer::new());
 
         // Before everything else
 
@@ -321,9 +325,9 @@ impl FerroXamlIlCompiler {
 
         transformers.push(Box::new(FerroXamlIlControlTemplatePriorityTransformer));
         transformers.push(Box::new(FerroXamlIlMetadataRemover));
-        transformers.push(Box::new(
-            FerroXamlIlEnsureResourceDictionaryCapacityTransformer::new(),
-        ));
+        transformers.push(Box::new(SharedTransformer(
+            resource_capacity_transformer.clone(),
+        )));
         transformers.push(Box::new(FerroXamlIlRootObjectScope));
         transformers.push(Box::new(SharedTransformer(
             add_source_info_transformer.clone(),
@@ -347,8 +351,19 @@ impl FerroXamlIlCompiler {
             binding_transformer,
             add_source_info_transformer,
             resource_transformer,
+            #[cfg(feature = "loader")]
+            resource_capacity_transformer,
             custom_conditions: std::cell::Cell::new(CustomConditions::default()),
         })
+    }
+
+    /// Clears per-compilation transient state held inside transformers so a
+    /// pooled compiler can be safely reused across hot-reload edits without
+    /// retaining previous AST nodes or stale source snapshots.
+    #[cfg(feature = "loader")]
+    pub(crate) fn reset_per_compile_state(&self) {
+        self.resource_capacity_transformer.clear();
+        self.add_source_info_transformer.set_source_snapshot(None);
     }
 
     /// The transformer configuration the pipeline runs over.

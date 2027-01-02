@@ -513,7 +513,7 @@ impl DesignerWorkspace {
         self.build_assets();
         let weak = Rc::downgrade(self);
         *self.timer.borrow_mut() = Some(DispatcherTimer::with_callback(
-            Duration::from_millis(32),
+            Duration::from_millis(16),
             DispatcherPriority::BACKGROUND,
             move |timer| {
                 let Some(this) = weak.upgrade() else {
@@ -522,10 +522,12 @@ impl DesignerWorkspace {
                 };
                 let now = Dispatcher::ui_thread().now();
                 this.poll_project();
+                let _ = this.session.borrow_mut().sync_shader_reloads();
+                let _ = this.preview_stages.board.borrow_mut().sync_shader_reloads();
                 #[cfg(feature = "collaboration-client")]
                 this.tick_sharing();
                 let delta = (now - this.last_tick.replace(now)).max(0) as f64 / 1000.0;
-                if this.pending_source.get() && now - this.source_changed_at.get() >= 180 {
+                if this.pending_source.get() && now - this.source_changed_at.get() >= 25 {
                     this.apply_source();
                 }
                 if this.session.borrow().is_playing() {

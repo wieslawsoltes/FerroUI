@@ -67193,6 +67193,174 @@
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
+    },
+    {
+      "id": "src.ferro_ui_base.resource_dictionary_reload_implicit_themes",
+      "file": "src/FerroUI.Base/controls/resource_dictionary_reload.rs",
+      "pattern": "fn has_implicit_theme\\(items: &Items\\) -> bool",
+      "law": "FerroLean.Src.FerroUIBase.ControlsFiles.controls_resource_dictionary_reload_buffer_capacity_and_subslice_safe",
+      "description": "ResourceDictionary in-place reload detects implicit theme changes before choosing fast resource notifications versus theme restyling."
+    },
+    {
+      "id": "src.ferro_ui_c_api_frameworks.hot_reload_in_place_patching_abi",
+      "file": "src/FerroUI.CApi.Frameworks/include/ferroui_hot_reload.h",
+      "pattern": "FerroStatus ferro_hot_reload_session_with_in_place_patching\\(",
+      "law": "FerroLean.Src.FerroUICApiFrameworks.Include.capi_frameworks_header_hot_reload_contract",
+      "description": "Generated C ABI Frameworks header exposes additive in-place hot-reload patching toggles for sessions and targets."
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.designer_shader_reload_sync_abi",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_designer.h",
+      "pattern": "FerroStatus ferro_designer_session_sync_shader_reloads\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_designer_contract",
+      "description": "Generated C ABI Platform header exposes additive WGSL shader hot-reload synchronization entry points for Designer sessions and stage boards."
+    },
+    {
+      "id": "src.ferro_ui_compositor.shader_reload_render_loop_wakeup",
+      "file": "src/FerroUI.Compositor/compositor.rs",
+      "pattern": "ShaderHotReloadRegistry::subscribe\\(",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "description": "Compositor subscribes to WGSL shader hot-reload generations and wakes its render loop without dropping retained surfaces or state."
+    },
+    {
+      "id": "src.ferro_ui_dawn.scene3d_active_wgsl_source",
+      "file": "src/FerroUI.Dawn/scene3d.rs",
+      "pattern": "pub fn active_scene3d_wgsl_source\\(\\) -> \\(u64, Cow<'static, str>\\)",
+      "law": "FerroLean.Src.FerroUIDawn.RootFiles.scene3d_target_desc_contract",
+      "description": "Dawn Scene3D resolves live WGSL shader hot-reload overrides with monotonic revision tracking."
+    },
+    {
+      "id": "src.ferro_ui_designer.runtime_patch_live_tree",
+      "file": "src/FerroUI.Designer/runtime_patch.rs",
+      "pattern": "pub\\(crate\\) fn try_patch_live_tree\\(",
+      "law": "FerroLean.Src.FerroUIDesigner.RootFilesPart13.runtime_patch_property_slot_precedence",
+      "description": "Designer Studio patches live artboard control trees in place with transactional rollback while preserving interactive control state."
+    },
+    {
+      "id": "src.ferro_ui_designer_preview.stage_live_render_reuse",
+      "file": "src/FerroUI.Designer.Preview/renderer.rs",
+      "pattern": "pub\\(crate\\) assets: ferroui_designer::PreviewAssets,",
+      "law": "FerroLean.Src.FerroUIDesignerPreview.RootFilesPart02.renderer_lifecycle_close_fail_closed",
+      "description": "Headless preview renderer retains live stage control trees and assets across consecutive edits without recreating the stage window."
+    },
+    {
+      "id": "src.ferro_ui_hot_reload.shader_reload_target",
+      "file": "src/FerroUI.HotReload/shaders.rs",
+      "pattern": "pub struct ShaderReloadTarget",
+      "law": "FerroLean.Src.FerroUIHotReload.RootFiles.shaders_shader_reload_target_lifecycle_close_fail_closed",
+      "description": "ShaderReloadTarget stages WGSL edits with transactional commit/rollback and fail-closed lifecycle cleanup."
+    },
+    {
+      "id": "src.ferro_ui_hot_reload.theme_fast_dictionary_patch",
+      "file": "src/FerroUI.HotReload/theme_patch.rs",
+      "pattern": "pub\\(crate\\) fn try_build_fast_resource_dictionary\\(source: &str\\)",
+      "law": "FerroLean.Src.FerroUIHotReload.RootFiles.theme_patch_resource_slot_precedence",
+      "description": "Theme hot-reload fast path builds literal resource dictionaries in sub-millisecond time while preserving dictionary slot precedence."
+    },
+    {
+      "id": "src.ferro_ui_hot_reload.xaml_in_place_patch_prepare",
+      "file": "src/FerroUI.HotReload/xaml_patch.rs",
+      "pattern": "pub\\(crate\\) fn try_prepare_in_place\\(",
+      "law": "FerroLean.Src.FerroUIHotReload.RootFiles.xaml_patch_property_slot_precedence",
+      "description": "XAML hot-reload transactional patcher prepares in-place property updates and rolls back atomically on failure."
+    },
+    {
+      "id": "src.ferro_ui_physics.gpu_particle_shader_hot_reload",
+      "file": "src/FerroUI.Physics/src/gpu/mod.rs",
+      "pattern": "pub fn reload_shader\\(&mut self, wgsl: &str\\) -> Result<\\(\\), String>",
+      "law": "FerroLean.Src.FerroUIPhysics.GpuAndBridge.gpu_solver_capacity_and_resident_dispatch_bounds",
+      "description": "GPU particle solver compiles replacement WGSL compute pipelines without reallocating resident particle storage buffers."
+    },
+    {
+      "id": "src.ferro_ui_reload_protocol.wgsl_language_variant",
+      "file": "src/FerroUI.ReloadProtocol/events.rs",
+      "pattern": "Wgsl,",
+      "law": "FerroLean.Src.FerroUIReloadProtocol.Root.reload_frame_id_pos_and_strict_mono",
+      "description": "ReloadProtocol event schema includes the Wgsl shader reload language alongside Xaml and Rsx."
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.shader_hot_reload_registry",
+      "file": "src/FerroUI.Rendering.Contracts/media/effects/shader_hot_reload.rs",
+      "pattern": "pub enum ShaderTargetId",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.media_effects_shader_hot_reload_module_contract",
+      "description": "Rendering contracts define the global WGSL shader hot-reload registry, target identifiers, receipts, and subscription handles."
+    },
+    {
+      "id": "src.ferro_ui_rendering3d.wgpu_executor_shader_hot_reload",
+      "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
+      "pattern": "pub fn reload_shader\\(&mut self, device: &wgpu::Device, wgsl: &str\\)",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.wgpu_executor_shared_scene3_dblend_discriminants_valid",
+      "description": "Scene3D wgpu executor hot-swaps WGSL pipelines while keeping resident mesh, texture, and uniform buffers intact."
+    },
+    {
+      "id": "src.ferro_ui_view.rsx_hot_patch_outcome",
+      "file": "src/FerroUI.View/hot.rs",
+      "pattern": "pub struct RsxPatchOutcome",
+      "law": "FerroLean.Src.FerroUIView.RootFilesPart01.hot_site_type_contract",
+      "description": "RSX stateful hot reload reconciles mounted controls, classes, styles, and child trees in place without dropping signals or UI state."
+    },
+    {
+      "id": "src.ferro_ui_view_macros.rsx_hot_style_literal_lowering",
+      "file": "src/FerroUI.View.Macros/lib.rs",
+      "pattern": "fn element_builder\\(",
+      "law": "FerroLean.Src.FerroUIViewMacros.RootFiles.lib_component_options_type_contract",
+      "description": "RSX proc-macro lowers hot-reloadable element builders with deterministic style and literal slot tracking."
+    },
+    {
+      "id": "src.ferro_ui_view_syntax.rsx_parse_with_hot_styles",
+      "file": "src/FerroUI.View.Syntax/lib.rs",
+      "pattern": "pub fn parse_with_hot_styles\\(tokens: TokenStream\\) -> syn::Result<ParsedRsx>",
+      "law": "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_counter_disjoint_mono",
+      "description": "RSX syntax parser extracts deterministic hot-reloadable style and literal slots with monotonic counter allocation."
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml.source_overlay_preserve_requested",
+      "file": "src/Markup/FerroUI.Markup.Xaml/source_overlay.rs",
+      "pattern": "pub fn preserve_requested_from\\(&self, previous: &SourceSnapshot\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.RootFiles.source_overlay_bounded_clamp_order_safe",
+      "description": "XAML source overlay preserves requested source snapshots across incremental hot-reload updates."
+    },
+    {
+      "id": "src.ferro_ui_markup_xaml_loader.compiler_reset_per_compile_state",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_compiler.rs",
+      "pattern": "pub\\(crate\\) fn reset_per_compile_state\\(&self\\)",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensions.ferro_pipeline_metadata_lifecycle_ordered",
+      "description": "Reusable XAML IL compiler resets per-compile transformer state deterministically between hot-reload compilations."
+    },
+    {
+      "id": "src.ferro_ui_progpu.effects_shader_hot_reload_program",
+      "file": "src/ProGPU/FerroUI.ProGPU/effects.rs",
+      "pattern": "fn program_with_compiled_flag\\(&self, effect: &ImmutableCustomEffect\\)",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.std140_align_up_dvd",
+      "description": "ProGPU custom effects recompile hot-reloaded WGSL shaders while preserving existing GPU uniform/child buffers and prior working programs on error."
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.effects_shader_hot_reload_program",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/effects.rs",
+      "pattern": "fn make_program\\(",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.RootFilesPart01.effects_bounded_clamp_order_safe",
+      "description": "ProGPU.Rust custom effects compile WGSL hot-reload overrides without dropping resident GPU resources."
+    },
+    {
+      "id": "src.ferro_ui_quartz.custom_shaders_hot_reload_compile",
+      "file": "src/Quartz/FerroUI.Quartz/custom_shaders.rs",
+      "pattern": "fn compile_source\\(effect: &ImmutableCustomEffect, source: &str, child_count: u32\\)",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.Root.quartz_uniform_stack_fast_path_and_four_child_overflow_exact",
+      "description": "Quartz custom shader backend compiles hot-reloaded WGSL/MSL shaders while retaining the prior working module on compile failure."
+    },
+    {
+      "id": "src.ferro_ui_vello.gpu_effect_shader_hot_reload",
+      "file": "src/Vello/FerroUI.Vello/gpu/effect_passes.rs",
+      "pattern": "pub\\(crate\\) fn shader_module\\(effect: &ImmutableCustomEffect\\)",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Gpu.vello_skia_light_perspective_bug_and_fix",
+      "description": "Vello GPU effect pass resolves revisioned WGSL hot-reload shaders and reuses resident vertex and uniform GPU buffers across edits."
+    },
+    {
+      "id": "src.ferro_ui_direct2d.custom_shaders_hot_reload_compile",
+      "file": "src/Windows/FerroUI.Direct2D/custom_shaders.rs",
+      "pattern": "fn compile_source\\(effect: &ImmutableCustomEffect, source: &str, child_count: u32\\)",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.custom_shaders_lifecycle_close_fail_closed",
+      "description": "Direct2D custom shader backend compiles hot-reloaded WGSL/HLSL shaders while retaining the prior working module on compile failure."
     }
   ]
 }

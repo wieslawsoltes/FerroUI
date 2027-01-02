@@ -1247,3 +1247,156 @@ ControlCatalog's manifest contains 220 documents, 240 shared type contracts and
 495 handler assignments; sharing the table avoids duplicating inherited event
 metadata in every document. These focused results do not replace final native
 acceptance on Windows or Linux.
+
+## Sub-Millisecond Stateful Hot Reload (UI + Styles + Shaders)
+
+Hot reload has been upgraded across `rsx!`, compiled/runtime XAML, themes and
+implicit `ControlTheme` dictionaries, WGSL shaders, and Designer Studio
+artboards/stages/IDE preview so edits patch live control trees and GPU passes in
+place without dropping signals, scroll positions, selection state, or GPU
+buffers.
+
+### 1. Fine-grained stateful `rsx!` patching (`ferroui-view`, `ferroui-view-syntax`, `ferroui-view-macros`)
+
+- **Per-literal reactive signals & parse-once cache**: `ferroui-view::hot`
+  replaces file-wide revision broadcasts with per-literal `(file, line, col,
+  index)` signals keyed by `(file_path, manifest_dir)` and a parse-once interned
+  `ParsedLiteral` cache, so editing a literal re-runs only the component reading
+  that literal without per-render `syn::parse_str` or repeated string allocations.
+- **Booleans, inline `styles: [...]` setters, multi-`class:`/`classes:`, tuples, enums, and direct live patching**:
+  `ferroui-view-syntax` and `ferroui-view-macros` treat `true`/`false` literals,
+  negative numbers, 2-/4-tuples (`Thickness`/`CornerRadius`), flattened attached
+  properties (`grid_row`, etc.), built-in + `TargetTypeConverter` enums,
+  multi-`class:`/`classes:` bindings (preserving runtime-added classes), and
+  literal setter values inside `styles: [style(...).set(..., lit)]` as hot
+  literal slots. Live mounted controls (including one-shot `!rerender` views,
+  in-place style cascade replacement preserving index order, and nested `rsx!`
+  inside `for_each`/`show`/`dynamic`) are tracked weakly by source site with
+  automatic dead-entry pruning.
+- **Transactional rollback & background watcher**: every patch pre-validates
+  selectors, brushes, colors, transforms, pseudo-classes, and multi-invocation
+  atomicity before bumping signals, executes all control mutations outside
+  `RefCell` borrows under `catch_unwind` with `UndoOp` rollback, and uses a
+  background watcher thread (`std::thread::Builder` posting via `Weak<Dispatcher>`
+  only on metadata changes) with zero idle UI timer overhead. `StyleBase`
+  exposes non-allocating `has_resources`/`has_animations`/`has_children` checks
+  for fast style equivalence.
+- **Patch telemetry & zero release overhead**: `ferroui_view::hot::apply_source_with_outcome`
+  returns `RsxPatchOutcome` (elapsed time, patched literals/attributes/controls,
+  `needs_rebuild`, and diagnostics). All tracking and metadata remain gated
+  behind the opt-in `hot-reload` feature and `cfg!(debug_assertions)`.
+
+### 2. In-place compiled XAML, live implicit `ControlTheme`, and theme/style hot reload (`ferroui-base`, `ferroui-markup-xaml`, `ferroui-markup-xaml-loader`, `ferroui-hot-reload`)
+
+- **In-place XAML control-tree patcher (`xaml_patch.rs`)**: opt-in via
+  `HotReloadSession::with_in_place_patching(true)` (enabled in Designer Studio
+  and `ControlCatalog`). When an edited XAML document preserves element topology
+  and no external resource/style dependency changed in the same revision,
+  literal property edits (including attached properties like `Grid.Row`,
+  `XamlX`-exact `NaN`/`±Infinity`/`±∞` floats while rejecting invalid `Auto` on
+  `f64`/`f32`, and `Panel` child slices) are pre-converted and applied directly
+  to existing live controls with `Clear`-before-`Set` ordering, `catch_unwind`
+  transactional rollback, and URI-scoped `XamlSourceInfo` line/column/revision
+  updates.
+- **Fast theme/style builders & Smart transitive `StaticResource` pruning (`theme_patch.rs`, `resources.rs`, `styles.rs`)**:
+  self-contained literal `<ResourceDictionary>`, `<ResourceDictionary.ThemeDictionaries>`,
+  and `<Styles>` documents build directly without full XamlX IL compilation;
+  `ResourceReloadTarget::in_place` diffs keys/theme dictionaries transactionally
+  while preserving dictionary identity and untouched application keys. Transitive
+  `StaticResource` dependency expansion parses direct `roxmltree` nodes so
+  affected static consumers rebuild while consumers referencing only
+  `DynamicResource` (or untouched `StaticResource` keys) keep their exact live
+  control trees.
+- **Live implicit `ControlTheme` hot reload (`ferroui-base`)**:
+  `ResourcesChangedEventArgs::create_with_implicit_themes()` and
+  `ResourceDictionary::raise_implicit_theme_resources_changed()` re-resolve
+  implicit `ControlTheme` lookup on attached `StyledElement` trees (including
+  `Styles.Resources`) during hot reload commit/rollback without detaching or
+  recreating controls (leaving ordinary non-reload `ResourceDictionary` writes
+  unchanged).
+- **Expanded structural state preservation & compiler pooling**: structural
+  rebuilds reuse a thread-local `FRAMEWORK_COMPILERS` pool in
+  `FerroRuntimeXamlLoader` (clearing per-compile transformer state between
+  reloads) and capture only runtime-written properties (`LocalValue` /
+  overridden, never stamping styled defaults) while preserving unnamed unique
+  `ScrollViewer` offsets, template `ScrollViewer` offsets, `TabControl`
+  (`ALWAYS_SELECTED`), nested `TreeView`/`TreeViewItem` expansion and selection,
+  `ToggleButton`, `Slider`, `NumericUpDown`, `Expander`, `SplitView`, and
+  `ComboBox` state. On Linux, `FileWatcher` uses `inotify` + `eventfd` + `poll`
+  with a 6 ms settle window and metadata-gated `FileStamp`.
+
+### 3. Transactional WGSL shader hot reload without dropping GPU buffers (`ferroui-rendering-contracts`, `ferroui-reload-protocol`, `ferroui-hot-reload`, GPU backends, `ferroui-compositor`)
+
+- **Shared `ShaderHotReloadRegistry` & `naga` ABI validation**:
+  `ferroui_rendering_contracts::media::effects::shader_hot_reload` provides
+  `ShaderTargetId` (`CustomEffect(TypeId)`, `Scene3D`, `PhysicsParticles`,
+  `PhysicsRigidBodies`, `Named`), monotonic revisions, global generation
+  counters, and `naga` validators (`validate_wgsl_module`,
+  `validate_custom_effect_wgsl`, `validate_scene3d_wgsl`,
+  `validate_physics_wgsl`) that verify syntax, entry points, binding indices,
+  and uniform struct layouts/sizes before commit.
+- **`ShaderReloadTarget`, `Language::Wgsl`, and compositor invalidation**:
+  `.wgsl` documents participate in `HotReloadSession` transactions alongside
+  XAML/theme edits with full rollback and protocol reporting; `ferroui-compositor`
+  observes shader-registry generation bumps to schedule live repaints without
+  recreating compositor surfaces or visual trees.
+- **Zero-buffer-drop pipeline swapping across backends**:
+  - `ferroui-vello` (`gpu/effect_passes.rs`, `gpu/scene3d_passes.rs`, `web_gl/shader_programs.rs`, `web_gl/scene3d.rs`)
+  - `ferroui-render3d` (`wgpu_executor_shared.rs`)
+  - `ferroui-physics` (`src/gpu/mod.rs` particle & rigid-body compute solvers)
+  - `ferroui-progpu-rust` & `ferroui-progpu` (`effects.rs`, `scene3d.rs`)
+  - `ferroui-dawn` (`scene3d.rs`)
+  - `ferroui-quartz` & `ferroui-direct2d` (`custom_shaders.rs`)
+  All swap only the compiled shader module / render or compute pipeline on
+  revision changes while keeping resident GPU vertex, index, uniform, particle,
+  rigid-body, and render-target buffers intact, retaining the prior working
+  pipeline on compile error, and hitting a content-hash LRU pipeline cache on
+  revert.
+
+### 4. Stateful Designer Studio artboards, multi-stage board, and headless IDE preview (`ferroui-designer`, `ferroui-designer-preview`)
+
+- **Live artboard in-place patching (`runtime_patch.rs`, `runtime.rs`, `session.rs`)**:
+  both XAML and authored `rsx!` artboards patch literal edits directly onto live
+  controls (debug and release builds) with `Clear`-before-`Set` transactional
+  rollback, reject asset-image / property-element text / equal-source /
+  read-only / animation-priority edits for safe fallback, preserve runtime-only
+  interactive state across structural rebuilds via `ArtboardStateSnapshot`
+  (including `TabControl` and nested `TreeView` without stamping styled defaults),
+  and invalidate visuals on live WGSL shader reloads (`sync_shader_reloads`)
+  without rebuilding controls.
+- **Multi-stage board (`preview_stages.rs`)**: theme variant (guarded against
+  `StaticResource` theme risk) and flow-direction toggles update existing live
+  stage trees in place, literal source edits patch all affected stages inside
+  the active `DesignTextEnvironment` and `FrozenPreviewClock` scope, and shader
+  reloads repaint stages without destroying controls.
+- **Headless IDE preview (`ferroui-designer-preview/{renderer.rs, snapshot.rs, stages.rs}`)**:
+  consecutive compatible `render` RPCs reuse the live `Stage`, `DesignerSession`
+  (adopting exact `Document` `NodeId`s via `adopt_document_preserving_preview`
+  and resetting transient canvas overlays), and `PreviewWindow` across source
+  edits, resizes, theme changes, and shader reloads instead of retiring and
+  recreating preview windows.
+
+### Verification summary (Linux x86_64, Rust 1.101.0)
+
+- `ferroui-view` (`--features hot-reload`): 13/13 `hot::` + `tools_tests::`
+  tests passed; `cargo check -p ferroui-view --tests` (without `hot-reload`): 0 warnings.
+- `ferroui-base` (`--features hot-reload`, `implicit_theme`): 7/7 passed.
+- `ferroui-markup-xaml-loader`: 4/4 `cache_tests` passed; both
+  `--no-default-features` and `--features runtime` compile with 0 warnings.
+- `ferroui-hot-reload`: 157/157 passed (including all 9 `sub_ms_tests::`).
+- `ferroui-render3d` (`--features wgpu`), `ferroui-physics` (`--features gpu,ferroui`),
+  `ferroui-vello` (`--features gpu,media3d`, 26/26 `effect_pass_tests::` in
+  parallel), `ferroui-compositor`, `ferroui-dawn`, `ferroui-progpu-rust`: all
+  passed with 0 warnings.
+- `ferroui-designer` (`--features mcp`): 5/5 `sub_ms_hot_reload_tests::`, 67/67
+  `preview_stages::`, and `studio_replaces_a_cargo_relative_rsx_image_through_the_authored_source`
+  passed with 0 warnings.
+- `ferroui-designer-preview`: 12/12 unit tests passed (including live `Stage` /
+  `PreviewWindow` reuse across consecutive `render` RPCs) with 0 warnings.
+- Repository gates: `size-rules.py --check --duplicates`,
+  `check_feature_coherence.py --check-wasm`, full C ABI extraction / bindings /
+  reference docs / `size_gate.py` / `dotnet_size_gate.py` / `coverage_gate.py`
+  (0 problems, 0 unaccounted), and `formal/tools/check_naming_and_organization.py`
+  + `codebase_manifest.json` / `CodebaseCatalog.lean` live file-count alignment
+  all pass.
+

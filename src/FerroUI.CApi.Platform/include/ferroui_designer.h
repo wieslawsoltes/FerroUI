@@ -1644,6 +1644,10 @@ FerroStatus ferro_preview_stage_selection_matches_source(FerroHandle this, const
 // ferro_last_error(). Any thread.
 FerroStatus ferro_preview_stage_board_new(FerroHandle* out);
 
+// Calls `ferroui_designer::PreviewStageBoard::sync_shader_reloads`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_preview_stage_board_sync_shader_reloads(FerroHandle this, bool* out);
+
 // Calls `ferroui_designer::PreviewStageBoard::epoch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_preview_stage_board_epoch(FerroHandle this, uint64_t* out);
@@ -2387,6 +2391,10 @@ FerroStatus ferro_designer_session_preview_status(FerroHandle this, FerroHandle*
 // Calls `ferroui_designer::DesignerSession::preview_host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_designer_session_preview_host(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_designer::DesignerSession::sync_shader_reloads`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_session_sync_shader_reloads(FerroHandle this, bool* out);
 
 // Calls `ferroui_designer::DesignerSession::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

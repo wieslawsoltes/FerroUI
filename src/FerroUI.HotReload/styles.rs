@@ -90,12 +90,48 @@ impl StyleReloadTarget {
         })
     }
 }
+pub(crate) fn style_has_implicit_theme(style: &Rc<dyn IStyle>) -> bool {
+    let mut visited = std::collections::HashSet::new();
+    let mut stack = vec![style.clone()];
+    while let Some(current) = stack.pop() {
+        if !visited.insert(current.reference_id() as usize) {
+            continue;
+        }
+        if let Some(obj) = current.as_object() {
+            if let Some(styles) = obj.downcast_ref::<Styles>() {
+                if styles.has_resources() && styles.resources().contains_implicit_theme() {
+                    return true;
+                }
+            } else if let Some(base) = obj.downcast_ref::<ferroui_base::styling::StyleBase>() {
+                if current.has_resources() && base.resources().contains_implicit_theme() {
+                    return true;
+                }
+            }
+        } else if let Some(provider) = current.as_resource_provider() {
+            if let Some(dict) = provider.resource_dictionary() {
+                if dict
+                    .as_object()
+                    .and_then(|o| o.downcast_ref::<ferroui_base::controls::ResourceDictionary>())
+                    .is_some_and(ferroui_base::controls::ResourceDictionary::contains_implicit_theme)
+                {
+                    return true;
+                }
+            }
+        }
+        for child in current.children().iter() {
+            stack.push(child.clone());
+        }
+    }
+    false
+}
+
 struct Change {
     container: Ref<Styles>,
     index: usize,
     old: Rc<dyn IStyle>,
     new: Rc<dyn IStyle>,
     current: Rc<RefCell<Weak<dyn IStyle>>>,
+    fast_built: bool,
     started: bool,
 }
 impl PreparedReload for Change {
@@ -110,12 +146,27 @@ impl PreparedReload for Change {
             ));
         }
         self.started = true;
+        let implicit_theme =
+            style_has_implicit_theme(&self.old) || style_has_implicit_theme(&self.new);
         // Replace transfers resource ownership and detaches/invalidates style frames.
         self.container.set(self.index, self.new.clone());
+        if implicit_theme {
+            if let Some(owner) = self.container.owner() {
+                owner.notify_hosted_resources_changed(
+                    ferroui_base::controls::ResourcesChangedEventArgs::create_with_implicit_themes(
+                    ),
+                );
+            }
+        }
+        if self.fast_built {
+            crate::note_in_place_patch();
+        }
         Ok(())
     }
     fn rollback(&mut self) {
         if self.started {
+            let implicit_theme =
+                style_has_implicit_theme(&self.old) || style_has_implicit_theme(&self.new);
             // Styles::set removes before inserting. An observer may panic after
             // removal, so rollback must not overwrite the next application style.
             let entries = self.container.snapshot();
@@ -127,6 +178,13 @@ impl PreparedReload for Change {
             } else if !entries.iter().any(|entry| style_ptr_eq(entry, &self.old)) {
                 self.container
                     .insert(self.index.min(entries.len()), self.old.clone());
+            }
+            if implicit_theme {
+                if let Some(owner) = self.container.owner() {
+                    owner.notify_hosted_resources_changed(
+                        ferroui_base::controls::ResourcesChangedEventArgs::create_with_implicit_themes(),
+                    );
+                }
             }
         }
     }
@@ -195,8 +253,23 @@ impl StyleReloadTarget {
                 "Custom style roots require an explicit adapter".into(),
             ));
         }
+        if !self.configuration.create_source_info()
+            && self.configuration.diagnostic_handler.is_none()
+        {
+            if let Some(new) = crate::theme_patch::try_build_fast_styles(source) {
+                return Ok(Change {
+                    container,
+                    index,
+                    old,
+                    new,
+                    current: self.current.clone(),
+                    fast_built: true,
+                    started: false,
+                });
+            }
+        }
         let uri = crate::document_url(&self.uri)
-        .ok_or_else(|| ReloadError::Failed("Invalid style URI".into()))?;
+            .ok_or_else(|| ReloadError::Failed("Invalid style URI".into()))?;
         let candidate = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
             RuntimeXamlLoaderDocument::with_base_uri(Some(uri), source),
             Some(self.configuration.clone()),
@@ -210,6 +283,7 @@ impl StyleReloadTarget {
             old,
             new,
             current: self.current.clone(),
+            fast_built: false,
             started: false,
         })
     }

@@ -62,6 +62,8 @@ struct Slot {
     /// The textures of the image brushes of the scene (new pixels of a bitmap change no
     /// generation).
     inputs: u64,
+    /// Live WGSL hot-reload shader revision when this output was rendered.
+    shader_revision: u64,
     /// The device pixel of the top left of the viewport: what names a viewport whose snapshot
     /// changed.
     origin: (i32, i32),
@@ -232,6 +234,10 @@ pub(crate) fn scene_texture(
         entry.clock += 1;
         let clock = entry.clock;
 
+        let shader_revision = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::revision(
+            &ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderTargetId::Scene3D,
+        );
+
         // 1. A kept output of this scene.
         let same_scene = |slot: &Slot| std::ptr::eq(slot.scene.as_ptr(), Arc::as_ptr(scene));
         if let Some(slot) = entry.slots.iter_mut().find(|slot| {
@@ -242,6 +248,7 @@ pub(crate) fn scene_texture(
                 && slot.scale_bits == scale_bits
                 && slot.antialiased == antialiased
                 && slot.inputs == inputs
+                && slot.shader_revision == shader_revision
         }) {
             slot.last_used = clock;
             count(|counters| {
@@ -282,6 +289,7 @@ pub(crate) fn scene_texture(
                     scale_bits,
                     antialiased,
                     inputs: 0,
+                    shader_revision: 0,
                     origin,
                     texture,
                     viewport: Scene3DViewport::new(),
@@ -327,6 +335,7 @@ pub(crate) fn scene_texture(
                 slot.scale_bits = scale_bits;
                 slot.antialiased = antialiased;
                 slot.inputs = inputs;
+                slot.shader_revision = shader_revision;
                 slot.origin = origin;
                 slot.last_used = clock;
                 let uploaded = texture_counters().textures_uploaded != uploads;

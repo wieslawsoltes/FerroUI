@@ -5710,6 +5710,20 @@ pub unsafe extern "C" fn ferro_preview_stage_board_new(out: *mut FerroHandle) ->
     })
 }
 
+/// Calls `ferroui_designer::PreviewStageBoard::sync_shader_reloads` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_preview_stage_board_sync_shader_reloads(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::PreviewStageBoard, _>(this, |receiver| {
+            let result = ::ferroui_designer::PreviewStageBoard::sync_shader_reloads(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer::PreviewStageBoard::epoch` (generated; see `include/ferroui_designer.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_preview_stage_board_epoch(this: FerroHandle, out: *mut u64) -> FerroStatus {
@@ -8494,6 +8508,20 @@ pub unsafe extern "C" fn ferro_designer_session_preview_host(this: FerroHandle, 
         ::ferroui_capi_base::opaque::with::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
             let result = ::ferroui_designer::DesignerSession::preview_host(receiver);
             out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer::DesignerSession::sync_shader_reloads` (generated; see `include/ferroui_designer.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_designer_session_sync_shader_reloads(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer::DesignerSession, _>(this, |receiver| {
+            let result = ::ferroui_designer::DesignerSession::sync_shader_reloads(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

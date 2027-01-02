@@ -242,8 +242,14 @@ impl StyleBase {
         }
     }
 
-    pub(super) fn has_animations(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_animations(&self) -> bool {
         self.animations.get().is_some_and(|animations| !animations.is_empty())
+    }
+
+    #[doc(hidden)]
+    pub fn has_resources(&self) -> bool {
+        self.resources.borrow().as_ref().is_some_and(|r| r.has_resources())
     }
 
     /// Has `source` add the setters and animations of the style when they are first needed: when the style matches an
@@ -533,7 +539,8 @@ impl StyleBase {
     }
 
     #[inline]
-    pub(crate) fn has_children(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_children(&self) -> bool {
         match self.children.get() {
             Some(children) => !children.is_empty(),
             None => self.source.is_some() && self.source().is_some_and(StyleSource::has_nested),
@@ -795,7 +802,7 @@ impl IResourceNode for StyleBaseHandle {
     }
 
     fn has_resources(&self) -> bool {
-        self.0.resources.borrow().as_ref().is_some_and(|r| r.count() > 0)
+        self.0.has_resources()
     }
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {

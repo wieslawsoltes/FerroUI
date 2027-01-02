@@ -80,6 +80,14 @@ FerroStatus ferro_hot_reload_session_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_reload_session_for_runtime_documents(FerroHandle* out);
 
+// Calls `ferroui_hot_reload::HotReloadSession::with_in_place_patching`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_reload_session_with_in_place_patching(FerroHandle this, bool enabled, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::HotReloadSession::set_in_place_patching`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_reload_session_set_in_place_patching(FerroHandle this, bool enabled);
+
 // Calls `ferroui_hot_reload::HotReloadSession::register_document`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_reload_session_register_document(FerroHandle this, const char* uri, int64_t uri_length, const char* source, int64_t source_length);
@@ -132,6 +140,10 @@ FerroStatus ferro_component_reload_target_content_control(FerroHandle root, cons
 // ferro_last_error(). Any thread.
 FerroStatus ferro_component_reload_target_content_page(FerroHandle root, const char* uri, int64_t uri_length, const char* baseline, int64_t baseline_length, FerroHandle configuration, FerroHandle* out);
 
+// Calls `ferroui_hot_reload::ComponentReloadTarget::with_in_place_patching`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_reload_target_with_in_place_patching(FerroHandle this, bool enabled, FerroHandle* out);
+
 // Calls `ferroui_hot_reload::ComponentReloadTarget::with_refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_component_reload_target_with_refresh(FerroHandle this, FerroHandle refresh, FerroHandle* out);
@@ -164,6 +176,10 @@ FerroStatus ferro_input_pause_new(FerroHandle root, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_restart_resume_new(void (*resume)(void*), void* resume_data, FerroReleaseFn resume_release, FerroHandle* out);
 
+// Calls `ferroui_hot_reload::PanelReloadTarget::with_in_place_patching`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_panel_reload_target_with_in_place_patching(FerroHandle this, bool enabled, FerroHandle* out);
+
 // Calls `ferroui_hot_reload::PanelReloadTarget::with_refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_panel_reload_target_with_refresh(FerroHandle this, FerroHandle refresh, FerroHandle* out);
@@ -192,6 +208,10 @@ FerroStatus ferro_panel_reload_target_is_alive(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_reload_target_merged(FerroHandle container, int64_t index, const char* uri, int64_t uri_length, FerroHandle configuration, FerroHandle* out);
 
+// Calls `ferroui_hot_reload::ResourceReloadTarget::in_place`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_resource_reload_target_in_place(FerroHandle dictionary, const char* uri, int64_t uri_length, FerroHandle configuration, FerroHandle* out);
+
 // Calls `ferroui_hot_reload::ResourceReloadTarget::discover_merged`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_reload_target_discover_merged(FerroHandle container, FerroHandle configuration, FerroHandle* buffer, int64_t capacity, int64_t* count);
@@ -199,6 +219,30 @@ FerroStatus ferro_resource_reload_target_discover_merged(FerroHandle container, 
 // Calls `ferroui_hot_reload::ResourceReloadTarget::is_alive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resource_reload_target_is_alive(FerroHandle this, bool* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::for_custom_effect_instance`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_for_custom_effect_instance(FerroHandle effect, const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::scene3d`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_scene3d(const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::physics_particles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_physics_particles(const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::physics_rigid_bodies`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_physics_rigid_bodies(const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::named`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_named(const char* name, int64_t name_length, const char* uri, int64_t uri_length, FerroHandle* out);
+
+// Calls `ferroui_hot_reload::ShaderReloadTarget::on_applied`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shader_reload_target_on_applied(FerroHandle this, void (*callback)(void*), void* callback_data, FerroReleaseFn callback_release, FerroHandle* out);
 
 // Calls `ferroui_hot_reload::StyleReloadTarget::contribution`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -211,6 +255,10 @@ FerroStatus ferro_style_reload_target_discover(FerroHandle container, FerroHandl
 // Calls `ferroui_hot_reload::StyleReloadTarget::is_alive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_style_reload_target_is_alive(FerroHandle this, bool* out);
+
+// Calls `ferroui_hot_reload::ContentReloadTarget::with_in_place_patching`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_content_reload_target_with_in_place_patching(FerroHandle this, bool enabled, FerroHandle* out);
 
 // Calls `ferroui_hot_reload::ContentReloadTarget::with_state_adapter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

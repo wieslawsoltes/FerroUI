@@ -102,15 +102,16 @@ pub(crate) fn track(root: Ref<ContentPage>, class: &'static TypeInfo, path: &str
                     // discovery of the original file under the same document URI.
                     FileWatcher::with_baseline(
                         manifest.files.clone(),
-                        Duration::from_millis(60),
+                        Duration::from_millis(20),
                         manifest.sources.clone(),
                     )
                 } else {
-                    manifest.watcher(Duration::from_millis(60))
+                    manifest.watcher(Duration::from_millis(20))
                 };
                 let mut session = manifest
                     .session()
-                    .expect("register catalog reload documents");
+                    .expect("register catalog reload documents")
+                    .with_in_place_patching(true);
                 if let Some(application) = ferroui_controls::Application::current() {
                     session.track_resource_includes(
                         &application.resources(),
@@ -127,7 +128,7 @@ pub(crate) fn track(root: Ref<ContentPage>, class: &'static TypeInfo, path: &str
                 }));
                 let weak = Rc::downgrade(&context);
                 let timer = DispatcherTimer::with_callback(
-                    Duration::from_millis(60),
+                    Duration::from_millis(20),
                     DispatcherPriority::BACKGROUND,
                     move |timer| {
                         let Some(context) = weak.upgrade() else {

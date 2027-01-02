@@ -506,7 +506,7 @@
     {
       "path": "src/FerroUI.Designer",
       "domain": "designerAndDevTools",
-      "fileCount": 504,
+      "fileCount": 506,
       "primaryLaw": "FerroLean.Src.FerroUIDesigner.Root.designer_snap_tolerance_bounded_and_antitone"
     },
     {
@@ -704,7 +704,7 @@
     {
       "path": "src/FerroUI.HotReload",
       "domain": "markupAndReload",
-      "fileCount": 33,
+      "fileCount": 37,
       "primaryLaw": "FerroLean.Src.FerroUIHotReload.Root.hotreload_fail_closed_preserves_revision"
     },
     {
@@ -1028,7 +1028,7 @@
     {
       "path": "src/FerroUI.Rendering.Contracts",
       "domain": "graphicsAndGpu",
-      "fileCount": 380,
+      "fileCount": 381,
       "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"
     },
     {

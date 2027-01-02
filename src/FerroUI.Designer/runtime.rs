@@ -70,6 +70,9 @@ pub(crate) struct RuntimePreview {
     reverse_objects: BTreeMap<u64, NodeId>,
     animation_values: Vec<Subscription>,
     pub(crate) state_triggers: NativeStateTriggers,
+    accepted_projected_source: String,
+    last_patched_in_place: bool,
+    shader_generation: u64,
     #[cfg(debug_assertions)]
     reload_driver: Option<ReloadDriver>,
 }
@@ -154,7 +157,8 @@ impl RuntimePreview {
         let reload_driver = if isolated {
             None
         } else {
-            let mut session = ferroui_hot_reload::HotReloadSession::for_runtime_documents();
+            let mut session = ferroui_hot_reload::HotReloadSession::for_runtime_documents()
+                .with_in_place_patching(true);
             session
                 .register_document(
                     uri.clone(),
@@ -200,6 +204,9 @@ impl RuntimePreview {
             reverse_objects: BTreeMap::new(),
             animation_values: Vec::new(),
             state_triggers: NativeStateTriggers::default(),
+            accepted_projected_source: String::new(),
+            last_patched_in_place: false,
+            shader_generation: ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::generation(),
             #[cfg(debug_assertions)]
             reload_driver,
         };
@@ -528,6 +535,7 @@ impl RuntimePreview {
                             design.document.valid_source()
                         }),
                     false,
+                    initialize,
                 )?;
                 self.notices = projection.notices.clone();
                 if let Some(design) = &design {
@@ -548,7 +556,7 @@ impl RuntimePreview {
             .and_then(|design| {
                 // The factory receives exact authored source. PreviewRequest::populate
                 // loads the same projection used here to map its native result.
-                self.apply_source(document.valid_source(), true)?;
+                self.apply_source(document.valid_source(), true, initialize)?;
                 if let Some(design) = &design {
                     self.notices.extend(design.notices.clone());
                 }
@@ -574,6 +582,7 @@ impl RuntimePreview {
                     // must not accidentally match a factory registered for that
                     // different authored type. Actual factories use the branch above.
                     false,
+                    initialize,
                 )?;
                 if let Some(design) = &design {
                     self.notices.extend(design.notices.clone());
@@ -594,6 +603,8 @@ impl RuntimePreview {
                     ));
                 }
             }
+        } else {
+            self.last_patched_in_place = false;
         }
         self.status = match result {
             Ok(()) => PreviewStatus::Ready {
@@ -625,21 +636,55 @@ impl RuntimePreview {
         }
     }
 
-    fn apply_source(&mut self, source: &str, allow_root_factories: bool) -> Result<(), String> {
+    fn apply_source(
+        &mut self,
+        source: &str,
+        allow_root_factories: bool,
+        initialize: bool,
+    ) -> Result<(), String> {
         #[cfg(debug_assertions)]
         if let Some(driver) = &mut self.reload_driver {
             driver.session.submit(self.uri.clone(), source.to_owned());
             if let Some(outcome) = driver.session.apply_pending() {
                 if outcome.status != ferroui_hot_reload::ReloadStatus::Applied {
+                    self.last_patched_in_place = false;
                     return Err(outcome
                         .diagnostic
                         .unwrap_or_else(|| format!("{:?}", outcome.status)));
                 }
+                self.last_patched_in_place = outcome.patched_in_place;
+            } else {
+                self.last_patched_in_place = false;
             }
+            self.accepted_projected_source = source.to_owned();
             return Ok(());
         }
-        // Release previews and isolated comparison stages stage complete graphs.
-        // The designer's sole authoring preview retains development state restoration.
+        // Release previews and isolated comparison stages patch live controls in place
+        // when topology and bindings are unchanged, falling back to full candidate builds
+        // with interactive state preservation. Never patch in place during explicit
+        // initialization reloads (asset/workspace/fixture changes).
+        if !initialize
+            && !allow_root_factories
+            && self.options.resource_factory.is_none()
+            && !self.accepted_projected_source.is_empty()
+            && crate::runtime_patch::try_patch_live_tree(
+                &self.host,
+                &self.accepted_projected_source,
+                source,
+            )
+        {
+            self.accepted_projected_source = source.to_owned();
+            self.last_patched_in_place = true;
+            return Ok(());
+        }
+        let saved_state = if initialize {
+            crate::runtime_patch::ArtboardStateSnapshot::default()
+        } else {
+            crate::runtime_patch::ArtboardStateSnapshot::capture(
+                &self.host,
+                &self.accepted_projected_source,
+            )
+        };
         let mut options = self.options.clone();
         if !allow_root_factories {
             options.root_factories.clear();
@@ -650,12 +695,115 @@ impl RuntimePreview {
                 || candidate.visual_parent().is_some()
                 || candidate.cast::<ferroui_controls::TopLevel>().is_some())
         {
+            self.last_patched_in_place = false;
             return Err(
                 "A preview factory must return a fresh, unparented control for each stage".into(),
             );
         }
         self.host.set_content(Some(Control::boxed(candidate)));
+        self.host.update_layout();
+        saved_state.restore(&self.host, source);
+        self.accepted_projected_source = source.to_owned();
+        self.last_patched_in_place = false;
         Ok(())
+    }
+
+    /// Attempts a sub-millisecond stateful in-place update on an existing live preview
+    /// without rebuilding its host or dropping scroll/selection/GPU state.
+    pub(crate) fn try_reload_in_place(&mut self, document: &Document) -> Result<bool, String> {
+        if !document.diagnostics().is_empty()
+            || self.definition_scope.is_some()
+            || self.options.factory(document).is_some()
+            || self.options.resource_factory.is_some()
+            || self.accepted_projected_source.is_empty()
+            || self.host.content().is_none()
+        {
+            return Ok(false);
+        }
+        let next_window_projection = document
+            .ast()
+            .node(document.ast().root())
+            .is_some_and(|node| {
+                node.local_name() == "Window"
+                    && node.namespace_uri.as_deref().is_some_and(|uri| {
+                        matches!(
+                            uri,
+                            "https://github.com/ferroui"
+                                | "using:FerroUI.Controls"
+                                | "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+                        )
+                    })
+            });
+        if next_window_projection != self.window_projection {
+            return Ok(false);
+        }
+        let _design_mode =
+            crate::preview_host::DesignModeGuard::new(self.options.configuration.design_mode);
+        let projection = crate::preview_source::project(document)?;
+        let design = crate::design_time::project(
+            document,
+            &projection.source,
+            self.options.design_time_data,
+            self.design_fixture(),
+        )?;
+        // Design-time data projections (e.g. `d:SampleData`) apply post-load mutations;
+        // rebuild cleanly whenever design projections are active so sample data never goes stale.
+        if self.design_projection.is_some() || design.is_some() {
+            return Ok(false);
+        }
+        let next_source = projection.source.as_str();
+        // Clear preview animation overrides BEFORE diffing/patching so animated properties
+        // do not block in-place updates or survive into the patched frame.
+        self.clear_animation();
+        if !crate::runtime_patch::try_patch_live_tree(
+            &self.host,
+            &self.accepted_projected_source,
+            next_source,
+        ) {
+            return Ok(false);
+        }
+        self.window_projection = next_window_projection;
+        self.accepted_projected_source = next_source.to_owned();
+        self.last_patched_in_place = true;
+        self.notices = projection.notices;
+        self.design_projection = None;
+        self.design_samples = Default::default();
+        self.status = PreviewStatus::Ready {
+            revision: document.revision(),
+        };
+        self.host.update_layout();
+        self.rebuild_map(document);
+        self.state_triggers =
+            NativeStateTriggers::bind(document, |id| self.visual(id)?.cast::<StyledElement>());
+        Ok(true)
+    }
+
+    pub(crate) fn accepted_projected_source(&self) -> &str {
+        &self.accepted_projected_source
+    }
+
+    /// Invalidates the artboard visual tree if any live WGSL shader override changed,
+    /// repainting GPU passes without tearing down controls or GPU buffers.
+    pub(crate) fn sync_shader_updates(&mut self) -> bool {
+        let gen = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::generation();
+        if gen == self.shader_generation {
+            return false;
+        }
+        self.shader_generation = gen;
+        self.host.invalidate_visual();
+        if let Some(root) = self.root() {
+            root.invalidate_visual();
+        }
+        if let Some(window) = &self.native_window {
+            if window.is_visible() {
+                window.invalidate_visual();
+            }
+        }
+        true
+    }
+
+    pub(crate) fn last_patched_in_place(&self) -> bool {
+        self.last_patched_in_place
     }
 
     pub fn is_window_projection(&self) -> bool {

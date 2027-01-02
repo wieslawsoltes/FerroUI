@@ -190,8 +190,9 @@ struct ImageTexture {
 #[derive(Default)]
 pub(super) struct ShaderPrograms {
     vertex_array: Option<WebGlVertexArrayObject>,
-    /// By the type of the effect; `None` for an effect drawn by its CPU reference.
-    programs: HashMap<TypeId, Option<Compiled>>,
+    /// By the type of the effect: `(shader_revision, Option<Compiled>)`; `None` for an effect
+    /// drawn by its CPU reference.
+    programs: HashMap<TypeId, (u64, Option<Compiled>)>,
     images: Vec<ImageTexture>,
     /// The transparent texture an empty image, or one that cannot be uploaded, samples.
     empty: Option<WebGlTexture>,
@@ -232,11 +233,18 @@ fn image_upload(gl: &Gl, width: u32, height: u32, rgba: &[u8]) -> Option<WebGlTe
 }
 
 impl ShaderPrograms {
-    /// Whether `effect` is drawn on the context, its program linked now if it was not.
+    /// Whether `effect` is drawn on the context, its program linked now if it was not
+    /// or re-linked when its live shader hot-reload revision changed.
     pub(super) fn prepare(&mut self, gl: &Gl, effect: &ImmutableCustomEffect) -> bool {
         let type_id = effect.value_type_id();
-        if let Some(entry) = self.programs.get(&type_id) {
-            return entry.is_some();
+        let revision =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::custom_effect_revision(
+                type_id,
+            );
+        if let Some((cached_rev, entry)) = self.programs.get(&type_id) {
+            if *cached_rev == revision {
+                return entry.is_some();
+            }
         }
         let entry = source_of(effect).and_then(|source| match compiled(gl, &source) {
             Ok(compiled) => Some(compiled),
@@ -245,9 +253,29 @@ impl ShaderPrograms {
                 None
             }
         });
-        let ready = entry.is_some();
-        self.programs.insert(type_id, entry);
-        ready
+        match entry {
+            Some(new_compiled) => {
+                if let Some((_, Some(old))) =
+                    self.programs.insert(type_id, (revision, Some(new_compiled)))
+                {
+                    gl.delete_program(Some(&old.program));
+                    gl.delete_buffer(Some(&old.uniforms));
+                    gl.delete_buffer(Some(&old.pass));
+                }
+                true
+            }
+            None => {
+                if let Some((cached_rev, existing)) = self.programs.get_mut(&type_id) {
+                    *cached_rev = revision;
+                    if existing.is_some() {
+                        return true;
+                    }
+                } else {
+                    self.programs.insert(type_id, (revision, None));
+                }
+                false
+            }
+        }
     }
 
     /// The transparent texture of one texel.
@@ -331,7 +359,7 @@ impl ShaderPrograms {
         let vertex_array = self.vertex_array.clone();
         self.release_dropped_images(gl);
         let type_id = effect.value_type_id();
-        let Some(Some(program)) = self.programs.get(&type_id) else {
+        let Some((_, Some(program))) = self.programs.get(&type_id) else {
             return false;
         };
         let expected = program.children.len();
@@ -347,7 +375,7 @@ impl ShaderPrograms {
         if count != expected || images[..expected.min(MAX_SHADER_CHILDREN)].iter().any(Option::is_none) {
             return false;
         }
-        let Some(Some(compiled)) = self.programs.get_mut(&type_id) else {
+        let Some((_, Some(compiled))) = self.programs.get_mut(&type_id) else {
             return false;
         };
         compiled.block.fill(0);
@@ -406,7 +434,7 @@ impl ShaderPrograms {
 
     /// Deletes the programs, buffers and images: the context is released.
     pub(super) fn dispose(&mut self, gl: &Gl) {
-        for (_, entry) in self.programs.drain() {
+        for (_, (_, entry)) in self.programs.drain() {
             if let Some(compiled) = entry {
                 gl.delete_program(Some(&compiled.program));
                 gl.delete_buffer(Some(&compiled.uniforms));

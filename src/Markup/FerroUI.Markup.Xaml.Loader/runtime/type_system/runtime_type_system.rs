@@ -1701,6 +1701,12 @@ fn object_argument(arguments: &[MarkupValue]) -> Result<Ref<FerroObject>, Markup
     })
 }
 
+impl RuntimeTypeSystem {
+    pub(crate) fn registration_counts(&self) -> (usize, usize) {
+        (self.types.borrow().len(), self.by_markup.borrow().len())
+    }
+}
+
 impl IXamlTypeSystem for RuntimeTypeSystem {
     fn assemblies(&self) -> Vec<Rc<dyn IXamlAssembly>> {
         self.sync_assemblies();

@@ -187,8 +187,11 @@ impl Stages {
         let epoch = self.board.epoch();
         stages_sources::sync_board(&mut self.board, &uri,
             sources.iter().map(|(uri, source)| (uri.as_str(), source)), &moves)?;
+        let _ = self.board.sync_shader_reloads();
         if let Some(manifest) = request.manifest {
-            self.board.restore_stage_set(manifest)?;
+            if self.board.stage_set() != manifest {
+                self.board.restore_stage_set(manifest)?;
+            }
         } else if self.active.is_none() {
             self.board.add(PreviewStageConfiguration::new(
                 "Desktop",
@@ -327,6 +330,7 @@ impl Stages {
     }
 
     pub(crate) fn image(&mut self, request: StageTarget) -> Result<Image, String> {
+        let _ = self.board.sync_shader_reloads();
         let control = self.mounted(&request)?;
         let result = capture_preview_stage_png(&control, Default::default())?;
         Ok(Image {

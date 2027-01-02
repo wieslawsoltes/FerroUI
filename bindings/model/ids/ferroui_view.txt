@@ -197,3 +197,5 @@
 196	constructor ferroui_view::mount_arena::MountArenaScope::enter
 197	static_method ferroui_view::mount_arena::MountArenaScope::depth
 198	method ferroui_view::RouteParamError::to_string
+199	struct ferroui_view::hot::RsxPatchOutcome
+200	function ferroui_view::hot::apply_source_with_outcome

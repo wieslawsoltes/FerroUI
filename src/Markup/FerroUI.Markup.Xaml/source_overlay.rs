@@ -83,6 +83,26 @@ impl SourceSnapshot {
         self.requested.borrow().clone()
     }
 
+    /// Returns `true` when every external include URI previously requested from
+    /// `self` resolves to the exact same source or unavailability status in `next`.
+    #[doc(hidden)]
+    pub fn requested_sources_match(&self, next: &SourceSnapshot) -> bool {
+        self.requested.borrow().iter().all(|uri| {
+            self.sources.get(uri) == next.sources.get(uri)
+                && self.unavailable.get(uri) == next.unavailable.get(uri)
+        })
+    }
+
+    /// Carries forward previously requested external include URIs onto a reused
+    /// snapshot so future updates continue validating all loaded includes.
+    #[doc(hidden)]
+    pub fn preserve_requested_from(&self, previous: &SourceSnapshot) {
+        let mut requested = self.requested.borrow_mut();
+        for uri in previous.requested.borrow().iter() {
+            requested.insert(uri.clone());
+        }
+    }
+
     pub(crate) fn record_request(&self, uri: &str) {
         self.requested.borrow_mut().insert(uri.into());
     }

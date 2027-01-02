@@ -463,6 +463,8 @@ struct RenderTarget {
 /// The executor of one device.
 struct Executor {
     module: Module,
+    shader_revision: u64,
+    shader_hash: u64,
     frame_layout: BindLayout,
     draw_layout: BindLayout,
     texture_layout: BindLayout,
@@ -473,6 +475,7 @@ struct Executor {
     sampler: Sampler,
     pipelines: HashMap<PipelineKey, Pipeline>,
     resolve_pipeline: Option<Pipeline>,
+    cached_shaders: Vec<(u64, Module, HashMap<PipelineKey, Pipeline>, Option<Pipeline>)>,
     multisample: bool,
     draw_stride: usize,
     brush_stride: usize,
@@ -487,28 +490,51 @@ struct Executor {
     index_bytes: Vec<u8>,
 }
 
+const MAX_CACHED_PROGPU_SCENE3D_SHADERS: usize = 8;
+
 impl Executor {
     fn new(device: &ProGpuDevice) -> Result<Self, String> {
-        let raw = device.device();
-        let (executor, error) = with_error_scope(device, || Self::create(raw));
+        let (executor, error) = with_error_scope(device, || Self::create(device));
         match error {
             Some(error) => Err(error),
             None => Ok(executor),
         }
     }
 
-    fn create(raw: WGPUDevice) -> Self {
+    fn create_module(raw: WGPUDevice, source: &str) -> Module {
         let mut wgsl = WGPUShaderSourceWGSL {
             chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_ShaderSourceWGSL },
-            code: text(SCENE3D_WGSL),
+            code: text(source),
         };
         // SAFETY: the chain outlives the call; the descriptor is borrowed.
-        let module = Module(unsafe {
+        Module(unsafe {
             wgpuDeviceCreateShaderModule(
                 raw,
                 &WGPUShaderModuleDescriptor { nextInChain: &mut wgsl.chain, label: text("FerroUI 3D scene") },
             )
-        });
+        })
+    }
+
+    fn create(device: &ProGpuDevice) -> Self {
+        use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+            ShaderHotReloadRegistry, ShaderTargetId,
+        };
+        let raw = device.device();
+        let built_in_hash = ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL);
+        let (shader_revision, initial_override) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::Scene3D);
+        let (module, shader_hash) = if let Some(ov) = initial_override {
+            let (candidate, err) = with_error_scope(device, || Self::create_module(raw, ov.source.as_ref()));
+            if err.is_some() || candidate.0.is_null() {
+                if let Some(err) = err {
+                    notes::failure(&format!("3D shader override fell back to built-in: {err}"));
+                }
+                (Self::create_module(raw, SCENE3D_WGSL), built_in_hash)
+            } else {
+                (candidate, ov.source_hash)
+            }
+        } else {
+            (Self::create_module(raw, SCENE3D_WGSL), built_in_hash)
+        };
         let frame_layout = create_layout(raw, &[uniform_entry(0, false, std::mem::size_of::<FrameUniforms>())]);
         let draw_layout = create_layout(
             raw,
@@ -550,6 +576,8 @@ impl Executor {
         });
         Executor {
             module,
+            shader_revision,
+            shader_hash,
             frame_layout,
             draw_layout,
             texture_layout,
@@ -560,6 +588,7 @@ impl Executor {
             sampler,
             pipelines: HashMap::new(),
             resolve_pipeline: None,
+            cached_shaders: Vec::new(),
             multisample: true,
             draw_stride: stride_of(std::mem::size_of::<DrawUniforms>()),
             brush_stride: stride_of(std::mem::size_of::<BrushUniforms>()),
@@ -575,6 +604,82 @@ impl Executor {
         }
     }
 
+    /// Atomically swaps the 3D shader module and rebuilds cached render pipelines while preserving
+    /// every uploaded mesh buffer, brush texture, render target, and viewport uniform buffer.
+    fn reload_shader(&mut self, device: &ProGpuDevice, wgsl: &str) -> Result<(), String> {
+        let new_hash = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::source_hash(wgsl);
+        if new_hash == self.shader_hash {
+            return Ok(());
+        }
+        if let Some(pos) = self.cached_shaders.iter().position(|(h, _, _, _)| *h == new_hash) {
+            let (_, cached_mod, cached_pipes, cached_resolve) = self.cached_shaders.remove(pos);
+            let prev_hash = self.shader_hash;
+            let prev_mod = std::mem::replace(&mut self.module, cached_mod);
+            let prev_pipes = std::mem::replace(&mut self.pipelines, cached_pipes);
+            let prev_resolve = std::mem::replace(&mut self.resolve_pipeline, cached_resolve);
+            if self.cached_shaders.len() >= MAX_CACHED_PROGPU_SCENE3D_SHADERS {
+                self.cached_shaders.remove(0);
+            }
+            self.cached_shaders.push((prev_hash, prev_mod, prev_pipes, prev_resolve));
+            self.shader_hash = new_hash;
+            return Ok(());
+        }
+        let raw = device.device();
+        let (new_module, module_err) = with_error_scope(device, || Self::create_module(raw, wgsl));
+        if let Some(error) = module_err {
+            return Err(format!("3D shader hot reload failed: {error}"));
+        }
+        if new_module.0.is_null() {
+            return Err("3D shader hot reload failed: device returned null shader module".into());
+        }
+        let existing_keys: Vec<PipelineKey> = self.pipelines.keys().copied().collect();
+        let had_resolve = self.resolve_pipeline.is_some();
+
+        let prev_hash = self.shader_hash;
+        let prev_module = std::mem::replace(&mut self.module, new_module);
+        let prev_pipelines = std::mem::take(&mut self.pipelines);
+        let prev_resolve = self.resolve_pipeline.take();
+
+        for key in existing_keys {
+            if let Err(err) = self.pipeline(device, key) {
+                self.module = prev_module;
+                self.pipelines = prev_pipelines;
+                self.resolve_pipeline = prev_resolve;
+                return Err(err);
+            }
+        }
+        if had_resolve {
+            if let Err(err) = self.create_resolve_pipeline(device) {
+                self.module = prev_module;
+                self.pipelines = prev_pipelines;
+                self.resolve_pipeline = prev_resolve;
+                return Err(err);
+            }
+        }
+        if self.cached_shaders.len() >= MAX_CACHED_PROGPU_SCENE3D_SHADERS {
+            self.cached_shaders.remove(0);
+        }
+        self.cached_shaders
+            .push((prev_hash, prev_module, prev_pipelines, prev_resolve));
+        self.shader_hash = new_hash;
+        Ok(())
+    }
+
+    fn sync_hot_reload_shader(&mut self, device: &ProGpuDevice) {
+        use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+            ShaderHotReloadRegistry, ShaderTargetId,
+        };
+        let (rev, source) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::Scene3D);
+        if rev == self.shader_revision {
+            return;
+        }
+        let wgsl = source.as_ref().map_or(SCENE3D_WGSL, |ov| ov.source.as_ref());
+        if let Err(err) = self.reload_shader(device, wgsl) {
+            notes::failure(&format!("3D shader hot reload kept prior pipeline: {err}"));
+        }
+        self.shader_revision = rev;
+    }
+
     /// Draws `scene` into `target`. A failure with four samples is said once and the render is
     /// drawn with one; a failure with one is the error, and nothing is drawn.
     fn render(
@@ -585,6 +690,7 @@ impl Executor {
         target: &RenderTarget,
     ) -> Result<(), String> {
         let device = gpu.device();
+        self.sync_hot_reload_shader(device);
         self.renders += 1;
         let samples = if target.antialiased && self.multisample { MULTISAMPLE_COUNT } else { 1 };
         let (result, error) = with_error_scope(device, || self.render_with(gpu, viewport, scene, target, samples));
@@ -1272,6 +1378,7 @@ struct OutputStamp {
     scale_bits: u64,
     antialiased: bool,
     inputs: u64,
+    shader_revision: u64,
 }
 
 /// A place in a window and the pixels of it.
@@ -1371,12 +1478,16 @@ impl Scene3DPasses {
         origin: (i32, i32),
     ) -> Option<DrawnScene> {
         let size = (size.width.max(1) as u32, size.height.max(1) as u32);
+        let shader_revision = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::revision(
+            &ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderTargetId::Scene3D,
+        );
         let stamp = OutputStamp {
             generations: scene.generations(),
             size,
             scale_bits: scale.to_bits(),
             antialiased,
             inputs: scene_texture_inputs(scene),
+            shader_revision,
         };
         let mut executor = self.executor.borrow_mut();
         let executor = executor

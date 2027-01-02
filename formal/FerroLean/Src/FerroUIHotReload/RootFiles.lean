@@ -201,4 +201,23 @@ theorem x_bind_module_exports_contract (off len total subOff subLen : Nat)
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/FerroUI.HotReload/shaders.rs` (L1-L40): shaders.rs: shader hot-reload target lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem shaders_shader_reload_target_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
+/-- `src/FerroUI.HotReload/theme_patch.rs` (L1-L40): theme_patch.rs: transactional theme/resource dictionary patch slots satisfy local-over-default precedence and idempotent clear. -/
+theorem theme_patch_resource_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  FerroLean.Core.Models.FileInvariants.prop_slot_laws s v
+
+/-- `src/FerroUI.HotReload/xaml_patch.rs` (L1-L40): xaml_patch.rs: transactional in-place XAML property patch slots satisfy local-over-default precedence and idempotent clear. -/
+theorem xaml_patch_property_slot_precedence (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
+    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
+    s.clearLocal.clearLocal = s.clearLocal :=
+  FerroLean.Core.Models.FileInvariants.prop_slot_laws s v
+
 end FerroLean.Src.FerroUIHotReload.RootFiles

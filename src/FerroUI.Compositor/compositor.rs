@@ -203,6 +203,9 @@ pub struct Compositor {
     /// Whether a server object disposal occurred since the last idle GPU trim, so `rest_after_burst`
     /// triggers at most one `MemoryTrimLevel::Idle` pass without looping commits.
     idle_trim_pending: Cell<bool>,
+    /// Live WGSL shader hot-reload subscription that wakes the render loop on shader edits.
+    _shader_reload_subscription:
+        ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderReloadSubscription,
 }
 
 /// The render loop task of a compositor. The loop may tick on any thread;
@@ -695,6 +698,18 @@ impl Compositor {
     ) -> Rc<Compositor> {
         #[cfg(any(test, feature = "testing"))]
         crate::ensure_compositor_hooks();
+        let weak_render_loop = Arc::downgrade(&render_loop);
+        let shader_reload_subscription =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::subscribe(
+                move |_target, _revision| {
+                    if let Some(render_loop) = weak_render_loop.upgrade() {
+                        if render_loop.runs_in_background() {
+                            render_loop.request_frame_out_of_turn();
+                        }
+                        render_loop.wakeup();
+                    }
+                },
+            );
         let compositor = Rc::new_cyclic(|this| Compositor {
             this: this.clone(),
             key,
@@ -731,6 +746,7 @@ impl Compositor {
             simulations: super::simulation::CompositionSimulationHost::new(),
             resting: Cell::new(false),
             idle_trim_pending: Cell::new(false),
+            _shader_reload_subscription: shader_reload_subscription,
         });
         COMPOSITORS.with(|compositors| {
             let mut compositors = compositors.borrow_mut();

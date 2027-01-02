@@ -316,6 +316,20 @@ pub unsafe extern "C" fn ferro_view_apply_source(file: *const c_char, file_lengt
     })
 }
 
+/// Calls `ferroui_view::hot::apply_source_with_outcome` (generated; see `include/ferroui_view.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_apply_source_with_outcome(file: *const c_char, file_length: i64, source: *const c_char, source_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let file = unsafe { shim::text(file, file_length) }?;
+        let source = unsafe { shim::text(source, source_length) }?;
+        let result = ::ferroui_view::hot::apply_source_with_outcome(file, source);
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_view::hot::RsxPatchOutcome>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_view::embedded_image` (generated; see `include/ferroui_view.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_embedded_image(bytes: *const u8, bytes_count: i64, out: *mut FerroHandle) -> FerroStatus {

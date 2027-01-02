@@ -34,6 +34,7 @@ pub struct PanelReloadTarget {
     handlers: Option<crate::handlers::OwnedHandlers>,
     state_adapters: Vec<Rc<dyn crate::ControlStateAdapter>>,
     restoration: crate::control_state::StateRestoration,
+    in_place_patching: bool,
 }
 impl PanelReloadTarget {
     /// Declares resources/styles outside the document's inline includes, such as
@@ -80,7 +81,14 @@ impl PanelReloadTarget {
             handlers: None,
             state_adapters: Vec::new(),
             restoration: Default::default(),
+            in_place_patching: false,
         })
+    }
+    /// Enables sub-millisecond in-place control-tree patching for literal attribute
+    /// and text edits when the element topology is unchanged.
+    pub fn with_in_place_patching(mut self, enabled: bool) -> Self {
+        self.in_place_patching = enabled;
+        self
     }
     pub fn with_refresh(mut self, refresh: Rc<dyn ComponentRefresh>) -> Self {
         self.refresh = Some(refresh);
@@ -335,6 +343,11 @@ impl ReloadTarget for PanelReloadTarget {
             .get(&self.uri)
             .ok_or_else(|| ReloadError::Failed("Missing panel source".into()))?;
         let before = self.baseline.borrow().clone();
+        let owned_props: Vec<&str> = self
+            .properties
+            .iter()
+            .map(|property| property.name())
+            .collect();
         let prepared = crate::component::shadow_source(
             source,
             &before,
@@ -348,11 +361,7 @@ impl ReloadTarget for PanelReloadTarget {
                 "UniformGrid",
             ],
             "Children",
-            &self
-                .properties
-                .iter()
-                .map(|property| property.name())
-                .collect::<Vec<_>>(),
+            &owned_props,
             match (self.resources.is_some(), self.styles.is_some()) {
                 (true, true) => &["Resources", "Styles"],
                 (true, false) => &["Resources"],
@@ -361,6 +370,32 @@ impl ReloadTarget for PanelReloadTarget {
             },
             self.handlers.is_some(),
         )?;
+        if self.refresh.is_none()
+            && crate::can_patch_document_in_place(
+                &self.uri,
+                &self.dependencies,
+                self.in_place_patching,
+                &before,
+                source,
+            )
+        {
+            let live_root: ferroui_base::Ref<ferroui_base::StyledElement> = root.clone().upcast();
+            let context = crate::xaml_patch::PatchContext {
+                document_uri: &self.uri,
+                owned_root_properties: Some(&self.properties),
+                panel_child_slice: Some((index, old.len())),
+                allow_root_subclass: true,
+            };
+            if let Some(change) = crate::xaml_patch::try_prepare_in_place(
+                &live_root,
+                &before,
+                source,
+                self.baseline.clone(),
+                &context,
+            )? {
+                return Ok(change);
+            }
+        }
         let uri = crate::document_url(&self.uri)
         .ok_or_else(|| ReloadError::Failed("Invalid panel URI".into()))?;
         let bindings = ferroui_markup_xaml_loader::binding_capture::BindingCaptureScope::new(

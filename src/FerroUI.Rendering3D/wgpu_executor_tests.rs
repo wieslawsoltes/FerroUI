@@ -435,3 +435,57 @@ fn a_device_texture_of_another_format_is_not_sampled() {
     assert_eq!(0, texture_counters().textures_on_device - before.textures_on_device);
     assert_eq!(1, texture_counters().textures_refused - before.textures_refused);
 }
+
+#[test]
+fn wgsl_hot_reload_swaps_pipelines_without_dropping_mesh_or_viewport_buffers() {
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+        ShaderHotReloadRegistry, ShaderTargetId,
+    };
+
+    let _gpu = lock_gpu_test();
+    let Some((device, queue)) = device() else { return };
+    struct ClearGuard;
+    impl Drop for ClearGuard {
+        fn drop(&mut self) {
+            ShaderHotReloadRegistry::clear(&ShaderTargetId::Scene3D);
+        }
+    }
+    let _clear = ClearGuard;
+
+    let view = output(&device);
+    let target = Scene3DTarget { view: &view, texture_size: (128, 128), size: (100, 100), antialiased: false };
+    let mut executor = Scene3DWgpuExecutor::new(&device).expect("the executor of the device");
+    let mut viewport = Scene3DViewport::new();
+    let scene = scene(0.0);
+
+    // Warm render uploads mesh & uniform buffers and builds initial pipelines.
+    executor.render(&device, &queue, &mut viewport, &scene, &target).expect("warm render");
+    let after_warm = gpu_counters();
+    assert!(after_warm.mesh_uploads > 0);
+    assert!(after_warm.buffers_created > 0);
+
+    // Hot-reload a valid WGSL variant directly: pipelines rebuild, zero buffers/meshes/textures recreated.
+    let edited_wgsl = format!("{SCENE3D_WGSL}\n// hot reload variant v2\n");
+    executor.reload_shader(&device, &edited_wgsl).expect("valid WGSL hot reload");
+    let report = executor.render(&device, &queue, &mut viewport, &scene, &target).expect("post-reload render");
+    let after_reload = gpu_counters();
+    assert_eq!(after_reload.mesh_uploads, after_warm.mesh_uploads, "meshes must not re-upload on shader swap");
+    assert_eq!(after_reload.buffers_created, after_warm.buffers_created, "GPU buffers must not be dropped on shader swap");
+    assert_eq!(after_reload.textures_created, after_warm.textures_created, "render targets must not be dropped on shader swap");
+    assert!(after_reload.pipelines_created > after_warm.pipelines_created, "pipelines should swap to new WGSL");
+    assert_eq!(report.resources_created, 0, "post-reload render must create zero new GPU buffers/textures");
+
+    // Invalid WGSL must fail atomically and leave the live working pipelines intact.
+    assert!(executor.reload_shader(&device, "fn broken( { {").is_err());
+    executor.render(&device, &queue, &mut viewport, &scene, &target).expect("previous pipeline stays alive after failed swap");
+
+    // Registry-driven hot reload auto-syncs on next render with zero buffer loss.
+    let before_reg = gpu_counters();
+    let registry_wgsl = format!("{SCENE3D_WGSL}\n// registry hot reload v3\n");
+    ShaderHotReloadRegistry::install(ShaderTargetId::Scene3D, registry_wgsl);
+    executor.render(&device, &queue, &mut viewport, &scene, &target).expect("registry-synced render");
+    let after_reg = gpu_counters();
+    assert_eq!(after_reg.mesh_uploads, before_reg.mesh_uploads);
+    assert_eq!(after_reg.buffers_created, before_reg.buffers_created);
+    assert!(after_reg.pipelines_created > before_reg.pipelines_created);
+}

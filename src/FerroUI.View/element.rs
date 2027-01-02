@@ -314,6 +314,11 @@ pub struct ControlElement {
     pub children: Vec<Element>,
     /// Called with the control once it was made and given its values.
     pub on_mount: Vec<Attach>,
+    /// Owned styles attached by `El::styles` / `styles: [...]`, reconciled in place on rerender and hot reload.
+    pub(crate) styles: Option<Box<Vec<Ref<ferroui_base::styling::Style>>>>,
+    /// Source site of this RSX element for sub-millisecond direct live patching.
+    #[cfg(feature = "hot-reload")]
+    pub(crate) hot_source: Option<crate::RsxSourceInfo>,
 }
 
 impl fmt::Debug for ControlElement {
@@ -341,6 +346,9 @@ impl ControlElement {
             handlers: Vec::new(),
             children: Vec::new(),
             on_mount: Vec::new(),
+            styles: None,
+            #[cfg(feature = "hot-reload")]
+            hot_source: None,
         }
     }
 }

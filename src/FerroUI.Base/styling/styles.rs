@@ -219,7 +219,7 @@ impl Styles {
 
     /// Whether the collection or any of its styles has resources.
     pub fn has_resources(&self) -> bool {
-        if self.resources.borrow().as_ref().is_some_and(|r| r.count() > 0) {
+        if self.resources.borrow().as_ref().is_some_and(|r| r.has_resources()) {
             return true;
         }
 
