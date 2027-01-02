@@ -42,7 +42,8 @@ pub use chart_data::{ChartData, ChartDataOwner, ChartFiles};
 pub use colors::from_palette;
 pub use commands::EditorCommand;
 pub use editor::{
-    ActivePivot, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList, SpreadsheetEditor,
+    ActivePivot, DiagramStatus, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList,
+    SpreadsheetEditor,
 };
 pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{

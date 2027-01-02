@@ -1,13 +1,11 @@
 //! The drawing part of a worksheet: pictures, charts and shapes, and where they are.
 
-use crate::text::{encode_text, Attributes, Build};
 use crate::names::Named;
+use crate::text::{encode_text, Attributes, Build};
 use ferroui_openxml::compatibility::{alternate, select};
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, Element, Ns, Package, Relationship, SmallStr};
-use ferroui_spreadsheet_core::drawing::{
-    Anchor, AnchorBehavior, Drawing, DrawingContent, DrawingPayload, Marker, Picture,
-};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, DrawingPayload, Marker, Picture};
 use ferroui_spreadsheet_core::formula::{parse_formula, SheetPrefix};
 use ferroui_spreadsheet_core::{CellRef, Expression, StructureChange, MAX_COLUMNS, MAX_ROWS};
 use rustc_hash::FxHashMap;
@@ -32,6 +30,19 @@ pub struct RelatedPart {
     pub id: SmallStr,
     pub rel_type: SmallStr,
     pub target: RelatedTarget,
+}
+
+impl RelatedPart {
+    /// An image.
+    pub fn image(id: SmallStr, data: &Arc<[u8]>, content_type: &str) -> Self {
+        let part = EmbeddedPart {
+            uri: format!("/xl/media/image1.{}", extension_of(content_type)).into(),
+            content_type: content_type.into(),
+            content: PartContent::Data(data.clone()),
+            related: Vec::new(),
+        };
+        Self { id, rel_type: rel::IMAGE.into(), target: RelatedTarget::Part(Arc::new(part)) }
+    }
 }
 
 /// The content of a part: markup that is looked into, or data.
@@ -138,7 +149,8 @@ fn map_element(element: &Element, map: &dyn Fn(&Expression) -> Option<Expression
         element.children = vec![Node::Text(encode_text(&text).into())];
         return Some(element);
     }
-    if let Some(text) = element.attr_ns(Ns::NONE, "textlink").filter(|text| !text.is_empty()).and_then(|text| map_text(text, map)) {
+    if let Some(text) = element.attr_ns(Ns::NONE, "textlink").filter(|text| !text.is_empty()).and_then(|text| map_text(text, map))
+    {
         changed.get_or_insert_with(|| element.clone()).set("textlink", text);
     }
     for (index, child) in element.children.iter().enumerate() {

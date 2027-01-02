@@ -250,6 +250,8 @@ impl Host for Excel {
             EditorFlyout::CellStyles => form((106.0, 24.0), (2, 8), (1_180.0, 1.0)),
             EditorFlyout::TableStyles => form((69.0, 54.0), (3, 12), (860.0, 1.0)),
             EditorFlyout::ChartStyles => form((88.0, 56.0), (3, 10), (820.0, 1.0)),
+            EditorFlyout::DiagramLayouts => form((66.0, 50.0), (3, 8), (1_180.0, 1.0)),
+            EditorFlyout::DiagramStyles => form((72.0, 54.0), (3, 10), (1_000.0, 1.0)),
             EditorFlyout::ShapeStyles => form((70.0, 46.0), (3, 12), (1_000.0, 1.0)),
             EditorFlyout::SparklineStyles => form((68.0, 34.0), (3, 12), (620.0, 1.0)),
             _ => form((66.0, 54.0), (3, 12), (1_000.0, 1.0)),
@@ -268,7 +270,9 @@ impl Host for Excel {
             let (theme, fonts) = (workbook.palette.theme, &workbook.theme_fonts);
             let is_of_drawing = matches!(
                 flyout,
-                EditorFlyout::ChartStyles | EditorFlyout::PictureStyles
+                EditorFlyout::ChartStyles
+                    | EditorFlyout::PictureStyles
+                    | EditorFlyout::DiagramStyles
             );
             let content = is_of_drawing.then(|| {
                 let chosen = self.editor.grid().selected_drawings();
@@ -364,6 +368,7 @@ impl Host for Excel {
             EditorContext::Table => ("table", "Table Tools"),
             EditorContext::PivotTable => ("pivot", "PivotTable Tools"),
             EditorContext::Chart => ("chart", "Chart Tools"),
+            EditorContext::Diagram => ("diagram", "SmartArt Tools"),
             EditorContext::Shape => ("shape", "Drawing Tools"),
             EditorContext::Picture => ("picture", "Picture Tools"),
             EditorContext::Sparkline => ("sparkline", "Sparkline Tools"),

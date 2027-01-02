@@ -27,6 +27,7 @@ regex = ["ferroui-spreadsheet-core/regex"]
 [dependencies]
 ferroui-drawingml.workspace = true
 ferroui-openxml.workspace = true
+ferroui-openxml-diagram.workspace = true
 ferroui-spreadsheet-core.workspace = true
 rustc-hash.workspace = true
 ryu.workspace = true

@@ -107,6 +107,11 @@ impl Figure {
 
     /// The shapes that a diagram was saved with (`dsp:drawing`).
     pub fn of_diagram(drawing: &Element) -> Vec<Self> {
+        Self::of_shapes(read_drawing(drawing))
+    }
+
+    /// The shapes of a diagram that was laid out.
+    pub fn of_shapes(shapes: Vec<DiagramShape>) -> Vec<Self> {
         fn figure(shape: DiagramShape) -> Figure {
             let DiagramShape { name, properties, style, text, text_transform, children, .. } = shape;
             let kind = match children.is_empty() {
@@ -114,9 +119,18 @@ impl Figure {
                 false => FigureKind::Group(children.into_iter().map(figure).collect()),
             };
             let transform = properties.transform.unwrap_or_default();
-            Figure { kind, name, properties, style, text, text_transform, transform, ..Figure::picture(PictureFill::stretched(Default::default())) }
+            Figure {
+                kind,
+                name,
+                properties,
+                style,
+                text,
+                text_transform,
+                transform,
+                ..Figure::picture(PictureFill::stretched(Default::default()))
+            }
         }
-        read_drawing(drawing).into_iter().map(figure).collect()
+        shapes.into_iter().map(figure).collect()
     }
 
     /// Every figure in this one, with itself.
@@ -265,7 +279,11 @@ impl FigurePainter<'_> {
 
     /// The text of a figure of a size, laid out.
     pub fn lay_out_text(&self, figure: &Figure, size: Size, to_page: Matrix) -> Option<FigureText> {
-        let geometry = figure.properties.geometry.as_ref().map_or_else(|| Geometry::rectangle().evaluate(size), |geometry| geometry.evaluate(size));
+        let geometry = figure
+            .properties
+            .geometry
+            .as_ref()
+            .map_or_else(|| Geometry::rectangle().evaluate(size), |geometry| geometry.evaluate(size));
         self.text_of(figure, &geometry, size, to_page)
     }
 
@@ -331,7 +349,8 @@ impl FigurePainter<'_> {
         let mut scene = shape(&Geometry::rectangle(), size, &frame);
         let side = (size.width.min(size.height) / 2.0).min(32.0);
         let fill = Some(Styled { value: solid(0xC0_5050), placeholder: None });
-        let cross = shape(&Geometry::of_name("mathMultiply"), Size::new(side, side), &Appearance { fill, ..Appearance::default() });
+        let cross =
+            shape(&Geometry::of_name("mathMultiply"), Size::new(side, side), &Appearance { fill, ..Appearance::default() });
         let place = Matrix::create_translation((size.width - side) / 2.0, (size.height - side) / 2.0);
         scene.transformed(&Rc::new(cross), place);
         scene

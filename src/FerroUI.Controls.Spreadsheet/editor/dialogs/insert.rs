@@ -144,6 +144,9 @@ impl SpreadsheetEditor {
         if let Some(part) = self.grid().chart_part() {
             return self.show_part_text(part);
         }
+        if self.grid().selected_diagram().is_some() {
+            return self.write_in_diagram();
+        }
         let sheet = session.active_sheet();
         let object = session
             .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())

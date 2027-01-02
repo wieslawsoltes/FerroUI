@@ -374,6 +374,22 @@ commands! {
     MoveWithCells, "Move but don't size with cells", "";
     KeepPlace, "Don't move or size with cells", "";
 
+    // SmartArt
+    AddNodeAfter, "Add Shape After", "";
+    AddNodeBefore, "Add Shape Before", "";
+    AddNodeAbove, "Add Shape Above", "";
+    AddNodeBelow, "Add Shape Below", "";
+    AddAssistant, "Add Assistant", "";
+    PromoteNode, "Promote", "";
+    DemoteNode, "Demote", "";
+    MoveNodeUp, "Move Up", "";
+    MoveNodeDown, "Move Down", "";
+    ReverseDiagram, "Right to Left", "";
+    ResetDiagram, "Reset Graphic", "";
+    DiagramToShapes, "Convert to Shapes", "";
+    DiagramTextPane, "Text Pane", "";
+    DiagramPicture, "Picture…", "";
+
     // Charts
     ChangeChartType, "Change Chart Type…", "";
     SelectChartData, "Select Data…", "";
@@ -496,6 +512,16 @@ impl EditorCommand {
             C::AlignDrawingsMiddle => "AlignMiddle",
             C::AlignDrawingsBottom => "AlignBottom",
             C::FormatObject => "FormatPane",
+            C::AddNodeAfter | C::AddNodeBefore | C::AddNodeAbove | C::AddNodeBelow | C::AddAssistant => "Shapes",
+            C::PromoteNode => "DecreaseIndent",
+            C::DemoteNode => "IncreaseIndent",
+            C::MoveNodeUp => "MoveUp",
+            C::MoveNodeDown => "MoveDown",
+            C::ReverseDiagram => "RightToLeft",
+            C::ResetDiagram => "ResetSlide",
+            C::DiagramToShapes => "Shapes",
+            C::DiagramTextPane => "OutlineView",
+            C::DiagramPicture => "InsertPicture",
             C::GroupDrawings => "Group",
             C::UngroupDrawings => "Ungroup",
             C::DeleteDrawings => "Delete",

@@ -1,6 +1,10 @@
 //! The selected pictures, shapes and charts as the format pane and the commands read and change them.
 
 mod characters;
+mod diagram_pane;
+#[cfg(test)]
+mod diagram_tests;
+mod diagrams;
 mod pane;
 mod selection;
 #[cfg(test)]
@@ -8,7 +12,9 @@ mod tests;
 
 use super::SpreadsheetEditor;
 use crate::charts::{chart_of, object_of, with_chart_changed};
+use crate::grid::SpreadsheetGrid;
 use crate::objects::{change_drawing, change_look, each_shape, first_shape, markup_of};
+use diagram_pane::DiagramPane;
 use ferroui_base::media::Color;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::Control;
@@ -22,12 +28,13 @@ use ferroui_drawingml::picture::{Blip, PictureFill};
 use ferroui_drawingml::properties::{edit, Appearance, ShapeProperties, ShapeStyle, Styled, ThemeContext};
 use ferroui_drawingml::theme::Theme;
 use ferroui_drawingml::three_d::{Scene3D, Shape3D};
-use ferroui_openxml::Element;
+use ferroui_openxml::{Element, SmallStr};
 use ferroui_openxml_charts::edit::ChartEditor;
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Part, Place};
 use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent};
 use ferroui_spreadsheet_core::edit::Result;
 use ferroui_spreadsheet_core::{RangeRef, SheetId, Workbook};
+use ferroui_spreadsheet_rendering::PaintedDiagram;
 use ferroui_spreadsheet_xlsx::theme_of;
 use pane::ObjectPane;
 use selection::SelectionPane;
@@ -40,10 +47,27 @@ use std::sync::Arc;
 pub(super) enum SidePane {
     Format,
     Selection,
+    Diagram,
 }
 
 /// Something that is done after the change of the drawings, as a step of its own.
 type Then = Box<dyn FnOnce(&SpreadsheetEditor)>;
+
+/// What is selected in the one drawing that is selected.
+#[derive(Clone, Default)]
+pub(crate) struct Chosen {
+    part: Option<Part>,
+    node: Option<SmallStr>,
+    /// The SmartArt graphic as it is on the screen.
+    diagram: Option<Rc<PaintedDiagram>>,
+}
+
+impl Chosen {
+    fn of(grid: &SpreadsheetGrid) -> Self {
+        let diagram = grid.shown_diagram().map(|shown| shown.painted);
+        Self { part: grid.chart_part(), node: grid.diagram_node(), diagram }
+    }
+}
 
 /// The selected drawings of a worksheet, and the selected part of a chart. Changes of it are written
 /// to the workbook together.
@@ -51,7 +75,7 @@ pub(crate) struct Objects {
     sheet: SheetId,
     /// In the order in which they were selected.
     drawings: Vec<Drawing>,
-    part: Option<Part>,
+    chosen: Chosen,
     theme: Rc<Theme>,
     map: ColorMap,
     chart: OnceCell<Option<Rc<ChartSpace>>>,
@@ -66,13 +90,13 @@ pub(crate) struct Objects {
 }
 
 impl Objects {
-    fn new(workbook: &Workbook, theme: Rc<Theme>, ids: &[u32], part: Option<Part>) -> Self {
+    fn new(workbook: &Workbook, theme: Rc<Theme>, ids: &[u32], chosen: Chosen) -> Self {
         let known = workbook.active().map(|sheet| &sheet.drawings);
         let find = |id: &u32| known?.iter().find(|drawing| drawing.id == *id).cloned();
         Self {
             sheet: workbook.active_sheet,
             drawings: ids.iter().filter_map(find).collect(),
-            part,
+            chosen,
             theme,
             map: ColorMap::default(),
             chart: OnceCell::new(),
@@ -113,7 +137,7 @@ impl Objects {
 
     /// The part of the chart that is formatted: the selected one, or the ground.
     fn formatted_part(&self) -> Part {
-        self.part.unwrap_or(Part::ChartArea)
+        self.chosen.part.unwrap_or(Part::ChartArea)
     }
 
     /// The first shape among the selected drawings, and what it is in the theme.
@@ -142,7 +166,7 @@ impl Objects {
     /// What a gallery changes, when it is the same as what is selected now.
     pub(crate) fn scope(&self) -> ObjectScope {
         let ids = self.drawings.iter().map(|drawing| drawing.id).collect();
-        ObjectScope { ids, part: self.part, theme: Rc::clone(&self.theme) }
+        ObjectScope { ids, chosen: self.chosen.clone(), theme: Rc::clone(&self.theme) }
     }
 
     pub(crate) fn has_chart(&self) -> bool {
@@ -160,7 +184,11 @@ impl Objects {
 
     /// The look of what is selected first, or of the selected part of a chart.
     pub(crate) fn look(&self) -> Option<&Rc<Appearance>> {
-        let read = || if self.chart().is_some() { self.resolve_part() } else { self.resolve_shape() };
+        let read = || match self.chart() {
+            Some(_) => self.resolve_part(),
+            None if self.has_diagram() => self.diagram_look(),
+            None => self.resolve_shape(),
+        };
         self.look.get_or_init(|| read().map(Rc::new)).as_ref()
     }
 
@@ -202,6 +230,8 @@ impl Objects {
     pub(crate) fn fill(&mut self, fill: &Fill) {
         if self.chart().is_some() {
             self.change_chart("Shape Fill", |chart, space, part| chart.set_fill(space, part, fill));
+        } else if self.has_diagram() {
+            self.change_diagram_look("Shape Fill", &|own, _| own.fill = Some(fill.clone()));
         } else {
             self.change_shapes("Shape Fill", &|shape| change_look(shape, |own| own.fill = Some(fill.clone())));
         }
@@ -210,6 +240,14 @@ impl Objects {
     pub(crate) fn outline(&mut self, change: &dyn Fn(&mut Line)) {
         if self.chart().is_some() {
             self.change_chart("Shape Outline", |chart, space, part| chart.change_line(space, part, change));
+            return;
+        }
+        if self.has_diagram() {
+            self.change_diagram_look("Shape Outline", &|own, seen| {
+                let mut line = seen.line.as_ref().map(|line| line.value.clone()).unwrap_or_default();
+                change(&mut line);
+                own.line = Some(Arc::new(line));
+            });
             return;
         }
         let Self { theme, map, .. } = self;
@@ -226,6 +264,10 @@ impl Objects {
     }
 
     fn change_solid_look(&mut self, name: &'static str, change: &dyn Fn(&mut ShapeProperties, &Appearance)) {
+        if self.has_diagram() {
+            self.change_diagram_look(name, change);
+            return;
+        }
         let (theme, map) = (Rc::clone(&self.theme), self.map.clone());
         self.change_shapes(name, &|shape| {
             let style = shape.child_local("style").map(ShapeStyle::read);
@@ -238,6 +280,9 @@ impl Objects {
 
     /// Fills the shapes, or the selected part of a chart, with an image.
     fn fill_with_image(&mut self, data: &Arc<[u8]>, content_type: &str) {
+        if self.has_diagram() {
+            return self.fill_node_with_image(data, content_type);
+        }
         let part = self.chart().is_some().then(|| self.formatted_part());
         for drawing in &mut self.drawings {
             let Some(object) = markup_of(drawing) else { continue };
@@ -270,7 +315,7 @@ type ObjectChange<'a> = &'a dyn Fn(&mut Objects, &Workbook);
 #[derive(Clone)]
 pub(crate) struct ObjectScope {
     ids: Rc<[u32]>,
-    part: Option<Part>,
+    chosen: Chosen,
     theme: Rc<Theme>,
 }
 
@@ -282,7 +327,7 @@ impl ObjectScope {
     ) -> impl Fn(&mut Workbook, SheetId, &[RangeRef]) -> Result + 'static {
         let own = self.clone();
         move |workbook: &mut Workbook, _, _: &[RangeRef]| {
-            let mut objects = Objects::new(workbook, Rc::clone(&own.theme), &own.ids, own.part);
+            let mut objects = Objects::new(workbook, Rc::clone(&own.theme), &own.ids, own.chosen.clone());
             change(&mut objects);
             objects.write(workbook)
         }
@@ -306,7 +351,7 @@ impl ObjectSession {
 
     fn objects(&self) -> Objects {
         let objects = self.editor().and_then(|editor| editor.objects());
-        objects.unwrap_or_else(|| Objects::new(&Workbook::default(), Rc::new(Theme::office()), &[], None))
+        objects.unwrap_or_else(|| Objects::new(&Workbook::default(), Rc::new(Theme::office()), &[], Chosen::default()))
     }
 }
 
@@ -316,9 +361,9 @@ impl SpreadsheetEditor {
         let (session, grid) = (self.session()?, self.grid());
         let source = session.source();
         let ids = grid.selected_drawings();
-        let mut objects = session.read_workbook(|workbook| {
-            Objects::new(workbook, Rc::new(theme_of(source.theme(), workbook)), &ids, grid.chart_part())
-        });
+        let chosen = Chosen::of(grid);
+        let mut objects =
+            session.read_workbook(|workbook| Objects::new(workbook, Rc::new(theme_of(source.theme(), workbook)), &ids, chosen));
         // The chart that is on the screen does not have to be read again.
         if let Some(chart) = Some(&ids[..]).filter(|ids| ids.len() == 1).and_then(|ids| grid.painted_chart(ids[0])) {
             objects.chart = OnceCell::from(Some(Rc::clone(&chart.space)));
@@ -361,6 +406,7 @@ impl SpreadsheetEditor {
 pub(super) struct ObjectPanes {
     format: OnceCell<ObjectPane>,
     selection: OnceCell<Rc<SelectionPane>>,
+    diagram: OnceCell<DiagramPane>,
 }
 
 impl SpreadsheetEditor {
@@ -380,6 +426,21 @@ impl SpreadsheetEditor {
 
     pub fn set_shows_selection_pane(&self, value: bool) {
         self.show_side(SidePane::Selection, value);
+    }
+
+    /// Whether the pane with the text of the selected SmartArt graphic is beside the cells.
+    pub fn shows_diagram_pane(&self) -> bool {
+        self.side.get() == Some(SidePane::Diagram)
+    }
+
+    pub fn set_shows_diagram_pane(&self, value: bool) {
+        self.show_side(SidePane::Diagram, value);
+    }
+
+    /// Shows the text of the selected SmartArt graphic with the caret in that of a node.
+    pub(super) fn write_in_diagram(&self) -> bool {
+        self.set_shows_diagram_pane(true);
+        self.panes.diagram.get().is_some_and(|pane| pane.go_to_selected(self))
     }
 
     fn show_side(&self, pane: SidePane, value: bool) {
@@ -409,6 +470,15 @@ impl SpreadsheetEditor {
         if shown == Some(SidePane::Selection) {
             self.panes.selection.get_or_init(|| SelectionPane::new(self));
         }
+        if shown == Some(SidePane::Diagram) {
+            self.panes.diagram.get_or_init(|| DiagramPane::new(self));
+        }
+        if let Some(pane) = self.panes.diagram.get() {
+            show(pane.control(), SidePane::Diagram);
+            if shown == Some(SidePane::Diagram) {
+                pane.update();
+            }
+        }
         if let Some(pane) = self.panes.format.get() {
             show(pane.control(), SidePane::Format);
             if shown == Some(SidePane::Format) {
@@ -430,9 +500,9 @@ impl SpreadsheetEditor {
     fn show_objects(&self, change: Option<ObjectChange<'_>>) {
         let Some(session) = self.session().filter(|_| !self.is_read_only()) else { return };
         let Some(change) = change else { return session.preview(None) };
-        let (ids, part, source) = (self.grid().selected_drawings(), self.grid().chart_part(), session.source());
+        let (ids, chosen, source) = (self.grid().selected_drawings(), Chosen::of(self.grid()), session.source());
         session.preview(Some(&|workbook: &mut Workbook| {
-            let mut objects = Objects::new(workbook, Rc::new(theme_of(source.theme(), workbook)), &ids, part);
+            let mut objects = Objects::new(workbook, Rc::new(theme_of(source.theme(), workbook)), &ids, chosen.clone());
             change(&mut objects, workbook);
             objects.write(workbook)
         }));
@@ -489,6 +559,9 @@ impl FormatLook for ObjectSession {
     fn has_area(editor: &Objects) -> bool {
         if editor.chart().is_some() {
             return !editor.formatted_part().is_line();
+        }
+        if editor.has_diagram() {
+            return editor.look().is_some();
         }
         let is_area = |object: ferroui_spreadsheet_xlsx::DrawingObject| {
             first_shape(object.content()).is_some_and(|shape| shape.local != "cxnSp")
@@ -551,7 +624,7 @@ impl FormatChart for ObjectSession {
     }
 
     fn chart_part(editor: &Objects) -> Option<Part> {
-        editor.part
+        editor.chosen.part
     }
 
     fn change_chart(editor: &mut Objects, name: &'static str, change: impl FnOnce(&mut ChartEditor<'_>) -> bool) -> bool {
@@ -559,7 +632,7 @@ impl FormatChart for ObjectSession {
     }
 
     fn series_kind(editor: &Objects) -> Option<(usize, ChartKind, bool)> {
-        let (part, space) = (editor.part?, editor.chart()?);
+        let (part, space) = (editor.chosen.part?, editor.chart()?);
         let mut markup = object_of(editor.first()?)?.chart()?.markup()?.as_ref().clone();
         ChartEditor::new(&mut markup, Place::Worksheet).ok()?.series_kind(space, part)
     }

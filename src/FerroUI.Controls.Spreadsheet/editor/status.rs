@@ -3,11 +3,12 @@
 
 use super::pivots::ActivePivot;
 use super::{EditorChrome, SpreadsheetEditor};
-use crate::charts::{is_chart, is_picture};
+use crate::charts::{is_chart, is_diagram, is_picture};
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
-use crate::grid::CellEditMode;
+use crate::grid::{CellEditMode, SpreadsheetGrid};
 use ferroui_openxml_charts::Part;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
 use ferroui_spreadsheet_core::filter::Table;
@@ -73,11 +74,14 @@ pub struct EditorStatus {
     pub has_chart: bool,
     /// The selected part of the chart.
     pub chart_part: Option<Part>,
+    /// The selected drawing is one SmartArt graphic.
+    pub diagram: Option<DiagramStatus>,
     /// What is selected among the drawings has a text that can be formatted, which then has the style
     /// that is here in place of that of the active cell.
     pub has_drawing_text: bool,
     pub shows_format_pane: bool,
     pub shows_selection_pane: bool,
+    pub shows_diagram_pane: bool,
     /// Pictures are among the selected drawings.
     pub has_picture: bool,
     /// Shapes, text boxes, lines or groups are among the selected drawings.
@@ -87,12 +91,38 @@ pub struct EditorStatus {
     pub chrome: EditorChrome,
 }
 
+/// What the commands for SmartArt say of the selected graphic.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DiagramStatus {
+    /// One of its nodes is selected.
+    pub has_node: bool,
+    pub is_reversed: bool,
+    pub can_be_reversed: bool,
+    pub is_organization_chart: bool,
+    /// The layout has a place for a picture of the selected node.
+    pub can_have_picture: bool,
+}
+
+impl DiagramStatus {
+    fn of(grid: &SpreadsheetGrid) -> Option<Self> {
+        let (diagram, node) = (grid.selected_diagram()?, grid.diagram_node());
+        Some(Self {
+            has_node: node.is_some(),
+            is_reversed: diagram.is_reversed(),
+            can_be_reversed: diagram.can_be_reversed(),
+            is_organization_chart: LayoutKind::from_id(diagram.layout.id()) == Some(LayoutKind::OrganizationChart),
+            can_have_picture: node.is_some_and(|node| diagram.can_have_picture(&node)),
+        })
+    }
+}
+
 /// Something that is selected and has commands of its own, for which a ribbon has tabs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EditorContext {
     Table,
     PivotTable,
     Chart,
+    Diagram,
     Shape,
     Picture,
     Sparkline,
@@ -188,11 +218,13 @@ impl EditorStatus {
                 calculation: workbook.calculation,
                 has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
                 chart_part: grid.chart_part(),
+                diagram: DiagramStatus::of(grid),
                 has_drawing_text,
                 shows_format_pane: owner.shows_format_pane(),
                 shows_selection_pane: owner.shows_selection_pane(),
+                shows_diagram_pane: owner.shows_diagram_pane(),
                 has_picture: chosen.iter().any(|drawing| is_picture(drawing)),
-                has_shape: chosen.iter().any(|drawing| !is_picture(drawing) && !is_chart(drawing)),
+                has_shape: chosen.iter().any(|drawing| !is_picture(drawing) && !is_chart(drawing) && !is_diagram(drawing)),
                 anchor: chosen.first().map(|drawing| match drawing.anchor {
                     Anchor::TwoCells { behavior, .. } => behavior,
                     Anchor::OneCell { .. } => AnchorBehavior::Move,
@@ -272,6 +304,8 @@ impl EditorStatus {
                 | C::KeepPlace
                 | C::FormatObject
                 | C::SelectionPane
+                | C::DiagramTextPane
+                | C::ReverseDiagram
         )
     }
 
@@ -336,6 +370,8 @@ impl EditorStatus {
             C::PivotFields => self.shows_pivot_fields,
             C::FormatObject => self.shows_format_pane,
             C::SelectionPane => self.shows_selection_pane,
+            C::DiagramTextPane => self.shows_diagram_pane,
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.is_reversed),
             C::PivotQueries => self.writes_pivot_queries,
             C::PivotButtons => pivot(|table| table.options.has_expand_buttons),
             C::PivotHeaders => pivot(|table| table.options.has_headers),
@@ -470,7 +506,17 @@ impl EditorStatus {
             C::EditDrawingText if self.has_chart => {
                 matches!(self.chart_part, Some(Part::Title | Part::AxisTitle(_) | Part::AxisUnit(_)))
             }
+            C::EditDrawingText if self.diagram.is_some() => true,
             C::EditDrawingText => self.has_drawing_text && self.drawings.len() == 1,
+            C::AddNodeAfter | C::AddNodeBelow => self.diagram.is_some(),
+            C::AddNodeBefore | C::AddNodeAbove | C::PromoteNode | C::DemoteNode | C::MoveNodeUp | C::MoveNodeDown => {
+                self.diagram.is_some_and(|diagram| diagram.has_node)
+            }
+            C::AddAssistant => self.diagram.is_some_and(|diagram| diagram.has_node && diagram.is_organization_chart),
+            C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.can_be_reversed),
+            C::ResetDiagram | C::DiagramToShapes => self.diagram.is_some(),
+            C::DiagramTextPane => self.diagram.is_some() || self.shows_diagram_pane,
+            C::DiagramPicture => self.diagram.is_some_and(|diagram| diagram.can_have_picture),
             C::FormatObject => !self.drawings.is_empty() || self.shows_format_pane,
             C::AlignDrawingsLeft
             | C::AlignDrawingsCenter
@@ -553,7 +599,12 @@ impl EditorStatus {
     /// What is selected that has commands of its own.
     pub fn contexts(&self) -> Vec<EditorContext> {
         use EditorContext as X;
-        let drawings = [(X::Chart, self.has_chart), (X::Shape, self.has_shape), (X::Picture, self.has_picture)];
+        let drawings = [
+            (X::Chart, self.has_chart),
+            (X::Diagram, self.diagram.is_some()),
+            (X::Shape, self.has_shape),
+            (X::Picture, self.has_picture),
+        ];
         // The cells behind a selected drawing are not what the next command is for.
         let has_cells = self.drawings.is_empty();
         let cells = [
@@ -592,9 +643,11 @@ impl EditorStatus {
             F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
                 self.has_chart
             }
+            F::DiagramLayouts | F::DiagramStyles | F::DiagramColors | F::AddNode => self.diagram.is_some(),
+            F::DiagramBranch => self.diagram.is_some_and(|diagram| diagram.has_node && diagram.is_organization_chart),
             F::ShapeStyles | F::ChangeShape => self.has_shape,
-            F::ShapeFill => self.has_shape || self.has_chart,
-            F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture || self.has_chart,
+            F::ShapeFill => self.has_shape || self.has_chart || self.diagram.is_some(),
+            F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture || self.has_chart || self.diagram.is_some(),
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => self.has_picture,
             F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => !self.drawings.is_empty(),
             F::RotateDrawings => self.has_shape || self.has_picture,

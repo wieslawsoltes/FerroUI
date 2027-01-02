@@ -7,6 +7,7 @@
 mod assist;
 mod charts;
 mod clipboard;
+mod diagrams;
 mod drawings;
 mod editing;
 mod keyboard;
@@ -50,7 +51,9 @@ use ferroui_base::{
 use ferroui_controls::primitives::{RangeBase, ScrollBar, ScrollEventType};
 use ferroui_controls::{Border, ControlImpl, Panel, PanelImpl, RichEditBox, TopLevel};
 use ferroui_openxml_charts::Part;
+use ferroui_openxml_diagram::Diagram;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
+use ferroui_spreadsheet_core::drawing::DrawingContent;
 use ferroui_spreadsheet_core::{SheetId, Workbook};
 use ferroui_spreadsheet_rendering::{
     Band, Cache, Colors, DrawingLayer, Hit, Overlay, SceneView, SheetLayout, SheetScene, Track, ViewLayout,
@@ -147,6 +150,10 @@ pub struct SpreadsheetGrid {
     selected_drawings: RefCell<Vec<u32>>,
     /// The selected part of the selected chart.
     chart_part: Cell<Option<Part>>,
+    /// The diagram that was read last, and what it was read from.
+    known_diagram: RefCell<Option<(DrawingContent, Rc<Diagram>)>>,
+    /// The selected node of the selected SmartArt graphic.
+    diagram_node: RefCell<Option<ferroui_openxml::SmallStr>>,
     editing: RefCell<Option<Editing>>,
     is_writing: Cell<bool>,
     assist: RefCell<assist::Assist>,
@@ -333,6 +340,8 @@ impl SpreadsheetGrid {
             is_end_mode: Cell::new(false),
             selected_drawings: RefCell::default(),
             chart_part: Cell::default(),
+            known_diagram: RefCell::default(),
+            diagram_node: RefCell::default(),
             editing: RefCell::default(),
             is_writing: Cell::new(false),
             assist: RefCell::default(),
@@ -404,7 +413,7 @@ impl SpreadsheetGrid {
             self.cancel_edit();
             self.places.borrow_mut().clear();
             if let (Some(scene), Some(session)) = (self.scene.borrow_mut().as_mut(), self.session()) {
-                scene.set_drawings(DrawingLayer::new(&session.source()));
+                scene.set_drawings(drawing_layer(&session));
             }
         }
         if change.reset || change.sheet {
@@ -413,6 +422,7 @@ impl SpreadsheetGrid {
             self.tab_start.set(None);
             self.selected_drawings.borrow_mut().clear();
             self.chart_part.set(None);
+            self.diagram_node.take();
             self.extends.set(Extends::No);
         }
         if change.options {
@@ -504,7 +514,7 @@ impl SpreadsheetGrid {
             return false;
         };
         let mut scene = SheetScene::new(&compositor, self.cache(session));
-        scene.set_drawings(DrawingLayer::new(&session.source()));
+        scene.set_drawings(drawing_layer(session));
         self.surface.host(Some(scene.root()));
         *self.scene.borrow_mut() = Some(scene);
         true
@@ -932,6 +942,13 @@ impl SpreadsheetGrid {
         self.show_at_corner(range.start);
         self.raise_state();
     }
+}
+
+/// What draws the drawings of a workbook on the screen: with what is missing in diagrams.
+fn drawing_layer(session: &SpreadsheetSession) -> DrawingLayer {
+    let mut layer = DrawingLayer::new(&session.source());
+    layer.shows_prompts = true;
+    layer
 }
 
 pub(crate) fn luminance(color: u32) -> f64 {

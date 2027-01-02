@@ -8,6 +8,7 @@ use ferroui_base::{Ref, Thickness};
 use ferroui_controls::{AppBuilder, Application, Border, SizeToContent, Window};
 use ferroui_controls_spreadsheet::{EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
 use ferroui_openxml_charts::ChartKind;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
@@ -36,6 +37,7 @@ struct Sample {
     shape: u32,
     picture: u32,
     chart: u32,
+    diagram: u32,
 }
 
 fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<[u8]>) -> Sample {
@@ -61,9 +63,12 @@ fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<
     editor.grid().insert_picture(picture, "Picture", None);
     let picture = last();
     editor.grid().select_drawings(&[]);
+    editor.insert_diagram(LayoutKind::OrganizationChart);
+    let diagram = last();
+    editor.grid().select_drawings(&[]);
     session.select(&[range("A1:D4")], CellRef::new(0, 0));
     editor.insert_chart(ChartKind::ALL[0]);
-    Sample { shape, picture, chart: last() }
+    Sample { shape, picture, chart: last(), diagram }
 }
 
 fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: &Sample, flyout: EditorFlyout) {
@@ -73,6 +78,7 @@ fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: 
             Some(sample.chart)
         }
         F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => Some(sample.picture),
+        F::DiagramLayouts | F::DiagramStyles | F::DiagramColors => Some(sample.diagram),
         F::ShapeStyles | F::ShapeFill | F::ShapeOutline | F::ShapeEffects | F::ChangeShape => Some(sample.shape),
         _ => None,
     };

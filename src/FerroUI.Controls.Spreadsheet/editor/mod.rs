@@ -40,7 +40,7 @@ use ferroui_spreadsheet_core::{RangeRef, SheetId};
 pub use numbers::EditorNumber;
 pub use pivots::{ActivePivot, PivotFieldList};
 pub(crate) use run::Preview;
-pub use status::{EditorContext, EditorStatus};
+pub use status::{DiagramStatus, EditorContext, EditorStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

@@ -151,6 +151,8 @@ pub struct Document {
     revision: u64,
     last_revision: u64,
     saved_revision: u64,
+    /// What the last step is about when the next one of it can join it, and the state after it.
+    joined: Option<(u64, Box<str>)>,
     /// How many changes undo keeps.
     pub history_limit: usize,
     /// The formulas that need their own result.
@@ -171,6 +173,7 @@ impl Document {
             revision: 0,
             last_revision: 0,
             saved_revision: 0,
+            joined: None,
             history_limit: 100,
             cycles: Vec::new(),
         }
@@ -210,6 +213,24 @@ impl Document {
                 Err(error)
             }
         }
+    }
+
+    /// The same for a step that undo takes back together with those just before it that are about the
+    /// same, which `key` says: a text that is typed.
+    pub fn edit_joined<T>(
+        &mut self,
+        name: impl Into<Cow<'static, str>>,
+        key: &str,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Result<T> {
+        self.end_preview();
+        let joins = self.joined.as_ref().is_some_and(|(revision, known)| *revision == self.revision && **known == *key);
+        let result = self.edit(name, change)?;
+        if joins && self.undo.len() > 1 {
+            self.undo.pop();
+        }
+        self.joined = Some((self.revision, key.into()));
+        Ok(result)
     }
 
     /// Shows what a change would do, until the next one or until `None`. It is not in the history.

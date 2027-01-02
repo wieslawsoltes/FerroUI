@@ -110,6 +110,7 @@ impl SpreadsheetGrid {
         }
         ids.clone_into(&mut self.selected_drawings.borrow_mut());
         self.chart_part.set(None);
+        self.diagram_node.take();
         self.show_cell_in_bar();
         self.update_overlay();
         self.raise_state();
@@ -223,7 +224,7 @@ impl SpreadsheetGrid {
         }
         self.focus_cells();
         let mut selected = self.selected_drawings();
-        if selected == [id] && !keys.shift && !keys.command && self.press_chart(at, clicks) {
+        if selected == [id] && !keys.shift && !keys.command && (self.press_chart(at, clicks) || self.press_diagram(at, clicks)) {
             return true;
         }
         let mut then = None;
@@ -302,7 +303,8 @@ impl SpreadsheetGrid {
             });
         }
         let id = self.drawing_under(at).filter(|_| !self.is_pointing())?;
-        let part = if self.selected_drawings() == [id] { self.chart_cursor(at) } else { None };
+        let part =
+            if self.selected_drawings() == [id] { self.chart_cursor(at).or_else(|| self.diagram_cursor(at)) } else { None };
         Some(part.unwrap_or(StandardCursorType::SizeAll))
     }
 
@@ -496,6 +498,13 @@ impl SpreadsheetGrid {
                 Key::Delete | Key::Back => return Some(self.delete_chart_part()),
                 _ => {}
             }
+        }
+        let is_step = is_arrow && !command || key == Key::Tab && !command && !alt && self.diagram_node().is_some();
+        if is_step && self.shown_diagram().is_some() {
+            return Some(self.step_diagram_node(matches!(key, Key::Up | Key::Left) || key == Key::Tab && shift));
+        }
+        if matches!(key, Key::Delete | Key::Back) && self.delete_diagram_node() {
+            return Some(true);
         }
         let by = match key {
             Key::Left => Vector::new(-step, 0.0),

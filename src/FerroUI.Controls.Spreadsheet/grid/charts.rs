@@ -27,34 +27,37 @@ const MOST_MARKS: usize = 200;
 /// -1, 0 or 1 across and down: a side or a corner of a part.
 type Side = (i8, i8);
 
-/// The selected chart as it is on the screen. Charts are always upright.
-pub(crate) struct ShownChart {
-    pub id: u32,
-    pub painted: Rc<PaintedChart>,
-    frame: DrawingFrame,
+/// The frame of a chart or a diagram on the screen, which is always upright, and its size at 100 %.
+pub(crate) struct ShownFrame {
+    pub(super) frame: DrawingFrame,
+    pub(super) size: Size,
 }
 
-impl ShownChart {
-    fn size(&self) -> Size {
-        self.painted.drawing.size
-    }
-
+impl ShownFrame {
     fn scale(&self) -> (f64, f64) {
-        let size = self.size();
-        (self.frame.width / size.width.max(1e-6), self.frame.height / size.height.max(1e-6))
+        (self.frame.width / self.size.width.max(1e-6), self.frame.height / self.size.height.max(1e-6))
     }
 
-    /// From the coordinates of the chart to those of the grid.
+    /// From the coordinates of the drawing to those of the grid.
     pub fn to_grid(&self, point: Point) -> Point {
         let (start, scale) = (self.frame.at(-1.0, -1.0), self.scale());
         Point::new(start.x + point.x * scale.0, start.y + point.y * scale.1)
     }
 
-    fn to_chart(&self, point: Point) -> Point {
+    pub fn to_drawing(&self, point: Point) -> Point {
         let (start, scale) = (self.frame.at(-1.0, -1.0), self.scale());
         Point::new((point.x - start.x) / scale.0.max(1e-6), (point.y - start.y) / scale.1.max(1e-6))
     }
+}
 
+/// The selected chart as it is on the screen.
+pub(crate) struct ShownChart {
+    pub id: u32,
+    pub painted: Rc<PaintedChart>,
+    pub frame: ShownFrame,
+}
+
+impl ShownChart {
     /// The rectangle of a part that the user can move, in the coordinates of the chart. The one of
     /// the plot area is between the axes.
     fn place_of(&self, part: Part) -> Option<Rect> {
@@ -92,8 +95,8 @@ impl ChartDrag {
 
     /// Where the part is now, in the coordinates of the chart, in which it stays.
     fn area(&self, chart: &ShownChart) -> Option<Rect> {
-        let (area, size) = (chart.place_of(self.part)?, chart.size());
-        let (from, to) = (chart.to_chart(self.start), chart.to_chart(self.now));
+        let (area, size) = (chart.place_of(self.part)?, chart.frame.size);
+        let (from, to) = (chart.frame.to_drawing(self.start), chart.frame.to_drawing(self.now));
         let (x, y) = (to.x - from.x, to.y - from.y);
         let Some((across, down)) = self.side else {
             let inside = |at: f64, length: f64, all: f64| at.min(all - length).max(0.0);
@@ -120,7 +123,9 @@ impl SpreadsheetGrid {
     /// The selected drawing, when it is one chart.
     pub(crate) fn shown_chart(&self) -> Option<ShownChart> {
         let [id] = self.selected_drawings()[..] else { return None };
-        Some(ShownChart { id, painted: self.painted_chart(id)?, frame: self.frame_of(id)? })
+        let (painted, frame) = (self.painted_chart(id)?, self.frame_of(id)?);
+        let frame = ShownFrame { frame, size: painted.drawing.size };
+        Some(ShownChart { id, painted, frame })
     }
 
     /// The selected part of the selected chart; `None` while the chart is selected as a whole.
@@ -154,7 +159,7 @@ impl SpreadsheetGrid {
     fn part_handles(&self, chart: &ShownChart) -> Option<Vec<(Side, Point)>> {
         let part = self.chart_part().filter(|part| part.can_move().1 && !self.is_read_only.get())?;
         let area = chart.place_of(part)?;
-        let scale = chart.scale();
+        let scale = chart.frame.scale();
         // In a low or narrow part, only the corners have room.
         let has_room = |(across, down): Side| {
             (across != 0 || area.width * scale.0 > 6.0 * RADIUS) && (down != 0 || area.height * scale.1 > 6.0 * RADIUS)
@@ -162,7 +167,7 @@ impl SpreadsheetGrid {
         let at = |(across, down): Side| {
             let (x, y) = (f64::from(across + 1) / 2.0, f64::from(down + 1) / 2.0);
             let place = Point::new(area.x + area.width * x, area.y + area.height * y);
-            ((across, down), chart.to_grid(place))
+            ((across, down), chart.frame.to_grid(place))
         };
         Some(super::drawings::HANDLES.into_iter().filter(|side| has_room(*side)).map(at).collect())
     }
@@ -176,7 +181,7 @@ impl SpreadsheetGrid {
             self.start_drag(drag(part, Some(side), None));
             return true;
         }
-        let Some(hit) = chart.painted.drawing.hit(chart.to_chart(at)).filter(|hit| *hit != Part::ChartArea) else {
+        let Some(hit) = chart.painted.drawing.hit(chart.frame.to_drawing(at)).filter(|hit| *hit != Part::ChartArea) else {
             self.select_chart_part(None);
             return false;
         };
@@ -205,7 +210,7 @@ impl SpreadsheetGrid {
     /// What a press of the other button selects in the selected chart.
     pub(super) fn press_chart_right(&self, at: Point) {
         let Some(chart) = self.shown_chart() else { return };
-        let hit = chart.painted.drawing.hit(chart.to_chart(at)).filter(|hit| *hit != Part::ChartArea);
+        let hit = chart.painted.drawing.hit(chart.frame.to_drawing(at)).filter(|hit| *hit != Part::ChartArea);
         let now = self.chart_part();
         if now.is_none() || now.map(Part::whole) != hit.map(Part::whole) {
             self.select_chart_part(hit.map(Part::whole));
@@ -222,7 +227,7 @@ impl SpreadsheetGrid {
                 _ => StandardCursorType::BottomLeftCorner,
             });
         }
-        let hit = chart.painted.drawing.hit(chart.to_chart(at)).filter(|hit| *hit != Part::ChartArea)?;
+        let hit = chart.painted.drawing.hit(chart.frame.to_drawing(at)).filter(|hit| *hit != Part::ChartArea)?;
         let can_move = hit.whole().can_move().0 && self.chart_part() == Some(hit.whole());
         Some(if can_move { StandardCursorType::SizeAll } else { StandardCursorType::Arrow })
     }
@@ -292,7 +297,7 @@ impl SpreadsheetGrid {
         let step = count.div_ceil(MOST_MARKS).max(1);
         let polygon = |context: &mut DrawingContext, points: &[Point]| {
             for (at, point) in points.iter().enumerate() {
-                context.draw_line(&pen, chart.to_grid(*point), chart.to_grid(points[(at + 1) % points.len()]));
+                context.draw_line(&pen, chart.frame.to_grid(*point), chart.frame.to_grid(points[(at + 1) % points.len()]));
             }
         };
         for region in &regions {
@@ -304,7 +309,7 @@ impl SpreadsheetGrid {
                 Region::Polygon(points) => polygon(context, points),
                 Region::Line(points) => {
                     for point in points.iter().step_by(step).chain(points.last()) {
-                        context.draw_ellipse_at(Some(&handle), Some(&edge), chart.to_grid(*point), 3.0, 3.0);
+                        context.draw_ellipse_at(Some(&handle), Some(&edge), chart.frame.to_grid(*point), 3.0, 3.0);
                     }
                 }
             }
@@ -317,7 +322,7 @@ impl SpreadsheetGrid {
             _ => None,
         };
         if let Some(area) = dragged {
-            let area = Rect::from_points(chart.to_grid(area.top_left()), chart.to_grid(area.bottom_right()));
+            let area = Rect::from_points(chart.frame.to_grid(area.top_left()), chart.frame.to_grid(area.bottom_right()));
             context.draw_rectangle(None, Some(&dashed_pen(accent, 1.5, &[3.0, 2.0])), area, 0.0, 0.0, &Default::default());
         }
     }

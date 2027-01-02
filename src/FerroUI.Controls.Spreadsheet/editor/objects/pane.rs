@@ -140,7 +140,7 @@ impl ObjectPane {
 
 /// Whether whole drawings are selected, and not a part of a chart.
 fn is_whole(objects: &Objects) -> bool {
-    !objects.drawings.is_empty() && objects.part.is_none()
+    !objects.drawings.is_empty() && objects.chosen.part.is_none()
 }
 
 fn points(emu: i64) -> f64 {

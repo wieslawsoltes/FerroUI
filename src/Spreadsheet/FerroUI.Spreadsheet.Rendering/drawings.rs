@@ -5,8 +5,10 @@
 
 use crate::cache::Cache;
 use crate::canvas::Canvas;
+use crate::diagrams::{ground_of, lay_out_diagram, PaintedDiagram};
 use crate::layout::SheetLayout;
 use ferroui_drawingml::color::ColorMap;
+use ferroui_drawingml::diagram::read_drawing;
 use ferroui_drawingml::drawing::{Image, ImageSource, Painter, Scene};
 use ferroui_drawingml::fill::RelativeInsets;
 use ferroui_drawingml::picture::{Blip, PictureFill};
@@ -20,6 +22,7 @@ use ferroui_openxml::{rel, Element, SmallStr};
 use ferroui_openxml_charts::data::{formulas, refresh, DataSource, WorkbookData};
 use ferroui_openxml_charts::figure::{plain_styles, upright_bounds, Figure, FigureKind, FigurePainter};
 use ferroui_openxml_charts::{ChartDrawing, ChartSpace, Defaults};
+use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{areas_of, AreaRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker, Picture};
@@ -198,6 +201,8 @@ pub struct Painted {
     pub scene: Rc<Scene>,
     /// The chart, where the drawing is one.
     pub chart: Option<Rc<PaintedChart>>,
+    /// The diagram of a SmartArt graphic.
+    pub diagram: Option<Rc<PaintedDiagram>>,
 }
 
 /// The cells that a drawing shows.
@@ -280,6 +285,8 @@ pub struct DrawingLayer {
     defaults: Defaults,
     map: ColorMap,
     styles: ListStyle,
+    /// Whether the shapes of a diagram without a text ask for one, as on the screen of an editor.
+    pub shows_prompts: bool,
     entries: FxHashMap<(SheetId, u32), Entry>,
 }
 
@@ -291,6 +298,7 @@ impl Default for DrawingLayer {
             defaults: Defaults::of_version(None),
             map: ColorMap::default(),
             styles: plain_styles(TEXT_SIZE),
+            shows_prompts: false,
             entries: FxHashMap::default(),
         }
     }
@@ -380,7 +388,7 @@ impl DrawingLayer {
         turn: Matrix,
     ) -> (Painted, Sources) {
         let sources = RefCell::new(Sources::default());
-        let chart = RefCell::new(None);
+        let (chart, diagram) = (RefCell::new(None), RefCell::new(None));
         let one_image;
         let images;
         let (source, related): (&dyn ImageSource, &[RelatedPart]) = match (content, object(content)) {
@@ -394,7 +402,7 @@ impl DrawingLayer {
             }
             _ => (&ferroui_drawingml::drawing::NoImages, &[]),
         };
-        let job = Job { layer: self, cache, input, sources: &sources, chart: &chart };
+        let job = Job { layer: self, cache, input, sources: &sources, chart: &chart, diagram: &diagram };
         let painter = Painter {
             render: &*cache.render,
             images: &cache.images,
@@ -402,9 +410,11 @@ impl DrawingLayer {
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
         let scene = job.with_painter(painter, related, |painter| painter.scene(figure, size, turn, None));
+        let is_graphic = matches!(figure.kind, FigureKind::Graphic(_));
         let painted = Painted {
             scene: Rc::new(scene),
-            chart: chart.into_inner().filter(|_| matches!(figure.kind, FigureKind::Graphic(_))),
+            chart: chart.into_inner().filter(|_| is_graphic),
+            diagram: diagram.into_inner().filter(|_| is_graphic),
         };
         (painted, sources.into_inner())
     }
@@ -419,6 +429,28 @@ impl DrawingLayer {
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
         ferroui_openxml_charts::draw(space, size, &painter, &cache.context)
+    }
+
+    /// Lays out a diagram with the theme of the workbook, as `lay_out_diagram` does.
+    pub fn lay_out_diagram(&self, cache: &Cache, diagram: &Diagram, size: Size) -> DiagramLayout {
+        let context = ThemeContext { theme: &self.theme, map: &self.map };
+        lay_out_diagram(diagram, size, context, &cache.context, self.shows_prompts)
+    }
+
+    /// Draws a diagram that is on no worksheet, such as one of a gallery. `related` has the images
+    /// that it refers to.
+    pub fn paint_diagram(&self, cache: &Cache, diagram: &Diagram, related: &[RelatedPart], size: Size) -> Scene {
+        let images = Images(related);
+        let figures = Figure::of_shapes(self.lay_out_diagram(cache, diagram, size).shapes);
+        let painter = Painter {
+            render: &*cache.render,
+            images: &cache.images,
+            source: &images,
+            context: ThemeContext { theme: &self.theme, map: &self.map },
+        };
+        let painter =
+            FigurePainter { painter, text: &cache.context, styles: &self.styles, field: &|_, _| None, graphic: &|_, _| None };
+        painter.group(&figures, None, size, Matrix::IDENTITY, None)
     }
 
     /// Draws the drawings of a worksheet that are seen in a rectangle of device pixels, which
@@ -466,6 +498,7 @@ struct Job<'a> {
     input: DrawingInput<'a>,
     sources: &'a RefCell<Sources>,
     chart: &'a RefCell<Option<Rc<PaintedChart>>>,
+    diagram: &'a RefCell<Option<Rc<PaintedDiagram>>>,
 }
 
 impl Job<'_> {
@@ -517,15 +550,23 @@ impl Job<'_> {
                 self.chart(painter, part(&|related| related.id == id)?, size)
             }
             "relIds" => {
-                let part = part(&|related| related.rel_type == rel::DIAGRAM_PERSIST_LAYOUT)?;
-                let figures = Figure::of_diagram(&*element_of(part)?);
+                let diagram = DrawingObject::new(Element::default(), related.to_vec()).diagram();
+                let saved = part(&|related| related.rel_type == rel::DIAGRAM_PERSIST_LAYOUT);
+                let made = saved.and_then(|part| Some((part, read_drawing(&*element_of(part)?))));
+                let (part, shapes) = made.or_else(|| {
+                    let part = part(&|related| related.rel_type == rel::DIAGRAM_DATA)?;
+                    let (context, prompts) = (&self.cache.context, self.layer.shows_prompts);
+                    Some((part, lay_out_diagram(diagram.as_ref()?, size, painter.context, context, prompts).shapes))
+                })?;
+                let ground = diagram.as_ref().and_then(|diagram| ground_of(diagram, size));
+                if let Some(diagram) = diagram {
+                    *self.diagram.borrow_mut() = Some(Rc::new(PaintedDiagram::new(diagram, &shapes)));
+                }
+                let figures: Vec<Figure> = ground.into_iter().chain(Figure::of_shapes(shapes)).collect();
                 let images = Images(&part.related);
                 let painter = Painter { source: &images, ..*painter };
-                Some(
-                    self.with_painter(painter, &part.related, |painter| {
-                        painter.group(&figures, None, size, Matrix::IDENTITY, None)
-                    }),
-                )
+                let draw = |painter: &FigurePainter<'_>| painter.group(&figures, None, size, Matrix::IDENTITY, None);
+                Some(self.with_painter(painter, &part.related, draw))
             }
             _ => None,
         }

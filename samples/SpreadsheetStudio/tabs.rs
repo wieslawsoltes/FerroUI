@@ -145,7 +145,11 @@ const INSERT: Groups = &[
         "Illustrations",
         "InsertPicture",
         70,
-        &[Command(C::InsertPicture, Large), Flyout(F::Shapes, Large)],
+        &[
+            Command(C::InsertPicture, Large),
+            Flyout(F::Shapes, Large),
+            Flyout(F::InsertDiagram, Large),
+        ],
     ),
     group(
         "Charts",
@@ -659,6 +663,56 @@ const CHART_FORMAT: Groups = &[
     group("Size", "TableProperties", 40, SIZE),
 ];
 
+const DIAGRAM_DESIGN: Groups = &[
+    group(
+        "Create Graphic",
+        "Shapes",
+        40,
+        &[
+            Split(C::AddNodeAfter, F::AddNode, Large),
+            Command(C::DiagramTextPane, Medium),
+            Command(C::ReverseDiagram, Medium),
+            Flyout(F::DiagramBranch, Medium),
+            Command(C::PromoteNode, Medium),
+            Command(C::DemoteNode, Medium),
+            Command(C::DiagramPicture, Medium),
+            Command(C::MoveNodeUp, Medium),
+            Command(C::MoveNodeDown, Medium),
+        ],
+    ),
+    group("Layouts", "SmartArt", 50, &[Gallery(F::DiagramLayouts)]),
+    group(
+        "SmartArt Styles",
+        "QuickStyles",
+        60,
+        &[Flyout(F::DiagramColors, Large), Gallery(F::DiagramStyles)],
+    ),
+    group(
+        "Reset",
+        "ResetSlide",
+        20,
+        &[
+            Command(C::ResetDiagram, Large),
+            Command(C::DiagramToShapes, Large),
+        ],
+    ),
+];
+
+const DIAGRAM_FORMAT: Groups = &[
+    group(
+        "Shape Styles",
+        "QuickStyles",
+        30,
+        &[
+            Color(F::ShapeFill, Medium),
+            Color(F::ShapeOutline, Medium),
+            Flyout(F::ShapeEffects, Medium),
+        ],
+    ),
+    group("Arrange", "Arrange", 10, ARRANGE),
+    group("Size", "TableProperties", 40, SIZE),
+];
+
 const SHAPE: Groups = &[
     group(
         "Insert Shapes",
@@ -752,6 +806,8 @@ const TABS: &[Tab<Excel>] = &[
     tab("pivot-design", "Design", "JT", PIVOT_DESIGN).of(Context::PivotTable),
     tab("chart-design", "Chart Design", "JC", CHART_DESIGN).of(Context::Chart),
     tab("chart-format", "Format", "JA", CHART_FORMAT).of(Context::Chart),
+    tab("diagram-design", "SmartArt Design", "JS", DIAGRAM_DESIGN).of(Context::Diagram),
+    tab("diagram-format", "Format", "JA", DIAGRAM_FORMAT).of(Context::Diagram),
     tab("shape", "Shape Format", "JD", SHAPE).of(Context::Shape),
     tab("picture", "Picture Format", "JP", PICTURE).of(Context::Picture),
     tab("sparkline", "Sparkline", "JS", SPARKLINE).of(Context::Sparkline),
@@ -763,6 +819,7 @@ pub const RIBBON: Table<Excel> = Table {
         Context::Table,
         Context::PivotTable,
         Context::Chart,
+        Context::Diagram,
         Context::Shape,
         Context::Picture,
         Context::Sparkline,

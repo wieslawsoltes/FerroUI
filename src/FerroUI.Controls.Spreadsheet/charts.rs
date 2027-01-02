@@ -25,6 +25,11 @@ pub(crate) fn is_chart(drawing: &Drawing) -> bool {
     object_of(drawing).is_some_and(|object| object.chart().is_some())
 }
 
+/// Whether it is a SmartArt graphic.
+pub(crate) fn is_diagram(drawing: &Drawing) -> bool {
+    object_of(drawing).is_some_and(DrawingObject::has_diagram)
+}
+
 pub(crate) fn is_picture(drawing: &Drawing) -> bool {
     match &drawing.content {
         DrawingContent::Picture(_) => true,

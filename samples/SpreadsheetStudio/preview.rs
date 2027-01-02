@@ -10,6 +10,7 @@ use ferroui_base::threading::{
 use ferroui_controls::{AppBuilder, Application, Window};
 use ferroui_controls_spreadsheet::EditorCommand;
 use ferroui_openxml_charts::Part;
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessUnitTestSession, HeadlessWindowExtensions,
@@ -140,6 +141,12 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         }));
         editor.execute(EditorCommand::FormatObject);
         save_tab("chart-format");
+        editor.grid().select_drawings(&[]);
+        editor.execute(EditorCommand::FormatObject);
+        editor.insert_diagram(LayoutKind::BasicCycle);
+        editor.grid().select_diagram_node(None);
+        save_tab("diagram-design");
+        editor.execute(EditorCommand::DiagramTextPane);
         editor.grid().select_drawings(&[]);
         editor.insert_shape("roundRect");
         save_tab("shape");

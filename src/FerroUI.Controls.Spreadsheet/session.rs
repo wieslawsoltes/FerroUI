@@ -240,12 +240,33 @@ impl SpreadsheetSession {
         fitted: Option<RangeInclusive<u32>>,
         change: impl FnOnce(&mut Workbook) -> Result<T>,
     ) -> Result<T> {
+        self.run_step(name.into(), fitted, None, change)
+    }
+
+    /// The same for a step that undo takes back together with those before it with the same `key`,
+    /// such as a text that is typed into a drawing.
+    pub(crate) fn edit_joined<T>(
+        &self,
+        name: &'static str,
+        key: &str,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Option<T> {
+        self.run_step(name.into(), None, Some(key), change).map_err(|error| self.report(&error)).ok()
+    }
+
+    fn run_step<T>(
+        &self,
+        name: Cow<'static, str>,
+        fitted: Option<RangeInclusive<u32>>,
+        key: Option<&str>,
+        change: impl FnOnce(&mut Workbook) -> Result<T>,
+    ) -> Result<T> {
         let mut kinds = SessionChange { workbook: true, view: true, options: true, ..SessionChange::default() };
         let result = {
             let mut document = self.document.borrow_mut();
             document.environment.now = now();
             let (sheet, environment) = (document.workbook().active_sheet, document.environment.clone());
-            let result = document.edit(name, |workbook| {
+            let step = |workbook: &mut Workbook| {
                 let before = workbook.clone();
                 let result = change(workbook)?;
                 if let Some(rows) = fitted {
@@ -255,8 +276,13 @@ impl SpreadsheetSession {
                     self.fitter.fit_pivot(workbook, &environment, sheet, &name);
                 }
                 self.fitter.keep_drawings(workbook, &before);
+                self.fitter.release_diagrams(workbook, &before);
                 Ok(result)
-            });
+            };
+            let result = match key {
+                Some(key) => document.edit_joined(name, key, step),
+                None => document.edit(name, step),
+            };
             kinds.sheet = document.workbook().active_sheet != sheet;
             result
         };
@@ -483,8 +509,9 @@ impl SpreadsheetSession {
 
     /// The contents of a file with the workbook as it is now.
     pub fn to_bytes(&self, format: FileFormat) -> std::result::Result<Vec<u8>, WorkbookFileError> {
-        let workbook = self.workbook();
+        let mut workbook = self.workbook();
         let mut source = Source::clone(&self.source());
+        self.fitter.complete_diagrams(&mut workbook, source.theme());
         let mut properties = self.properties();
         let now = ferroui_base::utilities::DateTime::utc_now();
         let (date, time) = ((now.year(), now.month(), now.day()), (now.hour(), now.minute(), now.second()));

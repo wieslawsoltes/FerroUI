@@ -73,7 +73,7 @@ impl Stage<SpreadsheetEditor> {
         let chart = grid.shown_chart().expect("a chart");
         let places = chart.painted.drawing.places(part);
         let area = places.first().and_then(|place| place.bounds()).unwrap_or_else(|| panic!("{part:?} is nowhere"));
-        grid.translate_point(chart.to_grid(area.center()), &self.window).unwrap()
+        grid.translate_point(chart.frame.to_grid(area.center()), &self.window).unwrap()
     }
 
     fn undo_name(&self) -> Option<String> {

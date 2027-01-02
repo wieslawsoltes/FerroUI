@@ -220,6 +220,10 @@ impl SpreadsheetGrid {
             self.select_chart_part(None);
             return true;
         }
+        if self.diagram_node().is_some() {
+            self.select_diagram_node(None);
+            return true;
+        }
         if !self.selected_drawings().is_empty() {
             self.select_drawings(&[]);
             return true;

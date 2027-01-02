@@ -28,6 +28,7 @@ mod cells;
 mod comments;
 mod conditional;
 pub mod csv;
+mod diagrams;
 mod drawings;
 mod filters;
 mod names;

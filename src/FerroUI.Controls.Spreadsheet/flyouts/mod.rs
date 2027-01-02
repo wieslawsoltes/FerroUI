@@ -2,6 +2,7 @@
 //! would do, palettes and menus.
 
 mod cells;
+pub(crate) mod diagrams;
 mod drawings;
 mod formulas;
 mod gallery;
@@ -141,6 +142,13 @@ flyouts! {
     ChartParts, "Current Selection", "SelectObjects";
     ChartColors, "Change Colors", "ChartColors";
     ChartStyles, "Chart Styles", "ChartStyles";
+    // SmartArt
+    InsertDiagram, "SmartArt", "SmartArt";
+    DiagramLayouts, "Layouts", "SmartArt";
+    DiagramStyles, "SmartArt Styles", "QuickStyles";
+    DiagramColors, "Change Colors", "ChartColors";
+    AddNode, "Add Shape", "Shapes";
+    DiagramBranch, "Layout", "Layout";
     // Pivot tables
     PivotStyles, "PivotTable Styles", "TableStyles";
     PivotSubtotals, "Subtotals", "Subtotal";
@@ -222,6 +230,10 @@ impl SpreadsheetEditor {
             F::ChartLayouts => drawings::layout_gallery(self),
             F::ChartColors => drawings::chart_color_gallery(self),
             F::ChartStyles => drawings::chart_style_gallery(self),
+            F::InsertDiagram => diagrams::insert_gallery(self),
+            F::DiagramLayouts => diagrams::layout_gallery(self),
+            F::DiagramStyles => diagrams::style_gallery(self),
+            F::DiagramColors => diagrams::color_gallery(self),
             F::ShapeStyles => drawings::style_gallery(self),
             F::ShapeEffects => drawings::effect_gallery(self),
             F::PictureStyles => drawings::picture_style_gallery(self),

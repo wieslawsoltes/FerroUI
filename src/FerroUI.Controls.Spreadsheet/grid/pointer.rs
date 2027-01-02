@@ -2,6 +2,7 @@
 //! cells in a formula.
 
 use super::charts::ChartDrag;
+use super::diagrams::NodeDrag;
 use super::drawings::DrawingHandle;
 use super::editing::CellEditMode;
 use super::keyboard::{platform_keys, rows_of};
@@ -104,6 +105,8 @@ pub(super) enum Drag {
     },
     /// A part of the selected chart.
     Chart(ChartDrag),
+    /// A node of the selected SmartArt graphic.
+    Node(NodeDrag),
     /// A rectangle that selects drawings.
     Marquee {
         start: Point,
@@ -462,6 +465,7 @@ impl SpreadsheetGrid {
                 self.select_drawings(&[id]);
             }
             self.press_chart_right(at);
+            self.press_diagram_right(at);
             self.request(&GridRequest::Menu(GridMenu::Drawings, at));
             return;
         }
@@ -1081,6 +1085,10 @@ impl SpreadsheetGrid {
                 drag.follow(at, keys.shift);
                 Then::Draw
             }
+            Drag::Node(drag) => {
+                drag.follow(at, keys.shift);
+                Then::Draw
+            }
             Drag::Marquee { now, .. } => {
                 *now = at;
                 Then::Draw
@@ -1222,6 +1230,7 @@ impl SpreadsheetGrid {
                 self.size_drawing(handle, start, now, keeps_shape, is_centered);
             }
             Drag::Chart(drag) => self.release_chart(&drag),
+            Drag::Node(drag) => self.release_node(&drag),
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
             Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}

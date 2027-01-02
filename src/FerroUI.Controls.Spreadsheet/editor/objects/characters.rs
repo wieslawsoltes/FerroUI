@@ -109,6 +109,9 @@ impl Objects {
         if self.chart().is_some() {
             return None;
         }
+        if self.has_diagram() {
+            return self.diagram_text();
+        }
         let object = self.first().and_then(markup_of)?;
         first_shape(object.content())?.child_local("txBody").map(TextBody::read)
     }
@@ -123,6 +126,10 @@ impl Objects {
 
     /// Changes the texts of the selected shapes.
     pub(super) fn change_texts(&mut self, name: &'static str, change: &dyn Fn(&mut TextBody)) {
+        if self.has_diagram() {
+            self.change_diagram_texts(name, false, change);
+            return;
+        }
         self.change_shapes(name, &|shape| change_text(shape, change));
     }
 
@@ -136,16 +143,21 @@ impl Objects {
             let part = self.formatted_part();
             return part.has_text().then(|| chart.characters_of(part));
         }
-        let object = self.first().and_then(markup_of)?;
-        let shape = first_shape(object.content())?;
-        let body = shape.child_local("txBody").map(TextBody::read)?;
+        let body = self.text()?;
         let paragraph = body.paragraphs.first()?;
         let mut characters = match (paragraph.runs.first(), &paragraph.end) {
             (Some(run), _) => CharacterProperties::clone(&run.properties),
             (None, Some(end)) => CharacterProperties::clone(end),
             _ => CharacterProperties::default(),
         };
-        let style = shape.child_local("style").map(ferroui_drawingml::properties::ShapeStyle::read);
+        let style = match self.has_diagram() {
+            true => self.node_shape().and_then(|shape| shape.style.clone()),
+            false => {
+                let object = self.first().and_then(markup_of)?;
+                let style = first_shape(object.content())?.child_local("style");
+                style.map(ferroui_drawingml::properties::ShapeStyle::read)
+            }
+        };
         let color = style.and_then(|style| style.font_color);
         characters.inherit(&CharacterProperties {
             size: Some(USUAL_SIZE),
@@ -228,7 +240,7 @@ impl Objects {
         if characters.is_empty() && side.is_none() && anchor.is_none() && change.wrap.is_none() {
             return;
         }
-        self.change_texts(name, &|body| {
+        let change_body = |body: &mut TextBody| {
             if !characters.is_empty() {
                 body.change_characters(body.all(), |own| characters.apply(own));
             }
@@ -242,6 +254,11 @@ impl Objects {
                     properties.wrap = Some(if wraps { TextWrap::Square } else { TextWrap::None });
                 }
             }
-        });
+        };
+        if self.has_diagram() {
+            self.change_diagram_texts(name, change.font_size.is_some(), &change_body);
+        } else {
+            self.change_texts(name, &change_body);
+        }
     }
 }

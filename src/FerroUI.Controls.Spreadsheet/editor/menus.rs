@@ -140,6 +140,17 @@ impl SpreadsheetEditor {
                     C::ChartDataLabels,
                     C::ChartGridlines,
                 ]));
+            } else if let Some(diagram) = status.diagram {
+                entries.push(Entry::Menu("Add Shape", crate::flyouts::diagrams::nodes()));
+                entries.extend(commands(&[C::PromoteNode, C::DemoteNode, C::MoveNodeUp, C::MoveNodeDown]));
+                if diagram.is_organization_chart && diagram.has_node {
+                    entries.push(Entry::Menu("Layout", crate::flyouts::diagrams::branches(self)));
+                }
+                if diagram.can_have_picture {
+                    entries.push(C::DiagramPicture.into());
+                }
+                entries.push(Entry::Line);
+                entries.extend(commands(&[C::DiagramTextPane, C::ReverseDiagram, C::ResetDiagram, C::DiagramToShapes]));
             } else {
                 entries.extend(commands(&[C::EditDrawingText, C::GroupDrawings, C::UngroupDrawings]));
             }

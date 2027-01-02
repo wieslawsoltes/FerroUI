@@ -1,5 +1,6 @@
 //! New drawings: shapes, text boxes, connectors and charts as Excel makes them, and groups.
 
+use crate::diagrams::free_id;
 use crate::drawings::{update_properties, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
 use crate::text::{Attributes, Build};
 use ferroui_drawingml::text::TextBody;
@@ -32,6 +33,34 @@ fn rectangle(rect: EmuRect) -> [Element; 2] {
         a("off").with_attr("x", rect.x.to_string()).with_attr("y", rect.y.to_string()),
         a("ext").with_attr("cx", rect.width.to_string()).with_attr("cy", rect.height.to_string()),
     ]
+}
+
+/// The frame of a chart or a diagram, which `data` names.
+pub(crate) fn graphic_frame(kind: Ns, data: Element) -> Element {
+    let data = a("graphicData").with_attr("uri", kind.uri()).with_child(data);
+    xdr("graphicFrame")
+        .with_attr("macro", "")
+        .with_child(about("nvGraphicFramePr", xdr("cNvGraphicFramePr")))
+        .with_child(xdr("xfrm").with_children(rectangle(EmuRect::default())))
+        .with_child(a("graphic").with_child(data))
+}
+
+/// Removes the children of an element that have one of the names.
+pub(crate) fn remove_children(element: &mut Element, names: &[&str]) {
+    element.children.retain(|node| !matches!(node, Node::Element(child) if names.contains(&&*child.local)));
+}
+
+/// Gives a group a name of its own and the coordinates of its members, which begin at 0, 0.
+pub(crate) fn frame_group(group: &mut Element, width: i64, height: i64) {
+    remove_children(group, &["nvGrpSpPr", "grpSpPr"]);
+    let inner = [
+        a("chOff").with_attr("x", "0").with_attr("y", "0"),
+        a("chExt").with_attr("cx", width.to_string()).with_attr("cy", height.to_string()),
+    ];
+    let rect = EmuRect { x: 0, y: 0, width, height };
+    let transform = a("xfrm").with_children(rectangle(rect).into_iter().chain(inner));
+    group.children.insert(0, Node::Element(xdr("grpSpPr").with_child(transform)));
+    group.children.insert(0, Node::Element(about("nvGrpSpPr", xdr("cNvGrpSpPr"))));
 }
 
 fn geometry(name: &str) -> Element {
@@ -91,17 +120,6 @@ pub(crate) fn picture_element(relationship: impl Into<SmallStr>, crop: [i32; 4],
         .with_child(xdr("spPr").with_child(transform).with_child(geometry("rect")))
 }
 
-/// The ending of the file of an image, from its type.
-fn extension(content_type: &str) -> &str {
-    match content_type.trim_start_matches("image/") {
-        "jpeg" => "jpeg",
-        "x-emf" => "emf",
-        "x-wmf" => "wmf",
-        "svg+xml" => "svg",
-        other => other,
-    }
-}
-
 impl DrawingObject {
     /// A shape with one of the forms of Office, such as `rect` or `rightArrow`.
     pub fn of_shape(form: &str, text: &str) -> Self {
@@ -156,12 +174,7 @@ impl DrawingObject {
     /// A chart, from its `c:chartSpace`.
     pub fn of_chart(space: Element) -> Self {
         let chart = Element::new(Ns::C, "chart").with_declaration(Ns::C).with_attr_ns(Ns::R, "id", "rId1");
-        let data = a("graphicData").with_attr("uri", Ns::C.uri()).with_child(chart);
-        let element = xdr("graphicFrame")
-            .with_attr("macro", "")
-            .with_child(about("nvGraphicFramePr", xdr("cNvGraphicFramePr")))
-            .with_child(xdr("xfrm").with_children(rectangle(EmuRect::default())))
-            .with_child(a("graphic").with_child(data));
+        let element = graphic_frame(Ns::C, chart);
         let part = EmbeddedPart {
             uri: "/xl/charts/chart1.xml".into(),
             content_type: ct::CHART.into(),
@@ -174,13 +187,7 @@ impl DrawingObject {
 
     /// A picture as markup, for the formats that a [`Picture`] does not have.
     pub fn of_picture(picture: &Picture) -> Self {
-        let part = EmbeddedPart {
-            uri: format!("/xl/media/image1.{}", extension(&picture.content_type)).into(),
-            content_type: picture.content_type.clone(),
-            content: PartContent::Data(picture.data.clone()),
-            related: Vec::new(),
-        };
-        let related = RelatedPart { id: "rId1".into(), rel_type: rel::IMAGE.into(), target: RelatedTarget::Part(Arc::new(part)) };
+        let related = RelatedPart::image("rId1".into(), &picture.data, &picture.content_type);
         Self::new(picture_element("rId1", picture.crop, (0, 0)), vec![related])
     }
 
@@ -211,16 +218,8 @@ impl DrawingObject {
     /// a chart it is an image of the chart.
     pub fn with_image(&self, data: &Arc<[u8]>, content_type: &str) -> (Self, SmallStr) {
         let add = |related: &mut Vec<RelatedPart>| -> SmallStr {
-            let is_free = |id: &str| related.iter().all(|known| known.id != *id);
-            let id = (1..).map(|number| format!("rId{number}")).find(|id| is_free(id)).unwrap_or_default();
-            let part = EmbeddedPart {
-                uri: format!("/xl/media/image1.{}", extension(content_type)).into(),
-                content_type: content_type.into(),
-                content: PartContent::Data(data.clone()),
-                related: Vec::new(),
-            };
-            let (id, target) = (SmallStr::from(id.as_str()), RelatedTarget::Part(Arc::new(part)));
-            related.push(RelatedPart { id: id.clone(), rel_type: rel::IMAGE.into(), target });
+            let id = free_id(related);
+            related.push(RelatedPart::image(id.clone(), data, content_type));
             id
         };
         let mut related = Vec::clone(&self.related);

@@ -100,6 +100,7 @@ impl SpreadsheetGrid {
             }
         }
         self.draw_chart_part(context, accent);
+        self.draw_diagram_node(context, accent);
         for frame in self.dragged_frames() {
             outline(context, &frame, &dashed_pen(accent, 1.5, &[3.0, 2.0]));
         }

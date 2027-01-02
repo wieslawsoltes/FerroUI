@@ -28,6 +28,10 @@ impl Fitter {
         Self { cache: Cache::new(render, context, Colors::default()) }
     }
 
+    pub(crate) fn text_context(&self) -> &TextContext {
+        &self.cache.context
+    }
+
     /// The scale that sizes are measured with.
     pub fn scale(&self, workbook: &Workbook) -> Scale {
         self.cache.scale(workbook, 1.0, 1.0)

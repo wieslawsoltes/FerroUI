@@ -1547,6 +1547,20 @@ impl SpreadsheetEditor {
                 true
             }
             C::DeleteDrawings => grid.remove_drawings(),
+            C::AddNodeAfter
+            | C::AddNodeBefore
+            | C::AddNodeAbove
+            | C::AddNodeBelow
+            | C::AddAssistant
+            | C::PromoteNode
+            | C::DemoteNode
+            | C::MoveNodeUp
+            | C::MoveNodeDown
+            | C::ReverseDiagram
+            | C::ResetDiagram
+            | C::DiagramToShapes
+            | C::DiagramTextPane
+            | C::DiagramPicture => self.run_diagram(command),
             // The active cell is in no pivot table.
             C::InsertPivotTable
             | C::PivotFields

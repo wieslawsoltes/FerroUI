@@ -13,6 +13,7 @@ use ferroui_drawingml::picture::PictureFill;
 use ferroui_drawingml::properties::{Geometry, ShapeProperties};
 use ferroui_openxml::Ns;
 use ferroui_openxml_charts::ChartSpace;
+use ferroui_openxml_diagram::Diagram;
 use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_spreadsheet_core::conditional::Looks;
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
@@ -352,6 +353,11 @@ impl DrawingSamples {
             _ => related.clone(),
         });
         DrawingObject { related: Arc::new(related.collect()), ..picture.clone() }
+    }
+
+    /// A diagram that is not on the worksheet. `related` has the images that it refers to.
+    pub fn diagram(&self, diagram: &Diagram, related: &[RelatedPart], size: Size) -> ferroui_drawingml::drawing::Scene {
+        self.layer.borrow().paint_diagram(&self.cache, diagram, related, size)
     }
 
     /// A tile with a chart that is not on the worksheet.

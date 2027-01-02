@@ -40,6 +40,7 @@ ferroui-markup-xaml.workspace = true
 # The markup of shapes and pictures is changed with it.
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
 ferroui-openxml-encryption.workspace = true
 ferroui-printing.workspace = true
 # The glyphs that the painter of cells gives to the galleries.
