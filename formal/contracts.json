@@ -65612,6 +65612,12 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_desktop.platform_menu_parts",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_platform_menu_links_the_menu_and_what_enables_it",
+      "pattern": "platform-menu = \\[\"ferroui-native/platform-menu\", \"ferroui-platform-integration/platform-menu\"\\]"
+    },
+    {
       "id": "src.ferro_ui_desktop.media3d_opt_in_backends",
       "file": "src/FerroUI.Desktop/Cargo.toml",
       "law": "FerroLean.Src.FerroUIDesktop.Root.desktop_media3d_opt_in_propagates_to_enabled_backends",

@@ -34,4 +34,12 @@ theorem desktop_media3d_opt_in_propagates_to_enabled_backends
       desktopMedia3dBackend media3d direct2d = direct2d) := by
   cases media3d <;> cases skia <;> cases vello <;> cases quartz <;> cases direct2d <;> decide
 
+/-- The parts of the system menus of macOS that the feature `platform-menu` links: the NSMenu of
+    the native crate, and the windowing subsystem that turns it on for the controls. -/
+def desktopPlatformMenuParts (platformMenu : Bool) : Bool × Bool := (platformMenu, platformMenu)
+
+theorem desktop_platform_menu_links_the_menu_and_what_enables_it (platformMenu : Bool) :
+    (desktopPlatformMenuParts platformMenu).1 = (desktopPlatformMenuParts platformMenu).2 ∧
+    desktopPlatformMenuParts false = (false, false) := ⟨rfl, rfl⟩
+
 end FerroLean.Src.FerroUIDesktop.Root
