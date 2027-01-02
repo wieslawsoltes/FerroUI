@@ -151,6 +151,9 @@ impl SpreadsheetEditor {
             entries.push(C::DeleteDrawings.into());
             return entries;
         }
+        if let Some(pivot) = status.pivot.as_ref().filter(|_| menu == GridMenu::Cells && !status.is_read_only) {
+            return self.pivot_menu(pivot);
+        }
         entries.push(Entry::Menu("Paste Options", paste));
         entries.push(C::PasteSpecial.into());
         entries.push(Entry::Line);

@@ -9,11 +9,13 @@ mod cache;
 mod filter;
 mod layout;
 mod looks;
+mod query;
 mod show;
 
 pub use cache::{DateUnit, PivotValues};
 pub use layout::{PivotButton, PivotCell, PivotLayout, PivotPart};
 pub use looks::{built_in_pivot_style, TableLooks};
+pub use query::PivotTarget;
 pub(crate) use show::check_field_formula;
 
 use crate::address::{CellRef, RangeRef};
@@ -743,6 +745,23 @@ impl PivotTable {
         }
         self.shift_values(|value| value - u32::from(value as usize > place));
         self.place_values();
+    }
+
+    /// Puts a value in another place among the values.
+    pub fn move_value(&mut self, from: usize, to: usize) {
+        if from >= self.values.len() {
+            return;
+        }
+        let value = self.values.remove(from);
+        let to = to.min(self.values.len());
+        self.values.insert(to, value);
+        self.shift_values(|value| match value as usize {
+            old if old == from => to as u32,
+            old => {
+                let old = old - usize::from(old > from);
+                (old + usize::from(old >= to)) as u32
+            }
+        });
     }
 
     fn shift_values(&mut self, shift: impl Fn(u32) -> u32) {

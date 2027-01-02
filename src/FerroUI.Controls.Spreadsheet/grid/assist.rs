@@ -16,6 +16,7 @@ use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{function_help, help_of};
 use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::formula::tokens::{call_at, tokens, TokenKind};
+use ferroui_spreadsheet_core::pivot::PivotButton;
 use ferroui_spreadsheet_rendering::Hit;
 use std::cell::Cell;
 use std::ops::Range;
@@ -242,6 +243,9 @@ impl SpreadsheetGrid {
         // The button of a filter is the list of its cell.
         let filter =
             self.read(|_, sheet| sheet.filters().any(|filter| filter.range.start.row == cell.row && filter.range.contains(cell)));
+        let filter = filter.map(|is_filter| {
+            is_filter || matches!(self.pivot_button(cell), Some(PivotButton::Filter { .. } | PivotButton::Page(_)))
+        });
         let Some(place) = self.place_of(self.read(|_, sheet| sheet.merge_at(cell)).flatten().unwrap_or(RangeRef::cell(cell)))
         else {
             return false;

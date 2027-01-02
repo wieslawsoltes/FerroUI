@@ -209,6 +209,7 @@ commands! {
     SelectAll, "Select All", "";
 
     // Insert
+    InsertPivotTable, "PivotTable…", "";
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
     InsertPicture, "Pictures…", "";
     InsertChart, "Insert Chart…", "Alt+F1";
@@ -305,6 +306,46 @@ commands! {
     InsertTableColumnLeft, "Table Column to the Left", "";
     DeleteTableRows, "Table Rows", "";
     DeleteTableColumns, "Table Columns", "";
+
+    // Pivot tables
+    PivotFields, "Field List", "";
+    PivotButtons, "+/- Buttons", "";
+    PivotHeaders, "Field Headers", "";
+    PivotQueries, "Generate GetPivotData", "";
+    PivotFieldSettings, "Field Settings…", "";
+    ExpandItem, "Expand", "";
+    CollapseItem, "Collapse", "";
+    ExpandField, "Expand Entire Field", "";
+    CollapseField, "Collapse Entire Field", "";
+    RefreshPivot, "Refresh", "Alt+F5";
+    RefreshAll, "Refresh All", "Ctrl+Alt+F5";
+    ChangePivotSource, "Change Data Source…", "";
+    ClearPivot, "Clear All", "";
+    ClearPivotFilters, "Clear Filters", "";
+    SelectPivot, "Entire PivotTable", "";
+    MovePivot, "Move PivotTable…", "";
+    DeletePivot, "Delete PivotTable", "";
+    CalculatedField, "Calculated Field…", "";
+    PivotOptions, "PivotTable Options…", "";
+    PivotDetails, "Show Details", "";
+    NoSubtotals, "Do Not Show Subtotals", "";
+    SubtotalsAtBottom, "Show all Subtotals at Bottom of Group", "";
+    SubtotalsAtTop, "Show all Subtotals at Top of Group", "";
+    NoGrandTotals, "Off for Rows and Columns", "";
+    GrandTotals, "On for Rows and Columns", "";
+    GrandTotalsOfRows, "On for Rows Only", "";
+    GrandTotalsOfColumns, "On for Columns Only", "";
+    CompactForm, "Show in Compact Form", "";
+    OutlineForm, "Show in Outline Form", "";
+    TabularForm, "Show in Tabular Form", "";
+    RepeatItemLabels, "Repeat All Item Labels", "";
+    DoNotRepeatItemLabels, "Do Not Repeat Item Labels", "";
+    InsertBlankRows, "Insert Blank Line after Each Item", "";
+    RemoveBlankRows, "Remove Blank Line after Each Item", "";
+    PivotRowHeaders, "Row Headers", "";
+    PivotColumnHeaders, "Column Headers", "";
+    PivotBandedRows, "Banded Rows", "";
+    PivotBandedColumns, "Banded Columns", "";
 
     // Drawings
     BringToFront, "Bring to Front", "";
@@ -409,6 +450,22 @@ impl EditorCommand {
             C::SelectPrecedents => "TracePrecedents",
             C::SelectDependents => "TraceDependents",
             C::SelectInvalidCells => "ErrorCheck",
+            C::InsertPivotTable => "PivotTable",
+            C::PivotFields => "NavigationPane",
+            C::PivotButtons | C::ExpandItem | C::ExpandField => "ShowDetail",
+            C::CollapseItem | C::CollapseField => "HideDetail",
+            C::PivotHeaders | C::PivotColumnHeaders => "Header",
+            C::PivotFieldSettings => "Field",
+            C::RefreshPivot | C::RefreshAll => "Update",
+            C::ChangePivotSource => "PasteSource",
+            C::ClearPivot => "ClearFormatting",
+            C::ClearPivotFilters => "FilterClear",
+            C::SelectPivot => "SelectTable",
+            C::MovePivot => "ObjectPosition",
+            C::DeletePivot => "DeleteTable",
+            C::CalculatedField => "InsertFunction",
+            C::PivotOptions => "Settings",
+            C::PivotDetails => "Info",
             C::InsertTable => "Table",
             C::InsertChart => "Chart",
             C::InsertTextBox | C::EditDrawingText => "TextBox",

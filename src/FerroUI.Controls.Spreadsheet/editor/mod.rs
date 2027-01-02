@@ -6,6 +6,7 @@ mod files;
 mod filter;
 pub(crate) mod menus;
 mod numbers;
+mod pivots;
 pub(crate) mod run;
 mod status;
 #[cfg(test)]
@@ -34,11 +35,14 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Button, Control, ControlImpl, Decorator, RichEditBox, Slider, TextBlock, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color};
+use ferroui_spreadsheet_core::{RangeRef, SheetId};
 pub use numbers::EditorNumber;
+pub use pivots::{ActivePivot, PivotFieldList};
 pub(crate) use run::Preview;
 pub use status::{EditorContext, EditorStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// A command that the editor is about to run, and that the application can run in its own way.
 pub struct EditorRequest {
@@ -66,6 +70,8 @@ struct Parts {
     expand: Option<Ref<ToggleButton>>,
     grid: Option<Ref<Decorator>>,
     search: Option<Ref<Decorator>>,
+    /// The list of the fields of a pivot table, beside the cells.
+    pane: Option<Ref<Decorator>>,
     /// The tabs with the horizontal scroll bar.
     bottom: Option<Ref<Control>>,
     tabs: Option<Ref<Decorator>>,
@@ -102,6 +108,11 @@ pub struct SpreadsheetEditor {
     formula: Ref<RichEditBox>,
     tabs: Ref<SheetTabs>,
     search: Ref<SearchBar>,
+    fields: Ref<PivotFieldList>,
+    /// Whether the list of fields shows while the active cell is in a pivot table.
+    shows_fields: Cell<bool>,
+    /// The pivot table that was changed last.
+    last_pivot: RefCell<Option<(SheetId, Arc<str>)>>,
     session: RefCell<Option<Rc<SpreadsheetSession>>>,
     changes: RefCell<Vec<Subscription>>,
     parts: RefCell<Parts>,
@@ -148,6 +159,7 @@ ferroui_base::ferro_class_info!(SpreadsheetEditor {
             TemplatePart("PART_Expand", type(Ref<ToggleButton>)),
             TemplatePart("PART_Grid", type(Ref<Decorator>)),
             TemplatePart("PART_Search", type(Ref<Decorator>)),
+            TemplatePart("PART_Pane", type(Ref<Decorator>)),
             TemplatePart("PART_Bottom", type(Ref<Control>)),
             TemplatePart("PART_Tabs", type(Ref<Decorator>)),
             TemplatePart("PART_Horizontal", type(Ref<ScrollBar>)),
@@ -181,6 +193,7 @@ impl FerroObjectImpl for SpreadsheetEditor {
             this.grid.set_is_read_only(is_read_only);
             this.formula.set_is_read_only(is_read_only);
             this.tabs.set_is_read_only(is_read_only);
+            this.update_fields();
             this.post_status();
         }
     }
@@ -211,6 +224,7 @@ impl TemplatedControlImpl for SpreadsheetEditor {
             expand: scope.find_as("PART_Expand"),
             grid: scope.find_as("PART_Grid"),
             search: scope.find_as("PART_Search"),
+            pane: scope.find_as("PART_Pane"),
             bottom: scope.find_as("PART_Bottom"),
             tabs: scope.find_as("PART_Tabs"),
             status: scope.find_as("PART_StatusBar"),
@@ -225,6 +239,7 @@ impl TemplatedControlImpl for SpreadsheetEditor {
         place(this.formula.clone().upcast(), parts.formula.as_ref());
         place(this.tabs.clone().upcast(), parts.tabs.as_ref());
         place(this.search.clone().upcast(), parts.search.as_ref());
+        place(this.fields.clone().upcast(), parts.pane.as_ref());
         let (horizontal, vertical) = (scope.find_as("PART_Horizontal"), scope.find_as("PART_Vertical"));
         this.grid.set_scroll_bars(horizontal.as_ref(), vertical.as_ref());
         *this.parts.borrow_mut() = parts;
@@ -273,6 +288,9 @@ impl SpreadsheetEditor {
             formula: RichEditBox::new(),
             tabs: SheetTabs::new(),
             search: SearchBar::new(),
+            fields: PivotFieldList::new(),
+            shows_fields: Cell::new(true),
+            last_pivot: RefCell::default(),
             session: RefCell::default(),
             changes: RefCell::default(),
             parts: RefCell::default(),
@@ -303,6 +321,8 @@ impl SpreadsheetEditor {
         this.grid.set_formula_bar(Some(&this.formula));
         this.search.set_is_visible(false);
         this.search.set_grid(&this.grid);
+        this.fields.set_is_visible(false);
+        this.fields.set_editor(&this);
         // The boxes for text have keys of their own, such as for bold. The grid is asked before them.
         for text_box in [&this.formula, this.grid.cell_box()] {
             let weak = this.downgrade();
@@ -454,6 +474,23 @@ impl SpreadsheetEditor {
         }
     }
 
+    /// The list with the fields of the pivot table that the active cell is in.
+    pub fn pivot_field_list(&self) -> &Ref<PivotFieldList> {
+        &self.fields
+    }
+
+    /// Whether the list of fields shows while the active cell is in a pivot table.
+    pub fn shows_pivot_fields(&self) -> bool {
+        self.shows_fields.get()
+    }
+
+    pub fn set_shows_pivot_fields(&self, value: bool) {
+        if self.shows_fields.replace(value) != value {
+            self.update_fields();
+            self.post_status();
+        }
+    }
+
     /// Gives the cells the focus.
     pub fn focus_cells(&self) {
         self.grid.focus_cells();
@@ -478,7 +515,26 @@ impl SpreadsheetEditor {
     fn answer(&self, request: &GridRequest) {
         match request {
             GridRequest::Menu(menu, _) => self.show_grid_menu(*menu),
-            GridRequest::Filter(cell, place) => self.show_filter_menu(*cell, *place),
+            GridRequest::Filter(cell, place) => {
+                let session = self.session();
+                let is_pivot = session.is_some_and(|session| {
+                    session.read_sheet(|_, sheet| sheet.pivots.iter().any(|table| table.contains(*cell))) == Some(true)
+                });
+                if is_pivot {
+                    self.show_pivot_filter(*cell, *place);
+                } else {
+                    self.show_filter_menu(*cell, *place);
+                }
+            }
+            GridRequest::Expand(cell) => {
+                self.toggle_pivot_item(*cell);
+            }
+            GridRequest::PivotDetails(cell) => {
+                if let Some(session) = self.session() {
+                    session.select(&[RangeRef::cell(*cell)], *cell);
+                }
+                self.execute(EditorCommand::PivotDetails);
+            }
             GridRequest::OpenDrawing(_) => {
                 self.execute(EditorCommand::ChangeChartType);
             }
@@ -512,6 +568,7 @@ impl SpreadsheetEditor {
     pub(crate) fn post_status(&self) {
         self.post(&self.is_status_posted, DispatcherPriority::INPUT, |this| {
             this.is_status_posted.set(false);
+            this.update_fields();
             for (_, handler) in this.status_handlers.snapshot().iter() {
                 handler();
             }

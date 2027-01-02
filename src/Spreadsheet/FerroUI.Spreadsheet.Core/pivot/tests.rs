@@ -1,6 +1,6 @@
 use super::*;
 use crate::calc::CalculationEnvironment;
-use crate::edit::{EditError, Entry};
+use crate::edit::{Document, EditError, Entry};
 use crate::store::{Cell, StyleId};
 use crate::style::StyleChange;
 use crate::worksheet::SheetId;
@@ -583,4 +583,123 @@ fn every_style_formats_the_parts_of_a_report() {
     assert_eq!(has(look(&report, "A4")), (true, true, false, false));
     assert_eq!(has(look(&report, "B4")), (false, true, false, false));
     assert_eq!(has(look(&report, "B5")), (false, false, false, false));
+}
+
+#[test]
+fn a_formula_reads_what_a_report_shows() {
+    let mut report = Report::new();
+    report.change(|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(REGION), true, 0);
+        table.add_to_axis(cache, AxisField::Field(PRODUCT), true, 1);
+        table.add_to_axis(cache, AxisField::Field(DAY), false, 0);
+        table.add_value(cache, UNITS, 0);
+        table.add_value(cache, PRICE, 1);
+    });
+    let (sheet, environment) = (report.sheet, environment());
+    let units = [DateUnit::Months, DateUnit::Years];
+    assert_eq!(report.workbook.group_pivot_dates(sheet, NAME, DAY, (&units, 1.0), (None, None), &environment), Ok(()));
+    let mut document = Document::new(report.workbook.clone(), environment.clone());
+    let ask = |document: &mut Document, arguments: &str| {
+        let formula = format!("=GETPIVOTDATA({arguments})");
+        document
+            .edit("Type", |workbook| workbook.enter(sheet, &[range("Z1")], cell("Z1"), Entry { text: &formula, now: 0.0 }))
+            .unwrap();
+        document.workbook().shown_text(sheet, cell("Z1"))
+    };
+    assert_eq!(ask(&mut document, r#""Sum of Units",$A$3"#), "44");
+    assert_eq!(ask(&mut document, r#""Price",$A$3,"Region","West""#), "58");
+    assert_eq!(ask(&mut document, r#""Units",A3,"product","PEARS","Region","west","Years",2025,"Day",11"#), "10");
+    assert_eq!(ask(&mut document, r#""Units",A3,"Region","East","Day",1,"Years",2026"#), "3");
+    assert_eq!(ask(&mut document, r#""Units",A3,"Region","East","Day","Jan","Years",2026"#), "3");
+    // The table shows no sums of products alone, and nothing of what it has not.
+    for arguments in [
+        r#""Units",A3,"Product","Pears""#,
+        r#""Units",A3,"Years",2025"#,
+        r#""Units",A3,"Region","South""#,
+        r#""Tax",A3"#,
+        r#""Units",Y1"#,
+    ] {
+        assert_eq!(ask(&mut document, arguments), "#REF!", "{arguments}");
+    }
+
+    // Each cell with a result has a query that finds it again.
+    let (table, cache) = document.workbook().pivot(sheet, NAME).unwrap();
+    let dates = document.workbook().dates;
+    let mut count = 0;
+    for cell in table.range.cells() {
+        if let Some((value, items)) = table.query_of(cache, cell, dates) {
+            assert_eq!(table.query(cache, &value, &items, dates), Some(cell), "{value} {items:?}");
+            let formula = table.formula_of(cache, cell, dates, None).unwrap().to_string();
+            assert!(crate::formula::parse_formula(&format!("={formula}")).is_ok(), "{formula}");
+            count += 1;
+        }
+    }
+    assert!(count > 40, "{count}");
+
+    // What is typed again after a change is up to date, without a change of its own.
+    ask(&mut document, r#""Units",A3,"Region","North""#);
+    document
+        .edit("Hide", |workbook| {
+            workbook.change_pivot(sheet, NAME, false, &environment, |table, cache| {
+                table.remove_from_axis(PRODUCT);
+                table.add_to_axis(cache, AxisField::Field(PRODUCT), false, 0);
+                Ok(())
+            })
+        })
+        .unwrap();
+    assert_eq!(document.workbook().shown_text(sheet, cell("Z1")), "8");
+}
+
+#[test]
+fn cells_know_what_they_are_about() {
+    let mut report = Report::new();
+    report.change(|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(REGION), true, 0);
+        table.add_to_axis(cache, AxisField::Field(PRODUCT), true, 1);
+        table.add_to_pages(cache, DAY, 0);
+        table.add_value(cache, UNITS, 0);
+        table.add_value(cache, PRICE, 1);
+    });
+    let (table, _) = report.workbook.pivot(report.sheet, NAME).unwrap();
+    let at = |text: &str| table.target_at(cell(text));
+    let field = |field, item| Some(PivotTarget::Field { field, item });
+    assert_eq!(at("A1"), field(DAY, None));
+    assert_eq!(at("A3"), field(REGION, None));
+    assert_eq!(at("A4"), field(REGION, Some(0)));
+    assert_eq!(at("A5"), field(PRODUCT, Some(0)));
+    assert_eq!((at("B3"), at("C3"), at("B7"), at("C8")), {
+        let value = |value| Some(PivotTarget::Value(value));
+        (value(0), value(1), value(0), value(1))
+    });
+    assert_eq!(at("D3"), None);
+}
+
+#[test]
+fn another_order_is_an_order_of_the_items() {
+    let mut report = Report::new();
+    report.change(|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(REGION), true, 0);
+        table.add_value(cache, UNITS, 0);
+        table.add_value(cache, PRICE, 1);
+    });
+    let regions = |report: &Report| -> Vec<String> {
+        let table = report.table();
+        let labels = (table.range.start.row + table.header_rows..table.range.end.row).map(|row| CellRef::new(row, 0));
+        labels.map(|cell| report.workbook.shown_text(report.sheet, cell)).collect()
+    };
+    let before = regions(&report);
+    report.change(|table, _| table.fields[REGION as usize].sort = PivotSort::Descending);
+    assert_eq!(regions(&report), before.iter().rev().cloned().collect::<Vec<_>>());
+    report.change(|table, _| table.fields[REGION as usize].sort = PivotSort::Ascending);
+    assert_eq!(regions(&report), before);
+
+    // What a field is sorted by goes with its value.
+    report.change(|table, _| {
+        let field = &mut table.fields[REGION as usize];
+        (field.sort, field.sort_by) = (PivotSort::Descending, Some(1));
+    });
+    let by_price = regions(&report);
+    report.change(|table, _| table.move_value(1, 0));
+    assert_eq!(report.table().fields[REGION as usize].sort_by, Some(0));
+    assert_eq!(regions(&report), by_price);
 }

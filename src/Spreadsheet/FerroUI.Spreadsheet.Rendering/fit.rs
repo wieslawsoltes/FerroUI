@@ -145,7 +145,9 @@ impl Fitter {
             let mut next = first;
             let mut visit = |row: u32, is_high: bool| {
                 let entry = sheet.rows.get(row);
-                if entry.is_custom_size || !is_asked(sheet, row) {
+                // Most rows have the normal height before and after, and are not compared.
+                let is_normal = !is_high && entry.size.is_none();
+                if is_normal || entry.is_custom_size || !is_asked(sheet, row) {
                     return;
                 }
                 let height = if is_high { painter.fitted_height(row) } else { None };

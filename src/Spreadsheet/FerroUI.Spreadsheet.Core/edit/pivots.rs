@@ -6,7 +6,7 @@ use crate::calc::{CalculationEnvironment, Key};
 use crate::pivot::{AxisField, PivotLine};
 use crate::pivot::{
     BaseItem, CacheField, DateUnit, FieldGroup, GroupKind, PivotCache, PivotCondition, PivotField, PivotFunction, PivotItem,
-    PivotLayout, PivotLineKind, PivotPart, PivotSource, PivotTable, PivotValue, ShowAs, Subtotals,
+    PivotLayout, PivotLineKind, PivotPart, PivotSource, PivotStyleInfo, PivotTable, PivotValue, ShowAs, Subtotals,
 };
 use crate::store::{Cell, StyleId};
 use crate::style::{CellStyle, HorizontalAlignment};
@@ -147,6 +147,12 @@ impl Workbook {
         }
         let mut new = old.clone();
         change(&mut new, &cache)?;
+        // Another order of a field is an order of its items.
+        for index in 0..new.fields.len() {
+            if old.fields.get(index).is_none_or(|known| known.sort != new.fields[index].sort) {
+                new.complete_items(&cache, index as u32);
+            }
+        }
         if new.name != old.name && self.pivot(sheet, &new.name).is_some() {
             return Err(EditError::Invalid("A pivot table with this name exists already."));
         }
@@ -344,6 +350,29 @@ impl Workbook {
         Ok(())
     }
 
+    /// Whether a file has the records of a cache, and whether they are read again when it opens.
+    pub fn set_pivot_cache_options(&mut self, cache: u32, saves_records: bool, refresh_on_open: bool) {
+        let is_same = |known: &Arc<PivotCache>| {
+            known.id != cache || (known.saves_records, known.refresh_on_open) == (saves_records, refresh_on_open)
+        };
+        if self.pivot_caches.iter().all(is_same) {
+            return;
+        }
+        for known in Arc::make_mut(&mut self.pivot_caches).iter_mut().filter(|known| known.id == cache) {
+            let known = Arc::make_mut(known);
+            (known.saves_records, known.refresh_on_open) = (saves_records, refresh_on_open);
+        }
+    }
+
+    /// Gives a pivot table another look.
+    pub fn set_pivot_style(&mut self, sheet: SheetId, name: &str, style: PivotStyleInfo) -> Result {
+        self.allowed(sheet, |protection| protection.pivot_tables)?;
+        let sheet = self.sheet_mut(sheet).ok_or(WorkbookError::UnknownSheet)?;
+        let table = Arc::make_mut(&mut sheet.pivots).iter_mut().find(|table| *table.name == *name);
+        table.ok_or(UNKNOWN)?.style = style;
+        Ok(())
+    }
+
     /// Puts a pivot table in another place, which is for its first cell without the filters.
     pub fn move_pivot(
         &mut self,
@@ -397,9 +426,24 @@ impl Workbook {
 
     /// Reads the records of all pivot tables again. The result has the error of the first that fails.
     pub fn refresh_pivots(&mut self, covers: bool, environment: &CalculationEnvironment) -> Result {
+        self.refresh_pivots_if(covers, environment, |_| true)
+    }
+
+    /// Reads the records again that are set to be read when the file opens. A table that has no room
+    /// for what is new stays as it was saved.
+    pub fn refresh_pivots_on_open(&mut self, environment: &CalculationEnvironment) -> Result {
+        self.refresh_pivots_if(false, environment, |cache| cache.refresh_on_open)
+    }
+
+    fn refresh_pivots_if(
+        &mut self,
+        covers: bool,
+        environment: &CalculationEnvironment,
+        is_asked: impl Fn(&PivotCache) -> bool,
+    ) -> Result {
         let mut result = Ok(());
         let used: Vec<u32> = self.sheets().flat_map(|sheet| &*sheet.pivots).map(|table| table.cache).collect();
-        for cache in self.pivot_caches.clone().iter().filter(|cache| used.contains(&cache.id)) {
+        for cache in self.pivot_caches.clone().iter().filter(|cache| used.contains(&cache.id) && is_asked(cache)) {
             if cache.source != PivotSource::External {
                 let before = self.clone();
                 if let Err(error) = self.replace_cache(cache, cache.source.clone(), covers, environment) {
@@ -1125,6 +1169,13 @@ impl PivotTable {
             }
             None => self.filters.retain(|known| known.field != field),
         }
+    }
+
+    /// Whether a filter hides something.
+    pub fn is_filtered(&self) -> bool {
+        !self.filters.is_empty()
+            || self.pages.iter().any(|page| page.item.is_some())
+            || self.fields.iter().any(crate::pivot::PivotField::has_hidden_items)
     }
 
     /// Takes all filters away: hidden items, conditions and the choices above the table.

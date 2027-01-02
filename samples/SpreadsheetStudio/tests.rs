@@ -242,7 +242,7 @@ const INSIDE: [F; 5] = [
 ];
 
 /// What is in the File page, in the menus of cells and worksheets, in a dialog or on the keys.
-const ELSEWHERE: [C; 27] = [
+const ELSEWHERE: [C; 29] = [
     C::NewWorkbook,
     C::Open,
     C::SaveAs,
@@ -269,6 +269,8 @@ const ELSEWHERE: [C; 27] = [
     C::FindNext,
     C::SelectAll,
     C::PageSetup,
+    C::ExpandItem,
+    C::CollapseItem,
     C::DeleteDrawings,
 ];
 
@@ -305,7 +307,9 @@ fn templates_can_be_saved_and_read() {
                 let mut values = Vec::new();
                 for sheet in workbook.sheets() {
                     if let Some(range) = sheet.cells.used_range() {
-                        sheet.cells.for_each(range, |cell, value| values.push((cell, value)));
+                        sheet
+                            .cells
+                            .for_each(range, |cell, value| values.push((cell, value)));
                     }
                 }
                 values

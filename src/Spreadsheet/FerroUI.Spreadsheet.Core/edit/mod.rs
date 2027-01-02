@@ -64,6 +64,8 @@ pub enum EditError {
     Overlap,
     /// The cells would be beyond the edge of the worksheet.
     OutOfSpace,
+    /// The change writes each of more cells than there is memory for.
+    TooManyCells,
     /// A pivot table needs cells that have something else in them.
     Occupied,
     /// The cells are a part of a pivot table.
@@ -74,6 +76,18 @@ pub enum EditError {
     SeveralRanges,
     /// The value is not one that the cell accepts.
     Invalid(&'static str),
+}
+
+/// The most cells that an edit writes one by one.
+const MOST_CELLS: u64 = 4_000_000;
+
+/// Whether an edit can write so many cells one by one.
+fn check_count(count: u64) -> Result {
+    if count > MOST_CELLS {
+        Err(EditError::TooManyCells)
+    } else {
+        Ok(())
+    }
 }
 
 impl From<WorkbookError> for EditError {
@@ -98,6 +112,7 @@ impl fmt::Display for EditError {
             Self::Merged => f.write_str("To do this, all the merged cells need to be the same size."),
             Self::Overlap => f.write_str("A table can't overlap another table."),
             Self::OutOfSpace => f.write_str("There is not enough room on the sheet."),
+            Self::TooManyCells => f.write_str("This would fill too many cells at once. Select fewer cells."),
             Self::Occupied => f.write_str("There is already data in the cells. Do you want to replace it?"),
             Self::PivotTable => f.write_str(
                 "This change is not possible because it would affect a pivot table. Use the field list to change the report.",
@@ -471,6 +486,46 @@ pub(crate) mod tests {
         assert!(!document.can_redo());
         assert_eq!(shown(&document, "B1"), "21");
         assert_eq!(document.undo_names().next(), Some("Typing"));
+    }
+
+    /// What goes into every cell of a worksheet would not end.
+    #[test]
+    fn edits_of_whole_worksheets_end() {
+        let mut document = document(&[("A1", "2"), ("B2", "3"), ("C1", "5"), ("C9", "x")]);
+        let sheet = document.workbook().active_sheet;
+        let (all, one) = (range("A1:XFD1048576"), range("A1"));
+        let clip = Clip::new(document.workbook(), sheet, &[one], false).unwrap();
+        let whole = Clip::new(document.workbook(), sheet, &[all], false).unwrap();
+        let mut edit = |change: &dyn Fn(&mut Workbook) -> Result<()>| document.edit("", |workbook| change(workbook));
+        let options = PasteOptions::default();
+        let paste =
+            |target, clip, options| move |workbook: &mut Workbook| workbook.paste(sheet, target, clip, options).map(|_| ());
+        assert_eq!(edit(&paste(all, &clip, options)), Err(EditError::TooManyCells));
+        assert_eq!(edit(&paste(range("D1:M1048576"), &clip, options)), Err(EditError::TooManyCells));
+        // Most of a copy of everything is empty.
+        assert_eq!(edit(&paste(one, &whole, options)), Ok(()));
+        let sum = PasteOptions { operation: PasteOperation::Add, ..options };
+        assert_eq!(edit(&paste(one, &whole, sum)), Ok(()));
+        assert_eq!(edit(&|workbook| workbook.paste_text(sheet, all, "1", 0.0).map(|_| ())), Err(EditError::TooManyCells));
+        assert_eq!(edit(&|workbook| workbook.sum_range(sheet, all, "SUM").map(|_| ())), Ok(()));
+        let fill = |range, direction| move |workbook: &mut Workbook| workbook.fill_from_edge(sheet, range, direction);
+        assert_eq!(edit(&fill(all, (1, 0))), Ok(()));
+        assert_eq!(edit(&fill(range("A1:XFD300"), (0, 1))), Err(EditError::TooManyCells));
+        // The first row is in all others now, and the text of C9 is gone.
+        assert_eq!(shown_all(&document, "A9:C9"), ["4", "", "10"]);
+        document.undo();
+        assert_eq!(shown_all(&document, "A10:C10"), ["4", "6", "10"]);
+    }
+
+    #[test]
+    fn sums_are_below_the_columns_that_have_numbers() {
+        let mut document = document(&[("A1", "2"), ("A2", "3"), ("C1", "5")]);
+        let sheet = document.workbook().active_sheet;
+        let mut sum = |at: &str| document.edit("", |workbook| workbook.sum_range(sheet, range(at), "SUM"));
+        assert_eq!(sum("A1:E1048576"), Ok(range("A3:C3")));
+        assert_eq!(sum("A1:C6"), Ok(range("A6:C6")));
+        assert_eq!(shown_all(&document, "A3:C3"), ["5", "", "5"]);
+        assert_eq!(shown_all(&document, "A6:C6"), ["10", "", "10"]);
     }
 
     #[test]

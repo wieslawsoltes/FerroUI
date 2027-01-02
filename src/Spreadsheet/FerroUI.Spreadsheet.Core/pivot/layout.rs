@@ -91,7 +91,7 @@ struct Lines<'a> {
 }
 
 impl PivotTable {
-    fn axis(&self, is_rows: bool) -> &[AxisField] {
+    pub(super) fn axis(&self, is_rows: bool) -> &[AxisField] {
         if is_rows {
             &self.rows
         } else {

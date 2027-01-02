@@ -173,9 +173,13 @@ pub(super) fn as_lambda_parameter(name: &str) -> Option<Arc<str>> {
     find(&name).map(|_| format!("{LIBRARY_MARK}{name}").into())
 }
 
-/// Functions whose value changes without a change of their arguments.
+/// Functions whose value changes without a change of their arguments. The one for pivot tables states
+/// one cell of a table and reads any other.
 pub(super) fn is_volatile(name: &str) -> bool {
-    matches!(name, "NOW" | "TODAY" | "RAND" | "RANDBETWEEN" | "RANDARRAY" | "OFFSET" | "INDIRECT" | "CELL" | "INFO")
+    matches!(
+        name,
+        "NOW" | "TODAY" | "RAND" | "RANDBETWEEN" | "RANDARRAY" | "OFFSET" | "INDIRECT" | "CELL" | "INFO" | "GETPIVOTDATA"
+    )
 }
 
 /// Functions that look whether rows are hidden.

@@ -132,7 +132,15 @@ const HOME: Groups = &[
 ];
 
 const INSERT: Groups = &[
-    group("Tables", "Table", 90, &[Command(C::InsertTable, Large)]),
+    group(
+        "Tables",
+        "Table",
+        90,
+        &[
+            Command(C::InsertPivotTable, Large),
+            Command(C::InsertTable, Large),
+        ],
+    ),
     group(
         "Illustrations",
         "InsertPicture",
@@ -281,6 +289,12 @@ const FORMULAS: Groups = &[
 
 const DATA: Groups = &[
     group(
+        "Queries & Connections",
+        "Update",
+        20,
+        &[Command(C::RefreshAll, Large)],
+    ),
+    group(
         "Sort & Filter",
         "Filter",
         60,
@@ -399,6 +413,110 @@ const VIEW: Groups = &[
             Command(C::HideSheet, Medium),
             Command(C::UnhideSheet, Medium),
         ],
+    ),
+];
+
+const PIVOT_ANALYZE: Groups = &[
+    group(
+        "PivotTable",
+        "PivotTable",
+        30,
+        &[
+            Command(C::PivotOptions, Medium),
+            Command(C::PivotFieldSettings, Medium),
+            Check(C::PivotQueries),
+        ],
+    ),
+    group(
+        "Active Field",
+        "Field",
+        60,
+        &[
+            Command(C::ExpandField, Medium),
+            Command(C::CollapseField, Medium),
+            Command(C::PivotDetails, Medium),
+        ],
+    ),
+    group(
+        "Group",
+        "GroupCells",
+        40,
+        &[
+            Command(C::GroupCells, Medium),
+            Command(C::UngroupCells, Medium),
+        ],
+    ),
+    group(
+        "Data",
+        "Update",
+        90,
+        &[
+            Command(C::RefreshPivot, Large),
+            Command(C::ChangePivotSource, Large),
+        ],
+    ),
+    group(
+        "Actions",
+        "ClearFormatting",
+        50,
+        &[
+            Command(C::ClearPivot, Medium),
+            Command(C::ClearPivotFilters, Medium),
+            Command(C::SelectPivot, Medium),
+            Command(C::MovePivot, Medium),
+            Command(C::DeletePivot, Medium),
+        ],
+    ),
+    group(
+        "Calculations",
+        "InsertFunction",
+        55,
+        &[
+            Command(C::CalculatedField, Medium),
+            Flyout(F::PivotSummaries, Medium),
+            Flyout(F::PivotShowAs, Medium),
+        ],
+    ),
+    group(
+        "Show",
+        "NavigationPane",
+        70,
+        &[
+            Command(C::PivotFields, Medium),
+            Command(C::PivotButtons, Medium),
+            Command(C::PivotHeaders, Medium),
+        ],
+    ),
+];
+
+const PIVOT_DESIGN: Groups = &[
+    group(
+        "Layout",
+        "Layout",
+        80,
+        &[
+            Flyout(F::PivotSubtotals, Large),
+            Flyout(F::PivotGrandTotals, Large),
+            Flyout(F::PivotLayouts, Large),
+            Flyout(F::PivotBlankRows, Large),
+        ],
+    ),
+    group(
+        "PivotTable Style Options",
+        "TableStyles",
+        50,
+        &[
+            Check(C::PivotRowHeaders),
+            Check(C::PivotColumnHeaders),
+            Check(C::PivotBandedRows),
+            Check(C::PivotBandedColumns),
+        ],
+    ),
+    group(
+        "PivotTable Styles",
+        "TableStyles",
+        90,
+        &[Gallery(F::PivotStyles)],
     ),
 ];
 
@@ -609,6 +727,8 @@ const TABS: &[Tab<Excel>] = &[
     tab("review", "Review", "R", REVIEW),
     tab("view", "View", "W", VIEW),
     tab("table", "Table Design", "JT", TABLE).of(Context::Table),
+    tab("pivot-analyze", "PivotTable Analyze", "JY", PIVOT_ANALYZE).of(Context::PivotTable),
+    tab("pivot-design", "Design", "JT", PIVOT_DESIGN).of(Context::PivotTable),
     tab("chart-design", "Chart Design", "JC", CHART_DESIGN).of(Context::Chart),
     tab("chart-format", "Format", "JA", CHART_FORMAT).of(Context::Chart),
     tab("shape", "Shape Format", "JD", SHAPE).of(Context::Shape),
@@ -620,6 +740,7 @@ const TABS: &[Tab<Excel>] = &[
 pub const RIBBON: Table<Excel> = Table {
     contexts: &[
         Context::Table,
+        Context::PivotTable,
         Context::Chart,
         Context::Shape,
         Context::Picture,

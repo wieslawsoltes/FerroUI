@@ -140,6 +140,14 @@ flyouts! {
     ChartLayouts, "Quick Layout", "ChartLayout";
     ChartColors, "Change Colors", "ChartColors";
     ChartStyles, "Chart Styles", "ChartStyles";
+    // Pivot tables
+    PivotStyles, "PivotTable Styles", "TableStyles";
+    PivotSubtotals, "Subtotals", "Subtotal";
+    PivotGrandTotals, "Grand Totals", "AutoSum";
+    PivotLayouts, "Report Layout", "Layout";
+    PivotBlankRows, "Blank Rows", "InsertRowBelow";
+    PivotSummaries, "Summarize Values By", "AutoSum";
+    PivotShowAs, "Show Values As", "FormatPercentage";
     // Shapes and pictures
     ShapeStyles, "Shape Styles", "QuickStyles";
     ShapeFill, "Shape Fill", "ShapeFill";
@@ -195,6 +203,7 @@ impl SpreadsheetEditor {
             F::NumberFormats => cells::number_gallery(self),
             F::CellStyles => cells::style_gallery(self),
             F::TableStyles => cells::table_gallery(self),
+            F::PivotStyles => cells::pivot_gallery(self),
             F::ConditionalFormats => cells::rule_gallery(self),
             F::IconSets => cells::icon_gallery(self),
             F::Symbols => symbols::gallery(self),

@@ -1,6 +1,6 @@
 //! Typing into cells, clearing and merging them.
 
-use super::{EditError, Result};
+use super::{check_count, EditError, Result, MOST_CELLS};
 use crate::address::{CellRef, RangeRef};
 use crate::date::DateSystem;
 use crate::formula::{Formula, FormulaKind};
@@ -46,9 +46,6 @@ pub enum Merge {
     None,
 }
 
-/// The most cells that one text is typed into.
-const MOST_CELLS: u64 = 4_000_000;
-
 impl Workbook {
     /// The year of a time.
     pub(crate) fn year_of(&self, now: f64) -> i32 {
@@ -60,9 +57,7 @@ impl Workbook {
     /// or a text. With several cells it goes into all of them, and a formula is for the cell `active`.
     pub fn enter(&mut self, sheet: SheetId, ranges: &[RangeRef], active: CellRef, entry: Entry<'_>) -> Result {
         let count: u64 = ranges.iter().map(RangeRef::cell_count).sum();
-        if count > MOST_CELLS {
-            return Err(EditError::OutOfSpace);
-        }
+        check_count(count)?;
         if let [range] = ranges {
             if range.is_single_cell() && self.enter_in_pivot(sheet, range.start, entry.text)? {
                 return Ok(());
@@ -217,9 +212,7 @@ impl Workbook {
 
     /// Puts one formula for an array into a range: Ctrl+Shift+Enter.
     pub fn enter_array(&mut self, sheet: SheetId, range: RangeRef, text: &str) -> Result {
-        if range.cell_count() > MOST_CELLS {
-            return Err(EditError::OutOfSpace);
-        }
+        check_count(range.cell_count())?;
         let mut formula = Formula::parse(text, range.start)?;
         formula.kind = FormulaKind::Array(range);
         let sheet = self.editable(sheet, range)?;

@@ -1,6 +1,7 @@
 //! What commands can do now, and which of them are on. It is made once after a change, for all
 //! items of a ribbon or a menu.
 
+use super::pivots::ActivePivot;
 use super::{EditorChrome, SpreadsheetEditor};
 use crate::charts::{is_chart, is_picture};
 use crate::commands::EditorCommand;
@@ -10,6 +11,7 @@ use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
 use ferroui_spreadsheet_core::filter::Table;
 use ferroui_spreadsheet_core::page::PageSetup;
+use ferroui_spreadsheet_core::pivot::{PivotTable, PivotTarget};
 use ferroui_spreadsheet_core::style::{CellStyle, FontPosition, HorizontalAlignment, ReadingOrder, Underline, VerticalAlignment};
 use ferroui_spreadsheet_core::workbook::{CalculationMode, CalculationSettings, PRINT_AREA};
 use ferroui_spreadsheet_core::worksheet::{SheetKind, SheetProtection, SheetView, ViewMode};
@@ -43,6 +45,12 @@ pub struct EditorStatus {
     pub hidden_sheets: usize,
     /// The table of the active cell.
     pub table: Option<Table>,
+    /// The pivot table of the active cell.
+    pub pivot: Option<ActivePivot>,
+    pub has_pivots: bool,
+    pub shows_pivot_fields: bool,
+    /// Whether a click on a result of a pivot table writes `GETPIVOTDATA` into a formula.
+    pub writes_pivot_queries: bool,
     pub has_filter: bool,
     /// Whether the filter hides something.
     pub is_filtered: bool,
@@ -75,6 +83,7 @@ pub struct EditorStatus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EditorContext {
     Table,
+    PivotTable,
     Chart,
     Shape,
     Picture,
@@ -146,6 +155,10 @@ impl EditorStatus {
                 is_filtered: filter
                     .is_some_and(|filter| filter.sort.is_some() || filter.columns.iter().any(|column| column.criteria.is_some())),
                 table,
+                pivot: ActivePivot::new(workbook, cell),
+                has_pivots: workbook.sheets().any(|sheet| !sheet.pivots.is_empty()),
+                shows_pivot_fields: owner.shows_pivot_fields(),
+                writes_pivot_queries: owner.grid().writes_pivot_queries(),
                 is_merged: sheet.merge_at(cell).is_some(),
                 has_comment: sheet.comments.contains_key(&cell),
                 shows_comment: sheet.comments.get(&cell).is_some_and(|comment| comment.is_visible),
@@ -230,6 +243,14 @@ impl EditorStatus {
                 | C::TableLastColumn
                 | C::TableBandedColumns
                 | C::TableFilterButton
+                | C::PivotFields
+                | C::PivotButtons
+                | C::PivotQueries
+                | C::PivotHeaders
+                | C::PivotRowHeaders
+                | C::PivotColumnHeaders
+                | C::PivotBandedRows
+                | C::PivotBandedColumns
                 | C::MoveAndSizeWithCells
                 | C::MoveWithCells
                 | C::KeepPlace
@@ -241,6 +262,7 @@ impl EditorStatus {
         use EditorCommand as C;
         let (font, alignment) = (&self.style.font, &self.style.alignment);
         let table = |has: fn(&Table) -> bool| self.table.as_ref().is_some_and(has);
+        let pivot = |has: fn(&PivotTable) -> bool| self.pivot.as_ref().is_some_and(|pivot| has(pivot.table()));
         match command {
             C::FormatPainter => self.has_format,
             C::Bold => font.bold,
@@ -293,6 +315,14 @@ impl EditorStatus {
             C::TableLastColumn => table(|table| table.style.last_column),
             C::TableBandedColumns => table(|table| table.style.column_stripes),
             C::TableFilterButton => table(|table| table.filter.is_some()),
+            C::PivotFields => self.shows_pivot_fields,
+            C::PivotQueries => self.writes_pivot_queries,
+            C::PivotButtons => pivot(|table| table.options.has_expand_buttons),
+            C::PivotHeaders => pivot(|table| table.options.has_headers),
+            C::PivotRowHeaders => pivot(|table| table.style.row_headers),
+            C::PivotColumnHeaders => pivot(|table| table.style.column_headers),
+            C::PivotBandedRows => pivot(|table| table.style.row_stripes),
+            C::PivotBandedColumns => pivot(|table| table.style.column_stripes),
             C::MoveAndSizeWithCells => self.anchor == Some(AnchorBehavior::MoveAndSize),
             C::MoveWithCells => self.anchor == Some(AnchorBehavior::Move),
             C::KeepPlace => self.anchor == Some(AnchorBehavior::Fixed),
@@ -360,6 +390,9 @@ impl EditorStatus {
             return false;
         }
         let is_protected = self.protection.is_enabled;
+        if let Some(is_enabled) = self.is_enabled_for_pivot(command) {
+            return is_enabled;
+        }
         match command {
             C::Undo => self.undo.is_some() || self.mode.is_some(),
             C::Redo => self.redo.is_some() || self.mode.is_some(),
@@ -435,13 +468,74 @@ impl EditorStatus {
         }
     }
 
+    /// Whether a command for pivot tables has something to do; `None` for another command.
+    fn is_enabled_for_pivot(&self, command: EditorCommand) -> Option<bool> {
+        use EditorCommand as C;
+        let is_allowed = !self.protection.is_enabled || self.protection.pivot_tables;
+        let (target, has_inner) = match &self.pivot {
+            Some(pivot) => (pivot.target, pivot.has_inner_field()),
+            None => (None, false),
+        };
+        Some(match command {
+            C::InsertPivotTable => self.is_worksheet && is_allowed,
+            C::RefreshAll => self.has_pivots,
+            C::ExpandItem | C::CollapseItem | C::ExpandField | C::CollapseField => has_inner && is_allowed,
+            C::ShowDetail | C::HideDetail if self.pivot.is_some() => has_inner && is_allowed,
+            C::PivotFieldSettings => target.is_some() && is_allowed,
+            C::SortAscending | C::SortDescending | C::CustomSort if self.pivot.is_some() => target.is_some() && is_allowed,
+            C::GroupCells | C::UngroupCells if self.pivot.is_some() => {
+                matches!(target, Some(PivotTarget::Field { .. })) && is_allowed
+            }
+            C::PivotDetails => matches!(target, Some(PivotTarget::Value(_))) && !self.is_workbook_protected,
+            C::ClearFilter | C::ClearPivotFilters if self.pivot.is_some() => {
+                let table = self.pivot.as_ref().map(ActivePivot::table);
+                table.is_some_and(PivotTable::is_filtered) && is_allowed
+            }
+            C::InsertTable if self.pivot.is_some() => false,
+            C::SelectPivot | C::PivotFields | C::PivotQueries => self.pivot.is_some(),
+            C::PivotButtons
+            | C::PivotHeaders
+            | C::RefreshPivot
+            | C::ChangePivotSource
+            | C::ClearPivot
+            | C::ClearPivotFilters
+            | C::MovePivot
+            | C::DeletePivot
+            | C::CalculatedField
+            | C::PivotOptions
+            | C::NoSubtotals
+            | C::SubtotalsAtBottom
+            | C::SubtotalsAtTop
+            | C::NoGrandTotals
+            | C::GrandTotals
+            | C::GrandTotalsOfRows
+            | C::GrandTotalsOfColumns
+            | C::CompactForm
+            | C::OutlineForm
+            | C::TabularForm
+            | C::RepeatItemLabels
+            | C::DoNotRepeatItemLabels
+            | C::InsertBlankRows
+            | C::RemoveBlankRows
+            | C::PivotRowHeaders
+            | C::PivotColumnHeaders
+            | C::PivotBandedRows
+            | C::PivotBandedColumns => self.pivot.is_some() && is_allowed,
+            _ => return None,
+        })
+    }
+
     /// What is selected that has commands of its own.
     pub fn contexts(&self) -> Vec<EditorContext> {
         use EditorContext as X;
         let drawings = [(X::Chart, self.has_chart), (X::Shape, self.has_shape), (X::Picture, self.has_picture)];
         // The cells behind a selected drawing are not what the next command is for.
         let has_cells = self.drawings.is_empty();
-        let cells = [(X::Table, self.table.is_some() && has_cells), (X::Sparkline, self.has_sparkline && has_cells)];
+        let cells = [
+            (X::Table, self.table.is_some() && has_cells),
+            (X::PivotTable, self.pivot.is_some() && has_cells),
+            (X::Sparkline, self.has_sparkline && has_cells),
+        ];
         drawings.into_iter().chain(cells).filter(|(_, is_there)| *is_there).map(|(context, _)| context).collect()
     }
 
@@ -478,6 +572,10 @@ impl EditorStatus {
             F::RotateDrawings => self.has_shape || self.has_picture,
             F::AlignDrawings => self.drawings.len() > 1,
             F::SparklineStyles | F::SparklineColor | F::SparklineMarkers | F::SparklineAxis => self.has_sparkline,
+            F::PivotStyles | F::PivotSubtotals | F::PivotGrandTotals | F::PivotLayouts | F::PivotBlankRows => {
+                self.pivot.is_some()
+            }
+            F::PivotSummaries | F::PivotShowAs => self.pivot.as_ref().is_some_and(|pivot| pivot.value().is_some()),
             F::Themes | F::ThemeColors | F::ThemeFonts | F::Margins | F::PageOrientation | F::PaperSize => true,
             _ => self.is_worksheet,
         }

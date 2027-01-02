@@ -362,6 +362,7 @@ impl Host for Excel {
     fn about_context(&self, context: EditorContext) -> (&'static str, &'static str) {
         match context {
             EditorContext::Table => ("table", "Table Tools"),
+            EditorContext::PivotTable => ("pivot", "PivotTable Tools"),
             EditorContext::Chart => ("chart", "Chart Tools"),
             EditorContext::Shape => ("shape", "Drawing Tools"),
             EditorContext::Picture => ("picture", "Picture Tools"),

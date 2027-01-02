@@ -1,6 +1,6 @@
 //! Formatting cells, rows and columns.
 
-use super::{EditError, Result};
+use super::{check_count, EditError, Result, MOST_CELLS};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::store::StyleId;
 use crate::style::{Border, CellStyle, StyleChange};
@@ -41,9 +41,6 @@ impl Edges {
         }
     }
 }
-
-/// More cells than this are formatted by their rows or columns only.
-const MOST_CELLS: u64 = 6_000_000;
 
 impl Workbook {
     /// Changes the format of cells. The borders of `change` are the edges of each range, and its
@@ -195,9 +192,7 @@ impl Workbook {
                 }
                 continue;
             }
-            if range.cell_count() > MOST_CELLS {
-                return Err(EditError::OutOfSpace);
-            }
+            check_count(range.cell_count())?;
             for cell in range.cells() {
                 let style = sheet.style(cell);
                 let new = new_style(style, Edges::of(cell, range));

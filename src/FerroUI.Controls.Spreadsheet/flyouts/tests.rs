@@ -11,6 +11,7 @@ use ferroui_controls_office::{icon_names, ColorPalette, PaletteColor};
 use ferroui_drawingml::color::{SchemeColor, SchemeSlot};
 use ferroui_openxml_charts::ChartKind;
 use ferroui_spreadsheet_core::drawing::{Sparkline, SparklineGroup};
+use ferroui_spreadsheet_core::pivot::{AxisField, PivotSource};
 use ferroui_spreadsheet_core::style::{CellStyle, Color, Fill};
 use ferroui_spreadsheet_core::Worksheet;
 use std::rc::Rc;
@@ -67,6 +68,17 @@ fn editors() -> Editors {
     let done =
         session.edit("Sparklines", None, |workbook| workbook.set_sparklines(id, range("E2:E4"), (id, range("B2:C4")), group));
     assert!(done.is_some());
+    let source = PivotSource::Range { sheet: "Sheet1".into(), range: range("A1:C4") };
+    let environment = session.environment();
+    let done = session.edit("Pivot table", None, |workbook| {
+        let name = workbook.create_pivot(source, id, cell("N3"))?;
+        workbook.change_pivot(id, &name, false, &environment, |table, cache| {
+            table.add_to_axis(cache, AxisField::Field(0), true, 0);
+            table.add_value(cache, 1, 0);
+            Ok(())
+        })
+    });
+    assert!(done.is_some());
     let editors = Editors { stage: Stage { window, control, session }, shape, picture, chart };
     editors.select(None);
     editors
@@ -90,6 +102,9 @@ impl Editors {
         });
         if matches!(flyout, K::SparklineStyles | K::SparklineColor | K::SparklineMarkers | K::SparklineAxis) {
             self.stage.session.select(&[range("E2")], cell("E2"));
+        }
+        if flyout.name().starts_with("Pivot") {
+            self.stage.session.select(&[range("O4")], cell("O4"));
         }
     }
 

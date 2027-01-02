@@ -10,7 +10,8 @@ use ferroui_controls::{Button, ComboBox, Control, DockPanel, TextBlock, TextBox}
 use ferroui_openxml_charts::ChartKind;
 use ferroui_spreadsheet_core::conditional::ConditionKind;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
-use ferroui_spreadsheet_core::{CellValue, Workbook};
+use ferroui_spreadsheet_core::edit::Entry;
+use ferroui_spreadsheet_core::{CellRef, CellValue, Workbook};
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
 
 const LIST: [(&str, &str); 12] = [
@@ -26,6 +27,33 @@ const LIST: [(&str, &str); 12] = [
     ("A4", "Pears"),
     ("B4", "5"),
     ("C4", "=B4/2"),
+];
+
+const SALES: [(&str, &str); 24] = [
+    ("A1", "Region"),
+    ("B1", "Product"),
+    ("C1", "Units"),
+    ("D1", "Price"),
+    ("A2", "North"),
+    ("B2", "Tea"),
+    ("C2", "4"),
+    ("D2", "10"),
+    ("A3", "North"),
+    ("B3", "Coffee"),
+    ("C3", "3"),
+    ("D3", "20"),
+    ("A4", "South"),
+    ("B4", "Tea"),
+    ("C4", "5"),
+    ("D4", "10"),
+    ("A5", "South"),
+    ("B5", "Juice"),
+    ("C5", "1"),
+    ("D5", "7"),
+    ("A6", "East"),
+    ("B6", "Tea"),
+    ("C6", "2"),
+    ("D6", "11"),
 ];
 
 fn stage(cells: &[(&str, &str)]) -> Stage<SpreadsheetEditor> {
@@ -100,6 +128,47 @@ impl Stage<SpreadsheetEditor> {
 
     fn title(&self) -> String {
         self.control.dialog_title().unwrap_or_default()
+    }
+
+    /// Makes a pivot table of the cells on a new worksheet, and checks fields of its list.
+    fn make_pivot(&self, fields: &[&str]) {
+        self.select("B2");
+        self.execute(C::InsertPivotTable);
+        self.accept();
+        assert!(
+            !self.control.has_dialog(),
+            "{}: {:?}",
+            self.title(),
+            all_of::<TextBlock>(&self.card()).iter().filter_map(|text| text.text()).collect::<Vec<_>>()
+        );
+        for name in fields {
+            self.check_field(name);
+        }
+    }
+
+    fn drag_plain(&self, from: ferroui_base::Point, to: ferroui_base::Point) {
+        self.drag(from, to, NONE);
+    }
+
+    /// A point of the grid in the window.
+    fn at_grid(&self, at: ferroui_base::Point) -> ferroui_base::Point {
+        self.control.grid().translate_point(at, &self.window).unwrap()
+    }
+
+    fn check_field(&self, name: &str) {
+        let pivot = self.control.active_pivot().expect("a pivot table");
+        self.control.pivot_field_list().check(pivot.cache.field_named(name).expect("a field"));
+        settle();
+    }
+
+    /// The shown texts of cells, row by row.
+    fn grid_of(&self, text: &str) -> Vec<String> {
+        let range = range(text);
+        let row = |row: u32| {
+            let cells = (range.start.column..=range.end.column).map(|column| CellRef::new(row, column).to_string());
+            cells.map(|at| self.shown(&at)).collect::<Vec<_>>().join("|")
+        };
+        (range.start.row..=range.end.row).map(row).collect()
     }
 
     fn drawings(&self) -> usize {
@@ -452,7 +521,7 @@ fn shapes_are_drawn_grouped_and_written() {
 fn every_command_runs_anywhere() {
     run(|| {
         type Prepare = fn(&Stage<SpreadsheetEditor>);
-        let states: [(&[(&str, &str)], Prepare); 6] = [
+        let states: [(&[(&str, &str)], Prepare); 10] = [
             (&[], |_| {}),
             (&LIST, |stage| stage.select("A1:C4")),
             (&LIST, |stage| {
@@ -460,10 +529,20 @@ fn every_command_runs_anywhere() {
                 stage.execute(C::InsertTable);
                 stage.accept();
             }),
-            (&LIST, |stage| stage.select("A2,B3:C4,E1:E1048576")),
+            (&LIST, |stage| stage.select("A2,B3:C4,E1:E3000")),
+            (&LIST, |stage| stage.select("A1:XFD1048576")),
             (&LIST, |stage| {
                 stage.select("A1:B4");
                 stage.control.insert_chart(ChartKind::ALL[0]);
+            }),
+            (&SALES, |stage| stage.make_pivot(&["Region", "Product"])),
+            (&SALES, |stage| {
+                stage.make_pivot(&["Region", "Product", "Units"]);
+                stage.select("A5");
+            }),
+            (&SALES, |stage| {
+                stage.make_pivot(&["Product", "Units", "Price"]);
+                stage.select("B4:B5");
             }),
             (&LIST, |stage| {
                 stage.select("XFC1048570:XFD1048576");
@@ -473,9 +552,14 @@ fn every_command_runs_anywhere() {
         ];
         // What opens a window of the system, or waits for one.
         let left_out = [C::Open, C::Save, C::SaveAs, C::InsertPicture, C::Print, C::ExportPdf, C::OpenLink];
+        // One window for all of them, as it takes longer to open than all that is done in it.
+        let mut stage = stage(&[]);
         for (cells, prepare) in states {
             for command in C::ALL.iter().copied().filter(|command| !left_out.contains(command)) {
-                let stage = stage(cells);
+                stage.session = session_with(cells);
+                stage.control.set_session(Some(&stage.session));
+                stage.control.focus_cells();
+                settle();
                 prepare(&stage);
                 stage.execute(command);
                 let mut questions = 0;
@@ -494,9 +578,9 @@ fn every_command_runs_anywhere() {
                 ferroui_spreadsheet_xlsx::read(written).unwrap_or_else(|error| panic!("{}: {error}", command.name()));
                 while stage.session.undo() {}
                 settle();
-                stage.close();
             }
         }
+        stage.close();
     });
 }
 
@@ -553,6 +637,291 @@ fn drawings_are_not_lost_by_a_workbook_of_another_program() {
         assert_eq!(content, Some(true));
         let _: Ref<Control> = stage.control.clone().upcast();
         let _ = all_of::<ToggleButton>(&stage.window.clone().upcast::<Visual>());
+        stage.close();
+    });
+}
+
+// Pivot tables
+
+#[test]
+fn a_pivot_table_is_made_of_a_list() {
+    run(|| {
+        let stage = stage(&SALES);
+        let list = stage.control.pivot_field_list().clone();
+        assert!(!list.is_visible());
+        stage.make_pivot(&["Region", "Units"]);
+        assert!(list.is_visible());
+        assert_eq!(stage.grid_of("A3:B7"), ["Row Labels|Sum of Units", "East|2", "North|7", "South|6", "Grand Total|15"]);
+        assert_eq!(list.area_names(), [vec![], vec![], vec!["Region"], vec!["Sum of Units"]]);
+        // More fields go inside, and the table grows.
+        stage.check_field("Product");
+        assert_eq!(stage.grid_of("A4:B6"), ["East|2", "Tea|2", "North|7"]);
+        stage.check_field("Region");
+        assert_eq!(stage.grid_of("A4:B7"), ["Coffee|3", "Juice|1", "Tea|11", "Grand Total|15"]);
+        // All of it is taken back in steps.
+        stage.execute(C::Undo);
+        assert_eq!(stage.shown("A4"), "East");
+        assert_eq!(list.area_names()[2], ["Region", "Product"]);
+        // The list goes with the active cell, and by its command.
+        stage.select("F20");
+        assert!(!list.is_visible());
+        stage.select("A4");
+        assert!(list.is_visible());
+        stage.execute(C::PivotFields);
+        assert!(!list.is_visible());
+        stage.execute(C::PivotFields);
+        assert!(list.is_visible());
+        // Cells that a formula takes are not in the way, but others are asked about.
+        stage.session.edit("Type", None, |workbook| {
+            let sheet = workbook.active_sheet;
+            workbook.sheet_mut(sheet).unwrap().cells.set_value(cell("C5"), &CellValue::Number(1.0));
+            Ok(())
+        });
+        stage.control.change_pivot("Columns", |table, cache| {
+            table.add_to_axis(cache, ferroui_spreadsheet_core::pivot::AxisField::Field(1), false, 0);
+            Ok(())
+        });
+        settle();
+        assert_eq!(stage.title(), "Replace Cells");
+        assert_eq!(stage.shown("B3"), "Sum of Units");
+        stage.accept();
+        assert_eq!(
+            stage.grid_of("A3:E5"),
+            ["Sum of Units|Column Labels|||", "Row Labels|Coffee|Juice|Tea|Grand Total", "East|||2|2"]
+        );
+        stage.close();
+    });
+}
+
+#[test]
+fn fields_are_dragged_between_the_areas() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        let list = stage.control.pivot_field_list().clone();
+        let origin = list.translate_point(ferroui_base::Point::default(), &stage.window).unwrap();
+        let to_window = |at: ferroui_base::Point| ferroui_base::Point::new(at.x + origin.x, at.y + origin.y);
+        let area = |index: usize| to_window(list.area_place(index).unwrap().center());
+        // "Product" goes from the list to the columns.
+        let product = list.field_places()[1];
+        stage.drag_plain(to_window(ferroui_base::Point::new(product.x + 60.0, product.center().y)), area(1));
+        assert_eq!(list.area_names(), [vec![], vec!["Product"], vec!["Region"], vec!["Sum of Units"]]);
+        assert_eq!(stage.grid_of("A4:E5"), ["Row Labels|Coffee|Juice|Tea|Grand Total", "East|||2|2"]);
+        // "Region" goes from the rows to the filters.
+        let chip = list.area_place(2).unwrap();
+        stage.drag_plain(to_window(ferroui_base::Point::new(chip.center().x, chip.y + 12.0)), area(0));
+        assert_eq!(list.area_names()[0], ["Region"]);
+        assert_eq!(stage.grid_of("A1:B1"), ["Region|(All)"]);
+        // What is dropped outside of the list is taken away.
+        let chip = list.area_place(1).unwrap();
+        stage.drag_plain(
+            to_window(ferroui_base::Point::new(chip.center().x, chip.y + 12.0)),
+            ferroui_base::Point::new(300.0, 400.0),
+        );
+        assert_eq!(list.area_names()[1], [""; 0]);
+        // A short press is no drag.
+        let undone = || stage.session.read(|document| document.undo_names().count());
+        let before = undone();
+        stage.click_at(to_window(ferroui_base::Point::new(chip.center().x, chip.y + 12.0)), NONE);
+        assert_eq!(undone(), before);
+
+        // Changes wait for the update.
+        list.defer_check().set_is_checked(Some(true));
+        stage.check_field("Price");
+        stage.check_field("Product");
+        assert_eq!(list.area_names()[3], ["Sum of Units", "Sum of Price"]);
+        assert_eq!(stage.shown("B3"), "");
+        list.run_update();
+        settle();
+        assert_eq!(stage.grid_of("A3:C4"), ["Row Labels|Sum of Units|Sum of Price", "Coffee|3|20"]);
+        list.defer_check().set_is_checked(Some(false));
+        list.search_box().set_text(Some("pr"));
+        settle();
+        assert_eq!(list.field_places().len(), 2);
+        stage.close();
+    });
+}
+
+#[test]
+fn items_are_sorted_filtered_grouped_and_closed() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Product", "Units"]);
+        // The button in the cell of an item.
+        stage.select("A4");
+        assert_eq!(stage.grid_of("A4:B6"), ["East|2", "Tea|2", "North|7"]);
+        let place = stage.control.grid().place_of(range("A4")).unwrap();
+        stage.click_at(stage.at_grid(ferroui_base::Point::new(place.x + 7.0, place.center().y)), NONE);
+        assert_eq!(stage.grid_of("A4:B5"), ["East|2", "North|7"]);
+        stage.execute(C::ExpandItem);
+        assert_eq!(stage.shown("A5"), "Tea");
+        stage.execute(C::CollapseField);
+        assert_eq!(stage.grid_of("A4:A7"), ["East", "North", "South", "Grand Total"]);
+
+        // By a value, and by name.
+        stage.select("B5");
+        stage.execute(C::SortDescending);
+        assert_eq!(stage.grid_of("A4:B6"), ["North|7", "South|6", "East|2"]);
+        stage.select("A4");
+        stage.execute(C::SortAscending);
+        assert_eq!(stage.shown("A4"), "East");
+
+        // The menu of the header has all fields of the rows.
+        let place = stage.control.grid().place_of(range("A3")).unwrap();
+        stage.control.show_pivot_filter(cell("A3"), place);
+        settle();
+        assert!(stage.control.is_filter_open());
+        stage.control.check_filter_row(0, false);
+        stage.control.accept_filter();
+        settle();
+        assert_eq!(stage.grid_of("A4:A6"), ["North", "South", "Grand Total"]);
+        assert!(stage.control.status().unwrap().is_enabled(C::ClearPivotFilters));
+        stage.execute(C::ClearPivotFilters);
+        assert_eq!(stage.shown("A4"), "East");
+
+        // Two items become a group with a field of its own.
+        stage.select("A4:A5");
+        stage.execute(C::GroupCells);
+        assert_eq!(stage.grid_of("A4:A5"), ["Group1", "East"]);
+        assert_eq!(stage.control.pivot_field_list().area_names()[2], ["Region2", "Region", "Product"]);
+        stage.select("A4");
+        stage.execute(C::UngroupCells);
+        assert_eq!(stage.shown("A4"), "East");
+
+        // The details of a value are a table on a new worksheet.
+        stage.select("B4");
+        let sheets = stage.session.read_workbook(|workbook| workbook.sheets().count());
+        stage.execute(C::PivotDetails);
+        assert_eq!(stage.session.read_workbook(|workbook| workbook.sheets().count()), sheets + 1);
+        assert_eq!(stage.grid_of("A1:D2"), ["Region|Product|Units|Price", "East|Tea|2|11"]);
+        stage.close();
+    });
+}
+
+#[test]
+fn conditions_and_settings_come_from_dialogs() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        stage.select("A4");
+        stage.control.show_value_filter(0, 2);
+        settle();
+        assert_eq!(stage.title(), "Value Filter (Region)");
+        stage
+            .field::<ferroui_controls::NumericUpDown>("Value")
+            .set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(5.0)));
+        stage.accept();
+        assert_eq!(stage.grid_of("A4:B6"), ["North|7", "South|6", "Grand Total|13"]);
+        stage.control.show_label_filter(0, 6);
+        settle();
+        assert_eq!(stage.title(), "Label Filter (Region)");
+        stage.type_in("Text", "st");
+        stage.accept();
+        assert_eq!(stage.grid_of("A4:B5"), ["East|2", "Grand Total|2"]);
+        stage.execute(C::ClearPivotFilters);
+
+        // The function of a value, and the name that goes with it.
+        stage.select("B4");
+        stage.execute(C::PivotFieldSettings);
+        assert_eq!(stage.title(), "Value Field Settings");
+        all_of::<ferroui_controls::ListBox>(&stage.card())[0].set_selected_index(3);
+        settle();
+        stage.accept();
+        assert_eq!(stage.grid_of("B3:B5"), ["Max of Units", "2", "4"]);
+        // A part of the total.
+        stage.control.show_value_settings(0, 1);
+        settle();
+        let ways = all_of::<ComboBox>(&stage.card());
+        ways.into_iter().find(|way| way.items().count() > 10).unwrap().set_selected_index(1);
+        stage.accept();
+        assert_eq!(stage.shown("B7"), "100.00%");
+
+        stage.select("A4");
+        stage.execute(C::PivotFieldSettings);
+        stage.type_in("Custom Name", "Place");
+        stage.accept();
+        assert_eq!(stage.control.pivot_field_list().area_names()[2], ["Place"]);
+        stage.execute(C::PivotOptions);
+        stage.type_in("PivotTable Name", "Sales");
+        stage.accept();
+        assert_eq!(&*stage.control.active_pivot().unwrap().table().name, "Sales");
+        // The source is a table or cells.
+        stage.execute(C::ChangePivotSource);
+        stage.type_in("Table/Range", "Sheet1!A1:D4");
+        stage.accept();
+        assert_eq!(stage.grid_of("A4:A6"), ["North", "South", "Grand Total"]);
+        stage.execute(C::CalculatedField);
+        stage.type_in("Name", "Total");
+        stage.type_in("Formula", "= Units * Price");
+        stage.accept();
+        assert_eq!(stage.grid_of("A3:C4"), ["Row Labels|Max of Units|Sum of Total", "North|80.00%|210"]);
+        stage.execute(C::MovePivot);
+        stage.type_in("Location", "Sheet1!H3");
+        stage.accept();
+        assert_eq!(stage.shown("H3"), "Row Labels");
+        assert_eq!(stage.shown("A1"), "Region");
+        stage.execute(C::DeletePivot);
+        assert_eq!(stage.shown("H3"), "");
+        stage.close();
+    });
+}
+
+#[test]
+fn a_file_can_refresh_as_it_opens() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Units"]);
+        let id = stage.control.active_pivot().unwrap().cache.id;
+        for (refreshes, total) in [(false, "15"), (true, "111")] {
+            stage.session.edit("Option", None, |workbook| {
+                workbook.set_pivot_cache_options(id, true, refreshes);
+                let data = workbook.sheet_named("Sheet1").unwrap().id;
+                workbook.enter(data, &[range("C2")], cell("C2"), Entry { text: "100", now: 0.0 })
+            });
+            assert_eq!(stage.shown("B7"), "15");
+            let saved = stage.session.to_bytes(FileFormat::default()).unwrap();
+            stage.session.open_bytes(saved, None).unwrap();
+            assert_eq!(stage.shown("B7"), total);
+            assert!(!stage.session.read(|document| document.is_modified()));
+        }
+        stage.close();
+    });
+}
+
+#[test]
+fn a_click_on_a_result_writes_what_gets_it() {
+    run(|| {
+        let stage = stage(&SALES);
+        stage.make_pivot(&["Region", "Product", "Units"]);
+        let click = |at: &str| {
+            let place = stage.control.grid().place_of(range(at)).unwrap();
+            stage.click_at(stage.at_grid(place.center()), NONE);
+        };
+        stage.select("E4");
+        stage.control.focus_cells();
+        stage.text("=");
+        click("B5");
+        stage.text("*");
+        // Cells without a result are cells.
+        click("A12");
+        stage.key(Key::Escape, NONE);
+        stage.text("=");
+        click("B5");
+        stage.text("*2");
+        stage.key(Key::Enter, NONE);
+        let query = r#"=GETPIVOTDATA("Sum of Units",$A$3,"Region","East","Product","Tea")*2"#;
+        assert_eq!((stage.input("E4").as_str(), stage.shown("E4").as_str()), (query, "4"));
+        // The result is found where it goes.
+        stage.select("A4");
+        stage.execute(C::SortDescending);
+        assert_eq!((stage.shown("B5").as_str(), stage.shown("E4").as_str()), ("1", "4"));
+        stage.execute(C::PivotQueries);
+        stage.select("E5");
+        stage.control.focus_cells();
+        stage.text("=");
+        click("B5");
+        stage.key(Key::Enter, NONE);
+        assert_eq!(stage.input("E5"), "=B5");
         stage.close();
     });
 }

@@ -1,7 +1,7 @@
 //! Filling cells from their neighbours: series, copies and lists.
 
 use super::cells::is_covered;
-use super::{EditError, Result};
+use super::{check_count, EditError, Result};
 use crate::address::{CellRef, RangeRef};
 use crate::calc::round_to_15_digits;
 use crate::date::DateSystem;
@@ -16,10 +16,7 @@ pub const CUSTOM_LISTS: [&[&str]; 4] = [
     &["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     &["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     &["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    &[
-        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
-        "December",
-    ],
+    &["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
 ];
 
 /// How cells continue those they are filled from.
@@ -55,12 +52,34 @@ enum DateUnit {
 enum Pattern {
     Copy,
     /// A number at index 0 and the distance to the next.
-    Linear { first: f64, step: f64 },
-    Growth { first: f64, factor: f64 },
-    Date { first: f64, step: f64, unit: DateUnit },
+    Linear {
+        first: f64,
+        step: f64,
+    },
+    Growth {
+        first: f64,
+        factor: f64,
+    },
+    Date {
+        first: f64,
+        step: f64,
+        unit: DateUnit,
+    },
     /// The text before and after a number, and how many digits it has at least.
-    Numbered { before: Arc<str>, after: Arc<str>, digits: usize, first: f64, step: f64, kind: NumberedKind },
-    List { list: &'static [&'static str], first: i64, step: i64, case: Case },
+    Numbered {
+        before: Arc<str>,
+        after: Arc<str>,
+        digits: usize,
+        first: f64,
+        step: f64,
+        kind: NumberedKind,
+    },
+    List {
+        list: &'static [&'static str],
+        first: i64,
+        step: i64,
+        case: Case,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -132,8 +151,8 @@ impl Item {
             ("", &text[..begin], &text[begin..])
         };
         let Some(number) = digits.parse::<f64>().ok().filter(|_| digits.len() <= 15) else { return Self::Other };
-        let is_quarter = matches!(before.trim().to_ascii_lowercase().as_str(), "q" | "qtr" | "quarter")
-            && (1.0..=4.0).contains(&number);
+        let is_quarter =
+            matches!(before.trim().to_ascii_lowercase().as_str(), "q" | "qtr" | "quarter") && (1.0..=4.0).contains(&number);
         let is_ordinal = before.is_empty() && ordinal_suffix(number) == after.to_ascii_lowercase();
         let kind = match (is_quarter, is_ordinal) {
             (true, _) => NumberedKind::Quarter,
@@ -212,7 +231,9 @@ impl Pattern {
             items
                 .iter()
                 .filter_map(|item| match item {
-                    Item::Number(number) | Item::Date(number) | Item::Time(number) | Item::Numbered { number, .. } => Some(*number),
+                    Item::Number(number) | Item::Date(number) | Item::Time(number) | Item::Numbered { number, .. } => {
+                        Some(*number)
+                    }
                     _ => None,
                 })
                 .collect()
@@ -362,9 +383,7 @@ impl Workbook {
             self.editable(id, part)?;
         }
         let sheet = self.sheet(id).ok_or(EditError::NoData)?;
-        let is_torn = |merge: &RangeRef, range: &RangeRef| {
-            merge.intersection(range).is_some_and(|common| common != *merge)
-        };
+        let is_torn = |merge: &RangeRef, range: &RangeRef| merge.intersection(range).is_some_and(|common| common != *merge);
         if sheet.merges.iter().any(|merge| is_torn(merge, &source) || is_torn(merge, &target)) {
             return Err(EditError::Merged);
         }
@@ -386,8 +405,25 @@ impl Workbook {
         };
         // A filter keeps its hidden rows as they are.
         let is_skipped = |cell: CellRef| is_down && sheet.is_filtered_out(cell.row);
+        // Rows or columns without anything to fill with only lose what they have.
+        let mut is_filled = vec![false; lanes as usize];
+        sheet.cells.for_each_cell(source, |cell, _| {
+            let lane = if is_down { cell.column - source.start.column } else { cell.row - source.start.row };
+            is_filled[lane as usize] = true;
+        });
+        let filled = is_filled.iter().filter(|is_filled| **is_filled).count() as u64;
+        check_count(filled * (last - first + 1) as u64)?;
         let mut changes: Vec<(CellRef, Option<Cell>, StyleId)> = Vec::new();
         for lane in 0..lanes {
+            if !is_filled[lane as usize] {
+                let whole = RangeRef { start: place(lane, first), end: place(lane, last) };
+                sheet.cells.for_each_cell(whole, |cell, _| {
+                    if !source.contains(cell) && !is_skipped(cell) {
+                        changes.push((cell, (mode != FillMode::Formats).then(Cell::default), StyleId::default()));
+                    }
+                });
+                continue;
+            }
             let cells: Vec<Cell> = (0..length).map(|at| sheet.cells.cell(place(lane, at as i64))).collect();
             let segments = if matches!(mode, FillMode::Copy | FillMode::Formats) {
                 vec![Segment { start: 0, length, pattern: Pattern::Copy }]
@@ -490,9 +526,20 @@ impl Workbook {
     ) -> Result {
         let dates = self.dates;
         let sheet = self.editable(id, range)?;
-        let lanes = if by_columns { range.column_count() } else { range.row_count() };
         let length = if by_columns { range.row_count() } else { range.column_count() };
-        for lane in 0..lanes {
+        let mut firsts = Vec::new();
+        let end = if by_columns {
+            CellRef::new(range.start.row, range.end.column)
+        } else {
+            CellRef::new(range.end.row, range.start.column)
+        };
+        sheet.cells.for_each_cell(RangeRef { end, ..range }, |cell, content| {
+            if matches!(content.value, CellValue::Number(_)) {
+                firsts.push(if by_columns { cell.column - range.start.column } else { cell.row - range.start.row });
+            }
+        });
+        check_count(firsts.len() as u64 * u64::from(length))?;
+        for lane in firsts {
             let place = |at: u32| {
                 if by_columns {
                     CellRef::new(range.start.row + at, range.start.column + lane)

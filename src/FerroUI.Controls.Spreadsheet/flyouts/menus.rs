@@ -168,6 +168,12 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::DefineName => commands(&[C::DefineName, C::CreateNames]),
         F::WhatIf => commands(&[C::GoalSeek, C::DataTable]),
         F::DataValidation => commands(&[C::DataValidation, C::SelectInvalidCells]),
+        F::PivotSubtotals => commands(&[C::NoSubtotals, C::SubtotalsAtBottom, C::SubtotalsAtTop]),
+        F::PivotGrandTotals => commands(&[C::NoGrandTotals, C::GrandTotals, C::GrandTotalsOfRows, C::GrandTotalsOfColumns]),
+        F::PivotLayouts => {
+            grouped(&[&[C::CompactForm, C::OutlineForm, C::TabularForm], &[C::RepeatItemLabels, C::DoNotRepeatItemLabels]])
+        }
+        F::PivotBlankRows => commands(&[C::InsertBlankRows, C::RemoveBlankRows]),
         F::GroupCells => commands(&[C::GroupCells]),
         F::UngroupCells => commands(&[C::UngroupCells, C::ClearOutline]),
         F::FreezePanes => commands(&[C::FreezePanes, C::FreezeTopRow, C::FreezeFirstColumn]),
@@ -185,6 +191,8 @@ impl SpreadsheetEditor {
             F::PaperSize => page::paper_menu(self),
             F::FitWidth => page::fit_menu(self, true),
             F::FitHeight => page::fit_menu(self, false),
+            F::PivotSummaries => self.summarize_menu(),
+            F::PivotShowAs => self.show_as_menu(),
             F::UseInFormula => formulas::names(self),
             F::ChartElements => drawings::chart_element_menu(self),
             F::SparklineMarkers => super::sparklines::marker_menu(self),

@@ -1176,6 +1176,9 @@ impl SpreadsheetEditor {
             true
         };
         let chrome = self.chrome();
+        if let Some(is_done) = self.run_for_pivot(command) {
+            return is_done;
+        }
         match command {
             C::NewWorkbook => self.new_workbook(),
             C::Open => self.open_file(),
@@ -1536,6 +1539,46 @@ impl SpreadsheetEditor {
             C::UngroupDrawings => self.ungroup_drawings(),
             C::EditDrawingText => self.show_drawing_text(),
             C::DeleteDrawings => grid.remove_drawings(),
+            // The active cell is in no pivot table.
+            C::InsertPivotTable
+            | C::PivotFields
+            | C::PivotButtons
+            | C::PivotQueries
+            | C::PivotHeaders
+            | C::PivotFieldSettings
+            | C::ExpandItem
+            | C::CollapseItem
+            | C::ExpandField
+            | C::CollapseField
+            | C::RefreshPivot
+            | C::RefreshAll
+            | C::ChangePivotSource
+            | C::ClearPivot
+            | C::ClearPivotFilters
+            | C::SelectPivot
+            | C::MovePivot
+            | C::DeletePivot
+            | C::CalculatedField
+            | C::PivotOptions
+            | C::PivotDetails
+            | C::NoSubtotals
+            | C::SubtotalsAtBottom
+            | C::SubtotalsAtTop
+            | C::NoGrandTotals
+            | C::GrandTotals
+            | C::GrandTotalsOfRows
+            | C::GrandTotalsOfColumns
+            | C::CompactForm
+            | C::OutlineForm
+            | C::TabularForm
+            | C::RepeatItemLabels
+            | C::DoNotRepeatItemLabels
+            | C::InsertBlankRows
+            | C::RemoveBlankRows
+            | C::PivotRowHeaders
+            | C::PivotColumnHeaders
+            | C::PivotBandedRows
+            | C::PivotBandedColumns => false,
             C::MoveAndSizeWithCells => self.set_behavior(AnchorBehavior::MoveAndSize),
             C::MoveWithCells => self.set_behavior(AnchorBehavior::Move),
             C::KeepPlace => self.set_behavior(AnchorBehavior::Fixed),

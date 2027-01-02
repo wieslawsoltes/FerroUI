@@ -165,6 +165,13 @@ pub(super) fn register() {
 /// What a value that is typed changes in the workbook.
 type EntryChange = dyn Fn(&mut Workbook) -> Result<(), EditError>;
 
+/// The formula that gets what a pivot table shows in a cell.
+fn pivot_query(workbook: &Workbook, sheet: SheetId, cell: CellRef, prefix: Option<SheetPrefix>) -> Option<String> {
+    let table = workbook.pivot_at(sheet, cell)?;
+    let formula = table.formula_of(workbook.pivot_cache(table.cache)?, cell, workbook.dates, prefix)?;
+    Some(formula.to_string())
+}
+
 impl SpreadsheetGrid {
     pub(super) fn set_up_cell_box(&self) {
         let text_box = &self.cell_box;
@@ -791,7 +798,11 @@ impl SpreadsheetGrid {
         };
         let name = session.read_workbook(|workbook| workbook.sheet(sheet).map(|sheet| sheet.name.clone()));
         let prefix = name.filter(|_| sheet != home).map(|first| SheetPrefix { workbook: None, first, last: None });
-        let written = typing::text_of_reference(Reference { sheet: prefix, area: Area::relative(range) });
+        let query = (start == end && self.writes_pivot_queries.get())
+            .then(|| session.read_workbook(|workbook| pivot_query(workbook, sheet, start, prefix.clone())))
+            .flatten();
+        let written =
+            query.unwrap_or_else(|| typing::text_of_reference(Reference { sheet: prefix, area: Area::relative(range) }));
         self.replace_typed(place.clone(), &written);
         if let Some(editing) = self.editing.borrow_mut().as_mut() {
             editing.pointed = Some(Pointed { range: place.start..place.start + written.len(), sheet, start, end });
@@ -994,6 +1005,8 @@ impl SpreadsheetGrid {
                 (Commit::Array, _) => workbook.enter_array(sheet, ranges[0], &text),
                 (_, Some(runs)) => {
                     let rich = RichText { text: Arc::from(text.as_str()), runs: Some(Arc::clone(runs)) };
+                    // A text with fonts goes into each cell after the normal text has shown that it may.
+                    workbook.enter(sheet, &ranges, cell, Entry { text: &text, now })?;
                     ranges.iter().flat_map(|range| range.cells()).try_for_each(|cell| workbook.enter_rich(sheet, cell, &rich))
                 }
                 _ => workbook.enter(sheet, &ranges, cell, Entry { text: &text, now }),

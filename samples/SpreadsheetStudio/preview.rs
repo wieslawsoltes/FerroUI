@@ -14,6 +14,7 @@ use ferroui_platform_integration::headless::{
     HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_spreadsheet_core::pivot::AxisField;
 use ferroui_spreadsheet_core::RangeRef;
 use ferroui_spreadsheet_xlsx::Source;
 use spreadsheet_studio::templates::Template;
@@ -45,6 +46,26 @@ fn save(window: &Window, path: &Path) {
     picture
         .save(&mut file, &options)
         .expect("the picture can be written");
+}
+
+/// Puts fields into the pivot table of the worksheet.
+fn fill_pivot(studio: &Studio) {
+    let (session, environment) = (studio.session(), studio.session().environment());
+    session.edit("Fields", None, |workbook| {
+        let sheet = workbook.active_sheet;
+        let Some(table) = workbook.sheet(sheet).and_then(|sheet| sheet.pivots.first()) else {
+            return Ok(());
+        };
+        let name = table.name.clone();
+        workbook.change_pivot(sheet, &name, true, &environment, |table, cache| {
+            for (field, is_rows) in [(1, true), (0, true)] {
+                table.add_to_axis(cache, AxisField::Field(field), is_rows, usize::MAX);
+            }
+            (2..cache.fields.len().min(5) as u32)
+                .for_each(|field| table.add_value(cache, field, usize::MAX));
+            Ok(())
+        })
+    });
 }
 
 fn pictures(folder: &Path, path: Option<&Path>) {
@@ -115,6 +136,14 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         editor.grid().select_drawings(&[]);
         editor.insert_shape("roundRect");
         save_tab("shape");
+        open("Sales Report");
+        select("C5");
+        editor.execute(EditorCommand::InsertPivotTable);
+        save(&window, &folder.join("pivot-create.png"));
+        editor.accept_dialog();
+        fill_pivot(&studio);
+        save_tab("pivot-analyze");
+        save_tab("pivot-design");
         open("Sales Report");
         run(60);
     }

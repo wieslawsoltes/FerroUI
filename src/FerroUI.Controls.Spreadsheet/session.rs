@@ -8,6 +8,7 @@ use ferroui_openxml_encryption::compound::CompoundFile;
 use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError, WORKBOOK_DEFAULT_PASSWORD};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{Clip, Document, Result};
+use ferroui_spreadsheet_core::pivot::PivotTable;
 use ferroui_spreadsheet_core::worksheet::SheetView;
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, DateSystem, EditError, SheetId, StyleId, Visibility, Workbook, Worksheet,
@@ -20,6 +21,7 @@ use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// What is different after an edit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -101,6 +103,27 @@ impl From<EncryptionError> for WorkbookFileError {
             error => Self::Encryption(error),
         }
     }
+}
+
+/// The pivot tables whose rows or columns are other ones than before.
+fn changed_pivots(workbook: &Workbook, before: &Workbook) -> Vec<(SheetId, Arc<str>)> {
+    let mut changed = Vec::new();
+    for sheet in workbook.sheets().filter(|sheet| !sheet.pivots.is_empty()) {
+        let old = before.sheet(sheet.id);
+        if old.is_some_and(|old| Arc::ptr_eq(&old.pivots, &sheet.pivots)) {
+            continue;
+        }
+        let is_same = |table: &PivotTable| {
+            old.is_some_and(|old| {
+                let is_own = |known: &PivotTable| {
+                    Arc::ptr_eq(&known.row_lines, &table.row_lines) && Arc::ptr_eq(&known.column_lines, &table.column_lines)
+                };
+                old.pivots.iter().any(is_own)
+            })
+        };
+        changed.extend(sheet.pivots.iter().filter(|table| !is_same(table)).map(|table| (sheet.id, table.name.clone())));
+    }
+    changed
 }
 
 /// An open workbook with what its controls share: the clipboard, the copied format and the file. All
@@ -221,12 +244,15 @@ impl SpreadsheetSession {
         let result = {
             let mut document = self.document.borrow_mut();
             document.environment.now = now();
-            let sheet = document.workbook().active_sheet;
+            let (sheet, environment) = (document.workbook().active_sheet, document.environment.clone());
             let result = document.edit(name, |workbook| {
                 let before = workbook.clone();
                 let result = change(workbook)?;
                 if let Some(rows) = fitted {
                     self.fitter.fit_rows(workbook, &before, sheet, rows);
+                }
+                for (sheet, name) in changed_pivots(workbook, &before) {
+                    self.fitter.fit_pivot(workbook, &environment, sheet, &name);
                 }
                 self.fitter.keep_drawings(workbook, &before);
                 Ok(result)
@@ -379,6 +405,7 @@ impl SpreadsheetSession {
     /// Replaces the workbook. Nothing of the one before can be undone any more.
     pub fn open(&self, mut workbook: Workbook, source: Source, path: Option<&Path>) {
         self.fitter.fit_new_rows(&mut workbook);
+        self.refresh_opened(&mut workbook);
         *self.document.borrow_mut() = opened(workbook, path);
         *self.source.borrow_mut() = Rc::new(source);
         *self.path.borrow_mut() = path.map(Path::to_owned);
@@ -386,6 +413,19 @@ impl SpreadsheetSession {
         *self.format.borrow_mut() = None;
         *self.password.borrow_mut() = None;
         self.raise(SessionChange { workbook: true, view: true, sheet: true, options: true, reset: true });
+    }
+
+    /// Reads the records of pivot tables again that want it.
+    fn refresh_opened(&self, workbook: &mut Workbook) {
+        if !workbook.pivot_caches.iter().any(|cache| cache.refresh_on_open) {
+            return;
+        }
+        let (before, environment) = (workbook.clone(), self.environment());
+        // What cannot be refreshed, such as a table whose source is gone, stays as it was saved.
+        let _ = workbook.refresh_pivots_on_open(&environment);
+        for (sheet, name) in changed_pivots(workbook, &before) {
+            self.fitter.fit_pivot(workbook, &environment, sheet, &name);
+        }
     }
 
     /// Opens the contents of a file: an Excel workbook or, with the extension of one, a text with

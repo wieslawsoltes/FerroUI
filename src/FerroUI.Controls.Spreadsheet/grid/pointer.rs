@@ -15,9 +15,11 @@ use ferroui_base::{Point, Rect, Vector};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::edit::{Clip, FillMode, PasteOptions, PasteWhat, Shift};
 use ferroui_spreadsheet_core::navigate::Direction;
+use ferroui_spreadsheet_core::pivot::{PivotButton, PivotPart};
 use ferroui_spreadsheet_core::validation::ValidationKind;
+use ferroui_spreadsheet_core::worksheet::Worksheet;
 use ferroui_spreadsheet_core::EditError;
-use ferroui_spreadsheet_rendering::{fill_handle, filter_button, Frame, Hit, PageEdge};
+use ferroui_spreadsheet_rendering::{expand_button, fill_handle, filter_button, Frame, Hit, PageEdge, ViewLayout};
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
@@ -339,6 +341,10 @@ impl SpreadsheetGrid {
                 }
                 // With Control the cells are copied.
                 if !keys.shift && self.press_border(at, cell, clicks) {
+                    return;
+                }
+                if clicks == 2 && !self.is_read_only.get() && self.is_pivot_value(cell) {
+                    self.request(&GridRequest::PivotDetails(cell));
                     return;
                 }
                 if clicks == 2 && !keys.shift && !keys.command {
@@ -695,18 +701,49 @@ impl SpreadsheetGrid {
                 header && !filter.columns.iter().any(|own| own.column == column && !own.show_button)
             })
         })?;
-        if !has_button {
+        let has_button = has_button || matches!(self.pivot_button(cell), Some(PivotButton::Filter { .. } | PivotButton::Page(_)));
+        has_button
+            .then(|| (cell, self.button_place(&view, cell, filter_button(&view.sheet, cell))))
+            .filter(|(_, place)| place.inflate(1.0).contains(at))
+    }
+
+    /// The button of a pivot table in a cell.
+    pub(super) fn pivot_button(&self, cell: CellRef) -> Option<PivotButton> {
+        self.read(|_, sheet| sheet.pivots.iter().find(|table| table.contains(cell))?.button_at(cell))?
+    }
+
+    /// The button that shows what is inside of an item at a point.
+    fn expand_at(&self, at: Point) -> Option<CellRef> {
+        let view = self.layout()?;
+        let Hit::Cell { cell, is_inside: true } = view.hit(at) else {
             return None;
-        }
+        };
+        let Some(PivotButton::Expand { .. }) = self.pivot_button(cell) else {
+            return None;
+        };
+        let alignment = self.read(|workbook, sheet| workbook.styles.get(sheet.style(cell)).alignment)?;
+        let place = self.button_place(&view, cell, expand_button(&view.sheet, cell, &alignment));
+        place.inflate(2.0).contains(at).then_some(cell)
+    }
+
+    /// Where the pixels of a button are in the grid.
+    fn button_place(&self, view: &ViewLayout, cell: CellRef, pixels: [i64; 4]) -> Rect {
         let own = view.place(RangeRef::cell(cell));
-        let pixels = filter_button(&view.sheet, cell);
         let [left, top, ..] = view.sheet.pixels(RangeRef::cell(cell));
         let unit = view.unit();
         let (width, height) = ((pixels[2] - pixels[0]) as f64 * unit, (pixels[3] - pixels[1]) as f64 * unit);
         let x = (pixels[0] - left) as f64 * unit;
         let x = if view.sheet.is_mirrored { own.right() - x - width } else { own.x + x };
-        let place = Rect::new(x, own.y + (pixels[1] - top) as f64 * unit, width, height);
-        place.inflate(1.0).contains(at).then_some((cell, place))
+        Rect::new(x, own.y + (pixels[1] - top) as f64 * unit, width, height)
+    }
+
+    /// Whether a cell has a number of a pivot table.
+    fn is_pivot_value(&self, cell: CellRef) -> bool {
+        let has_value = |sheet: &Worksheet| {
+            let table = sheet.pivots.iter().find(|table| table.contains(cell))?;
+            Some(!table.is_empty() && matches!(table.part_at(cell), Some(PivotPart::Value { .. })))
+        };
+        self.read(|_, sheet| has_value(sheet)).flatten() == Some(true)
     }
 
     /// The place of the button that opens the list of the active cell.
@@ -735,6 +772,10 @@ impl SpreadsheetGrid {
         if let Some((cell, place)) = self.filter_at(at) {
             self.set_selection(vec![RangeRef::cell(cell)], cell, None);
             self.request(&GridRequest::Filter(cell, place));
+            return true;
+        }
+        if let Some(cell) = self.expand_at(at).filter(|_| !self.is_read_only.get()) {
+            self.request(&GridRequest::Expand(cell));
             return true;
         }
         if self.list_button().is_some_and(|place| place.contains(at)) {
@@ -1301,7 +1342,10 @@ impl SpreadsheetGrid {
             if self.fill_place().is_some_and(|(_, place)| place.inflate(2.0).contains(at)) {
                 return StandardCursorType::Cross;
             }
-            if self.filter_at(at).is_some() || self.list_button().is_some_and(|place| place.contains(at)) {
+            if self.filter_at(at).is_some()
+                || self.expand_at(at).is_some()
+                || self.list_button().is_some_and(|place| place.contains(at))
+            {
                 return StandardCursorType::Arrow;
             }
             let is_plain = !keys.shift && !keys.command;

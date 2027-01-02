@@ -93,6 +93,10 @@ pub enum GridRequest {
     Menu(GridMenu, Point),
     /// The button of a filter: the cell of its column, and the button in the grid.
     Filter(CellRef, Rect),
+    /// The button that shows or hides what is inside of an item of a pivot table.
+    Expand(CellRef),
+    /// A double click on a value of a pivot table.
+    PivotDetails(CellRef),
     /// A double click on a drawing whose text is not edited with it.
     OpenDrawing(u32),
     /// A link to a place outside of the workbook.
@@ -156,6 +160,7 @@ pub struct SpreadsheetGrid {
     last_fill: Cell<Option<(SheetId, RangeRef, RangeRef)>>,
     /// Whether a press on the cells begins a rectangle that selects drawings.
     picks_drawings: Cell<bool>,
+    writes_pivot_queries: Cell<bool>,
     /// What the next press of the pointer begins to draw.
     new_drawing: RefCell<Option<NewDrawing>>,
     /// The number of the last copy of cells, which is on the clipboard too.
@@ -335,6 +340,7 @@ impl SpreadsheetGrid {
             pinch_start: Cell::new(100.0),
             last_fill: Cell::new(None),
             picks_drawings: Cell::new(false),
+            writes_pivot_queries: Cell::new(true),
             new_drawing: RefCell::default(),
             copied_number: Cell::new(0),
             last_paste: Cell::new(false),

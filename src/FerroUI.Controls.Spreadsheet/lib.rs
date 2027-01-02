@@ -38,7 +38,9 @@ mod util;
 pub use border_box::BorderBox;
 pub use colors::from_palette;
 pub use commands::EditorCommand;
-pub use editor::{EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, SpreadsheetEditor};
+pub use editor::{
+    ActivePivot, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList, SpreadsheetEditor,
+};
 pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{
     CellEditMode, Extends, GridAnswer, GridMenu, GridOverlay, GridQuestion, GridRequest, SheetSurface, SpreadsheetGrid, MAX_ZOOM,

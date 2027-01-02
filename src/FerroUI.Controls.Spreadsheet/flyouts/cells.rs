@@ -16,6 +16,9 @@ use ferroui_controls_office::{PaletteColor, TileLabels};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat, DataBar, IconSet, IconSetKind, Threshold};
 use ferroui_spreadsheet_core::edit::{built_in_styles, StyleGroup};
 use ferroui_spreadsheet_core::filter::TableStyleInfo;
+use ferroui_spreadsheet_core::pivot::{
+    AxisField, CacheField, PivotCache, PivotLine, PivotLineKind, PivotSource, PivotStyleInfo, PivotTable,
+};
 use ferroui_spreadsheet_core::style::{Color, Exact, Fill, HorizontalAlignment, NamedStyle, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::{CellRef, CellValue, NumberFormat, RangeRef, SheetId, Workbook};
 use std::rc::Rc;
@@ -186,7 +189,7 @@ fn table_styles() -> [(&'static str, Vec<Arc<str>>); 3] {
 
 /// The name that the list shows, such as `Medium 2`.
 fn shown_name(name: &str) -> String {
-    match name.strip_prefix("TableStyle") {
+    match name.strip_prefix("TableStyle").or_else(|| name.strip_prefix("PivotStyle")) {
         Some(rest) => match rest.find(|sign: char| sign.is_ascii_digit()) {
             Some(at) => format!("{} {}", &rest[..at], &rest[at..]),
             None => name.to_owned(),
@@ -250,6 +253,78 @@ pub(super) fn table_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
         Some(_) => gallery.row("Clear", "ClearFormatting", |editor| editor.change_table_style(|style| style.name = None)),
         None => gallery,
     })
+}
+
+/// A small pivot table with items in groups, subtotals and a grand total.
+fn sample_pivot(cache: &PivotCache, range: RangeRef, style: PivotStyleInfo) -> PivotTable {
+    let mut table = PivotTable::new("Sample", cache, range.start);
+    table.range = range;
+    table.rows = vec![AxisField::Field(0), AxisField::Field(1)];
+    table.columns = vec![AxisField::Field(2)];
+    (table.header_rows, table.label_columns, table.style) = (1, 1, style);
+    let line = |kind: PivotLineKind, path: &[u32]| PivotLine { kind, path: path.to_vec(), value: 0 };
+    let item = |path: &[u32]| line(PivotLineKind::Item, path);
+    let rows = vec![item(&[0]), item(&[0, 0]), item(&[1]), item(&[1, 0]), line(PivotLineKind::GrandTotal, &[])];
+    table.row_lines = Arc::new(rows);
+    table.column_lines = Arc::new((0..3).map(|at| item(&[at])).chain([line(PivotLineKind::GrandTotal, &[])]).collect());
+    table
+}
+
+pub(super) fn pivot_gallery(editor: &SpreadsheetEditor) -> Option<Gallery> {
+    let session = editor.session()?;
+    let pivot = editor.status()?.pivot?;
+    let own: Vec<Arc<str>> = session.read_workbook(|workbook| {
+        workbook.table_styles.iter().filter(|style| style.for_pivot_tables).map(|style| style.name.clone()).collect()
+    });
+    let mut groups = vec![("Custom", own)];
+    groups.extend(
+        [("Light", 28), ("Medium", 28), ("Dark", 28)]
+            .map(|(group, count)| (group, (1..=count).map(|number| format!("PivotStyle{group}{number}").into()).collect())),
+    );
+    let all: Vec<Arc<str>> = groups.iter().flat_map(|(_, names)| names).cloned().collect();
+    let look = pivot.table().style.clone();
+    let field = |name: &str| CacheField { name: name.into(), ..CacheField::default() };
+    let cache = PivotCache {
+        id: 0,
+        source: PivotSource::External,
+        fields: ["A", "B", "C"].map(field).to_vec(),
+        count: 0,
+        refresh_on_open: false,
+        saves_records: false,
+    };
+    let (seen, form) = (all.clone(), Form { size: (65.0, 50.0), columns: 5, rows: 6 });
+    let samples = CellSamples::new(&session, form, all.len(), move |workbook, sheet, index, range| {
+        let style = PivotStyleInfo { name: Some(seen[index].clone()), ..look.clone() };
+        if let Some(sheet) = workbook.sheet_mut(sheet) {
+            Arc::make_mut(&mut sheet.pivots).push(sample_pivot(&cache, range, style));
+        }
+        let small = StyleChange {
+            horizontal: Some(HorizontalAlignment::Center),
+            vertical: Some(VerticalAlignment::Center),
+            font_size: Some(Exact(6.0)),
+            ..StyleChange::default()
+        };
+        for cell in range.cells() {
+            write(workbook, sheet, cell, CellValue::text("—"), &small);
+        }
+    });
+    let mut gallery = Gallery::new("PivotTable Style", (69.0, 54.0), 7);
+    let mut index = 0;
+    let (sheet, table) = (pivot.sheet, pivot.table().name.clone());
+    for (title, names) in groups {
+        let choices = names.into_iter().map(|name| {
+            let draw = samples.tile(index);
+            index += 1;
+            let (table, style) = (table.clone(), PivotStyleInfo { name: Some(name.clone()), ..pivot.table().style.clone() });
+            Choice::new(shown_name(&name), draw, move |workbook, _, _| workbook.set_pivot_style(sheet, &table, style.clone()))
+        });
+        gallery = gallery.part(title, choices.collect());
+    }
+    let now = pivot.table().style.name.as_ref();
+    let gallery = gallery.selected(now.and_then(|now| all.iter().position(|name| name == now)));
+    Some(gallery.row("Clear", "ClearFormatting", |editor| {
+        editor.change_pivot_style(|style| style.name = None);
+    }))
 }
 
 // Conditional formats

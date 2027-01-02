@@ -255,6 +255,17 @@ impl SpreadsheetGrid {
         self.raise_state();
     }
 
+    /// Whether a click on a result of a pivot table writes `GETPIVOTDATA` into a formula, which finds
+    /// the result also when the table changes, or the reference of the cell.
+    pub fn writes_pivot_queries(&self) -> bool {
+        self.writes_pivot_queries.get()
+    }
+
+    pub fn set_writes_pivot_queries(&self, value: bool) {
+        self.writes_pivot_queries.set(value);
+        self.raise_state();
+    }
+
     pub(super) fn select_drawings_in(&self, area: Rect) {
         let ids: Vec<u32> = {
             let scene = self.scene.borrow();

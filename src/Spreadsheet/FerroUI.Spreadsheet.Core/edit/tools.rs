@@ -1,6 +1,6 @@
 //! The commands that work on data: duplicates, texts in columns, sums, validation.
 
-use super::{EditError, Entry, Result, Shift};
+use super::{check_count, EditError, Entry, Result, Shift};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS};
 use crate::calc::{evaluate, CalculationEnvironment, Key};
 use crate::date::DateSystem;
@@ -285,15 +285,25 @@ impl Workbook {
             let has_room = last(right);
             let column = if has_room { range.end.column } else { range.end.column + 1 };
             let end = if has_room { range.end.column.saturating_sub(1) } else { range.end.column };
-            for row in range.start.row..=used.end.row {
+            check_count(u64::from(used.end.row - used.start.row))?;
+            for row in used.start.row..=used.end.row {
                 let area = RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, end));
                 formulas.push((CellRef::new(row, column), call(area)));
             }
         } else {
             let has_room = last(bottom);
-            let row = if has_room { range.end.row } else { range.end.row + 1 };
+            let row = match has_room {
+                // Of whole columns, the sums are right below the numbers.
+                true if range.is_whole_columns() => used.end.row + 1,
+                true => range.end.row,
+                false => range.end.row + 1,
+            };
             let end = if has_room { used.end.row } else { range.end.row };
-            for column in range.start.column..=range.end.column {
+            let is_used = |column: &u32| {
+                let cells = RangeRef::new(CellRef::new(range.start.row, *column), CellRef::new(end, *column));
+                sheet.cells.used_range_in(cells).is_some()
+            };
+            for column in (used.start.column..=used.end.column).filter(is_used) {
                 let area = RangeRef::new(CellRef::new(range.start.row, column), CellRef::new(end, column));
                 formulas.push((CellRef::new(row, column), call(area)));
             }
@@ -322,6 +332,7 @@ impl Workbook {
             return Err(EditError::NoData);
         }
         let inner = RangeRef { start: CellRef::new(range.start.row + 1, range.start.column + 1), ..range };
+        check_count(inner.cell_count())?;
         let sheet = self.editable(id, inner)?;
         sheet.cells.clear_contents(inner);
         let kind = FormulaKind::DataTable { range: inner, row_input, column_input };
@@ -567,6 +578,7 @@ impl Workbook {
         let columns = sources.iter().map(|(_, range)| range.column_count()).max().ok_or(EditError::NoData)?;
         let end = target.offset(i64::from(rows) - 1, i64::from(columns) - 1).ok_or(EditError::OutOfSpace)?;
         let goal = RangeRef { start: target, end };
+        check_count(goal.cell_count())?;
         self.editable(id, goal)?;
         let mut values = Vec::new();
         for cell in goal.cells() {
