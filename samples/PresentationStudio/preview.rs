@@ -50,6 +50,20 @@ fn save(window: &Window, path: &Path) {
     picture.save(&mut file, &options).expect("the picture can be written");
 }
 
+/// A picture of each of the menus that there are for what is selected.
+fn save_flyouts(studio: &Studio, folder: &Path, flyouts: &[EditorFlyout]) {
+    for flyout in flyouts {
+        let Some(content) = studio.editor().flyout_content(*flyout, Rc::new(|| {})) else { continue };
+        let menu = Window::new();
+        menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+        menu.set_content(Some(Rc::new(content)));
+        menu.show();
+        run(200);
+        save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+        menu.close();
+    }
+}
+
 fn main() {
     let mut arguments = std::env::args_os().skip(1);
     let folder = PathBuf::from(arguments.next().expect("a folder for the pictures"));
@@ -142,16 +156,7 @@ fn main() {
             }
             studio.editor().show_pane(None);
             use EditorFlyout as F;
-            for flyout in [F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles] {
-                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the chart has choices");
-                let menu = Window::new();
-                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
-                menu.set_content(Some(Rc::new(content)));
-                menu.show();
-                run(200);
-                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
-                menu.close();
-            }
+            save_flyouts(&studio, &folder, &[F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles]);
             studio.editor().show_pane(None);
             studio.session().edit(|editor| {
                 editor.new_slide(None);
@@ -164,16 +169,7 @@ fn main() {
             run(1_500);
             assert!(ribbon.select_tab_id("diagramDesign"), "the diagram has a tab");
             save(&window, &folder.join("smartart.png"));
-            for flyout in [F::InsertDiagram, F::DiagramStyles, F::DiagramColors] {
-                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the diagram has choices");
-                let menu = Window::new();
-                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
-                menu.set_content(Some(Rc::new(content)));
-                menu.show();
-                run(200);
-                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
-                menu.close();
-            }
+            save_flyouts(&studio, &folder, &[F::InsertDiagram, F::DiagramStyles, F::DiagramColors]);
             #[cfg(target_os = "linux")]
             {
                 ferroui_spelling::DictionaryChecker::register();
@@ -212,6 +208,9 @@ fn main() {
             studio.session().edit(|editor| {
                 let drawn = editor.sheet().shapes.iter().rev().take(2).map(|shape| shape.id).collect();
                 editor.select(Selection::shapes(drawn));
+            });
+            save_flyouts(&studio, &folder, F::ALL);
+            studio.session().edit(|editor| {
                 editor.merge_shapes(Merge::Combine);
                 let image: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs>
                     <linearGradient id="a"><stop offset="0" stop-color="#2b7cd3"/><stop offset="1" stop-color="#84db55"/>
@@ -235,16 +234,7 @@ fn main() {
                 assert!(ribbon.select_tab_id(tab), "the table has tabs");
                 save(&window, &folder.join(format!("{tab}.png")));
             }
-            for flyout in [F::Languages] {
-                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("there are choices");
-                let menu = Window::new();
-                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
-                menu.set_content(Some(Rc::new(content)));
-                menu.show();
-                run(200);
-                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
-                menu.close();
-            }
+            save_flyouts(&studio, &folder, &[F::Languages]);
             studio.editor().execute(EditorCommand::MasterView);
             run(1_500);
             assert!(ribbon.select_tab_id("master"), "the masters have a tab");
