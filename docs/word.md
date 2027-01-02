@@ -1,7 +1,8 @@
 # Word documents (`ferroui-controls-word`)
 
 FerroUI opens, shows, edits, prints and saves Word documents (`.docx`, `.docm`, `.dotx`, `.dotm`)
-without Word and without a browser. It is a clean-room implementation from the published standard
+without Word and without a browser. It reads and writes the Rich Text Format, web pages and plain
+text too. It is a clean-room implementation from the published standard
 (ECMA-376) and from files; there is no code of another word processor in it.
 
 ```bash
@@ -19,8 +20,11 @@ cargo run --release -p document-studio -- letter.docx
 | [`document-studio`](../samples/DocumentStudio) | The application with a ribbon, a File page and a status bar. | yes |
 
 Shapes, pictures and effects are drawn by `ferroui-drawingml`, charts by `ferroui-openxml-charts`,
-equations by `ferroui-openxml-math`, and old pictures (WMF, EMF) by `ferroui-metafile`. The editors
-for presentations and workbooks use the same crates, so a chart looks the same in all of them.
+diagrams (SmartArt) by `ferroui-openxml-diagram`, equations by `ferroui-openxml-math`, and old
+pictures (WMF, EMF) by `ferroui-metafile`. The editors for presentations and workbooks use the same
+crates, so a chart looks the same in all of them. They share the Format pane, the color palettes and
+the tiles of the galleries (`ferroui-controls-office`), and the cells under the pages with the data
+of a chart are the grid of the workbook editor (`ferroui-controls-spreadsheet`).
 
 ## The editor in an application
 
@@ -79,6 +83,32 @@ copies.
 What the model does not know is kept and written again at its place, so that a document that was made
 by another program loses nothing when it is saved here.
 
+## Other kinds of files, and the clipboard
+
+`files::read` opens a file of any kind that the model knows, by what is in it. `FileFormat` has the
+names and the ends of the names of all kinds, and writes them:
+
+```rust
+use ferroui_word_model::files::{self, FileFormat};
+use std::path::Path;
+
+let path = Path::new("letter.rtf");
+let document = files::read(&std::fs::read(path)?, Some(path))?;
+std::fs::write("letter.html", FileFormat::Html.write(&document)?)?;
+```
+
+| Kind | What stays behind |
+| --- | --- |
+| Word documents and templates, with and without macros; Word XML | Nothing. Macros go only where the file is saved as a kind without them. |
+| Rich Text Format | Charts, content controls, and what Word added later, such as the exact colors of gradients. |
+| Web page | Headers, footers and comments; shapes without text; charts without a saved picture. |
+| Plain text | Everything but the text and the numbers of lists. |
+
+A page gets the pictures that lie in its folder. Nothing is ever read from the network.
+
+Copied content is on the clipboard as rich text, as a page and as text, and what other programs
+offer is pasted with its looks: from word processors as rich text, from browsers as a page.
+
 ## What the layout knows
 
 Beside the lines, tables, columns, floating objects, footnotes and endnotes of every document, the
@@ -93,10 +123,10 @@ layout has what only some documents use:
 
 ## Spelling
 
-The editor checks the text with the checker of the platform, or with any other
-`ISpellChecker` that an application registers. Wrong words get a wave, suggestions are in the
-context menu, and the Spelling pane (F7) goes through the document. Each run is checked in its own
-language.
+The editor checks the text with the checker of the platform, or with any other `ISpellChecker` that
+an application registers. Linux has none: there `ferroui-spelling` reads the dictionaries that are
+installed, or those an application brings. Wrong words get a wave, suggestions are in the context
+menu, and the Spelling pane (F7) goes through the document. Each run is checked in its own language.
 
 ## Printing and PDF
 
