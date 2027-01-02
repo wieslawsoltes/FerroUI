@@ -9,6 +9,7 @@ mod frames;
 mod mailings;
 mod mapping;
 mod references;
+mod rich;
 mod touch;
 mod views;
 

@@ -208,6 +208,39 @@ A page gets the pictures that lie in its folder. Nothing is ever read from the n
 Copied content is on the clipboard as rich text, as a page and as text, and what other programs
 offer is pasted with its looks: from word processors as rich text, from browsers as a page.
 
+### Rich text controls
+
+`RichTextBlock` and `RichEditBox` show a `RichTextDocument`, which has paragraphs with looks, lists,
+links and controls. `rich_text` turns a Word document into one, and back:
+
+```rust
+use ferroui_controls_word::rich_text;
+
+// Shows a document in a box that is not the Word editor.
+edit_box.rich_document().restore(&rich_text::from_document(&document))?;
+// Saves what was written there.
+let document = rich_text::to_document(&edit_box.rich_document().snapshot());
+std::fs::write("notes.docx", FileFormat::default().write(&document)?)?;
+```
+
+Rich text has no tables, pages or notes. A row of a table becomes a paragraph with a tab stop for
+each column, and headers, notes, comments and shapes stay behind. Numbers that rich text cannot make,
+such as `1.2.3`, become text. Text with the automatic color has the color of the control, so that it
+can be read in a dark theme. Copying from a `RichEditBox` to the Word editor, and the other way round,
+goes the same way.
+
+### Nothing is lost
+
+What the model does not know, it keeps as it was read, and it writes it again in its place. The test
+`documents` checks this with any folder of documents: each is opened, written, opened and written
+again. The text has to be the same, no part may get a mistake that it did not have, and the two
+written files have to be the same byte by byte.
+
+```sh
+FERROUI_WORD_DOCUMENTS=/path/to/documents cargo test --release -p ferroui-word-model \
+    --test documents -- --ignored --nocapture
+```
+
 ### Files with a password
 
 Word can encrypt a document with a password. Such a file is no ZIP archive; the crate

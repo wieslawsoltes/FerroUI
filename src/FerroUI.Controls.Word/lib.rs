@@ -37,6 +37,7 @@ mod numbers;
 mod panes;
 mod print;
 mod register_types;
+pub mod rich_text;
 mod ruler;
 mod rust_paths;
 mod session;

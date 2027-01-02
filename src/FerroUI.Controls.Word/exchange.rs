@@ -1,9 +1,12 @@
-//! What other programs understand of copied content: web pages and the Rich Text Format.
+//! What other programs understand of copied content, web pages and the Rich Text Format, and what
+//! the controls for rich text in this one do.
 
+use crate::rich_text;
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{
     DataFormat, DataFormatOf, DataTransferExtensions, DataTransferItem, IDataTransfer,
 };
+use ferroui_controls::documents::{DocumentSnapshot, ParagraphSnapshot};
 use ferroui_controls::rich_text::RichTextTransfer;
 use ferroui_word_model::edit::Fragment;
 use ferroui_word_model::html;
@@ -33,8 +36,18 @@ fn page_as_text() -> DataFormatOf<String> {
     DataFormat::create_string_platform_format(PAGE)
 }
 
-/// Offers a fragment to other programs. It is written only when one asks for it.
+/// Offers a fragment to other programs and to the controls for rich text. It is written only when
+/// one asks for it.
 pub(crate) fn offer(item: &DataTransferItem, fragment: &Rc<Fragment>) {
+    let content = Rc::clone(fragment);
+    item.set_with(&RichTextTransfer::document_format(), move || {
+        let mut text = rich_text::from_document(&content.to_document());
+        if content.is_whole() {
+            // What comes behind it is in a paragraph of its own.
+            text.paragraphs.push(ParagraphSnapshot::default());
+        }
+        Some(text)
+    });
     for format in RichTextTransfer::rtf_formats() {
         let fragment = Rc::clone(fragment);
         item.set_with(&format, move || Some(Rc::from(fragment.to_rtf())));
@@ -77,8 +90,17 @@ fn read_rtf(data: &[u8]) -> Option<Fragment> {
     (!fragment.is_empty()).then_some(fragment)
 }
 
+/// The content that a control for rich text in this program has copied.
+fn read_rich(text: &DocumentSnapshot) -> Option<Fragment> {
+    let fragment = Fragment::new(rich_text::to_document(text), false);
+    (!fragment.is_empty()).then_some(fragment)
+}
+
 /// Whether there is something that [`dropped`] can take.
 pub(crate) fn is_offered(data: &dyn IDataTransfer) -> bool {
+    if data.contains(&RichTextTransfer::document_format()) {
+        return true;
+    }
     let mut rtf = RichTextTransfer::rtf_formats().into_iter();
     rtf.any(|format| data.contains(&format)) || data.contains(&page_as_bytes())
 }
@@ -89,6 +111,14 @@ pub(crate) async fn pasted(
     clipboard: &Rc<dyn IClipboard>,
     formats: &[DataFormat],
 ) -> Option<Fragment> {
+    let own = RichTextTransfer::document_format();
+    if formats.contains(&own) {
+        if let Ok(Some(text)) = clipboard.try_get_value_async(&own).await {
+            if let Some(fragment) = read_rich(&text) {
+                return Some(fragment);
+            }
+        }
+    }
     for format in RichTextTransfer::rtf_formats() {
         if !formats.contains(&format) {
             continue;
@@ -122,6 +152,10 @@ pub(crate) async fn pasted(
 
 /// The content that was dropped from another program.
 pub(crate) fn dropped(data: &dyn IDataTransfer) -> Option<Fragment> {
+    let own = data.try_get_value(&RichTextTransfer::document_format());
+    if let Some(fragment) = own.and_then(|text| read_rich(&text)) {
+        return Some(fragment);
+    }
     for format in RichTextTransfer::rtf_formats() {
         let bytes = data.try_get_value(&format);
         if let Some(fragment) = bytes.and_then(|bytes| read_rtf(&bytes)) {
