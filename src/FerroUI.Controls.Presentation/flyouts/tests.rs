@@ -183,6 +183,9 @@ fn every_flyout_has_something_for_its_selection() {
                     let both = Selection::shapes(vec![editors.shape, editors.picture]);
                     editors.stage.session.edit(|editor| editor.select(both));
                 }
+                F::InsertPlaceholder => {
+                    editors.stage.session.edit(|editor| editor.show_masters(true));
+                }
                 F::DeleteComments => {
                     editors.stage.session.edit(|editor| editor.add_comment("A", "A", "Text"));
                 }
@@ -196,6 +199,7 @@ fn every_flyout_has_something_for_its_selection() {
             if let Some(opened) = opened {
                 opened.close();
             }
+            editors.stage.session.edit(|editor| editor.show_masters(false));
         }
         control.set_session(None);
         assert!(F::ALL.iter().all(|flyout| !control.is_flyout_enabled(*flyout)));

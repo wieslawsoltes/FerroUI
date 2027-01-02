@@ -512,11 +512,41 @@ impl Presentation {
     pub fn duplicate_layout(&mut self, master: usize, index: usize) -> Option<usize> {
         let mut sheet = Sheet::clone(&*self.layout(master, index)?);
         rebase(&mut sheet, &self.free_uri(SheetKind::Layout));
-        sheet.name = format!("1_{}", sheet.name);
+        sheet.name = free_name(&sheet.name, &self.layout_names(master));
+        self.add_layout(master, index + 1, sheet).then_some(index + 1)
+    }
+
+    /// Puts a layout among those of a master, which its relationships name already.
+    pub(super) fn add_layout(&mut self, master: usize, index: usize, sheet: Sheet) -> bool {
         let id = self.free_master_id();
-        let layouts = &mut Arc::make_mut(self.masters.get_mut(master)?).layouts;
-        layouts.insert(index + 1, SheetEntry::changed(id, Arc::new(sheet)));
-        Some(index + 1)
+        let Some(master) = self.masters.get_mut(master) else { return false };
+        let layouts = &mut Arc::make_mut(master).layouts;
+        layouts.insert(index.min(layouts.len()), SheetEntry::changed(id, Arc::new(sheet)));
+        true
+    }
+
+    pub(super) fn layout_names(&self, master: usize) -> Vec<String> {
+        (0..self.layout_count(master)).filter_map(|index| Some(self.layout(master, index)?.name.clone())).collect()
+    }
+
+    /// Removes a master with its layouts that no slide uses. The last one stays. Returns whether it
+    /// was removed.
+    pub fn delete_master(&mut self, index: usize) -> bool {
+        let is_used = || self.slides().any(|slide| self.layout_of(&slide).is_some_and(|(master, _)| master == index));
+        if self.masters.len() < 2 || index >= self.masters.len() || is_used() {
+            return false;
+        }
+        self.masters.remove(index);
+        true
+    }
+
+    /// Whether the slides of a presentation use a master or a layout.
+    pub fn is_used(&self, view: SheetRef) -> bool {
+        self.slides().any(|slide| match (self.layout_of(&slide), view) {
+            (Some((master, _)), SheetRef::Master(index)) => master == index,
+            (Some(used), SheetRef::Layout(master, layout)) => used == (master, layout),
+            _ => false,
+        })
     }
 
     /// Removes a layout that no slide uses. Returns whether it was removed.
@@ -1092,6 +1122,20 @@ fn write_layout_list(package: &mut Package, master: &Master) {
     });
     sheet.set_child("sldLayoutIdLst", Some(list));
     write_sheet(package, &sheet);
+}
+
+/// A name that is not known yet: the name itself, or with a number before it.
+pub(super) fn free_name(name: &str, known: &[String]) -> String {
+    let is_free = |name: &str| known.iter().all(|other| other != name);
+    if is_free(name) {
+        return name.to_owned();
+    }
+    // The copy of a copy has one number, and not two.
+    let stem = match name.split_once('_') {
+        Some((number, stem)) if !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()) => stem,
+        _ => name,
+    };
+    (1u32..).map(|number| format!("{number}_{stem}")).find(|name| is_free(name)).unwrap_or_default()
 }
 
 /// The parts that the package leads to, in lower case.

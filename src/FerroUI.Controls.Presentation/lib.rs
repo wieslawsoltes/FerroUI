@@ -75,7 +75,7 @@ pub use editor::{
     ChartStatus, DiagramStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus,
     PresentationEditor, Protection,
 };
-pub use export::ExportOptions;
+pub use export::{ExportOptions, PictureFormat};
 pub use ferroui_controls_office::{GradientBar, StopChange};
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use outline::OutlineView;

@@ -336,10 +336,18 @@ impl Editor {
         Some((action, link.tooltip().map(str::to_owned)))
     }
 
+    /// What the selected shape does when the pointer comes over it in the show.
+    pub fn hover_link(&self) -> Option<(LinkAction, Option<String>)> {
+        let sheet = self.sheet();
+        let link = sheet.shape(self.state.selection.single()?)?.hover.clone()?;
+        let action = LinkAction::of(&link, &sheet, self.document());
+        Some((action, link.tooltip().map(str::to_owned)))
+    }
+
     /// Gives the selected text or the selected shapes a link, or takes it away. `on_hover` is for
     /// shapes that react to the pointer over them.
     pub fn set_link(&mut self, action: Option<&LinkAction>, tooltip: Option<&str>, on_hover: bool) -> bool {
-        let text = self.edited_text();
+        let text = self.edited_text().filter(|_| !on_hover);
         self.run(if action.is_some() { "Insert Link" } else { "Remove Link" }, None, |editor| {
             let link = match action {
                 Some(action) => match editor.hyperlink(action, tooltip) {

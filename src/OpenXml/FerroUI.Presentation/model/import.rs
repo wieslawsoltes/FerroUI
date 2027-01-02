@@ -487,9 +487,15 @@ impl Presentation {
                 && sheet.text_styles == from.text_styles
                 && sheet.background == from.background
         });
-        if same.is_some() {
-            return same;
-        }
+        same.or_else(|| self.copy_design(copier, index))
+    }
+
+    /// Adds a master of the source, also when there is one like it.
+    fn copy_design(&mut self, copier: &mut PartCopier<'_>, index: usize) -> Option<usize> {
+        let source = copier.source;
+        let master = source.masters.get(index)?;
+        let from = master.entry.get(&source.package);
+        let theme = master.theme(&source.package);
         let uri = self.free_uri(SheetKind::Master);
         let mut sheet = Sheet::clone(&from);
         sheet.uri = uri.as_str().into();
@@ -528,6 +534,12 @@ impl Presentation {
             super::scale::scale_master(Arc::make_mut(&mut self.masters[at]), &self.package, from, to);
         }
         Some(at)
+    }
+
+    /// Adds a master of another presentation with its theme and its layouts. Returns its index.
+    pub fn add_design(&mut self, source: &Presentation, index: usize) -> Option<usize> {
+        let mut copier = PartCopier::new(source, self);
+        self.copy_design(&mut copier, index)
     }
 
     /// Gives slides the design of another presentation: its master, its layouts and its theme. A

@@ -106,6 +106,11 @@ impl Running {
         self.stage.click_window(self.at(x, y), NONE);
     }
 
+    fn move_to(&self, x: f64, y: f64) {
+        self.stage.window.mouse_move(self.at(x, y), NONE);
+        settle();
+    }
+
     fn drag(&self, from: (f64, f64), to: (f64, f64)) {
         let (from, to) = (self.at(from.0, from.1), self.at(to.0, to.1));
         let window = &self.stage.window;
@@ -344,6 +349,28 @@ fn links_are_followed_with_the_pointer_and_the_keys() {
         assert!(running.show.focused_link().is_some());
         running.key(Key::Enter);
         assert_eq!(running.show.slide(), Some(3));
+        running.close();
+    });
+}
+
+#[test]
+fn the_pointer_over_a_shape_does_something_once() {
+    run(|| {
+        let (mut document, _) = slides(4);
+        let link = |jump: &str| Some(Hyperlink::new("", Some(&format!("ppaction://hlinkshowjump?jump={jump}")), None));
+        document.change_slide(0, |sheet| Arc::make_mut(&mut sheet.shapes[0]).hover = link("nextslide"));
+        document.change_slide(1, |sheet| Arc::make_mut(&mut sheet.shapes[0]).hover = link("nextslide"));
+        let running = Running::new(document);
+        running.move_to(700.0, 500.0);
+        assert_eq!(running.show.slide(), Some(0));
+        running.move_to(144.0, 144.0);
+        assert_eq!(running.show.slide(), Some(1));
+        running.move_to(700.0, 500.0);
+        assert_eq!(running.show.slide(), Some(1));
+        running.move_to(144.0, 144.0);
+        assert_eq!(running.show.slide(), Some(2), "it does it again when the pointer comes back");
+        running.move_to(146.0, 146.0);
+        assert_eq!(running.show.slide(), Some(2));
         running.close();
     });
 }

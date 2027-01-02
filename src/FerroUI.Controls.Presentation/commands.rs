@@ -49,6 +49,7 @@ commands! {
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     ExportPdf, "Export to PDF…", "";
     ExportPictures, "Export Slides as Pictures…", "";
+    ExportSvg, "Export Slides as SVG…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
     ModifyPassword, "Password to Modify…", "";
@@ -160,6 +161,8 @@ commands! {
     InsertLink, "Link…", "Ctrl+K";
     RemoveLink, "Remove Link", "";
     OpenLink, "Open Link", "";
+    /// What a shape does when the pointer comes over it in the show.
+    HoverAction, "Action on Mouse Over…", "";
     InsertSlideNumber, "Slide Number", "";
     InsertDate, "Date & Time", "";
     SlideSize, "Custom Slide Size…", "";
@@ -311,9 +314,20 @@ commands! {
     SelectionPane, "Selection Pane", "Alt+F10";
 
     // Masters
+    InsertMaster, "Insert Slide Master", "";
+    InsertLayout, "Insert Layout", "";
     DuplicateLayout, "Duplicate Layout", "";
-    DeleteLayout, "Delete Layout", "";
-    RenameLayout, "Rename Layout…", "";
+    /// Deletes the layout, or the master with its layouts.
+    DeleteLayout, "Delete", "";
+    RenameLayout, "Rename…", "";
+    /// Whether the master stays when no slide uses it.
+    PreserveMaster, "Preserve", "";
+    /// The title of the layout or the master that is edited.
+    LayoutTitle, "Title", "";
+    /// The text of the master that is edited.
+    LayoutText, "Text", "";
+    /// The date, the footer and the number of the slide on the layout or the master that is edited.
+    LayoutFooters, "Footers", "";
     HideBackgroundGraphics, "Hide Background Graphics", "";
 
     // Transitions and animations
@@ -357,7 +371,7 @@ impl EditorCommand {
         let name = match self {
             C::NewPresentation => "New",
             C::ExportPdf => "Export",
-            C::ExportSelection => "ExportPictures",
+            C::ExportSelection | C::ExportSvg => "ExportPictures",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
             C::CopySlide => "Copy",
             C::CutSlide => "Cut",
@@ -375,8 +389,14 @@ impl EditorCommand {
             C::DeleteAllComments => "DeleteComment",
             C::DeleteLayout => "DeleteSlide",
             C::DuplicateLayout => "DuplicateSlide",
+            C::InsertMaster => "MasterView",
+            C::InsertLayout => "NewSlide",
+            C::LayoutTitle => "TextTop",
+            C::LayoutText => "TextBox",
+            C::LayoutFooters => "HeaderFooter",
+            C::PreserveMaster => "LockShape",
             C::TextRotated90 | C::TextRotated270 | C::TextStacked => "TextDirection",
-            C::OpenLink => "InsertLink",
+            C::OpenLink | C::HoverAction => "InsertLink",
             C::InsertEquation => "Equation",
             C::EquationRowAbove => "InsertRowAbove",
             C::EquationRowBelow => "InsertRowBelow",

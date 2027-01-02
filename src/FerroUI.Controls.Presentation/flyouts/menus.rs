@@ -1,6 +1,7 @@
 //! The menus of a ribbon: commands that belong together, and choices that are best read.
 
 use super::slides::has_transition_options;
+use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::editor::menus::{commands, merge_menu, Entry};
 use crate::editor::{EditorPane, EditorStatus, PresentationEditor};
@@ -12,7 +13,7 @@ use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml_math::Alphabet;
 use ferroui_presentation::edit::Editor;
-use ferroui_presentation::model::SizeMode;
+use ferroui_presentation::model::{PlaceholderKind, SheetRef, SizeMode};
 use ferroui_presentation::timing::Trigger;
 use std::rc::Rc;
 
@@ -75,6 +76,31 @@ fn slide_sizes(editor: &PresentationEditor) -> Vec<Entry> {
         })
     });
     all.chain([Entry::Line, C::SlideSize.into()]).collect()
+}
+
+/// The places a layout can have. The one that is chosen is drawn on it.
+fn placeholders(editor: &PresentationEditor) -> Vec<Entry> {
+    const KINDS: [(&str, PlaceholderKind, bool); 9] = [
+        ("Content", PlaceholderKind::Object, false),
+        ("Content (Vertical)", PlaceholderKind::Object, true),
+        ("Text", PlaceholderKind::Body, false),
+        ("Text (Vertical)", PlaceholderKind::Body, true),
+        ("Picture", PlaceholderKind::Picture, false),
+        ("Chart", PlaceholderKind::Chart, false),
+        ("Table", PlaceholderKind::Table, false),
+        ("SmartArt", PlaceholderKind::Diagram, false),
+        ("Media", PlaceholderKind::Media, false),
+    ];
+    let now = editor.status().map(|status| status.tool);
+    let entry = |(name, kind, is_vertical): (&str, PlaceholderKind, bool)| {
+        let tool = EditorTool::Placeholder { kind, is_vertical };
+        let is_on = now.as_ref() == Some(&tool);
+        let run = move |this: &PresentationEditor| {
+            this.take_tool(tool.clone());
+        };
+        Entry::Other(name.to_owned(), is_on, Rc::new(run))
+    };
+    KINDS.into_iter().map(entry).collect()
 }
 
 fn borders() -> Vec<Entry> {
@@ -209,6 +235,7 @@ impl PresentationEditor {
                 menu
             }
             F::SlideSize => slide_sizes(self),
+            F::InsertPlaceholder => placeholders(self),
             F::SelectCells => commands(&[C::SelectTable, C::SelectColumn, C::SelectRow]),
             F::DeleteCells => commands(&[C::DeleteColumns, C::DeleteRows, C::DeleteTable]),
             F::Borders => borders(),
@@ -252,6 +279,7 @@ impl EditorStatus {
             F::NewSlide => has(&[C::NewSlide]),
             F::Layouts => on_slide && status.slide_count > 0,
             F::Themes | F::ThemeColors | F::ThemeFonts | F::Backgrounds | F::SlideSize => is_open,
+            F::InsertPlaceholder => is_open && matches!(status.sheet, SheetRef::Layout(..)),
             F::Transitions => on_slide,
             F::TransitionOptions => on_slide && has_transition_options(status.transition.kind),
             F::Animations | F::AddAnimation => on_slide && has_shapes,

@@ -12,6 +12,7 @@ use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::StyleReference;
 use ferroui_drawingml::text::{CharacterProperties, ParagraphProperties, TextBody};
 use ferroui_drawingml::theme::{FontScheme, Theme};
+use ferroui_drawingml::transform::EmuRect;
 use std::sync::Arc;
 
 /// What stands at the bottom of slides.
@@ -677,35 +678,142 @@ impl Editor {
         };
         self.run("Duplicate Layout", None, |editor| {
             let Some(new) = editor.state.document.duplicate_layout(master, layout) else { return false };
-            editor.touch();
-            editor.state.view = SheetRef::Layout(master, new);
-            editor.state.selection = Selection::default();
-            true
+            editor.show_new_sheet(SheetRef::Layout(master, new))
         })
     }
 
-    /// Deletes the layout that is edited, unless a slide uses it.
-    pub fn delete_layout(&mut self) -> bool {
-        let SheetRef::Layout(master, layout) = self.view() else { return false };
-        self.run("Delete Layout", None, |editor| {
-            if !editor.state.document.delete_layout(master, layout) {
-                return false;
-            }
-            editor.touch();
-            editor.state.view = match layout.checked_sub(1) {
-                Some(before) => SheetRef::Layout(master, before),
-                None => SheetRef::Master(master),
-            };
-            editor.state.selection = Selection::default();
-            true
+    /// Adds a layout behind the one that is edited, with the title and the footers of its master.
+    pub fn insert_layout(&mut self) -> bool {
+        let (master, at) = match self.view() {
+            SheetRef::Layout(master, layout) => (master, layout + 1),
+            SheetRef::Master(master) => (master, 0),
+            _ => return false,
+        };
+        self.run("Insert Layout", None, |editor| {
+            let Some(new) = editor.state.document.insert_layout(master, at) else { return false };
+            editor.show_new_sheet(SheetRef::Layout(master, new))
         })
     }
 
-    pub fn rename_layout(&mut self, name: &str) -> bool {
+    /// Adds a master with the usual layouts.
+    pub fn insert_master(&mut self) -> bool {
         matches!(self.view(), SheetRef::Layout(..) | SheetRef::Master(_))
-            && self.run("Rename Layout", None, |editor| {
-                editor.change_sheet(|sheet| sheet.name = name.to_owned()).is_some()
+            && self.run("Insert Slide Master", None, |editor| {
+                let Some(new) = editor.state.document.insert_master() else { return false };
+                editor.show_new_sheet(SheetRef::Master(new))
             })
+    }
+
+    /// Shows a layout or a master that came, or the one in the place of one that went.
+    fn show_new_sheet(&mut self, view: SheetRef) -> bool {
+        self.touch();
+        self.state.view = view;
+        self.state.selection = Selection::default();
+        true
+    }
+
+    /// Whether the layout or the master that is edited can go: no slide uses it, and a master is not
+    /// the only one.
+    pub fn can_delete_layout(&self) -> bool {
+        match self.view() {
+            SheetRef::Master(_) if self.document().master_count() < 2 => false,
+            view @ (SheetRef::Layout(..) | SheetRef::Master(_)) => !self.document().is_used(view),
+            _ => false,
+        }
+    }
+
+    /// Deletes the layout that is edited, or the master with its layouts, unless a slide uses it.
+    pub fn delete_layout(&mut self) -> bool {
+        let view = self.view();
+        let is_layout = matches!(view, SheetRef::Layout(..));
+        self.run(if is_layout { "Delete Layout" } else { "Delete Master" }, None, |editor| {
+            let document = &mut editor.state.document;
+            let next = match view {
+                SheetRef::Layout(master, layout) if document.delete_layout(master, layout) => {
+                    layout.checked_sub(1).map_or(SheetRef::Master(master), |before| SheetRef::Layout(master, before))
+                }
+                SheetRef::Master(master) if document.delete_master(master) => {
+                    SheetRef::Master(master.min(document.master_count().saturating_sub(1)))
+                }
+                _ => return false,
+            };
+            editor.show_new_sheet(next)
+        })
+    }
+
+    /// Names the layout that is edited. The name of a master is the one of its theme.
+    pub fn rename_layout(&mut self, name: &str) -> bool {
+        match self.view() {
+            SheetRef::Layout(..) => self.run("Rename Layout", None, |editor| {
+                editor.change_sheet(|sheet| sheet.name = name.to_owned()).is_some()
+            }),
+            SheetRef::Master(master) => self.run("Rename Master", None, |editor| {
+                editor.state.document.change_theme(master, |theme| theme.set_name(name));
+                editor.touch();
+                true
+            }),
+            _ => false,
+        }
+    }
+
+    /// What the layout or the master that is edited is called.
+    pub fn layout_name(&self) -> Option<String> {
+        match self.view() {
+            SheetRef::Layout(..) => Some(self.sheet().name.clone()),
+            SheetRef::Master(master) => Some(self.document().theme(master).name().to_owned()),
+            _ => None,
+        }
+    }
+
+    /// Whether the layout or the master that is edited has all of some placeholders: the title, the
+    /// text or the footers.
+    pub fn has_placeholders(&self, kinds: &[PlaceholderKind]) -> bool {
+        let sheet = self.sheet();
+        matches!(self.view(), SheetRef::Layout(..) | SheetRef::Master(_))
+            && kinds.iter().all(|kind| sheet.has_placeholder(*kind))
+    }
+
+    /// Gives the layout or the master that is edited the title, the text or the footers, or takes
+    /// them away.
+    pub fn set_placeholders(&mut self, kinds: &[PlaceholderKind], has: bool) -> bool {
+        if !matches!(self.view(), SheetRef::Layout(..) | SheetRef::Master(_)) {
+            return false;
+        }
+        self.run("Master Layout", None, |editor| {
+            let document = editor.state.document.clone();
+            let change = |sheet: &mut Sheet| {
+                // All of them change.
+                kinds.iter().filter(|kind| document.set_placeholder(sheet, **kind, has)).count() > 0
+            };
+            let is_changed = editor.change_sheet(change).unwrap_or(false);
+            if is_changed {
+                editor.state.selection = Selection::default();
+            }
+            is_changed
+        })
+    }
+
+    /// Adds a placeholder to the layout that is edited, which slides with the layout get.
+    pub fn insert_placeholder(&mut self, kind: PlaceholderKind, is_vertical: bool, bounds: EmuRect) -> Option<u32> {
+        let SheetRef::Layout(..) = self.view() else { return None };
+        let (shape, name) = Presentation::new_placeholder(&self.sheet(), kind, is_vertical, bounds);
+        self.insert_shape("Insert Placeholder", shape, name)
+    }
+
+    /// Whether the master that is edited, or the one of the layout, stays when no slide uses it.
+    pub fn preserves_master(&self) -> bool {
+        let (SheetRef::Layout(master, _) | SheetRef::Master(master)) = self.view() else { return false };
+        self.document().master(master).and_then(|sheet| Some(sheet.attribute("preserve")? != "0")).unwrap_or(false)
+    }
+
+    pub fn set_preserves_master(&mut self, preserves: bool) -> bool {
+        let (SheetRef::Layout(master, _) | SheetRef::Master(master)) = self.view() else { return false };
+        self.run("Preserve Master", None, |editor| {
+            let value = preserves.then_some("1");
+            editor.state.document.change_master(master, |sheet| sheet.set_attribute("preserve", value));
+            editor.touch();
+            true
+        })
     }
 }
 

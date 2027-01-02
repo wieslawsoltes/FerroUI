@@ -6,9 +6,27 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::media::Color;
 use ferroui_base::platform::PixelFormats;
 use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
-use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget};
+use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, SceneRecorder};
 use ferroui_openxml::units::emu_to_pixels;
 use ferroui_presentation::model::SheetRef;
+
+/// The kind of the pictures that slides become.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PictureFormat {
+    #[default]
+    Png,
+    /// Shapes that stay sharp at every size, with the outlines of the letters.
+    Svg,
+}
+
+impl PictureFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            PictureFormat::Png => "png",
+            PictureFormat::Svg => "svg",
+        }
+    }
+}
 
 /// How slides are exported.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,6 +106,32 @@ impl PresentationSession {
         let renderer = self.renderer();
         let white = Color::from_rgb(255, 255, 255);
         png_of(Rect::from_size(sheet.size), options.scale, white, |target| renderer.draw_final(&sheet, target))
+    }
+
+    /// A slide as an SVG file; `None` without such a slide. Parts that SVG cannot have are pictures with
+    /// the scale of the options.
+    pub fn slide_svg(&self, slide: usize, options: ExportOptions) -> Option<String> {
+        let sheet = self.laid_at(SheetRef::Slide(slide))?;
+        let mut recorder = SceneRecorder::new();
+        self.renderer().draw_final(&sheet, &mut recorder);
+        let render = ferroui_base::platform::render_interface();
+        Some(recorder.finish().to_svg(sheet.size, Some(Color::from_rgb(255, 255, 255)), options.scale, &*render))
+    }
+
+    /// A slide as a picture of a format.
+    pub fn slide_picture(
+        &self,
+        slide: usize,
+        format: PictureFormat,
+        options: ExportOptions,
+    ) -> std::io::Result<Vec<u8>> {
+        match format {
+            PictureFormat::Png => self.slide_png(slide, options),
+            PictureFormat::Svg => match self.slide_svg(slide, options) {
+                Some(picture) => Ok(picture.into_bytes()),
+                None => Err(std::io::Error::other("there is no such slide")),
+            },
+        }
     }
 
     /// The selected shapes as a PNG file with a transparent background; `None` without any.

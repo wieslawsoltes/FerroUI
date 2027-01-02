@@ -257,7 +257,7 @@ pub const TABS: &[Tab] = &[
                 90,
                 &[Flyout(F::Shapes, Large), Flyout(F::InsertDiagram, Large), Flyout(F::InsertChart, Large)],
             ),
-            group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large)]),
+            group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large), Command(C::HoverAction, Large)]),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
                 "Text",
@@ -492,9 +492,23 @@ pub const TABS: &[Tab] = &[
                 "MasterView",
                 80,
                 &[
-                    Command(C::DuplicateLayout, Large),
+                    Command(C::InsertMaster, Large),
+                    Command(C::InsertLayout, Large),
+                    Command(C::DuplicateLayout, Medium),
                     Command(C::DeleteLayout, Medium),
                     Command(C::RenameLayout, Medium),
+                    Command(C::PreserveMaster, Medium),
+                ],
+            ),
+            group(
+                "Master Layout",
+                "Layout",
+                75,
+                &[
+                    Flyout(F::InsertPlaceholder, Large),
+                    Check(C::LayoutTitle),
+                    Check(C::LayoutText),
+                    Check(C::LayoutFooters),
                 ],
             ),
             group(

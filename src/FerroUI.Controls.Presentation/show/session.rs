@@ -488,6 +488,14 @@ impl ShowSession {
         self.act(|show, renderer| show.click(renderer, point));
     }
 
+    /// The pointer is over a point of the slide now, or has left it.
+    pub fn hover(self: &Rc<Self>, point: Option<Point>) {
+        // Most moves of the pointer change nothing.
+        if self.show.borrow().is_hover_new(&self.renderer, point) {
+            self.act(|show, renderer| show.hover(renderer, point));
+        }
+    }
+
     /// Whether a click at a point of the slide does something of its own.
     pub fn link_at(&self, point: Point) -> Option<LinkAction> {
         self.show.borrow().link_at(&self.renderer, point)

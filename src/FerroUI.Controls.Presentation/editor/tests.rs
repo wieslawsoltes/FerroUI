@@ -2,6 +2,7 @@
 
 use super::menus::Entry;
 use super::{EditorPane, EditorStatus, EditorView, PresentationEditor, Protection};
+use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
@@ -12,19 +13,20 @@ use ferroui_base::{ObjectType, Point, Ref, Visual};
 use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
-use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::fill::{Fill, GradientFill};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::text::TextBody;
-use ferroui_drawingml::transform::EmuRect;
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::AxisKind;
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
-use ferroui_presentation::model::{Presentation, Shape, SheetRef};
+use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
@@ -144,6 +146,7 @@ fn commands_run_on_every_kind_of_shape() {
             C::SaveAs,
             C::ExportPdf,
             C::ExportPictures,
+            C::ExportSvg,
             C::ExportSelection,
             C::Print,
             C::InsertPicture,
@@ -247,6 +250,49 @@ fn views_show_their_parts() {
         }
         stage.execute(C::CommentsPane);
         assert_eq!(control.pane(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_layout_is_made_with_the_commands() {
+    run(|| {
+        let stage = stage();
+        let status = || stage.control.status().unwrap();
+        assert!(!status().is_enabled(C::InsertLayout) && !status().is_enabled(C::LayoutFooters));
+        stage.execute(C::MasterView);
+        stage.execute(C::InsertLayout);
+        assert!(status().is_checked(C::LayoutTitle) && status().is_checked(C::LayoutFooters));
+        stage.execute(C::LayoutFooters);
+        assert!(!status().is_checked(C::LayoutFooters) && !status().is_enabled(C::LayoutText));
+        let canvas = stage.control.canvas();
+        let tool = EditorTool::Placeholder { kind: PlaceholderKind::Picture, is_vertical: false };
+        canvas.set_tool(tool.clone());
+        assert_eq!(status().tool, tool);
+        canvas.finish_shape(Point::new(100.0, 200.0), Point::new(400.0, 500.0));
+        assert_eq!(canvas.tool(), EditorTool::Select);
+        let kinds = stage.session.read(|editor| {
+            let sheet = editor.sheet();
+            let kinds = sheet.shapes.iter().filter_map(|shape| shape.placeholder.as_ref());
+            kinds.map(|place| place.kind).collect::<Vec<_>>()
+        });
+        assert_eq!(kinds, [PlaceholderKind::Title, PlaceholderKind::Picture]);
+
+        stage.execute(C::RenameLayout);
+        let input =
+            stage.all::<TextBox>().into_iter().rfind(|input| input.text().as_deref() == Some("Custom Layout")).unwrap();
+        input.set_text(Some("Photo"));
+        stage.press("OK");
+        assert_eq!(stage.session.read(|editor| editor.layout_name()).as_deref(), Some("Photo"));
+        assert!(status().is_enabled(C::DeleteLayout));
+        stage.execute(C::DeleteLayout);
+
+        stage.execute(C::InsertMaster);
+        assert!(status().is_checked(C::PreserveMaster) && status().is_checked(C::LayoutText));
+        stage.execute(C::DeleteLayout);
+        assert!(!status().is_enabled(C::DeleteLayout), "the only master stays");
+        stage.execute(C::CloseMaster);
+        assert_eq!(stage.slide_count(), 1);
         stage.close();
     });
 }
@@ -565,6 +611,18 @@ fn questions_do_what_they_ask_for() {
         assert!(!stage.control.has_dialog());
         assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
 
+        // What the pointer does without a click is beside the link, and can be taken away.
+        stage.execute(C::HoverAction);
+        stage.window.key_text_input("www.example.com/other");
+        stage.key(Key::Enter, NONE);
+        let over = || stage.session.read(|editor| editor.hover_link()).map(|(action, _)| action);
+        assert_eq!(over(), Some(LinkAction::Open("https://www.example.com/other".into())));
+        assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
+        stage.execute(C::HoverAction);
+        stage.press("Remove");
+        assert_eq!(over(), None);
+        assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
+
         stage.execute(C::HeaderFooter);
         stage
             .all::<CheckBox>()
@@ -814,6 +872,38 @@ fn slides_are_exported_as_pictures() {
         assert!((150..160).contains(&size(&shape)[0]), "{:?}", size(&shape));
         stage.select(&[]);
         assert!(stage.session.selection_png(options).is_none());
+
+        // An SVG picture of the slide looks as the slide does. It is put on another one to see it.
+        stage.session.edit(|editor| {
+            let sheet = editor.sheet();
+            let mut shape = Shape::clone(sheet.shape(id).unwrap());
+            shape.style = None;
+            let gradient = GradientFill::linear(45.0, [0xFF_0000, 0x00_80FF].map(DrawingColor::rgb));
+            shape.properties_mut().fill = Some(Fill::Gradient(Box::new(gradient)));
+            editor.insert_shape("Insert Shape", shape, "Gradient");
+            editor.move_shapes(3 * EMU_PER_INCH, EMU_PER_INCH);
+            editor.rotate_shapes(30.0);
+        });
+        let svg = stage.session.slide_svg(0, options).unwrap();
+        assert!(svg.contains("aria-label=\"Text\"") && svg.contains("<linearGradient"), "{svg}");
+        let pixels = |slide: usize| {
+            stage.session.edit(|editor| editor.set_view(SheetRef::Slide(slide)));
+            crate::export::pixels_of(&stage.session).unwrap().2
+        };
+        let before = pixels(0);
+        stage.session.edit(|editor| editor.new_slide(Some((0, 6))));
+        let picture = stage.session.edit(|editor| {
+            let picture = editor.insert_picture(&svg.as_bytes().into(), "slide.svg", Some(Point::new(640.0, 360.0)));
+            let whole = Transform2D::new(EmuRect::new(0, 0, 12_192_000, 6_858_000));
+            assert!(editor.set_transform("Size", picture.unwrap(), whole));
+            picture
+        });
+        assert!(picture.is_some());
+        let after = pixels(1);
+        assert!(before.iter().any(|value| *value != 255));
+        let differences = before.iter().zip(&after).map(|(one, two)| f64::from(one.abs_diff(*two)));
+        let mean = differences.sum::<f64>() / before.len() as f64;
+        assert!(mean < 0.2, "{mean}");
         for is_video in [true, false] {
             let (_, poster) = crate::export::poster(is_video).unwrap();
             assert!(stage.session.read(|editor| editor.image_size(&poster)).is_some());

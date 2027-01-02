@@ -11,7 +11,7 @@ use ferroui_drawingml::line::{ArrowKind, Line, LineCap, LineEnd, LineJoin};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_openxml::units::pixels_to_emu;
 use ferroui_presentation::edit::{ConnectorEnd, ConnectorKind, TextPlace};
-use ferroui_presentation::model::Shape;
+use ferroui_presentation::model::{PlaceholderKind, Shape};
 use ferroui_presentation::show::LinkAction;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -47,6 +47,11 @@ pub enum EditorTool {
     /// Deletes ink that is clicked or passed over.
     Eraser,
     ActionButton(PresetShape, LinkAction),
+    /// A place on a layout, which the slides with it fill.
+    Placeholder {
+        kind: PlaceholderKind,
+        is_vertical: bool,
+    },
     /// Gives the copied format to what is clicked.
     FormatPainter {
         /// Whether it stays for more than one click.
@@ -206,7 +211,10 @@ impl SlideCanvas {
     pub(super) fn press_tool(&self, tool: &EditorTool, point: Point, clicks: i32, keys: Keys) -> bool {
         match tool {
             EditorTool::Select => return false,
-            EditorTool::Shape(_) | EditorTool::TextBox { .. } | EditorTool::ActionButton(..) => {
+            EditorTool::Shape(_)
+            | EditorTool::TextBox { .. }
+            | EditorTool::ActionButton(..)
+            | EditorTool::Placeholder { .. } => {
                 *self.drag.borrow_mut() = Drag::Draw { start: point, now: point };
             }
             EditorTool::Connector { .. } => {
@@ -267,7 +275,7 @@ impl SlideCanvas {
     }
 
     /// Makes the shape of the tool. A click without a drag gives it the size of an inch.
-    pub(super) fn finish_shape(&self, start: Point, end: Point) {
+    pub(crate) fn finish_shape(&self, start: Point, end: Point) {
         let tool = self.tool();
         let drawn = super::overlay::rect_of(start, end);
         let is_click = drawn.width.max(drawn.height) * self.zoom() < 4.0;
@@ -296,6 +304,11 @@ impl SlideCanvas {
             }
             EditorTool::ActionButton(shape, action) => {
                 self.edit(|editor| editor.insert_action_button(shape, to_emu(area), &action));
+            }
+            EditorTool::Placeholder { kind, is_vertical } => {
+                // One of an inch has no room for anything.
+                let area = if is_click { Rect::new(start.x, start.y, 4.0 * width, 3.0 * height) } else { drawn };
+                self.edit(|editor| editor.insert_placeholder(kind, is_vertical, to_emu(area)));
             }
             _ => {}
         }

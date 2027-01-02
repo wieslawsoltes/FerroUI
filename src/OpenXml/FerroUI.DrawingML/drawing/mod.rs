@@ -11,6 +11,7 @@ mod print;
 mod scene;
 mod shape;
 mod stroke;
+mod svg;
 #[cfg(test)]
 mod tests;
 

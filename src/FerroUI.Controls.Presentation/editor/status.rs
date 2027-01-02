@@ -12,7 +12,7 @@ use ferroui_drawingml::text::{
 };
 use ferroui_openxml_charts::Part;
 use ferroui_presentation::edit::{DiagramFormat, Editor, SnapOptions, TextFormat};
-use ferroui_presentation::model::{Shape, ShapeContent, ShapeLock, SheetRef};
+use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
 
@@ -97,6 +97,8 @@ pub struct EditorStatus {
     pub effects: (usize, usize),
     pub comments: usize,
     pub has_link: bool,
+    /// The master or the layout that is edited.
+    pub master: Option<MasterStatus>,
     pub has_format: bool,
     pub options: ViewOptions,
     pub snap: SnapOptions,
@@ -114,6 +116,23 @@ pub struct EditorStatus {
     pub zoom: f64,
     pub is_zoom_to_fit: bool,
 }
+
+/// What is known of the master or the layout that is edited.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MasterStatus {
+    /// Whether no slide needs it.
+    pub can_delete: bool,
+    pub has_title: bool,
+    pub has_text: bool,
+    /// Whether it has the date, the footer and the number of the slide.
+    pub has_footers: bool,
+    /// Whether the master stays when no slide uses it.
+    pub is_preserved: bool,
+}
+
+/// The placeholders at the bottom of a layout or a master.
+pub(super) const FOOTERS: [PlaceholderKind; 3] =
+    [PlaceholderKind::Date, PlaceholderKind::Footer, PlaceholderKind::SlideNumber];
 
 /// Whether a shape has text of its own, whose paragraphs can be the nodes of a graphic.
 fn can_become_diagram(editor: &Editor, shape: &Shape) -> bool {
@@ -181,6 +200,13 @@ impl EditorStatus {
                 effects: (timing.all().count(), of_shapes.count()),
                 comments: if slide.is_some() { editor.comments().len() } else { 0 },
                 has_link: editor.link().is_some(),
+                master: matches!(editor.view(), SheetRef::Master(_) | SheetRef::Layout(..)).then(|| MasterStatus {
+                    can_delete: editor.can_delete_layout(),
+                    has_title: editor.has_placeholders(&[PlaceholderKind::Title]),
+                    has_text: editor.has_placeholders(&[PlaceholderKind::Body]),
+                    has_footers: editor.has_placeholders(&FOOTERS),
+                    is_preserved: editor.preserves_master(),
+                }),
                 has_format,
                 options,
                 snap,
@@ -236,7 +262,7 @@ impl EditorStatus {
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
             C::EditAnyway => return self.is_protected,
             C::MarkAsFinal if self.is_final => return self.is_protected,
-            C::ExportPdf | C::ExportPictures | C::Print => return slides > 0,
+            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::Print => return slides > 0,
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
             C::CopySlide => return has_slide,
@@ -304,7 +330,7 @@ impl EditorStatus {
             C::InsertPicture | C::InsertVideo | C::InsertAudio => self.is_sheet_shown(),
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
-            C::InsertLink => has_shapes,
+            C::InsertLink | C::HoverAction => has_shapes,
             C::RemoveLink => self.has_link,
             C::InsertSlideNumber | C::InsertDate => self.is_in_text,
             C::InsertEquation => self.is_sheet_shown(),
@@ -351,7 +377,11 @@ impl EditorStatus {
             C::AddVerticalGuide | C::AddHorizontalGuide => self.is_sheet_shown(),
             C::FormatPane => self.is_sheet_shown(),
             C::AnimationPane => has_slide,
-            C::DuplicateLayout | C::DeleteLayout | C::RenameLayout => matches!(self.sheet, SheetRef::Layout(..)),
+            C::DuplicateLayout => matches!(self.sheet, SheetRef::Layout(..)),
+            C::DeleteLayout => self.master.is_some_and(|master| master.can_delete),
+            C::InsertMaster | C::InsertLayout | C::RenameLayout | C::PreserveMaster => self.master.is_some(),
+            C::LayoutTitle | C::LayoutFooters => self.master.is_some(),
+            C::LayoutText => matches!(self.sheet, SheetRef::Master(_)),
             C::HideBackgroundGraphics => matches!(self.sheet, SheetRef::Slide(_) | SheetRef::Layout(..)),
             C::RemoveAnimations | C::MoveAnimationEarlier | C::MoveAnimationLater => self.effects.1 > 0,
         };
@@ -434,6 +464,10 @@ impl EditorStatus {
             C::NotesPageView => matches!(self.sheet, SheetRef::Notes(_)),
             C::MasterView => matches!(self.sheet, SheetRef::Master(_) | SheetRef::Layout(..)),
             C::NotesMasterView => self.sheet == SheetRef::NotesMaster,
+            C::PreserveMaster => self.master.is_some_and(|master| master.is_preserved),
+            C::LayoutTitle => self.master.is_some_and(|master| master.has_title),
+            C::LayoutText => self.master.is_some_and(|master| master.has_text),
+            C::LayoutFooters => self.master.is_some_and(|master| master.has_footers),
             C::ShowRulers => self.options.shows_rulers,
             C::ShowGridlines => self.options.shows_grid,
             C::ShowGuides => self.options.shows_guides,
@@ -519,6 +553,10 @@ impl EditorStatus {
                 | C::SorterView
                 | C::NotesPageView
                 | C::MasterView
+                | C::PreserveMaster
+                | C::LayoutTitle
+                | C::LayoutText
+                | C::LayoutFooters
                 | C::NotesMasterView
                 | C::ShowRulers
                 | C::ShowGridlines

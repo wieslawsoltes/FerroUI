@@ -29,15 +29,16 @@ impl ExportPage {
                 });
             }));
         }
-        let pictures = context.clone();
-        content.children().add(action(
-            "ExportPictures",
-            "Pictures",
-            "A PNG picture of each slide, in a folder.",
-            move || {
-                pictures.run(EditorCommand::ExportPictures);
-            },
-        ));
+        let pictures = [
+            ("Pictures", "A PNG picture of each slide, in a folder.", EditorCommand::ExportPictures),
+            ("SVG Pictures", "Pictures that stay sharp at every size, in a folder.", EditorCommand::ExportSvg),
+        ];
+        for (name, about, command) in pictures {
+            let context = context.clone();
+            content.children().add(action("ExportPictures", name, about, move || {
+                context.run(command);
+            }));
+        }
         (Rc::new(Self), content.upcast())
     }
 }

@@ -1,11 +1,12 @@
-//! Writes a presentation as PDF documents: its slides, its notes pages, handouts and its outline.
+//! Writes a presentation as PDF documents: its slides, its notes pages, handouts and its outline. The
+//! slides are written as SVG pictures too.
 //!
 //! `cargo run -p ferroui-controls-presentation --example export_pdf -- PRESENTATION FOLDER`
 
 use ferroui_base::threading::CancellationToken;
 use ferroui_controls::{AppBuilder, Application};
 use ferroui_controls_presentation::{
-    PresentationFluentTheme, PresentationPrintOptions, PresentationSession, PrintLayout,
+    ExportOptions, PresentationFluentTheme, PresentationPrintOptions, PresentationSession, PrintLayout,
 };
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
@@ -35,6 +36,11 @@ fn main() {
     let done = session.dispatch(
         move || {
             let session = PresentationSession::new(document);
+            let slides = session.read(|editor| editor.document().slide_count());
+            for slide in 0..slides {
+                let picture = session.slide_svg(slide, ExportOptions::default()).expect("a slide");
+                std::fs::write(folder.join(format!("slide{}.svg", slide + 1)), picture).expect("it can be written");
+            }
             let layouts = [
                 ("slides", PrintLayout::Slides),
                 ("notes", PrintLayout::NotesPages),

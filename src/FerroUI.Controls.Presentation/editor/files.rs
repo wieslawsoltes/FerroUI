@@ -1,7 +1,7 @@
 //! Opening and saving, and what comes from files and goes into them.
 
 use super::PresentationEditor;
-use crate::export::{exported_slides, ExportOptions};
+use crate::export::{exported_slides, ExportOptions, PictureFormat};
 use crate::print::PresentationPrintOptions;
 use crate::session::PresentationSession;
 use crate::util::open_address;
@@ -327,15 +327,15 @@ impl PresentationEditor {
     }
 
     /// Writes a picture of each slide into a folder.
-    pub(super) fn export_pictures(&self) -> bool {
-        self.run_files("Export", |_, session, storage| async move {
+    pub(super) fn export_pictures(&self, format: PictureFormat) -> bool {
+        self.run_files("Export", move |_, session, storage| async move {
             let options = ferroui_base::platform::storage::FolderPickerOpenOptions::new();
             let folders = storage.open_folder_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(folder) = folders.first() else { return Ok(()) };
             let options = ExportOptions::default();
             for slide in exported_slides(&session, options) {
-                let data = session.slide_png(slide, options).map_err(|error| error.to_string())?;
-                let name = format!("Slide{}.png", slide + 1);
+                let data = session.slide_picture(slide, format, options).map_err(|error| error.to_string())?;
+                let name = format!("Slide{}.{}", slide + 1, format.extension());
                 let file = folder.create_file_async(&name).await.map_err(|error| error.to_string())?;
                 let Some(file) = file else { return Err(format!("{name} cannot be written")) };
                 write(&file, data).await?;

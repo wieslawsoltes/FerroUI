@@ -1,9 +1,11 @@
 //! What the commands do.
 
+use super::status::FOOTERS;
 use super::{EditorPane, EditorView, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
+use crate::export::PictureFormat;
 use crate::session::{PresentationSession, ViewOptions};
 use ferroui_base::Visual;
 use ferroui_drawingml::geometry::Merge;
@@ -15,7 +17,7 @@ use ferroui_openxml_diagram::NodePlace;
 use ferroui_presentation::edit::{
     Alignment, ConnectorKind, Editor, EquationForm, LetterCase, Order, Selection, SnapOptions,
 };
-use ferroui_presentation::model::{Guide, ShapeLock, SheetRef};
+use ferroui_presentation::model::{Guide, PlaceholderKind, ShapeLock, SheetRef};
 use std::rc::Rc;
 
 /// How far the zoom goes with a step.
@@ -47,6 +49,11 @@ fn select_table(editor: &mut Editor, rows: bool, columns: bool) -> bool {
     let (column, width) = if columns { (cells.column, cells.columns) } else { (all.column, all.columns) };
     editor.select_cells(id, CellRange { row, column, rows: count, columns: width });
     true
+}
+
+fn toggle_placeholders(editor: &mut Editor, kinds: &[PlaceholderKind]) -> bool {
+    let has = editor.has_placeholders(kinds);
+    editor.set_placeholders(kinds, !has)
 }
 
 fn add_guide(editor: &mut Editor, is_horizontal: bool) -> bool {
@@ -145,7 +152,7 @@ impl PresentationEditor {
         true
     }
 
-    fn take_tool(&self, tool: EditorTool) -> bool {
+    pub(crate) fn take_tool(&self, tool: EditorTool) -> bool {
         let canvas = self.canvas();
         // The same command again ends it.
         canvas.set_tool(if canvas.tool() == tool { EditorTool::Select } else { tool });
@@ -208,7 +215,8 @@ impl PresentationEditor {
             C::MarkAsFinal => self.mark_as_final(!session.read(|editor| editor.document().is_final())),
             C::EditAnyway => self.edit_anyway(),
             C::ExportPdf => self.export_pdf(),
-            C::ExportPictures => self.export_pictures(),
+            C::ExportPictures => self.export_pictures(PictureFormat::Png),
+            C::ExportSvg => self.export_pictures(PictureFormat::Svg),
             C::ExportSelection => self.export_selection(),
             C::Print => self.print(None),
             // Steps and the clipboard
@@ -356,7 +364,8 @@ impl PresentationEditor {
             C::InsertAudio => self.insert_media_file(false),
             C::TextBox => self.take_tool(EditorTool::TextBox { is_vertical: false }),
             C::VerticalTextBox => self.take_tool(EditorTool::TextBox { is_vertical: true }),
-            C::InsertLink => self.ask_for_link(),
+            C::InsertLink => self.ask_for_link(false),
+            C::HoverAction => self.ask_for_link(true),
             C::RemoveLink => edit(&|editor| editor.set_link(None, None, false)),
             C::OpenLink => self.open_link(),
             C::InsertSlideNumber => edit(&|editor| editor.insert_field("slidenum", "‹#›")),
@@ -575,6 +584,15 @@ impl PresentationEditor {
             C::SelectionPane => self.toggle_pane(EditorPane::Selection),
             C::ReuseSlides => self.toggle_pane(EditorPane::Reuse),
             // Masters
+            C::InsertMaster => edit(&|editor| editor.insert_master()),
+            C::InsertLayout => edit(&|editor| editor.insert_layout()),
+            C::PreserveMaster => edit(&|editor| {
+                let preserves = editor.preserves_master();
+                editor.set_preserves_master(!preserves)
+            }),
+            C::LayoutTitle => edit(&|editor| toggle_placeholders(editor, &[PlaceholderKind::Title])),
+            C::LayoutText => edit(&|editor| toggle_placeholders(editor, &[PlaceholderKind::Body])),
+            C::LayoutFooters => edit(&|editor| toggle_placeholders(editor, &FOOTERS)),
             C::DuplicateLayout => edit(&|editor| editor.duplicate_layout()),
             C::DeleteLayout => edit(&|editor| editor.delete_layout()),
             C::RenameLayout => self.ask_for_layout_name(),

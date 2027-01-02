@@ -75,6 +75,8 @@ flyouts! {
     ThemeFonts, "Fonts", "Font";
     Backgrounds, "Background Styles", "Background";
     SlideSize, "Slide Size", "SlideSize";
+    /// Places on a layout, which are drawn there.
+    InsertPlaceholder, "Insert Placeholder", "Layout";
     // The clipboard and finding
     PasteOptions, "Paste", "Paste";
     Replace, "Replace", "Replace";

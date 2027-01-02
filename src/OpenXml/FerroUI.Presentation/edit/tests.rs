@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{Connection, Design, PasteLook, Shape, ShapeContent};
+use crate::model::{Connection, Design, PasteLook, PlaceholderKind, Shape, ShapeContent};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
 use ferroui_drawingml::text::{Autofit, Bullet, TextBody, TextPosition, TextRange};
@@ -929,6 +929,73 @@ fn masters_are_edited_as_slides_are() {
     assert_eq!(editor.sheet().name, "Mine");
     assert!(editor.delete_layout());
     check(&editor);
+}
+
+#[test]
+fn new_layouts_get_placeholders_that_slides_have() {
+    const FOOTERS: [PlaceholderKind; 3] =
+        [PlaceholderKind::Date, PlaceholderKind::Footer, PlaceholderKind::SlideNumber];
+    let mut editor = deck(&["a"]);
+    assert!(!editor.insert_layout() && !editor.insert_master(), "slides are edited");
+    editor.show_masters(true);
+    let SheetRef::Layout(0, at) = editor.view() else { panic!() };
+    assert!(editor.insert_layout());
+    assert_eq!(editor.view(), SheetRef::Layout(0, at + 1));
+    assert_eq!(editor.sheet().name, "Custom Layout");
+    assert!(editor.has_placeholders(&[PlaceholderKind::Title]) && editor.has_placeholders(&FOOTERS));
+    assert!(editor.set_placeholders(&FOOTERS, false) && !editor.set_placeholders(&FOOTERS, false));
+    let place = EmuRect::new(EMU_PER_INCH, 2 * EMU_PER_INCH, 4 * EMU_PER_INCH, 3 * EMU_PER_INCH);
+    let placeholder = editor.insert_placeholder(PlaceholderKind::Picture, false, place).unwrap();
+    const PLACE: [i32; 4] = [100, 200, 400, 300];
+    assert_eq!(on_sheet(&editor, placeholder), PLACE);
+    let text = editor.insert_placeholder(PlaceholderKind::Body, true, place).unwrap();
+    assert_eq!(editor.sheet().shape(text).unwrap().placeholder.as_ref().unwrap().index, 14);
+    let back = check(&editor);
+    assert_eq!(back.layout(0, at + 1).unwrap().shapes.len(), 3);
+
+    // The slide with it has the title and the two others, where the layout has them.
+    editor.show_masters(false);
+    editor.new_slide(Some((0, at + 1)));
+    let kinds: Vec<_> = editor.sheet().shapes.iter().map(|shape| shape.placeholder.as_ref().unwrap().kind).collect();
+    assert_eq!(kinds, [PlaceholderKind::Title, PlaceholderKind::Picture, PlaceholderKind::Body]);
+    let own = editor.sheet().shapes[1].id;
+    assert_eq!(on_sheet(&editor, own), PLACE);
+    let picture = editor.insert_picture(&picture(), "p.png", None).unwrap();
+    assert_eq!(on_sheet(&editor, picture), PLACE, "the picture is in its placeholder");
+    check(&editor);
+
+    // A second one has another name, and the used one cannot go.
+    editor.show_masters(true);
+    assert!(!editor.can_delete_layout() && !editor.delete_layout());
+    editor.insert_layout();
+    assert_eq!(editor.layout_name().as_deref(), Some("1_Custom Layout"));
+    editor.duplicate_layout();
+    assert_eq!(editor.layout_name().as_deref(), Some("2_Custom Layout"));
+    assert!(editor.can_delete_layout() && editor.delete_layout());
+}
+
+#[test]
+fn a_new_master_stays_until_it_is_deleted() {
+    let mut editor = deck(&["a"]);
+    editor.show_masters(true);
+    editor.set_view(SheetRef::Master(0));
+    assert!(!editor.can_delete_layout(), "it is the only one");
+    assert!(editor.insert_master());
+    assert_eq!(editor.view(), SheetRef::Master(1));
+    assert_eq!(editor.layout_name().as_deref(), Some("Custom Design"));
+    assert!(editor.preserves_master() && editor.document().layout_count(1) == 11);
+    assert!(editor.set_placeholders(&[PlaceholderKind::Body], false));
+    assert!(!editor.has_placeholders(&[PlaceholderKind::Body]));
+    assert!(editor.set_placeholders(&[PlaceholderKind::Body], true));
+    editor.rename_layout("Mine");
+    let back = check(&editor);
+    assert_eq!((back.master_count(), back.theme(1).name()), (2, "Mine"));
+    assert!(editor.set_preserves_master(false) && !editor.preserves_master());
+    assert!(editor.can_delete_layout() && editor.delete_layout());
+    assert_eq!((editor.view(), editor.document().master_count()), (SheetRef::Master(0), 1));
+    assert_eq!(check(&editor).master_count(), 1);
+    editor.undo();
+    assert_eq!(editor.document().master_count(), 2);
 }
 
 #[test]

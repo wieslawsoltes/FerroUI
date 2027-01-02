@@ -23,7 +23,7 @@ use ferroui_platform_integration::headless::{
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_presentation::edit::Selection;
-use ferroui_presentation::model::{Presentation, Shape};
+use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape};
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -221,6 +221,17 @@ fn main() {
             run(1_500);
             assert!(ribbon.select_tab_id("master"), "the masters have a tab");
             save(&window, &folder.join("master.png"));
+            let session = studio.editor().session().expect("a presentation is open");
+            studio.editor().execute(EditorCommand::InsertLayout);
+            session.edit(|editor| {
+                let place = |left: i64| EmuRect::new(left * 914_400, 1_828_800, 4_572_000, 3_657_600);
+                editor.insert_placeholder(PlaceholderKind::Object, false, place(1));
+                editor.insert_placeholder(PlaceholderKind::Picture, false, place(7));
+            });
+            run(1_500);
+            ribbon.select_tab_id("master");
+            save(&window, &folder.join("layout.png"));
+            studio.editor().execute(EditorCommand::DeleteLayout);
             studio.editor().execute(EditorCommand::CloseMaster);
             studio.editor().execute(EditorCommand::MarkAsFinal);
             run(1_500);

@@ -295,6 +295,7 @@ const ELSEWHERE: &[EditorCommand] = {
         C::SaveAs,
         C::ExportPdf,
         C::ExportPictures,
+        C::ExportSvg,
         C::ExportSelection,
         C::Print,
         C::ModifyPassword,

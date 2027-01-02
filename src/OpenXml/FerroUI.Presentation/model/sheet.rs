@@ -489,6 +489,11 @@ impl Sheet {
         id
     }
 
+    /// Whether the sheet has a title, a text or a footer of a kind itself.
+    pub fn has_placeholder(&self, kind: super::PlaceholderKind) -> bool {
+        self.shapes.iter().filter_map(|shape| shape.placeholder.as_ref()).any(|place| place.kind.is_same(kind))
+    }
+
     /// The shape with the title of the slide.
     pub fn title_shape(&self) -> Option<&Arc<Shape>> {
         self.shapes.iter().find(|shape| shape.placeholder.as_ref().is_some_and(|place| place.kind.is_title()))

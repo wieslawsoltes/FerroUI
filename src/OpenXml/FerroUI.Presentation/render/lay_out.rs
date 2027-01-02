@@ -632,7 +632,8 @@ impl Frame<'_> {
         let context = &self.context;
         let empty = TextBody::new("");
         let own = shape.text.as_deref().unwrap_or(&empty);
-        let can_prompt = self.is_slide || shape.diagram_point().is_some();
+        let is_layout = self.context.sheet.kind == SheetKind::Layout;
+        let can_prompt = self.is_slide || is_layout || shape.diagram_point().is_some();
         let prompt = (self.options.shows_prompts && can_prompt && own.is_empty()).then(|| self.prompt(shape)).flatten();
         let (body, is_prompt) = match &prompt {
             Some(prompt) => (prompt, true),
@@ -687,6 +688,19 @@ impl Frame<'_> {
             return Some(text);
         }
         let placeholder = shape.placeholder.as_ref()?;
+        if self.context.sheet.kind == SheetKind::Layout {
+            // What slides with the layout have there.
+            let text = match placeholder.kind {
+                PlaceholderKind::Picture => "Picture",
+                PlaceholderKind::ClipArt => "Online Image",
+                PlaceholderKind::Chart => "Chart",
+                PlaceholderKind::Table => "Table",
+                PlaceholderKind::Diagram => "SmartArt",
+                PlaceholderKind::Media => "Media",
+                _ => return None,
+            };
+            return Some(TextBody::new(text));
+        }
         let layout = self.context.bases(shape)[0];
         let own = layout.and_then(|layout| {
             let has_own = layout.placeholder.as_ref().is_some_and(|placeholder| placeholder.has_custom_prompt);

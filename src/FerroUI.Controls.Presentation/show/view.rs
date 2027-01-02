@@ -202,7 +202,10 @@ impl InputElementImpl for SlideShowView {
 
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
-        this.with(|session| session.set_laser(None));
+        this.with(|session| {
+            session.set_laser(None);
+            session.hover(None);
+        });
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -520,6 +523,7 @@ impl SlideShowView {
                 session.set_zoom(factor, center);
                 self.press.set(Press::Pan { last: at });
             }
+            Press::None if session.tool() == ShowTool::Arrow => session.hover(Some(point)),
             Press::None => {}
         }
         if session.tool() == ShowTool::Laser {

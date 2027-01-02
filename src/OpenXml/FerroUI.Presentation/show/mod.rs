@@ -16,7 +16,7 @@ use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SlideRende
 use crate::timing::{Behavior, BehaviorKind, Moment, Repeat, State, Target, Timeline, Timing};
 use crate::transition::{Frame, Transition, TransitionKind, TransitionSound};
 use ferroui_drawingml::drawing::Scene;
-use ferroui_drawingml::text::Hyperlink;
+use ferroui_drawingml::text::{CharacterProperties, Hyperlink};
 use ferroui_geometry::{Point, Size};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::rc::Rc;
@@ -170,6 +170,13 @@ struct Before {
     frame: Frame,
 }
 
+/// How the letters at a point of the sheet are formatted.
+fn characters_at(laid: &LaidShape, point: Point) -> Option<&CharacterProperties> {
+    let text = laid.text.as_ref()?;
+    let (sheet, own) = laid.to_sheet().try_invert().zip(text.transform.try_invert())?;
+    text.layout.characters_at(point * sheet * own).map(|own| &**own)
+}
+
 /// A show that runs.
 pub struct SlideShow {
     presentation: Arc<Presentation>,
@@ -192,6 +199,8 @@ pub struct SlideShow {
     scale: f64,
     fields: FieldValues,
     count: u32,
+    /// What is under the pointer that does something without a click.
+    hovered: Option<(u32, Hyperlink)>,
 }
 
 impl SlideShow {
@@ -215,6 +224,7 @@ impl SlideShow {
             scale: 1.0,
             fields: FieldValues::default(),
             count: 0,
+            hovered: None,
         }
     }
 
@@ -343,6 +353,7 @@ impl SlideShow {
     fn show(&mut self, renderer: &SlideRenderer, position: usize, has_transition: bool, is_backward: bool) {
         self.curtain = Curtain::None;
         self.commands.clear();
+        self.hovered = None;
         let before = self.stage.take().map(|stage| {
             let states = stage.states(renderer, self.now);
             Before { frame: renderer.animated_frame(&stage.sheet, &states), sheet: stage.sheet }
@@ -576,6 +587,39 @@ impl SlideShow {
         }
     }
 
+    /// The text or the shape at a point that does something when the pointer comes over it.
+    fn hovered_at(&self, renderer: &SlideRenderer, point: Point) -> Option<(u32, Hyperlink)> {
+        let stage = self.stage.as_ref().filter(|_| self.passing.is_none() && self.curtain == Curtain::None)?;
+        let hit = renderer.hit(&stage.sheet, point, 0.0)?;
+        let states = stage.states(renderer, self.now);
+        if !hit.path.iter().all(|laid| stage.is_visible(&states, laid.shape.id)) {
+            return None;
+        }
+        let laid = hit.shape();
+        let in_text = characters_at(laid, point).and_then(|own| own.hover.clone());
+        in_text
+            .map(|link| (laid.shape.id, link))
+            .or_else(|| hit.path.iter().rev().find_map(|laid| Some((laid.shape.id, laid.shape.hover.clone()?))))
+    }
+
+    /// Whether [`hover`](Self::hover) at a point would change anything.
+    pub fn is_hover_new(&self, renderer: &SlideRenderer, point: Option<Point>) -> bool {
+        point.and_then(|point| self.hovered_at(renderer, point)) != self.hovered
+    }
+
+    /// The pointer is over a point of the slide now, or has left it. What does something when the
+    /// pointer comes over it does it once, until the pointer comes again.
+    pub fn hover(&mut self, renderer: &SlideRenderer, point: Option<Point>) {
+        let over = point.and_then(|point| self.hovered_at(renderer, point));
+        if over == self.hovered {
+            return;
+        }
+        self.hovered.clone_from(&over);
+        if let Some((_, link)) = over {
+            self.follow(renderer, &link);
+        }
+    }
+
     /// The shapes with a link or an action that are seen now, in the order of the slide: what the
     /// keys go through.
     pub fn shapes_with_links(&self, renderer: &SlideRenderer) -> Vec<Rc<LaidShape>> {
@@ -647,12 +691,8 @@ impl SlideShow {
         }
         // A link in the text comes before the one of its shape.
         let laid = hit.shape();
-        if let Some(text) = &laid.text {
-            let own = laid.to_sheet().try_invert().zip(text.transform.try_invert());
-            let link = own.and_then(|(sheet, own)| text.layout.characters_at(point * sheet * own)?.click.clone());
-            if let Some(link) = link {
-                return Some(Clicked::Link(link));
-            }
+        if let Some(link) = characters_at(laid, point).and_then(|own| own.click.clone()) {
+            return Some(Clicked::Link(link));
         }
         hit.path.iter().rev().find_map(|laid| {
             let shape = &laid.shape;

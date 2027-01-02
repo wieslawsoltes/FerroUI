@@ -204,6 +204,9 @@ impl PresentationEditor {
         if status.has_link {
             menu.extend(commands(&[C::OpenLink, C::RemoveLink]));
         }
+        if !status.is_in_text {
+            menu.push(C::HoverAction.into());
+        }
         menu.extend(commands(&[C::NewComment, C::FormatPane]));
         menu
     }
@@ -317,7 +320,9 @@ impl PresentationEditor {
                 menu
             }
             ListTarget::Masters => {
-                let mut menu = commands(&[C::DuplicateLayout, C::DeleteLayout, C::RenameLayout]);
+                let mut menu = commands(&[C::InsertMaster, C::InsertLayout]);
+                menu.push(Entry::Line);
+                menu.extend(commands(&[C::DuplicateLayout, C::DeleteLayout, C::RenameLayout, C::PreserveMaster]));
                 menu.push(Entry::Line);
                 menu.extend(commands(&[C::HideBackgroundGraphics, C::FormatPane, C::CloseMaster]));
                 menu

@@ -16,7 +16,7 @@ use ferroui_controls_office::{ColorButton, PaletteColor};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_presentation::edit::{FooterDate, Footers};
-use ferroui_presentation::model::{CustomShow, SizeMode};
+use ferroui_presentation::model::{CustomShow, SheetRef, SizeMode};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -360,12 +360,20 @@ impl PresentationEditor {
     pub(super) fn ask_for_layout_name(&self) -> bool {
         let Some(session) = self.session() else { return false };
         let questions = Questions::new();
-        let input = questions.text("Name", &session.read(|editor| editor.sheet().name.to_string()));
+        let Some(name) = session.read(|editor| editor.layout_name()) else { return false };
+        let is_master = matches!(session.read(|editor| editor.view()), SheetRef::Master(_));
+        let input = questions.text("Name", &name);
         let first = input.clone().upcast::<InputElement>();
-        self.ask("Rename Layout", &questions, &[("OK", false)], Some(first), move |_, _| {
-            session.edit(|editor| editor.rename_layout(&text_of(&input)));
-            true
-        })
+        self.ask(
+            if is_master { "Rename Master" } else { "Rename Layout" },
+            &questions,
+            &[("OK", false)],
+            Some(first),
+            move |_, _| {
+                session.edit(|editor| editor.rename_layout(&text_of(&input)));
+                true
+            },
+        )
     }
 
     pub(super) fn ask_for_split(&self) -> bool {
@@ -381,7 +389,8 @@ impl PresentationEditor {
         })
     }
 
-    pub(super) fn ask_for_link(&self) -> bool {
+    /// Asks where a click on the selection leads, or what a shape does when the pointer comes over it.
+    pub(super) fn ask_for_link(&self, on_hover: bool) -> bool {
         let Some(session) = self.session() else { return false };
         let (known, slides, shows) = session.read(|editor| {
             let document = editor.document();
@@ -389,7 +398,8 @@ impl PresentationEditor {
                 let title = document.slide(slide).title().unwrap_or_default();
                 format!("{}. {}", slide + 1, title.replace(['\n', '\u{B}'], " "))
             });
-            (editor.link(), titles.collect::<Vec<_>>(), document.custom_shows())
+            let known = if on_hover { editor.hover_link() } else { editor.link() };
+            (known, titles.collect::<Vec<_>>(), document.custom_shows())
         });
         let (action, tooltip) = known.clone().unzip();
         let (mut place, mut address, mut slide, mut show) = (0, String::new(), 0, 0);
@@ -432,9 +442,19 @@ impl PresentationEditor {
                 arrange(index_of(place));
             }
         });
-        let title = if known.is_some() { "Edit Link" } else { "Insert Link" };
+        let title = match known {
+            _ if on_hover => "Action on Mouse Over",
+            Some(_) => "Edit Link",
+            None => "Insert Link",
+        };
+        let answers: &[(&str, bool)] =
+            if known.is_some() { &[("OK", false), ("Remove", true)] } else { &[("OK", false)] };
         let first = address.clone().upcast::<InputElement>();
-        self.ask(title, &questions, &[("OK", false)], Some(first), move |_, _| {
+        self.ask(title, &questions, answers, Some(first), move |_, removes| {
+            if removes {
+                session.edit(|editor| editor.set_link(None, None, on_hover));
+                return true;
+            }
             let text = text_of(&address).trim().to_owned();
             let action = match index_of(&place) {
                 0 | 1 if text.is_empty() => return false,
@@ -457,7 +477,7 @@ impl PresentationEditor {
                 },
             };
             let tooltip = Some(text_of(&tooltip)).filter(|text| !text.trim().is_empty());
-            session.edit(|editor| editor.set_link(Some(&action), tooltip.as_deref(), false));
+            session.edit(|editor| editor.set_link(Some(&action), tooltip.as_deref(), on_hover));
             true
         })
     }

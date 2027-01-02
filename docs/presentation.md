@@ -90,12 +90,13 @@ history until it is taken.
 ### 3.2 What can be edited
 
 - **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
-  slides from other presentations, and themes from other files (`.thmx` too).
+  slides from other presentations, and themes from other files (`.thmx` too). New masters and layouts
+  are made in the view of the masters, with placeholders for text, pictures, charts and all else.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
   and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
   eyedropper takes a color from the slide.
-- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt, equations, links, and what
-  is corrected while one types.
+- **Text:** characters, paragraphs, bullets and numbers, columns, WordArt, equations, and what is
+  corrected while one types.
 - **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
   data in a grid below the slide.
 - **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
@@ -106,6 +107,8 @@ history until it is taken.
 - **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
   preview on the slide.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
+- **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
+  the pointer comes over a shape.
 - **Protection:** a password to modify, and the mark that a presentation is final. Such a presentation
   is open for reading, and a bar above the slide says how to change it.
 
@@ -147,9 +150,9 @@ cargo test -p ferroui-frame-benchmarks --release --features presentation --test 
 
 ## 5. Export and print
 
-`PresentationSession::pdf` writes PDF, `SlideRenderer` pictures of any size, and
-`PresentationEditor::print` prints slides, notes, handouts with one to nine slides, and the outline
-through `ferroui-printing`.
+`PresentationSession::pdf` writes PDF, `slide_png` pictures of any size, and `slide_svg` SVG pictures
+with the outlines of the letters, which need no fonts. `PresentationEditor::print` prints slides,
+notes, handouts with one to nine slides, and the outline through `ferroui-printing`.
 
 ## 6. Limits
 
