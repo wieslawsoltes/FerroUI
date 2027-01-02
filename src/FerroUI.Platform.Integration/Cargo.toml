@@ -42,6 +42,9 @@ win32-printing = [
     "dep:windows-sys",
 ]
 macos = ["dep:ferroui-native"]
+# The NSMenu of a MenuFlyout or a ContextMenu (`ferroui-native/platform-menu`, #1858): the windowing
+# subsystem of macOS turns it on for the controls. Android and iOS always have theirs.
+platform-menu = ["ferroui-native?/platform-menu"]
 macos-printing = ["macos", "ferroui-native/printing", "dep:ferroui-printing", "dep:ferroui-microcom"]
 ios = ["dep:ferroui-ios", "dep:objc2", "dep:objc2-ui-kit", "ferroui-controls/text-menu", "ferroui-controls/autofill"]
 ios-skia = ["ios", "skia", "harfbuzz"]
