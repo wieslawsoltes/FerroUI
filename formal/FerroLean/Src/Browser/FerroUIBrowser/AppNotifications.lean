@@ -250,4 +250,24 @@ theorem ts_page_of (controlled others : List Page) (inScope : Page → Bool) (p 
       List.filter_eq_nil_iff.mpr (fun q hq => by simp [h q hq])
     simp [none_left]
 
+/-- A function the page calls: `Fn` or `FnMut`, and the types of its arguments. -/
+structure PageFunction where
+  changes : Bool
+  arguments : List String
+  deriving DecidableEq
+
+/-- The name what calls it is exported by: nothing of its kind. -/
+def PageFunction.exported (f : PageFunction) : List String := f.arguments
+
+/-- `ActivatedFunction` (`browser_app_notification_manager.rs`): functions of one kind are told apart
+    by their names, and two kinds of the same arguments are not. -/
+theorem functions_of_one_kind_have_names_of_their_own :
+    (∀ f g : PageFunction, f.changes = g.changes → f.exported = g.exported → f = g) ∧
+    (∃ f g : PageFunction, f ≠ g ∧ f.exported = g.exported) := by
+  constructor
+  · intro f g kind name
+    cases f; cases g
+    simp_all [PageFunction.exported]
+  · exact ⟨⟨true, ["String"]⟩, ⟨false, ["String"]⟩, by decide, rfl⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.AppNotifications
