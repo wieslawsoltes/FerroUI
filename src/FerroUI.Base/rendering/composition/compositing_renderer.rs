@@ -987,7 +987,7 @@ impl CompositingRenderer {
             if !visual.is_attached_to_visual_tree() || !visual.is_deferred_offscreen() {
                 return false;
             }
-            if !visual.is_effectively_visible() {
+            if !visual.is_drawn() {
                 let mut hidden = Vec::new();
                 visual.wake_deferred_subtree(&mut hidden);
                 for node in hidden {
@@ -1152,8 +1152,9 @@ impl CompositingRenderer {
             if !visual.is_attached_to_visual_tree() {
                 continue;
             }
-            // Skip recording hidden visuals until they become effectively visible again.
-            if !visual.is_effectively_visible() {
+            // Skip recording hidden visuals until they become effectively visible again. What an
+            // element shows while its hide animation runs is not hidden yet.
+            if !visual.is_drawn() {
                 if visual.is_deferred_offscreen() {
                     let mut hidden = Vec::new();
                     visual.wake_deferred_subtree(&mut hidden);
