@@ -758,6 +758,8 @@ pub(crate) fn add(library: &mut Library) {
             let object = call.this.clone().ok_or_else(|| Fault::error(91))?;
             Ok(object.downcast::<Application>().ok_or_else(|| Fault::error(438))?.0.clone())
         });
+        crate::extras::add_to_application(class);
+        crate::dialogs::add_to_application(class);
         calls::add_functions(class, |this| &this.0, false);
         class.is_global();
         for event in workbook::application_events() {

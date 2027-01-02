@@ -205,7 +205,7 @@ fn read_external(package: &Package, uri: &str, dates: DateSystem) -> Option<Exte
             cells.set_value(at, &value);
         }
     }
-    Some(ExternalWorkbook { target, sheets })
+    Some(ExternalWorkbook { target, sheets, id: None })
 }
 
 fn read_calculation(element: &Element) -> CalculationSettings {
@@ -375,9 +375,10 @@ pub(crate) fn read_package(package: Package) -> Result<(Workbook, Source)> {
     let people = persons.as_ref().map(read_people).unwrap_or_default();
     let externals = root.child_local("externalReferences").into_iter().flat_map(Element::elements);
     let externals = externals.map(|element| {
-        let uri = element.attr_ns(Ns::R, "id").and_then(|id| reading.resolve(&uri, id));
-        uri.and_then(|uri| read_external(&reading, &uri, workbook.dates))
-            .unwrap_or_else(|| ExternalWorkbook { target: "".into(), sheets: Vec::new() })
+        let id = element.attr_ns(Ns::R, "id");
+        let uri = id.and_then(|id| reading.resolve(&uri, id));
+        let link = uri.and_then(|uri| read_external(&reading, &uri, workbook.dates)).unwrap_or_default();
+        ExternalWorkbook { id: id.map(Into::into), ..link }
     });
     workbook.external = Arc::new(externals.collect());
 
@@ -783,10 +784,16 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 && Arc::ptr_eq(&original.names, &workbook.names)
                 && Arc::ptr_eq(&original.pivot_caches, &workbook.pivot_caches)
                 && Arc::ptr_eq(&original.slicer_caches, &workbook.slicer_caches)
+                && Arc::ptr_eq(&original.external, &workbook.external)
                 && tabs(original) == tabs(workbook)
         });
+    let has_old_links = original.is_some_and(|original| Arc::ptr_eq(&original.external, &workbook.external));
+    let links = (!has_old_links).then(|| crate::external::write(&mut package, &uri, &workbook.external));
     let root = (!is_same).then(|| {
         let mut root = write_workbook(workbook, source, &plans, &ids, &caches, is_changed);
+        if let Some(links) = links {
+            replace_child(&mut root, "externalReferences", links);
+        }
         if !slicers.is_empty() || !source.slicers.is_empty() {
             replace_workbook_lists(&mut root, &slicers, &|id| package.rels(&uri).get(id).is_some());
         }
@@ -1128,6 +1135,16 @@ const ORDER: [&str; 20] = [
     "webPublishObjects",
     "extLst",
 ];
+
+/// Gives the workbook part another list, or none.
+fn replace_child(root: &mut Element, local: &str, new: Option<Element>) {
+    root.children.retain(|child| !matches!(child, Node::Element(child) if child.local == local));
+    let Some(new) = new else { return };
+    let place = |local: &str| ORDER.iter().position(|known| *known == local);
+    let is_behind = |child: &Node| matches!(child, Node::Element(child) if place(&child.local) > place(local));
+    let at = root.children.iter().position(is_behind).unwrap_or(root.children.len());
+    root.children.insert(at, Node::Element(new));
+}
 
 fn write_workbook(
     workbook: &Workbook,

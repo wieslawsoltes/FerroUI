@@ -386,8 +386,40 @@ fn select<T: ShapeLike>(this: &T, replaces: bool) -> Outcome {
     Ok(Value::TRUE)
 }
 
+/// The places and sizes that all objects of a list get.
+fn add_sizes(class: &mut ClassBuilder<'_, OldObjects>) {
+    type Side = fn(&mut super::place::Area) -> &mut f64;
+    const SIDES: [(&str, Side); 4] = [
+        ("Left", |area| &mut area.left),
+        ("Top", |area| &mut area.top),
+        ("Width", |area| &mut area.width),
+        ("Height", |area| &mut area.height),
+    ];
+    fn this_of<'a>(call: &'a Call<'_>) -> Outcome<&'a OldObjects> {
+        call.this.as_ref().and_then(|this| this.downcast::<OldObjects>()).ok_or_else(|| Fault::error(91))
+    }
+    for (name, side) in SIDES {
+        class
+            .member(ferroui_visualbasic_runtime::CallKind::Get, format!("{name} As Variant"), move |call| {
+                let all =
+                    this_of(call)?.shapes().iter().map(|shape| Ok(*side(&mut shape.area()?))).collect::<Outcome<Vec<_>>>()?;
+                Ok(crate::format::common_value(all, Value::Double))
+            })
+            .member(ferroui_visualbasic_runtime::CallKind::Let, format!("{name}(Value)"), move |call| {
+                let value = call.number(0)?;
+                super::each(this_of(call)?, |shape| {
+                    let mut area = shape.area()?;
+                    *side(&mut area) = value;
+                    shape.set_area(area)
+                })?;
+                Ok(Value::Empty)
+            });
+    }
+}
+
 fn add_many(class: &mut ClassBuilder<'_, OldObjects>, name: &str) {
     crate::common(class, |this| &this.place.excel, |this| this.place.object());
+    add_sizes(class);
     class
         .get("Count As Long", |_, this| Ok(Value::Long(this.ids()?.len() as i32)))
         .get("Item(Index) As Object", |call, this| Ok(this.item(call)?.into()))
@@ -398,6 +430,14 @@ fn add_many(class: &mut ClassBuilder<'_, OldObjects>, name: &str) {
         })
         .get("ShapeRange As ShapeRange", |_, this| {
             Ok(Object::new(ShapeRange { place: this.place.clone(), shapes: this.members() }).into())
+        })
+        .get("Locked As Variant", |_, this| {
+            let all = this.shapes().iter().map(|shape| Ok(shape.drawing()?.is_locked)).collect::<Outcome<Vec<_>>>()?;
+            Ok(crate::format::common_value(all, Value::Boolean))
+        })
+        .get("PrintObject As Variant", |_, this| {
+            let all = this.shapes().iter().map(|shape| Ok(shape.drawing()?.is_printed)).collect::<Outcome<Vec<_>>>()?;
+            Ok(crate::format::common_value(all, Value::Boolean))
         })
         .set("Visible(Value As Boolean)", |call, this| {
             let is_visible = call.flag(0)?;
@@ -414,6 +454,24 @@ fn add_many(class: &mut ClassBuilder<'_, OldObjects>, name: &str) {
         .set("Value(Value As Variant)", |call, this| {
             let value = call.plain(0)?;
             super::each(this, |shape| OldObject { shape, class: "" }.set_number(&value))
+        })
+        .set("Locked(Value As Boolean)", |call, this| {
+            let value = call.flag(0)?;
+            super::each(this, |shape| shape.change(|drawing| drawing.is_locked = value))
+        })
+        .set("PrintObject(Value As Boolean)", |call, this| {
+            let value = call.flag(0)?;
+            super::each(this, |shape| shape.change(|drawing| drawing.is_printed = value))
+        })
+        .function("Duplicate As Object", |_, this| {
+            let made = this.shapes().iter().map(|shape| shape.duplicate()?.id()).collect::<Outcome<Vec<_>>>()?;
+            this.place.book.select_drawings(&made);
+            Ok(Value::TRUE)
+        })
+        .function("Cut As Variant", |_, this| {
+            let copied = this.shapes().iter().map(Shape::copied).collect::<Outcome<_>>()?;
+            this.place.excel.copy_drawings(copied);
+            super::each(this, |shape| shape.delete()).map(|()| Value::TRUE)
         })
         .function("Delete As Variant", |_, this| super::each(this, |shape| shape.delete()).map(|()| Value::TRUE))
         .function("Copy As Variant", |_, this| {

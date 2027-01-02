@@ -236,6 +236,7 @@ commands! {
     NameManager, "Name Manager…", "Ctrl+F3";
     DefineName, "Define Name…", "";
     CreateNames, "Create from Selection…", "Ctrl+Shift+F3";
+    ApplyNames, "Apply Names…", "";
     TracePrecedents, "Trace Precedents", "";
     TraceDependents, "Trace Dependents", "";
     TraceError, "Trace Error", "";
@@ -265,6 +266,7 @@ commands! {
     DataTable, "Data Table…", "";
     GroupCells, "Group…", "Alt+Shift+Right";
     UngroupCells, "Ungroup…", "Alt+Shift+Left";
+    AutoOutline, "Auto Outline", "";
     ClearOutline, "Clear Outline", "";
     ShowDetail, "Show Detail", "";
     HideDetail, "Hide Detail", "";
@@ -535,7 +537,8 @@ impl EditorCommand {
             C::MoveChart => "MoveOrCopySheet",
             C::InsertTextBox | C::EditDrawingText => "TextBox",
             C::OpenLink => "InsertLink",
-            C::CreateNames => "DefineName",
+            C::CreateNames | C::ApplyNames => "DefineName",
+            C::AutoOutline => "GroupCells",
             C::CalculateNow | C::CalculateAll => "Calculate",
             C::GoalSeek | C::DataTable | C::ScenarioManager => "WhatIf",
             C::NewFormatRule | C::ManageFormatRules => "ConditionalFormats",

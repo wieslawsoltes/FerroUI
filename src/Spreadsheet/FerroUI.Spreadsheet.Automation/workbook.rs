@@ -2,7 +2,7 @@
 
 use crate::excel::failed;
 use crate::sheets::{Sheets, SheetsKind};
-use crate::{application, listed, place_of, Book, Excel, OpenRequest, SaveRequest};
+use crate::{application, listed, place_of, printing, Book, Excel, OpenRequest, SaveRequest};
 use ferroui_spreadsheet_core::workbook::WorkbookProtection;
 use ferroui_spreadsheet_core::worksheet::Hyperlink as Link;
 use ferroui_spreadsheet_core::{DateSystem, SheetId, Workbook};
@@ -318,29 +318,10 @@ fn add_file(class: &mut ClassBuilder<'_, WorkbookObject>) {
             this.book.save(&request).map_err(failed)
         })
         .function(CLOSE, |call, this| close(call, &this.excel, &this.book))
-        .method(EXPORT, |call, this| {
-            if call.long(0)? != 0 {
-                return Err(failed("Only PDF files can be written."));
-            }
-            let path = match call.optional_text(1)? {
-                Some(path) => path.to_str(),
-                None => format!("{}.pdf", full_name(&*this.book)),
-            };
-            this.excel.settled(call.machine, &this.book, |_| ())?;
-            this.book.export(&path, &this.all_sheets()?).map_err(failed)
-        })
-        .function(PRINT_OUT, |call, this| {
-            let (excel, book, is_preview) = (this.excel.clone(), this.book.clone(), call.flag_or(3, false)?);
-            let sheets = this.all_sheets()?;
-            this.excel.ask_for_book(call.machine, &this.book, "BeforePrint", &[], move |machine| {
-                excel.settled(machine, &book, |_| ())?;
-                book.print(&sheets, is_preview).map_err(failed)?;
-                Ok(Value::TRUE)
-            })
-        })
-        .method("PrintPreview([EnableChanges])", |_, this| this.book.print(&this.all_sheets()?, true).map_err(failed))
         .get("BuiltinDocumentProperties As Object", |_, this| properties(this, false))
         .get("CustomDocumentProperties As Object", |_, this| properties(this, true));
+    printing::add_to(class, |this| Ok((this.excel.clone(), this.book.clone(), this.all_sheets()?, Vec::new())));
+    printing::add_export(class, |this| Ok((this.excel.clone(), this.book.clone(), this.all_sheets()?, Vec::new())));
     for (name, property) in [("Title", "Title"), ("Author", "Author"), ("Subject", "Subject"), ("Keywords", "Keywords")] {
         class.member(ferroui_visualbasic_runtime::CallKind::Get, format!("{name} As String"), move |call| {
             let store = this_of(call)?.book.properties(false).ok_or_else(|| Fault::error(445))?;
@@ -368,10 +349,6 @@ fn properties(this: &WorkbookObject, is_custom: bool) -> Outcome {
 const SAVE_AS: &str = "SaveAs([FileName], [FileFormat], [Password], [WriteResPassword], [ReadOnlyRecommended], \
                        [CreateBackup], [AccessMode], [ConflictResolution], [AddToMru], [TextCodepage], \
                        [TextVisualLayout], [Local]) As Variant";
-const EXPORT: &str = "ExportAsFixedFormat(Type As XlFixedFormatType, [FileName], [Quality], [IncludeDocProperties], \
-                      [IgnorePrintAreas], [From], [To], [OpenAfterPublish], [FixedFormatExtClassPtr])";
-const PRINT_OUT: &str = "PrintOut([From], [To], [Copies], [Preview], [ActivePrinter], [PrintToFile], [Collate], \
-                         [PrToFileName], [IgnorePrintAreas]) As Variant";
 
 fn add_content(class: &mut ClassBuilder<'_, WorkbookObject>) {
     class
@@ -442,7 +419,7 @@ fn add_content(class: &mut ClassBuilder<'_, WorkbookObject>) {
             this.excel.change(&this.book, |workbook| workbook.refresh_pivots(true, &environment))
         })
         .function("LinkSources([Type]) As Variant", |_, this| {
-            let links = this.read(|workbook| workbook.external.iter().map(|own| own.target.to_string()).collect::<Vec<_>>())?;
+            let links = this.read(|workbook| workbook.external.iter().map(|own| own.shown_target()).collect::<Vec<_>>())?;
             if links.is_empty() {
                 return Ok(Value::Empty);
             }
@@ -498,6 +475,7 @@ pub(crate) fn add(library: &mut Library) {
         add_file(class);
         add_content(class);
         crate::pivots::add_to_workbook(class);
+        crate::extras::add_to_workbook(class);
         crate::lists::add_to_workbook(class);
         crate::rules::add_to_workbook(class);
         class

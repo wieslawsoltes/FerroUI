@@ -4,7 +4,7 @@ use super::evaluate::{CalculationEnvironment, CalculationProgress, Complete, Eva
 use super::graph::{covering, removed_sheets, sheet_names, CellSet, Graph, Group};
 use super::value::{AreaRef, Array, Value};
 use crate::address::{CellRef, RangeRef};
-use crate::formula::{Expression, Formula, FormulaKind};
+use crate::formula::{Expression, Formula, FormulaKind, Reference};
 use crate::value::{CellValue, ErrorKind};
 use crate::workbook::{CalculationMode, Workbook};
 use crate::worksheet::SheetId;
@@ -299,6 +299,22 @@ impl Calculator {
             }
             if !sheet.spills.is_empty() {
                 changed.extend(clear_broken_spills(workbook, id, &plain, &typed, &mut dirty_cells));
+            }
+        }
+        if marks && !Arc::ptr_eq(&before.external, &workbook.external) {
+            let reads_others = |expression: &Expression| {
+                let mut is_found = false;
+                expression.visit(&mut |part| {
+                    if let Expression::Reference(Reference { sheet: Some(prefix), .. })
+                    | Expression::Name { sheet: Some(prefix), .. } = part
+                    {
+                        is_found |= prefix.workbook.is_some();
+                    }
+                });
+                is_found
+            };
+            for (_, group) in self.graph.groups().filter(|(_, group)| reads_others(&group.formula.expression)) {
+                cells_of(workbook, group.sheet, &group.formula, group.region, &mut dirty_cells);
             }
         }
         self.graph.refresh();

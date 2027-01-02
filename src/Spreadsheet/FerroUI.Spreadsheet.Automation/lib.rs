@@ -24,11 +24,14 @@
 //! What a macro changes is one step for undo. Ranges are the addresses of cells and not copies of
 //! them, and arrays are written and read at once, so that macros for many cells are fast.
 
+mod analysis;
 mod application;
 mod calls;
 mod charts;
 mod comments;
+mod dialogs;
 mod excel;
+mod extras;
 mod format;
 mod host;
 mod lists;
@@ -36,6 +39,7 @@ mod memory;
 mod names;
 mod page;
 mod pivots;
+mod printing;
 mod project;
 mod range;
 mod reference;
@@ -51,9 +55,11 @@ mod windows;
 mod workbook;
 
 pub use calls::Registration;
+pub use dialogs::DialogRequest;
 pub use excel::{Excel, KeyMacro, Timer};
-pub use host::{Appearance, Book, Host, OpenRequest, SaveRequest};
+pub use host::{Appearance, Book, Host, Mark, OpenRequest, SaveRequest};
 pub use memory::{MemoryBook, MemoryHost};
+pub use printing::Printed;
 pub use range::Range;
 
 use ferroui_visualbasic_host::enumerations;
@@ -75,25 +81,26 @@ pub(crate) fn common<T: HostObject>(class: &mut ClassBuilder<'_, T>, excel: fn(&
 }
 
 /// Properties that only keep what they are given, as they have no meaning here. Each has its type
-/// and its first value.
+/// and its first value. A name can have its class before a dot, where several classes have it.
 pub(crate) fn keep<T: HostObject>(
     class: &mut ClassBuilder<'_, T>,
     list: &[(&'static str, &'static str, i32)],
     excel: fn(&Call<'_>) -> Outcome<Excel>,
 ) {
     for (name, of, first) in list {
-        let (name, first) = (*name, *first);
+        let (key, first) = (*name, *first);
+        let name = key.rsplit_once('.').map_or(key, |(_, name)| name);
         let usual = match *of {
             "Boolean" => Value::Boolean(first != 0),
             "Double" => Value::Double(f64::from(first)),
             _ => Value::Long(first),
         };
         class.member(CallKind::Get, format!("{name} As {of}"), move |call| {
-            Ok(excel(call)?.0.kept.borrow().get(name).cloned().unwrap_or_else(|| usual.clone()))
+            Ok(excel(call)?.0.kept.borrow().get(key).cloned().unwrap_or_else(|| usual.clone()))
         });
         class.member(CallKind::Let, format!("{name}(Value As {of})"), move |call| {
             let value = call.plain(0)?;
-            excel(call)?.0.kept.borrow_mut().insert(name, value);
+            excel(call)?.0.kept.borrow_mut().insert(key, value);
             Ok(Value::Empty)
         });
     }
@@ -123,7 +130,16 @@ impl Excel {
     }
 }
 
+/// What Excel has and this application does not, such as data models, mail and lists on servers.
+const MISSING: &str = include_str!("missing.txt");
+
 fn build() -> Rc<Library> {
+    let mut library = library_without_missing();
+    library.complete(MISSING);
+    Rc::new(library)
+}
+
+fn library_without_missing() -> Library {
     let mut library = Library::new("Excel", "Microsoft Excel 16.0 Object Library");
     application::add(&mut library);
     workbook::add(&mut library);
@@ -131,6 +147,7 @@ fn build() -> Rc<Library> {
     windows::add(&mut library);
     range::add(&mut library);
     format::add(&mut library);
+    search::add_classes(&mut library);
     styles::add(&mut library);
     names::add(&mut library);
     comments::add(&mut library);
@@ -140,6 +157,9 @@ fn build() -> Rc<Library> {
     shapes::add(&mut library);
     charts::add(&mut library);
     pivots::add(&mut library);
+    analysis::add(&mut library);
+    extras::add(&mut library);
+    dialogs::add(&mut library);
     enumerations::add(&mut library, enumerations::EXCEL);
-    Rc::new(library)
+    library
 }

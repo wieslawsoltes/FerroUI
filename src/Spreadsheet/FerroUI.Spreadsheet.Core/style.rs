@@ -510,6 +510,52 @@ impl StyleChange {
         *self == Self::default()
     }
 
+    /// The change that gives a cell the look of `style`.
+    pub fn all_of(style: &CellStyle) -> Self {
+        let (font, borders, alignment) = (&style.font, &style.borders, &style.alignment);
+        Self {
+            font_name: Some(font.name.clone()),
+            font_size: Some(font.size),
+            font_color: Some(font.color),
+            font_scheme: Some(font.scheme),
+            bold: Some(font.bold),
+            italic: Some(font.italic),
+            strikethrough: Some(font.strikethrough),
+            underline: Some(font.underline),
+            position: Some(font.position),
+            fill: Some(style.fill.clone()),
+            left: Some(borders.left),
+            right: Some(borders.right),
+            top: Some(borders.top),
+            bottom: Some(borders.bottom),
+            diagonal: Some((borders.diagonal, borders.diagonal_up, borders.diagonal_down)),
+            inner_horizontal: None,
+            inner_vertical: None,
+            horizontal: Some(alignment.horizontal),
+            vertical: Some(alignment.vertical),
+            wrap: Some(alignment.wrap),
+            shrink_to_fit: Some(alignment.shrink_to_fit),
+            indent: Some(alignment.indent),
+            rotation: Some(alignment.rotation),
+            is_stacked: Some(alignment.is_stacked),
+            reading_order: Some(alignment.reading_order),
+            number_format: Some(style.number_format.clone()),
+            locked: Some(style.protection.locked),
+            formula_hidden: Some(style.protection.hidden),
+        }
+    }
+
+    /// Whether a style has all that the change would give it.
+    pub fn is_in(&self, style: &CellStyle) -> bool {
+        let mut changed = style.clone();
+        self.apply(&mut changed);
+        // A name of a font is the same whether the font was picked or comes from the theme.
+        if self.font_scheme.is_none() {
+            changed.font.scheme = style.font.scheme;
+        }
+        changed == *style
+    }
+
     pub fn apply(&self, style: &mut CellStyle) {
         let font = &mut style.font;
         if self.font_name.is_some() {

@@ -61,6 +61,14 @@ impl Formula {
         (i64::from(cell.row) - i64::from(self.origin.row), i64::from(cell.column) - i64::from(self.origin.column))
     }
 
+    /// The formula as it reads in a cell, with its references moved there.
+    pub fn expression_at(&self, cell: CellRef) -> std::borrow::Cow<'_, Expression> {
+        match self.offset(cell) {
+            (0, 0) => std::borrow::Cow::Borrowed(&self.expression),
+            (rows, columns) => std::borrow::Cow::Owned(self.expression.copied_by(rows, columns)),
+        }
+    }
+
     /// The cells of an array of a fixed size, or of a what-if table, that the formula in `cell` fills.
     pub fn fixed_range(&self, cell: CellRef) -> Option<RangeRef> {
         let (FormulaKind::Array(range) | FormulaKind::DataTable { range, .. }) = self.kind else {

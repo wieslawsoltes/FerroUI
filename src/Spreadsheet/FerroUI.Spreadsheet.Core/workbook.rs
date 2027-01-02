@@ -164,10 +164,12 @@ pub struct Workbook {
 }
 
 /// Another workbook that formulas refer to, with the values its cells had.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ExternalWorkbook {
     /// The path or address.
     pub target: Arc<str>,
+    /// The identifier of the relationship that leads to it in the file it was read from.
+    pub id: Option<Arc<str>>,
     pub sheets: Vec<(Arc<str>, CellStore)>,
 }
 

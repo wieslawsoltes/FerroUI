@@ -169,7 +169,7 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::RotateDrawings => commands(&[C::RotateRight, C::RotateLeft, C::FlipVertical, C::FlipHorizontal]),
         F::DrawingPlacement => commands(&[C::MoveAndSizeWithCells, C::MoveWithCells, C::KeepPlace]),
         F::CalculationOptions => grouped(&[&[C::CalculateAutomatically, C::CalculateManually], &[C::IterativeCalculation]]),
-        F::DefineName => commands(&[C::DefineName, C::CreateNames]),
+        F::DefineName => commands(&[C::DefineName, C::CreateNames, C::ApplyNames]),
         F::RemoveArrows => commands(&[C::RemoveArrows, C::RemovePrecedentArrows, C::RemoveDependentArrows]),
         F::ErrorChecking => commands(&[C::ErrorChecking, C::TraceError, C::ErrorCheckingOptions]),
         F::WhatIf => commands(&[C::ScenarioManager, C::GoalSeek, C::DataTable]),
@@ -184,7 +184,7 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
             let entry = |kind: ControlKind| other(kind.label(), move |editor| editor.draw_control(kind));
             ControlKind::ALL.into_iter().map(entry).collect()
         }
-        F::GroupCells => commands(&[C::GroupCells]),
+        F::GroupCells => commands(&[C::GroupCells, C::AutoOutline]),
         F::UngroupCells => commands(&[C::UngroupCells, C::ClearOutline]),
         F::FreezePanes => commands(&[C::FreezePanes, C::FreezeTopRow, C::FreezeFirstColumn]),
         F::HighlightRules => cells::quick_rules(&crate::editor::dialogs::quick_rules::QuickRule::HIGHLIGHT),

@@ -1,5 +1,6 @@
 //! What the object model needs from the application that shows the workbooks.
 
+use crate::printing::Printed;
 use ferroui_drawingml::theme::Theme;
 use ferroui_openxml_charts::{ChartDrawing, Part};
 use ferroui_spreadsheet_core::edit::Clip;
@@ -59,8 +60,37 @@ pub trait Host {
         false
     }
 
+    /// Whether a word is spelled correctly.
+    fn is_spelled(&self, _word: &str) -> bool {
+        true
+    }
+
+    /// Reads a text aloud.
+    fn speak(&self, _text: &str) {}
+
     /// Closes the application, when the macro is over.
     fn quit(&self) {}
+}
+
+/// What auditing shows on a worksheet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Mark {
+    /// One more level of arrows from the cells that a formula reads, or one less.
+    Precedents {
+        cell: CellRef,
+        is_removed: bool,
+    },
+    /// The same to the formulas that read a cell.
+    Dependents {
+        cell: CellRef,
+        is_removed: bool,
+    },
+    /// Arrows from where the error of a cell comes from.
+    Error(CellRef),
+    NoArrows,
+    InvalidCells,
+    NoCircles,
 }
 
 /// How a macro wants the application to be.
@@ -202,8 +232,8 @@ pub trait Book {
         Err("Writing pictures is not possible here.".into())
     }
 
-    /// Writes worksheets as a PDF file.
-    fn export(&self, _path: &str, _sheets: &[SheetId]) -> Result<(), String> {
+    /// Writes worksheets or cells as a PDF file.
+    fn export(&self, _path: &str, _what: &Printed) -> Result<(), String> {
         Err("Writing PDF files is not possible here.".into())
     }
 
@@ -235,8 +265,16 @@ pub trait Book {
         "ThisWorkbook".into()
     }
 
-    /// Prints worksheets, or shows how they would be.
-    fn print(&self, _sheets: &[SheetId], _is_preview: bool) -> Result<(), String> {
+    /// Prints worksheets or cells, or shows how they would be.
+    fn print(&self, _what: &Printed, _is_preview: bool) -> Result<(), String> {
         Err("Printing is not possible here.".into())
+    }
+
+    /// Shows or hides arrows between formulas and cells, or circles around invalid values.
+    fn mark(&self, _sheet: SheetId, _what: Mark) {}
+
+    /// Puts a picture of cells on the clipboard.
+    fn copy_picture(&self, _sheet: SheetId, _cells: RangeRef) -> Result<(), String> {
+        Err("Copying a picture is not possible here.".into())
     }
 }

@@ -17,6 +17,7 @@ mod flash;
 mod formats;
 mod groups;
 mod imports;
+mod links;
 mod moves;
 mod named;
 mod outline;

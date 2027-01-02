@@ -868,3 +868,40 @@ fn slicers_read_as_they_were_written() {
     let text = String::from_utf8(package.part("/xl/workbook.xml").unwrap().data().unwrap().to_vec()).unwrap();
     assert!(!text.to_lowercase().contains("slicer"), "{text}");
 }
+
+#[test]
+fn links_to_other_workbooks_are_written() {
+    use ferroui_spreadsheet_core::edit::Entry;
+    let mut other = Workbook::default();
+    let (first, cell) = (other.active_sheet, CellRef::new(1, 1));
+    other.enter(first, &[RangeRef::cell(cell)], cell, Entry { text: "five & six", now: 0.0 }).unwrap();
+    let mut book = Workbook::default();
+    let sheet = book.active_sheet;
+    for (row, text) in [(0, "=[My Data.xlsx]Sheet1!B2"), (1, "='C:\\Data\\[Plan.xlsx]2027'!A1")] {
+        let cell = CellRef::new(row, 0);
+        book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 0.0 }).unwrap();
+    }
+    book.update_link(0, &other).unwrap();
+    let bytes = write(&book, &Source::default()).unwrap();
+    let (mut again, source) = read(bytes).unwrap();
+    let texts = |book: &Workbook| {
+        let sheet = book.sheet_at(0).unwrap().id;
+        [0, 1].map(|row| book.input_text(sheet, CellRef::new(row, 0)))
+    };
+    assert_eq!(texts(&again), ["='[My Data.xlsx]Sheet1'!B2", "='C:\\Data\\[Plan.xlsx]2027'!A1"]);
+    assert_eq!(&*again.external[1].target, "file:///C:\\Data\\Plan.xlsx");
+    assert_eq!(again.external[0].sheets[0].1.value(cell).to_string(), "five & six");
+    // What is not changed stays as it is, and a broken link leaves the file.
+    let parts = |bytes: Vec<u8>| {
+        let package = Package::open(bytes).unwrap();
+        let uris = package.parts().iter().map(|part| part.uri().to_owned()).filter(|uri| uri.contains("external"));
+        uris.collect::<Vec<_>>()
+    };
+    assert_eq!(parts(write(&again, &source).unwrap()).len(), 2);
+    again.break_link(0).unwrap();
+    let bytes = write(&again, &source).unwrap();
+    assert_eq!(parts(bytes.clone()), ["/xl/externalLinks/externalLink2.xml"]);
+    let (last, _) = read(bytes).unwrap();
+    assert_eq!(last.input_text(last.sheet_at(0).unwrap().id, CellRef::new(1, 0)), "='C:\\Data\\[Plan.xlsx]2027'!A1");
+    assert!(read(write(&Workbook::default(), &source).unwrap()).unwrap().0.external.is_empty());
+}

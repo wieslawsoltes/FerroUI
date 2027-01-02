@@ -26,7 +26,14 @@ const DYNAMIC_A1: Notation = Notation { is_r1c1: false, is_dynamic: true };
 const DYNAMIC_R1C1: Notation = Notation { is_r1c1: true, is_dynamic: true };
 
 /// The text of the formula of a cell.
-fn formula_of(formula: &Formula, cell: CellRef, notation: Notation) -> String {
+fn formula_of(workbook: &Workbook, formula: &Formula, cell: CellRef, notation: Notation) -> String {
+    if let Some(expression) = workbook.with_link_names(&formula.expression) {
+        return shown_formula(&Formula { expression, ..formula.clone() }, cell, notation);
+    }
+    shown_formula(formula, cell, notation)
+}
+
+fn shown_formula(formula: &Formula, cell: CellRef, notation: Notation) -> String {
     let expression = formula.at(cell);
     let expression = if notation.is_dynamic { expression } else { legacy_form(&expression).unwrap_or(expression) };
     match notation.is_r1c1 {
@@ -97,11 +104,11 @@ impl Range {
     }
 
     fn formula(&self, machine: &mut Machine, notation: Notation) -> Outcome {
-        self.gather(machine, false, |_, sheet, cell| match sheet.cells.formula(cell) {
-            Some(formula) => Value::text(formula_of(formula, cell, notation)),
+        self.gather(machine, false, |workbook, sheet, cell| match sheet.cells.formula(cell) {
+            Some(formula) => Value::text(formula_of(workbook, formula, cell, notation)),
             None => match sheet.spill_at(cell).and_then(|(anchor, _)| sheet.cells.formula(anchor).map(|own| (own, anchor))) {
                 Some((formula, anchor)) if matches!(formula.kind, FormulaKind::Array(_)) => {
-                    Value::text(formula_of(formula, anchor, notation))
+                    Value::text(formula_of(workbook, formula, anchor, notation))
                 }
                 _ => constant_text(&sheet.cells.value(cell)),
             },
@@ -253,10 +260,10 @@ fn add_formula(class: &mut ClassBuilder<'_, Range>) {
         .get("FormulaR1C1Local As Variant", |call, this| this.formula(call.machine, R1C1))
         .set("FormulaR1C1Local(Value)", |call, this| set_formula(call, this, R1C1))
         .get("FormulaArray As Variant", |_, this| {
-            let text = this.uniform(|_, sheet, cell| {
+            let text = this.uniform(|workbook, sheet, cell| {
                 let found = sheet.spill_at(cell).map(|(anchor, _)| anchor).unwrap_or(cell);
                 match sheet.cells.formula(found) {
-                    Some(formula) => formula_of(formula, found, DYNAMIC_A1),
+                    Some(formula) => formula_of(workbook, formula, found, DYNAMIC_A1),
                     None => sheet.cells.value(cell).to_string(),
                 }
             })?;

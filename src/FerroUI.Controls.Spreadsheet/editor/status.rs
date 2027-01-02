@@ -525,6 +525,8 @@ impl EditorStatus {
                 | C::InsertSparklines
                 | C::RemoveSparklines
                 | C::CreateNames
+                | C::ApplyNames
+                | C::AutoOutline
                 | C::ErrorChecking
                 | C::Spelling
                 | C::TextToColumns

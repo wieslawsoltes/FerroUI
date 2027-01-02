@@ -1,7 +1,7 @@
 //! Groups of rows and columns that open and close.
 
 use super::{EditError, Result};
-use crate::address::{MAX_COLUMNS, MAX_ROWS};
+use crate::address::{RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::workbook::{Workbook, WorkbookError};
 use crate::worksheet::{Axis, SheetId};
 use std::sync::Arc;
@@ -61,6 +61,54 @@ impl Axis {
             close(&mut open);
         }
         groups
+    }
+}
+
+/// What formulas sum up in one direction: the place of the sum with the first and last place of what
+/// it is made of.
+#[derive(Default)]
+struct Sums {
+    before: Vec<(u32, u32, u32)>,
+    after: Vec<(u32, u32, u32)>,
+}
+
+impl Sums {
+    fn add(&mut self, at: u32, spans: &[(u32, u32)]) {
+        let Some(first) = spans.iter().map(|span| span.0).min() else { return };
+        let last = spans.iter().map(|span| span.1).max().unwrap_or(first);
+        if first == last {
+            return;
+        }
+        if last < at {
+            self.before.push((at, first, last));
+        } else if first > at {
+            self.after.push((at, first, last));
+        }
+    }
+
+    /// The groups from the outermost on, and whether their sums come after them.
+    fn groups(self) -> (Vec<(u32, u32)>, bool) {
+        let is_after = self.before.len() >= self.after.len();
+        let mut sums = if is_after { self.before } else { self.after };
+        // Sums of sums have what these are made of in their group too.
+        sums.sort_by_key(|(at, ..)| if is_after { *at } else { u32::MAX - at });
+        let mut groups: Vec<(u32, (u32, u32))> = Vec::new();
+        for (at, first, last) in sums {
+            let inner = groups.iter().filter(|(sum, _)| (first..=last).contains(sum));
+            let own = inner.fold((first, last), |own, (_, inner)| (own.0.min(inner.0), own.1.max(inner.1)));
+            let own = if is_after { (own.0, at - 1) } else { (at + 1, own.1) };
+            let crosses = |other: (u32, u32)| {
+                own.0 <= other.1
+                    && other.0 <= own.1
+                    && !(own.0 <= other.0 && own.1 >= other.1 || other.0 <= own.0 && other.1 >= own.1)
+            };
+            if !groups.iter().any(|(_, other)| *other == own || crosses(*other)) {
+                groups.push((at, own));
+            }
+        }
+        let mut groups: Vec<(u32, u32)> = groups.into_iter().map(|(_, group)| group).collect();
+        groups.sort_by_key(|(first, last)| (std::cmp::Reverse(last - first), *first));
+        (groups, is_after)
     }
 }
 
@@ -131,6 +179,44 @@ impl Workbook {
         Ok(())
     }
 
+    /// Groups the rows and columns that formulas sum up, in place of all groups that are there.
+    /// Where the sums are, above or below and left or right, is as the formulas have it.
+    pub fn auto_outline(&mut self, id: SheetId, area: RangeRef) -> Result {
+        let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        let mut found = [Sums::default(), Sums::default()];
+        sheet.cells.for_each_formula(area, |cell, formula| {
+            let mut spans: [Vec<(u32, u32)>; 2] = Default::default();
+            formula.expression_at(cell).for_each_reference(&mut |reference| {
+                let Some((_, range)) = self.range_of(reference, id).filter(|(home, _)| *home == id) else { return };
+                if (range.start.column..=range.end.column).contains(&cell.column) {
+                    spans[0].push((range.start.row, range.end.row));
+                }
+                if (range.start.row..=range.end.row).contains(&cell.row) {
+                    spans[1].push((range.start.column, range.end.column));
+                }
+            });
+            for ((found, spans), at) in found.iter_mut().zip(spans).zip([cell.row, cell.column]) {
+                found.add(at, &spans);
+            }
+        });
+        let groups = found.map(Sums::groups);
+        if groups.iter().all(|(groups, _)| groups.is_empty()) {
+            return Err(EditError::NoData);
+        }
+        self.clear_outline(id)?;
+        for ((groups, is_after), is_rows) in groups.into_iter().zip([true, false]) {
+            let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
+            if !groups.is_empty() {
+                *(if is_rows { &mut sheet.summary_below } else { &mut sheet.summary_right }) = is_after;
+            }
+            for (first, last) in groups {
+                // More than seven levels are not possible; the innermost ones are left out.
+                let _ = self.group(id, is_rows, first, last, true);
+            }
+        }
+        Ok(())
+    }
+
     /// Takes all groups away.
     pub fn clear_outline(&mut self, id: SheetId) -> Result {
         for is_rows in [true, false] {
@@ -153,6 +239,28 @@ mod tests {
     use super::super::tests::*;
 
     #[test]
+    fn formulas_make_groups() {
+        let mut document = document(&[
+            ("B2", "1"),
+            ("C2", "2"),
+            ("D2", "=SUM(B2:C2)"),
+            ("B3", "1"),
+            ("B4", "=SUM(B2:B3)"),
+            ("B5", "5"),
+            ("B6", "6"),
+            ("B7", "=B5+B6"),
+            ("B8", "=B4+B7"),
+        ]);
+        let sheet = document.workbook().active_sheet;
+        document.edit("", |workbook| workbook.auto_outline(sheet, super::RangeRef::ALL)).unwrap();
+        let sheet = document.workbook().sheet(sheet).unwrap();
+        let rows: Vec<_> = sheet.rows.groups(0, 20, true).iter().map(|own| (own.first, own.last, own.level)).collect();
+        assert_eq!(rows, [(1, 6, 1), (1, 2, 2), (4, 5, 2)]);
+        let columns: Vec<_> = sheet.columns.groups(0, 20, true).iter().map(|own| (own.first, own.last)).collect();
+        assert_eq!(columns, [(1, 2)]);
+    }
+
+    #[test]
     fn groups_open_and_close() {
         let mut document = document(&[]);
         let sheet = document.workbook().active_sheet;
@@ -164,10 +272,14 @@ mod tests {
             .unwrap();
         let rows = |document: &super::super::Document| document.workbook().sheet(sheet).unwrap().rows.clone();
         let groups = rows(&document).groups(0, 20, true);
-        assert_eq!(groups.iter().map(|group| (group.first, group.last, group.level, group.summary)).collect::<Vec<_>>(), [(1, 8, 1, 9), (2, 4, 2, 5)]);
+        assert_eq!(
+            groups.iter().map(|group| (group.first, group.last, group.level, group.summary)).collect::<Vec<_>>(),
+            [(1, 8, 1, 9), (2, 4, 2, 5)]
+        );
         document.edit("", |workbook| workbook.set_group_collapsed(sheet, true, groups[1], true)).unwrap();
         document.edit("", |workbook| workbook.set_group_collapsed(sheet, true, groups[0], true)).unwrap();
-        let hidden = |document: &super::super::Document| (0..10).filter(|row| rows(document).get(*row).is_hidden).collect::<Vec<_>>();
+        let hidden =
+            |document: &super::super::Document| (0..10).filter(|row| rows(document).get(*row).is_hidden).collect::<Vec<_>>();
         assert_eq!(hidden(&document), [1, 2, 3, 4, 5, 6, 7, 8]);
         document.edit("", |workbook| workbook.set_group_collapsed(sheet, true, groups[0], false)).unwrap();
         assert_eq!(hidden(&document), [2, 3, 4]);

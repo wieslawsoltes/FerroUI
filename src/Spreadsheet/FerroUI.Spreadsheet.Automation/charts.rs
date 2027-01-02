@@ -374,7 +374,7 @@ impl ChartOwner for ExcelChart {
 }
 
 /// Whether a part of a formula is like `R1C1`.
-fn has_r1c1(text: &str) -> bool {
+pub(crate) fn has_r1c1(text: &str) -> bool {
     let is_cell = |word: &str| {
         let rest = word.strip_prefix(['R', 'r'])?;
         let (row, column) = rest.split_once(['C', 'c'])?;

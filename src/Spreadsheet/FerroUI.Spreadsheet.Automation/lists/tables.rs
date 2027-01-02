@@ -41,6 +41,11 @@ impl HostObject for ListObject {
     }
 }
 
+/// The worksheet and the number of the table that an object is for.
+pub(crate) fn table_of(object: &Object) -> Option<(SheetPlace, u32)> {
+    object.downcast::<ListObject>().map(|table| (table.place.clone(), table.id))
+}
+
 impl ListObjects {
     fn all(&self) -> Outcome<Vec<(u32, Arc<str>)>> {
         self.0.read(|_, sheet| sheet.tables.iter().map(|table| (table.id, table.name.clone())).collect())
@@ -83,7 +88,7 @@ impl ListObjects {
 }
 
 /// The name of a table style, from a text or a style.
-fn style_name(call: &mut Call<'_>, at: usize) -> Outcome<Option<Arc<str>>> {
+pub(crate) fn style_name(call: &mut Call<'_>, at: usize) -> Outcome<Option<Arc<str>>> {
     if let Value::Object(Some(object)) = call.argument(at) {
         if let Some(style) = object.downcast::<TableStyle>() {
             return Ok(Some(style.name.clone()));

@@ -233,6 +233,9 @@ impl MemoryBook {
                     let chosen = next(files.title.clone()).map(|value| value.to_str()).transpose()?;
                     return files.finish(chosen.map(|path| vec![path.to_string()]));
                 }
+                if request.is::<crate::DialogRequest>() {
+                    return Ok(next("dialog".to_owned()).unwrap_or(Value::TRUE));
+                }
                 Err(ferroui_visualbasic_runtime::Fault::error(398))
             }
             Request::Form(_) => Err(ferroui_visualbasic_runtime::Fault::error(398)),

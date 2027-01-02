@@ -1,12 +1,12 @@
 //! `Range.Sort`, and `Sort` with its fields.
 
 use crate::excel::failed;
+use crate::extras::custom_lists;
 use crate::format::{color_argument, color_of_number};
 use crate::range::{range_argument, Range};
 use crate::sheets::{SheetObject, SheetPlace};
 use crate::{listed, place_of, Excel};
 use ferroui_spreadsheet_core::conditional::Icon;
-use ferroui_spreadsheet_core::edit::CUSTOM_LISTS;
 use ferroui_spreadsheet_core::filter::{SortBy, SortKey, SortState};
 use ferroui_spreadsheet_core::{Color, RangeRef, SheetId};
 use ferroui_visualbasic_runtime::{Call, ClassBuilder, Fault, HostObject, Library, Machine, Object, Outcome, Value};
@@ -89,12 +89,15 @@ pub(crate) fn sort_object(place: &SheetPlace, of: SortOf) -> Object {
 }
 
 /// The items of a custom list, by its number from 1 on, or as they are.
-fn custom_list(value: &Value) -> Outcome<Option<Arc<str>>> {
+fn custom_list(excel: &Excel, value: &Value) -> Outcome<Option<Arc<str>>> {
     Ok(match value {
         Value::Missing | Value::Empty | Value::Null => None,
         Value::String(text) if text.to_str().trim().is_empty() => None,
         Value::String(text) => Some(text.to_str().into()),
-        other => usize::try_from(other.to_i32()? - 1).ok().and_then(|at| CUSTOM_LISTS.get(at)).map(|list| list.join(",").into()),
+        other => usize::try_from(other.to_i32()? - 1)
+            .ok()
+            .and_then(|at| custom_lists(excel).into_iter().nth(at))
+            .map(|list| list.join(",").into()),
     })
 }
 
@@ -172,12 +175,15 @@ const SORT: &str = "Sort([Key1], [Order1 As XlSortOrder], [Key2], [Type], [Order
 
 pub(super) fn add_to_range(class: &mut ClassBuilder<'_, Range>) {
     class.function(SORT, |call, this| {
-        let custom = custom_list(&match call.plain(8)? {
-            // The first number stands for the usual order here.
-            Value::String(text) => Value::String(text),
-            other if other.is_missing() => other,
-            other => Value::Long(other.to_i32()? - 1),
-        })?;
+        let custom = custom_list(
+            &this.excel,
+            &match call.plain(8)? {
+                // The first number stands for the usual order here.
+                Value::String(text) => Value::String(text),
+                other if other.is_missing() => other,
+                other => Value::Long(other.to_i32()? - 1),
+            },
+        )?;
         let mut keys = Vec::new();
         for (key, order, option) in [(0, 1, 12), (2, 4, 13), (5, 6, 14)] {
             if !call.has(key) {
@@ -292,7 +298,7 @@ impl SortFields {
             color: None,
             icon: None,
             order: call.long_or(2, 1)?,
-            custom: custom_list(&call.plain(3)?)?,
+            custom: custom_list(&self.0.place.excel, &call.plain(3)?)?,
             option: call.long_or(4, 0)?,
         };
         let key = Rc::new(RefCell::new(key));
@@ -355,7 +361,7 @@ fn add_fields(library: &mut Library) {
                 Ok(this.key.borrow().custom.as_ref().map_or(Value::Empty, |list| Value::text(&**list)))
             })
             .set("CustomOrder(Value)", |call, this| {
-                let list = custom_list(&call.plain(0)?)?;
+                let list = custom_list(&this.of.place.excel, &call.plain(0)?)?;
                 this.key.borrow_mut().custom = list;
                 Ok(())
             })

@@ -1,15 +1,93 @@
 //! Looking for texts: `Find`, `FindNext`, `Replace`.
 
+use crate::format::{add_formats, Formatted, HasFormat};
 use crate::range::{range_argument, Range};
+use crate::Excel;
 use ferroui_spreadsheet_core::edit::{EditError, FindOptions, LookIn};
+use ferroui_spreadsheet_core::style::{CellStyle, Palette, StyleChange};
 use ferroui_spreadsheet_core::{CellRef, RangeRef};
-use ferroui_visualbasic_runtime::{Call, ClassBuilder, Object, Outcome, Value};
+use ferroui_visualbasic_runtime::{Call, ClassBuilder, HostObject, Library, Object, Outcome, Value};
+use std::rc::Rc;
+use std::sync::Arc;
 
 /// What was looked for last. What a macro does not say is as it was.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Search {
     pub options: FindOptions,
     pub is_backwards: bool,
+    /// What `FindFormat` and `ReplaceFormat` have.
+    pub formats: [StyleChange; 2],
+}
+
+/// `CellFormat`: `Application.FindFormat` and `Application.ReplaceFormat`.
+#[derive(Clone)]
+pub(crate) struct CellFormat {
+    pub excel: Excel,
+    pub is_new: bool,
+}
+
+impl HostObject for CellFormat {
+    fn class(&self) -> (&'static str, &'static str) {
+        ("Excel", "CellFormat")
+    }
+}
+
+impl CellFormat {
+    fn read<T>(&self, read: impl FnOnce(&StyleChange) -> T) -> T {
+        read(&self.excel.0.search.borrow().formats[usize::from(self.is_new)])
+    }
+
+    pub fn write(&self, change: impl FnOnce(&mut StyleChange)) {
+        change(&mut self.excel.0.search.borrow_mut().formats[usize::from(self.is_new)]);
+    }
+}
+
+impl Formatted for CellFormat {
+    fn excel(&self) -> &Excel {
+        &self.excel
+    }
+
+    fn parent(&self) -> Object {
+        Object::new(self.clone())
+    }
+
+    fn styles(&self) -> Outcome<Vec<Arc<CellStyle>>> {
+        let mut style = CellStyle::default();
+        self.read(|own| own.apply(&mut style));
+        Ok(vec![Arc::new(style)])
+    }
+
+    fn palette(&self) -> Outcome<Arc<Palette>> {
+        match self.excel.0.host.active_book() {
+            Some(book) => self.excel.read(&book, |workbook| workbook.palette.clone()),
+            None => Ok(Arc::default()),
+        }
+    }
+
+    fn change(&self, change: &StyleChange) -> Outcome<()> {
+        self.write(|own| *own = change.clone().or(own));
+        Ok(())
+    }
+}
+
+impl HasFormat for CellFormat {
+    fn formatted(&self) -> Rc<dyn Formatted> {
+        Rc::new(self.clone())
+    }
+}
+
+pub(crate) fn add_classes(library: &mut Library) {
+    library.class::<CellFormat>("CellFormat", |class| {
+        crate::common(class, |this| &this.excel, |this| crate::application::object(&this.excel));
+        add_formats(class);
+        class
+            .method("Clear", |_, this| {
+                this.write(|own| *own = StyleChange::default());
+                Ok(())
+            })
+            .get("MergeCells As Variant", |_, _| Ok(Value::Null))
+            .set("MergeCells(Value)", |_, _| Ok(()));
+    });
 }
 
 impl Search {
@@ -105,6 +183,7 @@ pub(crate) fn add(class: &mut ClassBuilder<'_, Range>) {
             let mut search = this.excel.0.search.borrow().clone();
             search.change(call, [Some(2), Some(3), Some(4), Some(6)])?;
             (search.options.text, search.is_backwards) = (text.into(), is_backwards);
+            search.options.format = call.flag_or(8, false)?.then(|| Arc::new(search.formats[0].clone()));
             *this.excel.0.search.borrow_mut() = search;
             this.find(call, after, is_backwards)
         })
@@ -122,6 +201,8 @@ pub(crate) fn add(class: &mut ClassBuilder<'_, Range>) {
             let mut search = this.excel.0.search.borrow().clone();
             search.change(call, [None, Some(2), Some(3), Some(4)])?;
             search.options.text = text.into();
+            search.options.format = call.flag_or(6, false)?.then(|| Arc::new(search.formats[0].clone()));
+            search.options.new_format = call.flag_or(7, false)?.then(|| Arc::new(search.formats[1].clone()));
             let options = search.options.clone();
             *this.excel.0.search.borrow_mut() = search;
             let (areas, sheet, now) = (this.searched(true)?, this.sheet, this.excel.now());

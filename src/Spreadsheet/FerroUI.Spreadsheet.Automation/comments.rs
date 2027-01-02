@@ -414,6 +414,21 @@ fn add_link(class: &mut ClassBuilder<'_, Hyperlink>) {
             let tooltip = given(call)?;
             this.change(|link| link.tooltip = tooltip)
         })
+        .get("EmailSubject As String", |_, this| {
+            let link = this.link.borrow();
+            let query = link.target.as_deref().and_then(|target| target.strip_prefix("mailto:")?.split_once('?'));
+            let subject = query.and_then(|(_, query)| query.split('&').find_map(|part| part.strip_prefix("subject=")));
+            Ok(Value::text(subject.unwrap_or_default().replace("%20", " ").replace("%26", "&")))
+        })
+        .set("EmailSubject(Value As String)", |call, this| {
+            let subject = call.string(0)?.replace('&', "%26").replace(' ', "%20");
+            this.change(|link| {
+                let target = link.target.as_deref().unwrap_or("mailto:");
+                let address = target.split('?').next().unwrap_or(target);
+                link.target =
+                    Some(if subject.is_empty() { address.into() } else { format!("{address}?subject={subject}").into() });
+            })
+        })
         .get("TextToDisplay As String", |_, this| {
             let cell = this.range.corner()?;
             Ok(Value::text(this.range.read(|workbook| workbook.shown_text(this.range.sheet, cell))?))

@@ -370,7 +370,10 @@ fn needs_quotes(name: &str) -> bool {
 
 impl fmt::Display for SheetPrefix {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut text = self.workbook.as_ref().map_or_else(String::new, |workbook| format!("[{workbook}]"));
+        let mut text = self.workbook.as_ref().map_or_else(String::new, |workbook| {
+            let name = workbook.rfind(['/', '\\']).map_or(0, |at| at + 1);
+            format!("{}[{}]", &workbook[..name], &workbook[name..])
+        });
         text.push_str(&self.first);
         if let Some(last) = &self.last {
             text.push(':');

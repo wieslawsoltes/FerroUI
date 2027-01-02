@@ -151,6 +151,19 @@ pub(crate) fn add(library: &mut Library) {
                 this.excel.change(&this.book, |workbook| workbook.set_named_style(None, &name, style, StyleParts::default()))?;
                 Ok(this.style(name.trim().into()))
             })
+            .function("Merge(Workbook As Any) As Variant", |call, this| {
+                let object = call.object(0)?;
+                let from = object.downcast::<crate::workbook::WorkbookObject>().ok_or_else(Fault::mismatch)?;
+                let named = this.excel.read(&from.book, |workbook| workbook.styles.named.clone())?;
+                this.excel.change(&this.book, |workbook| {
+                    for own in named.iter() {
+                        let old = workbook.styles.named.iter().any(|known| known.name == own.name).then_some(&*own.name);
+                        workbook.set_named_style(old, &own.name, own.style.clone(), own.parts)?;
+                    }
+                    Ok(())
+                })?;
+                Ok(Value::TRUE)
+            })
             .items(|_, this| Ok(listed(this.names()?.into_iter().map(|name| this.style(name)).collect())));
     });
     library.class::<Style>("Style", |class| {

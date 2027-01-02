@@ -32,6 +32,7 @@ pub mod csv;
 mod diagrams;
 mod drawings;
 mod embedded;
+mod external;
 mod filters;
 mod names;
 mod objects;

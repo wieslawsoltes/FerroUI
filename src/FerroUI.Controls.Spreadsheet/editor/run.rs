@@ -1556,6 +1556,7 @@ impl SpreadsheetEditor {
             C::NameManager => self.show_name_manager(),
             C::DefineName => self.show_define_name(None),
             C::CreateNames => self.show_create_names(),
+            C::ApplyNames => self.show_apply_names(),
             C::ShowFormulas => self.toggle_view(|view| &mut view.show_formulas),
             C::CalculateNow => {
                 session.calculate(false);
@@ -1585,6 +1586,13 @@ impl SpreadsheetEditor {
             C::DataTable => self.show_data_table(),
             C::GroupCells => self.group_cells(true),
             C::UngroupCells => self.group_cells(false),
+            C::AutoOutline => self.edit("Auto Outline", false, |workbook, sheet, ranges| {
+                let area = match ranges {
+                    [only] if !only.is_single_cell() => *only,
+                    _ => RangeRef::ALL,
+                };
+                workbook.auto_outline(sheet, area)
+            }),
             C::ClearOutline => self.edit("Clear Outline", false, |workbook, sheet, _| workbook.clear_outline(sheet)),
             C::ShowDetail | C::HideDetail => self.show_detail(command == C::ShowDetail),
             C::Subtotal => self.show_subtotal(),

@@ -77,7 +77,8 @@ impl Workbook {
         let style = self.styles.get(self.style_id(sheet, active)).clone();
         let is_text = &*style.number_format == "@";
         let formula = if is_text { None } else { formula_in(entry.text, active)? };
-        if let Some(formula) = formula {
+        if let Some(mut formula) = formula {
+            self.link_formula(&mut formula);
             // A cell without a format looks like those the formula reads.
             let format = self.format_of(&formula.expression, sheet, 0).filter(|_| &*style.number_format == "General");
             if let Some(format) = format {
@@ -215,6 +216,7 @@ impl Workbook {
         check_count(range.cell_count())?;
         let mut formula = Formula::parse(text, range.start)?;
         formula.kind = FormulaKind::Array(range);
+        self.link_formula(&mut formula);
         let sheet = self.editable(sheet, range)?;
         if sheet.merges.iter().any(|merge| merge.intersection(&range).is_some()) {
             return Err(EditError::Merged);
@@ -231,6 +233,9 @@ impl Workbook {
     pub fn input_text(&self, sheet: SheetId, cell: CellRef) -> String {
         let Some(worksheet) = self.sheet(sheet) else { return String::new() };
         if let Some(formula) = worksheet.cells.formula(cell) {
+            if let Some(expression) = self.with_link_names(&formula.expression) {
+                return format!("={}", Formula { expression, ..Formula::clone(formula) }.text(cell));
+            }
             return format!("={}", formula.text(cell));
         }
         let value = worksheet.cells.value(cell);

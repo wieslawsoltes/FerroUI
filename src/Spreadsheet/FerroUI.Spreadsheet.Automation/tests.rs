@@ -7,6 +7,8 @@ use ferroui_visualbasic_runtime::Value;
 use std::rc::Rc;
 
 mod charts;
+mod members;
+mod pivots;
 mod shapes;
 
 /// An application with a workbook whose first worksheet is `Sheet1`.

@@ -178,6 +178,36 @@ impl Window {
         })
     }
 
+    fn activate_beside(&self, call: &mut Call<'_>, step: isize) -> Outcome {
+        let books = self.excel.0.host.books();
+        if let Some(at) = books.iter().position(|book| book.id() == self.book.id()) {
+            let next = (at as isize + step).rem_euclid(books.len() as isize) as usize;
+            crate::workbook::activate(call.machine, &self.excel, &books[next]);
+        }
+        Ok(Value::TRUE)
+    }
+
+    /// Where the window is split, in points from its left and its top.
+    fn split_points(&self) -> Outcome<(f64, f64)> {
+        let digit = self.book.digit_width();
+        self.read(|sheet| {
+            let (rows, columns) = sheet.view.frozen;
+            if (rows, columns) == (0, 0) {
+                return sheet.view.split.map_or((0.0, 0.0), |split| split.at);
+            }
+            (crate::range::column_points(sheet, digit, 0, columns), crate::range::row_points(sheet, 0, rows))
+        })
+    }
+
+    fn set_split_points(&self, left: Option<f64>, top: Option<f64>) -> Outcome<()> {
+        let known = self.split_points()?;
+        let at = (left.unwrap_or(known.0).max(0.0), top.unwrap_or(known.1).max(0.0));
+        self.change(|view| {
+            view.frozen = (0, 0);
+            view.split = (at != (0.0, 0.0)).then_some(Split { at, top_left: view.top_left });
+        })
+    }
+
     fn set_split(&self, rows: Option<u32>, columns: Option<u32>) -> Outcome<()> {
         let digit = self.book.digit_width();
         let sizes = self.read(|sheet| {
@@ -230,6 +260,7 @@ fn this_of(call: &Call<'_>) -> Outcome<Rc<Window>> {
 }
 
 fn add_view(class: &mut ClassBuilder<'_, Window>) {
+    crate::printing::add_to(class, |this| Ok((this.excel.clone(), this.book.clone(), vec![this.sheet()?], Vec::new())));
     for (name, flag) in FLAGS {
         class.member(CallKind::Get, format!("{name} As Boolean"), move |call| {
             Ok(Value::Boolean(this_of(call)?.read(|sheet| *flag(&mut sheet.view.clone()))?))
@@ -312,7 +343,11 @@ fn add_view(class: &mut ClassBuilder<'_, Window>) {
         .get("SplitRow As Long", |_, this| Ok(Value::Long(this.read(|sheet| split_of(&sheet.view).0)? as i32)))
         .set("SplitRow(Value As Long)", |call, this| this.set_split(Some(call.long(0)?.max(0) as u32), None))
         .get("SplitColumn As Long", |_, this| Ok(Value::Long(this.read(|sheet| split_of(&sheet.view).1)? as i32)))
-        .set("SplitColumn(Value As Long)", |call, this| this.set_split(None, Some(call.long(0)?.max(0) as u32)));
+        .set("SplitColumn(Value As Long)", |call, this| this.set_split(None, Some(call.long(0)?.max(0) as u32)))
+        .get("SplitHorizontal As Double", |_, this| Ok(Value::Double(this.split_points()?.0)))
+        .set("SplitHorizontal(Value As Double)", |call, this| this.set_split_points(Some(call.number(0)?), None))
+        .get("SplitVertical As Double", |_, this| Ok(Value::Double(this.split_points()?.1)))
+        .set("SplitVertical(Value As Double)", |call, this| this.set_split_points(None, Some(call.number(0)?)));
 }
 
 fn add_places(class: &mut ClassBuilder<'_, Window>) {
@@ -410,6 +445,10 @@ pub(crate) fn add(library: &mut Library) {
             .get("UsableWidth As Double", |_, this| Ok(Value::Double(this.book.window_size().0)))
             .get("UsableHeight As Double", |_, this| Ok(Value::Double(this.book.window_size().1)))
             .get("Type As XlWindowType", |_, _| Ok(Value::Long(1)))
+            .get("Hwnd As Long", |_, _| Ok(Value::Long(0)))
+            .function("ActivateNext As Variant", |call, this| this.activate_beside(call, 1))
+            .function("ActivatePrevious As Variant", |call, this| this.activate_beside(call, -1))
+            .function("ScrollWorkbookTabs([Sheets], [Position]) As Variant", |_, _| Ok(Value::TRUE))
             .function("Activate As Variant", |call, this| {
                 crate::workbook::activate(call.machine, &this.excel, &this.book);
                 Ok(Value::TRUE)

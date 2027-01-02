@@ -83,11 +83,21 @@ fn formula_value(excel: &Excel, formula: &Expression, origin: CellRef) -> Outcom
 // ---- Colors ----
 
 /// `FormatColor`: a color of a color scale or of a data bar.
-struct FormatColor {
+pub(crate) struct FormatColor {
     excel: Excel,
     book: Rc<dyn Book>,
     read: Box<dyn Fn() -> Outcome<Color>>,
     write: Box<dyn Fn(Color) -> Outcome<()>>,
+}
+
+impl FormatColor {
+    pub(crate) fn new(
+        range: &Range,
+        read: impl Fn() -> Outcome<Color> + 'static,
+        write: impl Fn(Color) -> Outcome<()> + 'static,
+    ) -> Self {
+        Self { excel: range.excel.clone(), book: range.book.clone(), read: Box::new(read), write: Box::new(write) }
+    }
 }
 
 impl HostObject for FormatColor {

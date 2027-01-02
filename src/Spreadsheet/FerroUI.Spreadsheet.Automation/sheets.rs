@@ -3,12 +3,14 @@
 use crate::excel::failed;
 use crate::format;
 use crate::range::{self, Range};
-use crate::{listed, reference, Book, Excel};
+use crate::{listed, printing, reference, Book, Excel, Mark};
 use ferroui_drawingml::theme::Theme;
 use ferroui_spreadsheet_core::worksheet::SheetProtection;
 use ferroui_spreadsheet_core::{CellRef, Color, RangeRef, SheetId, SheetKind, Visibility, Workbook, Worksheet};
 use ferroui_visualbasic_host::Question;
-use ferroui_visualbasic_runtime::{Call, ClassBuilder, Connections, Fault, HostObject, Library, Machine, Object, Outcome, Value};
+use ferroui_visualbasic_runtime::{
+    Call, CallKind, ClassBuilder, Connections, Fault, HostObject, Library, Machine, Object, Outcome, Value,
+};
 use std::any::Any;
 use std::rc::Rc;
 
@@ -380,24 +382,22 @@ impl Sheets {
 }
 
 const ADD: &str = "Add([Before], [After], [Count], [Type]) As Object";
-const PRINT_OUT: &str = "PrintOut([From], [To], [Copies], [Preview], [ActivePrinter], [PrintToFile], [Collate], \
-                         [PrToFileName], [IgnorePrintAreas]) As Variant";
+const ADD_2: &str = "Add2([Before], [After], [Count], [NewLayout]) As Object";
 
 fn add_collection(class: &mut ClassBuilder<'_, Sheets>) {
     crate::common(class, |this| &this.excel, |this| this.excel.book_object(&this.book));
+    printing::add_to(class, |this| Ok((this.excel.clone(), this.book.clone(), this.list()?, Vec::new())));
     class
         .get("Count As Long", |_, this| Ok(Value::Long(this.list()?.len() as i32)))
         .function(ADD, |call, this| this.add(call))
+        .function(ADD_2, |call, this| {
+            call.set(3, Value::Missing);
+            this.add(call)
+        })
         .method("Copy([Before], [After])", |call, this| carry(call, &this.excel, &this.book, &this.list()?, true))
         .method("Move([Before], [After])", |call, this| carry(call, &this.excel, &this.book, &this.list()?, false))
         .function("Delete As Boolean", |call, this| delete(call, &this.excel, &this.book, this.list()?))
         .method("Select([Replace])", |call, this| this.select(call.machine))
-        .function(PRINT_OUT, |call, this| {
-            let is_preview = call.flag_or(3, false)?;
-            this.book.print(&this.list()?, is_preview).map_err(failed)?;
-            Ok(Value::TRUE)
-        })
-        .method("PrintPreview([EnableChanges])", |_, this| this.book.print(&this.list()?, true).map_err(failed))
         .method("FillAcrossSheets(Range As Range, [Type As XlFillWith])", |call, this| {
             use ferroui_spreadsheet_core::edit::PasteWhat;
             let range = range::range_argument(call, 0, &this.excel)?;
@@ -485,6 +485,12 @@ const PROTECT: &str = "Protect([Password], [DrawingObjects], [Contents], [Scenar
 
 /// What worksheets and chart sheets have.
 pub(crate) fn add_sheet_members<T: SheetLike>(class: &mut ClassBuilder<'_, T>) {
+    fn source<T: SheetLike>(this: &T) -> Outcome<printing::Source> {
+        let SheetPlace { excel, book, id } = this.place()?;
+        Ok((excel, book, vec![id], Vec::new()))
+    }
+    printing::add_to(class, source::<T>);
+    printing::add_export(class, source::<T>);
     class
         .get("Name As String", |_, this| Ok(Value::text(this.place()?.read(|_, sheet| sheet.name.to_string())?)))
         .set("Name(Value As String)", |call, this| this.place()?.rename(&call.string(0)?))
@@ -523,15 +529,6 @@ pub(crate) fn add_sheet_members<T: SheetLike>(class: &mut ClassBuilder<'_, T>) {
             delete(call, &place.excel, &place.book, vec![place.id])
         })
         .get("Tab As Tab", |_, this| Ok(Object::new(Tab(this.place()?)).into()))
-        .function(PRINT_OUT, |call, this| {
-            let (place, is_preview) = (this.place()?, call.flag_or(3, false)?);
-            place.book.print(&[place.id], is_preview).map_err(failed)?;
-            Ok(Value::TRUE)
-        })
-        .method("PrintPreview([EnableChanges])", |_, this| {
-            let place = this.place()?;
-            place.book.print(&[place.id], true).map_err(failed)
-        })
         .method(PROTECT, |call, this| protect(call, &this.place()?))
         .method("Unprotect([Password])", |call, this| {
             let place = this.place()?;
@@ -686,6 +683,9 @@ pub(crate) fn evaluate(machine: &mut Machine, excel: &Excel, book: &Rc<dyn Book>
     Ok(crate::values::result(&reference::evaluate(excel, book, sheet, text)?))
 }
 
+const SAVE_AS: &str = "SaveAs(Filename As String, [FileFormat], [Password], [WriteResPassword], [ReadOnlyRecommended], \
+                       [CreateBackup], [AddToMru], [TextCodepage], [TextVisualLayout], [Local])";
+
 fn add_lists(class: &mut ClassBuilder<'_, SheetObject>) {
     use crate::comments::{Comments, Hyperlinks};
     class
@@ -714,14 +714,31 @@ fn add_lists(class: &mut ClassBuilder<'_, SheetObject>) {
                 document.change_view(place.id, |view| view.right_to_left = is_set);
             })
         })
-        .method("ClearArrows", |_, _| Ok(()))
-        .method("CircleInvalid", |_, _| Ok(()))
-        .method("ClearCircles", |_, _| Ok(()));
+        .method(SAVE_AS, |call, this| {
+            let book = this.place.excel.book_object(&this.place.book);
+            let arguments: Vec<Value> = (0..5).map(|at| call.argument(at).clone()).collect();
+            call.machine.invoke(&book, "saveas", CallKind::Method, &arguments).map(drop)
+        })
+        .method("ClearArrows", |_, this| {
+            this.place.book.mark(this.place.id, Mark::NoArrows);
+            Ok(())
+        })
+        .method("CircleInvalid", |call, this| {
+            this.place.excel.settled(call.machine, &this.place.book, |_| ())?;
+            this.place.book.mark(this.place.id, Mark::InvalidCells);
+            Ok(())
+        })
+        .method("ClearCircles", |_, this| {
+            this.place.book.mark(this.place.id, Mark::NoCircles);
+            Ok(())
+        });
     crate::lists::add_to_sheet(class);
     crate::page::add_to_sheet(class);
     crate::charts::add_to_sheet(class);
     crate::shapes::add_to_sheet(class);
     crate::pivots::add_to_sheet(class);
+    crate::analysis::add_to_sheet(class);
+    crate::extras::add_to_sheet(class);
 }
 
 /// The events of worksheets. Those of workbooks and of the application have the sheet before the

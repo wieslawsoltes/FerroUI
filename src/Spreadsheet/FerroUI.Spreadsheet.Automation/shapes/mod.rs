@@ -3,7 +3,7 @@
 mod build;
 mod controls;
 mod drawn;
-mod insert;
+pub(crate) mod insert;
 mod old;
 mod parts;
 pub(crate) mod place;
@@ -250,7 +250,7 @@ impl Shape {
     }
 
     /// Changes what the workbook says of the drawing, not of its markup.
-    fn change(&self, change: impl FnMut(&mut Drawing)) -> Outcome<()> {
+    pub(crate) fn change(&self, change: impl FnMut(&mut Drawing)) -> Outcome<()> {
         let (id, sheet) = (self.id()?, self.place.id);
         self.excel().write(&self.place.book, |workbook| workbook.change_drawings(sheet, &[id], change))
     }
@@ -414,7 +414,12 @@ impl Shape {
                 })
             });
         }
-        self.excel().write(&self.place.book, |workbook| workbook.remove_drawings(sheet, &[id]))
+        self.excel().write(&self.place.book, |workbook| {
+            workbook.remove_drawings(sheet, &[id])?;
+            // The filter of a slicer goes with its last one.
+            workbook.tidy_slicers();
+            Ok(())
+        })
     }
 
     /// The drawing as it is, for the clipboard or a copy beside it.

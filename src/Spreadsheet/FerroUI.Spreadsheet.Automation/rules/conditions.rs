@@ -282,6 +282,7 @@ fn add_common(class: &mut ClassBuilder<'_, Rule>) {
             let ranges = range_argument(call, 0, &this.range.excel)?.areas()?;
             this.change(|rule| rule.ranges = ranges)
         })
+        .get("ScopeType As XlPivotConditionScope", |_, this| this.read(|_| Value::Long(0)))
         .get("Priority As Long", |_, this| {
             this.read(|_| ())?;
             Ok(Value::Long(this.at.get() as i32 + 1))

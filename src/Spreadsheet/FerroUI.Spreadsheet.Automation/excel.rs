@@ -1,6 +1,7 @@
 //! What all objects of the application share.
 
 use crate::calls::Evaluating;
+use crate::pivots::PivotKey;
 use crate::shapes::Area;
 use crate::{Appearance, Book, Host};
 use ferroui_drawingml::properties::{ShapeProperties, ShapeStyle};
@@ -49,6 +50,10 @@ pub(crate) struct State {
     pub spaces: RefCell<Vec<(Arc<Element>, Rc<ChartSpace>)>>,
     pub timers: RefCell<Vec<Timer>>,
     pub keys: RefCell<Vec<KeyMacro>>,
+    /// The custom lists of macros, behind those that are always there.
+    pub lists: RefCell<Vec<Vec<String>>>,
+    /// What `AutoCorrect` replaces.
+    pub replacements: RefCell<Vec<(String, String)>>,
     /// Flags that are kept, but change nothing here.
     pub kept: RefCell<FxHashMap<&'static str, Value>>,
 }
@@ -97,6 +102,8 @@ pub(crate) struct BookState {
     pub charts: RefCell<FxHashMap<(SheetId, u32), Rc<Connections>>>,
     /// Rows, columns and cells that macros inserted and deleted, for the ranges made before.
     pub shifts: RefCell<Vec<Shifted>>,
+    /// The pivot tables that macros have objects for.
+    pub pivots: RefCell<Vec<Rc<PivotKey>>>,
 }
 
 /// Cells that have moved.
@@ -149,6 +156,8 @@ impl Excel {
             bars: CommandBars::new(&["Worksheet Menu Bar", "Cell", "Row", "Column", "Ply", "Shapes", "List Range Popup"]),
             timers: RefCell::default(),
             keys: RefCell::default(),
+            lists: RefCell::default(),
+            replacements: RefCell::default(),
             kept: RefCell::default(),
         }))
     }

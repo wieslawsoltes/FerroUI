@@ -1,5 +1,6 @@
 //! `Range`: cells of a worksheet.
 
+mod audit;
 mod content;
 mod edit;
 mod look;
@@ -468,6 +469,9 @@ pub(crate) fn add(library: &mut Library) {
         crate::search::add(class);
         crate::comments::add_to_range(class);
         crate::lists::add_to_range(class);
+        crate::pivots::add_to_range(class);
+        crate::analysis::add_to_range(class);
+        audit::add(class);
         crate::rules::add_to_range(class);
         class.items(|_, this| this.items());
     });

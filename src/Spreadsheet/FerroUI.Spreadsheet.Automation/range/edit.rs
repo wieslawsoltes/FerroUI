@@ -317,8 +317,8 @@ pub(super) fn add(class: &mut ClassBuilder<'_, Range>) {
             }
             this.group(true).map(|()| Value::TRUE)
         })
-        .function("Ungroup As Variant", |_, this| {
-            if crate::pivots::ungroup_field(this)? {
+        .function("Ungroup As Variant", |call, this| {
+            if crate::pivots::ungroup_field(call.machine, this)? {
                 return Ok(Value::TRUE);
             }
             this.group(false).map(|()| Value::TRUE)
@@ -330,12 +330,15 @@ pub(super) fn add(class: &mut ClassBuilder<'_, Range>) {
         })
         .get("Summary As Variant", |_, this| Ok(Value::Boolean(this.summed_group()?.1.is_some())))
         .get("ShowDetail As Variant", |_, this| {
+            if let Some(is_shown) = crate::pivots::has_detail(this)? {
+                return Ok(Value::Boolean(is_shown));
+            }
             let (_, group) = this.summed_group()?;
             group.map(|group| Value::Boolean(!group.is_collapsed)).ok_or_else(undefined)
         })
         .set("ShowDetail(Value)", |call, this| {
             let is_shown = call.flag(0)?;
-            if is_shown && crate::pivots::show_records(call.machine, this)? {
+            if crate::pivots::show_detail(call.machine, this, is_shown)? {
                 return Ok(());
             }
             let (is_rows, group) = this.summed_group()?;

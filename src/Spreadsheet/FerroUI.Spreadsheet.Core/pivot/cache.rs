@@ -402,6 +402,11 @@ impl PivotCache {
         }
     }
 
+    /// How many records have an item of a field.
+    pub fn records_of(&self, field: u32, item: u32, dates: DateSystem) -> usize {
+        self.places(field, dates).map_or(0, |places| places.iter().filter(|place| **place == item).count())
+    }
+
     pub fn field_named(&self, name: &str) -> Option<u32> {
         let name = name.to_lowercase();
         self.fields.iter().position(|field| field.name.to_lowercase() == name).map(|at| at as u32)

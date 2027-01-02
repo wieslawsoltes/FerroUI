@@ -9,6 +9,7 @@ use crate::sheets::SheetObject;
 use ferroui_visualbasic_runtime::{ClassBuilder, Library};
 
 pub(crate) use sorting::SortPlans;
+pub(crate) use tables::{style_name, table_of};
 
 pub(crate) fn add_to_sheet(class: &mut ClassBuilder<'_, SheetObject>) {
     sorting::add_to_sheet(class);

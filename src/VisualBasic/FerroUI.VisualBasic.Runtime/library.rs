@@ -3,7 +3,7 @@
 
 use crate::{Call, Fault, Items, Object, Outcome, Type, Value};
 use crate::{HostObject, Machine};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::rc::Rc;
@@ -320,6 +320,56 @@ impl Library {
 
     pub fn constant(&mut self, name: &str, value: impl Into<Value>) {
         self.constants.push((name.into(), value.into()));
+    }
+
+    /// Adds what a program knows of an object model but does not have: using it raises error 445, and lists leave
+    /// it out. Each line has a class with its members: `Shape M:Ungroup(Name,[Kind]) P:Nodes E:Moved(ByVal X As Long)`,
+    /// where `_` in the parameters of events stands for a blank. Gives the members that the library has already.
+    pub fn complete(&mut self, list: &str) -> Vec<String> {
+        let mut known = Vec::new();
+        let places: FxHashMap<String, usize> =
+            self.classes.iter().enumerate().map(|(at, class)| (class.name.to_lowercase(), at)).collect();
+        for line in list.lines() {
+            let mut parts = line.split(' ');
+            let Some(name) = parts.next().filter(|name| !name.is_empty()) else { continue };
+            let at = places.get(&name.to_lowercase()).copied().unwrap_or_else(|| {
+                self.classes.push(Class::new(name));
+                self.classes.len() - 1
+            });
+            let class = &mut self.classes[at];
+            let names: FxHashSet<String> = class.members.iter().map(|member| member.name.to_lowercase()).collect();
+            for part in parts {
+                let Some((kind, text)) = part.split_once(':') else { continue };
+                let own = text.split('(').next().unwrap_or(text);
+                if kind == "E" {
+                    if class.event(own).is_some() {
+                        known.push(format!("{name}.{own}"));
+                    } else {
+                        class.events.push(Signature::parse(&text.replace('_', " ")));
+                    }
+                    continue;
+                }
+                if names.contains(&own.to_lowercase()) {
+                    known.push(format!("{name}.{own}"));
+                    continue;
+                }
+                let message: Rc<str> = format!("'{name}.{own}' is not available in this application").into();
+                let mut push = |kind: CallKind, text: String| {
+                    let message = message.clone();
+                    let mut new = member(kind, text, Rc::new(move |_| Err(Fault::described(445, &*message))));
+                    new.is_hidden = true;
+                    class.members.push(new);
+                };
+                if kind == "M" {
+                    push(CallKind::Method, text.to_owned());
+                } else {
+                    push(CallKind::Get, text.to_owned());
+                    let inner = text.strip_suffix(')').and_then(|text| text.split_once('(')).map(|(_, inner)| inner);
+                    push(CallKind::Let, format!("{own}({}Value As Any)", inner.map_or(String::new(), |own| format!("{own}, "))));
+                }
+            }
+        }
+        known
     }
 
     /// What a folded name is.

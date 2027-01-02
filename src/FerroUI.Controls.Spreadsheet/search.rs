@@ -9,14 +9,17 @@ use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, Thickness, VisualImpl, WeakRef,
 };
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
     Button, CheckBox, ComboBox, Control, ControlImpl, Decorator, ListBox, StackPanel, TextBlock, TextBox, WrapPanel,
 };
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{FindOptions, LookIn};
+use ferroui_spreadsheet_core::style::StyleChange;
 use ferroui_spreadsheet_core::{SheetId, Visibility};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The most cells in the list of Find All.
 const MOST: usize = 1_000;
@@ -35,6 +38,11 @@ pub struct SearchBar {
     everywhere: Ref<CheckBox>,
     look_in: Ref<ComboBox>,
     order: Ref<ComboBox>,
+    /// Whether the cells have to look as the active one does, or as another did.
+    formats: Ref<ComboBox>,
+    new_formats: Ref<ComboBox>,
+    format: RefCell<Option<Arc<StyleChange>>>,
+    new_format: RefCell<Option<Arc<StyleChange>>>,
     result: Ref<TextBlock>,
     list: Ref<ListBox>,
     found: RefCell<Vec<(SheetId, CellRef)>>,
@@ -75,7 +83,7 @@ fn icon(text: &str, name: &str, run: impl Fn() + 'static) -> Ref<Button> {
     button.set_background(Some(crate::util::brush(0)));
     button.set_padding(Thickness::symmetric(8.0, 4.0));
     ferroui_controls::ToolTip::set_tip(&button, Some(Rc::new(name.to_owned())));
-    ferroui_controls::automation::AutomationProperties::set_name(&button, Some(name));
+    AutomationProperties::set_name(&button, Some(name));
     button
 }
 
@@ -106,6 +114,10 @@ impl SearchBar {
             everywhere: check("Whole workbook"),
             look_in: ComboBox::new(),
             order: ComboBox::new(),
+            formats: ComboBox::new(),
+            new_formats: ComboBox::new(),
+            format: RefCell::default(),
+            new_format: RefCell::default(),
             result: label(""),
             list: ListBox::new(),
             found: RefCell::default(),
@@ -122,6 +134,18 @@ impl SearchBar {
         this.replacement.set_placeholder_text(Some("Replace with"));
         crate::forms::set_choices(&this.look_in, &["Formulas", "Values", "Notes"], 0);
         crate::forms::set_choices(&this.order, &["By Rows", "By Columns"], 0);
+        crate::forms::set_choices(&this.formats, &["Any Format", "Format of Active Cell"], 0);
+        crate::forms::set_choices(&this.new_formats, &["Keep Format", "Format of Active Cell"], 0);
+        for is_new in [false, true] {
+            let list = if is_new { &this.new_formats } else { &this.formats };
+            AutomationProperties::set_name(list, Some(if is_new { "Format to Replace With" } else { "Format to Find" }));
+            let weak = this.downgrade();
+            list.selection_changed(move |_, _| {
+                if let Some(this) = weak.upgrade() {
+                    this.choose_format(is_new);
+                }
+            });
+        }
         let run = |run: fn(&Self)| {
             let weak = this.downgrade();
             move || {
@@ -154,10 +178,15 @@ impl SearchBar {
         this.replacing.set_spacing(4.0);
         this.replacing.set_margin(Thickness::uniform(2.0));
         this.replacing.children().add(this.replacement.clone());
+        this.replacing.children().add(this.new_formats.clone());
         this.replacing.children().add(button("Replace", run(|this| this.replace(false))));
         this.replacing.children().add(button("Replace All", run(|this| this.replace(true))));
         panel.children().add(this.replacing.clone());
-        panel.children().add(line(vec![this.look_in.clone().upcast(), this.order.clone().upcast()]));
+        panel.children().add(line(vec![
+            this.look_in.clone().upcast(),
+            this.order.clone().upcast(),
+            this.formats.clone().upcast(),
+        ]));
         panel.children().add(line(vec![
             this.matches_case.clone().upcast(),
             this.whole_cells.clone().upcast(),
@@ -236,6 +265,21 @@ impl SearchBar {
         self.grid.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 
+    fn choose_format(&self, is_new: bool) {
+        let list = if is_new { &self.new_formats } else { &self.formats };
+        let session = self.session.borrow().clone().filter(|_| index_of(list) == 1);
+        let format = session.and_then(|session| {
+            let cell = session.active_cell();
+            session.read_sheet(|workbook, sheet| StyleChange::all_of(workbook.styles.get(sheet.style(cell))))
+        });
+        *(if is_new { &self.new_format } else { &self.format }).borrow_mut() = format.map(Arc::new);
+    }
+
+    /// Whether there is something to look for.
+    fn is_empty(options: &FindOptions) -> bool {
+        options.text.is_empty() && options.format.is_none()
+    }
+
     fn options(&self) -> FindOptions {
         FindOptions {
             text: text_of(&self.text).into(),
@@ -243,6 +287,8 @@ impl SearchBar {
             whole_cell: is_on(&self.whole_cells),
             look_in: [LookIn::Formulas, LookIn::Values, LookIn::Comments][index_of(&self.look_in).min(2)],
             by_columns: index_of(&self.order) == 1,
+            format: self.format.borrow().clone(),
+            new_format: self.new_format.borrow().clone(),
         }
     }
 
@@ -293,7 +339,7 @@ impl SearchBar {
             return false;
         };
         let options = self.options();
-        if options.text.is_empty() {
+        if Self::is_empty(&options) {
             return false;
         }
         let (range, from) = (self.range(&session), session.active_cell());
@@ -332,7 +378,7 @@ impl SearchBar {
     }
 
     pub(crate) fn find_next(&self) {
-        if text_of(&self.text).is_empty() {
+        if Self::is_empty(&self.options()) {
             self.open(self.replacing.is_visible());
         } else {
             self.find(false);
@@ -346,7 +392,7 @@ impl SearchBar {
         };
         let options = self.options();
         self.forget();
-        if options.text.is_empty() {
+        if Self::is_empty(&options) {
             return;
         }
         let (range, sheets) = (self.range(&session), self.sheets(&session));
@@ -382,7 +428,7 @@ impl SearchBar {
             return;
         }
         let (options, new) = (self.options(), text_of(&self.replacement));
-        if options.text.is_empty() {
+        if Self::is_empty(&options) {
             return;
         }
         if !all {
