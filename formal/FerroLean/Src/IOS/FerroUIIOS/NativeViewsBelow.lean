@@ -87,10 +87,10 @@ theorem a_native_view_lies_on_one_side (view : Nat) (to other : List Nat) (once 
   simp [add, once.mem_erase_iff]
 
 /-- The layer is opaque when the surface says so and nothing has to show through. -/
-def opaque (asked below : Bool) : Bool := asked && !below
+def isOpaque (asked below : Bool) : Bool := asked && !below
 
 theorem a_layer_over_native_views_is_not_opaque (asked : Bool) :
-    opaque asked true = false ∧ opaque asked false = asked := by
-  simp [opaque]
+    isOpaque asked true = false ∧ isOpaque asked false = asked := by
+  simp [isOpaque]
 
 end FerroLean.Src.IOS.FerroUIIOS.NativeViewsBelow
