@@ -2,6 +2,7 @@
 //! the same in a window, on a phone and in a browser. A question about cells lets them be chosen in
 //! the grid while it is open.
 
+mod auditing;
 mod cells;
 mod charts;
 pub(crate) mod conditional;

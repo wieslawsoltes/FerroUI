@@ -66,6 +66,11 @@ pub struct EditorStatus {
     pub has_sparkline: bool,
     pub has_outline: bool,
     pub has_print_area: bool,
+    /// Arrows between formulas and the cells that they read are shown.
+    pub has_traces: bool,
+    /// The active cell has a formula, and its result is an error.
+    pub has_formula: bool,
+    pub has_error: bool,
     pub has_copied: bool,
     pub has_format: bool,
     pub calculation: CalculationSettings,
@@ -212,6 +217,9 @@ impl EditorStatus {
                     .iter()
                     .any(|sparkline| sheet.view.selection.iter().any(|range| range.contains(sparkline.cell))),
                 has_outline: has_outline(&sheet.rows) || has_outline(&sheet.columns),
+                has_traces: !grid.traces().is_empty(),
+                has_formula: sheet.cells.formula(cell).is_some(),
+                has_error: matches!(sheet.cells.value(cell), ferroui_spreadsheet_core::CellValue::Error(_)),
                 has_print_area: workbook.name_at(PRINT_AREA, Some(sheet.id)).is_some(),
                 has_copied,
                 has_format,
@@ -412,6 +420,13 @@ impl EditorStatus {
                 | C::SelectVisibleCells
                 | C::SelectCurrentRegion
                 | C::SelectPrecedents
+                | C::TracePrecedents
+                | C::TraceDependents
+                | C::TraceError
+                | C::RemoveArrows
+                | C::RemovePrecedentArrows
+                | C::RemoveDependentArrows
+                | C::EvaluateFormula
                 | C::SelectDependents
                 | C::SelectObjects
                 | C::SelectionPane
@@ -463,6 +478,9 @@ impl EditorStatus {
             | C::PasteTransposed
             | C::PasteLinks
             | C::InsertCopiedCells => self.has_copied,
+            C::RemoveArrows | C::RemovePrecedentArrows | C::RemoveDependentArrows => self.has_traces,
+            C::TracePrecedents | C::EvaluateFormula => self.has_formula,
+            C::TraceError => self.has_error,
             C::UnmergeCells => self.is_merged,
             C::DeleteSheet | C::HideSheet => self.shown_sheets > 1 && !self.is_workbook_protected,
             C::UnhideSheet => self.hidden_sheets > 0 && !self.is_workbook_protected,

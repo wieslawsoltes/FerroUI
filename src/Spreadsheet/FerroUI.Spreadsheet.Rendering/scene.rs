@@ -25,8 +25,9 @@ use ferroui_geometry::{Matrix, Point, Rect, Size, Vector, Vector3D};
 use ferroui_graphics_contracts::color::Color;
 use ferroui_spreadsheet_core::address::RangeRef;
 use ferroui_spreadsheet_core::conditional::{Looks, Prepared};
+use ferroui_spreadsheet_core::problems::{ProblemFinder, ProblemSet};
 use ferroui_spreadsheet_core::worksheet::{ViewMode, Worksheet};
-use ferroui_spreadsheet_core::{CalculationEnvironment, CellStyle, SheetId, SheetKind, Workbook};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellRef, CellStyle, SheetId, SheetKind, Workbook};
 use rustc_hash::FxHashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -203,15 +204,34 @@ impl PartialEq for Drawn {
     }
 }
 
+/// What a tile shows beside its cells.
+#[derive(Clone, PartialEq)]
+struct TileKind {
+    /// The lines before its cells, where a page begins: at the left, and above.
+    edges: (bool, bool),
+    /// The cells with a corner for a mistake.
+    problems: Vec<CellRef>,
+    /// The state of the workbook for which the mistakes were looked for.
+    checked: Checked,
+}
+
+/// The number of a state, which makes no difference between tiles.
+#[derive(Clone, Copy)]
+struct Checked(u64);
+
+impl PartialEq for Checked {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
 /// A part of the cells with its own scroll position.
 struct Pane {
     clip: Rc<CompositionContainerVisual>,
     paper: CompositionSolidColorVisual,
     /// The pages of Page Layout, below the tiles.
     sheets: CompositionDrawListVisual,
-    /// Each tile with whether it draws the lines before its cells, where a page begins: at the left,
-    /// and above.
-    tiles: Deck<RangeRef, (bool, bool)>,
+    tiles: Deck<RangeRef, TileKind>,
     /// The drawings have a clip of their own, because the frame of the selection is below them.
     drawing_clip: Rc<CompositionContainerVisual>,
     drawings: Deck<u32, Drawn>,
@@ -323,6 +343,10 @@ pub struct SheetScene {
     has_notes: Option<bool>,
     planner: std::cell::OnceCell<PagePlanner>,
     clock: u64,
+    /// The mistakes that cells are marked for.
+    problem_rules: ProblemSet,
+    /// Counts the states of the workbook in which cells may have other mistakes.
+    state: u64,
 }
 
 impl Drop for SheetScene {
@@ -371,6 +395,8 @@ impl SheetScene {
             has_notes: None,
             planner: std::cell::OnceCell::new(),
             clock: 0,
+            problem_rules: ProblemSet::NONE,
+            state: 0,
         }
     }
 
@@ -399,6 +425,14 @@ impl SheetScene {
         self.drawings = drawings;
         if let Some(shown) = &self.shown {
             self.drawings.follow(None, &shown.workbook);
+        }
+    }
+
+    /// Marks the cells that have some mistakes.
+    pub fn set_problem_rules(&mut self, rules: ProblemSet) {
+        if self.problem_rules != rules {
+            self.problem_rules = rules;
+            self.state += 1;
         }
     }
 
@@ -515,6 +549,9 @@ impl SheetScene {
                 self.forget_tiles(|_| false);
                 self.forget_headings();
             }
+        }
+        if rules.is_none() {
+            self.state += 1;
         }
         let rules = rules.unwrap_or_else(|| Looks::new(workbook, environment, sheet).prepared());
         self.drawings.follow(before.as_ref().map(|before| &before.workbook), workbook);
@@ -794,7 +831,20 @@ impl SheetScene {
     fn has_tile(&self, pane: usize, range: &RangeRef) -> bool {
         let Some(shown) = &self.shown else { return false };
         let card = self.panes[pane].tiles.cards.get(range);
-        card.is_some_and(|card| card.made_for == Self::has_edges(&shown.layout, range))
+        card.is_some_and(|card| {
+            card.made_for.edges == Self::has_edges(&shown.layout, range)
+                && (card.made_for.checked.0 == self.state || card.made_for.problems == self.problems_in(shown, *range))
+        })
+    }
+
+    /// The cells of a tile that are marked for a mistake.
+    fn problems_in(&self, shown: &Shown, range: RangeRef) -> Vec<CellRef> {
+        let mut cells = Vec::new();
+        if let Some(sheet) = shown.worksheet().filter(|sheet| !sheet.view.show_formulas) {
+            let finder = ProblemFinder::new(&shown.workbook, sheet, &shown.environment, self.problem_rules);
+            finder.for_each(range, |cell, _| cells.push(cell));
+        }
+        cells
     }
 
     /// Records the tiles of a pane that are not there yet, at most so many.
@@ -803,23 +853,40 @@ impl SheetScene {
         let Some(sheet) = shown.worksheet() else {
             return 0;
         };
-        let missing = ranges.iter().filter(|range| !self.has_tile(pane, range)).take(most);
+        let (mut missing, mut same) = (Vec::new(), Vec::new());
+        for range in ranges {
+            if !self.has_tile(pane, range) {
+                missing.push(range);
+            } else if self.panes[pane].tiles.cards.get(range).is_some_and(|card| card.made_for.checked.0 != self.state) {
+                same.push(*range);
+            }
+            if missing.len() == most {
+                break;
+            }
+        }
         let mut new = Vec::new();
         let mut looks = None;
         for range in missing {
             let looks =
                 looks.get_or_insert_with(|| Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone()));
-            let edges = Self::has_edges(&shown.layout, range);
+            let (edges, problems) = (Self::has_edges(&shown.layout, range), self.problems_in(shown, *range));
             let mut painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.plain, looks);
+            painter = painter.with_problems(&problems);
             if edges != (false, false) {
                 let options = PaintOptions { edges, ..painter.options() };
                 painter = painter.with_options(options);
             }
-            new.push((*range, self.record(|canvas| painter.paint(*range, canvas)), edges));
+            let data = self.record(|canvas| painter.paint(*range, canvas));
+            new.push((*range, data, TileKind { edges, problems, checked: Checked(self.state) }));
         }
         let count = new.len();
-        for (range, data, edges) in new {
-            self.panes[pane].tiles.insert(&self.compositor, range, data, edges, self.clock);
+        for range in same {
+            if let Some(card) = self.panes[pane].tiles.cards.get_mut(&range) {
+                card.made_for.checked = Checked(self.state);
+            }
+        }
+        for (range, data, kind) in new {
+            self.panes[pane].tiles.insert(&self.compositor, range, data, kind, self.clock);
         }
         count
     }

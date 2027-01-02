@@ -13,12 +13,13 @@ use ferroui_openxml::xml::{decode, Node, Reader};
 use ferroui_openxml::{rel, Element, Error, Ns, Relationships, Result, SmallStr};
 use ferroui_spreadsheet_core::filter::AutoFilter;
 use ferroui_spreadsheet_core::page::{HeaderFooter, PageSetup, PrintComments, PrintErrors};
+use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ErrorStyle, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{
     AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, ViewMode,
     DEFAULT_COLUMN_WIDTH,
 };
-use ferroui_spreadsheet_core::{CellRef, Color, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
+use ferroui_spreadsheet_core::{CellRef, Color, ErrorKind, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
 use std::sync::Arc;
 
 /// The children of a worksheet in the order a file has to have them in.
@@ -199,6 +200,10 @@ fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, r
             }
             "sheetProtection" => sheet.protection = Arc::new(read_protection(child)),
             "protectedRanges" => sheet.allowed_ranges = Arc::new(child.elements().map(read_allowed_range).collect()),
+            "ignoredErrors" => {
+                let items = child.elements().filter(|item| item.local == "ignoredError").map(read_ignored);
+                sheet.ignored_problems = Arc::new(items.filter(|item| !item.problems.is_empty()).collect());
+            }
             "scenarios" => sheet.scenarios = Arc::new(child.elements().map(read_scenario).collect()),
             "autoFilter" => sheet.auto_filter = read_auto_filter(child, dxfs).map(Arc::new),
             "mergeCells" => {
@@ -482,6 +487,33 @@ fn read_allowed_range(element: &Element) -> AllowedRange {
     }
 }
 
+/// The attributes of the kinds of mistakes that are ignored.
+const PROBLEMS: [(&str, Problem); 9] = [
+    ("evalError", Problem::Error(ErrorKind::Value)),
+    ("twoDigitTextYear", Problem::TextYear),
+    ("numberStoredAsText", Problem::NumberAsText),
+    ("formula", Problem::InconsistentFormula),
+    ("formulaRange", Problem::OmittedCells),
+    ("unlockedFormula", Problem::UnlockedFormula),
+    ("emptyCellReference", Problem::EmptyReference),
+    ("listDataValidation", Problem::InvalidValue),
+    ("calculatedColumn", Problem::InconsistentColumn),
+];
+
+fn read_ignored(element: &Element) -> IgnoredProblems {
+    let of = |all: ProblemSet, (name, problem): (&str, Problem)| all.with(problem, element.flag(name, false));
+    IgnoredProblems { ranges: element.ranges("sqref"), problems: PROBLEMS.into_iter().fold(ProblemSet::NONE, of) }
+}
+
+fn write_ignored(item: &IgnoredProblems) -> Element {
+    let mut element = Element::x("ignoredError");
+    element.set("sqref", ranges_text(&item.ranges));
+    for (name, problem) in PROBLEMS {
+        element.set_flag(name, item.problems.contains(problem), false);
+    }
+    element
+}
+
 fn read_scenario(element: &Element) -> Scenario {
     let text = |name: &str| element.shared(name).unwrap_or_else(|| "".into());
     Scenario {
@@ -730,7 +762,8 @@ fn list(local: &str, children: Vec<Element>, with_count: bool) -> Option<Element
 }
 
 /// What the model knows of a worksheet part, which is written new.
-const WRITTEN: [&str; 21] = [
+const WRITTEN: [&str; 22] = [
+    "ignoredErrors",
     "sheetPr",
     "dimension",
     "sheetViews",
@@ -799,6 +832,7 @@ pub(crate) fn write_sheet(
         element
     });
     children.extend(list("protectedRanges", allowed.collect(), false));
+    children.extend(list("ignoredErrors", sheet.ignored_problems.iter().map(write_ignored).collect(), false));
     children.extend(list("scenarios", sheet.scenarios.iter().map(write_scenario).collect(), false));
     children.extend(sheet.auto_filter.as_deref().map(|filter: &AutoFilter| write_auto_filter(filter, dxfs, true)));
     let merges = sheet.merges.iter().map(|range| {

@@ -274,9 +274,12 @@ const FORMULAS: Groups = &[
         "TracePrecedents",
         40,
         &[
-            Command(C::SelectPrecedents, Medium),
-            Command(C::SelectDependents, Medium),
+            Command(C::TracePrecedents, Medium),
+            Command(C::TraceDependents, Medium),
+            Split(C::RemoveArrows, F::RemoveArrows, Medium),
             Command(C::ShowFormulas, Medium),
+            Split(C::ErrorChecking, F::ErrorChecking, Medium),
+            Command(C::EvaluateFormula, Medium),
         ],
     ),
     group(

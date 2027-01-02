@@ -17,12 +17,14 @@ mod moves;
 mod named;
 mod outline;
 mod pivots;
+mod problems;
 mod ranged;
 mod rules;
 mod sort;
 mod special;
 mod tables;
 mod tools;
+mod traces;
 
 pub use cells::{Clear, Entry, Merge};
 pub use clipboard::{Clip, PasteOperation, PasteOptions, PasteWhat};
@@ -35,9 +37,11 @@ pub use moves::Shift;
 pub use named::{built_in_styles, StyleGroup};
 pub use outline::Group;
 pub use pivots::{rename_field, rename_value};
+pub use problems::Fix;
 pub use special::{CellKind, Goal, ValueKinds};
 pub use tables::{built_in_table_style, style_of_cell};
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
+pub use traces::Trace;
 
 use crate::address::{CellRef, RangeRef};
 use crate::calc::{CalculationEnvironment, Calculator, Recalculation};

@@ -79,6 +79,7 @@ impl SpreadsheetGrid {
         let (width, height) = ((size.width - left).max(0.0), (size.height - top).max(0.0));
         let x = if view.sheet.is_mirrored { 0.0 } else { left };
         let clip = context.push_clip(Rect::new(x, top, width, height));
+        self.draw_arrows(context);
         let handles = crate::util::brush(HANDLE);
         for id in self.selected_drawings() {
             let Some(frame) = self.frame_of(id) else {
@@ -126,6 +127,7 @@ impl SpreadsheetGrid {
         if let Some(place) = self.list_button() {
             self.draw_list_button(context, place);
         }
+        self.draw_problem_button(context);
         context.pop(clip);
         self.draw_resized(context);
         self.draw_page_line(context);

@@ -3,6 +3,7 @@
 use crate::cells::{CellContext, CellWriter};
 use crate::comments::{read_comments, read_people, write_comments, write_people, CommentSource, People};
 use crate::drawings::{free_uri, read_drawings, DrawingWriter};
+use crate::embedded::{copy_pictures, lost_relationships, read_objects, shown_objects, update_shapes, write_list, LISTS};
 use crate::names::Named;
 use crate::pivots::{read_cache, read_pivot, write_cache, write_pivot, CacheEntry, PivotEntry};
 use crate::sheet::{insert_cells, read_password, read_sheet, unselected, write_password, write_sheet, SheetParts, SheetSource};
@@ -40,6 +41,8 @@ pub(crate) struct SheetEntry {
     pub comments: CommentSource,
     pub tables: Vec<TableSource>,
     pub pivots: Vec<PivotEntry>,
+    /// The numbers of the objects of other programs that are among the drawings.
+    pub objects: Vec<u32>,
 }
 
 /// The colors of a theme in the order of their numbers in files.
@@ -283,11 +286,17 @@ fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Workshe
     let thread = optional(package, &tab.uri, rel::WORKSHEET_THREADED_COMMENTS)?;
     let drawing = entry.sheet.child("legacyDrawing").and_then(|element| element.attr_ns(Ns::R, "id"));
     let drawing = drawing.and_then(|id| package.resolve(&tab.uri, id)).and_then(|uri| package.part(&uri));
+    let shapes_uri = drawing.map(|part| part.uri());
     let drawing = drawing.map(|part| part.data()).transpose()?;
     entry.comments = read_comments(&mut sheet, notes.as_ref(), drawing.as_deref(), thread.as_ref(), shared.people);
     let drawing = entry.sheet.child("drawing").and_then(|element| element.attr_ns(Ns::R, "id"));
     if let Some(part) = drawing.and_then(|id| package.resolve(&tab.uri, id)).and_then(|uri| package.part(&uri)) {
         sheet.drawings = Arc::new(read_drawings(package, part.uri(), &part.element()?));
+    }
+    let shapes = entry.comments.shapes.as_ref().zip(shapes_uri);
+    if entry.sheet.child("oleObjects").is_some() {
+        read_objects(package, (&entry.sheet, &tab.uri), shapes, Arc::make_mut(&mut sheet.drawings));
+        entry.objects = shown_objects(&sheet.drawings);
     }
     Ok((sheet, entry))
 }
@@ -540,6 +549,9 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             let old = original.and_then(|original| original.sheet(sheet.id));
             let is_selected = active == Some(sheet.id);
             let is_same = original.is_some_and(|original| original.is_same_sheet(workbook, sheet.id));
+            let drawings_changed = !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings));
+            // Embedded objects are in the drawing of the notes, too.
+            let objects_changed = drawings_changed && entry.is_some_and(|entry| !entry.objects.is_empty());
             let number = entry.map_or_else(
                 || {
                     next_number += 1;
@@ -554,10 +566,11 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
                 number,
                 is_selected,
                 is_unchanged: entry.is_some() && (sheet.kind == SheetKind::Other || is_same),
-                comments_changed: !entry.is_some_and(|entry| {
-                    Arc::ptr_eq(&entry.comments.comments, &sheet.comments) || entry.comments.comments == sheet.comments
-                }),
-                drawings_changed: !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings)),
+                comments_changed: objects_changed
+                    || !entry.is_some_and(|entry| {
+                        Arc::ptr_eq(&entry.comments.comments, &sheet.comments) || entry.comments.comments == sheet.comments
+                    }),
+                drawings_changed,
             }
         })
         .collect();
@@ -582,7 +595,13 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             plan.entry.is_some_and(|entry| entry.pivots.iter().any(|known| known.uri == target)) && !pivots.contains(&target)
         };
         let drawing = plan.entry.and_then(|entry| entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id"));
+        let lost = plan
+            .entry
+            .filter(|entry| plan.drawings_changed && !entry.objects.is_empty())
+            .map(|entry| lost_relationships(&entry.sheet, &entry.objects, &plan.sheet.drawings))
+            .unwrap_or_default();
         package.rels_mut(&plan.uri).retain(|item| match &*item.rel_type {
+            _ if lost.contains(&item.id) => false,
             rel::WORKSHEET_COMMENTS | rel::WORKSHEET_THREADED_COMMENTS => !plan.comments_changed,
             rel::VML_DRAWING => !(plan.comments_changed && drawing == Some(&item.id)),
             rel::DRAWINGS => !plan.drawings_changed,
@@ -909,11 +928,18 @@ impl WorkbookWriter<'_> {
     fn write_sheet(&mut self, package: &mut Package, plan: &Plan, uri: &str) -> Vec<u8> {
         let sheet = plan.sheet;
         let mut parts = SheetParts { elements: Vec::new(), replaced: Vec::new() };
+        let objects = plan.entry.map_or(&[][..], |entry| &entry.objects);
         if plan.drawings_changed {
+            if let Some(entry) = plan.entry.filter(|_| !objects.is_empty()) {
+                for (local, list) in LISTS.iter().filter_map(|local| Some((*local, entry.sheet.child(local)?))) {
+                    parts.replaced.push(local);
+                    parts.elements.extend(write_list(list, objects, &sheet.drawings));
+                }
+            }
             parts.replaced.push("drawing");
             if !sheet.drawings.is_empty() {
                 let drawing = free_uri(package, "/xl/drawings/drawing1.xml");
-                self.drawings.write(package, &drawing, &sheet.drawings);
+                self.drawings.write(package, &drawing, &sheet.drawings, objects);
                 let id = package.rels_mut(uri).add(rel::DRAWINGS, &relative_target(uri, &drawing), false);
                 parts.elements.push(Element::x("drawing").with_attr_ns(Ns::R, "id", id));
             }
@@ -921,7 +947,11 @@ impl WorkbookWriter<'_> {
         if plan.comments_changed {
             parts.replaced.push("legacyDrawing");
             let source = plan.entry.map(|entry| &entry.comments);
-            let comments = write_comments(sheet, source, plan.number, &mut self.people);
+            let mut shapes = source.and_then(|source| source.shapes.clone());
+            if let Some(shapes) = shapes.as_mut().filter(|_| !objects.is_empty()) {
+                update_shapes(shapes, objects, &sheet.drawings);
+            }
+            let comments = write_comments(sheet, source, shapes.as_ref(), plan.number, &mut self.people);
             let mut add = |name: &str, rel_type: &str, content_type: &str, data: Option<Vec<u8>>| {
                 let data = data?;
                 let part = free_uri(package, name);
@@ -935,6 +965,13 @@ impl WorkbookWriter<'_> {
                 comments.thread,
             );
             if let Some(id) = add("/xl/drawings/vmlDrawing1.vml", rel::VML_DRAWING, ct::VML_DRAWING, comments.drawing) {
+                let old = plan.entry.and_then(|entry| {
+                    let id = entry.sheet.child("legacyDrawing")?.attr_ns(Ns::R, "id")?;
+                    self.source.package.resolve(&plan.uri, id)
+                });
+                if let (Some(shapes), Some(old), Some(new)) = (&shapes, old, package.resolve(uri, &id)) {
+                    copy_pictures(&self.source.package, &old, package, &new, shapes);
+                }
                 parts.elements.push(Element::x("legacyDrawing").with_attr_ns(Ns::R, "id", id));
             }
         }

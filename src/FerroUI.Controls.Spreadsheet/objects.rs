@@ -36,6 +36,14 @@ pub(crate) fn markup_of(drawing: &Drawing) -> Option<DrawingObject> {
     }
 }
 
+/// Whether a drawing is a picture, also one with effects or a border.
+pub(crate) fn is_picture(drawing: &Drawing) -> bool {
+    match &drawing.content {
+        DrawingContent::Picture(_) => true,
+        DrawingContent::Other(_) => object_of(drawing).is_some_and(|object| object.content().local == "pic"),
+    }
+}
+
 pub(crate) fn change_drawing(drawing: &mut Drawing, change: &dyn Fn(&mut Element)) {
     let Some(object) = markup_of(drawing).filter(|object| object.chart().is_none()) else { return };
     drawing.content = DrawingContent::Other(Arc::new(object.with_changes(|element| each_shape(element, change))));

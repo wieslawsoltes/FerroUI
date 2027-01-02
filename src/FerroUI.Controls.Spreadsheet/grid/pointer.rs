@@ -349,6 +349,9 @@ impl SpreadsheetGrid {
                 if !keys.shift && self.press_border(at, cell, clicks) {
                     return;
                 }
+                if clicks == 2 && !keys.shift && !keys.command && self.follow_arrow(at) {
+                    return;
+                }
                 if clicks == 2 && !self.is_read_only.get() && self.is_pivot_value(cell) {
                     self.request(&GridRequest::PivotDetails(cell));
                     return;
@@ -777,6 +780,9 @@ impl SpreadsheetGrid {
     }
 
     fn press_button(&self, at: Point) -> bool {
+        if self.press_problem(at) {
+            return true;
+        }
         if let Some((cell, place)) = self.filter_at(at) {
             self.set_selection(vec![RangeRef::cell(cell)], cell, None);
             self.request(&GridRequest::Filter(cell, place));
@@ -1363,6 +1369,7 @@ impl SpreadsheetGrid {
             if self.filter_at(at).is_some()
                 || self.expand_at(at).is_some()
                 || self.list_button().is_some_and(|place| place.contains(at))
+                || self.problem_button().is_some_and(|place| place.contains(at))
             {
                 return StandardCursorType::Arrow;
             }

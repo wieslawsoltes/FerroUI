@@ -6,6 +6,7 @@ use crate::drawing::{Drawing, Sparkline};
 use crate::filter::{AutoFilter, Table};
 use crate::formula::StructureChange;
 use crate::page::PageSetup;
+use crate::problems::IgnoredProblems;
 use crate::store::{CellStore, StyleId};
 use crate::style::{Color, Font};
 use crate::validation::DataValidation;
@@ -428,6 +429,8 @@ pub struct Worksheet {
     pub view: SheetView,
     pub protection: Arc<SheetProtection>,
     pub allowed_ranges: Arc<Vec<AllowedRange>>,
+    /// The mistakes that are none.
+    pub ignored_problems: Arc<Vec<IgnoredProblems>>,
     /// The cells that the dynamic array of a cell fills.
     pub spills: Arc<BTreeMap<CellRef, RangeRef>>,
 }
@@ -466,6 +469,7 @@ impl Worksheet {
             view: SheetView::default(),
             protection: Arc::default(),
             allowed_ranges: Arc::default(),
+            ignored_problems: Arc::default(),
             spills: Arc::default(),
         }
     }
@@ -608,6 +612,11 @@ impl Worksheet {
         retain_with(&mut self.validations, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.conditional_formats, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.allowed_ranges, |item| change.apply_to_ranges(&mut item.ranges));
+        retain_with(&mut self.ignored_problems, |item| change.apply_to_ranges(&mut item.ranges));
+        retain_with(&mut self.scenarios, |scenario| {
+            scenario.cells.retain_mut(|(cell, _)| moved(RangeRef::cell(*cell)).map(|range| *cell = range.start).is_some());
+            !scenario.cells.is_empty()
+        });
         retain_with(&mut self.sparklines, |item| moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some());
         retain_with(&mut self.tables, |table| table.change_structure(change));
         retain_with(&mut self.pivots, |table| table.change_structure(change));

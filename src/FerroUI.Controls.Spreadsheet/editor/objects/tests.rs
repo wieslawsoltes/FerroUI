@@ -302,3 +302,26 @@ fn drawings_are_chosen_and_hidden_in_the_selection_pane() {
         stage.close();
     });
 }
+
+#[test]
+fn an_svg_picture_is_saved_with_a_bitmap_for_other_programs() {
+    run(|| {
+        let (stage, ..) = stage();
+        let source = r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><circle cx="50" cy="50" r="40"/></svg>"#;
+        assert!(stage.control.grid().insert_picture(&source.as_bytes().into(), "", None));
+        assert!(!stage.control.grid().insert_picture(&b"<svg".as_slice().into(), "", None));
+        let file = stage.session.to_bytes(ferroui_spreadsheet_xlsx::FileFormat::Workbook).unwrap();
+        let (workbook, _) = ferroui_spreadsheet_xlsx::read(file).unwrap();
+        let picture = workbook.active().unwrap().drawings.last().unwrap().clone();
+        assert_eq!(&*picture.name, "Picture 1");
+        let object = object_of(&picture).expect("markup");
+        let fill = object.content().child_local("blipFill").map(ferroui_drawingml::picture::PictureFill::read).unwrap();
+        let data = |id: Option<&str>| match &object.part(id.unwrap()).unwrap().content {
+            ferroui_spreadsheet_xlsx::PartContent::Data(data) => data.clone(),
+            _ => panic!("no data"),
+        };
+        assert_eq!(&*data(fill.blip.svg()), source.as_bytes());
+        let bitmap = ferroui_base::media::imaging::Bitmap::from_stream(&mut &*data(fill.blip.embed.as_deref())).unwrap();
+        assert_eq!(bitmap.pixel_size(), ferroui_base::PixelSize::new(800, 400));
+    });
+}

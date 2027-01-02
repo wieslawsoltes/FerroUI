@@ -2,15 +2,16 @@
 
 use super::keyboard::rows_of;
 use super::SpreadsheetGrid;
+use crate::charts::free_drawing_name;
+use crate::pictures::{png, FoundPicture};
 use crate::session::{CopiedCells, SpreadsheetSession};
 use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
 use ferroui_base::input::{DataFormat, DataFormatOf, DataTransfer, DataTransferItem};
-use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Point;
 use ferroui_controls::TopLevel;
 use ferroui_spreadsheet_core::address::RangeRef;
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker, Picture};
+use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, Marker};
 use ferroui_spreadsheet_core::edit::{Clip, PasteOptions, PasteWhat};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -24,27 +25,6 @@ ferroui_base::ferro_thread_local! {
 /// Marks what this program put on the clipboard: the number of the copy.
 fn own_format() -> DataFormatOf<Rc<[u8]>> {
     DataFormat::create_bytes_application_format("FerroUI.Spreadsheet.Copy")
-}
-
-/// A picture of the clipboard as a file.
-fn png(bitmap: &Bitmap) -> Option<Arc<[u8]>> {
-    let mut data = Vec::new();
-    bitmap.save(&mut data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default())).ok()?;
-    Some(data.into())
-}
-
-/// The size in pixels and the type of a picture that is a file.
-pub(crate) fn picture_of(data: &Arc<[u8]>) -> Option<(f64, f64, &'static str)> {
-    let kind = match &data[..] {
-        [0x89, b'P', b'N', b'G', ..] => "image/png",
-        [0xFF, 0xD8, ..] => "image/jpeg",
-        [b'G', b'I', b'F', ..] => "image/gif",
-        [b'B', b'M', ..] => "image/bmp",
-        _ => return None,
-    };
-    let bitmap = Bitmap::from_stream(&mut &data[..]).ok()?;
-    let size = bitmap.size();
-    Some((size.width, size.height, kind))
 }
 
 impl SpreadsheetGrid {
@@ -275,7 +255,7 @@ impl SpreadsheetGrid {
 
     /// Puts a picture on the worksheet: at a point of the grid, or at the active cell.
     pub fn insert_picture(&self, data: &Arc<[u8]>, name: &str, at: Option<Point>) -> bool {
-        let Some((width, height, kind)) = picture_of(data) else {
+        let Some(picture) = FoundPicture::read(data) else {
             return false;
         };
         let Some(session) = self.session() else {
@@ -288,9 +268,13 @@ impl SpreadsheetGrid {
         // 96 pixels are an inch.
         let emu = |pixels: f64| (pixels * 9525.0).round() as i64;
         let from = Marker { cell, column_offset: 0, row_offset: 0 };
-        let anchor = Anchor::OneCell { from, width: emu(width), height: emu(height) };
-        let picture = Picture { data: Arc::clone(data), content_type: kind.into(), crop: [0; 4] };
-        let drawing = Drawing::new(if name.is_empty() { "Picture" } else { name }, anchor, DrawingContent::Picture(picture));
+        let anchor = Anchor::OneCell { from, width: emu(picture.size.width), height: emu(picture.size.height) };
+        let own = if name.is_empty() {
+            session.read_sheet(|_, sheet| free_drawing_name(sheet, "Picture")).unwrap_or_default()
+        } else {
+            name.into()
+        };
+        let drawing = Drawing::new(own, anchor, picture.content());
         self.insert_drawing("Insert Picture", drawing).is_some()
     }
 

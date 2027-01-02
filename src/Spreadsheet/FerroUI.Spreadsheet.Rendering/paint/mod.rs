@@ -54,6 +54,7 @@ pub struct SheetPainter<'a> {
     pub(crate) layout: &'a SheetLayout,
     looks: &'a Looks<'a>,
     options: PaintOptions,
+    problems: &'a [CellRef],
 }
 
 /// The place of no row or column.
@@ -155,7 +156,14 @@ impl<'a> SheetPainter<'a> {
             errors: PrintErrors::Displayed,
             edges: (false, false),
         };
-        Self { cache, workbook, sheet, layout, looks, options }
+        Self { cache, workbook, sheet, layout, looks, options, problems: &[] }
+    }
+
+    /// The cells that get a corner for a mistake.
+    #[must_use]
+    pub const fn with_problems(mut self, cells: &'a [CellRef]) -> Self {
+        self.problems = cells;
+        self
     }
 
     #[must_use]

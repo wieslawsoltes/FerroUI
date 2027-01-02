@@ -124,7 +124,7 @@ impl Canvas for ContextCanvas<'_, '_> {
 }
 
 fn new_cache(session: &SpreadsheetSession) -> Cache {
-    Cache::new(render_interface(), Rc::clone(session.text_context()), Colors::default())
+    crate::pictures::cache(session.text_context(), Colors::default())
 }
 
 /// The form of the pictures of cells: their size, and how many columns and rows each has.

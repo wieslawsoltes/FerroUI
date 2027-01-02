@@ -166,6 +166,8 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
         F::DrawingPlacement => commands(&[C::MoveAndSizeWithCells, C::MoveWithCells, C::KeepPlace]),
         F::CalculationOptions => grouped(&[&[C::CalculateAutomatically, C::CalculateManually], &[C::IterativeCalculation]]),
         F::DefineName => commands(&[C::DefineName, C::CreateNames]),
+        F::RemoveArrows => commands(&[C::RemoveArrows, C::RemovePrecedentArrows, C::RemoveDependentArrows]),
+        F::ErrorChecking => commands(&[C::ErrorChecking, C::TraceError, C::ErrorCheckingOptions]),
         F::WhatIf => commands(&[C::GoalSeek, C::DataTable]),
         F::DataValidation => commands(&[C::DataValidation, C::SelectInvalidCells]),
         F::PivotSubtotals => commands(&[C::NoSubtotals, C::SubtotalsAtBottom, C::SubtotalsAtTop]),

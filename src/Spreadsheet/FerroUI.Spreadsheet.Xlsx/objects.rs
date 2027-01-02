@@ -3,6 +3,7 @@
 use crate::diagrams::free_id;
 use crate::drawings::{update_properties, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
 use crate::text::{Attributes, Build};
+use ferroui_drawingml::picture::Blip;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::xml::Node;
@@ -189,6 +190,20 @@ impl DrawingObject {
     pub fn of_picture(picture: &Picture) -> Self {
         let related = RelatedPart::image("rId1".into(), &picture.data, &picture.content_type);
         Self::new(picture_element("rId1", picture.crop, (0, 0)), vec![related])
+    }
+
+    /// The same picture with an SVG image, which programs that can read one show in place of the
+    /// other.
+    pub fn with_svg(&self, data: &Arc<[u8]>) -> Self {
+        let (object, id) = self.with_image(data, ct::SVG);
+        object.with_changes(|element| {
+            let Some(blip) = element.child_mut(Ns::XDR, "blipFill").and_then(|fill| fill.child_mut(Ns::A, "blip")) else {
+                return;
+            };
+            let mut changed = Blip::read(blip);
+            changed.set_svg(Some(&id));
+            *blip = changed.write();
+        })
     }
 
     /// The same drawing with another chart, where it shows one.

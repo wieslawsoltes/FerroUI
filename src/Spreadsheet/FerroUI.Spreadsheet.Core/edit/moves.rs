@@ -151,6 +151,7 @@ impl Workbook {
         }
         shift_ranged(&mut sheet.validations, change, lane);
         shift_ranged(&mut sheet.conditional_formats, change, lane);
+        shift_ranged(&mut sheet.ignored_problems, change, lane);
         Arc::make_mut(&mut sheet.hyperlinks).retain_mut(|link| {
             !inside(&link.range) || change.apply_to_range(link.range).map(|range| link.range = range).is_some()
         });

@@ -17,8 +17,8 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CommentSource {
     pub comments: Arc<BTreeMap<CellRef, Comment>>,
-    /// The shapes of the drawing that are not notes: form controls.
-    shapes: Option<Element>,
+    /// The shapes of the drawing that are not notes: form controls and pictures of objects.
+    pub shapes: Option<Element>,
     /// The entries of conversations by their identifier.
     entries: FxHashMap<String, Element>,
 }
@@ -126,7 +126,11 @@ fn read_anchor(text: &str, cell: CellRef, sheet: &Worksheet) -> Option<[f64; 4]>
     // Notes are near their cells: sums over more columns or rows come from a damaged file.
     let between = |begin: u32, end: u32, size: &dyn Fn(u32) -> f64| -> Option<f64> {
         let sum = |begin: u32, end: u32| (end - begin <= 10_000).then(|| (begin..end).map(size).sum::<f64>());
-        if begin <= end { sum(begin, end) } else { sum(end, begin).map(|sum| -sum) }
+        if begin <= end {
+            sum(begin, end)
+        } else {
+            sum(end, begin).map(|sum| -sum)
+        }
     };
     let width = |column: u32| size(sheet, column, 0).0;
     let height = |row: u32| size(sheet, 0, row).1;
@@ -199,10 +203,11 @@ pub(crate) struct CommentParts {
     pub thread: Option<Vec<u8>>,
 }
 
-/// Writes the comments. `number` is that of the worksheet, and `people` get those who are new.
+/// Writes the comments. `shapes` are the others of their drawing, `number` is that of the worksheet, and `people` get those who are new.
 pub(crate) fn write_comments(
     sheet: &Worksheet,
     source: Option<&CommentSource>,
+    shapes: Option<&Element>,
     number: u32,
     people: &mut People,
 ) -> CommentParts {
@@ -251,7 +256,6 @@ pub(crate) fn write_comments(
         root.declarations = vec![(SmallStr::EMPTY, Ns::XLTC), ("x".into(), Ns::X)];
         root.with_children(entries).to_part()
     });
-    let shapes = source.and_then(|source| source.shapes.as_ref());
     let drawing = (!sheet.comments.is_empty() || shapes.is_some()).then(|| write_vml(sheet, shapes, number));
     CommentParts { notes: notes_part, drawing, thread }
 }
@@ -363,7 +367,10 @@ fn write_vml(sheet: &Worksheet, shapes: Option<&Element>, number: u32) -> Vec<u8
             "style",
             format!(
                 "position:absolute;margin-left:{:.2}pt;margin-top:{:.2}pt;width:{:.2}pt;height:{:.2}pt;z-index:1{visibility}",
-                bounds[0].max(0.0), bounds[1].max(0.0), bounds[2], bounds[3]
+                bounds[0].max(0.0),
+                bounds[1].max(0.0),
+                bounds[2],
+                bounds[3]
             ),
         );
         shape.set("fillcolor", "#ffffe1");

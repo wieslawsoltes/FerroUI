@@ -15,6 +15,7 @@ use ferroui_spreadsheet_core::pivot::{
     AxisField, BaseItem, DateUnit, PivotCache, PivotCondition, PivotFunction, PivotSort, PivotSource, PivotTable, ShowAs,
     Subtotals, TopUnit,
 };
+use ferroui_spreadsheet_core::problems::{IgnoredProblems, Problem, ProblemSet};
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
@@ -340,6 +341,8 @@ fn sample() -> Workbook {
         ..Default::default()
     };
     sheet.validations = Arc::new(vec![validation("A2:A4", "\"Apples,Pears\""), validation("B2:B4", "'Other data'!$A$1:$A$3")]);
+    let problems = ProblemSet::from(Problem::NumberAsText) | Problem::OmittedCells.into();
+    sheet.ignored_problems = Arc::new(vec![IgnoredProblems { ranges: vec![range("A1:A4"), range("C2")], problems }]);
     let group = Arc::new(SparklineGroup { kind: SparklineKind::Column, show_high: true, ..Default::default() });
     let source = |text: &str| match &*expression(text) {
         Expression::Reference(reference) => Some(reference.clone()),

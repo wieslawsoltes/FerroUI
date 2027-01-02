@@ -6,7 +6,7 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::{AppBuilder, Application, Border, SizeToContent, Window};
-use ferroui_controls_spreadsheet::{EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
+use ferroui_controls_spreadsheet::{EditorCommand, EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
 use ferroui_openxml_charts::ChartKind;
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
@@ -14,6 +14,7 @@ use ferroui_platform_integration::headless::{
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_spreadsheet_core::drawing::SparklineGroup;
+use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
 use ferroui_themes_fluent::FluentTheme;
 use std::path::{Path, PathBuf};
@@ -71,6 +72,47 @@ fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<
     Sample { shape, picture, chart: last(), diagram }
 }
 
+/// Another worksheet with formulas that have mistakes, arrows, and a formula that is evaluated.
+fn audit(editor: &SpreadsheetEditor, session: &SpreadsheetSession, window: &Ref<Window>, folder: &Path) {
+    use EditorCommand as C;
+    let first = session.active_sheet();
+    editor.execute(C::InsertSheet);
+    let sheet = session.active_sheet();
+    let cells = [
+        ("B2", "North"),
+        ("B3", "12"),
+        ("B4", "0"),
+        ("B5", "'15"),
+        ("B6", "=SUM(B3:B4)"),
+        ("D3", "=B3*2"),
+        ("D4", "=B4*3"),
+        ("D5", "=B5*2"),
+        ("F3", "=Sheet1!B2/B4"),
+        ("F6", "=F3+SUM(D3:D5)"),
+        ("H8", "=IF(F6>10,F6,B6*2)"),
+    ];
+    for (at, text) in cells {
+        let cell: CellRef = at.parse().expect("a cell");
+        let entry = Entry { text, now: 46_000.0 };
+        session.edit("Typing", None, |workbook| workbook.enter(sheet, &[RangeRef::cell(cell)], cell, entry));
+    }
+    let select = |at: &str| session.select(&[range(at)], range(at).start);
+    select("B5");
+    save(window, &folder.join("mistakes.png"));
+    select("H8");
+    for _ in 0..3 {
+        editor.execute(C::TracePrecedents);
+    }
+    save(window, &folder.join("arrows.png"));
+    editor.execute(C::EvaluateFormula);
+    save(window, &folder.join("evaluate.png"));
+    editor.execute(C::ErrorChecking);
+    save(window, &folder.join("error-checking.png"));
+    editor.execute(C::ErrorCheckingOptions);
+    save(window, &folder.join("error-options.png"));
+    session.activate(first);
+}
+
 fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: &Sample, flyout: EditorFlyout) {
     use EditorFlyout as F;
     let drawing = match flyout {
@@ -116,6 +158,9 @@ fn main() {
             Dispatcher::ui_thread().run_jobs(None);
             let sample = fill(&editor, &session, &picture.into());
             save(&window, &folder.join("editor.png"));
+            if only.is_empty() || only.contains(&EditorFlyout::ErrorChecking) {
+                audit(&editor, &session, &window, &folder);
+            }
             for flyout in EditorFlyout::ALL.iter().copied().filter(|flyout| only.is_empty() || only.contains(flyout)) {
                 select_for(&editor, &session, &sample, flyout);
                 let begun = std::time::Instant::now();

@@ -3,6 +3,7 @@
 use super::dialogs::Question;
 use super::SpreadsheetEditor;
 use crate::forms::Form;
+use crate::pictures::FoundPicture;
 use crate::print::SpreadsheetPrintOptions;
 use crate::session::{SpreadsheetSession, WorkbookFileError};
 use ferroui_base::platform::storage::{
@@ -111,7 +112,7 @@ fn contents(session: &SpreadsheetSession, format: Format) -> Result<Vec<u8>, Str
 }
 
 /// The endings of the files of pictures that can be shown.
-const PICTURES: [&str; 5] = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"];
+const PICTURES: [&str; 10] = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.svg", "*.tif", "*.tiff", "*.emf", "*.wmf"];
 
 impl SpreadsheetEditor {
     fn storage(&self) -> Option<Rc<dyn IStorageProvider>> {
@@ -339,9 +340,10 @@ impl SpreadsheetEditor {
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
-            let Some((_, _, content_type)) = crate::grid::picture_of(&data) else {
+            let Some(picture) = FoundPicture::read(&data) else {
                 return Err(format!("{} is not a picture that can be shown.", file.name()));
             };
+            let (data, content_type) = picture.file();
             take(&this, data, content_type);
             Ok(())
         })

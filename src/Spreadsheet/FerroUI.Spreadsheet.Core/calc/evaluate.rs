@@ -113,7 +113,7 @@ pub struct Evaluator<'a> {
     pub(super) pending: Vec<(SheetId, CellRef)>,
     place: Place,
     /// A range where one value is expected gives the one in line with the cell.
-    is_single: bool,
+    pub(super) is_single: bool,
     scope: Vec<(Arc<str>, Value)>,
     depth: u32,
 }

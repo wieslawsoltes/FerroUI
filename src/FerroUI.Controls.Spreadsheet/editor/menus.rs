@@ -3,6 +3,7 @@
 use super::{EditorStatus, SpreadsheetEditor};
 use crate::commands::EditorCommand;
 use crate::grid::GridMenu;
+use ferroui_base::media::FontWeight;
 use ferroui_base::{AnyValue, IntoRef, Ref};
 use ferroui_controls::primitives::FlyoutBase;
 use ferroui_controls::{Control, Flyout, MenuFlyout, MenuItem, MenuItemToggleType, PlacementMode, Separator};
@@ -14,6 +15,8 @@ use std::rc::Rc;
 pub(crate) enum Entry {
     Command(EditorCommand),
     Menu(&'static str, Vec<Entry>),
+    /// What the menu is about; it does nothing.
+    Heading(String),
     /// What a menu has beside the commands: a label, whether it is on, and what it does.
     Other(String, bool, Rc<dyn Fn(&SpreadsheetEditor)>),
     Line,
@@ -76,6 +79,11 @@ impl SpreadsheetEditor {
                     for child in self.items(entries) {
                         item.items().add(Some(child));
                     }
+                }
+                Entry::Heading(name) => {
+                    item.set_header(Some(Rc::new(name)));
+                    item.set_font_weight(FontWeight::SemiBold);
+                    item.set_is_enabled(false);
                 }
                 Entry::Other(name, is_on, run) => {
                     item.set_header(Some(Rc::new(name)));

@@ -344,11 +344,7 @@ impl SpreadsheetGrid {
 
     fn keeps_shape(&self, id: u32) -> bool {
         self.read(|_, sheet| {
-            sheet
-                .drawings
-                .iter()
-                .find(|drawing| drawing.id == id)
-                .is_some_and(|drawing| matches!(drawing.content, ferroui_spreadsheet_core::drawing::DrawingContent::Picture(_)))
+            sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(crate::objects::is_picture)
         }) == Some(true)
     }
 

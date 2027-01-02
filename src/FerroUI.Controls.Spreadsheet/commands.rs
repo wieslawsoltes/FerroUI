@@ -226,7 +226,16 @@ commands! {
     NameManager, "Name Manager…", "Ctrl+F3";
     DefineName, "Define Name…", "";
     CreateNames, "Create from Selection…", "Ctrl+Shift+F3";
+    TracePrecedents, "Trace Precedents", "";
+    TraceDependents, "Trace Dependents", "";
+    TraceError, "Trace Error", "";
+    RemoveArrows, "Remove Arrows", "";
+    RemovePrecedentArrows, "Remove Precedent Arrows", "";
+    RemoveDependentArrows, "Remove Dependent Arrows", "";
     ShowFormulas, "Show Formulas", "Ctrl+Oem3";
+    ErrorChecking, "Error Checking…", "";
+    ErrorCheckingOptions, "Error Checking Options…", "";
+    EvaluateFormula, "Evaluate Formula…", "";
     CalculateNow, "Calculate Now", "F9";
     CalculateAll, "Calculate All Formulas", "Ctrl+Alt+F9";
     CalculateAutomatically, "Automatic", "";
@@ -467,7 +476,10 @@ impl EditorCommand {
             C::GoToSpecial => "GoTo",
             C::SelectPrecedents => "TracePrecedents",
             C::SelectDependents => "TraceDependents",
-            C::SelectInvalidCells => "ErrorCheck",
+            C::SelectInvalidCells | C::ErrorChecking | C::TraceError => "ErrorCheck",
+            C::ErrorCheckingOptions => "Settings",
+            C::RemovePrecedentArrows | C::RemoveDependentArrows => "RemoveArrows",
+            C::EvaluateFormula => "Evaluate",
             C::InsertPivotTable => "PivotTable",
             C::PivotFields => "NavigationPane",
             C::PivotButtons | C::ExpandItem | C::ExpandField => "ShowDetail",

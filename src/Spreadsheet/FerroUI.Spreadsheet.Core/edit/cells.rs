@@ -192,7 +192,7 @@ impl Workbook {
         }
     }
 
-    fn with_quote(&mut self, id: StyleId, is_quoted: bool) -> StyleId {
+    pub(super) fn with_quote(&mut self, id: StyleId, is_quoted: bool) -> StyleId {
         if self.styles.get(id).quote_prefix == is_quoted {
             return id;
         }

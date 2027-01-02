@@ -30,6 +30,7 @@ mod conditional;
 pub mod csv;
 mod diagrams;
 mod drawings;
+mod embedded;
 mod filters;
 mod names;
 mod objects;
@@ -46,6 +47,7 @@ mod text;
 mod workbook;
 
 pub use drawings::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
+pub use embedded::EmbeddedObject;
 pub use ferroui_openxml::Error;
 pub use passwords::{is_password, password_hash};
 pub use workbook::{theme_of, use_theme};

@@ -1372,6 +1372,30 @@ impl SpreadsheetEditor {
                 session.select(&[region], active);
                 true
             }
+            C::TracePrecedents | C::TraceDependents => {
+                let is_back = command == C::TracePrecedents;
+                if !grid.trace(is_back) && grid.traces().is_empty() {
+                    let text = if is_back {
+                        "The active cell has no formula that refers to other cells."
+                    } else {
+                        "No formulas refer to the active cell."
+                    };
+                    self.tell(command.label(), text);
+                }
+                true
+            }
+            C::TraceError => {
+                if !grid.trace_error() {
+                    self.tell(command.label(), "The active cell has no error that other cells lead to.");
+                }
+                true
+            }
+            C::RemoveArrows => grid.clear_traces(),
+            C::RemovePrecedentArrows => grid.remove_traces(true),
+            C::RemoveDependentArrows => grid.remove_traces(false),
+            C::ErrorChecking => self.show_error_checking(),
+            C::ErrorCheckingOptions => self.show_error_options(),
+            C::EvaluateFormula => self.show_evaluate_formula(),
             C::SelectPrecedents => self.select_traced(true),
             C::SelectDependents => self.select_traced(false),
             C::SelectObjects => {

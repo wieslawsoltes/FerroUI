@@ -19,6 +19,7 @@ use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
 use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift};
+use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::worksheet::{Comment, SheetView, ViewMode};
 use ferroui_spreadsheet_core::{CalculationEnvironment, SheetId, Workbook};
@@ -71,6 +72,7 @@ impl Host {
         target.set_is_enabled(true);
         let mut scene = SheetScene::new(&self.compositor, self.cache.clone());
         target.set_root(Some(scene.root()));
+        scene.set_problem_rules(ProblemSet::usual());
         scene.set_view(view);
         Screen { window, target, scene }
     }
@@ -217,6 +219,13 @@ fn step(document: &mut Document, sheet: SheetId, random: &mut RandomNumbers, has
     let texts = ["7", "-1234.5", "a text that is longer than its cell", "=A1*2", "word", "=SUM(A1:C9)", "TRUE", "one\ntwo"];
     let text = texts[random.below(texts.len() as u32) as usize];
     let count = random.below(4);
+    // Some numbers are texts, and some formulas are mistakes.
+    let text = match (what, count) {
+        (4, 3) => "'12",
+        (3, 3) => "=A1*3",
+        (2, 3) => "=A1/0",
+        _ => text,
+    };
     let style = change(random);
     let result = match what {
         0..=4 => document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 45000.0 })),

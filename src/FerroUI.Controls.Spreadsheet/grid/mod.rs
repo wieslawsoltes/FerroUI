@@ -5,6 +5,7 @@
 //! handles of drawings and the box that a cell is typed in.
 
 mod assist;
+mod auditing;
 mod charts;
 mod clipboard;
 mod diagrams;
@@ -21,7 +22,6 @@ mod tests;
 mod typing;
 
 pub(crate) use assist::{popup_with, presenter};
-pub(crate) use clipboard::picture_of;
 pub(crate) use drawings::DrawingFrame;
 pub(crate) use editing::make_plain;
 pub use editing::{CellEditMode, GridAnswer, GridQuestion};
@@ -109,6 +109,8 @@ pub enum GridRequest {
     OpenAddress(String),
     /// The text that tells how to insert a function.
     InsertFunction,
+    /// The button beside a cell that looks like a mistake.
+    Problem(ferroui_spreadsheet_core::problems::Problem),
     /// A click into the room for the headers of a page in Page Layout, or for its footers.
     Headers { is_footer: bool },
 }
@@ -154,6 +156,8 @@ pub struct SpreadsheetGrid {
     known_diagram: RefCell<Option<(DrawingContent, Rc<Diagram>)>>,
     /// The selected node of the selected SmartArt graphic.
     diagram_node: RefCell<Option<ferroui_openxml::SmallStr>>,
+    /// The arrows between formulas and the cells that they read.
+    traces: RefCell<Vec<ferroui_spreadsheet_core::edit::Trace>>,
     editing: RefCell<Option<Editing>>,
     is_writing: Cell<bool>,
     assist: RefCell<assist::Assist>,
@@ -342,6 +346,7 @@ impl SpreadsheetGrid {
             chart_part: Cell::default(),
             known_diagram: RefCell::default(),
             diagram_node: RefCell::default(),
+            traces: RefCell::default(),
             editing: RefCell::default(),
             is_writing: Cell::new(false),
             assist: RefCell::default(),
@@ -412,6 +417,7 @@ impl SpreadsheetGrid {
         if change.reset {
             self.cancel_edit();
             self.places.borrow_mut().clear();
+            self.traces.borrow_mut().clear();
             if let (Some(scene), Some(session)) = (self.scene.borrow_mut().as_mut(), self.session()) {
                 scene.set_drawings(drawing_layer(&session));
             }
@@ -430,6 +436,7 @@ impl SpreadsheetGrid {
         }
         if change.workbook {
             self.forget_lost_drawings();
+            self.update_traces();
         }
         self.refresh();
         if change.view || change.sheet || change.workbook {
@@ -502,8 +509,7 @@ impl SpreadsheetGrid {
     }
 
     fn cache(&self, session: &SpreadsheetSession) -> Rc<Cache> {
-        let render = ferroui_base::platform::render_interface();
-        Rc::new(Cache::new(render, Rc::clone(session.text_context()), self.colors.get()))
+        Rc::new(crate::pictures::cache(session.text_context(), self.colors.get()))
     }
 
     fn ensure_scene(&self, session: &SpreadsheetSession) -> bool {
@@ -552,6 +558,7 @@ impl SpreadsheetGrid {
                 scroll: place.scroll,
                 second_scroll: place.second,
             };
+            scene.set_problem_rules(session.problem_rules());
             scene.set_workbook(&workbook, sheet, &environment);
             scene.set_view(settings);
             // The cell at the corner stays there when sizes change.

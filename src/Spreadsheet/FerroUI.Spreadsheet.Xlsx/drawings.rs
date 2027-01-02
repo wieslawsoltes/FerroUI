@@ -1,5 +1,6 @@
 //! The drawing part of a worksheet: pictures, charts and shapes, and where they are.
 
+use crate::embedded::EmbeddedObject;
 use crate::names::Named;
 use crate::text::{encode_text, Attributes, Build};
 use ferroui_openxml::compatibility::{alternate, select};
@@ -90,11 +91,13 @@ pub struct DrawingObject {
     /// An `mc:AlternateContent` that was around the whole anchor: the namespace its choice
     /// requires, and its fallback.
     pub alternate: Option<(Ns, Option<Arc<Element>>)>,
+    /// The object of another program that it is the picture of.
+    pub embedded: Option<Arc<EmbeddedObject>>,
 }
 
 impl DrawingObject {
     pub fn new(element: Element, related: Vec<RelatedPart>) -> Self {
-        Self { element: Arc::new(element), related: Arc::new(related), alternate: None }
+        Self { element: Arc::new(element), related: Arc::new(related), alternate: None, embedded: None }
     }
 
     /// The markup itself, or what an `mc:AlternateContent` has for newer versions.
@@ -130,6 +133,7 @@ impl DrawingObject {
                 element: element.map_or_else(|| self.element.clone(), Arc::new),
                 related: related.map_or_else(|| self.related.clone(), Arc::new),
                 alternate: self.alternate.clone(),
+                embedded: self.embedded.clone(),
             }) as Arc<dyn DrawingPayload>
         })
     }
@@ -230,7 +234,7 @@ fn read_related(package: &Package, uri: &str, used: Option<&[SmallStr]>, depth: 
         .collect()
 }
 
-fn read_marker(element: &Element) -> Marker {
+pub(crate) fn read_marker(element: &Element) -> Marker {
     let number = |local: &str| element.child_local(local).and_then(|child| child.text().trim().parse::<i64>().ok()).unwrap_or(0);
     let index = |local: &str, limit: u32| number(local).clamp(0, i64::from(limit) - 1) as u32;
     Marker {
@@ -266,7 +270,7 @@ fn read_anchor(element: &Element) -> Option<Anchor> {
 }
 
 /// The identifiers of all relationships that markup uses.
-fn used_relationships(element: &Element) -> Vec<SmallStr> {
+pub(crate) fn used_relationships(element: &Element) -> Vec<SmallStr> {
     let mut used = Vec::new();
     element.visit(&mut |element| {
         used.extend(element.attributes.iter().filter(|attribute| attribute.ns == Ns::R).map(|attribute| attribute.value.clone()));
@@ -363,6 +367,7 @@ fn read_drawing(
                 element: Arc::new(content.clone()),
                 related: Arc::new(related),
                 alternate,
+                embedded: None,
             })),
         },
     }
@@ -499,15 +504,23 @@ impl DrawingWriter {
         changed
     }
 
-    /// Writes the drawings of a worksheet as the part `uri`.
-    pub fn write(&mut self, package: &mut Package, uri: &str, drawings: &[Drawing]) {
+    /// Writes the drawings of a worksheet as the part `uri`. `objects` are the numbers of the
+    /// embedded objects that the worksheet has: others are pictures.
+    pub fn write(&mut self, package: &mut Package, uri: &str, drawings: &[Drawing], objects: &[u32]) {
         package.add_part(uri, ct::DRAWINGS, Vec::new());
         let mut root = Element::new(Ns::XDR, "wsDr").with_declaration(Ns::XDR).with_declaration(Ns::A);
         for drawing in drawings {
             let (content, alternative) = match &drawing.content {
                 DrawingContent::Picture(picture) => (self.write_picture(package, uri, drawing, picture), None),
                 DrawingContent::Other(payload) => {
-                    let Some(object) = payload.as_any().downcast_ref::<DrawingObject>() else { continue };
+                    let Some(mut object) = payload.as_any().downcast_ref::<DrawingObject>() else { continue };
+                    let embedded =
+                        object.embedded.as_deref().filter(|known| known.id == drawing.id && objects.contains(&known.id));
+                    if let Some(embedded) = embedded {
+                        // The worksheet has the picture. Here is the place only.
+                        let Some(place) = &embedded.place else { continue };
+                        object = place;
+                    }
                     let ids = self.add_related(package, uri, &object.related);
                     let mut element = Element::clone(&object.element);
                     element.visit_mut(&mut |element| {
@@ -517,7 +530,11 @@ impl DrawingWriter {
                             }
                         }
                     });
-                    update_properties(&mut element, drawing);
+                    if embedded.is_some() {
+                        update_properties(&mut element, &Drawing { is_hidden: true, ..drawing.clone() });
+                    } else {
+                        update_properties(&mut element, drawing);
+                    }
                     (element, object.alternate.clone())
                 }
             };
@@ -594,7 +611,7 @@ pub(crate) fn update_properties(element: &mut Element, drawing: &Drawing) {
     }
 }
 
-fn write_marker(local: &str, marker: Marker) -> Element {
+pub(crate) fn write_marker(local: &str, marker: Marker) -> Element {
     let item = |local: &str, value: String| Element::new(Ns::XDR, local).with_text(value);
     Element::new(Ns::XDR, local)
         .with_child(item("col", marker.cell.column.to_string()))

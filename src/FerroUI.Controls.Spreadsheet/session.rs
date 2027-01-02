@@ -9,6 +9,7 @@ use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError, WORKBOOK_DEF
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{Clip, Document, Result};
 use ferroui_spreadsheet_core::pivot::PivotTable;
+use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::worksheet::SheetView;
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, DateSystem, EditError, SheetId, StyleId, Visibility, Workbook, Worksheet,
@@ -16,7 +17,7 @@ use ferroui_spreadsheet_core::{
 use ferroui_spreadsheet_rendering::{Fitter, Scale};
 use ferroui_spreadsheet_xlsx::{csv, FileFormat, Source};
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -141,6 +142,8 @@ pub struct SpreadsheetSession {
     author: RefCell<Rc<str>>,
     /// What the file is encrypted with.
     password: RefCell<Option<Rc<str>>>,
+    /// The mistakes that cells are marked for.
+    problem_rules: Cell<ProblemSet>,
 }
 
 impl SpreadsheetSession {
@@ -167,6 +170,7 @@ impl SpreadsheetSession {
             path: RefCell::default(),
             author: RefCell::new("Author".into()),
             password: RefCell::default(),
+            problem_rules: Cell::new(ProblemSet::usual()),
         })
     }
 
@@ -221,6 +225,17 @@ impl SpreadsheetSession {
             ranges => ranges.clone(),
         });
         selection.unwrap_or_else(|| vec![RangeRef::cell(CellRef::new(0, 0))])
+    }
+
+    /// The mistakes that cells are marked for with a corner.
+    pub fn problem_rules(&self) -> ProblemSet {
+        self.problem_rules.get()
+    }
+
+    pub fn set_problem_rules(&self, rules: ProblemSet) {
+        if self.problem_rules.replace(rules) != rules {
+            self.raise_options();
+        }
     }
 
     /// The sizes of rows and columns at 100 %.

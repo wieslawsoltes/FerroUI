@@ -156,6 +156,11 @@ impl Cache {
         }
     }
 
+    /// The pictures of drawings. It gets the readers of more kinds of images.
+    pub fn images(&self) -> &ImageCache {
+        &self.images
+    }
+
     /// For pages without colors: texts and lines are black, and cells are not filled.
     #[must_use]
     pub(crate) fn in_black_and_white(mut self) -> Self {

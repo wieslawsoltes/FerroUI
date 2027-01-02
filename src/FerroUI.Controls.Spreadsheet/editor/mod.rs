@@ -558,6 +558,7 @@ impl SpreadsheetEditor {
             GridRequest::InsertFunction => {
                 self.execute(EditorCommand::InsertFunction);
             }
+            GridRequest::Problem(problem) => self.show_problem_menu(*problem),
             GridRequest::Headers { .. } => {
                 self.show_page_setup(2);
             }

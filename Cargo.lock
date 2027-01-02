@@ -2777,6 +2777,7 @@ dependencies = [
  "ferroui-headless",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "ferroui-metafile",
  "ferroui-openxml",
  "ferroui-openxml-charts",
  "ferroui-openxml-diagram",

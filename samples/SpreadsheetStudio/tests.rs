@@ -242,7 +242,7 @@ const INSIDE: [F; 5] = [
 ];
 
 /// What is in the File page, in the menus of cells and worksheets, in a dialog or on the keys.
-const ELSEWHERE: [C; 29] = [
+const ELSEWHERE: [C; 31] = [
     C::NewWorkbook,
     C::Open,
     C::SaveAs,
@@ -267,6 +267,8 @@ const ELSEWHERE: [C; 29] = [
     C::NextSheet,
     C::PreviousSheet,
     C::FindNext,
+    C::SelectPrecedents,
+    C::SelectDependents,
     C::SelectAll,
     C::PageSetup,
     C::ExpandItem,

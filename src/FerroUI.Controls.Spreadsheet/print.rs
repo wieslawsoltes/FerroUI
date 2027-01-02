@@ -193,6 +193,7 @@ impl SpreadsheetSession {
             &printed,
             PageOptions { ignores_print_area: options.ignores_print_area, title: self.title() },
         )
+        .with_vector_reader(ferroui_controls_office::svg_reader)
     }
 
     /// The pages of the workbook as it is now, for a [print job](ferroui_printing::PrintJob) or a

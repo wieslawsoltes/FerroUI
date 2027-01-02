@@ -5,13 +5,15 @@ use crate::commands::EditorCommand as C;
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, CONTROL, NONE, SHIFT};
 use ferroui_base::input::Key;
 use ferroui_base::{ObjectType, Ref, Upcast, Visual};
+use ferroui_controls::documents::Run;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::{Button, ComboBox, Control, DockPanel, TextBlock, TextBox};
 use ferroui_openxml_charts::ChartKind;
 use ferroui_spreadsheet_core::conditional::ConditionKind;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
 use ferroui_spreadsheet_core::edit::Entry;
-use ferroui_spreadsheet_core::{CellRef, CellValue, Workbook};
+use ferroui_spreadsheet_core::problems::{Problem, ProblemSet};
+use ferroui_spreadsheet_core::{CellRef, CellValue, ErrorKind, Workbook};
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
 
 const LIST: [(&str, &str); 12] = [
@@ -119,6 +121,17 @@ impl Stage<SpreadsheetEditor> {
         let center = button.bounds().size();
         let at = button.translate_point(ferroui_base::Point::new(center.width / 2.0, center.height / 2.0), &self.window);
         self.click_at(at.unwrap(), NONE);
+    }
+
+    /// Runs an entry of the menu of a cell with a mistake.
+    fn press_entry(&self, problem: Problem, name: &str) {
+        let entries = self.control.problem_entries(problem);
+        let run = entries.into_iter().find_map(|entry| match entry {
+            super::menus::Entry::Other(known, _, run) if known == name => Some(run),
+            _ => None,
+        });
+        run.unwrap_or_else(|| panic!("no entry {name}"))(&self.control);
+        settle();
     }
 
     fn accept(&self) {
@@ -922,6 +935,150 @@ fn a_click_on_a_result_writes_what_gets_it() {
         click("B5");
         stage.key(Key::Enter, NONE);
         assert_eq!(stage.input("E5"), "=B5");
+        stage.close();
+    });
+}
+
+#[test]
+fn mistakes_are_marked_and_put_right_from_their_button() {
+    run(|| {
+        let stage = stage(&[("B2", "'12"), ("B3", "'13"), ("C2", "=1/0"), ("C3", "=C2+1")]);
+        let grid = stage.control.grid().clone();
+        stage.select("B5");
+        assert_eq!((grid.problem(), grid.problem_button()), (None, None));
+        stage.select("B2:B3");
+        assert_eq!(grid.problem(), Some(Problem::NumberAsText));
+        let place = grid.problem_button().expect("a button");
+        let cells = grid.place_of(range("B2:B3")).unwrap();
+        assert!(place.right() <= cells.x && place.y < cells.bottom());
+        // Its menu is for all selected cells.
+        let asked = std::rc::Rc::new(std::cell::Cell::new(None));
+        let seen = asked.clone();
+        let _requests = grid.requested(move |request| {
+            if let crate::grid::GridRequest::Problem(problem) = request {
+                seen.set(Some(*problem));
+            }
+        });
+        stage.click_at(stage.at_grid(place.center()), NONE);
+        assert_eq!((asked.get(), stage.selection().as_str()), (Some(Problem::NumberAsText), "B2 in B2:B3"));
+        stage.press_entry(Problem::NumberAsText, "Convert to Number");
+        assert_eq!(stage.control.summary_text(), "Average: 12.5     Count: 2     Sum: 25");
+        assert_eq!(grid.problem(), None);
+
+        stage.select("C3");
+        let error = Problem::Error(ErrorKind::DivisionByZero);
+        assert_eq!(grid.problem(), Some(error));
+        stage.execute(C::TraceError);
+        assert_eq!(grid.traces().len(), 1);
+        assert!(grid.traces()[0].is_error);
+        stage.press_entry(error, "Ignore Error");
+        assert_eq!(grid.problem(), None);
+        stage.select("C2");
+        assert_eq!(grid.problem(), Some(error));
+        stage.session.set_problem_rules(ProblemSet::NONE);
+        settle();
+        assert_eq!(grid.problem(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn arrows_follow_formulas_and_lead_to_their_ends() {
+    run(|| {
+        let stage = stage(&[("B2", "1"), ("B3", "2"), ("D5", "=SUM(B2:B3)"), ("F9", "=D5*2")]);
+        let grid = stage.control.grid().clone();
+        stage.select("F9");
+        let status = || stage.control.status().unwrap();
+        assert!(status().is_enabled(C::TracePrecedents) && !status().is_enabled(C::RemoveArrows));
+        stage.execute(C::TracePrecedents);
+        stage.execute(C::TracePrecedents);
+        assert_eq!(grid.traces().len(), 2);
+        // A double click on an arrow goes to its other end.
+        let (start, end) = (grid.place_of(range("D5")).unwrap().center(), grid.place_of(range("F9")).unwrap().center());
+        let near = stage.at_grid(end + (start - end) * 0.2);
+        stage.click_at(near, NONE);
+        stage.click_at(near, NONE);
+        assert_eq!(stage.selection(), "D5 in D5");
+        assert!(stage.control.grid().edit_mode().is_none());
+        stage.select("F9");
+        assert!(stage.execute(C::RemovePrecedentArrows));
+        assert_eq!(grid.traces().len(), 1);
+        // An arrow goes with its formula.
+        stage.key(Key::Delete, NONE);
+        assert_eq!(grid.traces(), []);
+        stage.select("B2");
+        assert!(stage.execute(C::TraceDependents));
+        assert!(stage.execute(C::RemoveArrows) && !status().is_enabled(C::RemoveArrows));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_formula_is_evaluated_step_by_step() {
+    run(|| {
+        let stage = stage(&[("A1", "2"), ("B1", "=A1*3"), ("C1", "=B1+1")]);
+        stage.select("C1");
+        stage.execute(C::EvaluateFormula);
+        let texts = || {
+            let runs = |block: Ref<TextBlock>| {
+                let inlines = block.inlines().filter(|inlines| !inlines.is_empty())?;
+                let texts = inlines.to_vec().into_iter().filter_map(|inline| inline.cast::<Run>());
+                Some(texts.filter_map(|run| run.text()).collect::<String>())
+            };
+            all_of::<TextBlock>(&stage.card())
+                .into_iter()
+                .filter_map(|block| runs(block.clone()).or_else(|| block.text()))
+                .collect::<Vec<_>>()
+        };
+        let shows = |text: &str| texts().iter().any(|known| known == text);
+        assert!(shows("B1+1") && shows("Sheet1!$C$1"), "{:?}", texts());
+        stage.press_named("Step In");
+        assert!(shows("B1+1") && shows("A1*3"), "{:?}", texts());
+        for _ in 0..2 {
+            stage.press_named("Evaluate");
+        }
+        assert!(shows("6") && shows("B1+1"), "{:?}", texts());
+        stage.press_named("Step Out");
+        assert!(shows("6+1"), "{:?}", texts());
+        stage.press_named("Evaluate");
+        assert!(shows("7"), "{:?}", texts());
+        stage.press_named("Restart");
+        assert!(shows("B1+1"), "{:?}", texts());
+        stage.key(Key::Escape, NONE);
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.input("C1"), "=B1+1");
+        stage.close();
+    });
+}
+
+#[test]
+fn error_checking_goes_through_the_worksheet() {
+    run(|| {
+        let stage = stage(&[("A1", "'5"), ("B1", "=A2*2"), ("B2", "=A3*3"), ("B3", "=A4*2"), ("D4", "=1/0")]);
+        stage.select("C1");
+        stage.execute(C::ErrorChecking);
+        assert_eq!(stage.selection(), "B2 in B2");
+        stage.press_named("Copy Formula from Above");
+        assert_eq!((stage.input("B2").as_str(), stage.selection().as_str()), ("=A3*2", "D4 in D4"));
+        stage.press_named("Next");
+        assert_eq!(stage.selection(), "A1 in A1");
+        stage.press_named("Previous");
+        assert_eq!(stage.selection(), "D4 in D4");
+        stage.press_named("Ignore Error");
+        assert_eq!(stage.selection(), "A1 in A1");
+        stage.press_named("Convert to Number");
+        assert!(all_of::<TextBlock>(&stage.card()).iter().any(|text| text.text().is_some_and(|text| text.contains("completed"))));
+        stage.accept();
+        assert!(!stage.control.has_dialog());
+        // What was ignored can be shown again.
+        stage.execute(C::ErrorCheckingOptions);
+        stage.press_named("Reset Ignored Errors");
+        stage.accept();
+        stage.press_named("Formulas which omit cells in a region");
+        stage.accept();
+        stage.select("D4");
+        assert_eq!(stage.control.grid().problem(), Some(Problem::Error(ErrorKind::DivisionByZero)));
+        assert!(!stage.session.problem_rules().contains(Problem::OmittedCells));
         stage.close();
     });
 }

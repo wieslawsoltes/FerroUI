@@ -128,6 +128,8 @@ flyouts! {
     MoreFunctions, "More Functions", "FunctionMore";
     DefineName, "Define Name", "DefineName";
     UseInFormula, "Use in Formula", "NameManager";
+    RemoveArrows, "Remove Arrows", "RemoveArrows";
+    ErrorChecking, "Error Checking", "ErrorCheck";
     CalculationOptions, "Calculation Options", "Calculate";
     // Data and the view
     DataValidation, "Data Validation", "DataValidation";
@@ -258,7 +260,7 @@ impl SpreadsheetEditor {
                 match entry {
                     Entry::Command(command) => found.push(*command),
                     Entry::Menu(_, entries) => collect(entries, found),
-                    Entry::Other(..) | Entry::Line => {}
+                    Entry::Heading(_) | Entry::Other(..) | Entry::Line => {}
                 }
             }
         }

@@ -37,6 +37,8 @@ ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
 # The runtime library of compiled markup. The crate does not link the run-time XAML loader.
 ferroui-markup-xaml.workspace = true
+# The reader of EMF and WMF pictures.
+ferroui-metafile.workspace = true
 # The markup of shapes and pictures is changed with it.
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
