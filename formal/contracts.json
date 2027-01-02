@@ -47923,13 +47923,13 @@
       "id": "src.ferro_ui_browser.ts_paste_route_denied",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
-      "pattern": "if \\(this\\.clipboardReadDenied && this\\.pasteKeyDown\\) \\{\\s*return await this\\.readClipboardFromPaste\\(targetWin, pasteEventWait\\);"
+      "pattern": "if \\(this\\.clipboardRead !== \"granted\" && this\\.pasteKeyDown\\) \\{\\s*const pasted = await this\\.readClipboardFromPaste\\(targetWin\\);\\s*if \\(pasted\\.result !== undefined \\|\\| this\\.clipboardRead === \"denied\"\\) \\{\\s*return pasted;"
     },
     {
       "id": "src.ferro_ui_browser.ts_paste_route_without_api",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_route",
-      "pattern": "\\}\\s*return await this\\.readClipboardFromPaste\\(targetWin\\);\\s*\\} catch"
+      "pattern": "\\}\\s*return \\{ error: \"denied\" \\};\\s*\\} catch"
     },
     {
       "id": "src.ferro_ui_browser.ts_paste_route_wait",
@@ -47941,7 +47941,7 @@
       "id": "src.ferro_ui_browser.ts_paste_answer_timeout",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.Clipboard.ts_paste_answer",
-      "pattern": "window\\.setTimeout\\(\\(\\) => this\\.completeClipboardPaste\\(paste, \\{ error: \"denied\" \\}\\), wait\\);"
+      "pattern": "window\\.setTimeout\\(\\(\\) => this\\.completeClipboardPaste\\(paste, \\{ error: \"denied\" \\}\\), pasteEventWait\\);"
     },
     {
       "id": "src.ferro_ui_browser.browser_focus_preserves_document_scroll",
