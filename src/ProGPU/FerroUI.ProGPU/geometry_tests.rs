@@ -116,3 +116,41 @@ fn stream_geometries_record_arcs_curves_and_pieces() {
     let triangle = path.finish();
     assert_eq!(3, triangle.segments().len(), "a closed figure returns to its start explicitly");
 }
+
+/// A border on one side of a rounded rectangle, at every height a panel can have.
+#[test]
+fn a_border_on_one_side_has_its_shape_at_any_height() {
+    if !available() {
+        return;
+    }
+    // The left corners have these radii, and the right ones are sharp.
+    let round_left = |rect: Rect, rx: f64, ry: f64| {
+        let mut path = PathBuilder::default();
+        let corner = Size::new(rx, ry);
+        path.begin_figure(Point::new(rect.x + rx, rect.y), true);
+        path.line_to(Point::new(rect.right(), rect.y), true);
+        path.line_to(Point::new(rect.right(), rect.bottom()), true);
+        path.line_to(Point::new(rect.x + rx, rect.bottom()), true);
+        path.arc_to(Point::new(rect.x, rect.bottom() - ry), corner, 0.0, false, SweepDirection::Clockwise, true);
+        path.line_to(Point::new(rect.x, rect.y + ry), true);
+        path.arc_to(Point::new(rect.x + rx, rect.y), corner, 0.0, false, SweepDirection::Clockwise, true);
+        path.end_figure(true);
+        path.finish()
+    };
+    for height in (40..4000).step_by(45) {
+        let (width, height) = (340.0, height as f64);
+        let outer = round_left(Rect::new(0.0, 0.0, width, height), 10.0, 10.0);
+        let inner = round_left(Rect::new(1.0, 0.0, width - 1.0, height), 9.0, 10.0);
+        let border = outer.combine(&inner, GeometryCombineMode::Exclude).unwrap_or_else(|| panic!("no border at a height of {height}"));
+        let border = ProGpuGeometry::new(border);
+        assert!(border.fill_contains(Point::new(0.5, height / 2.0)), "the left side at a height of {height}");
+        for outside in [Point::new(170.0, height / 2.0), Point::new(339.5, height / 2.0), Point::new(1.0, 1.0)] {
+            assert!(!border.fill_contains(outside), "{outside:?} at a height of {height}");
+        }
+    }
+    // What does not lie in the other is never taken for a border.
+    let outer = round_left(Rect::new(0.0, 0.0, 340.0, 3000.0), 10.0, 10.0);
+    let beside = round_left(Rect::new(-1.0, 0.0, 340.0, 3000.0), 9.0, 10.0);
+    let border = outer.combine(&beside, GeometryCombineMode::Exclude).map(ProGpuGeometry::new);
+    assert!(border.is_none_or(|border| !border.fill_contains(Point::new(-0.5, 1500.0))));
+}

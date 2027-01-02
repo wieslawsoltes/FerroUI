@@ -77,6 +77,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **A border on one side of a tall control with round corners is drawn at any height** (`ferroui-progpu`): with a `BorderThickness` of `1,0,0,0` and a `CornerRadius` of `10,0,0,10` the line was missing from a height of about 1,330 on.
 - **The transport controls of a video show "pause" while it plays** (`ferroui-media-video-controls`), and the symbols of mute, full window and repeat follow their states too: the styles of the states did not reach the icons of the buttons in the WinUI theme.
 - Content of a dock panel that is shown after other content (`DeferredContentControl`, `DeferredContentPresenter`) comes to its full opacity: it stayed at 85 % after the reveal (#2679, `ferrodock`).
 - **Notifications in a browser** (#2667, `ferroui-browser`): a click of a notification goes to a page of the application and never to one of another application of the same origin; a notification that replaces another one alerts again; and one that is removed right after it was shown does not stay.
