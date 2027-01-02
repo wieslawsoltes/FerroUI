@@ -88567,6 +88567,8 @@ fn build_controls_winuicontrols_xaml_deferred_458(
     rt::set_intermediate_root(&context, &data_validation_errors_0);
     data_validation_errors_0.begin_init();
     rt::push_parent(&context, &data_validation_errors_0);
+    // Controls/WinUIControls.xaml(173,12) ClipToBounds
+    data_validation_errors_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&false));
     // Controls/WinUIControls.xaml(174,14) Content
     // Controls/WinUIControls.xaml(174,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -88792,9 +88794,9 @@ fn build_controls_winuicontrols_xaml_deferred_458(
     // Controls/WinUIControls.xaml(239,37) Name
     rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 239, 37)?;
     // Controls/WinUIControls.xaml(240,37) Theme (setter chosen at run time)
-    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderHorizontalDecreaseButtonStyle", 240, 37)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 240, position: 37 }, ::core::option::Option::Some(priority_22))?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 240, position: 37 }, ::core::option::Option::Some(priority_23))?;
     // Controls/WinUIControls.xaml(241,37) Background
     rt::bind_template_bindings(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_447)?;
     // Controls/WinUIControls.xaml(239,24) Focusable
@@ -88809,9 +88811,9 @@ fn build_controls_winuicontrols_xaml_deferred_458(
     // Controls/WinUIControls.xaml(246,37) Name
     rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 246, 37)?;
     // Controls/WinUIControls.xaml(247,37) Theme (setter chosen at run time)
-    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 247, 37)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 247, position: 37 }, ::core::option::Option::Some(priority_25))?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 247, position: 37 }, ::core::option::Option::Some(priority_26))?;
     // Controls/WinUIControls.xaml(246,24) Focusable
     repeat_button_1.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     rt::pop_parent_end_init(&context, &repeat_button_1, 246, 24)?;
@@ -88824,17 +88826,17 @@ fn build_controls_winuicontrols_xaml_deferred_458(
     // Controls/WinUIControls.xaml(250,28) Name
     rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "HorizontalThumb", 250, 28)?;
     // Controls/WinUIControls.xaml(251,28) Theme (setter chosen at run time)
-    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 251, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 251, position: 28 }, ::core::option::Option::Some(priority_27))?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 251, position: 28 }, ::core::option::Option::Some(priority_28))?;
     // Controls/WinUIControls.xaml(252,28) DataContext (setter chosen at run time)
     rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 252, 28)?;
     // Controls/WinUIControls.xaml(253,28) Height
     rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_450)?;
     // Controls/WinUIControls.xaml(255,28) CornerRadius (setter chosen at run time)
-    let priority_29 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_30 = ::ferroui_base::data::BindingPriority::Template;
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 255, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 255, position: 28 }, ::core::option::Option::Some(priority_29))?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 255, position: 28 }, ::core::option::Option::Some(priority_30))?;
     rt::pop_parent_end_init(&context, &thumb_0, 250, 22)?;
     rt::pop_parent_end_init(&context, &track_0, 229, 20)?;
     rt::pop_parent_end_init(&context, &grid_2, 184, 18)?;
@@ -88856,6 +88858,8 @@ fn build_controls_winuicontrols_xaml_deferred_459(
     rt::set_intermediate_root(&context, &data_validation_errors_0);
     data_validation_errors_0.begin_init();
     rt::push_parent(&context, &data_validation_errors_0);
+    // Controls/WinUIControls.xaml(270,12) ClipToBounds
+    data_validation_errors_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&false));
     // Controls/WinUIControls.xaml(271,14) Content
     // Controls/WinUIControls.xaml(271,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -89081,9 +89085,9 @@ fn build_controls_winuicontrols_xaml_deferred_459(
     // Controls/WinUIControls.xaml(336,37) Name
     rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 336, 37)?;
     // Controls/WinUIControls.xaml(337,37) Theme (setter chosen at run time)
-    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderVerticalDecreaseButtonStyle", 337, 37)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 337, position: 37 }, ::core::option::Option::Some(priority_22))?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 337, position: 37 }, ::core::option::Option::Some(priority_23))?;
     // Controls/WinUIControls.xaml(338,37) Background
     rt::bind_template_bindings(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_454)?;
     // Controls/WinUIControls.xaml(336,24) Focusable
@@ -89098,9 +89102,9 @@ fn build_controls_winuicontrols_xaml_deferred_459(
     // Controls/WinUIControls.xaml(343,37) Name
     rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 343, 37)?;
     // Controls/WinUIControls.xaml(344,37) Theme (setter chosen at run time)
-    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 344, 37)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 344, position: 37 }, ::core::option::Option::Some(priority_25))?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 344, position: 37 }, ::core::option::Option::Some(priority_26))?;
     // Controls/WinUIControls.xaml(343,24) Focusable
     repeat_button_1.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     rt::pop_parent_end_init(&context, &repeat_button_1, 343, 24)?;
@@ -89113,17 +89117,17 @@ fn build_controls_winuicontrols_xaml_deferred_459(
     // Controls/WinUIControls.xaml(347,28) Name
     rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "VerticalThumb", 347, 28)?;
     // Controls/WinUIControls.xaml(348,28) Theme (setter chosen at run time)
-    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 348, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 348, position: 28 }, ::core::option::Option::Some(priority_27))?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 348, position: 28 }, ::core::option::Option::Some(priority_28))?;
     // Controls/WinUIControls.xaml(349,28) DataContext (setter chosen at run time)
     rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 349, 28)?;
     // Controls/WinUIControls.xaml(350,28) Width
     rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_457)?;
     // Controls/WinUIControls.xaml(352,28) CornerRadius (setter chosen at run time)
-    let priority_29 = ::ferroui_base::data::BindingPriority::Template;
+    let priority_30 = ::ferroui_base::data::BindingPriority::Template;
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 352, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 352, position: 28 }, ::core::option::Option::Some(priority_29))?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 352, position: 28 }, ::core::option::Option::Some(priority_30))?;
     rt::pop_parent_end_init(&context, &thumb_0, 347, 22)?;
     rt::pop_parent_end_init(&context, &track_0, 326, 20)?;
     rt::pop_parent_end_init(&context, &grid_2, 281, 18)?;
