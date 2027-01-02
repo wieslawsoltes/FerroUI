@@ -368,7 +368,7 @@ fn a_chart_is_drawn_and_built_up_by_its_parts() {
     presentation.add_part("/ppt/charts/chart1.xml", ferroui_openxml::ct::CHART, data, None);
     presentation.change_slide(0, |sheet| {
         let id = sheet.relate(ferroui_openxml::rel::CHART, "/ppt/charts/chart1.xml");
-        sheet.add_shape(Shape::chart(&id, tenths(10, 10, 60, 40)), "Chart");
+        sheet.add_shape(Shape::chart(&id, None, tenths(10, 10, 60, 40)), "Chart");
     });
     let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
     let laid = &sheet.shapes[0];
@@ -428,7 +428,7 @@ fn a_chart_has_the_colors_of_its_own_document_and_what_was_drawn_into_it() {
     presentation.add_part("/ppt/charts/chart1.xml", ct::CHART, data, Some(related));
     presentation.change_slide(0, |sheet| {
         let id = sheet.relate(rel::CHART, "/ppt/charts/chart1.xml");
-        sheet.add_shape(Shape::chart(&id, tenths(10, 10, 60, 40)), "Chart");
+        sheet.add_shape(Shape::chart(&id, None, tenths(10, 10, 60, 40)), "Chart");
     });
     let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
     let mut found = Vec::new();

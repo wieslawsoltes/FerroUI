@@ -20,10 +20,10 @@ fn new_chart(kind: ChartKind) -> (Element, Vec<SeriesData>) {
 fn read(space: &Element, what: &str) -> ChartSpace {
     let again = Element::parse_bytes(&space.to_part()).unwrap();
     assert!(again == *space, "{what}: changed by writing\n{}", space.to_xml());
-    if !is_extended(space) {
-        let issues = schema::validate(space, 5);
-        assert!(issues.is_empty(), "{what}: {issues:?}\n{}", space.to_xml());
-    }
+    let mut issues = schema::validate(space, 50);
+    // Office writes these three with an attribute and refuses what the schema says, which is a text.
+    issues.retain(|issue| !["cx:axisId[1]", "cx:binSize[1]", "cx:binCount[1]"].iter().any(|name| issue.path.ends_with(name)));
+    assert!(issues.is_empty(), "{what}: {issues:?}\n{}", space.to_xml());
     ChartSpace::read(space, Defaults::Later).unwrap()
 }
 
@@ -76,6 +76,34 @@ fn changes_every_kind_into_every_other() {
     }
 }
 
+/// A treemap shows one of its series, and the others are hidden in the file.
+#[test]
+fn keeps_the_series_that_a_kind_does_not_show() {
+    let (mut space, data) = new_chart(ChartKind::ALL[0]);
+    let set_kind = |space: &mut Element, kind: ChartKind| {
+        assert!(with_all_series(space, |space| ChartEditor::new(space, Place::Slide).unwrap().set_kind(kind)));
+    };
+    let hidden = |space: &Element| {
+        let region = space.path(Ns::CX, &["chart", "plotArea", "plotAreaRegion"]).unwrap();
+        let all = region.children_named(Ns::CX, "series");
+        all.map(|series| series.attr("hidden") == Some("1")).collect::<Vec<bool>>()
+    };
+    for (kind, expected) in [
+        (ChartKind::Treemap, &[false, true, true][..]),
+        (ChartKind::Pareto, &[false, true, true, false]),
+        (ChartKind::BoxWhisker, &[false; 3]),
+        (ChartKind::Funnel, &[false, true, true]),
+    ] {
+        set_kind(&mut space, kind);
+        assert_eq!(hidden(&space), *expected, "{kind:?}");
+        let before = space.clone();
+        with_all_series(&mut space, |space| ChartEditor::new(space, Place::Slide).map(drop)).unwrap();
+        assert_eq!(space.to_xml(), before.to_xml(), "{kind:?}");
+    }
+    set_kind(&mut space, ChartKind::ALL[0]);
+    assert_eq!(read(&space, "again").series().count(), data.len());
+}
+
 #[test]
 fn keeps_what_did_not_change() {
     let file = Element::parse(WATERFALL).unwrap();
@@ -101,6 +129,17 @@ fn reads_what_a_waterfall_says() {
     assert_eq!(series.values.values, [Some(100.0), Some(-20.0), Some(30.0), Some(110.0)]);
     assert!(matches!(&series.categories, Some(Categories::Texts(texts)) if texts.levels[0].len() == 4));
     assert!(series.point(1).is_some() && series.labels.is_some());
+}
+
+/// PowerPoint in German writes the general format with its German name.
+#[test]
+fn knows_the_general_format_in_other_languages() {
+    let file = Element::parse(&WATERFALL.replace(r#"formatCode="General""#, r#"formatCode="Standard""#)).unwrap();
+    let chart = ChartSpace::read(&file, Defaults::Later).unwrap();
+    assert_eq!(chart.series().next().unwrap().1.values.format.as_deref(), Some("General"));
+    let mut space = file.clone();
+    Opened::new(&mut space).finish();
+    assert_eq!(space.to_xml(), file.to_xml());
 }
 
 #[test]

@@ -2,23 +2,47 @@
 
 use super::{Editor, Merge, Selection};
 use crate::model::{PlaceholderKind, Shape, ShapeContent, SheetRef};
+use ferroui_openxml::compatibility::chart_requirement;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{ct, rel, relative_target, resolve_target, schema, xml::Node, Element, Ns, Relationships};
 use ferroui_openxml_charts::edit::ChartEditor;
-use ferroui_openxml_charts::{ChartKind, ChartWorkbook, Defaults, Place};
+use ferroui_openxml_charts::{with_all_series, ChartKind, ChartWorkbook, Defaults, Place};
 use std::sync::Arc;
 
 /// The content type of a workbook that is a part of another file.
 const WORKBOOK: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/// How the names of chart parts begin.
-const CHARTS: &str = "/ppt/charts/chart";
+/// How the names of chart parts begin, their type and their relationship. The kinds that came with Office
+/// 2016 have others.
+const fn chart_part(is_extended: bool) -> (&'static str, &'static str, &'static str) {
+    if is_extended {
+        ("/ppt/charts/chartEx", ct::EXTENDED_CHART, rel::EXTENDED_CHART)
+    } else {
+        ("/ppt/charts/chart", ct::CHART, rel::CHART)
+    }
+}
+
+/// Tells a chart which relationship its workbook has.
+fn set_external_data(markup: &mut Element, id: &str) {
+    let is_extended = markup.is(Ns::CX, "chartSpace");
+    let ns = if is_extended { Ns::CX } else { Ns::C };
+    let data = Element::new(ns, "externalData").with_attr_ns(Ns::R, "id", id);
+    let is_old = |node: &Node| matches!(node, Node::Element(child) if child.is(ns, "externalData"));
+    if !is_extended {
+        markup.children.retain(|node| !is_old(node));
+        markup.push(data.with_child(Element::new(ns, "autoUpdate").with_attr("val", "0")));
+        schema::sort_children(markup);
+    } else if let Some(chart_data) = markup.child_mut(ns, "chartData") {
+        chart_data.children.retain(|node| !is_old(node));
+        chart_data.children.insert(0, Node::Element(data.with_attr_ns(ns, "autoUpdate", "0")));
+    }
+}
 
 impl Editor {
-    /// The selected chart. One of the newer kinds, which cannot be changed yet, is none.
+    /// The selected chart.
     pub fn selected_chart(&self) -> Option<u32> {
         let id = self.selection().single()?;
-        matches!(&self.sheet().shape(id)?.content, ShapeContent::Chart { is_extended: false, .. }).then_some(id)
+        matches!(&self.sheet().shape(id)?.content, ShapeContent::Chart { .. }).then_some(id)
     }
 
     /// The part of a chart.
@@ -29,7 +53,7 @@ impl Editor {
     fn chart_uri_in(&self, view: SheetRef, id: u32) -> Option<String> {
         let sheet = self.document().sheet(view)?;
         match &sheet.shape(id)?.content {
-            ShapeContent::Chart { relationship, is_extended: false, .. } => sheet.resolve(relationship),
+            ShapeContent::Chart { relationship, .. } => sheet.resolve(relationship),
             _ => None,
         }
     }
@@ -71,15 +95,18 @@ impl Editor {
         let markup = data.chart(kind, Place::Slide)?;
         let mut id = None;
         self.run("Insert Chart", None, |editor| {
-            let uri = editor.document().package().free_uri(CHARTS, "xml");
+            let requirement = chart_requirement(&markup);
+            let (name, _, rel_type) = chart_part(requirement.is_some());
+            let uri = editor.document().package().free_uri(name, "xml");
             editor.write_chart(&uri, markup, Relationships::default(), data.to_file());
-            let Some(relationship) = editor.change_sheet(|sheet| sheet.relate(rel::CHART, &uri)) else { return false };
+            let Some(relationship) = editor.change_sheet(|sheet| sheet.relate(rel_type, &uri)) else { return false };
+            let chart = |bounds| Shape::chart(&relationship, requirement, bounds);
             let place = editor.free_placeholder(&[PlaceholderKind::Object, PlaceholderKind::Chart]);
             let bounds = place.and_then(|id| Some(editor.laid().shape(id)?.transform.bounds));
             id = match place.zip(bounds) {
                 Some((place, bounds)) => {
                     editor.change_sheet(|sheet| {
-                        sheet.change_shape(place, |shape| shape.become_content(Shape::chart(&relationship, bounds)));
+                        sheet.change_shape(place, |shape| shape.become_content(chart(bounds)));
                     });
                     Some(place)
                 }
@@ -87,7 +114,7 @@ impl Editor {
                     let (width, height) = editor.document().sheet_size(editor.view());
                     // As large as PowerPoint makes it, in slides that are large enough.
                     let size = ((width * 2 / 3).min(9 * EMU_PER_INCH), (height * 3 / 4).min(6 * EMU_PER_INCH));
-                    let shape = Shape::chart(&relationship, editor.middle(size));
+                    let shape = chart(editor.middle(size));
                     editor.change_sheet(|sheet| sheet.add_shape(shape, "Chart"))
                 }
             };
@@ -113,13 +140,11 @@ impl Editor {
                 own.unwrap_or_else(|| document.package().free_uri("/ppt/embeddings/Microsoft_Excel_Worksheet", "xlsx"));
             relationships.retain(|known| &*known.rel_type != rel::EMBEDDED_PACKAGE);
             let id = relationships.add(rel::EMBEDDED_PACKAGE, &relative_target(uri, &file), false);
-            markup.children.retain(|node| !matches!(node, Node::Element(child) if child.is(Ns::C, "externalData")));
-            let update = Element::new(Ns::C, "autoUpdate").with_attr("val", "0");
-            markup.push(Element::new(Ns::C, "externalData").with_attr_ns(Ns::R, "id", id).with_child(update));
-            schema::sort_children(&mut markup);
+            set_external_data(&mut markup, &id);
             self.state.document.add_part(&file, WORKBOOK, data, None);
         }
-        self.state.document.add_part(uri, ct::CHART, markup.to_part(), Some(relationships));
+        let (_, content_type, _) = chart_part(markup.is(Ns::CX, "chartSpace"));
+        self.state.document.add_part(uri, content_type, markup.to_part(), Some(relationships));
     }
 
     /// Replaces the markup of a chart, and its workbook. The other slides and shapes that show the
@@ -134,12 +159,17 @@ impl Editor {
         }
         let Some(old) = self.chart_uri(id) else { return false };
         let sheet = self.sheet();
-        let Some(ShapeContent::Chart { relationship, .. }) = sheet.shape(id).map(|shape| &shape.content) else {
+        let Some(ShapeContent::Chart { relationship, is_extended, .. }) = sheet.shape(id).map(|shape| &shape.content)
+        else {
             return false;
         };
+        let requirement = chart_requirement(&markup);
+        let (name, _, rel_type) = chart_part(requirement.is_some());
         let document = self.document();
         let is_shared = count(&sheet.shapes, relationship) > 1 || document.uses_of_part(&old) > 1;
-        let uri = if is_shared { document.package().free_uri(CHARTS, "xml") } else { old.clone() };
+        // A part cannot become one of another type.
+        let is_new = is_shared || *is_extended != requirement.is_some();
+        let uri = if is_new { document.package().free_uri(name, "xml") } else { old.clone() };
         let mut relationships = Relationships::default();
         for known in document.package().rels(&old) {
             let mut known = known.clone();
@@ -150,8 +180,8 @@ impl Editor {
         }
         self.write_chart(&uri, markup, relationships, workbook);
         let changed = self.change_sheet(|sheet| {
-            let relationship = sheet.relate(rel::CHART, &uri);
-            sheet.change_shape(id, |shape| shape.set_chart(&relationship))
+            let relationship = sheet.relate(rel_type, &uri);
+            sheet.change_shape(id, |shape| shape.set_chart(&relationship, requirement))
         });
         changed.flatten().is_some()
     }
@@ -165,8 +195,10 @@ impl Editor {
     ) -> bool {
         let Some(mut markup) = self.chart_markup(id) else { return false };
         let before = markup.clone();
-        let Ok(mut chart) = ChartEditor::new(&mut markup, Place::Slide) else { return false };
-        if !change(&mut chart) || markup == before {
+        let is_changed = with_all_series(&mut markup, |markup| {
+            ChartEditor::new(markup, Place::Slide).is_ok_and(|mut chart| change(&mut chart))
+        });
+        if !is_changed || markup == before {
             return false;
         }
         self.run(name, None, |editor| editor.put_chart(id, markup, None))
@@ -214,7 +246,7 @@ mod tests {
     fn a_new_chart_has_a_workbook_and_is_drawn() {
         let mut editor = editor();
         editor.new_slide(Some((0, 1)));
-        for kind in ChartKind::ALL {
+        for kind in ChartKind::ALL.iter().chain(ChartKind::EXTENDED) {
             let id = editor.insert_chart(*kind).unwrap();
             assert_eq!(editor.selected_chart(), Some(id));
             assert_eq!(editor.chart_kind(id), Some(*kind), "{}", kind.name());
@@ -337,5 +369,74 @@ mod tests {
         let scale = AxisScale { minimum: Some(1.0), ..AxisScale::default() };
         assert!(editor.change_chart(id, "Axis", |chart| chart.set_scale(axis, &scale)));
         check(&editor);
+    }
+
+    /// The element of the last shape as it is in the file.
+    fn written(editor: &Editor) -> Element {
+        editor.sheet().shapes.last().unwrap().write()
+    }
+
+    fn requires(element: &Element) -> Option<&str> {
+        element.elements().next()?.attr("Requires")
+    }
+
+    #[test]
+    fn a_chart_of_office_2016_is_in_a_choice() {
+        let mut editor = editor();
+        for (kind, required) in [(ChartKind::Waterfall, "cx1"), (ChartKind::Funnel, "cx2")] {
+            let id = editor.insert_chart(kind).unwrap();
+            let uri = editor.chart_uri(id).unwrap();
+            assert!(uri.starts_with("/ppt/charts/chartEx"), "{uri}");
+            assert_eq!(editor.document().package().part(&uri).unwrap().content_type(), ct::EXTENDED_CHART);
+            let element = written(&editor);
+            assert_eq!(requires(&element), Some(required));
+            let note = ferroui_openxml::compatibility::fallback(&element).unwrap().elements().next().unwrap();
+            let again = Shape::read(note).unwrap();
+            let sheet = editor.sheet();
+            let shape = sheet.shape(id).unwrap();
+            assert_eq!((again.id, &again.name), (id, &shape.name));
+            assert_eq!(again.properties.transform, shape.properties.transform);
+            assert!(again.text.is_some());
+        }
+        check(&editor);
+        // It is the same chart when the file is opened again.
+        let file = editor.document().save().unwrap();
+        let mut editor = Editor::new(std::rc::Rc::clone(editor.renderer()), Presentation::open(file).unwrap());
+        let id = editor.sheet().shapes.last().unwrap().id;
+        editor.select(Selection::shape(id));
+        assert_eq!(editor.selected_chart().and_then(|id| editor.chart_kind(id)), Some(ChartKind::Funnel));
+        let mut data = editor.chart_workbook(id).unwrap();
+        let table = data.table.unwrap();
+        data.workbook.sheet_mut(table.sheet).unwrap().cells.set_value(CellRef::new(1, 1), &CellValue::Number(99.0));
+        assert!(editor.set_chart_data(id, &data));
+        assert_eq!(values(&editor, id)[0][0], Some(99.0));
+        assert!(editor.chart_workbook(id).unwrap().table.is_some());
+        // A copy has a part of its own.
+        assert!(editor.duplicate());
+        let copy = editor.selected_chart().unwrap();
+        assert!(editor.change_chart(copy, "Chart Title", |chart| chart.set_title(Part::Title, Some("Two"))));
+        assert_ne!(editor.chart_uri(copy), editor.chart_uri(id));
+        check(&editor);
+    }
+
+    #[test]
+    fn a_chart_becomes_one_of_the_other_markup() {
+        let mut editor = editor();
+        let id = editor.insert_chart(COLUMNS).unwrap();
+        let count = |editor: &Editor| editor.document().to_package().parts().len();
+        let before = count(&editor);
+        for kind in [ChartKind::Treemap, ChartKind::Waterfall, COLUMNS, ChartKind::Histogram] {
+            assert!(editor.change_chart(id, "Chart Type", |chart| chart.set_kind(kind)), "{}", kind.name());
+            assert_eq!(editor.chart_kind(id), Some(kind));
+            assert_eq!(written(&editor).is(Ns::MC, "AlternateContent"), kind.is_extended());
+            assert_eq!(editor.chart_uri(id).unwrap().contains("chartEx"), kind.is_extended());
+            assert!(editor.chart_workbook(id).unwrap().table.is_some(), "{}", kind.name());
+            assert_eq!(values(&editor, id).len(), if kind.is_extended() { 1 } else { 3 }, "{}", kind.name());
+            assert_eq!(count(&editor), before, "the part of the other kind is not in the file");
+            check(&editor);
+        }
+        assert!(editor.undo());
+        assert_eq!(editor.chart_kind(id), Some(COLUMNS));
+        assert!(!written(&editor).is(Ns::MC, "AlternateContent"));
     }
 }

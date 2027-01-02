@@ -16,6 +16,7 @@ use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::text::{Bullet, TextBody};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::pixels_to_emu;
+use ferroui_openxml_charts::ChartKind;
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_presentation::edit::{Selection, TextPlace};
 use ferroui_presentation::model::{Shape, SheetRef};
@@ -93,7 +94,7 @@ fn editors() -> Editors {
         let picture = editor.insert_picture(&PICTURE.into(), "Picture", None).unwrap();
         editor.insert_table(3, 3, None, "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
         let table = editor.selection().single().unwrap();
-        let chart = editor.insert_chart(ferroui_openxml_charts::ChartKind::ALL[0]).unwrap();
+        let chart = editor.insert_chart(ChartKind::ALL[0]).unwrap();
         editor.insert_diagram(LayoutKind::OrganizationChart, &[(0, "One"), (1, "Two"), (1, "Three")]);
         let node = editor.diagram_outline().unwrap()[0].id.clone();
         assert!(editor.select_diagram_node(&node));
@@ -309,6 +310,33 @@ fn choices_change_shapes_pictures_and_tables() {
         assert_eq!(session.read(|editor| editor.selected_effects().len()), 2);
         editors.pick(F::Animations, 0);
         assert!(session.read(|editor| editor.selected_effects().is_empty()));
+        editors.close();
+    });
+}
+
+/// The chart kinds of Office 2016 come after the others, and have the same choices.
+#[test]
+fn a_chart_becomes_one_of_office_2016() {
+    run(|| {
+        let editors = editors();
+        let session = &editors.stage.session;
+        editors.select(editors.chart);
+        let others = ChartKind::ALL.len();
+        for (index, kind) in ChartKind::EXTENDED.iter().enumerate() {
+            editors.pick(F::ChartKinds, others + index);
+            assert_eq!(session.read(|editor| editor.chart_kind(editors.chart)), Some(*kind));
+            let opened = editors.open(F::ChartKinds).unwrap();
+            assert_eq!(opened.part::<TileGallery>().selected(), Some(others + index));
+            opened.close();
+            for flyout in [F::ChartLayouts, F::ChartColors, F::ChartStyles] {
+                editors.pick(flyout, 1);
+            }
+            for flyout in [F::ChartElements, F::ChartParts] {
+                assert!(editors.stage.control.flyout_menu(flyout).is_some_and(|menu| !menu.is_empty()), "{kind:?}");
+            }
+            assert_eq!(session.read(|editor| editor.chart_kind(editors.chart)), Some(*kind));
+            assert!(session.read(|editor| editor.chart_workbook(editors.chart).unwrap().table.is_some()), "{kind:?}");
+        }
         editors.close();
     });
 }

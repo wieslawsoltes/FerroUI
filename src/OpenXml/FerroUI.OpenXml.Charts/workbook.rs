@@ -3,6 +3,7 @@
 
 use crate::data::{self, WorkbookData};
 use crate::edit::{create, series_of_table, ChartEditor, SeriesData, SeriesIn};
+use crate::extended::with_all_series;
 use crate::kind::ChartKind;
 use crate::looks::Place;
 use crate::model::{Categories, ChartSpace};
@@ -57,7 +58,7 @@ impl ChartTable {
         // Only a table that gives the same series again.
         [SeriesIn::Columns, SeriesIn::Rows].into_iter().map(|series_in| Self { sheet, range, series_in }).find(
             |table| {
-                let series = table.series(workbook, kind);
+                let series = table.all_series(workbook, kind);
                 let used = series.iter().flat_map(|series| {
                     let others = [&series.name, &series.categories, &series.sizes];
                     others.into_iter().flatten().chain([&series.values])
@@ -74,6 +75,11 @@ impl ChartTable {
     pub fn series(&self, workbook: &Workbook, kind: ChartKind) -> Vec<SeriesData> {
         let data = WorkbookData { workbook, environment: &CalculationEnvironment::default(), sheet: self.sheet };
         series_of_table(data, self.range, kind, self.series_in)
+    }
+
+    /// The same with those that the kind does not show. They are in the file, and hidden.
+    fn all_series(&self, workbook: &Workbook, kind: ChartKind) -> Vec<SeriesData> {
+        self.series(workbook, if kind.most_series().is_some() { ChartKind::ALL[0] } else { kind })
     }
 }
 
@@ -202,10 +208,16 @@ impl ChartWorkbook {
     pub fn write_to(&self, markup: &mut Element, place: Place) -> bool {
         let Some(first) = self.workbook.sheet_at(0).map(|sheet| sheet.id) else { return false };
         let kind = kind_of(markup);
-        let series = self.table.zip(kind).map(|(table, kind)| table.series(&self.workbook, kind));
-        let Ok(mut chart) = ChartEditor::new(markup, place) else { return false };
+        let series = self.table.zip(kind).map(|(table, kind)| table.all_series(&self.workbook, kind));
+        if ChartEditor::new(markup, place).is_err() {
+            return false;
+        }
         match series.filter(|series| !series.is_empty()) {
-            Some(series) => chart.set_data(&series),
+            Some(series) => with_all_series(markup, |markup| {
+                if let Ok(mut chart) = ChartEditor::new(markup, place) {
+                    chart.set_data(&series);
+                }
+            }),
             None => {
                 let environment = CalculationEnvironment::default();
                 let source = WorkbookData { workbook: &self.workbook, environment: &environment, sheet: first };

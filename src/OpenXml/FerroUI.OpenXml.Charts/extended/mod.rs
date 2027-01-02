@@ -6,12 +6,14 @@
 //! such as `c:waterfallChart`, and back. Each element remembers what it was made from, so that
 //! what is not understood stays in the file.
 
+mod hidden;
 mod lower;
 mod raise;
 mod style;
 #[cfg(test)]
 mod tests;
 
+pub use hidden::with_all_series;
 pub(crate) use lower::lower;
 
 use crate::kind::ChartKind;

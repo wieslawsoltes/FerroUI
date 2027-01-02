@@ -63,6 +63,8 @@ pub(super) struct Alternate {
     pub(super) element: Element,
     /// The transform in the file, to see whether the other forms have to be moved.
     transform: Option<Transform2D>,
+    /// Whether the form that is shown here is the choice, and not the fallback.
+    is_choice: bool,
 }
 
 /// What a shape forbids (`a:spLocks` and its like).
@@ -309,17 +311,18 @@ impl Shape {
         shape
     }
 
-    /// A frame for the chart part of a relationship.
-    pub fn chart(relationship: &str, bounds: EmuRect) -> Self {
-        let element = Element::new(Ns::C, "chart").with_attr_ns(Ns::R, "id", relationship);
+    /// A frame for the chart part of a relationship. `requirement` is what
+    /// [`chart_requirement`](compatibility::chart_requirement) says of its markup.
+    pub fn chart(relationship: &str, requirement: Option<Ns>, bounds: EmuRect) -> Self {
         let content = ShapeContent::Chart {
-            relationship: SmallStr::new(relationship),
+            relationship: SmallStr::default(),
             is_extended: false,
-            element: Arc::new(element),
+            element: Arc::new(Element::new(Ns::C, "chart")),
         };
         let mut shape = Self::empty(content, "cNvGraphicFramePr");
         shape.set_lock(ShapeLock::Group, true);
         shape.set_transform(Some(Transform2D::new(bounds)));
+        shape.set_chart(relationship, requirement);
         shape
     }
 
@@ -340,14 +343,23 @@ impl Shape {
     }
 
     /// Shows the chart of a relationship. The element is a new one also where the relationship is the
-    /// same, which tells that the part was changed.
-    pub(crate) fn set_chart(&mut self, relationship: &str) {
-        if let ShapeContent::Chart { relationship: known, element, .. } = &mut self.content {
-            *known = SmallStr::new(relationship);
-            let mut chart = Element::clone(element);
-            chart.set_attr(Ns::R, "id", relationship);
-            *element = Arc::new(chart);
-        }
+    /// same, which tells that the part was changed. A chart of a kind that came with Office 2016 requires
+    /// a program that knows it, and others show a note in its place.
+    pub(crate) fn set_chart(&mut self, relationship: &str, requirement: Option<Ns>) {
+        let transform = self.properties.transform;
+        let ShapeContent::Chart { relationship: known, element, is_extended } = &mut self.content else { return };
+        *known = SmallStr::new(relationship);
+        *is_extended = requirement.is_some();
+        let kind = if *is_extended { Ns::CX } else { Ns::C };
+        let mut chart = if element.ns == kind { Element::clone(element) } else { Element::new(kind, "chart") };
+        chart.set_attr(Ns::R, "id", relationship);
+        *element = Arc::new(chart);
+        // A picture of the chart as it was before would be a wrong one.
+        self.alternate = requirement.map(|requirement| {
+            let place = Element::new(Ns::P, "graphicFrame");
+            let element = compatibility::alternate(requirement, place, Some(chart_note(transform)));
+            Arc::new(Alternate { element, transform, is_choice: true })
+        });
     }
 
     /// Reads a child of `p:spTree`. `None` for an element that is no shape.
@@ -357,12 +369,21 @@ impl Shape {
                 shape.equations = Equations::of(&shape, element).map(Arc::new);
                 return Some(shape);
             }
+            if let Some(mut shape) = compatibility::select(element, compatibility::is_chart_requirement)
+                .filter(|form| form.local == "Choice")
+                .and_then(|form| form.elements().find_map(Self::read))
+                .filter(|shape| matches!(shape.content, ShapeContent::Chart { .. }))
+            {
+                let transform = shape.properties.transform;
+                shape.alternate = Some(Arc::new(Alternate { element: element.clone(), transform, is_choice: true }));
+                return Some(shape);
+            }
             // The forms of a shape that need a newer reader come first. What they have more is not
             // understood here, and the fallback looks right.
             let fallback = compatibility::fallback(element).and_then(|content| content.elements().find_map(Self::read));
             let mut shape = fallback.or_else(|| element.elements().flat_map(Element::elements).find_map(Self::read))?;
             let transform = shape.properties.transform;
-            shape.alternate = Some(Arc::new(Alternate { element: element.clone(), transform }));
+            shape.alternate = Some(Arc::new(Alternate { element: element.clone(), transform, is_choice: false }));
             shape.read_zooms(element);
             return Some(shape);
         }
@@ -498,7 +519,7 @@ impl Shape {
         let transform = self.properties.transform;
         let mut is_replaced = false;
         for branch in written.elements_mut() {
-            let is_shown = !is_replaced && (branch.local == "Fallback" || !has_fallback);
+            let is_shown = !is_replaced && (alternate.is_choice || branch.local == "Fallback" || !has_fallback);
             if is_shown {
                 branch.children.clear();
                 branch.push(element.clone());
@@ -881,6 +902,30 @@ impl Shape {
         });
         found
     }
+}
+
+/// What programs show that do not know the charts of Office 2016. The identity is that of the chart,
+/// which is written when it is saved.
+fn chart_note(transform: Option<Transform2D>) -> Element {
+    let text = "This chart is of a kind that came with PowerPoint 2016, and this program cannot show it. It is \
+                lost when this shape is changed or the presentation is saved in another format.";
+    let a = |name: &str| Element::new(Ns::A, name);
+    let p = |name: &str| Element::new(Ns::P, name);
+    let color = |name: &str| a("solidFill").with_child(a("prstClr").with_attr("val", name));
+    let locks = a("spLocks").with_attr("noTextEdit", "1");
+    let identity = p("nvSpPr")
+        .with_child(p("cNvPr").with_attr("id", "0").with_attr("name", ""))
+        .with_child(p("cNvSpPr").with_child(locks))
+        .with_child(p("nvPr"));
+    let properties = p("spPr")
+        .with_child(transform.unwrap_or_default().write(Ns::A))
+        .with_child(a("prstGeom").with_attr("prst", "rect").with_child(a("avLst")))
+        .with_child(color("white"))
+        .with_child(a("ln").with_child(color("gray")));
+    let look = a("rPr").with_attr("lang", "en-US").with_attr("sz", "1200").with_child(color("black"));
+    let paragraph = a("p").with_child(a("r").with_child(look).with_child(a("t").with_text(text)));
+    let body = p("txBody").with_child(a("bodyPr").with_attr("anchor", "ctr")).with_child(a("lstStyle"));
+    p("sp").with_child(identity).with_child(properties).with_child(body.with_child(paragraph))
 }
 
 fn read_graphic(frame: &Element) -> ShapeContent {

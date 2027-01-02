@@ -34,6 +34,7 @@ mod sample;
 mod workbook;
 
 pub use draw::{draw, AxisNumbers, ChartDrawing, DrawnPart, Part, Region};
+pub use extended::with_all_series;
 pub use kind::{ChartFamily, ChartKind, ScatterLines, Stacking};
 pub use looks::{ChartColors, Place};
 pub use model::ChartSpace;

@@ -156,7 +156,11 @@ history until it is taken.
   Numbering…* and *Paragraph…* open all of their properties in the format pane.
 - **Charts:** their kind, layout, style and colors, and their data in a grid below the slide. Each of
   their parts is selected by a click and has its own choices in the format pane: the scale, marks,
-  units and labels of axes, markers and smoothed lines, trendlines, error bars and data labels.
+  units and labels of axes, markers and smoothed lines, trendlines, error bars and data labels. The
+  kinds of Office 2016 are among them: treemap, sunburst, histogram, Pareto, box plot, waterfall and
+  funnel. As in PowerPoint, a file has them for the programs that know them. Others show a note in
+  the place of a chart that was changed here, and PowerPoint's picture of any other. A kind that shows
+  one series keeps the rest hidden in the file, so they come back with another kind.
 - **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
   shapes on the slide or as lines of text in a pane; text to SmartArt and back to text or shapes.
 - **Spelling:** wrong words have a wavy line, and a pane goes from one to the next. The words come from

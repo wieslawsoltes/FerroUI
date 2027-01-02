@@ -6,7 +6,8 @@ use crate::commands::EditorCommand as C;
 use crate::editor::menus::Entry;
 use crate::editor::PresentationEditor;
 use ferroui_controls_office::{chart_colors, chart_elements, chart_families, chart_layouts, chart_part_name};
-use ferroui_controls_office::{chart_styles, chart_tile, colors_tile, sample_chart, ChartChoice, Tile};
+use ferroui_controls_office::{chart_styles, chart_tile, colors_tile, extended_chart_families, sample_chart};
+use ferroui_controls_office::{ChartChoice, Tile};
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
 use ferroui_openxml_charts::edit::ChartEditor;
 use ferroui_openxml_charts::{ChartFamily, ChartKind, ChartSpace, Defaults, Part, Place, ScatterLines, Stacking};
@@ -27,7 +28,7 @@ fn change(editor: &mut Editor, name: &'static str, choice: &ChartChoice) -> bool
 fn kinds(editor: &Editor, run: fn(&mut Editor, ChartKind)) -> (Gallery, Vec<ChartKind>) {
     let mut gallery = Gallery::new(KIND, 7);
     let mut all = Vec::new();
-    for family in chart_families() {
+    for family in chart_families().into_iter().chain(extended_chart_families()) {
         let choice = |kind: ChartKind| {
             let (renderer, context) = (Rc::clone(editor.renderer()), Rc::clone(&editor.laid().context));
             let tile = chart_tile(kind.name(), 3.0, move |size| {

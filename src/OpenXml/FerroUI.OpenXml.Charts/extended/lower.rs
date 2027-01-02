@@ -37,7 +37,7 @@ struct Lowering<'a> {
     originals: Vec<Original>,
 }
 
-fn is_on(element: &Element, name: &str) -> bool {
+pub(super) fn is_on(element: &Element, name: &str) -> bool {
     element.attr(name).is_some_and(|value| on_off(Some(value)))
 }
 
@@ -46,7 +46,7 @@ fn number(element: &Element, name: &str) -> Option<f64> {
     element.attr(name)?.trim().parse().ok().filter(|number: &f64| number.is_finite())
 }
 
-fn series_in(region: &Element) -> impl Iterator<Item = &Element> {
+pub(super) fn series_in(region: &Element) -> impl Iterator<Item = &Element> {
     region.elements().filter(|child| child.local == "series")
 }
 
@@ -267,7 +267,13 @@ impl Lowering<'_> {
         let units = file.child_local("units");
         let unit = units.and_then(|units| units.attr("unit"));
         match file.child_local("numFmt") {
-            Some(format) => made.push(renamed(format, Ns::C, "numFmt")),
+            Some(format) => {
+                let mut format = renamed(format, Ns::C, "numFmt");
+                if let Some(code) = format.attr("formatCode").map(|code| format_code(code).to_owned()) {
+                    format.set_attr(Ns::NONE, "formatCode", code);
+                }
+                made.push(format);
+            }
             None if self.style.is_some() && unit == Some("percentage") => {
                 made.push(c("numFmt").with_attr("formatCode", "0%").with_attr("sourceLinked", "0"));
             }
@@ -421,10 +427,39 @@ fn categories(dimension: &Element) -> Element {
     made.with_child(cache)
 }
 
+/// A format as the other charts have it. Office writes the name of the general one in its language:
+/// a German waterfall has `Standard`, which read as a format is made of seconds, days and years.
+fn format_code(code: &str) -> &str {
+    const GENERAL: [&str; 17] = [
+        "standard",
+        "standaard",
+        "standardowy",
+        "estándar",
+        "generale",
+        "geral",
+        "ogólny",
+        "všeobecný",
+        "obecný",
+        "yleinen",
+        "normál",
+        "genel",
+        "основной",
+        "загальний",
+        "g/標準",
+        "g/通用格式",
+        "g/표준",
+    ];
+    if GENERAL.contains(&&*code.trim().to_lowercase()) {
+        "General"
+    } else {
+        code
+    }
+}
+
 /// The numbers of `cx:numDim`.
 fn values(dimension: &Element) -> Element {
     let level = dimension.child_local("lvl");
-    let format = level.and_then(|level| level.attr("formatCode")).unwrap_or("General");
+    let format = level.and_then(|level| level.attr("formatCode")).map_or("General", format_code);
     let mut cache = c("numCache").with_child(c("formatCode").with_text(format)).with_child(count(level));
     cache.children.extend(level.into_iter().flat_map(points).map(Node::Element));
     match formula(dimension) {
