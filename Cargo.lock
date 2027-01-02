@@ -9,6 +9,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "aes"
+version = "0.9.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
+dependencies = [
+ "cipher",
+ "cpubits",
+ "cpufeatures 0.3.1",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -880,6 +891,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpubits"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1109,6 +1126,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
  "block-buffer 0.10.4",
  "crypto-common 0.1.7",
+ "subtle",
 ]
 
 [[package]]
@@ -2599,6 +2617,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-office"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-drawingml",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-openxml-math",
+ "ferroui-platform-integration",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-svg",
+ "ferroui-themes-fluent",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-controls-opengl"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2654,6 +2693,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-presentation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-controls-spreadsheet",
+ "ferroui-controls-visualbasic",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-media",
+ "ferroui-media-video",
+ "ferroui-media-video-controls",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-openxml-encryption",
+ "ferroui-openxml-math",
+ "ferroui-platform-integration",
+ "ferroui-presentation",
+ "ferroui-presentation-automation",
+ "ferroui-printing",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-rendering",
+ "ferroui-spreadsheet-xlsx",
+ "ferroui-themes-fluent",
+ "ferroui-visualbasic-host",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "gif",
+ "jpeg-encoder",
+ "nanomp3",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-controls-repeater"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2674,6 +2753,34 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-controls-spreadsheet"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-metafile",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-openxml-encryption",
+ "ferroui-platform-integration",
+ "ferroui-printing",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-rendering",
+ "ferroui-spreadsheet-xlsx",
+ "ferroui-themes-fluent",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
@@ -2719,6 +2826,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-visualbasic"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-edit",
+ "ferroui-headless",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-host",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-controls-webview"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2757,6 +2883,26 @@ dependencies = [
  "ferroui-view",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ferroui-controls-word"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-openxml",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+ "ferroui-word-layout",
+ "ferroui-word-model",
 ]
 
 [[package]]
@@ -3009,6 +3155,7 @@ dependencies = [
  "ferroui-platform-integration",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-spelling",
  "ferroui-vello",
  "ferroui-win32",
  "ferroui-x11",
@@ -3073,6 +3220,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-document-text"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
 name = "ferroui-dotnet-native"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3121,6 +3281,23 @@ dependencies = [
  "skia-safe",
  "url",
  "xamlx",
+]
+
+[[package]]
+name = "ferroui-drawingml"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "flate2",
+ "kurbo",
+ "linesweeper",
+ "smallvec",
 ]
 
 [[package]]
@@ -3219,11 +3396,14 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-pdf",
+ "ferroui-controls-presentation",
  "ferroui-dawn",
  "ferroui-desktop",
+ "ferroui-drawingml",
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-native",
+ "ferroui-presentation",
  "ferroui-progpu",
  "ferroui-progpu-integration",
  "ferroui-progpu-rust",
@@ -4021,6 +4201,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-metafile"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+]
+
+[[package]]
 name = "ferroui-metal"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4111,6 +4305,72 @@ dependencies = [
  "ferroui-rendering-contracts",
  "libc",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "ferroui-openxml"
+version = "0.7.0-preview.1"
+dependencies = [
+ "flate2",
+ "memchr",
+ "rustc-hash 2.1.3",
+ "sha1",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "ferroui-openxml-charts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
+]
+
+[[package]]
+name = "ferroui-openxml-diagram"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-openxml-encryption"
+version = "0.7.0-preview.1"
+dependencies = [
+ "aes",
+ "ferroui-openxml",
+ "getrandom 0.4.3",
+ "hmac",
+ "sha1",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "ferroui-openxml-math"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-system",
 ]
 
 [[package]]
@@ -4207,6 +4467,50 @@ dependencies = [
  "windows-future 0.3.2",
  "windows-sys 0.61.2",
  "zbus",
+]
+
+[[package]]
+name = "ferroui-presentation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-metafile",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-openxml-encryption",
+ "ferroui-openxml-math",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
+ "flate2",
+ "rustc-hash 2.1.3",
+ "sha1",
+]
+
+[[package]]
+name = "ferroui-presentation-automation"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-platform-core",
+ "ferroui-presentation",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-visualbasic-host",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
@@ -4765,6 +5069,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-spelling"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-platform-core",
+ "ferroui-windowing-contracts",
+ "icu_normalizer",
+ "icu_segmenter",
+]
+
+[[package]]
 name = "ferroui-splat"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4779,6 +5094,48 @@ dependencies = [
  "ferroui-splat",
  "ferroui-system",
  "uuid",
+]
+
+[[package]]
+name = "ferroui-spreadsheet-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "fancy-regex",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-spreadsheet-rendering"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-compositor",
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-metafile",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-xlsx",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
+name = "ferroui-spreadsheet-xlsx"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-drawingml",
+ "ferroui-openxml",
+ "ferroui-openxml-diagram",
+ "ferroui-spreadsheet-core",
+ "rustc-hash 2.1.3",
+ "ryu",
 ]
 
 [[package]]
@@ -5116,6 +5473,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-visualbasic-compiler"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-visualbasic-host"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-spreadsheet-core",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
+name = "ferroui-visualbasic-project"
+version = "0.7.0-preview.1"
+dependencies = [
+ "encoding_rs",
+ "ferroui-openxml",
+ "ferroui-openxml-encryption",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
+ "sha1",
+]
+
+[[package]]
+name = "ferroui-visualbasic-runtime"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-visualbasic-syntax",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
+name = "ferroui-visualbasic-syntax"
+version = "0.7.0-preview.1"
+dependencies = [
+ "rustc-hash 2.1.3",
+]
+
+[[package]]
 name = "ferroui-vulkan"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -5250,6 +5662,36 @@ dependencies = [
  "ferroui-win32",
  "microcom-codegen",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ferroui-word-layout"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-document-text",
+ "ferroui-drawingml",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-metafile",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-math",
+ "ferroui-platform-core",
+ "ferroui-render",
+ "ferroui-rendering-contracts",
+ "ferroui-system",
+ "ferroui-word-model",
+ "rustc-hash 2.1.3",
+ "smallvec",
+]
+
+[[package]]
+name = "ferroui-word-model"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-openxml",
+ "rustc-hash 2.1.3",
+ "smallvec",
 ]
 
 [[package]]
@@ -5788,8 +6230,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 6.0.0",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -6082,6 +6526,15 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
+[[package]]
+name = "hmac"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
+dependencies = [
+ "digest 0.10.7",
+]
 
 [[package]]
 name = "hot-reload-demo"
@@ -7280,6 +7733,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "nanomp3"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "acd9a8d0592a17ee5211aae2f976e6dc2f6846135d1f49665b3f19a7afd23435"
+dependencies = [
+ "nanomp3-core",
+]
+
+[[package]]
+name = "nanomp3-core"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63fa2238e662d3d3c1a71168b3278f23422cf9bf76f6943ee6b1c2581d74eb5c"
+
+[[package]]
 name = "native-tls"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7966,6 +8434,41 @@ name = "precomputed-hash"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
+
+[[package]]
+name = "presentation-studio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroribbon",
+ "ferroribbon-core",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-controls-office",
+ "ferroui-controls-presentation",
+ "ferroui-controls-visualbasic",
+ "ferroui-desktop",
+ "ferroui-drawingml",
+ "ferroui-headless",
+ "ferroui-media",
+ "ferroui-media-apple",
+ "ferroui-media-controls",
+ "ferroui-media-linux",
+ "ferroui-media-video",
+ "ferroui-media-video-apple",
+ "ferroui-media-video-linux",
+ "ferroui-media-video-windows",
+ "ferroui-media-windows",
+ "ferroui-openxml",
+ "ferroui-openxml-charts",
+ "ferroui-openxml-diagram",
+ "ferroui-platform-integration",
+ "ferroui-presentation",
+ "ferroui-presentation-automation",
+ "ferroui-printing",
+ "ferroui-spelling",
+ "ferroui-themes-winui",
+ "ferroui-visualbasic-runtime",
+]
 
 [[package]]
 name = "presser"

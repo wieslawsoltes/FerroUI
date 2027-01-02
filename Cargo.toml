@@ -76,6 +76,11 @@ members = [
     "tests/Dock/FerroDock.Markup.Tests",
     "tests/Dock/FerroDock.Serializer.Generated.Tests",
     "tests/Dock/FerroDock.Settings.Markup.Tests",
+    # Office documents (#2625): the file format core the three formats share.
+    "src/OpenXml/FerroUI.OpenXml",
+    "src/Word/FerroUI.Word.Layout",
+    "src/Word/FerroUI.Word.Model",
+    "src/Documents/FerroUI.Documents.Text",
     "src/Pretext/FerroUI.Pretext.Contracts",
     "src/Pretext/FerroUI.Pretext",
     "src/Pretext/FerroUI.Pretext.Layout",
@@ -139,8 +144,23 @@ members = [
     "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Spelling",
+    # Office documents (#2625): the shared DrawingML (#2627), metafiles (#2627), presentations (#2632).
+    "src/OpenXml/FerroUI.DrawingML",
+    "src/OpenXml/FerroUI.Metafile",
+    "src/OpenXml/FerroUI.Presentation",
+    "src/OpenXml/FerroUI.Presentation.Automation",
+    "src/OpenXml/FerroUI.OpenXml.Charts",
+    "src/OpenXml/FerroUI.OpenXml.Encryption",
+    "src/OpenXml/FerroUI.OpenXml.Diagram",
+    "src/OpenXml/FerroUI.OpenXml.Math",
     "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.Pdf",
+    "src/FerroUI.Controls.Office",
+    "src/FerroUI.Controls.Presentation",
+    "src/FerroUI.Controls.Word",
+    "src/FerroUI.Controls.Spreadsheet",
+    "src/FerroUI.Controls.VisualBasic",
     "src/FerroUI.Controls.ContextHelp",
     "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Printing",
@@ -149,6 +169,14 @@ members = [
     "src/FerroUI.Controls.VirtualImage",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Core",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
+    "src/VisualBasic/FerroUI.VisualBasic.Compiler",
+    "src/VisualBasic/FerroUI.VisualBasic.Host",
+    "src/VisualBasic/FerroUI.VisualBasic.Project",
+    "src/VisualBasic/FerroUI.VisualBasic.Runtime",
+    "src/VisualBasic/FerroUI.VisualBasic.Syntax",
     "src/StaticViewLocator/FerroUI.StaticViewLocator",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
     "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
@@ -365,6 +393,7 @@ members = [
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
     "samples/PhysicsSandbox",
+    "samples/PresentationStudio",
     "samples/FluxRelay",
     "samples/StandaloneWindowWgpu",
     "samples/StandaloneCanvas2D",
@@ -448,6 +477,18 @@ ryu = "1.0"
 serde = "1.0"
 serde_json = { version = "1.0", features = ["raw_value"] }
 
+ferroui-drawingml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.DrawingML" }
+ferroui-metafile = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Metafile" }
+ferroui-document-text = { version = "=0.7.0-preview.1", path = "src/Documents/FerroUI.Documents.Text" }
+ferroui-word-layout = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Layout" }
+ferroui-word-model = { version = "=0.7.0-preview.1", path = "src/Word/FerroUI.Word.Model" }
+ferroui-presentation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation" }
+ferroui-presentation-automation = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.Presentation.Automation" }
+ferroui-openxml = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml" }
+ferroui-openxml-charts = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Charts" }
+ferroui-openxml-diagram = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Diagram" }
+ferroui-openxml-encryption = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Encryption" }
+ferroui-openxml-math = { version = "=0.7.0-preview.1", path = "src/OpenXml/FerroUI.OpenXml.Math" }
 ferroui-pretext-contracts = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Contracts" }
 ferroui-pretext = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext" }
 ferroui-pretext-layout = { version = "=0.7.0-preview.1", path = "src/Pretext/FerroUI.Pretext.Layout" }
@@ -512,14 +553,27 @@ ferroui-controls-map = { version = "=0.7.0-preview.1", path = "src/FerroUI.Contr
 ferroui-animated-visuals = { version = "=0.7.0-preview.1", path = "src/FerroUI.AnimatedVisuals" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
+ferroui-spelling = { version = "=0.7.0-preview.1", path = "src/FerroUI.Spelling" }
 ferroui-controls-context-help = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ContextHelp" }
 ferroui-controls-wizard = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Wizard" }
 ferroui-printing = { version = "=0.7.0-preview.1", path = "src/FerroUI.Printing" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
 ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.Sys" }
 ferroui-controls-pdf = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Pdf" }
+ferroui-controls-office = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Office" }
+ferroui-controls-presentation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Presentation" }
+ferroui-controls-spreadsheet = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Spreadsheet" }
+ferroui-controls-visualbasic = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VisualBasic" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
+ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
+ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
+ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
+ferroui-visualbasic-compiler = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Compiler" }
+ferroui-visualbasic-host = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Host" }
+ferroui-visualbasic-project = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Project" }
+ferroui-visualbasic-runtime = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Runtime" }
+ferroui-visualbasic-syntax = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Syntax" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
 ferroui-static-view-locator = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator" }
 ferroui-static-view-locator-macros = { version = "=0.7.0-preview.1", path = "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros" }
@@ -641,6 +695,8 @@ icu_datetime = { version = "2.4", default-features = false, features = ["compile
 indexmap = "2.14"
 # A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
 rustc-hash = "2.1"
+sha1 = "0.10"
+sha2 = "0.10"
 smallvec = "1.16"
 raw-window-handle = "0.6"
 # GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers
@@ -723,6 +779,9 @@ zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std", 
 zune-bmp = { version = "=0.5.2", default-features = false, features = ["std"] }
 jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
 gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+# Decodes the MP3 files of a presentation for the sound of an exported video (docs/presentation.md):
+# pure Rust without unsafe code. Without its feature `wide` it has no dependency but its core.
+nanomp3 = { version = "=0.2.0", default-features = false, features = ["alloc", "layer12"] }
 # The GPU modes of the Vello backend (its features `hybrid` and `gpu`): the sparse-strips renderer on
 # the GPU and the compute renderer, both on `wgpu`, each without its default features. `wgpu` with the
 # graphics API of the one desktop platform that is built (Metal); Vulkan and Direct3D 12 join with

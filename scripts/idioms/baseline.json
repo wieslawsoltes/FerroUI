@@ -96,6 +96,9 @@
     "ferroui-microcom": {
       "Guid": 1
     },
+    "ferroui-openxml-math": {
+      "Math": 1
+    },
     "ferroui-platform-core": {
       "AutoResetEvent": 1,
       "CompareInfo": 1,
@@ -195,6 +198,9 @@
     "ferroui-skia-ganesh": {
       "Semaphore": 1
     },
+    "ferroui-spelling": {
+      "Dictionary": 1
+    },
     "ferroui-splat": {
       "BooleanDisposable": 1,
       "Comparer": 1,
@@ -219,6 +225,20 @@
     "ferroui-vello": {
       "Random": 1
     },
+    "ferroui-visualbasic-compiler": {
+      "List": 1
+    },
+    "ferroui-visualbasic-runtime": {
+      "Decimal": 1,
+      "Dictionary": 1,
+      "Environment": 1,
+      "FileInfo": 1,
+      "Progress": 1
+    },
+    "ferroui-visualbasic-syntax": {
+      "FileMode": 1,
+      "Span": 1
+    },
     "ferroui-vulkan": {
       "Version": 1
     },
@@ -235,6 +255,10 @@
     },
     "ferroui-winui": {
       "Delegate": 1
+    },
+    "ferroui-word-model": {
+      "DateTime": 1,
+      "List": 1
     },
     "ferroui-x11": {
       "EventHandler": 1,

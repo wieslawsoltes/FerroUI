@@ -1,0 +1,515 @@
+[Financial]
+ACCRINT(issue, first_interest, settlement, rate, par, frequency, [basis], [calc_method]): The accrued interest of a security that pays interest at regular times.
+ACCRINTM(issue, settlement, rate, par, [basis]): The accrued interest of a security that pays interest at maturity.
+AMORDEGRC(cost, date_purchased, first_period, salvage, period, rate, [basis]): The depreciation of a period in the French declining system.
+AMORLINC(cost, date_purchased, first_period, salvage, period, rate, [basis]): The depreciation of a period in the French linear system.
+COUPDAYBS(settlement, maturity, frequency, [basis]): The days from the beginning of the coupon period to the settlement.
+COUPDAYS(settlement, maturity, frequency, [basis]): The days of the coupon period with the settlement.
+COUPDAYSNC(settlement, maturity, frequency, [basis]): The days from the settlement to the next coupon.
+COUPNCD(settlement, maturity, frequency, [basis]): The next coupon date after the settlement.
+COUPNUM(settlement, maturity, frequency, [basis]): The number of coupons between the settlement and maturity.
+COUPPCD(settlement, maturity, frequency, [basis]): The coupon date before the settlement.
+CUMIPMT(rate, nper, pv, start_period, end_period, type): The interest that is paid on a loan between two periods.
+CUMPRINC(rate, nper, pv, start_period, end_period, type): The principal that is paid on a loan between two periods.
+DB(cost, salvage, life, period, [month]): The depreciation of an asset in a period with the fixed-declining balance method.
+DDB(cost, salvage, life, period, [factor]): The depreciation of an asset in a period with the double-declining balance method or another factor.
+DISC(settlement, maturity, pr, redemption, [basis]): The discount rate of a security.
+DOLLARDE(fractional_dollar, fraction): Turns a price written as a fraction into a decimal number.
+DOLLARFR(decimal_dollar, fraction): Turns a price written as a decimal number into a fraction.
+DURATION(settlement, maturity, coupon, yld, frequency, [basis]): The annual duration of a security with periodic interest payments.
+EFFECT(nominal_rate, npery): The effective annual interest rate.
+FV(rate, nper, pmt, [pv], [type]): The future value of an investment with constant payments and a constant interest rate.
+FVSCHEDULE(principal, schedule): The future value of an amount after a series of interest rates.
+INTRATE(settlement, maturity, investment, redemption, [basis]): The interest rate of a fully invested security.
+IPMT(rate, per, nper, pv, [fv], [type]): The interest of one payment of an investment.
+IRR(values, [guess]): The internal rate of return of a series of cash flows.
+ISPMT(rate, per, nper, pv): The interest of a period of a loan with equal principal payments.
+MDURATION(settlement, maturity, coupon, yld, frequency, [basis]): The modified Macaulay duration of a security.
+MIRR(values, finance_rate, reinvest_rate): The internal rate of return where costs and income have different rates.
+NOMINAL(effect_rate, npery): The nominal annual interest rate.
+NPER(rate, pmt, pv, [fv], [type]): The number of periods of an investment.
+NPV(rate, value1, [value2], …): The net present value of an investment from a discount rate and future payments.
+ODDFPRICE(settlement, maturity, issue, first_coupon, rate, yld, redemption, frequency, [basis]): The price of a security with an odd first period.
+ODDFYIELD(settlement, maturity, issue, first_coupon, rate, pr, redemption, frequency, [basis]): The yield of a security with an odd first period.
+ODDLPRICE(settlement, maturity, last_interest, rate, yld, redemption, frequency, [basis]): The price of a security with an odd last period.
+ODDLYIELD(settlement, maturity, last_interest, rate, pr, redemption, frequency, [basis]): The yield of a security with an odd last period.
+PDURATION(rate, pv, fv): The number of periods an investment needs to reach a value.
+PMT(rate, nper, pv, [fv], [type]): The payment of a loan with constant payments and a constant interest rate.
+PPMT(rate, per, nper, pv, [fv], [type]): The principal of one payment of an investment.
+PRICE(settlement, maturity, rate, yld, redemption, frequency, [basis]): The price per 100 of a security that pays periodic interest.
+PRICEDISC(settlement, maturity, discount, redemption, [basis]): The price per 100 of a discounted security.
+PRICEMAT(settlement, maturity, issue, rate, yld, [basis]): The price per 100 of a security that pays interest at maturity.
+PV(rate, nper, pmt, [fv], [type]): The present value of an investment.
+RATE(nper, pmt, pv, [fv], [type], [guess]): The interest rate per period of a loan or an investment.
+RECEIVED(settlement, maturity, investment, discount, [basis]): The amount that is received at maturity for a fully invested security.
+RRI(nper, pv, fv): The interest rate that an investment grew with.
+SLN(cost, salvage, life): The straight-line depreciation of an asset for one period.
+SYD(cost, salvage, life, per): The sum-of-years' digits depreciation of an asset for a period.
+TBILLEQ(settlement, maturity, discount): The bond-equivalent yield of a Treasury bill.
+TBILLPRICE(settlement, maturity, discount): The price per 100 of a Treasury bill.
+TBILLYIELD(settlement, maturity, pr): The yield of a Treasury bill.
+VDB(cost, salvage, life, start_period, end_period, [factor], [no_switch]): The depreciation of an asset between two periods with a declining balance.
+XIRR(values, dates, [guess]): The internal rate of return of cash flows at given dates.
+XNPV(rate, values, dates): The net present value of cash flows at given dates.
+YIELD(settlement, maturity, rate, pr, redemption, frequency, [basis]): The yield of a security that pays periodic interest.
+YIELDDISC(settlement, maturity, pr, redemption, [basis]): The annual yield of a discounted security.
+YIELDMAT(settlement, maturity, issue, rate, pr, [basis]): The annual yield of a security that pays interest at maturity.
+[Date & Time]
+DATE(year, month, day): The number of a date.
+DATEDIF(start_date, end_date, unit): The days, months or years between two dates.
+DATEVALUE(date_text): Turns a date in the form of text into its number.
+DAY(serial_number): The day of the month, from 1 to 31.
+DAYS(end_date, start_date): The days between two dates.
+DAYS360(start_date, end_date, [method]): The days between two dates in a year of 360 days.
+EDATE(start_date, months): The date a number of months before or after a date.
+EOMONTH(start_date, months): The last day of the month a number of months before or after a date.
+HOUR(serial_number): The hour, from 0 to 23.
+ISOWEEKNUM(date): The ISO number of the week of a date.
+MINUTE(serial_number): The minute, from 0 to 59.
+MONTH(serial_number): The month, from 1 to 12.
+NETWORKDAYS(start_date, end_date, [holidays]): The working days between two dates.
+NETWORKDAYS.INTL(start_date, end_date, [weekend], [holidays]): The working days between two dates, with the days that are weekends.
+NOW(): The date and the time now.
+SECOND(serial_number): The second, from 0 to 59.
+TIME(hour, minute, second): The number of a time.
+TIMEVALUE(time_text): Turns a time in the form of text into its number.
+TODAY(): The date of today.
+WEEKDAY(serial_number, [return_type]): The day of the week as a number.
+WEEKNUM(serial_number, [return_type]): The number of the week in its year.
+WORKDAY(start_date, days, [holidays]): The date a number of working days before or after a date.
+WORKDAY.INTL(start_date, days, [weekend], [holidays]): The date a number of working days away, with the days that are weekends.
+YEAR(serial_number): The year of a date.
+YEARFRAC(start_date, end_date, [basis]): The part of a year between two dates.
+[Math & Trig]
+ABS(number): The number without its sign.
+ACOS(number): The arccosine, in radians from 0 to pi.
+ACOSH(number): The inverse hyperbolic cosine.
+ACOT(number): The arccotangent, in radians from 0 to pi.
+ACOTH(number): The inverse hyperbolic cotangent.
+AGGREGATE(function_num, options, ref1, [k], …): An aggregate of a list or database that can leave out hidden rows and errors.
+ARABIC(text): Turns a Roman numeral into a number.
+ASIN(number): The arcsine, in radians from -pi/2 to pi/2.
+ASINH(number): The inverse hyperbolic sine.
+ATAN(number): The arctangent, in radians from -pi/2 to pi/2.
+ATAN2(x_num, y_num): The angle of the line to a point, in radians from -pi to pi.
+ATANH(number): The inverse hyperbolic tangent.
+BASE(number, radix, [min_length]): A number as text in another base.
+CEILING(number, significance): Rounds a number up to the next multiple.
+CEILING.MATH(number, [significance], [mode]): Rounds a number up to the next integer or multiple.
+CEILING.PRECISE(number, [significance]): Rounds a number up to the next integer or multiple, whatever its sign.
+COMBIN(number, number_chosen): The number of combinations of a number of items.
+COMBINA(number, number_chosen): The number of combinations with repetitions.
+COS(number): The cosine of an angle in radians.
+COSH(number): The hyperbolic cosine.
+COT(number): The cotangent of an angle in radians.
+COTH(number): The hyperbolic cotangent.
+CSC(number): The cosecant of an angle in radians.
+CSCH(number): The hyperbolic cosecant.
+DECIMAL(text, radix): Turns a number in another base into a decimal number.
+DEGREES(angle): Turns radians into degrees.
+EVEN(number): Rounds a number away from zero to an even integer.
+EXP(number): e raised to a power.
+FACT(number): The factorial 1*2*3*…
+FACTDOUBLE(number): The double factorial.
+FLOOR(number, significance): Rounds a number down to the next multiple.
+FLOOR.MATH(number, [significance], [mode]): Rounds a number down to the next integer or multiple.
+FLOOR.PRECISE(number, [significance]): Rounds a number down to the next integer or multiple, whatever its sign.
+GCD(number1, [number2], …): The greatest common divisor.
+INT(number): Rounds a number down to an integer.
+ISO.CEILING(number, [significance]): Rounds a number up to the next integer or multiple.
+LCM(number1, [number2], …): The least common multiple.
+LN(number): The natural logarithm.
+LOG(number, [base]): The logarithm to a base, which is 10 when it is left out.
+LOG10(number): The logarithm to base 10.
+MDETERM(array): The determinant of a matrix.
+MINVERSE(array): The inverse of a matrix.
+MMULT(array1, array2): The product of two matrices.
+MOD(number, divisor): The remainder of a division, with the sign of the divisor.
+MROUND(number, multiple): Rounds a number to the nearest multiple.
+MULTINOMIAL(number1, [number2], …): The multinomial of a set of numbers.
+MUNIT(dimension): The unit matrix of a size.
+ODD(number): Rounds a number away from zero to an odd integer.
+PERCENTOF(data_subset, data_all): The part of all data that a subset is.
+PI(): The number pi with 15 digits.
+POWER(number, power): A number raised to a power.
+PRODUCT(number1, [number2], …): The product of all numbers.
+QUOTIENT(numerator, denominator): The integer part of a division.
+RADIANS(angle): Turns degrees into radians.
+RAND(): A random number from 0 up to 1. It changes with every calculation.
+RANDARRAY([rows], [columns], [min], [max], [integer]): An array of random numbers.
+RANDBETWEEN(bottom, top): A random integer between two numbers.
+ROMAN(number, [form]): A number as a Roman numeral.
+ROUND(number, num_digits): Rounds a number to a number of digits.
+ROUNDDOWN(number, num_digits): Rounds a number toward zero.
+ROUNDUP(number, num_digits): Rounds a number away from zero.
+SEC(number): The secant of an angle in radians.
+SECH(number): The hyperbolic secant.
+SEQUENCE(rows, [columns], [start], [step]): An array with a sequence of numbers.
+SERIESSUM(x, n, m, coefficients): The sum of a power series.
+SIGN(number): 1 for a positive number, 0 for zero, -1 for a negative one.
+SIN(number): The sine of an angle in radians.
+SINH(number): The hyperbolic sine.
+SQRT(number): The square root.
+SQRTPI(number): The square root of a number times pi.
+SUBTOTAL(function_num, ref1, …): A subtotal of a list or a database.
+SUM(number1, [number2], …): Adds all numbers of its arguments and ranges.
+SUMIF(range, criteria, [sum_range]): Adds the cells that meet a condition.
+SUMIFS(sum_range, criteria_range1, criteria1, …): Adds the cells that meet several conditions.
+SUMPRODUCT(array1, [array2], [array3], …): The sum of the products of the members of arrays.
+SUMSQ(number1, [number2], …): The sum of the squares.
+SUMX2MY2(array_x, array_y): The sum of the differences of the squares of two arrays.
+SUMX2PY2(array_x, array_y): The sum of the sums of the squares of two arrays.
+SUMXMY2(array_x, array_y): The sum of the squares of the differences of two arrays.
+TAN(number): The tangent of an angle in radians.
+TANH(number): The hyperbolic tangent.
+TRUNC(number, [num_digits]): Cuts the digits of a number off.
+[Statistical]
+AVEDEV(number1, [number2], …): The average of the deviations from the mean.
+AVERAGE(number1, [number2], …): The average of its arguments.
+AVERAGEA(value1, [value2], …): The average of its arguments, where text and FALSE count as 0 and TRUE as 1.
+AVERAGEIF(range, criteria, [average_range]): The average of the cells that meet a condition.
+AVERAGEIFS(average_range, criteria_range1, criteria1, …): The average of the cells that meet several conditions.
+BETA.DIST(x, alpha, beta, cumulative, [A], [B]): The beta distribution.
+BETA.INV(probability, alpha, beta, [A], [B]): The inverse of the cumulative beta distribution.
+BINOM.DIST(number_s, trials, probability_s, cumulative): The probability of a number of successes in a number of trials.
+BINOM.DIST.RANGE(trials, probability_s, number_s, [number_s2]): The probability of a result of trials between two numbers.
+BINOM.INV(trials, probability_s, alpha): The smallest number of successes whose cumulative probability reaches a value.
+CHISQ.DIST(x, deg_freedom, cumulative): The left-tailed chi-squared distribution.
+CHISQ.DIST.RT(x, deg_freedom): The right-tailed chi-squared distribution.
+CHISQ.INV(probability, deg_freedom): The inverse of the left-tailed chi-squared distribution.
+CHISQ.INV.RT(probability, deg_freedom): The inverse of the right-tailed chi-squared distribution.
+CHISQ.TEST(actual_range, expected_range): The test for independence.
+CONFIDENCE.NORM(alpha, standard_dev, size): The confidence interval of a mean with a normal distribution.
+CONFIDENCE.T(alpha, standard_dev, size): The confidence interval of a mean with a Student's t distribution.
+CORREL(array1, array2): The correlation coefficient of two sets of data.
+COUNT(value1, [value2], …): Counts the cells with numbers.
+COUNTA(value1, [value2], …): Counts the cells that are not empty.
+COUNTBLANK(range): Counts the empty cells.
+COUNTIF(range, criteria): Counts the cells that meet a condition.
+COUNTIFS(criteria_range1, criteria1, …): Counts the cells that meet several conditions.
+COVARIANCE.P(array1, array2): The covariance of a population.
+COVARIANCE.S(array1, array2): The covariance of a sample.
+DEVSQ(number1, [number2], …): The sum of the squares of the deviations from the mean.
+EXPON.DIST(x, lambda, cumulative): The exponential distribution.
+F.DIST(x, deg_freedom1, deg_freedom2, cumulative): The left-tailed F distribution.
+F.DIST.RT(x, deg_freedom1, deg_freedom2): The right-tailed F distribution.
+F.INV(probability, deg_freedom1, deg_freedom2): The inverse of the left-tailed F distribution.
+F.INV.RT(probability, deg_freedom1, deg_freedom2): The inverse of the right-tailed F distribution.
+F.TEST(array1, array2): The probability that two variances are not different.
+FISHER(x): The Fisher transformation.
+FISHERINV(y): The inverse of the Fisher transformation.
+FORECAST.ETS(target_date, values, timeline, [seasonality], [data_completion], [aggregation]): A future value with exponential smoothing.
+FORECAST.ETS.CONFINT(target_date, values, timeline, [confidence_level], [seasonality], [data_completion], [aggregation]): The confidence interval of a forecast.
+FORECAST.ETS.SEASONALITY(values, timeline, [data_completion], [aggregation]): The length of the pattern that repeats in a series.
+FORECAST.ETS.STAT(values, timeline, statistic_type, [seasonality], [data_completion], [aggregation]): A statistic of a forecast.
+FORECAST.LINEAR(x, known_y's, known_x's): A future value on a linear trend.
+FREQUENCY(data_array, bins_array): How many values fall into each of the bins.
+GAMMA(x): The gamma function.
+GAMMA.DIST(x, alpha, beta, cumulative): The gamma distribution.
+GAMMA.INV(probability, alpha, beta): The inverse of the cumulative gamma distribution.
+GAMMALN(x): The natural logarithm of the gamma function.
+GAMMALN.PRECISE(x): The natural logarithm of the gamma function.
+GAUSS(x): 0.5 less than the standard normal cumulative distribution.
+GEOMEAN(number1, [number2], …): The geometric mean of positive numbers.
+GROWTH(known_y's, [known_x's], [new_x's], [const]): The values of an exponential trend.
+HARMEAN(number1, [number2], …): The harmonic mean of positive numbers.
+HYPGEOM.DIST(sample_s, number_sample, population_s, number_pop, cumulative): The hypergeometric distribution.
+INTERCEPT(known_y's, known_x's): Where the line of a linear regression crosses the y axis.
+KURT(number1, [number2], …): The kurtosis of a set of data.
+LARGE(array, k): The k-th largest value.
+LINEST(known_y's, [known_x's], [const], [stats]): The parameters of a linear trend.
+LOGEST(known_y's, [known_x's], [const], [stats]): The parameters of an exponential trend.
+LOGNORM.DIST(x, mean, standard_dev, cumulative): The lognormal distribution.
+LOGNORM.INV(probability, mean, standard_dev): The inverse of the cumulative lognormal distribution.
+MAX(number1, [number2], …): The largest number.
+MAXA(value1, [value2], …): The largest value, where logical values and text count.
+MAXIFS(max_range, criteria_range1, criteria1, …): The largest of the cells that meet conditions.
+MEDIAN(number1, [number2], …): The number in the middle of a set of numbers.
+MIN(number1, [number2], …): The smallest number.
+MINA(value1, [value2], …): The smallest value, where logical values and text count.
+MINIFS(min_range, criteria_range1, criteria1, …): The smallest of the cells that meet conditions.
+MODE.MULT(number1, [number2], …): An array of the most frequent values.
+MODE.SNGL(number1, [number2], …): The most frequent value.
+NEGBINOM.DIST(number_f, number_s, probability_s, cumulative): The negative binomial distribution.
+NORM.DIST(x, mean, standard_dev, cumulative): The normal distribution.
+NORM.INV(probability, mean, standard_dev): The inverse of the cumulative normal distribution.
+NORM.S.DIST(z, cumulative): The standard normal distribution.
+NORM.S.INV(probability): The inverse of the cumulative standard normal distribution.
+PEARSON(array1, array2): The Pearson correlation coefficient.
+PERCENTILE.EXC(array, k): The k-th percentile, where k is between 0 and 1 and neither.
+PERCENTILE.INC(array, k): The k-th percentile, where k is from 0 to 1.
+PERCENTRANK.EXC(array, x, [significance]): The rank of a value as a percentage, 0 and 1 left out.
+PERCENTRANK.INC(array, x, [significance]): The rank of a value as a percentage, 0 and 1 included.
+PERMUT(number, number_chosen): The number of permutations.
+PERMUTATIONA(number, number_chosen): The number of permutations with repetitions.
+PHI(x): The density of the standard normal distribution.
+POISSON.DIST(x, mean, cumulative): The Poisson distribution.
+PROB(x_range, prob_range, lower_limit, [upper_limit]): The probability that a value is between two limits.
+QUARTILE.EXC(array, quart): A quartile, with percentiles between 0 and 1 and neither.
+QUARTILE.INC(array, quart): A quartile, with percentiles from 0 to 1.
+RANK.AVG(number, ref, [order]): The rank of a number; equal numbers get the average of their ranks.
+RANK.EQ(number, ref, [order]): The rank of a number; equal numbers get the top one.
+RSQ(known_y's, known_x's): The square of the Pearson correlation coefficient.
+SKEW(number1, [number2], …): The skewness of a distribution.
+SKEW.P(number1, [number2], …): The skewness of a population.
+SLOPE(known_y's, known_x's): The slope of the line of a linear regression.
+SMALL(array, k): The k-th smallest value.
+STANDARDIZE(x, mean, standard_dev): The normalized value of a distribution.
+STDEV.P(number1, [number2], …): The standard deviation of a population.
+STDEV.S(number1, [number2], …): The standard deviation of a sample.
+STDEVA(value1, [value2], …): The standard deviation of a sample, where logical values and text count.
+STDEVPA(value1, [value2], …): The standard deviation of a population, where logical values and text count.
+STEYX(known_y's, known_x's): The standard error of the y values that a regression predicts.
+T.DIST(x, deg_freedom, cumulative): The left-tailed Student's t distribution.
+T.DIST.2T(x, deg_freedom): The two-tailed Student's t distribution.
+T.DIST.RT(x, deg_freedom): The right-tailed Student's t distribution.
+T.INV(probability, deg_freedom): The inverse of the left-tailed Student's t distribution.
+T.INV.2T(probability, deg_freedom): The inverse of the two-tailed Student's t distribution.
+T.TEST(array1, array2, tails, type): The probability of a Student's t test.
+TREND(known_y's, [known_x's], [new_x's], [const]): The values of a linear trend.
+TRIMMEAN(array, percent): The mean without a part of the smallest and largest values.
+VAR.P(number1, [number2], …): The variance of a population.
+VAR.S(number1, [number2], …): The variance of a sample.
+VARA(value1, [value2], …): The variance of a sample, where logical values and text count.
+VARPA(value1, [value2], …): The variance of a population, where logical values and text count.
+WEIBULL.DIST(x, alpha, beta, cumulative): The Weibull distribution.
+Z.TEST(array, x, [sigma]): The one-tailed P value of a z test.
+[Lookup & Reference]
+ADDRESS(row_num, column_num, [abs_num], [a1], [sheet_text]): The address of a cell as text.
+AREAS(reference): The number of areas of a reference.
+CHOOSE(index_num, value1, [value2], …): One value of a list, by its number.
+CHOOSECOLS(array, col_num1, [col_num2], …): Some columns of an array.
+CHOOSEROWS(array, row_num1, [row_num2], …): Some rows of an array.
+COLUMN([reference]): The number of the column of a reference.
+COLUMNS(array): The number of columns.
+DROP(array, rows, [columns]): An array without rows or columns at its start or end.
+EXPAND(array, rows, [columns], [pad_with]): An array made larger.
+FILTER(array, include, [if_empty]): The rows or columns of an array that meet a condition.
+FORMULATEXT(reference): The formula of a cell as text.
+GETPIVOTDATA(data_field, pivot_table, [field1], [item1], …): A value that a pivot table shows, for some items of its fields.
+GROUPBY(row_fields, values, function, [field_headers], [total_depth], [sort_order], [filter_array], [field_relationship]): Groups, aggregates, sorts and filters data by rows.
+HLOOKUP(lookup_value, table_array, row_index_num, [range_lookup]): Looks for a value in the top row of a table, and gives a value of the same column.
+HSTACK(array1, [array2], …): Puts arrays side by side.
+HYPERLINK(link_location, [friendly_name]): A link to a file, a page or a place in the workbook.
+INDEX(array, row_num, [column_num], [area_num]): The value or the reference at a row and a column of a range.
+INDIRECT(ref_text, [a1]): The reference that a text names.
+LOOKUP(lookup_value, lookup_vector, [result_vector]): Looks for a value in a row or a column.
+MATCH(lookup_value, lookup_array, [match_type]): The position of a value in a row or a column.
+OFFSET(reference, rows, cols, [height], [width]): A reference a number of rows and columns away.
+PIVOTBY(row_fields, col_fields, values, function, [field_headers], [row_total_depth], [row_sort_order], [col_total_depth], [col_sort_order], [filter_array], [relative_to]): Groups and aggregates data by rows and columns.
+ROW([reference]): The number of the row of a reference.
+ROWS(array): The number of rows.
+SORT(array, [sort_index], [sort_order], [by_col]): Sorts an array.
+SORTBY(array, by_array1, [sort_order1], …): Sorts an array by the values of others.
+TAKE(array, rows, [columns]): Rows or columns at the start or end of an array.
+TOCOL(array, [ignore], [scan_by_column]): An array as one column.
+TOROW(array, [ignore], [scan_by_column]): An array as one row.
+TRANSPOSE(array): Turns rows into columns and columns into rows.
+TRIMRANGE(range, [trim_rows], [trim_cols]): A range without the empty rows and columns at its edges.
+UNIQUE(array, [by_col], [exactly_once]): The values of an array without repetitions.
+VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup]): Looks for a value in the first column of a table, and gives a value of the same row.
+VSTACK(array1, [array2], …): Puts arrays below each other.
+WRAPCOLS(vector, wrap_count, [pad_with]): Breaks a row or a column into columns.
+WRAPROWS(vector, wrap_count, [pad_with]): Breaks a row or a column into rows.
+XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode]): Looks for a value in a range, and gives the value at the same place of another one.
+XMATCH(lookup_value, lookup_array, [match_mode], [search_mode]): The position of a value in an array, with more ways to look for it.
+[Database]
+DAVERAGE(database, field, criteria): The average of a column of the records that meet conditions.
+DCOUNT(database, field, criteria): Counts the numbers in a column of the records that meet conditions.
+DCOUNTA(database, field, criteria): Counts the cells that are not empty in a column of the records that meet conditions.
+DGET(database, field, criteria): The value of the one record that meets conditions.
+DMAX(database, field, criteria): The largest number in a column of the records that meet conditions.
+DMIN(database, field, criteria): The smallest number in a column of the records that meet conditions.
+DPRODUCT(database, field, criteria): The product of a column of the records that meet conditions.
+DSTDEV(database, field, criteria): The standard deviation of a sample of the records that meet conditions.
+DSTDEVP(database, field, criteria): The standard deviation of all records that meet conditions.
+DSUM(database, field, criteria): The sum of a column of the records that meet conditions.
+DVAR(database, field, criteria): The variance of a sample of the records that meet conditions.
+DVARP(database, field, criteria): The variance of all records that meet conditions.
+[Text]
+ARRAYTOTEXT(array, [format]): An array as text.
+ASC(text): Turns full-width characters into half-width ones.
+BAHTTEXT(number): A number as Thai text with the word Baht.
+CHAR(number): The character with a code.
+CLEAN(text): A text without the characters that are not printed.
+CODE(text): The code of the first character.
+CONCAT(text1, [text2], …): Joins texts and ranges of texts.
+CONCATENATE(text1, [text2], …): Joins several texts.
+DBCS(text): Turns half-width characters into full-width ones.
+DOLLAR(number, [decimals]): A number as text in the format of a currency.
+EXACT(text1, text2): Whether two texts are the same, with upper and lower case.
+FIND(find_text, within_text, [start_num]): The position of a text in another one, with upper and lower case.
+FINDB(find_text, within_text, [start_num]): The position of a text in another one, in bytes.
+FIXED(number, [decimals], [no_commas]): A number as text with a number of decimals.
+LEFT(text, [num_chars]): The first characters of a text.
+LEFTB(text, [num_bytes]): The first bytes of a text.
+LEN(text): The number of characters.
+LENB(text): The number of bytes.
+LOWER(text): A text in lower case.
+MID(text, start_num, num_chars): Characters from the middle of a text.
+MIDB(text, start_num, num_bytes): Bytes from the middle of a text.
+NUMBERVALUE(text, [decimal_separator], [group_separator]): Turns text into a number, with the separators it was written with.
+PHONETIC(reference): The phonetic characters of a text.
+PROPER(text): A text in which each word begins in upper case.
+REGEXEXTRACT(text, pattern, [return_mode], [case_sensitivity]): The parts of a text that match a pattern.
+REGEXREPLACE(text, pattern, replacement, [occurrence], [case_sensitivity]): Replaces the parts of a text that match a pattern.
+REGEXTEST(text, pattern, [case_sensitivity]): Whether a text matches a pattern.
+REPLACE(old_text, start_num, num_chars, new_text): Replaces a part of a text by its position.
+REPLACEB(old_text, start_num, num_bytes, new_text): Replaces a part of a text by its position in bytes.
+REPT(text, number_times): Repeats a text.
+RIGHT(text, [num_chars]): The last characters of a text.
+RIGHTB(text, [num_bytes]): The last bytes of a text.
+SEARCH(find_text, within_text, [start_num]): The position of a text in another one, in any case and with wildcards.
+SEARCHB(find_text, within_text, [start_num]): The position of a text in another one in bytes, in any case.
+SUBSTITUTE(text, old_text, new_text, [instance_num]): Replaces a text in another one.
+T(value): The value when it is text, and nothing when it is not.
+TEXT(value, format_text): A value as text in a number format.
+TEXTAFTER(text, delimiter, [instance_num], [match_mode], [match_end], [if_not_found]): The text behind a delimiter.
+TEXTBEFORE(text, delimiter, [instance_num], [match_mode], [match_end], [if_not_found]): The text before a delimiter.
+TEXTJOIN(delimiter, ignore_empty, text1, [text2], …): Joins texts with a delimiter between them.
+TEXTSPLIT(text, col_delimiter, [row_delimiter], [ignore_empty], [match_mode], [pad_with]): Splits a text into rows and columns.
+TRIM(text): A text without spaces, except for single ones between words.
+UNICHAR(number): The Unicode character with a number.
+UNICODE(text): The Unicode number of the first character.
+UPPER(text): A text in upper case.
+VALUE(text): Turns text that looks like a number into one.
+VALUETOTEXT(value, [format]): A value as text.
+[Logical]
+AND(logical1, [logical2], …): TRUE when all arguments are TRUE.
+BYCOL(array, function): Calls a LAMBDA for each column.
+BYROW(array, function): Calls a LAMBDA for each row.
+FALSE(): The logical value FALSE.
+IF(logical_test, value_if_true, [value_if_false]): One value when a condition is TRUE, and another one when it is FALSE.
+IFERROR(value, value_if_error): A value, or another one when it is an error.
+IFNA(value, value_if_na): A value, or another one when it is #N/A.
+IFS(logical_test1, value_if_true1, …): The value of the first condition that is TRUE.
+ISOMITTED(argument): Whether an argument of a LAMBDA was left out.
+LAMBDA([parameter], …, calculation): A function that formulas can call by a name.
+LET(name1, name_value1, …, calculation): Gives names to the results of a calculation.
+MAKEARRAY(rows, columns, function): An array whose values a LAMBDA calculates.
+MAP(array1, [array2], …, function): Calls a LAMBDA for each value of arrays.
+NOT(logical): TRUE for FALSE, and FALSE for TRUE.
+OR(logical1, [logical2], …): TRUE when any argument is TRUE.
+REDUCE([initial_value], array, function): One value that a LAMBDA collects from an array.
+SCAN([initial_value], array, function): The values that a LAMBDA collects on its way through an array.
+SWITCH(expression, value1, result1, [default_or_value2], …): The result for the first value that is equal to an expression.
+TRUE(): The logical value TRUE.
+XOR(logical1, [logical2], …): TRUE when an odd number of arguments is TRUE.
+[Information]
+CELL(info_type, [reference]): Something about the format, the place or the content of a cell.
+ERROR.TYPE(error_val): The number of an error.
+INFO(type_text): Something about the program and its environment.
+ISBLANK(value): Whether a cell is empty.
+ISERR(value): Whether a value is an error other than #N/A.
+ISERROR(value): Whether a value is an error.
+ISEVEN(number): Whether a number is even.
+ISFORMULA(reference): Whether a cell has a formula.
+ISLOGICAL(value): Whether a value is TRUE or FALSE.
+ISNA(value): Whether a value is #N/A.
+ISNONTEXT(value): Whether a value is not text.
+ISNUMBER(value): Whether a value is a number.
+ISODD(number): Whether a number is odd.
+ISREF(value): Whether a value is a reference.
+ISTEXT(value): Whether a value is text.
+N(value): A value as a number.
+NA(): The error #N/A.
+SHEET([value]): The number of a worksheet.
+SHEETS([reference]): The number of worksheets.
+TYPE(value): The kind of a value as a number.
+[Engineering]
+BESSELI(x, n): The modified Bessel function In(x).
+BESSELJ(x, n): The Bessel function Jn(x).
+BESSELK(x, n): The modified Bessel function Kn(x).
+BESSELY(x, n): The Bessel function Yn(x).
+BIN2DEC(number): A binary number as a decimal one.
+BIN2HEX(number, [places]): A binary number as a hexadecimal one.
+BIN2OCT(number, [places]): A binary number as an octal one.
+BITAND(number1, number2): The bits that two numbers have in common.
+BITLSHIFT(number, shift_amount): A number with its bits moved to the left.
+BITOR(number1, number2): The bits that one of two numbers has.
+BITRSHIFT(number, shift_amount): A number with its bits moved to the right.
+BITXOR(number1, number2): The bits that only one of two numbers has.
+COMPLEX(real_num, i_num, [suffix]): A complex number from its two parts.
+CONVERT(number, from_unit, to_unit): Turns a number with one unit into another unit.
+DEC2BIN(number, [places]): A decimal number as a binary one.
+DEC2HEX(number, [places]): A decimal number as a hexadecimal one.
+DEC2OCT(number, [places]): A decimal number as an octal one.
+DELTA(number1, [number2]): 1 when two numbers are equal, and 0 when they are not.
+ERF(lower_limit, [upper_limit]): The error function between two limits.
+ERF.PRECISE(X): The error function from 0 on.
+ERFC(x): The complementary error function.
+ERFC.PRECISE(X): The complementary error function.
+GESTEP(number, [step]): 1 when a number reaches a threshold, and 0 when it does not.
+HEX2BIN(number, [places]): A hexadecimal number as a binary one.
+HEX2DEC(number): A hexadecimal number as a decimal one.
+HEX2OCT(number, [places]): A hexadecimal number as an octal one.
+IMABS(inumber): The absolute value of a complex number.
+IMAGINARY(inumber): The imaginary part of a complex number.
+IMARGUMENT(inumber): The angle of a complex number, in radians.
+IMCONJUGATE(inumber): The conjugate of a complex number.
+IMCOS(inumber): The cosine of a complex number.
+IMCOSH(inumber): The hyperbolic cosine of a complex number.
+IMCOT(inumber): The cotangent of a complex number.
+IMCSC(inumber): The cosecant of a complex number.
+IMCSCH(inumber): The hyperbolic cosecant of a complex number.
+IMDIV(inumber1, inumber2): The quotient of two complex numbers.
+IMEXP(inumber): The exponential of a complex number.
+IMLN(inumber): The natural logarithm of a complex number.
+IMLOG10(inumber): The logarithm to base 10 of a complex number.
+IMLOG2(inumber): The logarithm to base 2 of a complex number.
+IMPOWER(inumber, number): A complex number raised to a power.
+IMPRODUCT(inumber1, [inumber2], …): The product of complex numbers.
+IMREAL(inumber): The real part of a complex number.
+IMSEC(inumber): The secant of a complex number.
+IMSECH(inumber): The hyperbolic secant of a complex number.
+IMSIN(inumber): The sine of a complex number.
+IMSINH(inumber): The hyperbolic sine of a complex number.
+IMSQRT(inumber): The square root of a complex number.
+IMSUB(inumber1, inumber2): The difference of two complex numbers.
+IMSUM(inumber1, [inumber2], …): The sum of complex numbers.
+IMTAN(inumber): The tangent of a complex number.
+OCT2BIN(number, [places]): An octal number as a binary one.
+OCT2DEC(number): An octal number as a decimal one.
+OCT2HEX(number, [places]): An octal number as a hexadecimal one.
+[Web]
+ENCODEURL(text): A text with the signs that an address may not have encoded.
+[Compatibility]
+BETADIST(x, alpha, beta, [A], [B]): The cumulative beta distribution.
+BETAINV(probability, alpha, beta, [A], [B]): The inverse of the cumulative beta distribution.
+BINOMDIST(number_s, trials, probability_s, cumulative): The probability of a number of successes in a number of trials.
+CHIDIST(x, deg_freedom): The right-tailed chi-squared distribution.
+CHIINV(probability, deg_freedom): The inverse of the right-tailed chi-squared distribution.
+CHITEST(actual_range, expected_range): The test for independence.
+CONFIDENCE(alpha, standard_dev, size): The confidence interval of a mean with a normal distribution.
+COVAR(array1, array2): The covariance of a population.
+CRITBINOM(trials, probability_s, alpha): The smallest number of successes whose cumulative probability reaches a value.
+EXPONDIST(x, lambda, cumulative): The exponential distribution.
+FDIST(x, deg_freedom1, deg_freedom2): The right-tailed F distribution.
+FINV(probability, deg_freedom1, deg_freedom2): The inverse of the right-tailed F distribution.
+FORECAST(x, known_y's, known_x's): A future value on a linear trend.
+FTEST(array1, array2): The probability that two variances are not different.
+GAMMADIST(x, alpha, beta, cumulative): The gamma distribution.
+GAMMAINV(probability, alpha, beta): The inverse of the cumulative gamma distribution.
+HYPGEOMDIST(sample_s, number_sample, population_s, number_pop): The hypergeometric distribution.
+LOGINV(probability, mean, standard_dev): The inverse of the cumulative lognormal distribution.
+LOGNORMDIST(x, mean, standard_dev): The cumulative lognormal distribution.
+MODE(number1, [number2], …): The most frequent value.
+NEGBINOMDIST(number_f, number_s, probability_s): The negative binomial distribution.
+NORMDIST(x, mean, standard_dev, cumulative): The normal distribution.
+NORMINV(probability, mean, standard_dev): The inverse of the cumulative normal distribution.
+NORMSDIST(z): The cumulative standard normal distribution.
+NORMSINV(probability): The inverse of the cumulative standard normal distribution.
+PERCENTILE(array, k): The k-th percentile.
+PERCENTRANK(array, x, [significance]): The rank of a value as a percentage.
+POISSON(x, mean, cumulative): The Poisson distribution.
+QUARTILE(array, quart): A quartile of a set of data.
+RANK(number, ref, [order]): The rank of a number in a list.
+STDEV(number1, [number2], …): The standard deviation of a sample.
+STDEVP(number1, [number2], …): The standard deviation of a population.
+TDIST(x, deg_freedom, tails): The Student's t distribution.
+TINV(probability, deg_freedom): The inverse of the two-tailed Student's t distribution.
+TTEST(array1, array2, tails, type): The probability of a Student's t test.
+VAR(number1, [number2], …): The variance of a sample.
+VARP(number1, [number2], …): The variance of a population.
+WEIBULL(x, alpha, beta, cumulative): The Weibull distribution.
+ZTEST(array, x, [sigma]): The one-tailed P value of a z test.

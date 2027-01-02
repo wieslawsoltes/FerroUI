@@ -1313,24 +1313,6 @@
       "law": "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_frame_budget_encloses_plane"
     },
     {
-      "id": "src.ferro_ui_media_browser.stream_alpha_latch",
-      "file": "src/FerroUI.Media.Browser/lib.rs",
-      "pattern": "let alpha = self\\.alpha\\.get\\(\\)\\.unwrap_or_else\\(\\|\\| \\{\\s*let alpha = match native::has_alpha\\(&sample\\.image\\) \\{\\s*true => FrameAlpha::Premultiplied,\\s*false => FrameAlpha::Opaque,\\s*\\};\\s*self\\.alpha\\.set\\(Some\\(alpha\\)\\);",
-      "law": "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_stream_alpha_is_constant"
-    },
-    {
-      "id": "src.ferro_ui_browser.ts_media_has_alpha",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
-      "pattern": "public static hasAlpha\\(source: unknown\\): boolean \\{[\\s\\S]*?return \\(frame\\.format \\?\\? \\\"\\\"\\)\\.includes\\(\\\"A\\\"\\);",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
-    },
-    {
-      "id": "src.ferro_ui_browser.ts_media_premultiplied_upload",
-      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
-      "pattern": "gl\\.pixelStorei\\(gl\\.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1\\);\\s*gl\\.pixelStorei\\(gl\\.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl\\.BROWSER_DEFAULT_WEBGL\\);",
-      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
-    },
-    {
       "id": "src.ferro_ui_media_camera.media_camera_active_finish",
       "file": "src/FerroUI.Media.Camera/lib.rs",
       "pattern": "if self\\.0\\.state\\.get\\(\\) != RecordingState::Active \\{",
@@ -67213,6 +67195,24 @@
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
     },
     {
+      "id": "src.ferro_ui_media_browser.stream_alpha_latch",
+      "file": "src/FerroUI.Media.Browser/lib.rs",
+      "pattern": "let alpha = self\\.alpha\\.get\\(\\)\\.unwrap_or_else\\(\\|\\| \\{\\s*let alpha = match native::has_alpha\\(&sample\\.image\\) \\{\\s*true => FrameAlpha::Premultiplied,\\s*false => FrameAlpha::Opaque,\\s*\\};\\s*self\\.alpha\\.set\\(Some\\(alpha\\)\\);",
+      "law": "FerroLean.Src.FerroUIMediaBrowser.Root.media_browser_stream_alpha_is_constant"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_media_has_alpha",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
+      "pattern": "public static hasAlpha\\(source: unknown\\): boolean \\{[\\s\\S]*?return \\(frame\\.format \\?\\? \\\"\\\"\\)\\.includes\\(\\\"A\\\"\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
+    },
+    {
+      "id": "src.ferro_ui_browser.ts_media_premultiplied_upload",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/sharedGlFrames.ts",
+      "pattern": "gl\\.pixelStorei\\(gl\\.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1\\);\\s*gl\\.pixelStorei\\(gl\\.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl\\.BROWSER_DEFAULT_WEBGL\\);",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.MediaFrames.ts_see_through_frame_over_scene"
+    },
+    {
       "id": "src.ferro_ui_host_c_api.dense_visual_table_and_clip_elision",
       "file": "src/FerroUI.Host.CApi/src/compositor.rs",
       "pattern": "fn can_elide_leaf_axis_aligned_clip\\(",
@@ -67232,6 +67232,549 @@
       "pattern": "locator\\.bind_to_self\\(Compositor::new\\(graphics, false\\)\\);",
       "law": "FerroLean.Src.Windows.FerroUIUwp.RootFiles.uwp_platform_fps_and_lifecycle_contract",
       "description": "UWP platform initialization installs platform core hooks and binds a Compositor in FerroLocator while preserving cloned platform graphics for ANGLE and None for native surfaces."
+    },
+    {
+      "id": "src.ferro_ui_open_xml.package_relative_target_round_trip",
+      "file": "src/OpenXml/FerroUI.OpenXml/package.rs",
+      "pattern": "pub\\ fn\\ relative_target\\(source:\\ \\&str,\\ uri:\\ \\&str\\)\\ \\->\\ String\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_relative_target_round_trip"
+    },
+    {
+      "id": "src.ferro_ui_open_xml.package_target_stays_inside",
+      "file": "src/OpenXml/FerroUI.OpenXml/package.rs",
+      "pattern": "pub\\ fn\\ resolve_target\\(source:\\ \\&str,\\ target:\\ \\&str\\)\\ \\->\\ String\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_target_stays_inside"
+    },
+    {
+      "id": "src.ferro_ui_open_xml.package_units_agree",
+      "file": "src/OpenXml/FerroUI.OpenXml/units.rs",
+      "pattern": "pub\\ const\\ EMU_PER_INCH:\\ i64\\ =\\ (\\w+);",
+      "expected": "914_400",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXml.Package.package_units_agree"
+    },
+    {
+      "id": "src.ferro_ui_metafile.metafile_reading_stays_inside",
+      "file": "src/OpenXml/FerroUI.Metafile/bytes.rs",
+      "pattern": "let\\ taken\\ =\\ self\\.rest\\(\\)\\.get\\(\\.\\.count\\)\\?;",
+      "law": "FerroLean.Src.OpenXml.FerroUIMetafile.Data.metafile_reading_stays_inside"
+    },
+    {
+      "id": "src.ferro_ui_metafile.metafile_reads_add_up",
+      "file": "src/OpenXml/FerroUI.Metafile/bytes.rs",
+      "pattern": "self\\.at\\ \\+=\\ count;",
+      "law": "FerroLean.Src.OpenXml.FerroUIMetafile.Data.metafile_reads_add_up"
+    },
+    {
+      "id": "src.ferro_ui_metafile.metafile_bitmap_row_length",
+      "file": "src/OpenXml/FerroUI.Metafile/bitmap.rs",
+      "pattern": "\\(self\\.width\\ as\\ usize\\ \\*\\ usize::from\\(self\\.depth\\)\\)\\.div_ceil\\(32\\)\\ \\*\\ 4;",
+      "law": "FerroLean.Src.OpenXml.FerroUIMetafile.Data.metafile_bitmap_row_length"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_chain_round_trip",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/cipher.rs",
+      "pattern": "before\\ =\\ \\*block;",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_mix_takes_itself_back",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/cipher.rs",
+      "pattern": "\\*byte\\ \\^=\\ other;",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_mix_takes_itself_back"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_chain_in_groups",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/cipher.rs",
+      "pattern": "const\\ AT_ONCE:\\ usize\\ =\\ (\\w+);",
+      "expected": "32",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_in_groups"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_sized_has_the_length",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/cipher.rs",
+      "pattern": "value\\.resize\\(length,\\ filler\\);",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_sized_has_the_length"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_base64_round_trip",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/agile.rs",
+      "pattern": "b\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\\+/\"",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_base64_round_trip"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.encryption_segment_has_whole_blocks",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/agile.rs",
+      "pattern": "const\\ SEGMENT:\\ usize\\ =\\ (\\w+);",
+      "expected": "4096",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_segment_has_whole_blocks"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.compound_tree_keeps_the_order",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/compound.rs",
+      "pattern": "let\\ middle\\ =\\ entries\\.len\\(\\)\\ /\\ 2;",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CompoundFile.compound_tree_keeps_the_order"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.compound_tree_is_balanced",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/compound.rs",
+      "pattern": "node\\.is_red\\ =\\ depth\\ ==\\ lowest\\ \\&\\&\\ depth\\ >\\ 0;",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CompoundFile.compound_tree_is_balanced"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.compound_sectors_match_the_table",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/compound.rs",
+      "pattern": "const\\ SECTOR:\\ usize\\ =\\ (\\w+);",
+      "expected": "512",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CompoundFile.compound_sectors_match_the_table"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.compound_chain_round_trip",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/compound.rs",
+      "pattern": "sector\\ =\\ \\*next;",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CompoundFile.compound_chain_round_trip"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_encryption.compound_chain_ends",
+      "file": "src/OpenXml/FerroUI.OpenXml.Encryption/compound.rs",
+      "pattern": "if\\ chain\\.len\\(\\)\\ >=\\ table\\.len\\(\\)\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CompoundFile.compound_chain_ends"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_rotation_is_less_than_a_turn",
+      "file": "src/OpenXml/FerroUI.DrawingML/transform.rs",
+      "pattern": "%\\ 21_600_000",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_rotation_is_less_than_a_turn"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_whole_turns_do_not_matter",
+      "file": "src/OpenXml/FerroUI.DrawingML/transform.rs",
+      "pattern": "self\\.rotation\\ =\\ ",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_whole_turns_do_not_matter"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_quarter_turn_changes_sideways",
+      "file": "src/OpenXml/FerroUI.DrawingML/transform.rs",
+      "pattern": "\\(2_700_000\\.\\.8_100_000\\)\\.contains\\(\\&quarter\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_quarter_turn_changes_sideways"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_group_flips_take_themselves_back",
+      "file": "src/OpenXml/FerroUI.DrawingML/transform.rs",
+      "pattern": "group\\.flips_horizontally\\ !=\\ group\\.flips_vertically",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.Transforms.drawing_group_flips_take_themselves_back"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.table_shares_have_the_whole_length",
+      "file": "src/OpenXml/FerroUI.DrawingML/table/edit.rs",
+      "pattern": "index\\ \\*\\ length\\ /\\ count",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.TableCells.table_shares_have_the_whole_length"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.table_between_is_the_smallest_range",
+      "file": "src/OpenXml/FerroUI.DrawingML/table/edit.rs",
+      "pattern": "rows:\\ a\\.0\\.max\\(b\\.0\\)\\ \\-\\ row\\ \\+\\ 1",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.TableCells.table_between_is_the_smallest_range"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.table_union_has_both",
+      "file": "src/OpenXml/FerroUI.DrawingML/table/edit.rs",
+      "pattern": "fn\\ union\\(self,\\ other:\\ Self\\)\\ \\->\\ Self\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.TableCells.table_union_has_both"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.table_cut_leaves_the_others",
+      "file": "src/OpenXml/FerroUI.DrawingML/table/edit.rs",
+      "pattern": "fn\\ cut\\(range:\\ Range<usize>,\\ out:\\ \\&Range<usize>\\)\\ \\->\\ \\(usize,\\ usize\\)\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.TableCells.table_cut_leaves_the_others"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.table_cut_moves_up",
+      "file": "src/OpenXml/FerroUI.DrawingML/table/edit.rs",
+      "pattern": "index\\.min\\(out\\.start\\)\\ \\+\\ index\\.saturating_sub\\(out\\.end\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.TableCells.table_cut_moves_up"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_preset_names_are_in_order",
+      "file": "src/OpenXml/FerroUI.DrawingML/geometry/preset_names.rs",
+      "pattern": "PRESET_SHAPES",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.PresetNames.drawing_preset_names_are_in_order"
+    },
+    {
+      "id": "src.ferro_ui_drawing_ml.drawing_presets_fit_their_number",
+      "file": "src/OpenXml/FerroUI.DrawingML/geometry/preset.rs",
+      "pattern": "pub\\ struct\\ \\$type\\(u8\\);",
+      "law": "FerroLean.Src.OpenXml.FerroUIDrawingML.PresetNames.drawing_presets_fit_their_number"
+    },
+    {
+      "id": "src.ferro_ui_presentation.editor_undo_takes_a_command_back",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/mod.rs",
+      "pattern": "pub\\ fn\\ undo\\(\\&mut\\ self\\)\\ \\->\\ bool\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"
+    },
+    {
+      "id": "src.ferro_ui_presentation.editor_redo_takes_undo_back",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/mod.rs",
+      "pattern": "pub\\ fn\\ redo\\(\\&mut\\ self\\)\\ \\->\\ bool\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_redo_takes_undo_back"
+    },
+    {
+      "id": "src.ferro_ui_presentation.editor_history_is_bounded",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/mod.rs",
+      "pattern": "const\\ HISTORY:\\ usize\\ =\\ (\\w+);",
+      "expected": "500",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_history_is_bounded"
+    },
+    {
+      "id": "src.ferro_ui_presentation.editor_command_clears_redo",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/mod.rs",
+      "pattern": "self\\.redo\\.clear\\(\\);",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_command_clears_redo"
+    },
+    {
+      "id": "src.ferro_ui_presentation.shapes_to_front_keep_their_order",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/arrange.rs",
+      "pattern": "Order::ToFront\\ =>\\ shapes\\.sort_by_key\\(is_moved\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.Order.shapes_to_front_keep_their_order"
+    },
+    {
+      "id": "src.ferro_ui_presentation.shapes_to_front_twice",
+      "file": "src/OpenXml/FerroUI.Presentation/edit/arrange.rs",
+      "pattern": "shapes\\.sort_by_key\\(is_moved\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.Order.shapes_to_front_twice"
+    },
+    {
+      "id": "src.ferro_ui_presentation.slides_move_together",
+      "file": "src/OpenXml/FerroUI.Presentation/model/presentation.rs",
+      "pattern": "rest\\.splice\\(before\\.\\.before,\\ moved\\.iter\\(\\)\\.cloned\\(\\)\\);",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.Order.slides_move_together"
+    },
+    {
+      "id": "src.ferro_ui_presentation.shape_free_id_is_new",
+      "file": "src/OpenXml/FerroUI.Presentation/model/sheet.rs",
+      "pattern": "highest\\ =\\ highest\\.max\\(shape\\.id\\);",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.Order.shape_free_id_is_new"
+    },
+    {
+      "id": "src.ferro_ui_presentation.media_cut_fades_are_not_louder",
+      "file": "src/OpenXml/FerroUI.Presentation/model/shape.rs",
+      "pattern": "part\\(time\\ \\-\\ self\\.start,\\ self\\.fade_in\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.MediaCut.media_cut_fades_are_not_louder"
+    },
+    {
+      "id": "src.ferro_ui_presentation.media_cut_fades_from_and_to_silence",
+      "file": "src/OpenXml/FerroUI.Presentation/model/shape.rs",
+      "pattern": "part\\(left,\\ self\\.fade_out\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.MediaCut.media_cut_fades_from_and_to_silence"
+    },
+    {
+      "id": "src.ferro_ui_presentation.slide_fit_is_inside",
+      "file": "src/OpenXml/FerroUI.Presentation/model/scale.rs",
+      "pattern": "SizeMode::Fit\\ =>\\ x\\.min\\(y\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.SlideSize.slide_fit_is_inside"
+    },
+    {
+      "id": "src.ferro_ui_presentation.slide_fill_covers",
+      "file": "src/OpenXml/FerroUI.Presentation/model/scale.rs",
+      "pattern": "SizeMode::Fill\\ =>\\ x\\.max\\(y\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.SlideSize.slide_fill_covers"
+    },
+    {
+      "id": "src.ferro_ui_presentation.slide_scaled_contents_are_in_the_middle",
+      "file": "src/OpenXml/FerroUI.Presentation/model/scale.rs",
+      "pattern": "\\(to\\ as\\ f64\\ \\-\\ from\\ as\\ f64\\ \\*\\ factor\\)\\ /\\ 2\\.0",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.SlideSize.slide_scaled_contents_are_in_the_middle"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_charts.chart_axis_has_all_values",
+      "file": "src/OpenXml/FerroUI.OpenXml.Charts/draw/scale.rs",
+      "pattern": "fn\\ multiple\\(number:\\ f64,\\ step:\\ f64,\\ up:\\ bool\\)\\ \\->\\ f64\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_charts.chart_axis_ends_at_a_multiple",
+      "file": "src/OpenXml/FerroUI.OpenXml.Charts/draw/scale.rs",
+      "pattern": "count\\ \\*\\ step",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_ends_at_a_multiple"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_diagram.diagram_colors_go_there_and_back",
+      "file": "src/OpenXml/FerroUI.OpenXml.Diagram/layout/look.rs",
+      "pattern": "1\\.0\\ \\-\\ \\(2\\.0\\ \\*\\ part\\ \\-\\ 1\\.0\\)\\.abs\\(\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_colors_go_there_and_back"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_diagram.diagram_middle_shape_has_the_last_color",
+      "file": "src/OpenXml/FerroUI.OpenXml.Diagram/layout/look.rs",
+      "pattern": "ColorMethod::Cycle\\ =>\\ \\{",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_middle_shape_has_the_last_color"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_diagram.diagram_steps_stay_inside",
+      "file": "src/OpenXml/FerroUI.OpenXml.Diagram/layout/graph.rs",
+      "pattern": "\\.take_while\\(\\|at\\|\\ \\(1\\.\\.=count\\)\\.contains\\(at\\)\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_steps_stay_inside"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_math.math_letters_are_in_one_alphabet",
+      "file": "src/OpenXml/FerroUI.OpenXml.Math/alphabet.rs",
+      "pattern": "const\\ ALPHABETS:\\ \\[Letters;\\ (\\w+)\\]\\ =\\ \\{",
+      "expected": "14",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlMath.Alphabets.math_letters_are_in_one_alphabet"
+    },
+    {
+      "id": "src.ferro_ui_open_xml_math.math_letters_are_in_their_range",
+      "file": "src/OpenXml/FerroUI.OpenXml.Math/alphabet.rs",
+      "pattern": "\\(0x1D400\\.\\.0x1D800\\)\\.contains\\(\\&code\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIOpenXmlMath.Alphabets.math_letters_are_in_their_range"
+    },
+    {
+      "id": "src.ferro_ui_documents_text.typed_symbols_are_all_reached",
+      "file": "src/Documents/FerroUI.Documents.Text/correct.rs",
+      "pattern": "const\\ SYMBOLS:\\ \\[\\(\\&str,\\ \\&str\\);\\ (\\w+)\\]\\ =\\ \\[",
+      "expected": "12",
+      "law": "FerroLean.Src.Documents.FerroUIDocumentsText.Corrections.typed_symbols_are_all_reached"
+    },
+    {
+      "id": "src.ferro_ui_spelling.spelling_wrong_letters_are_limited",
+      "file": "src/FerroUI.Spelling/similar.rs",
+      "pattern": "\\.div_ceil\\(2\\)",
+      "law": "FerroLean.Src.FerroUISpelling.Similar.spelling_wrong_letters_are_limited"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_core.sheet_column_name_round_trip",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Core/address.rs",
+      "pattern": "pub\\ fn\\ column_name\\(column:\\ u32\\)\\ \\->\\ String\\ \\{",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_name_round_trip"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_core.sheet_column_letters_are_letters",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Core/address.rs",
+      "pattern": "let\\ mut\\ letters\\ =\\ \\[0u8;\\ 7\\];",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_letters_are_letters"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_core.sheet_column_names_differ",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Core/address.rs",
+      "pattern": "pub\\ fn\\ parse_column_name\\(text:\\ \\&str\\)\\ \\->\\ Option<u32>\\ \\{",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_column_names_differ"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_core.sheet_last_column_is_xfd",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Core/address.rs",
+      "pattern": "pub\\ const\\ MAX_COLUMNS:\\ u32\\ =\\ (\\w+);",
+      "expected": "16_384",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetCore.Address.sheet_last_column_is_xfd"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_rendering.sheet_fitted_percent_is_found",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Rendering/pages/split.rs",
+      "pattern": "let\\ middle\\ =\\ \\(low\\ \\+\\ high\\)\\.div_ceil\\(2\\);",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetRendering.Pages.sheet_fitted_percent_is_found"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_xlsx.sheet_password_step_is_a_rotation",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx/passwords.rs",
+      "pattern": "\\(\\(hash\\ >>\\ 14\\)\\ \\&\\ 1\\)\\ \\|\\ \\(\\(hash\\ <<\\ 1\\)\\ \\&\\ 0x7FFF\\)",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_is_a_rotation"
+    },
+    {
+      "id": "src.ferro_ui_spreadsheet_xlsx.sheet_password_step_loses_nothing",
+      "file": "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx/passwords.rs",
+      "pattern": "let\\ turn\\ =\\ \\|hash:\\ u16\\|",
+      "law": "FerroLean.Src.Spreadsheet.FerroUISpreadsheetXlsx.Passwords.sheet_password_step_loses_nothing"
+    },
+    {
+      "id": "src.ferro_ui_word_layout.layout_units_have_the_same_inch",
+      "file": "src/Word/FerroUI.Word.Layout/units.rs",
+      "pattern": "emu\\ as\\ f64\\ /\\ 9525\\.0",
+      "law": "FerroLean.Src.Word.FerroUIWordLayout.Units.layout_units_have_the_same_inch"
+    },
+    {
+      "id": "src.ferro_ui_word_model.word_step_twice_changes_nothing",
+      "file": "src/Word/FerroUI.Word.Model/edit/history.rs",
+      "pattern": "self\\.old\\ =\\ Arc::make_mut\\(story\\)",
+      "law": "FerroLean.Src.Word.FerroUIWordModel.History.word_step_twice_changes_nothing"
+    },
+    {
+      "id": "src.ferro_ui_word_model.word_letters_of_numbers_differ",
+      "file": "src/Word/FerroUI.Word.Model/numbers.rs",
+      "pattern": "\\(\\(value\\ \\-\\ 1\\)\\ /\\ 26\\ \\+\\ 1\\)\\ as\\ usize",
+      "law": "FerroLean.Src.Word.FerroUIWordModel.History.word_letters_of_numbers_differ"
+    },
+    {
+      "id": "src.ferro_ui_controls_office.gallery_tiles_have_their_own_place",
+      "file": "src/FerroUI.Controls.Office/tiles.rs",
+      "pattern": "\\(index\\ %\\ columns\\)\\ as\\ f64\\ \\*\\ step",
+      "law": "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_tiles_have_their_own_place"
+    },
+    {
+      "id": "src.ferro_ui_controls_office.gallery_rows_hold_all_tiles",
+      "file": "src/FerroUI.Controls.Office/tiles.rs",
+      "pattern": "content\\.tiles\\.len\\(\\)\\.div_ceil\\(columns\\)",
+      "law": "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_rows_hold_all_tiles"
+    },
+    {
+      "id": "src.ferro_ui_controls_office.gallery_keys_stay_inside",
+      "file": "src/FerroUI.Controls.Office/tiles.rs",
+      "pattern": "fn\\ on_key_down\\(this:\\ \\&Self,\\ e:\\ \\&KeyEventArgs\\)\\ \\{",
+      "law": "FerroLean.Src.FerroUIControlsOffice.Tiles.gallery_keys_stay_inside"
+    },
+    {
+      "id": "src.ferro_ui_controls_office.table_size_is_inside",
+      "file": "src/FerroUI.Controls.Office/table_size.rs",
+      "pattern": "\\(\\(columns\\ \\+\\ 1\\)\\.min\\(COLUMNS\\),\\ rows\\.max\\(1\\)\\)",
+      "law": "FerroLean.Src.FerroUIControlsOffice.Tiles.table_size_is_inside"
+    },
+    {
+      "id": "src.ferro_ui_controls_presentation.presentation_shortcuts_are_all_reached",
+      "file": "src/FerroUI.Controls.Presentation/commands.rs",
+      "pattern": "\\$\\(Self::\\$name\\ =>\\ \\$keys,\\)\\*",
+      "law": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
+    },
+    {
+      "id": "src.ferro_ui_controls_presentation.show_media_ends_after_its_start",
+      "file": "src/FerroUI.Controls.Presentation/show/media.rs",
+      "pattern": "\\.max\\(self\\.start\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIControlsPresentation.Show.show_media_ends_after_its_start"
+    },
+    {
+      "id": "src.ferro_ui_controls_presentation.print_page_has_a_place_for_each_slide",
+      "file": "src/FerroUI.Controls.Presentation/print.rs",
+      "pattern": "fn\\ grid_of\\(count:\\ u8,\\ page:\\ Size\\)\\ \\->\\ \\(usize,\\ usize\\)\\ \\{",
+      "law": "FerroLean.Src.FerroUIControlsPresentation.Show.print_page_has_a_place_for_each_slide"
+    },
+    {
+      "id": "src.ferro_ui_controls_spreadsheet.spreadsheet_shortcuts_are_all_reached",
+      "file": "src/FerroUI.Controls.Spreadsheet/commands.rs",
+      "pattern": "\\$\\(Self::\\$name\\ =>\\ \\$keys,\\)\\*",
+      "law": "FerroLean.Src.FerroUIControlsSpreadsheet.Commands.spreadsheet_shortcuts_are_all_reached"
+    },
+    {
+      "id": "src.ferro_ui_controls_word.word_shortcuts_are_all_reached",
+      "file": "src/FerroUI.Controls.Word/commands.rs",
+      "pattern": "\\$\\(\\$\\(Self::\\$name\\ =>\\ Some\\(\\(\\$modifiers,\\ Key::\\$key\\)\\),\\)\\?\\)\\*",
+      "law": "FerroLean.Src.FerroUIControlsWord.Commands.word_shortcuts_are_all_reached"
+    },
+    {
+      "id": "src.ferro_ui_printing.printing_image_index_has_the_image",
+      "file": "src/FerroUI.Printing/pdf/mod.rs",
+      "pattern": "self\\.resources\\.images\\.iter\\(\\)\\.position\\(\\|\\(k,\\ _\\)\\|\\ \\*k\\ ==\\ key\\)",
+      "law": "FerroLean.Src.FerroUIPrinting.WrittenImages.printing_image_index_has_the_image"
+    },
+    {
+      "id": "src.ferro_ui_printing.printing_images_are_written_once",
+      "file": "src/FerroUI.Printing/xps/mod.rs",
+      "pattern": "self\\.images\\.iter\\(\\)\\.position\\(\\|\\(k,\\ _\\)\\|\\ \\*k\\ ==\\ key\\)",
+      "law": "FerroLean.Src.FerroUIPrinting.WrittenImages.printing_images_are_written_once"
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.fonts_simulated_typefaces_do_not_stand_in",
+      "file": "src/FerroUI.Rendering.Contracts/media/fonts/font_collection_base.rs",
+      "pattern": "\\&\\&\\ glyph_typeface\\.font_simulations\\(\\)\\ ==\\ FontSimulations::None",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.StandInTypefaces.fonts_simulated_typefaces_do_not_stand_in"
+    },
+    {
+      "id": "src.ferro_ui_desktop.desktop_has_one_spell_checker",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "ferroui_spelling::DictionaryChecker::register\\(\\);",
+      "law": "FerroLean.Src.FerroUIDesktop.SpellCheckers.desktop_has_one_spell_checker"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_months_have_their_lengths",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "\\(153\\ \\*\\ month\\ \\+\\ 2\\)\\ /\\ 5",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_months_have_their_lengths"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_hours_with_am_and_pm_differ",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "hour\\ =\\ hour\\ %\\ 12\\ \\+\\ if\\ is_afternoon\\ \\{\\ 12\\ \\}\\ else\\ \\{\\ 0\\ \\}",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_hours_with_am_and_pm_differ"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_syntax.basic_hours_with_am_and_pm_are_in_the_day",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Syntax/date.rs",
+      "pattern": "Some\\(_\\)\\ if\\ hour\\ >\\ 12\\ =>\\ return\\ None,",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicSyntax.Dates.basic_hours_with_am_and_pm_are_in_the_day"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_loop_finds_the_place",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "place\\ \\+=\\ at\\ as\\ usize\\ \\*\\ step;",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_loop_finds_the_place"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_place_is_inside",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "if\\ !\\(0\\.\\.i64::from\\(dimension\\.count\\)\\)\\.contains\\(\\&at\\)\\ \\{",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_place_is_inside"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_runtime.basic_array_places_differ",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Runtime/array.rs",
+      "pattern": "step\\ \\*=\\ dimension\\.count\\ as\\ usize;",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicRuntime.Arrays.basic_array_places_differ"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_compiler.basic_registers_do_not_overlap",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Compiler/body/mod.rs",
+      "pattern": "self\\.free\\ =\\ self\\.free\\.saturating_add\\(count\\.min\\(60_000\\)\\ as\\ u16\\);",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_registers_do_not_overlap"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_compiler.basic_free_registers_only_grow",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Compiler/body/mod.rs",
+      "pattern": "self\\.most\\ =\\ self\\.most\\.max\\(self\\.free\\);",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicCompiler.Registers.basic_free_registers_only_grow"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_project.basic_copy_distance_has_room",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Project/compress.rs",
+      "pattern": "\\(before\\.max\\(1\\)\\.next_power_of_two\\(\\)\\.trailing_zeros\\(\\)\\)\\.clamp\\(4,\\ 12\\)",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_distance_has_room"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_project.basic_copy_comes_back",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Project/compress.rs",
+      "pattern": "\\(\\(distance\\ \\-\\ 1\\)\\ <<\\ length_bits\\ \\|\\ \\(length\\ \\-\\ 3\\)\\)\\ as\\ u16",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_comes_back"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_host.basic_color_comes_back",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Host/drawing/color.rs",
+      "pattern": "\\(number\\ \\&\\ 0xFF\\)\\ <<\\ 16\\ \\|\\ number\\ \\&\\ 0xFF00\\ \\|\\ \\(number\\ >>\\ 16\\)\\ \\&\\ 0xFF",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_comes_back"
+    },
+    {
+      "id": "src.ferro_ui_visual_basic_host.basic_color_has_three_parts",
+      "file": "src/VisualBasic/FerroUI.VisualBasic.Host/drawing/color.rs",
+      "pattern": "rgb_of_number\\(rgb\\ as\\ i32\\)\\ as\\ i32",
+      "law": "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_has_three_parts"
+    },
+    {
+      "id": "src.ferro_ui_presentation_automation.effect_numbers_come_back",
+      "file": "src/OpenXml/FerroUI.Presentation.Automation/animation/numbers.rs",
+      "pattern": "const\\ ENTRANCES:\\ \\[\\(i32,\\ i32\\);\\ (\\w+)\\]\\ =\\ \\[",
+      "expected": "53",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_numbers_come_back"
+    },
+    {
+      "id": "src.ferro_ui_presentation_automation.effect_paths_come_back",
+      "file": "src/OpenXml/FerroUI.Presentation.Automation/animation/numbers.rs",
+      "pattern": "Some\\(\\(EffectClass::Path,\\ number\\ \\-\\ FIRST_PATH\\ \\+\\ 1\\)\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_paths_come_back"
+    },
+    {
+      "id": "src.ferro_ui_controls_visual_basic.basic_message_has_its_usual_button",
+      "file": "src/FerroUI.Controls.VisualBasic/boxes.rs",
+      "pattern": "\\(\\(number\\ >>\\ 8\\ \\&\\ 3\\)\\ as\\ usize\\)\\.min\\(buttons\\.len\\(\\)\\ \\-\\ 1\\)",
+      "law": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"
+    },
+    {
+      "id": "src.ferro_ui_controls_visual_basic.basic_message_parts_are_apart",
+      "file": "src/FerroUI.Controls.VisualBasic/boxes.rs",
+      "pattern": "match\\ number\\ \\&\\ 0xF0\\ \\{",
+      "law": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_parts_are_apart"
     }
   ]
 }

@@ -87,6 +87,110 @@
       "reason": "Docking JSON layout serializer crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_spelling",
+      "reason": "Opt-in spell checker for dictionaries in the Hunspell format, added after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_drawingml",
+      "reason": "Document model of the drawings of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_presentation",
+      "reason": "Document model of PowerPoint presentations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_office",
+      "reason": "Controls that the editors of Office documents share, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_presentation",
+      "reason": "Editor and slide show of PowerPoint presentations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_presentation_automation",
+      "reason": "The objects of PowerPoint for Visual Basic, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_syntax",
+      "reason": "Lexer and parser of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_runtime",
+      "reason": "Values, library and machine of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_compiler",
+      "reason": "Compiler of Visual Basic, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_project",
+      "reason": "Projects of Visual Basic in Office files, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_visualbasic_host",
+      "reason": "Hosting of the macros of documents, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_visualbasic",
+      "reason": "Runner and windows for macros in applications, added in #2631 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml",
+      "reason": "Package, XML and property layer of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_encryption",
+      "reason": "Passwords and encryption of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_charts",
+      "reason": "Document model, drawing and commands of Office charts, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_diagram",
+      "reason": "Document model and layout of SmartArt diagrams, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_openxml_math",
+      "reason": "Document model and layout of Office equations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_metafile",
+      "reason": "Reader of EMF and WMF pictures, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_document_text",
+      "reason": "Corrections and text services that the editors of Office documents share, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_core",
+      "reason": "Document model and calculation of spreadsheets, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_rendering",
+      "reason": "Layout and drawing of worksheets, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_spreadsheet_xlsx",
+      "reason": "Reader and writer of Excel workbooks, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_word_model",
+      "reason": "Document model of Word documents, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_word_layout",
+      "reason": "Layout and drawing of Word documents, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_spreadsheet",
+      "reason": "Editor of Excel workbooks, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_word",
+      "reason": "Editor of Word documents, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_controls_map",
       "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },

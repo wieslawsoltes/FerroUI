@@ -1,0 +1,57 @@
+node process
+  vars dir exact
+  alg composite
+  shape
+  - back.w = w
+  - back.h = h * 0.4
+  - back.t = h * 0.3
+  - points.w = w * 0.9
+  - points.h = h
+  node back style=bgShp
+    alg sp
+    shape notchedRightArrow rot=0|180
+  node points
+    alg lin linDir=fromL|fromR
+    shape
+    - column.w = w
+    - column.h = h
+    - space.w = column.w * 0.05
+    - *text.primFontSz == 65
+    each ch node
+      node column
+        alg composite
+        shape
+        - text.w = w
+        - text.h = h * 0.4
+        - dot.h = h * 0.1
+        - dot.w = dot.h
+        - dot.ctrX = w * 0.5
+        - dot.ctrY = h * 0.5
+        - rest.w = w
+        - rest.h = h * 0.4
+        if posOdd self node = 1
+          - text.t = 0
+          - rest.t = h * 0.6
+        else
+          - text.t = h * 0.6
+          - rest.t = 0
+        node text style=revTx
+          vars bullets
+          if posOdd self node = 1
+            alg tx txAnchorVert=b txAnchorVertCh=b
+          else
+            alg tx txAnchorVert=t txAnchorVertCh=t
+          shape rect
+          of desOrSelf node
+          - marg = primFontSz * 0.3
+          ! primFontSz 5
+        node dot style=node1
+          alg sp
+          shape ellipse
+        node rest
+          alg sp
+          shape
+      each followSib sibTrans cnt=1
+        node space
+          alg sp
+          shape

@@ -1,0 +1,68 @@
+Dim B: Set B = S.Shapes.AddTable(3, 4, 50, 60, 400, 120): B.Table.Cell(1, 2).Shape.TextFrame.TextRange.Text = "Head": Main = B.HasTable & " " & B.Type & " " & B.Table.Rows.Count & " " & B.Table.Columns.Count & " " & B.Table.Cell(1, 2).Shape.TextFrame.TextRange.Text & " " & B.Table.Columns(1).Width & " " & B.Table.Rows(1).Height
+= -1 19 3 4 Head 100 40
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.Rows.Add: B.Columns.Add 1: B.Cell(1, 1).Merge B.Cell(1, 2): Main = B.Rows.Count & " " & B.Columns.Count & " " & B.Cell(1, 1).Merged & " " & B.Cell(2, 1).Merged
+= 3 3 True False
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.Rows(1).Delete: B.Columns(2).Delete: Main = B.Rows.Count & " " & B.Columns.Count
+= 1 1
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.Columns(1).Width = 100: B.Rows(2).Height = 80: Main = B.Columns(1).Width & " " & B.Rows(2).Height
+= 100 80
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.Cell(1, 1).Shape.Fill.ForeColor.RGB = vbRed: B.Cell(1, 1).Borders(ppBorderBottom).Weight = 4: B.Cell(1, 1).Borders(ppBorderBottom).ForeColor.RGB = vbBlue: Main = Hex(B.Cell(1, 1).Shape.Fill.ForeColor.RGB) & " " & B.Cell(1, 1).Borders(ppBorderBottom).Weight & " " & Hex(B.Cell(1, 1).Borders(ppBorderBottom).ForeColor.RGB)
+= FF 4 FF0000
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.ApplyStyle "{2D5ABB26-0587-4C30-8999-92F81FD0307C}": B.FirstRow = False: B.HorizBanding = False: Main = B.Style.Name & " " & B.Style.Id & " " & B.FirstRow & " " & B.HorizBanding
+= No Style, No Grid {2D5ABB26-0587-4C30-8999-92F81FD0307C} False False
+Dim B: Set B = S.Shapes.AddTable(2, 2).Table: B.Cell(1, 1).Split 2, 2: Main = B.Rows.Count & " " & B.Columns.Count
+= 3 3
+Dim B, C, N: Set B = S.Shapes.AddTable(2, 2).Table: For Each C In B.Rows(1).Cells: N = N + 1: C.Shape.TextFrame.TextRange.Text = N: Next: Main = B.Cell(1, 2).Shape.TextFrame.TextRange.Text & " " & B.Rows(1).Cells.Count
+= 2 2
+Dim C: Set C = S.Shapes.AddChart2(-1, xlPie, 10, 10, 300, 200).Chart: Main = C.ChartType & " " & C.SeriesCollection.Count & " " & C.HasTitle & " " & C.SeriesCollection(1).Name
+= 5 1 True Sales
+Dim C, W: Set C = S.Shapes.AddChart2(-1, xlLine).Chart: C.ChartData.Activate: Set W = C.ChartData.Workbook.Worksheets(1): W.Range("B2").Value = 99: W.Range("A2").Value = "First": Main = C.SeriesCollection(1).Values(1) & " " & C.SeriesCollection(1).XValues(1) & " " & W.Name & " " & W.ListObjects(1).Range.Address: C.ChartData.Workbook.Close
+= 99 First Sheet1 $A$1:$D$5
+Dim C, W: Set C = S.Shapes.AddChart2(-1, xlColumnClustered).Chart: Set W = C.ChartData.Workbook.Worksheets(1): W.Range("A1:C3").Value = W.Range("A1:C3").Value: W.ListObjects(1).Resize W.Range("A1:C3"): C.SetSourceData "='Sheet1'!$A$1:$C$3": Main = C.SeriesCollection.Count & " " & UBound(C.SeriesCollection(1).Values)
+= 2 2
+Dim C: Set C = S.Shapes.AddChart2(-1, xlColumnClustered).Chart: C.HasTitle = True: C.ChartTitle.Text = "Sales": C.HasLegend = False: C.Axes(xlValue).MaximumScale = 10: C.SeriesCollection(1).Format.Fill.ForeColor.RGB = vbRed: Main = C.ChartTitle.Text & " " & C.HasLegend & " " & C.Axes(xlValue).MaximumScale & " " & Hex(C.SeriesCollection(1).Format.Fill.ForeColor.RGB)
+= Sales False 10 FF
+Dim C: Set C = S.Shapes.AddChart2(-1, xlColumnClustered).Chart: C.ChartType = xlBarStacked: C.ChartGroups(1).GapWidth = 50: C.ApplyDataLabels: Main = C.ChartType & " " & C.ChartGroups(1).GapWidth & " " & C.SeriesCollection(2).HasDataLabels & " " & C.SeriesCollection(2).Points(1).DataLabel.Text
+= 58 50 True 2.5
+Dim M: Set M = S.Shapes.AddMediaObject2("C:\sound.wav", False, True, 10, 20): M.MediaFormat.Volume = 0.25: M.MediaFormat.Muted = False: M.MediaFormat.FadeInDuration = 20: Main = M.Type & " " & M.MediaType & " " & M.MediaFormat.Volume & " " & M.MediaFormat.FadeInDuration & " " & M.MediaFormat.IsEmbedded
+= 16 2 0.25 20 True
+Dim M: Set M = S.Shapes.AddMediaObject2("C:\sound.wav").MediaFormat: M.MediaBookmarks.Add 50, "Half": Main = M.MediaBookmarks.Count & " " & M.MediaBookmarks(1).Position & " " & M.MediaBookmarks(1).Name: M.MediaBookmarks(1).Delete: Main = Main & " " & M.MediaBookmarks.Count
+= 1 50 Half 0
+Dim U, C: Set U = S.Shapes.AddShape(msoShapeOval, 400, 200, 60, 60): Set C = S.Shapes.AddConnector(msoConnectorStraight, 0, 0, 10, 10): C.ConnectorFormat.BeginConnect T, 4: C.ConnectorFormat.EndConnect U, 3: Main = C.ConnectorFormat.BeginConnected & " " & C.ConnectorFormat.BeginConnectedShape.Name & " " & C.ConnectorFormat.EndConnectionSite & " " & C.Connector & " " & Round(C.Left) & " " & Round(C.Top): U.Left = 500: Main = Main & " " & Round(C.Width)
+= -1 Rectangle 3 3 -1 300 90 200
+Dim U, C: Set U = S.Shapes.AddShape(msoShapeOval, 400, 200, 60, 60): Set C = S.Shapes.AddConnector(msoConnectorElbow, 0, 0, 10, 10): C.ConnectorFormat.BeginConnect T, 1: C.ConnectorFormat.EndConnect U, 1: C.RerouteConnections: Main = C.ConnectorFormat.BeginConnectionSite & " " & C.ConnectorFormat.EndConnectionSite & " " & C.ConnectorFormat.Type & " " & T.ConnectionSiteCount
+= 4 2 2 4
+Dim U, G: Set U = S.Shapes.AddShape(msoShapeOval, 400, 200, 60, 60): Set G = S.Shapes.Range(Array(T.Name, U.Name)).Group: G.Name = "G": Main = G.Type & " " & G.GroupItems.Count & " " & G.GroupItems(2).Name & " " & G.GroupItems(1).ParentGroup.Name & " " & G.GroupItems(1).Child & " " & S.Shapes.Count: G.Ungroup: Main = Main & " " & S.Shapes.Count
+= 6 2 Oval 4 G -1 3 4
+Dim U, V: Set U = S.Shapes.AddShape(msoShapeOval, 400, 200, 60, 60): Set V = S.Shapes.Range(Array(T.Name, U.Name)): V.Align msoAlignTops, msoFalse: Main = T.Top & " " & U.Top: V.Align msoAlignLefts, msoTrue: Main = Main & " " & T.Left & " " & U.Left
+= 50 50 0 0
+Dim U, V: Set U = S.Shapes.AddShape(msoShapeOval, 200, 100, 60, 60): Set V = S.Shapes.Range(Array(T.Name, U.Name)): V.MergeShapes msoMergeUnion: Main = S.Shapes.Count & " " & S.Shapes(S.Shapes.Count).Type
+= 3 5
+Dim F: Set F = S.Shapes.BuildFreeform(msoEditingAuto, 10, 10): F.AddNodes msoSegmentLine, msoEditingAuto, 100, 10: F.AddNodes msoSegmentCurve, msoEditingCorner, 120, 20, 120, 80, 100, 100: F.AddNodes msoSegmentLine, msoEditingAuto, 10, 10: With F.ConvertToShape: Main = .Type & " " & .Left & " " & .Top & " " & Round(.Height): End With
+= 5 10 10 90
+Dim A(1 To 3, 1 To 2) As Single: A(1, 1) = 10: A(1, 2) = 10: A(2, 1) = 50: A(2, 2) = 10: A(3, 1) = 50: A(3, 2) = 60: With S.Shapes.AddPolyline(A): Main = .Type & " " & .Left & " " & .Width & " " & .Height: End With
+= 5 10 40 50
+Main = S.Shapes.AddLine(10, 20, 110, 70).Type & " " & S.Shapes.AddLabel(msoTextOrientationHorizontal, 1, 2, 30, 40).Type & " " & S.Shapes.AddCallout(msoCalloutTwo, 1, 2, 30, 40).Type
+= 9 17 1
+With T.ActionSettings(ppMouseClick): .Action = ppActionNextSlide: Main = .Action: .Action = ppActionRunMacro: .Run = "Test": Main = Main & " " & .Action & " " & .Run: .Hyperlink.SubAddress = "": .Action = ppActionNone: Main = Main & " " & .Action: End With
+= 1 8 Test 0
+T.ActionSettings(ppMouseClick).Hyperlink.Address = "https://example.com/": T.ActionSettings(ppMouseClick).Hyperlink.ScreenTip = "Tip": Main = S.Hyperlinks.Count & " " & S.Hyperlinks(1).Address & " " & S.Hyperlinks(1).Type & " " & S.Hyperlinks(1).ScreenTip: S.Hyperlinks(1).Delete: Main = Main & " " & S.Hyperlinks.Count
+= 1 https://example.com/ 1 Tip 0
+R.Words(2).ActionSettings(ppMouseClick).Hyperlink.Address = "mailto:somebody@example.com?subject=Hello": Main = S.Hyperlinks(1).TextToDisplay & "/" & S.Hyperlinks(1).EmailSubject & "/" & S.Hyperlinks(1).Type
+= quick /Hello/0
+S.HeadersFooters.Footer.Visible = msoTrue: S.HeadersFooters.Footer.Text = "Foot": S.HeadersFooters.SlideNumber.Visible = msoTrue: Main = S.HeadersFooters.Footer.Text & " " & S.HeadersFooters.Footer.Visible & " " & S.HeadersFooters.SlideNumber.Visible & " " & S.HeadersFooters.DateAndTime.Visible & " " & S.Shapes.Count
+= Foot -1 -1 0 5
+S.HeadersFooters.DateAndTime.Visible = msoTrue: S.HeadersFooters.DateAndTime.UseFormat = msoTrue: S.HeadersFooters.DateAndTime.Format = ppDateTimeMMMMdyyyy: Main = S.HeadersFooters.DateAndTime.Format & " " & S.HeadersFooters.DateAndTime.UseFormat
+= 4 -1
+S.NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text = "Say this": Main = S.HasNotesPage & " " & S.NotesPage.Shapes.Placeholders(2).TextFrame.TextRange.Text & " " & S.NotesPage.Shapes.Placeholders(2).PlaceholderFormat.Type
+= -1 Say this 2
+Main = S.Shapes.Placeholders.Count & " " & S.Shapes.Placeholders(1).PlaceholderFormat.Type & " " & S.Shapes.Placeholders(2).PlaceholderFormat.Type & " " & S.Shapes.HasTitle & " " & S.Shapes.Title.Name: S.Shapes.Title.Delete: Main = Main & " " & S.Shapes.HasTitle: S.Shapes.AddTitle: Main = Main & " " & S.Shapes.HasTitle
+= 2 3 4 -1 Title 1 0 -1
+S.CustomLayout = ActivePresentation.SlideMaster.CustomLayouts(2): Main = S.Layout & " " & S.CustomLayout.Name & " " & S.CustomLayout.Index: S.Layout = ppLayoutBlank: Main = Main & " " & S.Layout & " " & S.CustomLayout.Name
+= 2 Title and Content 2 12 Blank
+Dim L: Set L = ActivePresentation.SlideMaster.CustomLayouts.Add(1): L.Name = "Mine": L.Shapes.AddPlaceholder ppPlaceholderChart, 10, 10, 200, 100: Main = ActivePresentation.SlideMaster.CustomLayouts(1).Name & " " & L.Shapes.Placeholders.Count & " " & ActivePresentation.SlideMaster.CustomLayouts.Count: L.Delete: Main = Main & " " & ActivePresentation.SlideMaster.CustomLayouts.Count
+= Mine 5 12 11
+Dim D: Set D = ActivePresentation.Designs.Add("Other"): Main = ActivePresentation.Designs.Count & " " & D.Name & " " & D.Index & " " & D.SlideMaster.CustomLayouts.Count: S.Design = D: Main = Main & " " & S.Design.Name
+= 2 Other 2 11 Other
+Dim C: Set C = S.Comments.Add(12, 14, "Ann Example", "AE", "Why?"): C.Replies.Add2 0, 0, "Bob", "B", "So", "None", "Bob": Main = S.Comments.Count & " " & C.Author & " " & C.AuthorInitials & " " & C.Text & " " & C.Replies.Count: S.Comments(1).Delete: Main = Main & " " & S.Comments.Count
+= 1 Ann Example AE Why? 1 0

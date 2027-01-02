@@ -1,0 +1,70 @@
+Main = R.Paragraphs.Count & " " & R.Words.Count & " " & R.Sentences.Count & " " & R.Characters.Count & " " & R.Length & " " & R.Paragraphs(2).Text & " " & R.Words(2).Text
+= 2 9 3 35 35 Second line quick 
+R.Words(2).Font.Bold = msoTrue: Main = R.Font.Bold & " " & R.Runs.Count & " " & R.Runs(2).Text & " " & R.Runs(2).Font.Bold
+= -2 4 quick  -1
+R.Paragraphs(1).ParagraphFormat.Alignment = ppAlignRight: Main = R.ParagraphFormat.Alignment & " " & R.Paragraphs(2).ParagraphFormat.Alignment & " " & R.Paragraphs(1).ParagraphFormat.Alignment
+= -2 2 3
+R.ParagraphFormat.Bullet.Visible = msoTrue: R.ParagraphFormat.Bullet.Character = 8226: Main = R.ParagraphFormat.Bullet.Type & " " & R.ParagraphFormat.Bullet.Character & " " & R.ParagraphFormat.Bullet.Visible
+= 1 8226 -1
+R.ParagraphFormat.Bullet.Type = ppBulletNumbered: R.ParagraphFormat.Bullet.Style = ppBulletRomanUCPeriod: R.ParagraphFormat.Bullet.StartValue = 3: Main = R.Paragraphs(2).ParagraphFormat.Bullet.Number & " " & R.ParagraphFormat.Bullet.Style & " " & R.ParagraphFormat.Bullet.StartValue
+= 4 7 3
+R.ParagraphFormat.Bullet.Picture "C:\picture.png": Main = R.ParagraphFormat.Bullet.Type
+= 3
+R.ParagraphFormat.SpaceBefore = 6: R.ParagraphFormat.LineRuleBefore = msoFalse: R.ParagraphFormat.SpaceBefore = 6: R.ParagraphFormat.SpaceWithin = 1.5: Main = R.ParagraphFormat.SpaceBefore & " " & R.ParagraphFormat.LineRuleBefore & " " & R.ParagraphFormat.SpaceWithin & " " & R.ParagraphFormat.LineRuleWithin
+= 6 0 1.5 -1
+Dim F: Set F = R.Find("runs"): Main = F.Start & " " & F.Length & " " & F.Text
+= 19 4 runs
+Dim F: Set F = R.Replace("quick", "slow", 0, msoTrue, msoTrue): Main = R.Paragraphs(1).Text & "/" & F.Start
+= The slow fox. It runs.\r/5
+R.ChangeCase ppCaseUpper: Main = R.Text
+= THE QUICK FOX. IT RUNS.\rSECOND LINE
+R.InsertAfter(" End").Font.Italic = msoTrue: Main = R.Runs(R.Runs.Count).Text & "/" & R.Font.Italic
+=  End/-2
+R.InsertBefore("Start ").Font.Color.RGB = vbRed: Main = Hex(R.Characters(1, 1).Font.Color.RGB) & " " & Hex(R.Characters(9, 1).Font.Color.RGB)
+= FF FFFFFF
+R.Characters(1, 3).Delete: Main = R.Text
+=  quick fox. It runs.\rSecond line
+R.Paragraphs(2).IndentLevel = 2: Main = R.IndentLevel & " " & R.Paragraphs(2).IndentLevel
+= -2 2
+R.Font.Size = 24: R.Font.Name = "Arial": R.Font.Underline = msoTrue: R.Font.Shadow = msoTrue: Main = R.Font.Size & " " & R.Font.Name & " " & R.Font.Underline & " " & R.Font.Shadow
+= 24 Arial -1 -1
+R.Characters(1, 1).Font.Superscript = msoTrue: Main = R.Characters(1, 1).Font.BaselineOffset & " " & R.Characters(1, 1).Font.Superscript
+= 0.3 -1
+R.LanguageID = msoLanguageIDGerman: Main = R.LanguageID
+= 1031
+Main = Round(R.BoundLeft) & " " & Round(R.BoundTop) & " " & Round(R.BoundWidth) & " " & Round(R.BoundHeight) & " " & R.Lines.Count
+= 129 72 162 43 2
+Dim A, B, C, D, E, F, G, H: R.RotatedBounds A, B, C, D, E, F, G, H: Main = Round(A) & " " & Round(B) & " " & Round(C) & " " & Round(F)
+= 129 72 291 115
+T.TextFrame.MarginLeft = 20: T.TextFrame.WordWrap = msoFalse: T.TextFrame.VerticalAnchor = msoAnchorTop: T.TextFrame.AutoSize = ppAutoSizeShapeToFitText: Main = T.TextFrame.MarginLeft & " " & T.TextFrame.WordWrap & " " & T.TextFrame.VerticalAnchor & " " & T.TextFrame.AutoSize & " " & Round(T.Height)
+= 20 0 1 1 50
+T.TextFrame.Orientation = msoTextOrientationUpward: Main = T.TextFrame.Orientation
+= 2
+T.TextFrame.Ruler.Levels(1).FirstMargin = 0: T.TextFrame.Ruler.Levels(1).LeftMargin = 18: Main = T.TextFrame.Ruler.Levels(1).FirstMargin & " " & T.TextFrame.Ruler.Levels(1).LeftMargin & " " & T.TextFrame2.TextRange.ParagraphFormat.FirstLineIndent
+= 0 18 -18
+T.TextFrame2.Column.Number = 2: T.TextFrame2.Column.Spacing = 10: Main = T.TextFrame2.Column.Number & " " & T.TextFrame2.Column.Spacing
+= 2 10
+T.TextFrame2.TextRange.Font.Spacing = 3: T.TextFrame2.TextRange.Font.Allcaps = msoTrue: T.TextFrame2.TextRange.Font.Strike = msoSingleStrike: Main = T.TextFrame2.TextRange.Font.Spacing & " " & T.TextFrame2.TextRange.Font.Allcaps & " " & T.TextFrame2.TextRange.Font.Strike
+= 3 -1 1
+R.InsertSlideNumber: R.InsertDateTime ppDateTimeMdyy: Main = R.Text
+= 12/9/2025
+R.InsertSymbol "Wingdings", 74: Main = R.Characters(1, 1).Font.Name & " " & AscW(R.Text)
+= Wingdings 74
+R.AddPeriods: Main = R.Text: R.RemovePeriods: Main = Main & "/" & R.Text
+= The quick fox. It runs.\rSecond line./The quick fox. It runs\rSecond line
+Main = T.TextFrame.HasText & " " & S.Shapes(1).TextFrame.HasText & " " & S.Shapes(1).HasTextFrame: T.TextFrame.DeleteText: Main = Main & " " & T.TextFrame.HasText
+= -1 0 -1 0
+Dim W: Set W = S.Shapes.AddTextEffect(msoTextEffect1, "Art", "Arial", 40, msoFalse, msoFalse, 10, 10): W.TextEffect.PresetShape = msoTextEffectShapeArchUpCurve: Main = W.TextEffect.Text & " " & W.TextEffect.FontSize & " " & W.TextEffect.PresetShape & " " & W.Type
+= Art 40 9 17
+Dim W: Set W = S.Shapes.AddTextbox(msoTextOrientationHorizontal, 10, 10, 100, 20): W.TextFrame.TextRange.Text = "a long text that needs several lines of the box": Main = W.Type & " " & W.TextFrame.AutoSize & " " & (W.Height > 50) & " " & W.Width & " " & W.TextFrame.TextRange.Font.Size
+= 17 1 True 100 18
+Main = R.Paragraphs.Count & " " & R.Words.Count & " " & R.Sentences.Count & " " & R.Characters.Count & " " & R.Length & " " & R.Paragraphs(2).Text & " " & R.Words(2).Text
+= 2 9 3 35 35 Second line quick 
+R.ParagraphFormat.Bullet.Picture "C:\picture.png": Main = R.ParagraphFormat.Bullet.Type
+= 3
+R.InsertSlideNumber: R.InsertDateTime ppDateTimeMdyy: Main = R.Text
+= 12/9/2025
+R.InsertSlideNumber: Main = R.Text
+= ‹#›
+Dim C, N: For Each C In R.Characters(1, 3): N = N & C.Text & "-": Next: Main = N & R.Characters(2, 3).Item(2).Text
+= T-h-e-e

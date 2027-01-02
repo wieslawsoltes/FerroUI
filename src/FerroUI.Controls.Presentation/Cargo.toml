@@ -1,0 +1,99 @@
+[package]
+name = "ferroui-controls-presentation"
+description = "The PowerPoint controls of FerroUI: an editor of presentations with its slide list, slide sorter, notes and panes, a slide view and a slide show, drawn by the compositor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+# The build script compiles the theme documents of the crate and exports its type model with them;
+# Cargo hands the path of the file to the build scripts of the crates that depend on this one.
+links = "ferroui_controls_presentation_xaml"
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The theme documents are also embedded as assets, next to their compiled markup: for an
+# application that loads its own markup at run time and includes the styles of the crate.
+document-assets = []
+# Plays the sounds and the videos of a show with the media players of FerroUI. The application adds
+# the crate of its platform (`ferroui-media-video-*`).
+media = ["dep:ferroui-media", "dep:ferroui-media-video", "dep:ferroui-media-video-controls"]
+# The macros of presentations run in the editor: Visual Basic with the objects of PowerPoint.
+macros = [
+    "dep:ferroui-controls-visualbasic",
+    "dep:ferroui-presentation-automation",
+    "dep:ferroui-visualbasic-host",
+    "dep:ferroui-visualbasic-project",
+    "dep:ferroui-visualbasic-runtime",
+]
+# The editor for Visual Basic with its debugger, for these macros.
+visual-basic-editor = ["macros", "ferroui-controls-visualbasic/editor"]
+# Sounds in MP3 files are heard in an exported video, as those in WAV files always are.
+mp3 = ["dep:nanomp3"]
+
+[dependencies]
+# The compiled markup of the crate calls the typed functions of the declared members.
+ferroui-base = { workspace = true, features = ["markup-functions"] }
+ferroui-controls.workspace = true
+# The palette of colors, the font boxes and the galleries that it shares with the other editors.
+ferroui-controls-office.workspace = true
+# Runs the macros of presentations and shows their windows.
+ferroui-controls-visualbasic = { workspace = true, optional = true }
+# The animated pictures and the videos that a show is exported to.
+gif.workspace = true
+jpeg-encoder.workspace = true
+nanomp3 = { workspace = true, optional = true }
+# The grid with the data of a chart.
+ferroui-controls-spreadsheet.workspace = true
+# The text of the slides is laid out with it.
+ferroui-document-text.workspace = true
+ferroui-drawingml.workspace = true
+# The runtime library of compiled markup. The crate does not link the run-time XAML loader.
+ferroui-markup-xaml.workspace = true
+ferroui-media = { workspace = true, optional = true }
+ferroui-media-video = { workspace = true, optional = true }
+ferroui-media-video-controls = { workspace = true, optional = true }
+ferroui-openxml.workspace = true
+# What an equation can be built of.
+ferroui-openxml-math.workspace = true
+ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
+ferroui-openxml-encryption.workspace = true
+ferroui-presentation.workspace = true
+ferroui-presentation-automation = { workspace = true, optional = true }
+ferroui-spreadsheet-core.workspace = true
+# What a slide shows of an embedded workbook, and its file.
+ferroui-spreadsheet-rendering.workspace = true
+ferroui-spreadsheet-xlsx.workspace = true
+# Pages for a printer, and PDF documents.
+ferroui-printing.workspace = true
+ferroui-visualbasic-host = { workspace = true, optional = true }
+ferroui-visualbasic-project = { workspace = true, optional = true }
+ferroui-visualbasic-runtime = { workspace = true, optional = true }
+rustc-hash.workspace = true
+
+[build-dependencies]
+ferroui-build.workspace = true
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
+# The examples and the tests draw with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-themes-fluent.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

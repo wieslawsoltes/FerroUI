@@ -1,0 +1,317 @@
+//! What is under the pointer.
+
+use super::tables::HANDLE;
+use super::WordCanvas;
+use ferroui_base::input::StandardCursorType;
+use ferroui_base::{Point, Rect};
+use ferroui_word_layout::{Locator, ObjectPlace, Reach, TableEdge, TextHit};
+use ferroui_word_model::{Path, StoryId};
+
+/// How near a handle has to be.
+const NEAR: f64 = 7.0;
+/// How far above an object the handle is that turns it.
+const TURN: f64 = 24.0;
+/// How near the edge of a table or the border of a text box has to be.
+const EDGE: f64 = 4.0;
+
+/// A handle of the selected object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Handle {
+    /// The side that moves: -1 for left or top, 1 for right or bottom, 0 for neither.
+    Resize(i8, i8),
+    Rotate,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum Target {
+    Handle(Handle),
+    /// The corner that selects a table.
+    Table(StoryId, Path),
+    /// An edge between columns or rows.
+    TableEdge(usize, TableEdge),
+    /// In front of the first cell of a row.
+    Row(StoryId, Path, usize),
+    /// Above a column of the grid.
+    Column(StoryId, Path, usize),
+    /// The left edge of a cell.
+    Cell(StoryId, Path, usize, usize),
+    Object(Box<ObjectPlace>),
+    Text(usize, TextHit),
+    /// In front of a line.
+    Margin(TextHit),
+    /// A header or a footer that is not edited now.
+    Edge(usize, bool),
+    /// The text, while a header is edited.
+    Body,
+    /// The button of a content control.
+    Control,
+    Nothing,
+}
+
+impl WordCanvas {
+    /// The selected object, where it is on the pages.
+    pub fn selected_object(&self) -> Option<ObjectPlace> {
+        let near = self.focus_page.get();
+        self.session()?
+            .locate(|editor, locator| locator.object(&editor.selected_object()?, near))
+    }
+
+    /// The handles of the selected object in the control.
+    pub(super) fn handles(&self) -> Vec<(Handle, Point)> {
+        if self.is_read_only.get() {
+            return Vec::new();
+        }
+        let Some(object) = self.selected_object() else {
+            return Vec::new();
+        };
+        self.handles_of(&object)
+    }
+
+    fn handles_of(&self, object: &ObjectPlace) -> Vec<(Handle, Point)> {
+        let (rect, matrix) = (object.place.rect, object.place.matrix);
+        let at = |x: f64, y: f64| self.to_canvas(object.page, matrix.transform(Point::new(x, y)));
+        let middle = rect.center();
+        let mut handles = Vec::with_capacity(9);
+        if !self.is_cropping.get() {
+            let top = at(middle.x, rect.y);
+            let below = at(middle.x, rect.bottom());
+            let length = ((below.x - top.x).powi(2) + (below.y - top.y).powi(2))
+                .sqrt()
+                .max(0.01);
+            let (x, y) = ((top.x - below.x) / length, (top.y - below.y) / length);
+            handles.push((
+                Handle::Rotate,
+                Point::new(top.x + x * TURN, top.y + y * TURN),
+            ));
+        }
+        let small = rect.width.min(rect.height) * self.zoom.get() < 24.0;
+        for (x, y) in [
+            (-1, -1),
+            (1, -1),
+            (1, 1),
+            (-1, 1),
+            (0, -1),
+            (1, 0),
+            (0, 1),
+            (-1, 0),
+        ] {
+            // The handles of a small object would be over each other.
+            if small && x == 0 && rect.width * self.zoom.get() < 24.0
+                || small && y == 0 && rect.height * self.zoom.get() < 24.0
+            {
+                continue;
+            }
+            let along =
+                |from: f64, length: f64, side: i8| from + length * f64::from(side + 1) / 2.0;
+            let place = at(along(rect.x, rect.width, x), along(rect.y, rect.height, y));
+            handles.push((Handle::Resize(x, y), place));
+        }
+        handles
+    }
+
+    /// Which texts a click reaches now.
+    pub(super) fn reach(&self) -> Reach {
+        if self.is_in_edge() {
+            Reach::Edges
+        } else {
+            Reach::Body
+        }
+    }
+
+    /// The nearest place in the text to a point of the control.
+    pub(super) fn text_at(&self, at: Point) -> Option<(usize, TextHit)> {
+        let page = self.page_at(at)?;
+        let session = self.session()?;
+        session.layout(|layout, _| layout.ensure_page(page));
+        let point = self.to_page(page, at);
+        let hit =
+            session.locate(|_, locator| locator.hit(page, (point.x, point.y), self.reach()))?;
+        Some((page, hit))
+    }
+
+    pub(super) fn target_at(&self, at: Point) -> Target {
+        let near = |place: &Point| (place.x - at.x).abs() <= NEAR && (place.y - at.y).abs() <= NEAR;
+        if let Some((handle, _)) = self.handles().into_iter().find(|(_, place)| near(place)) {
+            return Target::Handle(handle);
+        }
+        if let Some((story, table, _)) = self
+            .table_handle()
+            .filter(|(.., place)| place.inflate(2.0).contains(at))
+        {
+            return Target::Table(story, table);
+        }
+        if self
+            .control_button()
+            .is_some_and(|place| place.contains(at))
+        {
+            return Target::Control;
+        }
+        let Some(page) = self.page_at(at) else {
+            return Target::Nothing;
+        };
+        let Some(session) = self.session() else {
+            return Target::Nothing;
+        };
+        let point = self.to_page(page, at);
+        let zoom = self.zoom.get();
+        let in_edge = self.is_in_edge();
+        // The other part of the page can only be entered.
+        for footer in [false, true] {
+            let edge = session.layout(|layout, _| layout.page_edge(page, footer));
+            let Some(edge) = edge else { continue };
+            if edge.area.contains(point) && !in_edge {
+                return Target::Edge(page, footer);
+            }
+        }
+        if in_edge {
+            let is_in_body = session.layout(|layout, _| {
+                let edges = [false, true].map(|footer| layout.page_edge(page, footer));
+                edges
+                    .iter()
+                    .flatten()
+                    .all(|edge| !edge.area.contains(point))
+            });
+            if is_in_body {
+                return Target::Body;
+            }
+        }
+        let reach = self.reach();
+        let can_edit = !self.is_read_only.get();
+        session.locate(|_, locator| {
+            let Some(hit) = locator.hit(page, (point.x, point.y), reach) else {
+                return Target::Nothing;
+            };
+            if let Some(object) = &hit.object {
+                let in_text = hit.position.story != object.position.story;
+                let patch = &object.place;
+                let inside = patch.matrix.try_invert().is_some_and(|inverse| {
+                    let margin = EDGE / zoom;
+                    patch
+                        .rect
+                        .deflate(margin)
+                        .contains(inverse.transform(point))
+                });
+                if !in_text || !inside {
+                    return Target::Object(Box::new(object.clone()));
+                }
+            }
+            if can_edit {
+                if let Some(target) = table_target(locator, page, point, zoom, &hit) {
+                    return target;
+                }
+            }
+            if is_in_margin(locator, page, point, &hit) {
+                return Target::Margin(hit);
+            }
+            Target::Text(page, hit)
+        })
+    }
+
+    pub(super) fn cursor_of(&self, target: &Target) -> StandardCursorType {
+        use StandardCursorType as Is;
+        match target {
+            Target::Handle(Handle::Rotate) => Is::Hand,
+            Target::Handle(Handle::Resize(x, y)) => {
+                let matrix = self
+                    .selected_object()
+                    .map(|object| object.place.matrix)
+                    .unwrap_or_default();
+                let to = matrix.transform(Point::new(f64::from(*x), f64::from(*y)));
+                let from = matrix.transform(Point::default());
+                // Screens have the same cursor for both ends of a line.
+                let angle = (to.y - from.y)
+                    .atan2(to.x - from.x)
+                    .to_degrees()
+                    .rem_euclid(180.0);
+                match angle {
+                    22.5..67.5 => Is::BottomRightCorner,
+                    67.5..112.5 => Is::SizeNorthSouth,
+                    112.5..157.5 => Is::BottomLeftCorner,
+                    _ => Is::SizeWestEast,
+                }
+            }
+            Target::Table(..) => Is::SizeAll,
+            Target::TableEdge(_, edge) if edge.is_row => Is::SizeNorthSouth,
+            Target::TableEdge(..) => Is::SizeWestEast,
+            Target::Column(..) => Is::Arrow,
+            Target::Row(..) | Target::Cell(..) | Target::Margin(..) => Is::Arrow,
+            Target::Object(object) if object.floating => Is::SizeAll,
+            Target::Object(_) | Target::Control => Is::Arrow,
+            Target::Text(_, hit) if self.is_on_link(hit) => Is::Hand,
+            Target::Text(..) => Is::Ibeam,
+            Target::Edge(..) | Target::Body | Target::Nothing => Is::Arrow,
+        }
+    }
+
+    /// The point is on a link that a click follows: one with the key for it held, or any link in a
+    /// document that is only read.
+    fn is_on_link(&self, hit: &TextHit) -> bool {
+        hit.inside
+            && (self.is_read_only.get() || self.follows_links.get())
+            && self
+                .read(|editor| editor.document().link_at(&hit.position).is_some())
+                .unwrap_or(false)
+    }
+}
+
+/// The parts of a table that select or move something.
+fn table_target(
+    locator: &Locator<'_>,
+    page: usize,
+    point: Point,
+    zoom: f64,
+    hit: &TextHit,
+) -> Option<Target> {
+    let story = hit.position.story;
+    let reach = HANDLE / zoom;
+    let (path, place) = locator
+        .tables(page, story)
+        .into_iter()
+        .filter(|(_, place)| place.bounds().inflate(reach).contains(point))
+        // The inner one of tables in tables.
+        .max_by_key(|(path, _)| path.steps.len())?;
+    let bounds: Rect = place.bounds();
+    let edge = EDGE / zoom;
+    let found = locator
+        .table_edge(page, (point.x, point.y), edge)
+        .filter(|found| found.story == story);
+    let is_above = point.y < bounds.y - edge * 0.5;
+    if is_above {
+        // Only over the top of the table itself, and not of a part on another page.
+        let cells = locator.cells(page, story, &path);
+        let first = cells.iter().map(|cell| cell.row).min()?;
+        let cell = cells.iter().filter(|cell| cell.row == first).find(|cell| {
+            let bounds = cell.place.bounds();
+            (bounds.x..bounds.right()).contains(&point.x)
+        })?;
+        return Some(Target::Column(story, path, cell.cell));
+    }
+    if let Some(found) = found.filter(|found| found.table == path) {
+        return Some(Target::TableEdge(page, found));
+    }
+    if point.x < bounds.x {
+        let rows = locator.rows(page, story, &path);
+        let row = rows.iter().find(|(_, place)| {
+            let bounds = place.bounds();
+            (bounds.y..bounds.bottom()).contains(&point.y)
+        })?;
+        return Some(Target::Row(story, path, row.0));
+    }
+    if !bounds.contains(point) {
+        return None;
+    }
+    let cells = locator.cells(page, story, &path);
+    let cell = cells.iter().find(|cell| cell.place.contains(point))?;
+    let bounds = cell.place.bounds();
+    (point.x < bounds.x + 3.0 * edge && !hit.inside && point.x >= bounds.x + edge)
+        .then_some(Target::Cell(story, path, cell.row, cell.cell))
+}
+
+/// The point is to the left of the text, where a click selects the line.
+fn is_in_margin(locator: &Locator<'_>, page: usize, point: Point, hit: &TextHit) -> bool {
+    if hit.object.is_some() || hit.inside || hit.position.path.table().is_some() {
+        return false;
+    }
+    let column = locator.column(&hit.position, page);
+    column.is_some_and(|(_, column)| point.x < column.bounds().x - 2.0)
+}

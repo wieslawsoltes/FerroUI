@@ -1,0 +1,44 @@
+Application E:AfterDragDropOnSlide(ByVal_Sld_As_Slide,ByVal_X_As_Single,ByVal_Y_As_Single) E:PresentationSync(ByVal_Pres_As_Presentation,ByVal_SyncEventType_As_Long) E:ProtectedViewWindowActivate(ByVal_ProtViewWindow_As_ProtectedViewWindow) E:ProtectedViewWindowBeforeClose(ByVal_ProtViewWindow_As_ProtectedViewWindow,ByVal_ProtectedViewCloseReason_As_PpProtectedViewCloseReason,Cancel_As_Boolean) E:ProtectedViewWindowBeforeEdit(ByVal_ProtViewWindow_As_ProtectedViewWindow,Cancel_As_Boolean) E:ProtectedViewWindowDeactivate(ByVal_ProtViewWindow_As_ProtectedViewWindow) E:ProtectedViewWindowOpen(ByVal_ProtViewWindow_As_ProtectedViewWindow) M:LaunchPublishSlidesDialog(SlideLibraryUrl) M:LaunchSendToPPTDialog(SlideUrls) M:OpenThemeFile(themeFileName) P:ActiveEncryptionSession P:ActiveProtectedViewWindow P:Assistance P:FileConverters P:FileFind P:FileValidation P:LanguageSettings P:NewPresentation P:ResampleMediaTasks P:SensitivityLabelPolicy P:VBE
+AddIns M:Add(FileName) M:Remove(Index)
+Cell P:AlternativeText
+Chart M:ApplyChartTemplate(FileName) M:Export(FileName,[FilterName],[Interactive]) M:Paste([Type]) M:SaveChartTemplate(FileName) M:SetBackgroundPicture(FileName) P:PivotLayout P:SurfaceGroup P:Format
+CalloutFormat M:AutomaticLength M:CustomDrop(Drop) M:CustomLength(Length) M:PresetDrop(DropType) P:Accent P:Angle P:Application P:AutoAttach P:AutoLength P:Border P:Creator P:Drop P:DropType P:Gap P:Length P:Parent P:Type
+CustomerData M:Add M:Delete(Id) M:Item(Id) P:Application P:Count P:Parent
+CustomLayout M:Copy M:Cut M:Paste
+Broadcast M:AddMeetingNotes(notesUrl,notesWacUrl) M:End M:GetBroadcastFile M:Pause M:Resume M:Start(serverUrl) P:Application P:AttendeeUrl P:Capabilities P:IsBroadcasting P:Parent P:PresenterServiceUrl P:SessionID P:State
+Coauthoring M:EndReview M:FavorServerEditsDuringMerge P:Application P:MergeMode P:Parent P:PendingUpdates
+Design M:AddTitleMaster P:TitleMaster
+FileConverter P:Application P:CanOpen P:CanSave P:ClassName P:Creator P:Extensions P:FormatName P:Name P:OpenFormat P:Parent P:Path P:SaveFormat
+FileConverters M:Item(Index) P:Application P:Count P:Creator P:Parent
+FillFormat M:PresetGradient(Style,Variant,PresetGradientType) M:PresetTextured(PresetTexture) P:GradientDegree P:GradientVariant P:PictureEffects P:PresetGradientType P:PresetTexture P:TextureName
+Hyperlink M:CreateNewDocument(FileName,EditNow,Overwrite)
+LineFormat P:Pattern
+LinkFormat M:BreakLink M:Update P:Application P:AutoUpdate P:Creator P:Parent P:SourceFullName
+Master M:ApplyTheme(themeName)
+MediaFormat M:Resample([Trim],[SampleHeight],[SampleWidth],[VideoFrameRate],[AudioSamplingRate],[VideoBitRate]) M:ResampleFromProfile([profile]) M:SetDisplayPicture(Position) M:SetDisplayPictureFromFile(FilePath) P:AudioCompressionType P:AudioSamplingRate P:ResamplingStatus P:SampleHeight P:SampleWidth P:VideoCompressionType P:VideoFrameRate
+Model3DFormat M:IncrementRotationX(Increment) M:IncrementRotationY(Increment) M:IncrementRotationZ(Increment) M:ResetModel([ResetSize]) P:Application P:AutoFit P:CameraPositionX P:CameraPositionY P:CameraPositionZ P:Creator P:FieldOfView P:LookAtPointX P:LookAtPointY P:LookAtPointZ P:Parent P:RotationX P:RotationY P:RotationZ
+Presentation M:AcceptAll M:AddBaseline([FileName]) M:AddTitleMaster M:CanCheckIn M:CheckIn([SaveChanges],[Comments],[MakePublic]) M:CheckInWithVersion([SaveChanges],[Comments],[MakePublic],[VersionType]) M:Convert M:Convert2(FileName) M:EndReview M:EnsureAllMediaUpgraded M:GetWorkflowTasks M:GetWorkflowTemplates M:LockServerFile M:MakeIntoTemplate(IsDesignTemplate) M:Merge(Path) M:MergeWithBaseline(withPresentation,baselinePresentation) M:PublishSlides(SlideLibraryUrl,[Overwrite],[UseSlideOrder]) M:RejectAll M:RemoveBaseline M:RemoveDocumentInformation(Type) M:ReplyWithChanges([ShowMessage]) M:SendFaxOverInternet([Recipients],[Subject],[ShowMessage]) M:SetPasswordEncryptionOptions(PasswordEncryptionProvider,PasswordEncryptionAlgorithm,PasswordEncryptionKeyLength,PasswordEncryptionFileProperties) M:SetUndoText(Text) M:WebPagePreview P:Broadcast P:Coauthoring P:CommandBars P:Container P:ContentTypeProperties P:CustomXMLParts P:CustomerData P:DefaultShape P:DocumentInspectors P:DocumentLibraryVersions P:EncryptionProvider P:ExtraColors P:FarEastLineBreakLanguage P:FarEastLineBreakLevel P:HTMLProject P:NoLineBreakAfter P:NoLineBreakBefore P:PasswordEncryptionAlgorithm P:PasswordEncryptionFileProperties P:PasswordEncryptionKeyLength P:PasswordEncryptionProvider P:Permission P:PublishObjects P:Research P:SensitivityLabel P:ServerPolicy P:SharedWorkspace P:Signatures P:Sync P:TitleMaster P:VBProject P:WebOptions
+Presentations M:CheckOut(FileName)
+ProtectedViewWindow M:Activate M:Close M:Edit([ModifyPassword]) P:Active P:Application P:Caption P:Height P:Left P:Parent P:Presentation P:SourceName P:SourcePath P:Top P:Width P:WindowState
+ProtectedViewWindows M:Open(FileName,[ReadPassword],[OpenAndRepair])
+PublishObject M:Publish P:Application P:FileName P:HTMLVersion P:Parent P:RangeEnd P:RangeStart P:SlideShowName P:SourceType P:SpeakerNotes
+PublishObjects M:Item(Index) P:Application P:Count P:Parent
+Research M:IsResearchService(ServiceID) M:Query(ServiceID,[QueryString],[QueryLanguage],[UseSelection],[LaunchQuery]) M:SetLanguagePair(LanguageFrom,LanguageTo) P:Application P:Parent
+ResampleMediaTask M:Cancel M:Pause M:Resume P:CanCancel P:CanPause P:CanResume P:Id P:Status
+ResampleMediaTasks M:CancelAll M:Item(Index) M:PauseAll M:ResumeAll P:Count P:PercentComplete
+Shape M:CanvasCropBottom(Increment) M:CanvasCropLeft(Increment) M:CanvasCropRight(Increment) M:CanvasCropTop(Increment) M:UpgradeMedia P:BackgroundStyle P:Callout P:CanvasItems P:CustomerData P:Diagram P:DiagramNode P:GraphicStyle P:HasDiagram P:HasDiagramNode P:HasInkXML P:InkXML P:IsNarration P:LinkFormat P:Model3D P:Script P:SoundFormat
+ShapeRange M:CanvasCropBottom(Increment) M:CanvasCropLeft(Increment) M:CanvasCropRight(Increment) M:CanvasCropTop(Increment) M:UpgradeMedia P:BackgroundStyle P:Callout P:CanvasItems P:CustomerData P:Diagram P:DiagramNode P:GraphicStyle P:HasDiagram P:HasDiagramNode P:HasInkXML P:InkXML P:IsNarration P:LinkFormat P:Model3D P:Script P:SoundFormat
+Shapes M:Add3DModel(FileName,[LinkToFile],[SaveWithDocument],[Left],[Top],[Width],[Height]) M:AddCanvas(Left,Top,Width,Height) M:AddComment([Left],[Top],[Width],[Height]) M:AddDiagram(Type,Left,Top,Width,Height) M:AddInkShapeFromXML(InkXML,Left,Top,Width,Height) M:AddMediaObjectFromEmbedTag(EmbedTag,[Left],[Top],[Width],[Height])
+Slide M:ApplyTemplate2(FileName,VariantGUID) M:ApplyThemeColorScheme(themeColorSchemeName) M:PublishSlides(SlideLibraryUrl,[Overwrite],[UseSlideOrder])
+SlideRange M:ApplyTemplate2(FileName,VariantGUID) M:ApplyThemeColorScheme(themeColorSchemeName) M:PublishSlides(SlideLibraryUrl,[Overwrite],[UseSlideOrder])
+SlideShowView M:DrawLine(BeginX,BeginY,EndX,EndY) M:InstallTracker(pTracker,Presenter) M:Player(ShapeId) P:LaserPointerEnabled P:RehearsalShow
+Player M:GoToNextBookmark M:GoToPreviousBookmark M:Pause M:Play M:Stop P:Application P:CurrentPosition P:Parent P:State
+Series M:Copy M:Paste P:ApplyPictToEnd P:ApplyPictToFront P:ApplyPictToSides P:ParentDataLabelOption P:PictureUnit2 P:RegionLabelOption P:GeoMappingLevel P:GeoProjectionType P:ValueSortOrder
+Point M:Copy M:Delete M:Paste P:ApplyPictToEnd P:ApplyPictToFront P:ApplyPictToSides P:PictureUnit2
+Theme P:ThemeColorScheme P:ThemeEffectScheme P:ThemeFontScheme P:Creator P:Application P:Parent
+ThemeEffectScheme M:Load(FileName) P:Application P:Creator P:Parent
+ThemeVariant P:Application P:Height P:Id P:Parent P:Width
+ThemeVariants M:Item(Index) P:Application P:Count P:Parent
+ThreeDFormat M:SetExtrusionDirection(PresetExtrusionDirection) M:SetThreeDFormat(PresetThreeDFormat) P:PresetExtrusionDirection P:PresetThreeDFormat
+View M:PrintOut([From],[To],[PrintToFile],[Copies],[Collate]) M:Player(ShapeId) P:PrintOptions
+WebOptions P:AllowPNG P:AlwaysSaveInDefaultEncoding P:Application P:Encoding P:FolderSuffix P:FrameColors P:IncludeNavigation P:OrganizeInFolder P:Parent P:RelyOnVML P:ResizeGraphics P:ScreenSize P:ShowSlideAnimation P:TargetBrowser P:UseLongFileNames

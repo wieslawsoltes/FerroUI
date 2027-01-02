@@ -14,13 +14,14 @@ use ferroui_base::media::{
     GlyphRun, GlyphTypeface, GradientSpreadMethod, IBrush, IEffect, IPen, PenLineCap, PenLineJoin, RenderOptions,
     TextOptions,
 };
-use ferroui_base::platform::{AlphaFormat, IGeometryImpl, PixelFormats, SharedBitmapImpl};
+use ferroui_base::platform::{AlphaFormat, IGeometryImpl, IReadableBitmapImpl, PixelFormats, SharedBitmapImpl};
 use ferroui_base::rendering::scene3d::Scene3DSnapshot;
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::rendering::ImmediateRenderer;
 use ferroui_base::utilities::RefCounted;
 use ferroui_base::{Matrix, Point, Rect, Ref, RoundedRect, Size, Vector};
 use std::fmt;
+use std::hash::{DefaultHasher, Hasher as _};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -136,6 +137,9 @@ pub struct PageGlyphRun {
     pub brush: PageBrush,
 }
 
+/// The size of an image and a hash of its pixels.
+pub(crate) type PageImageKey = (u32, u32, u64);
+
 /// The pixels of a recorded image: RGBA, 8 bits a channel, not premultiplied.
 #[derive(Clone, PartialEq)]
 pub struct PageImageData {
@@ -148,6 +152,15 @@ impl PageImageData {
     /// Whether every pixel is opaque.
     pub fn is_opaque(&self) -> bool {
         self.rgba.chunks_exact(4).all(|pixel| pixel[3] == 255)
+    }
+
+    /// What a writer knows an image by that it has written: its pixels, not their address. A page
+    /// is gone when the next one comes, which can have another image at the same address, or the
+    /// same image at another one.
+    pub(crate) fn key(&self) -> PageImageKey {
+        let mut hasher = DefaultHasher::new();
+        hasher.write(&self.rgba);
+        (self.width, self.height, hasher.finish())
     }
 }
 
@@ -167,8 +180,8 @@ pub struct PageClip {
 #[derive(Clone, Debug, PartialEq)]
 pub enum PageCommand {
     /// Commands drawn with a state: in the coordinates of `transform` (relative to the group
-    /// around), inside `clip` (in those coordinates), at `opacity` as one layer, through
-    /// `opacity_mask`.
+    /// around), inside `clip` (in those coordinates), at `opacity` as one layer, mixed by `blend`,
+    /// through `opacity_mask`.
     Group(PageGroup),
     /// Fills a path.
     Fill { path: GeometryPath, brush: PageBrush },
@@ -186,13 +199,28 @@ pub struct PageGroup {
     pub transform: Matrix,
     pub clip: Option<PageClip>,
     pub opacity: f64,
+    /// How its colors are mixed with what is below.
+    pub blend: BitmapBlendingMode,
     pub opacity_mask: Option<(PageBrush, Rect)>,
     pub children: Vec<PageCommand>,
 }
 
 impl PageGroup {
     fn new() -> Self {
-        Self { transform: Matrix::IDENTITY, clip: None, opacity: 1.0, opacity_mask: None, children: Vec::new() }
+        Self {
+            transform: Matrix::IDENTITY,
+            clip: None,
+            opacity: 1.0,
+            blend: BitmapBlendingMode::SourceOver,
+            opacity_mask: None,
+            children: Vec::new(),
+        }
+    }
+
+    /// The name that PDF files have for its blending, such as `ColorDodge`. `None` when it only
+    /// covers what is below.
+    pub fn blend_name(&self) -> Option<&'static str> {
+        blend_name(self.blend)
     }
 }
 
@@ -635,8 +663,18 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
         self.push_group(PageGroup::new());
     }
 
-    fn try_push_compositing_layer_core(&mut self, _blend: BitmapBlendingMode, _opacity: f64, _bounds: Rect) -> bool {
-        false
+    fn try_push_compositing_layer_core(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
+        let blend = match blend {
+            BitmapBlendingMode::Unspecified => BitmapBlendingMode::SourceOver,
+            blend if blend == BitmapBlendingMode::SourceOver || blend_name(blend).is_some() => blend,
+            _ => return false,
+        };
+        self.push_group(PageGroup { opacity: opacity.clamp(0.0, 1.0), blend, ..PageGroup::new() });
+        true
+    }
+
+    fn pop_compositing_layer_core(&mut self) {
+        self.pop_group();
     }
 
     fn pop_clip_core(&mut self) {
@@ -670,9 +708,36 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
     fn dispose_core(&mut self) {}
 }
 
+/// The name that a PDF file has for a way to mix colors. One that only covers what is below, or that
+/// changes where there is something, has none.
+fn blend_name(blend: BitmapBlendingMode) -> Option<&'static str> {
+    Some(match blend {
+        BitmapBlendingMode::Screen => "Screen",
+        BitmapBlendingMode::Overlay => "Overlay",
+        BitmapBlendingMode::Darken => "Darken",
+        BitmapBlendingMode::Lighten => "Lighten",
+        BitmapBlendingMode::ColorDodge => "ColorDodge",
+        BitmapBlendingMode::ColorBurn => "ColorBurn",
+        BitmapBlendingMode::HardLight => "HardLight",
+        BitmapBlendingMode::SoftLight => "SoftLight",
+        BitmapBlendingMode::Difference => "Difference",
+        BitmapBlendingMode::Exclusion => "Exclusion",
+        BitmapBlendingMode::Multiply => "Multiply",
+        BitmapBlendingMode::Hue => "Hue",
+        BitmapBlendingMode::Saturation => "Saturation",
+        BitmapBlendingMode::Color => "Color",
+        BitmapBlendingMode::Luminosity => "Luminosity",
+        _ => return None,
+    })
+}
+
 /// The pixels of a bitmap as RGBA without premultiplied alpha, if the backend can read them.
 fn read_image(bitmap: &SharedBitmapImpl) -> Option<PageImageData> {
-    let readable = bitmap.as_readable_bitmap()?;
+    picture_of(bitmap.as_readable_bitmap()?)
+}
+
+/// The pixels of a bitmap.
+pub(crate) fn picture_of(readable: &(impl IReadableBitmapImpl + ?Sized)) -> Option<PageImageData> {
     let framebuffer = readable.lock();
     let size = framebuffer.size();
     let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);

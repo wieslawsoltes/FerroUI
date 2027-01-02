@@ -1,0 +1,284 @@
+node target
+  vars chMax=5 exact
+  alg composite ar=1.65
+  shape
+  if cnt ch node = 1
+    - ring1.h = h * 1
+    - ring1.w = ring1.h
+    - ring1.ctrX = h * 0.5
+    - ring1.ctrY = h * 0.5
+    - line1.l = h * 0.5
+    - line1.w = h * 0.55
+    - line1.h = 0
+    - line1.t = h * 0.5
+    - text1.l = h * 1.05
+    - text1.w = h * 0.6
+    - text1.h = h * 0.5
+    - text1.ctrY = h * 0.5
+  elif cnt ch node = 2
+    - ring1.h = h * 0.3333
+    - ring1.w = ring1.h
+    - ring1.ctrX = h * 0.5
+    - ring1.ctrY = h * 0.5
+    - line1.l = h * 0.5
+    - line1.w = h * 0.55
+    - line1.h = 0
+    - line1.t = h * 0.5
+    - text1.l = h * 1.05
+    - text1.w = h * 0.6
+    - text1.h = h * 0.32
+    - text1.ctrY = h * 0.5
+    - ring2.h = h * 1
+    - ring2.w = ring2.h
+    - ring2.ctrX = h * 0.5
+    - ring2.ctrY = h * 0.5
+    - line2.l = h * 0.5
+    - line2.w = h * 0.55
+    - line2.h = 0
+    - line2.t = h * 0.1667
+    - text2.l = h * 1.05
+    - text2.w = h * 0.6
+    - text2.h = h * 0.32
+    - text2.ctrY = h * 0.1667
+  elif cnt ch node = 3
+    - ring1.h = h * 0.2
+    - ring1.w = ring1.h
+    - ring1.ctrX = h * 0.5
+    - ring1.ctrY = h * 0.5
+    - line1.l = h * 0.5
+    - line1.w = h * 0.55
+    - line1.h = 0
+    - line1.t = h * 0.5
+    - text1.l = h * 1.05
+    - text1.w = h * 0.6
+    - text1.h = h * 0.192
+    - text1.ctrY = h * 0.5
+    - ring2.h = h * 0.6
+    - ring2.w = ring2.h
+    - ring2.ctrX = h * 0.5
+    - ring2.ctrY = h * 0.5
+    - line2.l = h * 0.5
+    - line2.w = h * 0.55
+    - line2.h = 0
+    - line2.t = h * 0.3
+    - text2.l = h * 1.05
+    - text2.w = h * 0.6
+    - text2.h = h * 0.192
+    - text2.ctrY = h * 0.3
+    - ring3.h = h * 1
+    - ring3.w = ring3.h
+    - ring3.ctrX = h * 0.5
+    - ring3.ctrY = h * 0.5
+    - line3.l = h * 0.5
+    - line3.w = h * 0.55
+    - line3.h = 0
+    - line3.t = h * 0.1
+    - text3.l = h * 1.05
+    - text3.w = h * 0.6
+    - text3.h = h * 0.192
+    - text3.ctrY = h * 0.1
+  elif cnt ch node = 4
+    - ring1.h = h * 0.1429
+    - ring1.w = ring1.h
+    - ring1.ctrX = h * 0.5
+    - ring1.ctrY = h * 0.5
+    - line1.l = h * 0.5
+    - line1.w = h * 0.55
+    - line1.h = 0
+    - line1.t = h * 0.5
+    - text1.l = h * 1.05
+    - text1.w = h * 0.6
+    - text1.h = h * 0.1371
+    - text1.ctrY = h * 0.5
+    - ring2.h = h * 0.4286
+    - ring2.w = ring2.h
+    - ring2.ctrX = h * 0.5
+    - ring2.ctrY = h * 0.5
+    - line2.l = h * 0.5
+    - line2.w = h * 0.55
+    - line2.h = 0
+    - line2.t = h * 0.3571
+    - text2.l = h * 1.05
+    - text2.w = h * 0.6
+    - text2.h = h * 0.1371
+    - text2.ctrY = h * 0.3571
+    - ring3.h = h * 0.7143
+    - ring3.w = ring3.h
+    - ring3.ctrX = h * 0.5
+    - ring3.ctrY = h * 0.5
+    - line3.l = h * 0.5
+    - line3.w = h * 0.55
+    - line3.h = 0
+    - line3.t = h * 0.2143
+    - text3.l = h * 1.05
+    - text3.w = h * 0.6
+    - text3.h = h * 0.1371
+    - text3.ctrY = h * 0.2143
+    - ring4.h = h * 1
+    - ring4.w = ring4.h
+    - ring4.ctrX = h * 0.5
+    - ring4.ctrY = h * 0.5
+    - line4.l = h * 0.5
+    - line4.w = h * 0.55
+    - line4.h = 0
+    - line4.t = h * 0.0714
+    - text4.l = h * 1.05
+    - text4.w = h * 0.6
+    - text4.h = h * 0.1371
+    - text4.ctrY = h * 0.0714
+  else
+    - ring1.h = h * 0.1111
+    - ring1.w = ring1.h
+    - ring1.ctrX = h * 0.5
+    - ring1.ctrY = h * 0.5
+    - line1.l = h * 0.5
+    - line1.w = h * 0.55
+    - line1.h = 0
+    - line1.t = h * 0.5
+    - text1.l = h * 1.05
+    - text1.w = h * 0.6
+    - text1.h = h * 0.1067
+    - text1.ctrY = h * 0.5
+    - ring2.h = h * 0.3333
+    - ring2.w = ring2.h
+    - ring2.ctrX = h * 0.5
+    - ring2.ctrY = h * 0.5
+    - line2.l = h * 0.5
+    - line2.w = h * 0.55
+    - line2.h = 0
+    - line2.t = h * 0.3889
+    - text2.l = h * 1.05
+    - text2.w = h * 0.6
+    - text2.h = h * 0.1067
+    - text2.ctrY = h * 0.3889
+    - ring3.h = h * 0.5556
+    - ring3.w = ring3.h
+    - ring3.ctrX = h * 0.5
+    - ring3.ctrY = h * 0.5
+    - line3.l = h * 0.5
+    - line3.w = h * 0.55
+    - line3.h = 0
+    - line3.t = h * 0.2778
+    - text3.l = h * 1.05
+    - text3.w = h * 0.6
+    - text3.h = h * 0.1067
+    - text3.ctrY = h * 0.2778
+    - ring4.h = h * 0.7778
+    - ring4.w = ring4.h
+    - ring4.ctrX = h * 0.5
+    - ring4.ctrY = h * 0.5
+    - line4.l = h * 0.5
+    - line4.w = h * 0.55
+    - line4.h = 0
+    - line4.t = h * 0.1667
+    - text4.l = h * 1.05
+    - text4.w = h * 0.6
+    - text4.h = h * 0.1067
+    - text4.ctrY = h * 0.1667
+    - ring5.h = h * 1
+    - ring5.w = ring5.h
+    - ring5.ctrX = h * 0.5
+    - ring5.ctrY = h * 0.5
+    - line5.l = h * 0.5
+    - line5.w = h * 0.55
+    - line5.h = 0
+    - line5.t = h * 0.0556
+    - text5.l = h * 1.05
+    - text5.w = h * 0.6
+    - text5.h = h * 0.1067
+    - text5.ctrY = h * 0.0556
+  - text1.primFontSz == 65
+  - text2.primFontSz == text1.primFontSz
+  - text3.primFontSz == text1.primFontSz
+  - text4.primFontSz == text1.primFontSz
+  - text5.primFontSz == text1.primFontSz
+  each ch node st=5 cnt=1
+    node ring5 style=node1
+      alg sp
+      shape ellipse
+  each ch node st=4 cnt=1
+    node ring4 style=node1
+      alg sp
+      shape ellipse
+  each ch node st=3 cnt=1
+    node ring3 style=node1
+      alg sp
+      shape ellipse
+  each ch node st=2 cnt=1
+    node ring2 style=node1
+      alg sp
+      shape ellipse
+  each ch node st=1 cnt=1
+    node ring1 style=node1
+      alg sp
+      shape ellipse
+  each ch node st=1 cnt=1
+    node line1 style=callout
+      alg sp
+      shape line
+    node text1 style=revTx
+      vars bullets
+      alg tx parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = 0
+      ! primFontSz 5
+  each ch node st=2 cnt=1
+    node line2 style=callout
+      alg sp
+      shape line
+    node text2 style=revTx
+      vars bullets
+      alg tx parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = 0
+      ! primFontSz 5
+  each ch node st=3 cnt=1
+    node line3 style=callout
+      alg sp
+      shape line
+    node text3 style=revTx
+      vars bullets
+      alg tx parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = 0
+      ! primFontSz 5
+  each ch node st=4 cnt=1
+    node line4 style=callout
+      alg sp
+      shape line
+    node text4 style=revTx
+      vars bullets
+      alg tx parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = 0
+      ! primFontSz 5
+  each ch node st=5 cnt=1
+    node line5 style=callout
+      alg sp
+      shape line
+    node text5 style=revTx
+      vars bullets
+      alg tx parTxLTRAlign=l
+      shape rect
+      of desOrSelf node
+      - tMarg = 0
+      - bMarg = 0
+      - lMarg = primFontSz * 0.2
+      - rMarg = 0
+      ! primFontSz 5

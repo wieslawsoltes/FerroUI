@@ -1,0 +1,526 @@
+//! Windows that float above the content of an application, in the same window of the system: they
+//! look and work the same on a phone and in a browser, where there are no others.
+
+use crate::style::{brush, frame, label, themed, Role};
+use ferroui_base::input::{
+    Cursor, InputElement, InputElementImpl, Key, KeyEventArgs, KeyModifiers, KeyboardNavigation, KeyboardNavigationMode,
+    StandardCursorType,
+};
+use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
+use ferroui_base::media::{BoxShadows, FontWeight, TextTrimming, TextWrapping};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::{
+    ferro_class, ferro_impl_classes, instantiate, CornerRadius, FerroObjectImpl, IntoRef, Point, Ref, Size, StyledElementImpl,
+    Thickness, VisualImpl, WeakRef,
+};
+use ferroui_controls::automation::AutomationProperties;
+use ferroui_controls::{
+    Border, Button, Control, ControlImpl, Dock, DockPanel, ListBoxItem, Panel, PanelImpl, TextBlock, TopLevel,
+};
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+/// How much of a window stays on the desk when it is moved to its edge.
+const VISIBLE: f64 = 60.0;
+
+/// A layer above the content of an application, in which windows float. Without windows it lets all
+/// input through.
+#[repr(C)]
+pub struct Desk {
+    base: Panel,
+    windows: RefCell<Vec<Rc<DeskWindow>>>,
+    /// What covers the application while it must not be used.
+    shield: RefCell<Option<Shield>>,
+}
+
+/// Covers the application while a macro runs.
+struct Shield {
+    cover: Ref<Border>,
+    focused: Option<WeakRef<InputElement>>,
+}
+
+ferro_class!(Desk: Panel);
+ferroui_base::ferro_class_info!(Desk { new: Desk::new });
+ferro_impl_classes!(
+    Desk: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl, LayoutableImpl, FerroObjectImpl, VisualImpl
+);
+
+/// What a window asks when its button for closing is pressed: `true` lets it close.
+type Closing = Rc<dyn Fn() -> bool>;
+
+/// How a window looks and what it does.
+pub struct WindowOptions {
+    pub title: String,
+    /// What is below cannot be used while the window is open.
+    pub is_modal: bool,
+    /// Whether there is a button that closes the window; Escape does the same.
+    pub can_close: bool,
+    pub can_resize: bool,
+    /// A window in the middle has none.
+    pub position: Option<Point>,
+    /// The size of the content, where it does not have one of its own.
+    pub size: Option<Size>,
+    /// The space around the content.
+    pub padding: Thickness,
+    /// The control that gets the focus.
+    pub first: Option<Ref<InputElement>>,
+    /// What Enter does.
+    pub accept: Option<Rc<dyn Fn()>>,
+    /// Asked when the user closes the window.
+    pub closing: Option<Closing>,
+}
+
+impl Default for WindowOptions {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            is_modal: true,
+            can_close: true,
+            can_resize: false,
+            position: None,
+            size: None,
+            padding: Thickness::uniform(16.0),
+            first: None,
+            accept: None,
+            closing: None,
+        }
+    }
+}
+
+impl WindowOptions {
+    /// A window that has to be closed before the application goes on.
+    pub fn new(title: &str) -> Self {
+        Self { title: title.to_owned(), ..Self::default() }
+    }
+
+    /// The control that gets the focus.
+    #[must_use]
+    pub fn first(mut self, control: impl IntoRef<InputElement>) -> Self {
+        self.first = Some(control.into_ref());
+        self
+    }
+
+    /// What Enter does.
+    #[must_use]
+    pub fn accept(mut self, accept: impl Fn() + 'static) -> Self {
+        self.accept = Some(Rc::new(accept));
+        self
+    }
+
+    /// Asked when the user closes the window: `true` lets it close.
+    #[must_use]
+    pub fn closing(mut self, closing: impl Fn() -> bool + 'static) -> Self {
+        self.closing = Some(Rc::new(closing));
+        self
+    }
+}
+
+/// A window on a [`Desk`].
+pub struct DeskWindow {
+    desk: WeakRef<Desk>,
+    /// What covers the desk below a modal window.
+    cover: Option<Ref<Border>>,
+    frame: Ref<Border>,
+    heading: Ref<Border>,
+    title: Ref<TextBlock>,
+    body: Ref<Border>,
+    closing: Option<Closing>,
+    /// What had the focus before.
+    focused: Option<WeakRef<InputElement>>,
+    is_open: Cell<bool>,
+}
+
+impl Desk {
+    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
+    pub fn construct() -> Self {
+        Self { base: Panel::construct(), windows: RefCell::default(), shield: RefCell::default() }
+    }
+
+    pub fn new() -> Ref<Self> {
+        let this = instantiate!(Self::construct());
+        this.set_clip_to_bounds(true);
+        this
+    }
+
+    /// The windows that are open, the one in front last.
+    pub fn windows(&self) -> Vec<Rc<DeskWindow>> {
+        self.windows.borrow().clone()
+    }
+
+    /// The window in front.
+    pub fn front(&self) -> Option<Rc<DeskWindow>> {
+        self.windows.borrow().last().cloned()
+    }
+
+    /// Whether a modal window is open.
+    pub fn is_blocked(&self) -> bool {
+        self.windows.borrow().iter().any(|window| window.cover.is_some())
+    }
+
+    fn focused(&self) -> Option<WeakRef<InputElement>> {
+        let focused = TopLevel::get_top_level(Some(self)).and_then(|top| top.focus_manager().get_focused_element());
+        focused.map(|focused| focused.downgrade())
+    }
+
+    /// Covers the application and takes the keys from it, or lets it be used again. Escape and
+    /// Ctrl+Break run what is given.
+    pub(crate) fn set_shield(&self, interrupt: Option<Rc<dyn Fn()>>) {
+        let Some(interrupt) = interrupt else {
+            let shield = self.shield.take();
+            if let Some(shield) = shield {
+                let had_focus = shield.cover.is_focused();
+                self.children().remove(&shield.cover);
+                if let Some(focused) = shield.focused.and_then(|focused| focused.upgrade()).filter(|_| had_focus) {
+                    focused.focus();
+                }
+            }
+            return;
+        };
+        if self.shield.borrow().is_some() {
+            return;
+        }
+        let cover = Border::new();
+        cover.set_background(Some(brush(0)));
+        cover.set_focusable(true);
+        cover.set_focus_adorner(None);
+        cover.set_cursor(Some(Cursor::new(StandardCursorType::AppStarting)));
+        cover.add_handler(InputElement::key_down_event(), move |_, e: &KeyEventArgs| {
+            if matches!(e.key, Key::Escape | Key::Cancel | Key::Pause) {
+                interrupt();
+            }
+            e.set_handled(true);
+        });
+        let focused = self.focused();
+        self.children().add(cover.clone());
+        cover.focus();
+        *self.shield.borrow_mut() = Some(Shield { cover, focused });
+    }
+
+    /// Covers the application with a control, below the windows: an editor where the system has no
+    /// windows of its own.
+    pub fn cover(&self, control: &Ref<Control>) {
+        self.children().insert(0, control.clone());
+    }
+
+    /// Takes such a control away.
+    pub fn uncover(&self, control: &Ref<Control>) {
+        self.children().remove(control);
+    }
+
+    /// Opens a window with a content.
+    pub fn open(&self, options: WindowOptions, content: impl IntoRef<Control>) -> Rc<DeskWindow> {
+        let content: Ref<Control> = content.into_ref();
+        let WindowOptions { title, is_modal, can_close, can_resize, position, size, padding, first, accept, closing } = options;
+        let focused = self.focused();
+        let this = self.to_ref().downgrade();
+        let heading = frame(Role::Raised, Thickness::new(0.0, 0.0, 0.0, 1.0));
+        heading.set_padding(Thickness::new(12.0, 4.0, 4.0, 4.0));
+        heading.set_min_height(32.0);
+        heading.set_cursor(Some(Cursor::new(StandardCursorType::SizeAll)));
+        let name = label(&title);
+        name.set_font_weight(FontWeight::SemiBold);
+        name.set_text_wrapping(TextWrapping::NoWrap);
+        name.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
+        themed(&name, |name| name.set_foreground(Some(Role::Text.of(name))));
+
+        let card = frame(Role::Background, Thickness::uniform(1.0));
+        card.set_corner_radius(CornerRadius::uniform(6.0));
+        card.set_clip_to_bounds(false);
+        card.set_box_shadow("0 6 24 0 #40000000".parse::<BoxShadows>().unwrap_or_default());
+        card.set_focusable(true);
+        card.set_focus_adorner(None);
+        KeyboardNavigation::set_tab_navigation(&card, KeyboardNavigationMode::Cycle);
+        AutomationProperties::set_name(&card, Some(&title));
+        let body = Border::new();
+        body.set_padding(padding);
+        body.set_child(Some(content));
+        if let Some(size) = size {
+            body.set_width(size.width + padding.left + padding.right);
+            body.set_height(size.height + padding.top + padding.bottom);
+        }
+
+        let window = Rc::new_cyclic(|own: &Weak<DeskWindow>| {
+            let bar = DockPanel::new();
+            if can_close {
+                let own = own.clone();
+                let close = Button::new();
+                close.set_content(Some(Rc::new("\u{d7}".to_owned())));
+                close.set_font_size(18.0);
+                close.set_padding(Thickness::new(9.0, 0.0, 9.0, 2.0));
+                close.set_background(Some(brush(0)));
+                close.set_is_tab_stop(false);
+                themed(&close, |close| close.set_foreground(Some(Role::Text.of(close))));
+                AutomationProperties::set_name(&close, Some("Close"));
+                close.click(move |_, _| {
+                    if let Some(window) = own.upgrade() {
+                        window.request_close();
+                    }
+                });
+                DockPanel::set_dock(&close, Dock::Right);
+                bar.children().add(close);
+            }
+            bar.children().add(name.clone());
+            heading.set_child(Some(bar.into_ref()));
+            let parts = DockPanel::new();
+            DockPanel::set_dock(&heading, Dock::Top);
+            parts.children().add(heading.clone());
+            if can_resize {
+                let grip = Border::new();
+                grip.set_width(14.0);
+                grip.set_height(14.0);
+                grip.set_background(Some(brush(0)));
+                grip.set_horizontal_alignment(HorizontalAlignment::Right);
+                grip.set_vertical_alignment(VerticalAlignment::Bottom);
+                grip.set_cursor(Some(Cursor::new(StandardCursorType::BottomRightCorner)));
+                let layers = Panel::new();
+                layers.children().add(body.clone());
+                layers.children().add(grip.clone());
+                let_size(own, &grip);
+                parts.children().add(layers);
+            } else {
+                parts.children().add(body.clone());
+            }
+            card.set_child(Some(parts.into_ref()));
+            let_move(own, &heading);
+            let cover = is_modal.then(|| {
+                let cover = Border::new();
+                cover.set_background(Some(brush(0x2000_0000)));
+                cover
+            });
+            DeskWindow { desk: this, cover, frame: card, heading, title: name, body, closing, focused, is_open: Cell::new(true) }
+        });
+
+        let own = Rc::downgrade(&window);
+        window.frame.add_handler(InputElement::key_down_event(), move |_, e: &KeyEventArgs| {
+            let Some(window) = own.upgrade() else { return };
+            match e.key {
+                Key::Escape if can_close => window.request_close(),
+                Key::Enter if e.key_modifiers == KeyModifiers::NONE => match &accept {
+                    Some(accept) => accept(),
+                    None => return,
+                },
+                _ => return,
+            }
+            e.set_handled(true);
+        });
+        let own = Rc::downgrade(&window);
+        window.frame.add_handler_with(
+            InputElement::pointer_pressed_event(),
+            move |_, _| {
+                if let Some(window) = own.upgrade() {
+                    window.bring_to_front();
+                }
+            },
+            ferroui_base::interactivity::RoutingStrategies::TUNNEL,
+            true,
+        );
+        let target = first.unwrap_or_else(|| (&window.frame).into_ref());
+        let (weak, frame) = (target.downgrade(), window.frame.downgrade());
+        target
+            .attached_to_visual_tree(move |_| {
+                if let Some(first) = weak.upgrade().filter(|first| !first.focus()) {
+                    focus_inside(&first, &frame);
+                }
+            })
+            .detach();
+        match position {
+            Some(position) => window.place(position),
+            None => window.center(),
+        }
+        self.windows.borrow_mut().push(window.clone());
+        if let Some(cover) = &window.cover {
+            self.children().add(cover.clone());
+        }
+        self.children().add(window.frame.clone());
+        window
+    }
+}
+
+/// Gives the focus to what is selected in a list, or to its first row, once the rows exist. The keys
+/// go to the window until then.
+fn focus_inside(list: &Ref<InputElement>, frame: &WeakRef<Border>) {
+    let Some(shown) = frame.upgrade() else { return };
+    shown.focus();
+    let (list, frame) = (list.downgrade(), frame.clone());
+    let enter = move || {
+        let (Some(list), Some(frame)) = (list.upgrade(), frame.upgrade()) else { return };
+        if !frame.is_focused() {
+            return;
+        }
+        let rows = || list.get_visual_descendants().filter_map(|own| own.cast::<InputElement>()).filter(|own| own.focusable());
+        let selected = rows().find(|row| row.to_ref().cast::<ListBoxItem>().is_some_and(|row| row.is_selected()));
+        if let Some(row) = selected.or_else(|| rows().next()) {
+            row.focus();
+        }
+    };
+    Dispatcher::ui_thread().post_local(enter, DispatcherPriority::LOADED);
+}
+
+/// Lets a window be moved by its heading.
+fn let_move(window: &Weak<DeskWindow>, heading: &Ref<Border>) {
+    let start: Rc<Cell<Option<(Point, Point)>>> = Rc::default();
+    let (begin, own) = (start.clone(), window.clone());
+    heading.pointer_pressed(move |_, e| {
+        let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
+        begin.set(Some((e.get_position(Some(&*desk)), window.position())));
+        e.set_handled(true);
+    });
+    let (begin, own) = (start.clone(), window.clone());
+    heading.pointer_moved(move |_, e| {
+        let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
+        if let Some((from, place)) = begin.get() {
+            window.place(place + (e.get_position(Some(&*desk)) - from));
+        }
+    });
+    heading.pointer_released(move |_, _| start.set(None));
+}
+
+/// Lets a window be sized by its corner.
+fn let_size(window: &Weak<DeskWindow>, grip: &Ref<Border>) {
+    let start: Rc<Cell<Option<(Point, Size)>>> = Rc::default();
+    let (begin, own) = (start.clone(), window.clone());
+    grip.pointer_pressed(move |_, e| {
+        let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
+        window.place(window.position());
+        begin.set(Some((e.get_position(Some(&*desk)), window.body.bounds().size())));
+        e.set_handled(true);
+    });
+    let (begin, own) = (start.clone(), window.clone());
+    grip.pointer_moved(move |_, e| {
+        let Some((window, desk)) = own.upgrade().and_then(|own| Some((own.clone(), own.desk.upgrade()?))) else { return };
+        if let Some((from, size)) = begin.get() {
+            let by = e.get_position(Some(&*desk)) - from;
+            window.body.set_width((size.width + by.x).max(120.0));
+            window.body.set_height((size.height + by.y).max(60.0));
+        }
+    });
+    grip.pointer_released(move |_, _| start.set(None));
+}
+
+impl DeskWindow {
+    /// The place of the window on the desk.
+    pub fn position(&self) -> Point {
+        if self.frame.horizontal_alignment() == HorizontalAlignment::Left {
+            let margin = self.frame.margin();
+            return Point::new(margin.left, margin.top);
+        }
+        self.frame.bounds().position()
+    }
+
+    /// Moves the window. A part of its heading stays on the desk.
+    pub fn place(&self, position: Point) {
+        let size = self.desk.upgrade().map_or(Size::default(), |desk| desk.bounds().size());
+        let own = self.frame.bounds().width;
+        let (mut left, mut top) = (position.x, position.y.max(0.0));
+        if size.width > 0.0 {
+            left = left.min(size.width - VISIBLE).max(if own > 0.0 { VISIBLE - own } else { 0.0 });
+            top = top.min((size.height - 32.0).max(0.0));
+        }
+        self.frame.set_horizontal_alignment(HorizontalAlignment::Left);
+        self.frame.set_vertical_alignment(VerticalAlignment::Top);
+        self.frame.set_margin(Thickness::new(left, top, 0.0, 0.0));
+    }
+
+    /// Moves the window to the middle of the desk.
+    pub fn center(&self) {
+        self.frame.set_horizontal_alignment(HorizontalAlignment::Center);
+        self.frame.set_vertical_alignment(VerticalAlignment::Center);
+        self.frame.set_margin(Thickness::uniform(8.0));
+    }
+
+    /// The size of the content.
+    pub fn size(&self) -> Size {
+        self.body.bounds().size()
+    }
+
+    pub fn set_size(&self, size: Size) {
+        self.body.set_width(size.width);
+        self.body.set_height(size.height);
+    }
+
+    pub fn title(&self) -> String {
+        self.title.text().unwrap_or_default().to_string()
+    }
+
+    pub fn set_title(&self, title: &str) {
+        self.title.set_text(Some(title));
+        AutomationProperties::set_name(&self.frame, Some(title));
+    }
+
+    /// Shows or hides the window without closing it.
+    pub fn set_visible(&self, is_visible: bool) {
+        self.frame.set_is_visible(is_visible);
+        if let Some(cover) = &self.cover {
+            cover.set_is_visible(is_visible);
+        }
+    }
+
+    /// Puts the content at the right, as for a language that is written from there.
+    pub(crate) fn align_right(&self) {
+        self.body.set_flow_direction(ferroui_base::media::FlowDirection::RightToLeft);
+    }
+
+    /// Lets the application be used while the window is open, to choose something in it.
+    pub(crate) fn let_through(&self) {
+        if let Some(cover) = &self.cover {
+            cover.set_is_visible(false);
+        }
+    }
+
+    /// The height of the heading, which is above the content.
+    pub fn heading_height(&self) -> f64 {
+        self.heading.bounds().height
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.is_open.get()
+    }
+
+    /// Puts the window before those that it can be before: a modal one stays in front.
+    pub fn bring_to_front(&self) {
+        let Some(desk) = self.desk.upgrade() else { return };
+        let mut windows = desk.windows.borrow_mut();
+        let Some(at) = windows.iter().position(|own| std::ptr::eq(&**own, self)) else { return };
+        if at + 1 == windows.len() || windows[at + 1..].iter().any(|own| own.cover.is_some()) {
+            return;
+        }
+        let own = windows.remove(at);
+        windows.push(own);
+        drop(windows);
+        let children = desk.children();
+        let count = children.count();
+        let control: Ref<Control> = (&self.frame).into_ref();
+        if let Some(at) = children.index_of(&control) {
+            children.move_item(at, count - 1);
+        }
+    }
+
+    /// What the button for closing does.
+    pub fn request_close(&self) {
+        if self.closing.as_ref().is_none_or(|closing| closing()) {
+            self.close();
+        }
+    }
+
+    /// Closes the window without a question. What had the focus before gets it again.
+    pub fn close(&self) {
+        if !self.is_open.replace(false) {
+            return;
+        }
+        let Some(desk) = self.desk.upgrade() else { return };
+        desk.windows.borrow_mut().retain(|own| !std::ptr::eq(&**own, self));
+        let had_focus = self.frame.is_keyboard_focus_within();
+        desk.children().remove(&self.frame);
+        if let Some(cover) = &self.cover {
+            desk.children().remove(cover);
+        }
+        self.body.set_child(None::<Ref<Control>>);
+        if had_focus || self.cover.is_some() {
+            if let Some(focused) = self.focused.as_ref().and_then(WeakRef::upgrade) {
+                focused.focus();
+            }
+        }
+    }
+}

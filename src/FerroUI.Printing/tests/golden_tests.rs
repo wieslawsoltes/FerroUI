@@ -18,6 +18,7 @@ use crate::{
     PrintPageTemplate, PrintTicket, PrintVisual, PrintVisualMode, RecordedPage, RichTextPaginator,
 };
 use ferroui_base::layout::Orientation;
+use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::text_formatting::testing::TextTestScope;
 use ferroui_base::media::{Color, GeometryPath, GeometryPathSegment, IBrush};
@@ -202,7 +203,11 @@ fn group(out: &mut String, group: &PageGroup, depth: usize) {
     let indent = "  ".repeat(depth);
     let clip = group.clip.as_ref().map_or_else(String::new, |PageClip { path: clip }| format!(" clip {}", path(clip)));
     let mask = if group.opacity_mask.is_some() { " mask" } else { "" };
-    writeln!(out, "{indent}group {} opacity {}{clip}{mask}", matrix(&group.transform), n(group.opacity)).expect("text");
+    let blend = match group.blend {
+        BitmapBlendingMode::SourceOver => String::new(),
+        blend => format!(" blend {blend:?}"),
+    };
+    writeln!(out, "{indent}group {} opacity {}{clip}{mask}{blend}", matrix(&group.transform), n(group.opacity)).expect("text");
     commands(out, &group.children, depth + 1);
 }
 

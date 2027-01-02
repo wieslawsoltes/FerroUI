@@ -1,0 +1,219 @@
+<!-- The control themes of the spreadsheet controls for an application with the WinUI theme,
+     whose brushes they use for everything around the cells. The cells themselves have the colours
+     of their workbook in the light and the dark variant, as paper does. An application that uses
+     the controls includes this document; one that does not links none of it. -->
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ControlTheme x:Key="{x:Type SpreadsheetGrid}" TargetType="SpreadsheetGrid">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="HeadingBackground" Value="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" />
+        <Setter Property="HeadingForeground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="HeadingBorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="AccentBrush" Value="#FF217346" />
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type SheetTabs}" TargetType="SheetTabs">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="ActiveBackground" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}" />
+        <Setter Property="HoverBackground" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="LineBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="AccentBrush" Value="#FF217346" />
+      </ControlTheme>
+
+      <ControlTheme x:Key="SpreadsheetBarButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Name="PART_Border"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="3"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter Content="{TemplateBinding Content}"
+                                Foreground="{TemplateBinding Foreground}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.35" />
+        </Style>
+      </ControlTheme>
+
+      <ControlTheme x:Key="SpreadsheetBarToggle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="6,0" Height="24">
+              <PathIcon Name="Arrow"
+                        Data="M0,0 L5,5 L10,0 L10,2 L5,7 L0,2 Z"
+                        Foreground="{TemplateBinding Foreground}"
+                        Width="9"
+                        Height="6" />
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover">
+          <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="^:checked /template/ PathIcon#Arrow">
+          <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        </Style>
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type SpreadsheetEditor}" TargetType="SpreadsheetEditor">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Panel>
+              <Grid Background="{TemplateBinding Background}"
+                    RowDefinitions="Auto,Auto,*,Auto,Auto"
+                    ColumnDefinitions="*,Auto,Auto">
+                <Border Name="PART_FormulaBar"
+                        Grid.ColumnSpan="3"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="4">
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            VerticalAlignment="Top">
+                      <Grid ColumnDefinitions="110,Auto">
+                        <TextBox Name="PART_Name"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 MinHeight="24"
+                                 Height="24"
+                                 MinWidth="0"
+                                 Padding="6,3"
+                                 VerticalContentAlignment="Center" />
+                        <Button Name="PART_Names" Grid.Column="1" Theme="{DynamicResource SpreadsheetBarButton}">
+                          <PathIcon Data="M0,0 L5,5 L10,0 L10,2 L5,7 L0,2 Z" Width="9" Height="6" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="4,1,4,0" VerticalAlignment="Top">
+                      <Button Name="PART_Cancel" Theme="{DynamicResource SpreadsheetBarButton}" ToolTip.Tip="Cancel">
+                        <PathIcon Data="M1,0 L6,5 L11,0 L12,1 L7,6 L12,11 L11,12 L6,7 L1,12 L0,11 L5,6 L0,1 Z" Width="10" Height="10" />
+                      </Button>
+                      <Button Name="PART_Enter" Theme="{DynamicResource SpreadsheetBarButton}" ToolTip.Tip="Enter">
+                        <PathIcon Data="M0,6 L1.2,4.8 L4.5,8.1 L11,0.8 L12.3,2 L4.5,10.5 Z" Width="12" Height="10" />
+                      </Button>
+                      <Button Name="PART_Function" Theme="{DynamicResource SpreadsheetBarButton}" ToolTip.Tip="Insert Function">
+                        <TextBlock Text="fx" FontStyle="Italic" FontWeight="SemiBold" />
+                      </Button>
+                    </StackPanel>
+                    <Border Grid.Column="2"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            MinHeight="26"
+                            Padding="6,2">
+                      <Decorator Name="PART_Formula" />
+                    </Border>
+                    <ToggleButton Name="PART_Expand"
+                                  Grid.Column="3"
+                                  Margin="2,1,0,0"
+                                  VerticalAlignment="Top"
+                                  Theme="{DynamicResource SpreadsheetBarToggle}"
+                                  ToolTip.Tip="Expand Formula Bar" />
+                  </Grid>
+                </Border>
+                <Decorator Name="PART_Search" Grid.Row="1" Grid.ColumnSpan="3" />
+                <Decorator Name="PART_Grid" Grid.Row="2" />
+                <ScrollBar Name="PART_Vertical" Grid.Row="2" Grid.Column="1" Orientation="Vertical" AllowAutoHide="False" />
+                <Border Name="PART_Pane"
+                        Grid.Row="2"
+                        Grid.Column="2"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1,0,0,0" />
+                <Border Name="PART_Bottom"
+                        Grid.Row="3"
+                        Grid.ColumnSpan="3"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,1,0,0">
+                  <Grid ColumnDefinitions="3*,Auto,2*" Height="28">
+                    <Decorator Name="PART_Tabs" />
+                    <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeDirection="Columns" />
+                    <ScrollBar Name="PART_Horizontal"
+                               Grid.Column="2"
+                               Orientation="Horizontal"
+                               AllowAutoHide="False"
+                               Margin="0,0,16,0"
+                               VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+                <Border Name="PART_StatusBar"
+                        Grid.Row="4"
+                        Grid.ColumnSpan="3"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="10,0,6,0"
+                        Height="26">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock Name="PART_Mode" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Name="PART_Summary"
+                               Grid.Column="1"
+                               FontSize="12"
+                               Margin="16,0"
+                               HorizontalAlignment="Right"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                      <Panel Width="130" Height="26" ClipToBounds="True">
+                        <Slider Name="PART_Zoom" Focusable="False" MinHeight="0" Height="26" VerticalAlignment="Center">
+                          <Slider.Resources>
+                            <GridLength x:Key="SliderPreContentMargin">3</GridLength>
+                            <GridLength x:Key="SliderPostContentMargin">3</GridLength>
+                            <x:Double x:Key="SliderHorizontalHeight">20</x:Double>
+                            <x:Double x:Key="SliderHorizontalThumbHeight">14</x:Double>
+                            <x:Double x:Key="SliderHorizontalThumbWidth">14</x:Double>
+                          </Slider.Resources>
+                        </Slider>
+                      </Panel>
+                      <Button Name="PART_ZoomText"
+                              Theme="{DynamicResource SpreadsheetBarButton}"
+                              FontSize="12"
+                              MinWidth="48"
+                              ToolTip.Tip="Zoom to 100%" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </Grid>
+              <Border Name="PART_DialogHost" IsVisible="False">
+                <Border Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1"
+                        BoxShadow="0 8 32 0 #40000000"
+                        CornerRadius="8"
+                        Padding="20,16"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                  <Decorator Name="PART_Dialog" />
+                </Border>
+              </Border>
+            </Panel>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>

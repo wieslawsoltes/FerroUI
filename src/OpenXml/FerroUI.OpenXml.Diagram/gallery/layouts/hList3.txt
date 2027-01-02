@@ -1,0 +1,37 @@
+node table
+  vars dir levels exact
+  alg composite
+  shape
+  - title.w = w
+  - title.h = h * 0.3
+  - cells.w = w
+  - cells.t = h * 0.3
+  - cells.h = h * 0.63
+  - bottom.w = w
+  - bottom.t = h * 0.93
+  - bottom.h = h * 0.07
+  - title.primFontSz = 65
+  - *cell.primFontSz == 65
+  each ch node cnt=1
+    node title style=dkBgShp
+      alg tx
+      shape rect
+      of self node
+      - marg = primFontSz * 0.3
+      ! primFontSz 5
+    node cells
+      alg lin linDir=fromL|fromR
+      shape
+      - cell.w = w
+      - cell.h = h
+      each ch node
+        node cell style=node1
+          vars bullets
+          alg tx
+          shape rect
+          of desOrSelf node
+          - marg = primFontSz * 0.3
+          ! primFontSz 5
+    node bottom style=dkBgShp
+      alg sp
+      shape rect
