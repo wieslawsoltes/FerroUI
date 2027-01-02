@@ -227,7 +227,7 @@ impl RibbonTiles {
                     fill.map(|fill| format!("{:?}{:?}", fill.blip.embed, fill.crop))
                 }
                 F::ChartStyles => {
-                    let files = editor.selected_chart().and_then(|chart| editor.chart_files(chart));
+                    let files = editor.selected_chart().and_then(|chart| editor.chart_files(editor.view(), chart));
                     files.map(|(chart, _)| format!("{:p}", chart.as_ptr()))
                 }
                 // The letters are too small to draw all tiles again while text is typed.

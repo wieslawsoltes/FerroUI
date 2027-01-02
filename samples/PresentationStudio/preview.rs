@@ -2,6 +2,7 @@
 //!
 //! `cargo run -p presentation-studio --no-default-features --features preview --bin presentation-studio-preview -- FOLDER [PRESENTATION]`
 
+use ferroui_base::input::{Key, PhysicalKey, RawInputModifiers};
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
@@ -23,8 +24,9 @@ use ferroui_platform_integration::headless::{
     HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_presentation::edit::{Editor, MediaFile, Selection};
+use ferroui_presentation::edit::{Editor, EffectTrigger, MediaFile, Selection};
 use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape};
+use ferroui_presentation::timing::Preset;
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -41,6 +43,11 @@ fn run(milliseconds: u64) {
         DispatcherPriority::NORMAL,
     );
     Dispatcher::ui_thread().push_frame(&frame);
+}
+
+fn press(window: &Window, key: Key) {
+    window.key_press(key, RawInputModifiers::NONE, PhysicalKey::None, None);
+    window.key_release(key, RawInputModifiers::NONE, PhysicalKey::None, None);
 }
 
 fn save(window: &Window, path: &Path) {
@@ -251,13 +258,41 @@ fn main() {
                 };
                 editor.insert_media(&video, "Video", None);
                 editor.change_media_playback("Fade", |playback| playback.cut.fade_in = 500.0);
+                editor.add_bookmark("Start of the song", 2_500.0);
             });
             studio.editor().execute(EditorCommand::TrimMedia);
             run(1_500);
             assert!(ribbon.select_tab_id("playback"), "the video has a tab");
             save(&window, &folder.join("playback.png"));
             save_flyouts(&studio, &folder, &[F::AddAnimation]);
+            session.edit(|editor| {
+                let video = editor.selection().single().expect("the video is selected");
+                let star = PresetShape::from_name("star5").expect("a star");
+                let at = EmuRect::new(600_000, 600_000, 1_800_000, 1_800_000);
+                editor.insert_shape("Insert Shape", Shape::drawn(Geometry::preset(star), at), "Star");
+                editor.animate(Preset::all().iter().find(|preset| preset.name == "Fly In"), None, false);
+                let bookmark = Some("Start of the song".to_owned());
+                editor.set_effect_trigger(Some(EffectTrigger { shape: video, bookmark }));
+            });
+            studio.editor().show_pane(Some(EditorPane::Animation));
+            run(1_500);
+            ribbon.select_tab_id("animations");
+            save(&window, &folder.join("animation-pane.png"));
             studio.editor().show_pane(None);
+            // The cells of a workbook in the slide.
+            session.edit(|editor| editor.new_slide(None));
+            studio.editor().execute(EditorCommand::InsertSpreadsheet);
+            run(600);
+            for row in [["Product", "2025", "2026"], ["Chairs", "120", "155"], ["Tables", "48", "61"]] {
+                for text in row {
+                    window.key_text_input(text);
+                    press(&window, Key::Tab);
+                }
+                press(&window, Key::Enter);
+            }
+            run(1_500);
+            save(&window, &folder.join("object-cells.png"));
+            studio.editor().execute(EditorCommand::EditObject);
             studio.editor().execute(EditorCommand::InsertSummaryZoom);
             run(200);
             save(&window, &folder.join("zoom-dialog.png"));

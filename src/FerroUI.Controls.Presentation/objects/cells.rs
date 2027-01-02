@@ -147,6 +147,9 @@ impl Cells {
 
     /// Shows the selected cells in the slide, and nothing else of the worksheet.
     fn show_selected(&self) {
+        if !self.editor.grid().finish_edit() {
+            return;
+        }
         let range = self.session.selection()[0];
         // Of whole rows and columns only what has something is shown.
         let used = self.session.read_sheet(|_, sheet| sheet.cells.used_range_in(range)).flatten();
@@ -240,6 +243,10 @@ impl ObjectEditor for Cells {
             self.name.borrow_mut().clone_from(&file.name);
         }
         is_open
+    }
+
+    fn finish(&self) -> bool {
+        self.editor.grid().finish_edit()
     }
 
     fn file(&self) -> Option<ObjectFile> {

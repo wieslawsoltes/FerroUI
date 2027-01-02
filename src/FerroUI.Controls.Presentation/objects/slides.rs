@@ -88,6 +88,12 @@ impl ObjectEditor for Slides {
         true
     }
 
+    fn finish(&self) -> bool {
+        // An object in one of these slides can be open as well.
+        self.editor.write_object();
+        true
+    }
+
     fn file(&self) -> Option<ObjectFile> {
         let data = self.session.document().save().ok()?;
         Some(ObjectFile::new(&self.name.borrow(), data))

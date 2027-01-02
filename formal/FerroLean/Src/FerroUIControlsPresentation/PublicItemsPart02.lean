@@ -45,14 +45,14 @@ theorem editor_dialogs_public_items : ([
     "PresentationEditor::ask_for_custom_shows", "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
   decide
 
-/-- `editor/embedded.rs`: its 13 public items have different names. -/
+/-- `editor/embedded.rs`: its 14 public items have different names. -/
 theorem editor_embedded_public_items : ([
     "Embedded", "frame_below", "PresentationEditor::add_object_editor", "PresentationEditor::can_edit_object",
     "PresentationEditor::object_picture", "PresentationEditor::object_editor",
     "PresentationEditor::object_control", "PresentationEditor::open_object",
     "PresentationEditor::insert_spreadsheet", "PresentationEditor::close_object",
-    "PresentationEditor::object_changed", "PresentationEditor::write_object",
-    "PresentationEditor::follow_object"] : List String).Nodup := by
+    "PresentationEditor::object_changed", "PresentationEditor::finish_below",
+    "PresentationEditor::write_object", "PresentationEditor::follow_object"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in

@@ -162,11 +162,11 @@ theorem edit_animate_public_items : ([
     "Editor::effect_build", "Editor::set_effect_build", "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
   decide
 
-/-- `edit/chart.rs`: its 10 public items have different names. -/
+/-- `edit/chart.rs`: its 11 public items have different names. -/
 theorem edit_chart_public_items : ([
     "Editor::selected_chart", "Editor::chart_files", "Editor::chart_markup", "Editor::chart_kind",
     "Editor::chart_workbook", "Editor::insert_chart", "Editor::insert_chart_of", "Editor::put_chart",
-    "Editor::change_chart", "Editor::set_chart_data"] : List String).Nodup := by
+    "Editor::change_chart", "Editor::set_chart_data", "Editor::set_chart_data_in"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in

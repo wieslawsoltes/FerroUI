@@ -29,6 +29,13 @@ pub trait ObjectEditor {
     /// whether it can be read.
     fn open(&self, file: &ObjectFile) -> bool;
 
+    /// Takes what is still being typed into the file, such as the text of a cell. This comes before the
+    /// file is closed and before each command around. Returns whether nothing is typed any more: an
+    /// editor can refuse a text, and say why.
+    fn finish(&self) -> bool {
+        true
+    }
+
     /// The file with all that was changed.
     fn file(&self) -> Option<ObjectFile>;
 

@@ -55,7 +55,7 @@ pub(super) fn frame_below(
     let button = flat_button("✕", "Close");
     let weak = owner.to_ref().downgrade();
     button.click(move |_, _| {
-        if let Some(owner) = weak.upgrade() {
+        if let Some(owner) = weak.upgrade().filter(|owner| owner.finish_below()) {
             close(&owner);
         }
     });
@@ -198,8 +198,9 @@ impl PresentationEditor {
         let is_first = !open.is_changed.replace(true);
         let weak = self.to_ref().downgrade();
         let write = move || {
+            // What is typed just now is not finished yet.
             if let Some(this) = weak.upgrade() {
-                this.write_object();
+                this.write_changes();
             }
         };
         if is_large {
@@ -209,9 +210,22 @@ impl PresentationEditor {
         }
     }
 
-    /// Writes what was changed in the open file of an object into the presentation now. This happens by
-    /// itself a moment after each change, and before each command of the editor.
+    /// Takes what is typed into the cells of a chart or into the file of an object. Returns whether
+    /// nothing is typed any more.
+    pub(super) fn finish_below(&self) -> bool {
+        self.chart_data_editor().is_none_or(|cells| cells.grid().finish_edit())
+            && self.object_editor().is_none_or(|editor| editor.finish())
+    }
+
+    /// Writes what was changed in the open file of an object, and what is being typed there or in the
+    /// data of a chart, into the presentation now. This happens by itself a moment after each change,
+    /// and before each command of the editor.
     pub fn write_object(&self) {
+        self.finish_below();
+        self.write_changes();
+    }
+
+    fn write_changes(&self) {
         let (Some(open), Some(session)) = (self.embedded.borrow().clone(), self.session()) else { return };
         if !open.is_changed.take() {
             return;

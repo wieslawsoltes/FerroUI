@@ -16,7 +16,9 @@ use ferroui_controls_office::format::palette_color;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot};
 use ferroui_presentation::edit::{sound_title, Editor, Selection, SoundChoice};
 use ferroui_presentation::show::SOUNDS;
-use ferroui_presentation::timing::{AfterAnimation, Effect, EffectClass, Iterate, Preset, Repeat, Target, Trigger};
+use ferroui_presentation::timing::{
+    AfterAnimation, Effect, EffectClass, Interaction, Iterate, Preset, Repeat, Target, Trigger,
+};
 use ferroui_presentation::transition::TransitionSound;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -84,16 +86,21 @@ fn target_name(editor: &Editor, target: &Target) -> String {
     text.filter(|text| !text.trim().is_empty()).unwrap_or(name)
 }
 
+/// What the effects of an interaction wait for.
+fn start_of(editor: &Editor, interaction: &Interaction) -> String {
+    let shape = target_name(editor, &Target::Shape(interaction.shape));
+    match &interaction.bookmark {
+        Some(bookmark) => format!("at the bookmark {bookmark} of {shape}"),
+        None => format!("on click of {shape}"),
+    }
+}
+
 fn rows_of(editor: &Editor) -> Vec<Row> {
     let timing = editor.timing();
     let (mut click, mut begin, mut end) = (0, 0.0, 0.0_f64);
     let mut rows = Vec::new();
     let waiting = timing.interactions.iter().flat_map(|interaction| {
-        let shape = target_name(editor, &Target::Shape(interaction.shape));
-        let starts = match &interaction.bookmark {
-            Some(bookmark) => format!("at the bookmark {bookmark} of {shape}"),
-            None => format!("on click of {shape}"),
-        };
+        let starts = start_of(editor, interaction);
         interaction.effects.iter().map(move |effect| (effect, Some(starts.clone())))
     });
     for (effect, starts) in timing.effects.iter().map(|effect| (effect, None)).chain(waiting) {
@@ -292,11 +299,25 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
     let part = form.group(move |editor| read(editor).is_some());
     part.heading("Effect");
     let name = label("");
-    let (read, own) = (Rc::clone(&get), name.clone());
+    name.set_text_wrapping(ferroui_base::media::TextWrapping::Wrap);
+    let (read, own, index) = (Rc::clone(&get), name.clone(), Rc::clone(chosen));
     part.add(name);
     part.on_update(move |editor| {
         let effect = read(editor);
-        own.set_text(Some(effect.as_ref().map_or("Custom", Effect::name)));
+        let name = effect.as_ref().map_or("Custom", Effect::name);
+        // Those after the ones in the order of the slide wait for something else.
+        let timing = editor.timing();
+        let mut later = index.get().and_then(|index| index.checked_sub(timing.effects.len()));
+        let found = timing.interactions.iter().find(|interaction| match &mut later {
+            Some(left) if *left < interaction.effects.len() => true,
+            Some(left) => {
+                *left -= interaction.effects.len();
+                false
+            }
+            None => false,
+        });
+        let starts = found.map(|interaction| format!(", {}", start_of(editor, interaction)));
+        own.set_text(Some(&format!("{name}{}", starts.unwrap_or_default())));
     });
     let (read, write) = (Rc::clone(&get), Rc::clone(&change));
     part.choice(

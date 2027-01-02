@@ -42,7 +42,7 @@ impl ChartData {
     fn open(owner: &PresentationEditor, session: &PresentationSession, chart: u32) -> Option<Rc<Self>> {
         let (view, mut data, files) = session.read(|editor| {
             let data = editor.chart_workbook(chart)?;
-            Some((editor.view(), data, editor.chart_files(chart)))
+            Some((editor.view(), data, editor.chart_files(editor.view(), chart)))
         })?;
         let table = data.make_table();
         let cells_session = SpreadsheetSession::with(data.workbook.clone(), data.source().clone());
@@ -124,10 +124,14 @@ impl ChartData {
         };
         self.is_writing.set(true);
         let files = session.edit(|editor: &mut Editor| {
-            editor.set_chart_data(self.chart, &data);
-            editor.chart_files(self.chart)
+            // It is not the same chart when somebody removed it or moved its slide.
+            let is_same = editor.chart_files(self.view, self.chart) == *self.files.borrow();
+            (is_same && editor.set_chart_data_in(self.view, self.chart, &data))
+                .then(|| editor.chart_files(self.view, self.chart))
         });
-        *self.files.borrow_mut() = files;
+        if let Some(files) = files {
+            *self.files.borrow_mut() = files;
+        }
         self.is_writing.set(false);
     }
 
@@ -137,8 +141,8 @@ impl ChartData {
         if self.is_writing.get() {
             return true;
         }
-        let files =
-            session.read(|editor| (editor.view() == self.view).then(|| editor.chart_files(self.chart)).flatten());
+        let files = session
+            .read(|editor| (editor.view() == self.view).then(|| editor.chart_files(self.view, self.chart)).flatten());
         let Some(files) = files else { return false };
         let known = self.files.replace(Some(files.clone()));
         if known.as_ref() == Some(&files) {
@@ -208,6 +212,7 @@ impl PresentationEditor {
     }
 
     pub(super) fn close_chart_data(&self) {
+        self.finish_below();
         if self.chart_data.replace(None).is_some() {
             self.arrange_parts();
             self.post_status();
@@ -224,6 +229,7 @@ impl PresentationEditor {
         }
         let selected = session.read(|editor| editor.selected_chart());
         if selected.is_some_and(|selected| selected != data.chart) {
+            self.finish_below();
             self.chart_data.replace(ChartData::open(self, &session, selected.unwrap_or_default()));
             self.arrange_parts();
         } else if !data.follow(&session) {
@@ -233,7 +239,7 @@ impl PresentationEditor {
 
     /// Makes the selected cells the data of the chart.
     fn use_selected_cells(&self) {
-        let Some(data) = self.chart_data.borrow().clone() else { return };
+        let Some(data) = self.chart_data.borrow().clone().filter(|_| self.finish_below()) else { return };
         let (sheet, mut range) = (data.session.active_sheet(), data.session.selection()[0]);
         // Whole rows and columns have only what is in them.
         let used = data.session.read_sheet(|_, sheet| sheet.cells.used_range_in(range)).flatten();

@@ -1,7 +1,7 @@
 //! Charts: new ones, changes of their look, and the workbook with their data.
 
 use super::{Editor, Merge, Selection};
-use crate::model::{PlaceholderKind, Shape, ShapeContent};
+use crate::model::{PlaceholderKind, Shape, ShapeContent, SheetRef};
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_openxml::{ct, rel, relative_target, resolve_target, schema, xml::Node, Element, Ns, Relationships};
 use ferroui_openxml_charts::edit::ChartEditor;
@@ -23,7 +23,11 @@ impl Editor {
 
     /// The part of a chart.
     fn chart_uri(&self, id: u32) -> Option<String> {
-        let sheet = self.sheet();
+        self.chart_uri_in(self.view(), id)
+    }
+
+    fn chart_uri_in(&self, view: SheetRef, id: u32) -> Option<String> {
+        let sheet = self.document().sheet(view)?;
         match &sheet.shape(id)?.content {
             ShapeContent::Chart { relationship, is_extended: false, .. } => sheet.resolve(relationship),
             _ => None,
@@ -32,8 +36,8 @@ impl Editor {
 
     /// The chart and its workbook as they are in the file, to see whether they are others.
     #[allow(clippy::type_complexity)]
-    pub fn chart_files(&self, id: u32) -> Option<(Arc<[u8]>, Option<Arc<[u8]>>)> {
-        let (package, uri) = (self.document().package(), self.chart_uri(id)?);
+    pub fn chart_files(&self, view: SheetRef, id: u32) -> Option<(Arc<[u8]>, Option<Arc<[u8]>>)> {
+        let (package, uri) = (self.document().package(), self.chart_uri_in(view, id)?);
         let data = |uri: &str| package.part(uri)?.data().ok();
         Some((data(&uri)?, package.related(&uri, rel::EMBEDDED_PACKAGE).and_then(|uri| data(&uri))))
     }
@@ -177,6 +181,16 @@ impl Editor {
         }
         let Some(file) = data.to_file() else { return false };
         self.run("Edit Data", Some(Merge::ChartData(id)), |editor| editor.put_chart(id, markup, Some(file)))
+    }
+
+    /// The same for a chart on any sheet. The one that is shown stays.
+    pub fn set_chart_data_in(&mut self, view: SheetRef, id: u32, data: &ChartWorkbook) -> bool {
+        self.run("Edit Data", Some(Merge::ChartData(id)), |editor| {
+            let shown = std::mem::replace(&mut editor.state.view, view);
+            let is_changed = editor.set_chart_data(id, data);
+            editor.state.view = shown;
+            is_changed
+        })
     }
 }
 

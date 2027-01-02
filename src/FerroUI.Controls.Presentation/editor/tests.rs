@@ -2438,12 +2438,87 @@ fn bookmarks_are_set_and_effects_wait_for_them() {
         find(F::AnimationTrigger, Some("On Bookmark"), "Video: Start");
         let trigger = || stage.session.read(|editor| editor.effect_trigger());
         assert_eq!(trigger(), Some(EffectTrigger { shape: video, bookmark: Some("Start".to_owned()) }));
+        stage.control.show_pane(Some(EditorPane::Animation));
+        settle();
+        let texts: Vec<String> = stage.all::<TextBlock>().iter().filter_map(|text| text.text()).collect();
+        assert!(texts.iter().any(|text| text.ends_with(", at the bookmark Start of Video")), "{texts:?}");
+        stage.control.show_pane(None);
         // Without the bookmark, the effect comes in the order of the slide.
         stage.select(&[video]);
         find(F::RemoveBookmark, None, "Start (00:00.00)");
         assert_eq!(names(), ["Bookmark 1"]);
         stage.select(&[text]);
         assert_eq!(trigger(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn what_is_typed_into_a_cell_is_not_lost() {
+    run(|| {
+        let stage = stage();
+        let cell: RangeRef = "B2".parse().unwrap();
+        let leave = |how: usize| match how {
+            0 => stage.press("✕"),
+            1 => drop(stage.control.execute(C::Copy)),
+            2 => stage.click_window(Point::new(300.0, 30.0), NONE),
+            3 => stage.session.edit(|editor| editor.select(Selection::default())),
+            _ => stage.session.edit(|editor| editor.set_view(SheetRef::Slide(1))),
+        };
+        stage.execute(C::NewSlide);
+        for how in 0..5 {
+            stage.session.edit(|editor| editor.set_view(SheetRef::Slide(0)));
+            stage.execute(C::InsertSpreadsheet);
+            let object = stage.session.read(|editor| editor.selection().single()).unwrap();
+            let cells = stage.all::<SpreadsheetEditor>().pop().unwrap();
+            cells.session().unwrap().select(&[cell], cell.start);
+            stage.window.key_text_input("77");
+            settle();
+            // A change before, which is written a moment later, does not end the typing.
+            stage.control.object_changed();
+            settle();
+            assert!(cells.grid().edit_mode().is_some(), "{how}");
+            leave(how);
+            settle();
+            let file = stage.session.read(|editor| {
+                let sheet = editor.document().sheet(SheetRef::Slide(0)).unwrap();
+                editor.document().object_file(&sheet, sheet.shape(object).unwrap()).unwrap()
+            });
+            let (workbook, _) = ferroui_spreadsheet_xlsx::read(file.data.clone()).unwrap();
+            assert_eq!(workbook.sheet_at(0).unwrap().cells.value(cell.start), CellValue::Number(77.0), "{how}");
+            assert_eq!(stage.control.object_editor().is_some(), how == 1, "{how}");
+        }
+
+        // The data of a chart.
+        for how in 0..5 {
+            stage.session.edit(|editor| editor.set_view(SheetRef::Slide(0)));
+            let chart = stage.session.edit(|editor| editor.insert_chart(ChartKind::Column(Stacking::None))).unwrap();
+            settle();
+            stage.execute(C::EditChartData);
+            let cells = stage.control.chart_data_editor().unwrap();
+            cells.session().unwrap().select(&[cell], cell.start);
+            stage.window.key_text_input("77");
+            settle();
+            assert!(cells.grid().edit_mode().is_some(), "{how}");
+            leave(how);
+            settle();
+            // Without a selection the data stay open, and so does the cell.
+            let stays = matches!(how, 2 | 3) && stage.control.chart_data_editor().is_some();
+            if stays {
+                stage.press("✕");
+            }
+            stage.session.edit(|editor| editor.set_view(SheetRef::Slide(0)));
+            let value = stage.session.read(|editor| {
+                let data = editor.chart_workbook(chart).unwrap();
+                data.workbook.sheet_at(0).unwrap().cells.value(cell.start)
+            });
+            assert_eq!(value, CellValue::Number(77.0), "{how}");
+            stage.control.execute(C::EditChartData);
+            settle();
+            if stage.control.chart_data_editor().is_some() {
+                stage.press("✕");
+            }
+        }
         stage.close();
     });
 }
