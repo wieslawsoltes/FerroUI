@@ -64041,6 +64041,18 @@
       "law": "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle"
     },
     {
+      "id": "menus.controls.platform_menu.icon",
+      "file": "src/FerroUI.Controls/platform_menu.rs",
+      "pattern": "compositor\\.request_composition_update\\(move \\|\\| \\{\\s*let task = snapshots\\.create_composition_visual_snapshot\\(",
+      "law": "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_icon_is_placed_before_its_snapshot"
+    },
+    {
+      "id": "menus.integration.macos.platform_menu",
+      "file": "src/FerroUI.Platform.Integration/macos.rs",
+      "pattern": "#\\[cfg\\(feature = \\\"platform-menu\\\"\\)\\]\\s*ferroui_controls::PlatformMenu::enable\\(\\);",
+      "law": "FerroLean.Src.FerroUIPlatformIntegration.ModuleFiles.macos_enables_the_platform_menu"
+    },
+    {
       "id": "menus.native.mac_os_platform_menu",
       "file": "src/FerroUI.Native/mac_os_platform_menu.rs",
       "pattern": "pub\\(crate\\) const ROOT: i32 = -1;",

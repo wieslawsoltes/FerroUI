@@ -65,7 +65,7 @@ ferroui-media-qr-apple.workspace=true
 # The features of the native backend the catalog uses: `alerts`, `autofill`, `haptics`, `passkeys`, `platform-menu`, `share`, `system-pickers`, `text-menu`, `trackpad-scroll`.
 ferroui-base = { workspace = true, features = ["trackpad-scroll"] }
 ferroui-native = { workspace = true, features = ["alerts", "autofill", "haptics", "passkeys", "platform-menu", "share", "system-pickers", "text-menu", "trackpad-scroll"] }
-ferroui-platform-integration = { workspace = true, features = ["macos"] }
+ferroui-platform-integration = { workspace = true, features = ["macos", "platform-menu"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
