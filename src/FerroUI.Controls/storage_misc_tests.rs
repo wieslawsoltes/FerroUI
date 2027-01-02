@@ -427,6 +427,8 @@ pub(crate) struct TestAttachment {
     attached_to: RefCell<Option<Rc<dyn INativeControlHostImpl>>>,
     pub(crate) shown: RefCell<Vec<Rect>>,
     pub(crate) hidden: RefCell<Vec<Size>>,
+    /// Where the control was placed: below the surface, or above it.
+    pub(crate) below: RefCell<Vec<bool>>,
     disposed: Cell<bool>,
     /// Whether the attachment refuses to move to another host.
     incompatible: Cell<bool>,
@@ -458,6 +460,10 @@ impl INativeControlHostControlTopLevelAttachment for TestAttachment {
 
     fn show_in_bounds(&self, rect: Rect) {
         self.shown.borrow_mut().push(rect);
+    }
+
+    fn set_below_surface(&self, value: bool) {
+        self.below.borrow_mut().push(value);
     }
 }
 

@@ -112,6 +112,30 @@ pub struct CoreWebView2EnvironmentOptions {
     pub user_data_folder: Option<std::path::PathBuf>,
     /// How the page is composed with FerroUI.
     pub airspace_mode: WebViewAirspaceMode,
+    /// A script that runs at the start of every document, before the scripts of the page
+    /// (`AddScriptToExecuteOnDocumentCreated`), after `window.chrome.webview` exists. In the
+    /// browser it runs in documents given as text only: a page of another origin cannot be
+    /// given a script.
+    pub document_script: Option<String>,
+    /// What a page may keep and use in the browser, where it is a frame of the application's own
+    /// page. The engines of the other platforms separate the two by themselves.
+    pub frame_access: WebViewFrameAccess,
+}
+
+/// What the page of a web view may keep and use in the browser.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum WebViewFrameAccess {
+    /// The page has no origin of its own: no cookies, no storage and no sign-in are left to it, and
+    /// it never reaches the application, wherever it navigates.
+    #[default]
+    Isolated,
+    /// The page keeps its own origin, and with it its cookies, its storage and the devices the
+    /// user allows it, as in a tab of the browser. A page of the application's own origin stays
+    /// [`Isolated`](Self::Isolated). For sites that are known and trusted to stay where they are.
+    OwnOrigin,
+    /// A document the application made itself (a `blob:` address of its own), shown by a viewer of
+    /// the browser, which works in no sandbox: a PDF file. Nothing else is loaded in this mode.
+    Document,
 }
 
 /// What an engine can do beyond the commands every engine has. The control reports what it

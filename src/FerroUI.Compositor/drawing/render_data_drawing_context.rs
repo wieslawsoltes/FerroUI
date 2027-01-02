@@ -256,6 +256,21 @@ impl RenderDataDrawingContext {
         self.resources.is_empty() && self.stream.as_ref().is_none_or(|stream| stream.opcode_length() == 0)
     }
 
+    /// The bounds of what was drawn since the context was made ready to record; `None` if nothing
+    /// was. The recording is left as it is.
+    #[doc(hidden)]
+    pub fn recorded_bounds(&mut self) -> Option<Rect> {
+        self.flush_stack();
+        self.stream.as_ref().and_then(|stream| stream.calculate_bounds())
+    }
+
+    /// Whether anything drawn since then is hit at `point`. The recording is left as it is.
+    #[doc(hidden)]
+    pub fn recorded_hit(&mut self, point: Point) -> bool {
+        self.flush_stack();
+        self.stream.as_ref().is_some_and(|stream| stream.hit_test(point))
+    }
+
     /// Finishes the recording and returns the render data, registered for
     /// serialization on the compositor; `None` if nothing was drawn. The
     /// context is ready to record again.

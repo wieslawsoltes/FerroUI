@@ -81,6 +81,8 @@ impl FerroNativePlatformExtensions for AppBuilder {
                         .as_deref()
                         .cloned();
                     let platform = initialize_macos_platform(options);
+                    #[cfg(feature = "platform-menu")]
+                    ferroui_controls::PlatformMenu::enable();
 
                     builder.after_setup(move |_| {
                         if let Some(app) = Application::current() {

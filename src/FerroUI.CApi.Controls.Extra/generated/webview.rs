@@ -100,6 +100,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_controls_webview::WebViewFrameAccess` with the value `value`.
+    pub fn web_view_frame_access_from(value: i32) -> Outcome<::ferroui_controls_webview::WebViewFrameAccess> {
+        match value {
+            0 => Ok(::ferroui_controls_webview::WebViewFrameAccess::Isolated),
+            1 => Ok(::ferroui_controls_webview::WebViewFrameAccess::OwnOrigin),
+            2 => Ok(::ferroui_controls_webview::WebViewFrameAccess::Document),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls_webview::WebViewFrameAccess`.
+    pub fn web_view_frame_access_to(value: ::ferroui_controls_webview::WebViewFrameAccess) -> i32 {
+        match value {
+            ::ferroui_controls_webview::WebViewFrameAccess::Isolated => 0,
+            ::ferroui_controls_webview::WebViewFrameAccess::OwnOrigin => 1,
+            ::ferroui_controls_webview::WebViewFrameAccess::Document => 2,
+        }
+    }
+
     /// The member of `ferroui_controls_webview::WebViewPlatform` with the value `value`.
     pub fn web_view_platform_from(value: i32) -> Outcome<::ferroui_controls_webview::WebViewPlatform> {
         match value {

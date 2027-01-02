@@ -21,4 +21,7 @@
 -(void) setResizeReason:(FrnPlatformResizeReason)reason;
 -(void) setRenderTarget:(NSObject<IRenderTarget>* _Nonnull)target;
 -(void) raiseAccessibilityChildrenChanged;
+// Where the pointer goes to a native view below this one (#2672): `count` rectangles in points of
+// the view. The view takes the pointer everywhere else.
+-(void) setNativeRegion:(const FrnRect* _Nullable)rects count:(int)count;
 @end
