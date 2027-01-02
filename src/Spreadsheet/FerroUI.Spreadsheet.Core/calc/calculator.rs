@@ -1,10 +1,10 @@
 //! Keeps the values of formulas up to date with what they read.
 
 use super::evaluate::{CalculationEnvironment, CalculationProgress, Complete, Evaluator, Shared};
-use super::graph::{covering, removed_sheets, sheet_names, CellSet, Graph};
+use super::graph::{covering, removed_sheets, sheet_names, CellSet, Graph, Group};
 use super::value::{AreaRef, Array, Value};
 use crate::address::{CellRef, RangeRef};
-use crate::formula::{Formula, FormulaKind};
+use crate::formula::{Expression, Formula, FormulaKind};
 use crate::value::{CellValue, ErrorKind};
 use crate::workbook::{CalculationMode, Workbook};
 use crate::worksheet::SheetId;
@@ -71,7 +71,7 @@ impl Calculator {
             }
             typed
         } else {
-            self.mark_volatile(workbook);
+            self.mark_volatile(workbook, environment);
             std::mem::take(&mut self.dirty)
         };
         self.run(workbook, environment, pending, mode == CalculationMode::AutomaticExceptTables)
@@ -80,7 +80,7 @@ impl Calculator {
     /// Calculates all formulas that are not up to date, whatever the settings are.
     pub fn calculate(&mut self, workbook: &mut Workbook, environment: &CalculationEnvironment) -> Recalculation {
         self.compare(workbook, true);
-        self.mark_volatile(workbook);
+        self.mark_volatile(workbook, environment);
         let pending = std::mem::take(&mut self.dirty);
         self.run(workbook, environment, pending, false)
     }
@@ -203,9 +203,30 @@ impl Calculator {
         found
     }
 
-    fn mark_volatile(&mut self, workbook: &Workbook) {
+    /// Notes that the custom functions are other ones than before, so that the formulas with such a
+    /// function are not up to date.
+    pub fn mark_custom(&mut self, workbook: &Workbook) {
         let mut cells = Vec::new();
-        for (_, group) in self.graph.groups().filter(|(_, group)| group.traits.is_volatile) {
+        for (_, group) in self.graph.groups().filter(|(_, group)| group.traits.calls_others) {
+            cells_of(workbook, group.sheet, &group.formula, group.region, &mut cells);
+        }
+        mark(&self.graph, workbook, &mut self.dirty, &[], &cells);
+    }
+
+    fn mark_volatile(&mut self, workbook: &Workbook, environment: &CalculationEnvironment) {
+        let mut cells = Vec::new();
+        let calls_volatile = |expression: &Expression| {
+            let mut is_volatile = false;
+            expression.visit(&mut |part| {
+                if let (Expression::Call { name, .. }, Some(functions)) = (part, environment.functions.get()) {
+                    is_volatile = is_volatile || functions.is_volatile(name);
+                }
+            });
+            is_volatile
+        };
+        let is_volatile =
+            |group: &Group| group.traits.is_volatile || group.traits.calls_others && calls_volatile(&group.formula.expression);
+        for (_, group) in self.graph.groups().filter(|(_, group)| is_volatile(group)) {
             cells_of(workbook, group.sheet, &group.formula, group.region, &mut cells);
         }
         cells.extend(self.blocked.iter().copied());
@@ -618,7 +639,8 @@ impl<'a> Scheduler<'a> {
         };
         let Some(group) = self.graph.group(id) else { return };
         let fills_cells = matches!(formula.kind, FormulaKind::Array(_) | FormulaKind::DataTable { .. });
-        let is_sequential = group.traits.is_dynamic || fills_cells || self.sequential.contains(&id);
+        let traits = group.traits;
+        let is_sequential = traits.is_dynamic || traits.calls_others || fills_cells || self.sequential.contains(&id);
         let mut last = cell.row;
         if is_first || !is_sequential {
             while last < group.region.end.row {

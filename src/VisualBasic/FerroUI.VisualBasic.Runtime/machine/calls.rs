@@ -405,8 +405,11 @@ impl Machine {
             Called::Index(at) => self.code(at),
             Called::Code(code) => code,
         };
-        let arguments =
-            if call.is_bound { call.arguments.into() } else { self.bind(&code.procedure, call.arguments.into(), &[])? };
+        let arguments = if call.is_bound {
+            call.arguments.into()
+        } else {
+            self.bind(&code.procedure, call.arguments.into(), &[], CallKind::Method)?
+        };
         self.enter_with(code, self.top, call.this, arguments, after)
     }
 
@@ -450,8 +453,11 @@ impl Machine {
     }
 
     /// Gives each parameter of a procedure its argument.
-    fn bind(&mut self, procedure: &Procedure, mut arguments: Arguments, names: &[Rc<str>]) -> Outcome<Arguments> {
+    fn bind(&mut self, procedure: &Procedure, mut arguments: Arguments, names: &[Rc<str>], kind: CallKind) -> Outcome<Arguments> {
         let parameters = &procedure.parameters;
+        // The new value of a property is its last parameter, also where others before it are left out.
+        let changed =
+            matches!(kind, CallKind::Let | CallKind::Set).then(|| arguments.split_off_last(1).into_iter().next()).flatten();
         let mut bound: Arguments = SmallVec::from_elem(Value::Missing, parameters.len());
         let named = arguments.split_off_last(names.len());
         for (name, value) in names.iter().zip(named) {
@@ -460,7 +466,7 @@ impl Machine {
             bound[at] = value;
         }
         let list = parameters.iter().position(|parameter| parameter.is_list);
-        if list.is_none() && arguments.len() > parameters.len() {
+        if list.is_none() && arguments.len() + usize::from(changed.is_some()) > parameters.len() {
             return Err(Fault::error(450));
         }
         let mut rest = Vec::new();
@@ -472,6 +478,9 @@ impl Machine {
         }
         if let Some(list) = list {
             bound[list] = Value::list(Type::Variant, rest);
+        }
+        if let (Some(value), Some(last)) = (changed, bound.last_mut()) {
+            *last = value;
         }
         for (parameter, value) in parameters.iter().zip(&mut bound) {
             if value.is_missing() && !parameter.is_list {
@@ -532,8 +541,16 @@ impl Machine {
     }
 
     /// Gives each parameter of a function of a library its argument.
-    fn bind_function(&mut self, signature: &Signature, mut arguments: Arguments, names: &[Rc<str>]) -> Outcome<Arguments> {
+    fn bind_function(
+        &mut self,
+        signature: &Signature,
+        mut arguments: Arguments,
+        names: &[Rc<str>],
+        kind: CallKind,
+    ) -> Outcome<Arguments> {
         let parameters = &signature.parameters;
+        let changed =
+            matches!(kind, CallKind::Let | CallKind::Set).then(|| arguments.split_off_last(1).into_iter().next()).flatten();
         let mut bound: Arguments = SmallVec::from_elem(Value::Missing, parameters.len());
         let named = arguments.split_off_last(names.len());
         for (name, value) in names.iter().zip(named) {
@@ -541,7 +558,7 @@ impl Machine {
             bound[parameters.iter().position(fits).ok_or_else(|| Fault::error(448))?] = value;
         }
         let list = parameters.iter().position(|parameter| parameter.is_list);
-        if list.is_none() && arguments.len() > parameters.len() {
+        if list.is_none() && arguments.len() + usize::from(changed.is_some()) > parameters.len() {
             return Err(Fault::error(450));
         }
         let mut rest = Vec::new();
@@ -553,6 +570,9 @@ impl Machine {
         }
         if let Some(list) = list {
             bound[list] = Value::list(Type::Variant, rest);
+        }
+        if let (Some(value), Some(last)) = (changed, bound.last_mut()) {
+            *last = value;
         }
         for (parameter, value) in parameters.iter().zip(&mut bound) {
             if value.is_missing() {
@@ -577,6 +597,17 @@ impl Machine {
             }
         }
         Err(Fault::error(438))
+    }
+
+    /// The new value of a property: what an object stands for, or itself where that is no value.
+    pub(super) fn offered(&mut self, value: Value) -> Outcome {
+        if !value.is_object() {
+            return Ok(value);
+        }
+        match self.plain(&value) {
+            Err(fault) if matches!(fault.number(), 438 | 449 | 450) => Ok(value),
+            other => other,
+        }
     }
 
     /// Uses a member of an object by its name, which is in lower case. Without a name it is the
@@ -625,8 +656,25 @@ impl Machine {
         }
     }
 
+    /// Changes an element of what a property gave.
+    fn change_element(&mut self, value: &Value, kind: CallKind, arguments: &[Value]) -> Outcome {
+        const NO_OBJECT: i32 = 451;
+        match value {
+            Value::Object(Some(object)) => self.invoke(object, "", kind, arguments),
+            Value::Object(None) => Err(Fault::error(91)),
+            _ => Err(Fault::error(NO_OBJECT)),
+        }
+    }
+
     /// Finds a member and calls it where it is a function of the host.
-    fn find(&mut self, object: &Object, name: &str, kind: CallKind, arguments: Arguments, names: &[Rc<str>]) -> Outcome<Found> {
+    fn find(
+        &mut self,
+        object: &Object,
+        name: &str,
+        kind: CallKind,
+        mut arguments: Arguments,
+        names: &[Rc<str>],
+    ) -> Outcome<Found> {
         if let Some(instance) = object.instance() {
             let program = self.program.clone();
             let module = &program.modules[usize::from(instance.module)];
@@ -641,6 +689,22 @@ impl Machine {
                 CallKind::Let => of(CallKind::Let),
                 CallKind::Set => of(CallKind::Set).or_else(|| of(CallKind::Let)),
             };
+            // `object.Items(1) = value` where `Items` gives an object changes an element of that.
+            if !is_read && arguments.len() > 1 {
+                let value = match of(CallKind::Get).map(|member| member.target) {
+                    Some(Target::Field(field)) => Some(instance.fields.borrow()[usize::from(field)].clone()),
+                    Some(Target::Procedure(at)) if program.procedures[usize::from(at)].parameters.is_empty() => {
+                        Some(self.call(Planned::new(at, Some(object.clone()), Vec::new()))?.result)
+                    }
+                    _ => None,
+                };
+                if let Some(value) = value {
+                    return self.change_element(&value, kind, &arguments).map(Found::Value);
+                }
+            }
+            if let (Some(_), CallKind::Let, Some(last)) = (member, kind, arguments.last_mut()) {
+                *last = self.offered(std::mem::take(last))?;
+            }
             match member.map(|member| member.target) {
                 Some(Target::Procedure(at)) => {
                     let procedure = &program.procedures[usize::from(at)];
@@ -649,7 +713,7 @@ impl Machine {
                         let value = self.call(Planned::new(at, Some(object.clone()), Vec::new()))?.result;
                         return self.index(&value, &arguments).map(Found::Value);
                     }
-                    let arguments = self.bind(procedure, arguments, names)?;
+                    let arguments = self.bind(procedure, arguments, names, kind)?;
                     return Ok(Found::Call(Planned {
                         is_bound: true,
                         ..Planned::new(at, Some(object.clone()), arguments.into_vec())
@@ -667,8 +731,7 @@ impl Machine {
                     }
                     let value = arguments.last().cloned().ok_or_else(|| Fault::error(450))?;
                     let value = self.convert(&value, &module.fields[field].kind)?;
-                    let old = std::mem::replace(&mut instance.fields.borrow_mut()[field], value);
-                    drop(old);
+                    self.set_field(object, field, value)?;
                     return Ok(Found::Value(Value::Empty));
                 }
                 None if instance.inner.is_none() => return Err(Fault::error(438)),
@@ -685,6 +748,14 @@ impl Machine {
         } else {
             name
         };
+        if matches!(kind, CallKind::Let | CallKind::Set) && arguments.len() > 1 {
+            let own = class.member(name, kind).map_or(0, |own| class.members[own].signature().parameters.len());
+            let read = class.member(name, CallKind::Get).map(|read| &class.members[read]);
+            if let Some(read) = read.filter(|read| own < 2 && read.signature().parameters.is_empty()) {
+                let value = self.call_function(&read.function, Some(object.clone()), &[])?;
+                return self.change_element(&value, kind, &arguments).map(Found::Value);
+            }
+        }
         let Some(member) = class.member(name, kind) else {
             // A control of a form is a member by its name.
             let part = object.host().and_then(|host| host.part(name)).ok_or_else(|| Fault::error(438))?;
@@ -700,7 +771,12 @@ impl Machine {
             let value = self.call_function(&member.function, Some(object.clone()), &[])?;
             return self.index(&value, &arguments).map(Found::Value);
         }
-        let arguments = self.bind_function(signature, arguments, names)?;
+        if let (CallKind::Let, Some(last)) = (kind, arguments.last_mut()) {
+            if !signature.parameters.last().is_some_and(|parameter| parameter.takes_objects) {
+                *last = self.offered(std::mem::take(last))?;
+            }
+        }
+        let arguments = self.bind_function(signature, arguments, names, kind)?;
         self.call_function(&member.function, Some(object.clone()), &arguments).map(Found::Value)
     }
 
@@ -774,8 +850,7 @@ impl Machine {
                     self.stack[first] = value;
                 } else {
                     let value = std::mem::take(&mut self.stack[first + 2]);
-                    let old = std::mem::replace(&mut instance.fields.borrow_mut()[field], value);
-                    drop(old);
+                    self.set_field(&object, field, value)?;
                 }
                 self.stack[first + 1] = Value::Empty;
                 Ok(())
@@ -846,11 +921,43 @@ impl Machine {
         }
     }
 
+    /// Gives a variable of an object a value from outside.
+    fn set_field(&mut self, object: &Object, field: usize, value: Value) -> Outcome<()> {
+        let instance = object.instance().ok_or_else(|| Fault::error(51))?;
+        let module = &self.program.modules[usize::from(instance.module)];
+        if module.handlers.iter().any(|handlers| usize::from(handlers.field) == field) {
+            return Self::connect(object, field as u16, value);
+        }
+        let old = std::mem::replace(&mut instance.fields.borrow_mut()[field], value);
+        drop(old);
+        Ok(())
+    }
+
+    /// Gives a variable declared `WithEvents` an object, whose events come to the object that has
+    /// the variable from now on.
+    pub(super) fn connect(receiver: &Object, field: u16, value: Value) -> Outcome<()> {
+        let instance = receiver.instance().ok_or_else(|| Fault::error(51))?;
+        let old = std::mem::replace(&mut instance.fields.borrow_mut()[usize::from(field)], value.clone());
+        if let Value::Object(Some(old)) = &old {
+            if let Some(connections) = old.connections().or_else(|| old.host()?.connections()) {
+                connections.disconnect(receiver, field);
+            }
+        }
+        if let Value::Object(Some(source)) = &value {
+            let connections = source.connections().or_else(|| source.host()?.connections());
+            connections.ok_or_else(|| Fault::error(459))?.connect(receiver, field);
+        }
+        Ok(())
+    }
+
     /// The procedures for an event of an object.
     pub fn handlers(&self, connections: &crate::Connections, event: &str, arguments: &[Value]) -> Vec<Planned> {
         let mut planned = Vec::new();
         for (receiver, field) in connections.receivers() {
-            let Some(instance) = receiver.instance() else { continue };
+            // An object of the host can have listeners of several programs.
+            let Some(instance) = receiver.instance().filter(|own| Rc::ptr_eq(&own.graveyard, &self.graveyard)) else {
+                continue;
+            };
             let Some(module) = self.program.modules.get(usize::from(instance.module)) else { continue };
             let handlers = module.handlers.iter().filter(|handlers| handlers.field == field);
             for (name, procedure) in handlers.flat_map(|handlers| &handlers.events) {

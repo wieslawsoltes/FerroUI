@@ -37,4 +37,4 @@ pub use store::{Cell, CellStore, CellView, StyleId, ValueView};
 pub use style::{CellStyle, Color, Palette, StyleChange, StyleTable};
 pub use value::{CellValue, ErrorKind};
 pub use workbook::{DefinedName, Workbook, WorkbookError};
-pub use worksheet::{SheetId, SheetKind, TextRun, Visibility, Worksheet};
+pub use worksheet::{DigitWidth, SheetId, SheetKind, TextRun, Visibility, Worksheet};

@@ -31,6 +31,8 @@ pub(super) struct Traits {
     pub is_dynamic: bool,
     /// It depends on which rows are hidden.
     pub reads_visibility: bool,
+    /// It calls functions that the crate does not have.
+    pub calls_others: bool,
     /// It uses names, tables or other worksheets, which can come to mean something else.
     pub uses_names: bool,
 }
@@ -209,7 +211,11 @@ fn reading(
             if (low..=high).contains(&fixed) {
                 return Some((first, last));
             }
-            if fixed < low { (low - moved, i64::MAX / 2) } else { (i64::MIN / 2, high - moved) }
+            if fixed < low {
+                (low - moved, i64::MAX / 2)
+            } else {
+                (i64::MIN / 2, high - moved)
+            }
         }
     };
     let first = i64::from(first).max(offsets.0.saturating_add(i64::from(origin)));
@@ -245,7 +251,11 @@ impl Collector<'_> {
         match part {
             Expression::Reference(reference) => {
                 let move_part = |part: CellPart, by: u32, limit: u32| {
-                    if part.is_absolute { part } else { CellPart { index: (part.index + by) % limit, ..part } }
+                    if part.is_absolute {
+                        part
+                    } else {
+                        CellPart { index: (part.index + by) % limit, ..part }
+                    }
                 };
                 let row = |part| move_part(part, self.origin.row, MAX_ROWS);
                 let column = |part| move_part(part, self.origin.column, MAX_COLUMNS);
@@ -305,6 +315,7 @@ impl Collector<'_> {
                 self.traits.reads_visibility |= functions::reads_visibility(known);
                 if !functions::is_known_function(known) {
                     self.traits.uses_names = true;
+                    self.traits.calls_others = true;
                     self.name(name, Some(self.sheet));
                 }
             }
@@ -482,13 +493,8 @@ impl Graph {
             let dependency = &group.dependencies[entry.dependency as usize];
             let (row_parts, column_parts) = corners(&dependency.area);
             let (region, origin, range) = (group.region, group.formula.origin, changed.range);
-            let rows = reading(
-                row_parts,
-                (region.start.row, region.end.row),
-                origin.row,
-                (range.start.row, range.end.row),
-                MAX_ROWS,
-            );
+            let rows =
+                reading(row_parts, (region.start.row, region.end.row), origin.row, (range.start.row, range.end.row), MAX_ROWS);
             let columns = reading(
                 column_parts,
                 (region.start.column, region.end.column),
@@ -586,8 +592,12 @@ impl CellSet {
 
     /// Any of the worksheets with cells.
     pub fn sheets(&self) -> Vec<SheetId> {
-        let mut sheets: Vec<_> =
-            self.sheets.iter().filter(|(_, columns)| columns.iter().any(|column| column.count > 0)).map(|(&sheet, _)| sheet).collect();
+        let mut sheets: Vec<_> = self
+            .sheets
+            .iter()
+            .filter(|(_, columns)| columns.iter().any(|column| column.count > 0))
+            .map(|(&sheet, _)| sheet)
+            .collect();
         sheets.sort_unstable();
         sheets
     }

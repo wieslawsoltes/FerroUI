@@ -103,6 +103,9 @@ operations! {
     IntegerToLong(to, from);
     /// The value that an object stands for; other values stay.
     Plain(to, from);
+    /// The same for the new value of a property, which can be the object itself where that stands for
+    /// no value.
+    Offer(to, from);
     /// Numbers and texts for a comparison; `Null` stays.
     ToNumber(to, from);
     ToText(to, from);

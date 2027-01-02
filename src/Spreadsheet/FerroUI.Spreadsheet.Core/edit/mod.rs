@@ -16,6 +16,7 @@ mod find;
 mod flash;
 mod formats;
 mod groups;
+mod imports;
 mod moves;
 mod named;
 mod outline;
@@ -30,6 +31,7 @@ mod special;
 mod tables;
 mod tools;
 mod traces;
+mod values;
 
 pub use advanced::AdvancedFilter;
 pub use cells::{Clear, Entry, Merge};
@@ -50,6 +52,7 @@ pub use special::{CellKind, Goal, ValueKinds};
 pub use tables::{built_in_table_style, style_of_cell};
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
 pub use traces::Trace;
+pub use values::Written;
 
 use crate::address::{CellRef, RangeRef};
 use crate::calc::{CalculationEnvironment, Calculator, Recalculation};
@@ -162,6 +165,10 @@ pub struct Document {
     redo: Vec<Step>,
     /// The workbook without what is only shown as it would be.
     preview: Option<Step>,
+    /// The workbook before the changes that become one step together.
+    open: Option<Step>,
+    /// Whether the workbook has changes that its formulas do not know of.
+    is_outdated: bool,
     /// The state the workbook is in; every change makes a new one.
     revision: u64,
     last_revision: u64,
@@ -185,6 +192,8 @@ impl Document {
             undo: Vec::new(),
             redo: Vec::new(),
             preview: None,
+            open: None,
+            is_outdated: false,
             revision: 0,
             last_revision: 0,
             saved_revision: 0,
@@ -211,15 +220,16 @@ impl Document {
     /// such as `Typing`.
     pub fn edit<T>(&mut self, name: impl Into<Cow<'static, str>>, change: impl FnOnce(&mut Workbook) -> Result<T>) -> Result<T> {
         self.end_preview();
+        if self.open.is_some() {
+            let result = self.change(change)?;
+            self.settle();
+            return Ok(result);
+        }
         let before = self.workbook.clone();
         match change(&mut self.workbook) {
             Ok(result) => {
-                self.undo.push(Step { name: name.into(), state: before, revision: self.revision });
-                let extra = self.undo.len().saturating_sub(self.history_limit);
-                self.undo.drain(..extra);
-                self.redo.clear();
-                self.last_revision += 1;
-                self.revision = self.last_revision;
+                self.remember(Step { name: name.into(), state: before, revision: self.revision });
+                self.renew();
                 self.recalculate();
                 Ok(result)
             }
@@ -228,6 +238,93 @@ impl Document {
                 Err(error)
             }
         }
+    }
+
+    fn remember(&mut self, step: Step) {
+        self.undo.push(step);
+        let extra = self.undo.len().saturating_sub(self.history_limit);
+        self.undo.drain(..extra);
+        self.redo.clear();
+    }
+
+    /// Gives the workbook the number of a new state.
+    fn renew(&mut self) {
+        self.last_revision += 1;
+        self.revision = self.last_revision;
+    }
+
+    /// Begins a step of many changes, such as those of a macro, that undo takes back together.
+    /// Until [`Self::end_step`], formulas are calculated with [`Self::settle`] only. Says whether
+    /// there was none yet.
+    pub fn begin_step(&mut self, name: impl Into<Cow<'static, str>>) -> bool {
+        if self.open.is_some() {
+            return false;
+        }
+        self.end_preview();
+        self.joined = None;
+        self.open = Some(Step { name: name.into(), state: self.workbook.clone(), revision: self.revision });
+        true
+    }
+
+    /// Whether a step is open.
+    pub const fn has_open_step(&self) -> bool {
+        self.open.is_some()
+    }
+
+    /// Makes one of the changes of an open step. One that is not possible changes nothing.
+    pub fn change<T>(&mut self, change: impl FnOnce(&mut Workbook) -> Result<T>) -> Result<T> {
+        let before = self.workbook.clone();
+        match change(&mut self.workbook) {
+            Ok(result) => {
+                self.is_outdated = true;
+                Ok(result)
+            }
+            Err(error) => {
+                self.workbook = before;
+                Err(error)
+            }
+        }
+    }
+
+    /// The workbook for a change of an open step that cannot fail half-way, which costs less.
+    pub fn workbook_mut(&mut self) -> &mut Workbook {
+        self.is_outdated = true;
+        &mut self.workbook
+    }
+
+    /// Whether the formulas do not know of all changes yet.
+    pub const fn is_outdated(&self) -> bool {
+        self.is_outdated
+    }
+
+    /// Calculates what the changes of the open step affect. Says whether there were any.
+    pub fn settle(&mut self) -> bool {
+        if !std::mem::take(&mut self.is_outdated) {
+            return false;
+        }
+        self.renew();
+        self.recalculate();
+        true
+    }
+
+    /// Ends the step that [`Self::begin_step`] began. Without a change it is not in the history.
+    pub fn end_step(&mut self) -> bool {
+        self.settle();
+        let Some(step) = self.open.take() else {
+            return false;
+        };
+        let has_changes = step.revision != self.revision;
+        if has_changes {
+            self.remember(step);
+        }
+        has_changes
+    }
+
+    /// Gives formulas other custom functions, and calculates those that call some.
+    pub fn set_functions(&mut self, functions: crate::calc::FunctionSet) {
+        self.environment.functions = functions;
+        self.calculator.mark_custom(&self.workbook);
+        self.calculate();
     }
 
     /// The same for a step that undo takes back together with those just before it that are about the
@@ -261,8 +358,7 @@ impl Document {
             return had_preview;
         }
         self.preview = Some(Step { name: "".into(), state: before, revision: self.revision });
-        self.last_revision += 1;
-        self.revision = self.last_revision;
+        self.renew();
         self.recalculate();
         true
     }
@@ -345,6 +441,7 @@ impl Document {
     /// Takes the last change back. The selection is where it was before the change.
     pub fn undo(&mut self) -> bool {
         self.end_preview();
+        self.end_step();
         let Some(step) = self.undo.pop() else {
             return false;
         };
@@ -355,6 +452,7 @@ impl Document {
 
     pub fn redo(&mut self) -> bool {
         self.end_preview();
+        self.end_step();
         let Some(step) = self.redo.pop() else {
             return false;
         };
@@ -373,7 +471,7 @@ impl Document {
 
     /// Whether the workbook has changes that are not in its file.
     pub fn is_modified(&self) -> bool {
-        self.preview.as_ref().map_or(self.revision, |step| step.revision) != self.saved_revision
+        self.is_outdated || self.preview.as_ref().map_or(self.revision, |step| step.revision) != self.saved_revision
     }
 
     /// Notes that the file has the workbook as it is.
@@ -626,5 +724,102 @@ pub(crate) mod tests {
         assert_eq!(type_in(&mut document, "B1:C1", "3"), Err(EditError::Protected));
         let value = document.workbook().sheet(sheet).unwrap().cells.value(cell("B1"));
         assert_eq!(value, CellValue::Number(3.0));
+    }
+}
+
+#[cfg(test)]
+mod step_tests {
+    use super::tests::*;
+    use super::*;
+    use crate::calc::{AreaRef, CustomCall, CustomFunctions, FunctionSet, Value};
+    use crate::value::CellValue;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    #[test]
+    fn a_program_writes_values() {
+        use crate::{CellValue, StructureChange};
+        let mut book = Workbook::default();
+        let sheet = book.active_sheet;
+        let at = |text: &str| text.parse::<RangeRef>().unwrap();
+        let given = [
+            Written::Typed("=B1+1".into()),
+            Written::Value(CellValue::Number(2.0)),
+            Written::Typed("1/2/2020".into()),
+            Written::Typed("Total".into()),
+            Written::Formatted(45000.0, "m/d/yyyy"),
+            Written::Typed("".into()),
+        ];
+        book.write_cells(sheet, at("A1:B3"), 0.0, |row, column| given[(row * 2 + column) as usize].clone()).unwrap();
+        let shown = |cell: &str| book.input_text(sheet, cell.parse().unwrap());
+        assert_eq!(["A1", "B1", "A2", "B2", "A3", "B3"].map(shown), ["=B1+1", "2", "1/2/2020", "Total", "3/15/2023", ""]);
+        let change = StructureChange::InsertRows { at: 1, count: 2 };
+        assert_eq!(change.follow(at("A2:B3"), None), Some(at("A4:B5")));
+        assert_eq!(change.follow(at("A2:B3"), Some((0, 0))), Some(at("A2:B3")));
+        assert_eq!(StructureChange::DeleteRows { at: 0, count: 5 }.follow(at("A2:B3"), None), None);
+    }
+
+    #[test]
+    fn many_changes_are_one_step() {
+        let mut book = document(&[("A1", "1"), ("B1", "=A1*2")]);
+        let sheet = book.workbook().active_sheet;
+        assert!(book.begin_step("Macro"));
+        assert!(!book.begin_step("Another"));
+        for number in 1..=10 {
+            let cells = &mut book.workbook_mut().sheet_mut(sheet).unwrap().cells;
+            cells.set_value(cell("A1"), &CellValue::Number(f64::from(number)));
+        }
+        assert_eq!(shown(&book, "B1"), "2");
+        assert!(book.settle());
+        assert_eq!(shown(&book, "B1"), "20");
+        assert!(book.change::<()>(|_| Err(EditError::Protected)).is_err());
+        // What a user does meanwhile belongs to it.
+        type_in(&mut book, "A1", "7").unwrap();
+        assert!(book.end_step());
+        assert_eq!(book.undo_names().next(), Some("Macro"));
+        assert!(book.undo());
+        assert_eq!((shown(&book, "A1"), shown(&book, "B1")), ("1".into(), "2".into()));
+        assert!(book.redo());
+        assert_eq!(shown(&book, "B1"), "14");
+        // A step without a change is none.
+        let count = book.undo_names().len();
+        book.begin_step("Nothing");
+        assert!(!book.end_step());
+        assert_eq!(book.undo_names().len(), count);
+    }
+
+    struct Functions(AtomicU32);
+
+    impl CustomFunctions for Functions {
+        fn name(&self, name: &str) -> Option<Arc<str>> {
+            ["Twice", "Calls"].into_iter().find(|own| own.eq_ignore_ascii_case(name)).map(Into::into)
+        }
+
+        fn call(&self, call: &CustomCall<'_>) -> Value {
+            if call.name.eq_ignore_ascii_case("Calls") {
+                return Value::from(f64::from(self.0.fetch_add(1, Ordering::Relaxed)));
+            }
+            let mut sum = 0.0;
+            if let Some(Value::Area(AreaRef { sheet, range })) = call.arguments.first() {
+                let cells = call.workbook.cells(*sheet).unwrap();
+                let _ = cells.for_each_number(*range, |number| sum += number);
+            }
+            Value::from(sum * 2.0)
+        }
+
+        fn is_volatile(&self, name: &str) -> bool {
+            name.eq_ignore_ascii_case("Calls")
+        }
+    }
+
+    #[test]
+    fn formulas_call_functions_of_the_application() {
+        let mut book = document(&[("A1", "1"), ("A2", "=A1+1"), ("B1", "=twice(A1:A2)"), ("B2", "=Calls()"), ("B3", "=B1+1")]);
+        assert_eq!(shown(&book, "B1"), "#NAME?");
+        book.set_functions(FunctionSet::new(Arc::new(Functions(AtomicU32::new(0)))));
+        assert_eq!((shown(&book, "B1"), shown(&book, "B2"), shown(&book, "B3")), ("6".into(), "0".into(), "7".into()));
+        type_in(&mut book, "A1", "2").unwrap();
+        assert_eq!((shown(&book, "B1"), shown(&book, "B2")), ("10".into(), "1".into()));
+        // The name is as it was typed.
+        assert_eq!(typed(&book, "B1"), "=twice(A1:A2)");
     }
 }

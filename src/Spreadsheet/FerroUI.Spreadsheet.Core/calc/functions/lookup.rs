@@ -6,7 +6,7 @@ use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::calc::criteria::Pattern;
 use crate::calc::evaluate::{areas, MAX_ARRAY};
 use crate::calc::value::{boolean, compare, is_same, text, AreaRef, Array, Key, Value};
-use crate::formula::{parse_formula, Expression};
+use crate::formula::{parse_formula, parse_r1c1, Expression};
 use crate::value::{CellValue, ErrorKind};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cmp::Ordering;
@@ -676,40 +676,6 @@ fn indirect(e: &mut Evaluator, a: &[Value]) -> Outcome {
         Err(ErrorKind::Reference)
     } else {
         Ok(Value::Area(area))
-    }
-}
-
-/// `R1C1`, `R[-1]C`, `R2` or `R1C1:R3C3`.
-fn parse_r1c1(address: &str, cell: CellRef) -> Option<RangeRef> {
-    fn part(rest: &str, letter: char, own: u32) -> Option<(Option<i64>, &str)> {
-        let Some(after) = rest.strip_prefix(letter) else { return Some((None, rest)) };
-        if let Some(relative) = after.strip_prefix('[') {
-            let (number, after) = relative.split_once(']')?;
-            return Some((Some(i64::from(own) + i64::from(number.parse::<i32>().ok()?)), after));
-        }
-        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
-        if digits == 0 {
-            return Some((Some(i64::from(own)), after));
-        }
-        Some((Some(after[..digits].parse::<i64>().ok()? - 1), &after[digits..]))
-    }
-    let corner = |text: &str| {
-        let text = text.trim().to_uppercase();
-        let (row, rest) = part(&text, 'R', cell.row)?;
-        let (column, rest) = part(rest, 'C', cell.column)?;
-        let is_inside = |index: Option<i64>, limit: u32| index.is_none_or(|index| (0..i64::from(limit)).contains(&index));
-        let is_valid = rest.is_empty() && is_inside(row, MAX_ROWS) && is_inside(column, MAX_COLUMNS);
-        is_valid.then_some((row.map(|row| row as u32), column.map(|column| column as u32)))
-    };
-    let range = |corner: (Option<u32>, Option<u32>)| match corner {
-        (Some(row), Some(column)) => Some(RangeRef::cell(CellRef::new(row, column))),
-        (Some(row), None) => Some(RangeRef::rows(row, row)),
-        (None, Some(column)) => Some(RangeRef::columns(column, column)),
-        (None, None) => None,
-    };
-    match address.split_once(':') {
-        Some((first, last)) => Some(range(corner(first)?)?.union(&range(corner(last)?)?)),
-        None => range(corner(address)?),
     }
 }
 

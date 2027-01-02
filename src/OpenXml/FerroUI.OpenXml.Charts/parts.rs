@@ -79,9 +79,7 @@ impl Part {
 
 impl ChartDrawing {
     fn points_of(&self, of: (usize, usize)) -> impl Iterator<Item = &crate::DrawnPart> {
-        self.parts
-            .iter()
-            .filter(move |drawn| matches!(drawn.part, Part::Point { .. }) && drawn.part.series() == Some(of))
+        self.parts.iter().filter(move |drawn| matches!(drawn.part, Part::Point { .. }) && drawn.part.series() == Some(of))
     }
 
     /// Whether a part was drawn. A series is there with its points.
@@ -171,10 +169,7 @@ impl ChartSpace {
     pub fn fills_marks(&self, part: Part) -> bool {
         let (Part::Series { group, .. } | Part::Point { group, .. }) = part else { return false };
         self.group(group).is_some_and(|group| {
-            matches!(
-                group.kind,
-                GroupKind::Line { .. } | GroupKind::Scatter | GroupKind::Radar { .. } | GroupKind::Stock
-            )
+            matches!(group.kind, GroupKind::Line { .. } | GroupKind::Scatter | GroupKind::Radar { .. } | GroupKind::Stock)
         })
     }
 
@@ -183,9 +178,7 @@ impl ChartSpace {
             Part::Title => self.chart.title.as_ref(),
             Part::AxisTitle(id) => self.axis(id)?.title.as_ref(),
             Part::AxisUnit(id) => self.axis(id)?.display_unit.as_ref()?.label.as_ref(),
-            Part::TrendlineLabel { group, series, index } => {
-                self.series_at(group, series)?.trendlines.get(index)?.label.as_ref()
-            }
+            Part::TrendlineLabel { group, series, index } => self.series_at(group, series)?.trendlines.get(index)?.label.as_ref(),
             _ => None,
         }
     }
@@ -201,6 +194,13 @@ impl ChartSpace {
         let only = series.next().filter(|_| part == Part::Title && series.next().is_none());
         let usual = if part == Part::Title { "Chart Title" } else { "Axis Title" };
         Some(only.and_then(|(_, series)| series.name()).unwrap_or_else(|| usual.to_owned()))
+    }
+
+    /// Whether the chart shows a title, also the automatic one: the name of its only series.
+    pub fn has_title(&self) -> bool {
+        let mut series = self.series();
+        let has_name = series.next().is_some_and(|(_, series)| series.name().is_some()) && series.next().is_none();
+        self.chart.title.is_some() || (has_name && !self.chart.has_no_automatic_title)
     }
 
     /// What a part says itself of its look.

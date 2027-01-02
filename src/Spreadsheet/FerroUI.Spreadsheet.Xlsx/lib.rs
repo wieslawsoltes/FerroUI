@@ -37,6 +37,7 @@ mod names;
 mod objects;
 mod passwords;
 mod pivots;
+pub mod shapes;
 mod sheet;
 mod slicers;
 mod sparklines;

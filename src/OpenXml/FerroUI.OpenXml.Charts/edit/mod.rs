@@ -14,14 +14,16 @@ mod tests;
 
 pub use options::{AxisMarks, AxisUnit};
 
-use crate::data::{formula_of, DataCell, DataRange, DataSource, DataValue, WorkbookData};
+use crate::data::{formula_of, used_part, DataCell, DataRange, DataSource, DataValue, WorkbookData};
 use crate::extended::Opened;
 use crate::kind::ChartKind;
 use crate::looks::{self, ChartColors, Place};
-use crate::model::{Trendline, TrendlineKind};
+use crate::model::{Categories, ChartSpace, ChartText, Numbers, Series, Trendline, TrendlineKind};
+use crate::read::MAXIMUM_POINTS;
 use ferroui_openxml::xml::{Element, Node};
 use ferroui_openxml::{schema, Error, Ns, Result};
 use ferroui_spreadsheet_core::{CellRef, DateSystem, NumberFormat, RangeRef};
+use std::sync::Arc;
 
 /// A formula with the cells it refers to. A text without one has no formula.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -72,65 +74,118 @@ impl SeriesIn {
             Self::Columns
         }
     }
+
+    /// The same for a table with gaps.
+    pub fn of_areas(areas: &[RangeRef]) -> Self {
+        if length_of(&column_spans(areas)) > length_of(&row_spans(areas)) {
+            Self::Rows
+        } else {
+            Self::Columns
+        }
+    }
+}
+
+/// The rows or columns that areas have, in their order, as spans that do not touch.
+fn spans_of(areas: &[RangeRef], of: impl Fn(&RangeRef) -> (u32, u32)) -> Vec<(u32, u32)> {
+    let mut spans: Vec<(u32, u32)> = areas.iter().map(of).collect();
+    spans.sort_unstable();
+    spans.dedup_by(|next, known| {
+        let is_joined = next.0 <= known.1.saturating_add(1);
+        if is_joined {
+            known.1 = known.1.max(next.1);
+        }
+        is_joined
+    });
+    spans
+}
+
+fn row_spans(areas: &[RangeRef]) -> Vec<(u32, u32)> {
+    spans_of(areas, |area| (area.start.row, area.end.row))
+}
+
+fn column_spans(areas: &[RangeRef]) -> Vec<(u32, u32)> {
+    spans_of(areas, |area| (area.start.column, area.end.column))
+}
+
+fn length_of(spans: &[(u32, u32)]) -> u64 {
+    spans.iter().map(|(first, last)| u64::from(last - first) + 1).sum()
 }
 
 /// The series of a table of cells. Its first row and column are names and categories where they
 /// have texts or dates, or where their common corner is empty.
 pub fn series_of_table(data: WorkbookData<'_>, range: RangeRef, kind: ChartKind, series_in: SeriesIn) -> Vec<SeriesData> {
+    series_of_areas(data, &[range], kind, series_in)
+}
+
+/// The same for a table with gaps: `A1:A5` and `C1:D5` are one with three columns.
+pub fn series_of_areas(data: WorkbookData<'_>, areas: &[RangeRef], kind: ChartKind, series_in: SeriesIn) -> Vec<SeriesData> {
     let Some(sheet) = data.workbook.sheet(data.sheet) else {
         return Vec::new();
     };
-    let Some(mut table) = data.cells(data.sheet, range, false) else {
-        return Vec::new();
-    };
-    let in_rows = series_in == SeriesIn::Rows;
-    if in_rows {
-        let (rows, columns) = (table.rows(), table.columns);
-        let cells = (0..columns).flat_map(|column| (0..rows).map(move |row| row * columns + column));
-        table = DataRange { columns: rows, cells: cells.map(|index| table.cells[index].clone()).collect() };
+    let areas: Vec<RangeRef> = areas.iter().map(|area| used_part(sheet, *area)).collect();
+    let (across, down) = (column_spans(&areas), row_spans(&areas));
+    let cells = areas.iter().map(|area| length_of(&row_spans(&[*area])) * length_of(&column_spans(&[*area]))).sum::<u64>();
+    let whole = length_of(&across).saturating_mul(length_of(&down));
+    if whole != cells && areas.len() > 1 {
+        return areas.iter().flat_map(|area| series_of_areas(data, &[*area], kind, series_in)).collect();
     }
-    let (rows, columns) = (table.rows(), table.columns);
+    if whole > MAXIMUM_POINTS as u64 {
+        return Vec::new();
+    }
+    let in_rows = series_in == SeriesIn::Rows;
+    let all = |spans: Vec<(u32, u32)>| spans.into_iter().flat_map(|(first, last)| first..=last).collect::<Vec<u32>>();
+    // A table where the columns are series: `below` are its rows as the worksheet has them.
+    let (below, beside) = if in_rows { (all(across), all(down)) } else { (all(down), all(across)) };
+    let (rows, columns) = (below.len(), beside.len());
     if rows == 0 || columns == 0 {
         return Vec::new();
     }
-    // A range where the columns are series, as cells of the worksheet.
-    let place = |first: (usize, usize), last: (usize, usize)| {
-        let at = |row: usize, column: usize| {
-            let (row, column) = if in_rows { (column, row) } else { (row, column) };
-            CellRef::new(range.start.row + row as u32, range.start.column + column as u32)
+    let at = |row: u32, column: u32| if in_rows { CellRef::new(column, row) } else { CellRef::new(row, column) };
+    // The cells from one place of the table to another: several ranges where there are gaps.
+    let refer = |first: (usize, usize), last: (usize, usize)| {
+        let spans = |lines: &[u32]| {
+            let mut spans: Vec<(u32, u32)> = Vec::new();
+            for line in lines {
+                match spans.last_mut().filter(|span| span.1 + 1 == *line) {
+                    Some(span) => span.1 = *line,
+                    None => spans.push((*line, *line)),
+                }
+            }
+            spans
         };
-        RangeRef::new(at(first.0, first.1), at(last.0, last.1))
+        let (down, across) = (spans(&below[first.0..=last.0]), spans(&beside[first.1..=last.1]));
+        let ranges =
+            down.iter().flat_map(|down| across.iter().map(|across| RangeRef::new(at(down.0, across.0), at(down.1, across.1))));
+        let formulas: Vec<String> = ranges.map(|range| formula_of(&sheet.name, range)).collect();
+        let formula = if let [one] = &formulas[..] { one.clone() } else { format!("({})", formulas.join(",")) };
+        DataReference::new(formula, &data)
     };
-    let refer = |range: RangeRef| DataReference {
-        formula: formula_of(&sheet.name, range),
-        cells: data.cells(data.sheet, range, false).unwrap_or_default(),
-    };
-    let cell = |row: usize, column: usize| &table.cells[row * columns + column];
+    let cell = |row: usize, column: usize| data.cell(sheet, at(below[row], beside[column]));
     let is_label = |cell: &DataCell| matches!(cell.value, DataValue::Text(_)) || is_date(cell);
     let has_corner = rows > 1 && columns > 1 && cell(0, 0).value == DataValue::Empty;
     let has_names = rows > 1
         && (has_corner
-            || (columns.min(1)..columns).any(|column| is_label(cell(0, column)))
-            || (columns == 1 && is_label(cell(0, 0))));
+            || (columns.min(1)..columns).any(|column| is_label(&cell(0, column)))
+            || (columns == 1 && is_label(&cell(0, 0))));
     let first_row = usize::from(has_names);
     // How many columns have categories: texts on several levels.
     let mut labels = 0;
-    while labels + 1 < columns && (first_row..rows).any(|row| is_label(cell(row, labels))) {
+    while labels + 1 < columns && (first_row..rows).any(|row| is_label(&cell(row, labels))) {
         labels += 1;
     }
     if labels == 0 && columns > 1 && (has_corner || (kind.has_x_values() && columns > 1)) {
         labels = 1;
     }
-    let categories = (labels > 0).then(|| refer(place((first_row, 0), (rows - 1, labels - 1))));
+    let categories = (labels > 0).then(|| refer((first_row, 0), (rows - 1, labels - 1)));
     let step = if kind.has_sizes() && columns - labels > 1 { 2 } else { 1 };
     let count = kind.series_count().or(kind.most_series()).unwrap_or(usize::MAX);
     (labels..columns)
         .step_by(step)
         .take(count)
         .map(|column| {
-            let values = |column: usize| refer(place((first_row, column), (rows - 1, column)));
+            let values = |column: usize| refer((first_row, column), (rows - 1, column));
             SeriesData {
-                name: has_names.then(|| refer(place((0, column), (0, column)))),
+                name: has_names.then(|| refer((0, column), (0, column))),
                 categories: categories.clone(),
                 values: values(column),
                 sizes: (kind.has_sizes() && column + 1 < columns).then(|| values(column + 1)),
@@ -142,6 +197,46 @@ pub fn series_of_table(data: WorkbookData<'_>, range: RangeRef, kind: ChartKind,
 fn is_date(cell: &DataCell) -> bool {
     let has_date = |code: &str| NumberFormat::parse(code).is_date();
     matches!(cell.value, DataValue::Number(_)) && cell.format.as_deref().is_some_and(has_date)
+}
+
+/// The data of the series of a chart in their order, as [`ChartEditor::set_data`] takes them. What the
+/// source does not know stays as it was saved with the chart.
+pub fn data_of(space: &ChartSpace, source: &dyn DataSource) -> Vec<SeriesData> {
+    let refer = |formula: Option<&Arc<str>>, saved: &dyn Fn() -> DataRange| {
+        let formula = formula.map(|formula| formula.to_string()).unwrap_or_default();
+        let known = if formula.is_empty() { None } else { source.range(&formula, false) };
+        DataReference { formula, cells: known.unwrap_or_else(saved) }
+    };
+    let column = |cells: Vec<DataCell>| DataRange { columns: 1, cells };
+    let of_numbers = |numbers: &Numbers| {
+        refer(numbers.formula.as_ref(), &|| {
+            let cells = numbers.values.iter().enumerate().map(|(index, number)| DataCell {
+                value: number.map_or(DataValue::Empty, DataValue::Number),
+                format: numbers.format_of(index).cloned(),
+            });
+            column(cells.collect())
+        })
+    };
+    let mut all: Vec<&Series> = space.series().map(|(_, series)| series).collect();
+    all.sort_by_key(|series| series.order);
+    let data = all.into_iter().map(|series| SeriesData {
+        name: series.name.as_ref().map(|name| match name {
+            ChartText::Rich(body) => DataReference::of_text(&body.text()),
+            ChartText::Cell { formula, text } => {
+                refer(Some(formula).filter(|formula| !formula.is_empty()), &|| column(vec![DataCell::from(&**text)]))
+            }
+        }),
+        categories: series.categories.as_ref().map(|categories| match categories {
+            Categories::Numbers(numbers) => of_numbers(numbers),
+            Categories::Texts(texts) => refer(texts.formula.as_ref(), &|| {
+                let level = texts.levels.first().into_iter().flatten();
+                column(level.map(|text| text.as_deref().map_or_else(DataCell::default, DataCell::from)).collect())
+            }),
+        }),
+        values: of_numbers(&series.values),
+        sizes: series.sizes.as_ref().map(of_numbers),
+    });
+    data.collect()
 }
 
 /// What a label shows.
@@ -231,6 +326,12 @@ fn put(element: &mut Element, child: Element) {
             element.children.insert(at, Node::Element(child));
         }
     }
+}
+
+/// Gives an element of a chart, such as `c:valAx`, a child with a value (`<c:crossBetween val="…"/>`),
+/// or takes it away.
+pub fn set_value(element: &mut Element, name: &str, value: Option<&str>) {
+    put_or_remove(element, name, value.map(|value| val(name, value)));
 }
 
 fn put_or_remove(element: &mut Element, name: &str, child: Option<Element>) {

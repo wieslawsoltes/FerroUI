@@ -4,6 +4,7 @@
 use crate::{Call, Fault, Items, Object, Outcome, Type, Value};
 use crate::{HostObject, Machine};
 use rustc_hash::FxHashMap;
+use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
@@ -74,7 +75,7 @@ pub struct MemberInfo {
     pub kind: CallKind,
     /// Whether lists leave the member out.
     pub is_hidden: bool,
-    text: &'static str,
+    text: Cow<'static, str>,
     signature: OnceCell<Signature>,
     pub(crate) function: Function,
 }
@@ -97,6 +98,9 @@ pub struct ParameterInfo {
     pub is_list: bool,
     /// Whether the member changes the argument.
     pub is_by_ref: bool,
+    /// Whether the member wants an object as it is, without `Set`, and not the value that it stands
+    /// for. It is written as the type `Any`.
+    pub takes_objects: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -124,7 +128,7 @@ impl TypeInfo {
             };
         }
         Self::Basic(match name {
-            "Variant" => Type::Variant,
+            "Variant" | "Any" => Type::Variant,
             "Boolean" => Type::Boolean,
             "Byte" => Type::Byte,
             "Integer" => Type::Integer,
@@ -183,9 +187,15 @@ impl Signature {
             };
             let (one, is_list) = one.strip_prefix("ParamArray ").map_or((one, false), |rest| (rest, true));
             let (one, is_by_ref) = one.strip_prefix("ByRef ").map_or((one, false), |rest| (rest, true));
-            let (name, of) =
-                one.split_once(" As ").map_or((one, TypeInfo::Basic(Type::Variant)), |(name, of)| (name, TypeInfo::of(of)));
-            ParameterInfo { name: name.into(), of, is_optional: is_optional || is_list, is_list, is_by_ref }
+            let (name, of) = one.split_once(" As ").unwrap_or((one, "Variant"));
+            ParameterInfo {
+                name: name.into(),
+                of: TypeInfo::of(of),
+                is_optional: is_optional || is_list,
+                is_list,
+                is_by_ref,
+                takes_objects: of == "Any",
+            }
         });
         let result = rest.trim().strip_prefix("As ").map(|of| {
             let (of, can_be_null) = of.strip_suffix('?').map_or((of, false), |of| (of, true));
@@ -218,7 +228,7 @@ impl Signature {
 
 impl MemberInfo {
     pub fn signature(&self) -> &Signature {
-        self.signature.get_or_init(|| Signature::parse(self.text))
+        self.signature.get_or_init(|| Signature::parse(&self.text))
     }
 }
 
@@ -299,7 +309,7 @@ impl Library {
     /// Adds a class whose objects are of the type `T`.
     pub fn class<T: HostObject>(&mut self, name: &str, members: impl FnOnce(&mut ClassBuilder<'_, T>)) {
         let mut class = Class::new(name);
-        members(&mut ClassBuilder { class: &mut class, of: std::marker::PhantomData });
+        members(&mut ClassBuilder { class: &mut class, last: 0, of: std::marker::PhantomData });
         self.classes.push(class);
     }
 
@@ -354,10 +364,11 @@ impl Library {
 /// Adds the functions of a module.
 pub struct ModuleBuilder<'a>(&'a mut Class);
 
-fn member(kind: CallKind, text: &'static str, function: Function) -> MemberInfo {
+fn member(kind: CallKind, text: impl Into<Cow<'static, str>>, function: Function) -> MemberInfo {
+    let text = text.into();
     let end = text.find(['(', ' ']).unwrap_or(text.len());
-    let name = &text[..end];
-    MemberInfo { name: name.into(), kind, is_hidden: name.starts_with('_'), text, signature: OnceCell::new(), function }
+    let name: Rc<str> = text[..end].into();
+    MemberInfo { is_hidden: name.starts_with('_'), name, kind, text, signature: OnceCell::new(), function }
 }
 
 impl ModuleBuilder<'_> {
@@ -382,19 +393,31 @@ impl ModuleBuilder<'_> {
     }
 }
 
-/// Adds the members of a class.
+/// Adds the members of a class. Of two with the same name and kind the first one counts, so that a
+/// class can have its own before it takes those that it shares with others.
 pub struct ClassBuilder<'a, T> {
     class: &'a mut Class,
+    /// The member that was added last.
+    last: usize,
     of: std::marker::PhantomData<T>,
 }
 
 impl<T: HostObject> ClassBuilder<'_, T> {
+    fn push(&mut self, new: MemberInfo) {
+        let members = &mut self.class.members;
+        let known = members.iter().position(|own| own.kind == new.kind && own.name.eq_ignore_ascii_case(&new.name));
+        self.last = known.unwrap_or(members.len());
+        if known.is_none() {
+            members.push(new);
+        }
+    }
+
     fn add(&mut self, kind: CallKind, signature: &'static str, function: fn(&mut Call<'_>, &T) -> Outcome) -> &mut Self {
         let function = move |call: &mut Call<'_>| {
             let this = call.this.clone().ok_or_else(|| Fault::error(91))?;
             function(call, this.downcast::<T>().ok_or_else(|| Fault::error(438))?)
         };
-        self.class.members.push(member(kind, signature, Rc::new(function)));
+        self.push(member(kind, signature, Rc::new(function)));
         self
     }
 
@@ -409,8 +432,24 @@ impl<T: HostObject> ClassBuilder<'_, T> {
             let this = call.this.clone().ok_or_else(|| Fault::error(91))?;
             function(call, this.downcast::<T>().ok_or_else(|| Fault::error(438))?).map(|()| Value::Empty)
         };
-        self.class.members.push(member(CallKind::Method, signature, Rc::new(function)));
+        self.push(member(CallKind::Method, signature, Rc::new(function)));
         self
+    }
+
+    /// Adds a member whose function knows more than its arguments, such as its name.
+    pub fn member(
+        &mut self,
+        kind: CallKind,
+        signature: impl Into<Cow<'static, str>>,
+        function: impl Fn(&mut Call<'_>) -> Outcome + 'static,
+    ) -> &mut Self {
+        self.push(member(kind, signature, Rc::new(function)));
+        self
+    }
+
+    /// Whether there is a member with this name in any case.
+    pub fn has(&self, name: &str) -> bool {
+        self.class.members.iter().any(|member| member.name.eq_ignore_ascii_case(name))
     }
 
     /// Adds a property.
@@ -428,7 +467,7 @@ impl<T: HostObject> ClassBuilder<'_, T> {
             let this = call.this.clone().ok_or_else(|| Fault::error(91))?;
             function(call, this.downcast::<T>().ok_or_else(|| Fault::error(438))?).map(|()| Value::Empty)
         };
-        self.class.members.push(member(kind, signature, Rc::new(function)));
+        self.push(member(kind, signature, Rc::new(function)));
         self
     }
 
@@ -444,20 +483,20 @@ impl<T: HostObject> ClassBuilder<'_, T> {
 
     /// The member that was added last stands for the object.
     pub fn is_default(&mut self) -> &mut Self {
-        self.class.default = self.class.members.len().checked_sub(1);
+        self.class.default = Some(self.last);
         self
     }
 
     /// Lists leave out the member that was added last.
     pub fn is_hidden(&mut self) -> &mut Self {
-        if let Some(last) = self.class.members.last_mut() {
+        if let Some(last) = self.class.members.get_mut(self.last) {
             last.is_hidden = true;
         }
         self
     }
 
     /// Adds an event.
-    pub fn event(&mut self, signature: &'static str) -> &mut Self {
+    pub fn event(&mut self, signature: &str) -> &mut Self {
         self.class.events.push(Signature::parse(signature));
         self
     }

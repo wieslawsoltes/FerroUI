@@ -400,6 +400,11 @@ impl Machine {
                     let value = if value.is_object() { self.plain(&value)? } else { value };
                     get!(to) = value;
                 }
+                Op::Offer { to, from } => {
+                    let value = get!(from).clone();
+                    let value = self.offered(value)?;
+                    get!(to) = value;
+                }
                 Op::ToNumber { to, from } => {
                     plain!(from);
                     let value = match &get!(from) {
@@ -790,17 +795,7 @@ impl Machine {
                 Op::Connect { field, from } => {
                     let me = get!(1_u16).to_object()?;
                     let value = get!(from).clone();
-                    let Some(instance) = me.instance() else { return Err(Fault::error(51)) };
-                    let old = std::mem::replace(&mut instance.fields.borrow_mut()[usize::from(field)], value.clone());
-                    if let Value::Object(Some(old)) = &old {
-                        if let Some(connections) = old.connections() {
-                            connections.disconnect(&me, field);
-                        }
-                    }
-                    if let Value::Object(Some(source)) = &value {
-                        let connections = source.connections().or_else(|| source.host()?.connections());
-                        connections.ok_or_else(|| Fault::error(459))?.connect(&me, field);
-                    }
+                    Self::connect(&me, field, value)?;
                 }
                 Op::Return {} => {
                     self.forget_error();

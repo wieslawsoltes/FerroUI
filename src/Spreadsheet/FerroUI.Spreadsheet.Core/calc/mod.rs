@@ -2,6 +2,7 @@
 
 mod calculator;
 mod criteria;
+mod custom;
 mod evaluate;
 mod functions;
 mod graph;
@@ -10,8 +11,9 @@ mod value;
 
 pub use calculator::{Calculator, Recalculation};
 pub(crate) use criteria::{Criteria, Pattern};
+pub use custom::{CustomCall, CustomFunctions, FunctionSet};
 pub(crate) use evaluate::table_area;
-pub use evaluate::{areas_of, evaluate, CalculationEnvironment, Evaluator, Lambda};
+pub use evaluate::{areas_of, call_function, evaluate, evaluate_value, CalculationEnvironment, Evaluator, Lambda};
 pub(crate) use evaluate::{evaluate_area, fitting_rows};
 pub(crate) use functions::file_prefix;
 pub(crate) use functions::with_intersections;

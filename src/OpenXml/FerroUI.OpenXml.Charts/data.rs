@@ -10,7 +10,7 @@ use ferroui_openxml::{units, Ns, SmallStr};
 use ferroui_spreadsheet_core::calc::{areas_of, CalculationEnvironment};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::{
-    parse_formula, CellRef, CellValue, DateSystem, Expression, NumberFormat, RangeRef, SheetId, Workbook,
+    parse_formula, CellRef, CellValue, DateSystem, Expression, NumberFormat, RangeRef, SheetId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -94,16 +94,21 @@ pub struct WorkbookData<'a> {
     pub sheet: SheetId,
 }
 
+/// Whole rows and columns only as far as cells are in use.
+pub(crate) fn used_part(sheet: &Worksheet, mut range: RangeRef) -> RangeRef {
+    if range.is_whole_columns() || range.is_whole_rows() {
+        let used = sheet.cells.used_range().map(|used| used.end).unwrap_or(range.start);
+        range.end.row = range.end.row.min(used.row.max(range.start.row));
+        range.end.column = range.end.column.min(used.column.max(range.start.column));
+    }
+    range
+}
+
 impl WorkbookData<'_> {
     /// The cells of one area; whole rows and columns end with the last cell that is in use.
     pub fn cells(&self, sheet: SheetId, range: RangeRef, only_visible: bool) -> Option<DataRange> {
         let sheet = self.workbook.sheet(sheet)?;
-        let mut range = range;
-        if range.is_whole_columns() || range.is_whole_rows() {
-            let used = sheet.cells.used_range().map(|used| used.end).unwrap_or(range.start);
-            range.end.row = range.end.row.min(used.row.max(range.start.row));
-            range.end.column = range.end.column.min(used.column.max(range.start.column));
-        }
+        let range = used_part(sheet, range);
         let shown = |axis: &ferroui_spreadsheet_core::worksheet::Axis, first: u32, last: u32| -> Vec<u32> {
             (first..=last).filter(|index| !only_visible || !axis.get(*index).is_hidden).collect()
         };
@@ -112,19 +117,20 @@ impl WorkbookData<'_> {
         if rows.len().saturating_mul(columns.len()) > MAXIMUM_POINTS {
             return None;
         }
-        let cell_at = |cell: CellRef| {
-            let value = match sheet.cells.value(cell) {
-                CellValue::Empty => return DataCell::default(),
-                CellValue::Number(number) => DataValue::Number(number),
-                CellValue::Boolean(value) => DataValue::Number(f64::from(u8::from(value))),
-                CellValue::Text(text) => DataValue::Text(text),
-                CellValue::Error(error) => DataValue::Error(error.to_string().into()),
-            };
-            let format = self.workbook.styles.number_format(sheet.style(cell)).code();
-            DataCell { value, format: (format != "General").then(|| format.into()) }
-        };
         let cells = rows.iter().flat_map(|row| columns.iter().map(move |column| CellRef::new(*row, *column)));
-        Some(DataRange { columns: columns.len(), cells: cells.map(cell_at).collect() })
+        Some(DataRange { columns: columns.len(), cells: cells.map(|cell| self.cell(sheet, cell)).collect() })
+    }
+
+    pub(crate) fn cell(&self, sheet: &Worksheet, cell: CellRef) -> DataCell {
+        let value = match sheet.cells.value(cell) {
+            CellValue::Empty => return DataCell::default(),
+            CellValue::Number(number) => DataValue::Number(number),
+            CellValue::Boolean(value) => DataValue::Number(f64::from(u8::from(value))),
+            CellValue::Text(text) => DataValue::Text(text),
+            CellValue::Error(error) => DataValue::Error(error.to_string().into()),
+        };
+        let format = self.workbook.styles.number_format(sheet.style(cell)).code();
+        DataCell { value, format: (format != "General").then(|| format.into()) }
     }
 }
 

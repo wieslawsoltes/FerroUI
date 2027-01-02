@@ -10,6 +10,12 @@ use ferroui_visualbasic_syntax::{
 };
 use std::rc::Rc;
 
+/// What the modules of documents are made of, by the object that they belong to.
+pub const WORKBOOK_BASE: &str = "{00020819-0000-0000-C000-000000000046}";
+pub const SHEET_BASE: &str = "{00020820-0000-0000-C000-000000000046}";
+pub const CHART_BASE: &str = "{00020821-0000-0000-C000-000000000046}";
+pub const DOCUMENT_BASE: &str = "{00020906-0000-0000-C000-000000000046}";
+
 /// What a project makes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ProjectKind {
@@ -237,6 +243,12 @@ impl ProjectModule {
     pub fn attribute(&self, name: &str) -> Option<&Literal> {
         let found = self.attributes.iter().find(|own| own.of.is_none() && own.name.eq_ignore_ascii_case(name));
         found.and_then(|own| own.values.first())
+    }
+
+    /// What a module of a document is made of, such as [`SHEET_BASE`].
+    pub fn base(&self) -> Option<String> {
+        let Some(Literal::String(text)) = self.attribute("VB_Base") else { return None };
+        Some(text.to_string().trim_start_matches('0').to_uppercase())
     }
 
     /// An attribute of one of its members, such as the key of a macro.

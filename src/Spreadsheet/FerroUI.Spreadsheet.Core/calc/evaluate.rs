@@ -1,5 +1,6 @@
 //! Evaluates the tree of a formula.
 
+use super::custom::{CustomCall, FunctionSet};
 use super::functions::{self, Body};
 use super::value::{self, AreaRef, Array, Key, Value};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
@@ -26,11 +27,13 @@ pub struct CalculationEnvironment {
     pub seed: u64,
     /// The folder and the name of the file, where it has one.
     pub path: Option<(String, String)>,
+    /// Functions that formulas can call beside the usual ones.
+    pub functions: FunctionSet,
 }
 
 impl Default for CalculationEnvironment {
     fn default() -> Self {
-        Self { now: 46_023.5, seed: 1, path: None }
+        Self { now: 46_023.5, seed: 1, path: None, functions: FunctionSet::default() }
     }
 }
 
@@ -132,6 +135,42 @@ pub fn evaluate(
     evaluator.is_single = true;
     let value = evaluator.evaluate(expression);
     evaluator.one(value)
+}
+
+/// What a formula in no cell results in: a value, an array, or the cells it refers to.
+pub fn evaluate_value(
+    workbook: &Workbook,
+    environment: &CalculationEnvironment,
+    expression: &Expression,
+    (sheet, cell): (SheetId, CellRef),
+) -> Value {
+    let mut shared = Shared::new(environment.seed);
+    Evaluator::new(workbook, environment, &mut shared, &Complete, sheet, cell, cell).evaluate(expression)
+}
+
+/// Calls a function of formulas with arguments that are there already.
+pub fn call_function(
+    workbook: &Workbook,
+    environment: &CalculationEnvironment,
+    sheet: SheetId,
+    name: &str,
+    arguments: Vec<Value>,
+) -> Value {
+    let mut shared = Shared::new(environment.seed);
+    let cell = CellRef::new(0, 0);
+    let mut evaluator = Evaluator::new(workbook, environment, &mut shared, &Complete, sheet, cell, cell);
+    // The function sees the arguments as names, and so can leave some of them alone.
+    let mut names = Vec::with_capacity(arguments.len());
+    for (at, value) in arguments.into_iter().enumerate() {
+        if value.is_missing() {
+            names.push(Expression::Missing);
+            continue;
+        }
+        let known: Arc<str> = format!("\u{1}{at}").into();
+        names.push(Expression::Name { sheet: None, name: known.clone() });
+        evaluator.scope.push((known, value));
+    }
+    evaluator.evaluate(&Expression::Call { name: name.to_uppercase().into(), arguments: names })
 }
 
 /// The rows of a list with a header that fit a range of criteria, as the functions of databases and
@@ -481,6 +520,13 @@ impl<'a> Evaluator<'a> {
 
     fn call(&mut self, name: &str, arguments: &[Expression]) -> Result<Value, ErrorKind> {
         let Some(function) = functions::find(name) else {
+            if let Some(functions) = self.environment.functions.get().filter(|functions| functions.name(name).is_some()) {
+                let outer = std::mem::replace(&mut self.is_single, false);
+                let arguments: Vec<Value> = arguments.iter().map(|argument| self.evaluate(argument)).collect();
+                self.is_single = outer;
+                let Place { sheet, cell, .. } = self.place;
+                return Ok(functions.call(&CustomCall { name, arguments: &arguments, workbook: self.workbook, sheet, cell }));
+            }
             // `name(1)` calls a LAMBDA that has a name.
             let function = self.name(None, name)?;
             let arguments = arguments.iter().map(|argument| self.evaluate(argument)).collect();

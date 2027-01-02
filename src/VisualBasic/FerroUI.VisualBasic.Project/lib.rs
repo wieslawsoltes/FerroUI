@@ -48,11 +48,12 @@ pub use app::{add_app, App};
 pub use codepage::CodePage;
 pub use compress::{compress, decompress};
 pub use designer::{DesignerNode, ObjectReference, Property, PropertyValue};
-#[cfg(feature = "packages")]
-pub use documents::{DOCUMENT_BASE, SHEET_BASE, WORKBOOK_BASE};
 pub use executable::{Executable, ExecutableForm};
 pub use ferroui_visualbasic_runtime::ModuleKind;
-pub use model::{Designer, ProjectKind, ProjectModule, Reference, ReferenceKind, VisualBasicProject};
+pub use model::{
+    Designer, ProjectKind, ProjectModule, Reference, ReferenceKind, VisualBasicProject, CHART_BASE, DOCUMENT_BASE, SHEET_BASE,
+    WORKBOOK_BASE,
+};
 #[cfg(feature = "packages")]
 pub use package::{has_project, project_of, set_project, set_project_bytes};
 pub use protect::{Protection, StoredPassword};

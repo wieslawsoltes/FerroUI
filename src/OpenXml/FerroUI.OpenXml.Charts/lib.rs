@@ -33,7 +33,7 @@ mod read;
 mod sample;
 mod workbook;
 
-pub use draw::{draw, ChartDrawing, DrawnPart, Part, Region};
+pub use draw::{draw, AxisNumbers, ChartDrawing, DrawnPart, Part, Region};
 pub use kind::{ChartFamily, ChartKind, ScatterLines, Stacking};
 pub use looks::{ChartColors, Place};
 pub use model::ChartSpace;

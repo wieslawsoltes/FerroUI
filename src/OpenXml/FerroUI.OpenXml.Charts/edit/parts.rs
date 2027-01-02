@@ -157,6 +157,29 @@ impl ChartEditor<'_> {
         }
     }
 
+    /// Changes the element of a part, for what has no function here. Its children go to their places
+    /// afterwards. `false` where the chart does not have the part.
+    pub fn change_element(&mut self, part: Part, change: impl FnOnce(&mut Element)) -> bool {
+        let Some(element) = self.element_of(part) else { return false };
+        change(element);
+        self.finish();
+        true
+    }
+
+    /// Changes the element of a group of series, such as `c:barChart`.
+    pub fn change_group(&mut self, group: usize, change: impl FnOnce(&mut Element)) -> bool {
+        let Some(element) = self.groups_mut().nth(group) else { return false };
+        change(element);
+        self.finish();
+        true
+    }
+
+    /// Changes `c:chart`.
+    pub fn change_chart(&mut self, change: impl FnOnce(&mut Element)) {
+        change(self.chart());
+        self.finish();
+    }
+
     /// Changes the format of a part: `change` gets its `c:spPr`, for the setters of
     /// [`ShapeProperties`]. `false` where the chart does not have the part.
     ///

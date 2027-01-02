@@ -302,7 +302,7 @@ impl Machine {
             }),
             Some(crate::ClassInfo::Library { library, class }) => object.host().is_some_and(|host| {
                 let (own_library, own_class) = host.class();
-                own_class.eq_ignore_ascii_case(class) && own_library.eq_ignore_ascii_case(library) || {
+                (own_class.eq_ignore_ascii_case(class) || host.is_also(class)) && own_library.eq_ignore_ascii_case(library) || {
                     // `Object` and controls can stand for classes that the library does not tell.
                     self.libraries
                         .iter()

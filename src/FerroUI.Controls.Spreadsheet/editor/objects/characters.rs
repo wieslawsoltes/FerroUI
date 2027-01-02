@@ -7,35 +7,11 @@ use crate::objects::{first_shape, markup_of};
 use ferroui_controls_office::PaletteColor;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill as ShapeFill;
-use ferroui_drawingml::text::{
-    BodyProperties, CharacterProperties, StrikeKind, TextAlignment, TextAnchor, TextBody, TextFont, TextWrap, UnderlineKind,
-};
-use ferroui_openxml::{Element, Ns};
-use ferroui_spreadsheet_core::style::{
-    CellStyle, Exact, Fill, FontPosition, FontScheme, HorizontalAlignment, PatternType, StyleChange, Underline, VerticalAlignment,
-};
+use ferroui_drawingml::text::{BodyProperties, CharacterProperties, TextAlignment, TextBody, TextFont, TextWrap};
+use ferroui_spreadsheet_core::style::{CellStyle, Fill, HorizontalAlignment, PatternType, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::Workbook;
+use ferroui_spreadsheet_xlsx::shapes::{change_text, font_of, CharacterChange, ALIGNMENTS, ANCHORS, USUAL_TEXT_SIZE};
 use std::sync::Arc;
-
-/// The size of a text in a shape that does not say one, in hundredths of a point.
-const USUAL_SIZE: i32 = 1_100;
-/// How far raised and lowered texts are from the line, in thousandths of a percent.
-const RAISED: i32 = 30_000;
-const LOWERED: i32 = -25_000;
-
-const ALIGNMENTS: [(HorizontalAlignment, TextAlignment); 5] = [
-    (HorizontalAlignment::Left, TextAlignment::Left),
-    (HorizontalAlignment::Center, TextAlignment::Center),
-    (HorizontalAlignment::Right, TextAlignment::Right),
-    (HorizontalAlignment::Justify, TextAlignment::Justify),
-    (HorizontalAlignment::Distributed, TextAlignment::Distribute),
-];
-
-const ANCHORS: [(VerticalAlignment, TextAnchor); 3] = [
-    (VerticalAlignment::Top, TextAnchor::Top),
-    (VerticalAlignment::Center, TextAnchor::Center),
-    (VerticalAlignment::Bottom, TextAnchor::Bottom),
-];
 
 /// A color of a cell for a text of a drawing. The automatic one is that of the texts of the theme.
 fn drawing_color(color: ferroui_spreadsheet_core::style::Color, workbook: &Workbook) -> DrawingColor {
@@ -53,66 +29,6 @@ fn characters_at(body: &TextBody, caret: &ShapeCaret) -> Arc<CharacterProperties
     };
     let own = || body.paragraphs.get(place.paragraph).map(|paragraph| paragraph.properties_at(place.offset));
     caret.typed.clone().or_else(own).unwrap_or_default()
-}
-
-/// What a change of the format of cells changes of characters.
-struct Characters<'a> {
-    change: &'a StyleChange,
-    color: Option<DrawingColor>,
-}
-
-impl Characters<'_> {
-    fn is_empty(&self) -> bool {
-        let Self { change, color } = self;
-        let (is_font, is_line) = (change.font_name.is_some() || change.font_scheme.is_some(), change.underline.is_some());
-        let is_face = change.bold.is_some() || change.italic.is_some() || change.strikethrough.is_some();
-        color.is_none() && !is_font && !is_line && !is_face && change.font_size.is_none() && change.position.is_none()
-    }
-
-    fn apply(&self, characters: &mut CharacterProperties) {
-        let change = self.change;
-        let font = match change.font_scheme {
-            Some(FontScheme::Major) => Some("+mj-lt"),
-            Some(FontScheme::Minor) => Some("+mn-lt"),
-            _ => change.font_name.as_deref(),
-        };
-        if let Some(name) = font {
-            characters.latin = Some(TextFont::new(name));
-        }
-        if let Some(Exact(size)) = change.font_size {
-            characters.size = Some((size * 100.0).round() as i32);
-        }
-        if let Some(color) = &self.color {
-            characters.fill = Some(ShapeFill::Solid(color.clone()));
-        }
-        characters.bold = change.bold.or(characters.bold);
-        characters.italic = change.italic.or(characters.italic);
-        if let Some(strikes) = change.strikethrough {
-            characters.strike = Some(if strikes { StrikeKind::Single } else { StrikeKind::None });
-        }
-        if let Some(line) = change.underline {
-            characters.underline = Some(match line {
-                Underline::None => UnderlineKind::None,
-                Underline::Single | Underline::SingleAccounting => UnderlineKind::Single,
-                Underline::Double | Underline::DoubleAccounting => UnderlineKind::Double,
-            });
-        }
-        if let Some(position) = change.position {
-            characters.baseline = Some(match position {
-                FontPosition::Baseline => 0,
-                FontPosition::Superscript => RAISED,
-                FontPosition::Subscript => LOWERED,
-            });
-        }
-    }
-}
-
-/// Changes the text of a shape, where it has one.
-pub(super) fn change_text(shape: &mut Element, change: &dyn Fn(&mut TextBody)) {
-    let Some(old) = shape.child_mut(Ns::XDR, "txBody") else { return };
-    let mut body = TextBody::read(old);
-    change(&mut body);
-    *old = body.write(Ns::XDR, "txBody");
 }
 
 impl Objects {
@@ -173,7 +89,7 @@ impl Objects {
         };
         let color = style.and_then(|style| style.font_color);
         characters.inherit(&CharacterProperties {
-            size: Some(USUAL_SIZE),
+            size: Some(USUAL_TEXT_SIZE),
             latin: Some(TextFont::new("+mn-lt")),
             fill: color.map(ShapeFill::Solid),
             ..CharacterProperties::default()
@@ -184,29 +100,9 @@ impl Objects {
     /// The format of the first text as that of a cell, for what shows the format of cells.
     pub(crate) fn cell_style(&self, mut style: CellStyle) -> Option<CellStyle> {
         let characters = self.characters()?;
+        let fonts = &self.theme.fonts;
         let font = &mut style.font;
-        font.size = Exact(characters.points());
-        if let Some(latin) = &characters.latin {
-            let (name, scheme) = match &*latin.typeface {
-                "+mj-lt" => (&*self.theme.fonts.major.latin, FontScheme::Major),
-                "+mn-lt" => (&*self.theme.fonts.minor.latin, FontScheme::Minor),
-                name => (name, FontScheme::None),
-            };
-            (font.name, font.scheme) = (name.into(), scheme);
-        }
-        font.bold = characters.bold == Some(true);
-        font.italic = characters.italic == Some(true);
-        font.strikethrough = !matches!(characters.strike, None | Some(StrikeKind::None));
-        font.underline = match characters.underline {
-            None | Some(UnderlineKind::None) => Underline::None,
-            Some(UnderlineKind::Double) => Underline::Double,
-            _ => Underline::Single,
-        };
-        font.position = match characters.baseline.unwrap_or(0) {
-            0 => FontPosition::Baseline,
-            1.. => FontPosition::Superscript,
-            _ => FontPosition::Subscript,
-        };
+        *font = font_of(&characters, (&fonts.major.latin, &fonts.minor.latin), font.clone());
         if let Some(ShapeFill::Solid(color)) = &characters.fill {
             let shown = || PaletteColor::of_color(color.resolve(&self.context().colors(None)).to_color());
             let color = from_palette(PaletteColor::from_drawing(color).unwrap_or_else(shown));
@@ -238,7 +134,7 @@ impl Objects {
             self.fill(&color.map_or(ShapeFill::None, |color| ShapeFill::Solid(drawing_color(color, workbook))));
         }
         let color = change.font_color.map(|color| drawing_color(color, workbook));
-        let characters = Characters { change, color };
+        let characters = CharacterChange { change, color };
         if self.chart().is_some() {
             if !characters.is_empty() {
                 self.change_chart(name, |chart, space, part| {

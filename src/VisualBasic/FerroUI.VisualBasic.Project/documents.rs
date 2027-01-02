@@ -1,12 +1,7 @@
 //! The modules that belong to a document: that of a workbook and its sheets, and that of a text.
 
-use crate::{ProjectError, ProjectModule, Reference, VisualBasicProject};
+use crate::{ProjectError, ProjectModule, Reference, VisualBasicProject, CHART_BASE, DOCUMENT_BASE, SHEET_BASE, WORKBOOK_BASE};
 use ferroui_openxml::{ct, Ns, Package, SmallStr};
-
-/// What the modules of documents are made of, by the object that they belong to.
-pub const WORKBOOK_BASE: &str = "{00020819-0000-0000-C000-000000000046}";
-pub const SHEET_BASE: &str = "{00020820-0000-0000-C000-000000000046}";
-pub const DOCUMENT_BASE: &str = "{00020906-0000-0000-C000-000000000046}";
 
 /// The name of the first element of a part with what is before its local name, such as `x:`, and the
 /// place behind its tag.
@@ -96,16 +91,17 @@ impl VisualBasicProject {
             if ![ct::WORKSHEET, ct::CHARTSHEET].contains(&part.content_type()) {
                 continue;
             }
+            let base = if part.content_type() == ct::CHARTSHEET { CHART_BASE } else { SHEET_BASE };
             let data = part.data().map_err(damaged)?;
             let text = String::from_utf8_lossy(&data);
             if let Some(name) = code_name_of_sheet(&text) {
-                self.add_document(&name, SHEET_BASE);
+                self.add_document(&name, base);
                 continue;
             }
             let name = self.free_name("Sheet");
             if let Some(text) = with_code_name(&text, &name) {
                 part.set_data(text.into_bytes());
-                self.add_document(&name, SHEET_BASE);
+                self.add_document(&name, base);
             }
         }
         Ok(())

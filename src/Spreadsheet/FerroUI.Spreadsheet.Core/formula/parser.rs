@@ -5,7 +5,7 @@ use super::expression::{
 };
 use super::table::TableReference;
 use crate::address::{parse_column_name, MAX_ROWS};
-use crate::calc::file_prefix;
+use crate::calc::{file_prefix, is_known_function};
 use crate::value::ErrorKind;
 use std::fmt;
 use std::sync::Arc;
@@ -463,6 +463,10 @@ impl<'a> Parser<'a> {
 /// The name of a function as the model keeps it. Files write newer functions with a prefix.
 fn function_name(word: &str) -> Arc<str> {
     let upper = word.to_uppercase();
+    if !upper.starts_with('_') && !is_known_function(&upper) {
+        // The function of a macro, or a name with a function: it stays as its author writes it.
+        return word.into();
+    }
     if let Some(name) = upper.strip_prefix("_XLPM.") {
         return name.into();
     }

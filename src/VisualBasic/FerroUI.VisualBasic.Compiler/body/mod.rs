@@ -453,6 +453,16 @@ impl<'a> Body<'a> {
         self.put(value, to, kind);
     }
 
+    /// The same for the new value of a property: an object that stands for no value is passed itself.
+    fn put_offered(&mut self, value: Operand, to: u16) {
+        if value.can_be_object {
+            let from = self.register(&value);
+            self.emit(Op::Offer { to, from });
+            return;
+        }
+        self.put(value, to, &Type::Variant);
+    }
+
     /// Lets go of a value that nothing used.
     fn forget(&mut self, value: &Operand) {
         if let At::Temporary(to) = value.at {

@@ -23,6 +23,8 @@ mod text;
 mod title;
 mod trend;
 
+pub use cartesian::AxisNumbers;
+
 use crate::model::{Axis, ChartSpace, GroupKind, Series};
 use ferroui_document_text::TextContext;
 use ferroui_drawingml::drawing::{fill_brush, stroke_path, PaintArea, Painter, Scene, ShapeInput};

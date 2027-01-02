@@ -4,12 +4,12 @@ use super::axis::{AxisView, LabelSource, Sides};
 use super::data::{range_of, waterfall_class, SeriesSpans};
 use super::format::{Object, Variation};
 use super::labels::{Anchor, PointValue};
-use super::scale::{Scale, ScaleKind};
+use super::scale::{Automatic, Scale, ScaleKind};
 use super::trend::{error_amounts, fit, Fit};
 use super::{paths, Canvas, Part, Region};
 use crate::model::{
-    Axis, AxisKind, AxisPosition, BlankCells, Categories, Group, GroupKind, Grouping, LabelPosition, MarkerSymbol, Numbers,
-    Series, UpDownBars,
+    Axis, AxisKind, AxisPosition, BlankCells, Categories, ChartSpace, Group, GroupKind, Grouping, LabelPosition, MarkerSymbol,
+    Numbers, Series, UpDownBars,
 };
 use ferroui_drawingml::color::TransformKind;
 use ferroui_drawingml::drawing::Scene;
@@ -117,6 +117,27 @@ impl<'a> PlotPlane<'a> {
         range_of(spans.chain(errors.flatten().filter(|_| !is_stacked)))
     }
 
+    /// The least and the greatest horizontal value of a scatter chart.
+    fn category_range(&self) -> Option<(f64, f64)> {
+        let all = self.groups.iter().flat_map(|(_, group, _)| &group.series);
+        range_of(all.flat_map(|series| match &series.categories {
+            Some(Categories::Numbers(numbers)) => numbers.values.iter().copied().flatten().collect(),
+            _ => (1..=series.values.values.len()).map(|index| index as f64).collect::<Vec<_>>(),
+        }))
+    }
+
+    /// A range of values with the room that the bubbles at its ends need.
+    fn widened(&self, range: Option<(f64, f64)>) -> Option<(f64, f64)> {
+        let has_bubbles = self.groups.iter().any(|(_, group, _)| matches!(group.kind, GroupKind::Bubble { .. }));
+        match range {
+            Some((low, high)) if has_bubbles => {
+                let room = (high - low).max(high.abs() * 0.1) * 0.1;
+                Some((if low >= 0.0 { (low - room).max(0.0) } else { low - room }, high + room))
+            }
+            range => range,
+        }
+    }
+
     /// Whether the categories have room at both sides, which bars need.
     fn is_between(&self) -> bool {
         !self.value.crosses_in_category
@@ -191,10 +212,36 @@ pub(crate) fn missing_axis(kind: AxisKind) -> Axis {
     }
 }
 
-impl<'a> Canvas<'a> {
+/// The numbers of an axis, with those that it finds itself.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AxisNumbers {
+    pub minimum: f64,
+    pub maximum: f64,
+    pub major_unit: f64,
+    pub minor_unit: f64,
+}
+
+impl ChartSpace {
+    /// The numbers of an axis that is `length` pixels long; `None` for one without numbers.
+    pub fn axis_numbers(&self, id: u32, length: f64) -> Option<AxisNumbers> {
+        /// The height of a label with its distance to the next one.
+        const LABEL: f64 = 20.0;
+        let axis = self.axis(id)?;
+        let planes = self.planes(missing_axes(), |group| group.stacks(self.chart.blanks));
+        let plane = planes.iter().find(|plane| plane.value.id == id || (plane.is_scatter && plane.category.id == id))?;
+        let range = if plane.value.id == id { plane.value_range() } else { plane.category_range() };
+        let automatic = Automatic {
+            range: plane.widened(range),
+            most_intervals: (length / LABEL).max(1.0) as usize,
+            is_tight: plane.value.id == id && plane.source().is_percent,
+        };
+        let scale = Scale::of_values(axis, automatic);
+        Some(AxisNumbers { minimum: scale.minimum, maximum: scale.maximum, major_unit: scale.major, minor_unit: scale.minor })
+    }
+
     /// The groups by the axes they are on, the ones of the first group first.
-    pub fn planes(&self, missing: &'a [Axis; 2]) -> Vec<PlotPlane<'a>> {
-        let chart = &self.space.chart;
+    fn planes<'a>(&'a self, missing: &'a [Axis; 2], stacks_of: impl Fn(&Group) -> Vec<SeriesSpans>) -> Vec<PlotPlane<'a>> {
+        let chart = &self.chart;
         let mut planes: Vec<PlotPlane<'a>> = Vec::new();
         for (index, group) in chart.plot.groups.iter().enumerate() {
             let is_scatter = matches!(group.kind, GroupKind::Scatter | GroupKind::Bubble { .. });
@@ -217,8 +264,7 @@ impl<'a> Canvas<'a> {
             };
             let (category, value) = (category.unwrap_or(&missing[0]), value.unwrap_or(&missing[1]));
             let is_swapped = matches!(group.kind, GroupKind::Bar { is_horizontal: true, .. } | GroupKind::Funnel);
-            let stacks = if group.kind == GroupKind::BoxWhisker { self.box_ranges(group) } else { group.stacks(chart.blanks) };
-            let entry = (index, group, stacks);
+            let entry = (index, group, stacks_of(group));
             match planes.iter_mut().find(|plane| plane.value.id == value.id && plane.is_swapped == is_swapped) {
                 Some(plane) => plane.groups.push(entry),
                 None => planes.push(PlotPlane { groups: vec![entry], category, value, is_swapped, is_scatter }),
@@ -226,24 +272,26 @@ impl<'a> Canvas<'a> {
         }
         planes
     }
+}
+
+impl<'a> Canvas<'a> {
+    /// The groups by the axes they are on, the ones of the first group first.
+    pub fn planes(&self, missing: &'a [Axis; 2]) -> Vec<PlotPlane<'a>> {
+        let blanks = self.space.chart.blanks;
+        let stacks = |group: &Group| match group.kind {
+            GroupKind::BoxWhisker => self.box_ranges(group),
+            _ => group.stacks(blanks),
+        };
+        self.space.planes(missing, stacks)
+    }
 
     /// The scales of a plane for the size of its plot area.
     fn lay_out_plane(&self, plane: PlotPlane<'a>, plot: Size) -> LaidPlane<'a> {
         let (value_length, category_length) =
             if plane.is_swapped { (plot.width, plot.height) } else { (plot.height, plot.width) };
         let source = plane.source();
-        let mut range = plane.value_range();
+        let range = plane.widened(plane.value_range());
         let horizontal = plane.horizontal_source();
-        let bubble = plane.groups.iter().any(|(_, group, _)| matches!(group.kind, GroupKind::Bubble { .. }));
-        let widened = |range: Option<(f64, f64)>| match range {
-            // The bubbles at the ends need room.
-            Some((low, high)) if bubble => {
-                let room = (high - low).max(high.abs() * 0.1) * 0.1;
-                Some((if low >= 0.0 { (low - room).max(0.0) } else { low - room }, high + room))
-            }
-            range => range,
-        };
-        range = widened(range);
         let value = if plane.groups.iter().any(|(_, group, _)| group.kind == GroupKind::Funnel) {
             // The longest bar is as wide as the plot area.
             let half = range.map_or(0.5, |(_, high)| if high > 0.0 { high } else { 0.5 });
@@ -252,12 +300,7 @@ impl<'a> Canvas<'a> {
             self.value_scale(plane.value, range, &source, plane.is_swapped, value_length, false)
         };
         let category = if plane.is_scatter {
-            let numbers =
-                plane.groups.iter().flat_map(|(_, group, _)| &group.series).flat_map(|series| match &series.categories {
-                    Some(Categories::Numbers(numbers)) => numbers.values.iter().copied().flatten().collect(),
-                    _ => (1..=series.values.values.len()).map(|index| index as f64).collect::<Vec<_>>(),
-                });
-            let range = widened(range_of(numbers));
+            let range = plane.widened(plane.category_range());
             self.value_scale(plane.category, range, &horizontal, !plane.is_swapped, category_length, false)
         } else if let Some(dates) = plane.dates() {
             let look = self.axis_look(plane.category);

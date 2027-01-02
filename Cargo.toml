@@ -167,10 +167,12 @@ members = [
     "src/FerroUI.Controls.VirtualImage",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
     "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+    "src/Spreadsheet/FerroUI.Spreadsheet.Automation",
     "src/Spreadsheet/FerroUI.Spreadsheet.Core",
     "src/Spreadsheet/FerroUI.Spreadsheet.Rendering",
     "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx",
     "src/VisualBasic/FerroUI.VisualBasic.Compiler",
+    "src/VisualBasic/FerroUI.VisualBasic.Host",
     "src/VisualBasic/FerroUI.VisualBasic.Project",
     "src/VisualBasic/FerroUI.VisualBasic.Runtime",
     "src/VisualBasic/FerroUI.VisualBasic.Syntax",
@@ -567,10 +569,12 @@ ferroui-controls-spreadsheet = { version = "=0.7.0-preview.1", path = "src/Ferro
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-controls-virtual-image = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.VirtualImage" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
+ferroui-spreadsheet-automation = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Automation" }
 ferroui-spreadsheet-core = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Core", default-features = false }
 ferroui-spreadsheet-rendering = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Rendering" }
 ferroui-spreadsheet-xlsx = { version = "=0.7.0-preview.1", path = "src/Spreadsheet/FerroUI.Spreadsheet.Xlsx" }
 ferroui-visualbasic-compiler = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Compiler" }
+ferroui-visualbasic-host = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Host" }
 ferroui-visualbasic-project = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Project" }
 ferroui-visualbasic-runtime = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Runtime" }
 ferroui-visualbasic-syntax = { version = "=0.7.0-preview.1", path = "src/VisualBasic/FerroUI.VisualBasic.Syntax" }

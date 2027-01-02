@@ -174,8 +174,9 @@ impl<'a> Body<'a> {
             return Bound::Place(spot.clone());
         }
         match self.world.name(self.module, &folded) {
-            Named::Nothing | Named::Ambiguous => {}
-            Named::OfHost => {}
+            Named::Nothing | Named::Ambiguous | Named::OfHost => {}
+            // `[Rate]` is a name of the workbook, and not the function of its application.
+            Named::Symbol(_, Symbol::Global(..)) => {}
             named => return self.named(named, folded.into(), span),
         }
         for library in 0..self.world.libraries.len() {

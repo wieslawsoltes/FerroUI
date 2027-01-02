@@ -26,6 +26,11 @@ pub trait HostObject: Any {
         false
     }
 
+    /// Whether the object is also one of another class of its library, as a button is a control.
+    fn is_also(&self, _class: &str) -> bool {
+        false
+    }
+
     /// An object that is a member by its name, such as a control of a form. The name is in lower
     /// case.
     fn part(&self, _name: &str) -> Option<Object> {

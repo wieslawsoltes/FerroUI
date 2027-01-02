@@ -3,6 +3,7 @@
 mod adjust;
 mod expression;
 mod parser;
+mod r1c1;
 mod spacing;
 mod table;
 pub mod tokens;
@@ -14,6 +15,7 @@ pub use adjust::StructureChange;
 pub(crate) use adjust::{band, moved_area, shifted_range, Fate, Relocation};
 pub use expression::{Area, BinaryOperator, CellPart, Expression, Reference, SheetPrefix, UnaryOperator};
 pub use parser::{parse_formula, FormulaError};
+pub use r1c1::{parse_r1c1, r1c1_to_a1};
 pub use spacing::Spacing;
 pub use table::{TableReference, TableRows};
 

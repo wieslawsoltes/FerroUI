@@ -422,10 +422,10 @@ impl<'a> Body<'a> {
         if let Some(value) = value {
             let to = start + shown as u16;
             let mark = self.free;
-            if kind == CallKind::Set {
+            if kind == CallKind::Set || parameters.last().is_some_and(|parameter| parameter.takes_objects) {
                 self.put(value, to, &Type::Variant);
             } else {
-                self.put_plain(value, to, &Type::Variant);
+                self.put_offered(value, to);
             }
             self.free = mark;
         }
@@ -625,11 +625,8 @@ impl<'a> Body<'a> {
         if let Some(value) = value {
             let to = first + 2 + arguments.len() as u16;
             let mark = self.free;
-            if kind == CallKind::Set {
-                self.put(value, to, &Type::Variant);
-            } else {
-                self.put_plain(value, to, &Type::Variant);
-            }
+            // The member that is found takes an object as it is, or the value that it stands for.
+            self.put(value, to, &Type::Variant);
             self.free = mark;
         }
         self.calls.push(LateCall { name: of.name.clone(), kind, count: count as u16, names });

@@ -88,6 +88,48 @@ pub struct AxisEntry {
     pub style: Option<StyleId>,
 }
 
+/// The width of the widest digit of the normal font in pixels, which the widths of columns count in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DigitWidth(pub f64);
+
+impl Default for DigitWidth {
+    /// That of Calibri and Aptos with 11 points.
+    fn default() -> Self {
+        Self(7.0)
+    }
+}
+
+impl DigitWidth {
+    fn digit(self) -> f64 {
+        self.0.max(1.0)
+    }
+
+    /// The pixels of a column, from its width in characters with the padding, as a file has it.
+    pub fn column_pixels(self, width: f64) -> f64 {
+        let digit = self.digit();
+        ((256.0 * width.clamp(0.0, 255.0) + (128.0 / digit).trunc()) / 256.0 * digit).trunc()
+    }
+
+    /// The width in characters of a column that is so many pixels wide.
+    pub fn column_width(self, pixels: f64) -> f64 {
+        (pixels.max(0.0) / self.digit() * 256.0).round() / 256.0
+    }
+
+    /// The width as the dialog of Excel shows it: without the padding of five pixels.
+    pub fn shown_width(self, width: f64) -> f64 {
+        let (digit, pixels) = (self.digit(), self.column_pixels(width));
+        let characters = if pixels < digit + 5.0 { pixels / (digit + 5.0) } else { (pixels - 5.0) / digit };
+        (characters * 100.0 + 0.5).trunc() / 100.0
+    }
+
+    /// The width with its padding, from the one a person types into the dialog.
+    pub fn width_of_shown(self, shown: f64) -> f64 {
+        let digit = self.digit();
+        let pixels = if shown < 1.0 { shown * (digit + 5.0) } else { shown * digit + 5.0 };
+        self.column_width(pixels.round())
+    }
+}
+
 /// The rows or the columns of a worksheet that are not as all others. Neighbours that are equal
 /// share an entry.
 #[derive(Clone, Debug, PartialEq)]

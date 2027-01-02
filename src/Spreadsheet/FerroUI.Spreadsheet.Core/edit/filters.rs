@@ -166,6 +166,18 @@ impl Workbook {
         self.apply_filter(id, table, environment)
     }
 
+    /// Shows the button of a column, or takes it away while its criteria stay.
+    pub fn show_filter_button(&mut self, id: SheetId, table: Option<u32>, column: u32, is_shown: bool) -> Result {
+        let filter = self.filter_mut(id, table).ok_or(EditError::NoData)?;
+        if let Some(known) = filter.columns.iter_mut().find(|known| known.column == column) {
+            known.show_button = is_shown;
+        } else if !is_shown {
+            filter.columns.push(FilterColumn { column, criteria: None, show_button: false });
+            filter.columns.sort_by_key(|column| column.column);
+        }
+        Ok(())
+    }
+
     /// Shows all rows of a list.
     pub fn clear_filter(&mut self, id: SheetId, table: Option<u32>, environment: &CalculationEnvironment) -> Result {
         self.allowed(id, |protection| protection.auto_filter)?;
