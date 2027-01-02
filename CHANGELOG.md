@@ -80,6 +80,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- A camera in the browser that is asked for a size it does not have by itself (`ferroui-media-camera-browser`): its samples name the size of the picture after the browser has cropped and scaled it. They named the one before, and the first frame stopped the camera.
 - **A border on one side of a tall control with round corners is drawn at any height** (`ferroui-progpu`): with a `BorderThickness` of `1,0,0,0` and a `CornerRadius` of `10,0,0,10` the line was missing from a height of about 1,330 on.
 - **The acrylic of a menu has the theme of the menu** (`ferroui-controls`): a menu, a context menu or a `SystemBackdropElement` in a part of a window with a theme of its own (`ThemeVariantScope`) was drawn on the acrylic of the window's theme, and its text could not be read.
 - **The knob of a slider is round** in the WinUI theme (`ferroui-themes-winui`): it is wider than its thumb, which cut it, and the slider cut it at the ends of the track.
