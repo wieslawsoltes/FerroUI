@@ -48010,6 +48010,18 @@
       "pattern": "public static focusElement\\(inputElement: HTMLElement\\)\\s*\\{\\s*inputElement\\.focus\\(\\{\\s*preventScroll:\\s*true\\s*\\}\\);\\s*\\}"
     },
     {
+      "id": "src.ferro_ui_browser.browser_touch_end_keeps_text_input_focus",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_touch_end_keeps_text_input_focus",
+      "pattern": "const touchEndHandler = \\(args: Event\\) => \\{\\s*if \\(!args\\.cancelable \\|\\| isForNativeControl\\(args\\) \\|\\|\\s*\\(isElementLike\\(args\\.target\\) && args\\.target\\.closest\\(\"\\.ferroui-accessibility-host\"\\) !== null\\)\\) \\{\\s*return;\\s*\\}\\s*args\\.preventDefault\\(\\);\\s*\\};"
+    },
+    {
+      "id": "src.ferro_ui_browser.browser_touch_end_keeps_text_input_focus_listener",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.Webapp.browser_touch_end_keeps_text_input_focus",
+      "pattern": "element\\.addEventListener\\(\"touchend\", touchEndHandler, \\{ passive: false \\}\\);"
+    },
+    {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid",
