@@ -75,8 +75,9 @@ impl WindowImplSink {
             parent.base().set_client_size(Size::new(640f64.min(max_auto_size_hint.width), 480f64.min(max_auto_size_hint.height)));
         }
 
-        // Ack the initial configure
-        surface_proxy.set_pending_ack_serial(initial_batch.serial);
+        // Ack the initial configure and flush it to the compositor before `show()` returns
+        // so external `raw-window-handle` swapchains (e.g. wgpu) can present immediately.
+        surface_proxy.ack_initial_configure_sync(initial_batch.serial);
 
         if let Some(mode) = initial_batch.initial_decoration_mode {
             parent.apply_decoration_mode(mode);

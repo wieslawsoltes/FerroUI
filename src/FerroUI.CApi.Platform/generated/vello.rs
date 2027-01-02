@@ -1422,6 +1422,18 @@ pub unsafe extern "C" fn ferro_vello_framebuffer_render_target_from_render_targe
     })
 }
 
+/// Calls `ferroui_vello::FramebufferRenderTarget::with_use_opacity_save_layer` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_framebuffer_render_target_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_vello::FramebufferRenderTarget>(this)?;
+        let result = ::ferroui_vello::FramebufferRenderTarget::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::FramebufferRenderTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::VelloPath::id` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_path_id(this: FerroHandle, out: *mut u64) -> FerroStatus {
@@ -1673,6 +1685,18 @@ pub unsafe extern "C" fn ferro_vello_render_target_bitmap_impl_new(size: ::ferro
     })
 }
 
+/// Calls `ferroui_vello::RenderTargetBitmapImpl::with_use_opacity_save_layer` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_render_target_bitmap_impl_with_use_opacity_save_layer(size: ::ferroui_capi_base::FerroBasePixelSize, dpi: ::ferroui_capi_base::FerroBaseVector, rendering_modes: *const i32, rendering_modes_count: i64, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let rendering_modes = unsafe { shim::slice(rendering_modes, rendering_modes_count) }?.iter().map(|&v| crate::vello::enums::vello_rendering_mode_from(v)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_vello::RenderTargetBitmapImpl::with_use_opacity_save_layer(size.into_rust()?, dpi.into_rust()?, rendering_modes, use_opacity_save_layer);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::RenderTargetBitmapImpl>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::RenderTargetBitmapImpl::is_corrupted` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vello_render_target_bitmap_impl_is_corrupted(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -1722,6 +1746,18 @@ pub unsafe extern "C" fn ferro_vello_surface_render_target_new(create_info: Ferr
         let out = unsafe { shim::out(out) }?;
         let create_info = ::ferroui_capi_base::opaque::clone_value::<::ferroui_vello::SurfaceRenderTargetCreateInfo>(create_info)?;
         let result = ::ferroui_vello::SurfaceRenderTarget::new(create_info);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::SurfaceRenderTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::SurfaceRenderTarget::with_use_opacity_save_layer` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_surface_render_target_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_vello::SurfaceRenderTarget>(this)?;
+        let result = ::ferroui_vello::SurfaceRenderTarget::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::SurfaceRenderTarget>(result));
         Ok(())
     })
@@ -1788,6 +1824,18 @@ pub unsafe extern "C" fn ferro_vello_context_new(rendering_modes: *const i32, re
         let out = unsafe { shim::out(out) }?;
         let rendering_modes = unsafe { shim::slice(rendering_modes, rendering_modes_count) }?.iter().map(|&v| crate::vello::enums::vello_rendering_mode_from(v)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_vello::VelloContext::new(rendering_modes);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::VelloContext>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::VelloContext::with_use_opacity_save_layer` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vello_context_with_use_opacity_save_layer(this: FerroHandle, use_opacity_save_layer: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_vello::VelloContext>(this)?;
+        let result = ::ferroui_vello::VelloContext::with_use_opacity_save_layer(receiver, use_opacity_save_layer);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::VelloContext>(result));
         Ok(())
     })
