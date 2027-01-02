@@ -16,6 +16,7 @@ pub struct SkiaGpuRenderTarget {
     skia_gpu: Rc<dyn ISkiaGpu>,
     render_target: Rc<dyn ISkiaGpuRenderTarget>,
     text_rendering: TextRenderingSource,
+    use_opacity_save_layer: Option<bool>,
     /// The text rendering of the frame drawn last, shared with the layers created for it: the
     /// composition target keeps a layer between frames, whose surface properties are those of
     /// the frame it was created in, and creates it again once they differ.
@@ -72,7 +73,12 @@ impl SkiaGpuRenderTarget {
                 text_rendering,
                 ..CreateInfo::default()
             };
-            let mut context = DrawingContextImpl::new(nfo, Vec::new());
+            let mut context = DrawingContextImpl::with_frame_end_and_opacity_save_layer(
+                nfo,
+                Vec::new(),
+                None,
+                self.use_opacity_save_layer,
+            );
             paint(&mut context);
             context.dispose();
             // The context and its surface are released here: the surface
@@ -101,10 +107,17 @@ impl SkiaGpuRenderTarget {
             skia_gpu,
             render_target,
             text_rendering,
+            use_opacity_save_layer: None,
             frame_text_rendering: Rc::default(),
             backend: Cell::new(None),
             prewarm_is_put_off: Cell::new(false),
         }
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this target.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// Makes the pipelines of the effects and the animations of the backend on a recorder of its own (Graphite).
@@ -189,7 +202,12 @@ impl IRenderTarget for SkiaGpuRenderTarget {
 
         let gr_context = session.gr_context();
         self.backend.set(Some(gr_context.backend()));
-        let mut context = DrawingContextImpl::with_frame_end(nfo, Vec::new(), Some(FrameEnd::Session(session)));
+        let mut context = DrawingContextImpl::with_frame_end_and_opacity_save_layer(
+            nfo,
+            Vec::new(),
+            Some(FrameEnd::Session(session)),
+            self.use_opacity_save_layer,
+        );
         // The programs of the runtime effects are made with the second frame
         // of a GPU context (the first paint is not delayed), not with the
         // frame that first needs them. On Graphite, run both runtime effects

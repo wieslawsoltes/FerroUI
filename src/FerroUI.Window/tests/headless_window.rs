@@ -412,4 +412,75 @@ mod headless_tests {
         popup.close();
         assert!(matches!(popup.raw_handles_info(), Err(WindowError::HandleUnavailable(_))));
     }
+
+    #[test]
+    fn two_standalone_headless_event_loops_isolate_services_with_zero_locator_mutations() {
+        use ferroui_window::core::LocatorExtensions;
+        let _guard = UiTestGuard::lock();
+        let scope = ferroui_window::core::FerroLocator::enter_scope();
+        let locator = ferroui_window::core::FerroLocator::current();
+
+        // Start from a completely empty FerroLocator scope.
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IWindowingPlatform>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::input::platform::IClipboard>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::ICursorFactory>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IPlatformSettings>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IPlatformIconLoader>().is_none());
+
+        // Construct two independent standalone EventLoop instances.
+        let mut loop_a = EventLoop::headless().expect("first headless event loop");
+        let mut loop_b = EventLoop::headless().expect("second headless event loop");
+
+        // Verify ActiveBackend resolves services directly from explicit struct fields,
+        // and each instance owns distinct, isolated handles.
+        let clip_a = loop_a.active().clipboard().expect("loop A clipboard");
+        let clip_b = loop_b.active().clipboard().expect("loop B clipboard");
+        assert!(!Rc::ptr_eq(clip_a.raw(), clip_b.raw()), "each EventLoop must own an isolated clipboard");
+
+        assert!(loop_a.active().create_cursor(ferroui_window::StandardCursorType::Arrow).is_some());
+        assert!(loop_b.active().create_cursor(ferroui_window::StandardCursorType::Hand).is_some());
+        let _ = loop_a.active().theme_variant();
+        let _ = loop_b.active().theme_variant();
+        let _ = loop_a.active().screens().all();
+        let _ = loop_b.active().screens().all();
+
+        let icons_a = loop_a.active().icon_loader().expect("loop A icon_loader");
+        let icons_b = loop_b.active().icon_loader().expect("loop B icon_loader");
+        assert!(!Rc::ptr_eq(&icons_a, &icons_b), "each EventLoop must own an isolated icon loader");
+
+        // Create and pump windows independently on both instances.
+        let win_a = loop_a
+            .active()
+            .create_window(WindowBuilder::new().with_title("Loop A").with_inner_size(Size::new(320.0, 240.0)))
+            .expect("window A");
+        let win_b = loop_b
+            .active()
+            .create_window(WindowBuilder::new().with_title("Loop B").with_inner_size(Size::new(640.0, 480.0)))
+            .expect("window B");
+        assert_ne!(win_a.id(), win_b.id());
+
+        win_a.request_redraw();
+        win_b.request_redraw();
+        let events_a = loop_a.pump_events_collect(Some(Duration::ZERO));
+        let events_b = loop_b.pump_events_collect(Some(Duration::ZERO));
+        assert!(events_a.iter().any(|e| matches!(
+            e,
+            Event::WindowEvent { window_id, event: WindowEvent::RedrawRequested { .. } } if *window_id == win_a.id()
+        )));
+        assert!(events_b.iter().any(|e| matches!(
+            e,
+            Event::WindowEvent { window_id, event: WindowEvent::RedrawRequested { .. } } if *window_id == win_b.id()
+        )));
+
+        // Verify ZERO FerroLocator mutations occurred throughout the entire multi-instance lifecycle.
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IWindowingPlatform>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::input::platform::IClipboard>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::ICursorFactory>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IPlatformSettings>().is_none());
+        assert!(locator.get_service::<dyn ferroui_window::contracts::platform::IPlatformIconLoader>().is_none());
+
+        win_a.close();
+        win_b.close();
+        scope.dispose();
+    }
 }

@@ -421,6 +421,14 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_browser_window_icon_to_data_url(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_browser_window_icon_to_data_url");
     assert!(unsafe { ferro_browser_platform_new(0, std::ptr::null_mut()) } < 0, "ferro_browser_platform_new");
     assert!(unsafe { ferro_browser_windowing_platform_with_options(0, std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_with_options");
+    assert!(unsafe { ferro_browser_windowing_platform_screens(0, std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_screens");
+    assert!(unsafe { ferro_browser_windowing_platform_cursor_factory(0, std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_cursor_factory");
+    assert!(unsafe { ferro_browser_windowing_platform_platform_settings(0, std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_platform_settings");
+    assert!(unsafe { ferro_browser_windowing_platform_icon_loader(0, std::ptr::null_mut()) } < 0, "ferro_browser_windowing_platform_icon_loader");
+}
+
+#[test]
+fn generated_functions_6() {
     let status: FerroStatus = ferro_browser_windowing_platform_register();
     assert!(status <= 0, "ferro_browser_windowing_platform_register");
     assert!(unsafe { ferro_browser_screen_key_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_browser_screen_key_value_equals");

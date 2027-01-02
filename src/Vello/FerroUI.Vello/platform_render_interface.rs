@@ -34,6 +34,7 @@ use std::sync::Arc;
 pub struct PlatformRenderInterface {
     /// The rendering modes in the order they are tried.
     rendering_modes: Vec<VelloRenderingMode>,
+    use_opacity_save_layer: bool,
 }
 
 impl PlatformRenderInterface {
@@ -46,7 +47,10 @@ impl PlatformRenderInterface {
         ferroui_rendering_contracts::diagnostics::MemoryDiagnostics::register_source(
             crate::scene::image_textures::memory_counters,
         );
-        Self { rendering_modes: options.rendering_mode_order() }
+        Self {
+            rendering_modes: options.rendering_mode_order(),
+            use_opacity_save_layer: options.use_opacity_save_layer,
+        }
     }
 
     /// The rendering modes scenes are drawn in, in the order they are tried.
@@ -147,7 +151,12 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
             panic!("Height can't be less than 1");
         }
 
-        Arc::new(RenderTargetBitmapImpl::new(size, dpi, self.rendering_modes.clone()))
+        Arc::new(RenderTargetBitmapImpl::with_use_opacity_save_layer(
+            size,
+            dpi,
+            self.rendering_modes.clone(),
+            self.use_opacity_save_layer,
+        ))
     }
 
     fn create_writeable_bitmap(
@@ -253,14 +262,22 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         #[cfg(feature = "hybrid-webgl")]
         if let Some(graphics_context) = &graphics_api_context {
             match crate::web_gl::VelloWebGlGpu::try_new(graphics_context) {
-                Some(Ok(web_gl)) => return Rc::new(VelloContext::with_web_gl(web_gl, self.rendering_modes.clone())),
+                Some(Ok(web_gl)) => {
+                    return Rc::new(
+                        VelloContext::with_web_gl(web_gl, self.rendering_modes.clone())
+                            .with_use_opacity_save_layer(self.use_opacity_save_layer),
+                    )
+                }
                 Some(Err(error)) => panic!("The Vello backend cannot draw with the WebGL2 context of the canvas: {error}."),
                 None => {}
             }
         }
 
         match graphics_api_context {
-            None => Rc::new(VelloContext::new(self.rendering_modes.clone())),
+            None => Rc::new(
+                VelloContext::new(self.rendering_modes.clone())
+                    .with_use_opacity_save_layer(self.use_opacity_save_layer),
+            ),
             // A scene is drawn into the surface of a window on a device
             // made over the graphics context of the platform.
             // The windows the GPU modes do not draw, on a platform whose
@@ -269,20 +286,31 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             Some(graphics_context) => {
                 match crate::gpu::create_gpu(&graphics_context) {
-                    Some(gpu) => Rc::new(VelloContext::with_gpu(gpu, self.rendering_modes.clone())),
+                    Some(gpu) => Rc::new(
+                        VelloContext::with_gpu(gpu, self.rendering_modes.clone())
+                            .with_use_opacity_save_layer(self.use_opacity_save_layer),
+                    ),
                     None => {
                         let gl_windows = crate::gl_window::VelloGlWindows::try_new(&graphics_context);
-                        Rc::new(VelloContext::new(self.rendering_modes.clone()).with_gl_windows(gl_windows))
+                        Rc::new(
+                            VelloContext::new(self.rendering_modes.clone())
+                                .with_gl_windows(gl_windows)
+                                .with_use_opacity_save_layer(self.use_opacity_save_layer),
+                        )
                     }
                 }
             }
             #[cfg(all(not(any(feature = "hybrid", feature = "gpu")), feature = "opengl", not(target_family = "wasm")))]
             Some(graphics_context) => Rc::new(
                 VelloContext::new(self.rendering_modes.clone())
-                    .with_gl_windows(crate::gl_window::VelloGlWindows::try_new(&graphics_context)),
+                    .with_gl_windows(crate::gl_window::VelloGlWindows::try_new(&graphics_context))
+                    .with_use_opacity_save_layer(self.use_opacity_save_layer),
             ),
             #[cfg(all(not(any(feature = "hybrid", feature = "gpu")), not(feature = "opengl"), not(target_family = "wasm")))]
-            Some(_) => Rc::new(VelloContext::new(self.rendering_modes.clone())),
+            Some(_) => Rc::new(
+                VelloContext::new(self.rendering_modes.clone())
+                    .with_use_opacity_save_layer(self.use_opacity_save_layer),
+            ),
             #[cfg(all(not(any(feature = "hybrid", feature = "gpu")), target_family = "wasm"))]
             Some(_) => panic!(
                 "The Vello backend draws a canvas of a web page with the WebGL2 context of the canvas (the feature \
@@ -322,7 +350,10 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 /// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
 /// takes. Its loading uses none of the options of a render interface (the rendering modes), so one
 /// for the process serves every thread.
-static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface { rendering_modes: Vec::new() };
+static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
+    rendering_modes: Vec::new(),
+    use_opacity_save_layer: false,
+};
 
 /// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
 static BITMAP_DECODER: ferroui_rendering_contracts::platform::BitmapDecoder =

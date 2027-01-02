@@ -16,7 +16,7 @@ pub const API_FINGERPRINT: i64 = -2090864511611357860i64
 pub const SELECTION_FINGERPRINT: i64 = -8696411485830760879i64
 
 /// Model-format-2 fingerprint.
-pub const MODEL_FINGERPRINT: i64 = 5013239231695485465i64
+pub const MODEL_FINGERPRINT: i64 = -4585342828027043916i64
 
 /// Canonical status codes from `ferroui.h`.
 pub const STATUS_OK: i32 = 0i32

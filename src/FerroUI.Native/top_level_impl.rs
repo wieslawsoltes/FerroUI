@@ -43,7 +43,7 @@ use ferroui_microcom::{make_com_with, InterfaceEntry};
 use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
 use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use ferroui_platform_core::utilities::ThreadBound;
-use ferroui_platform_core::{FerroLocator, IDisposable, IPlatformHandle, LocatorExtensions};
+use ferroui_platform_core::{IDisposable, IPlatformHandle};
 use ferroui_windowing_contracts::input::platform::{IClipboard, PlatformDataTransfer};
 use ferroui_windowing_contracts::input::raw::{
     InputDeviceId, InputDeviceKind, PlatformRawDragEvent, PlatformRawGestureEvent, PlatformRawInputEvent,
@@ -171,6 +171,15 @@ impl IPlatformHandle for MacOSTopLevelHandle {
         Some(self.handle_descriptor)
     }
 
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let ptr = NonNull::new(self.ns_view() as *mut c_void)?;
+        Some(RawWindowHandle::AppKit(AppKitWindowHandle::new(ptr)))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        Some(RawDisplayHandle::AppKit(AppKitDisplayHandle::new()))
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -223,6 +232,16 @@ pub(crate) trait TopLevelParent: 'static {
     }
 }
 
+/// Explicit platform service handles injected into [`TopLevelImpl`] from
+/// [`FerroNativePlatform`](crate::ferro_native_platform::FerroNativePlatform)
+/// so top-levels resolve clipboard, screens, and cursors without touching `FerroLocator`.
+#[derive(Clone, Default)]
+pub(crate) struct TopLevelServices {
+    pub(crate) clipboard: Option<Rc<dyn IClipboard>>,
+    pub(crate) screens: Option<Rc<dyn IScreenImpl>>,
+    pub(crate) cursor_factory: Option<Rc<dyn ICursorFactory>>,
+}
+
 /// The state and behaviour every top-level of this backend shares.
 ///
 /// Deviation (DEVIATIONS.md, Native backend): in the reference the top-level
@@ -264,6 +283,8 @@ pub struct TopLevelImpl {
     platform_menu: RefCell<Option<Rc<MacPlatformMenu>>>,
 
     cursor_factory: Option<Rc<dyn ICursorFactory>>,
+    clipboard: Option<Rc<dyn IClipboard>>,
+    screens: RefCell<Option<Rc<dyn IScreenImpl>>>,
 
     factory: ComPtr<IFerroNativeFactory>,
 
@@ -296,8 +317,12 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    #[cfg(test)]
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>) -> Rc<TopLevelImpl> {
-        let locator = FerroLocator::current();
+        Self::with_services(factory, TopLevelServices::default())
+    }
+
+    pub(crate) fn with_services(factory: ComPtr<IFerroNativeFactory>, services: TopLevelServices) -> Rc<TopLevelImpl> {
         Rc::new(TopLevelImpl {
             window_id: WindowId::next(),
             native_control_host: RefCell::new(None),
@@ -318,7 +343,9 @@ impl TopLevelImpl {
             text_menu: RefCell::new(None),
             #[cfg(feature = "platform-menu")]
             platform_menu: RefCell::new(None),
-            cursor_factory: locator.get_service::<dyn ICursorFactory>(),
+            cursor_factory: services.cursor_factory,
+            clipboard: services.clipboard,
+            screens: RefCell::new(services.screens),
             factory,
             saved_logical_size: Cell::new(Size::default()),
             saved_scaling: Cell::new(0.0),
@@ -1018,7 +1045,7 @@ impl TopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn IClipboard>() {
-            let clipboard = FerroLocator::current().get_required_service::<dyn IClipboard>();
+            let clipboard = self.clipboard.clone()?;
             return Some(Rc::new(clipboard));
         }
 
@@ -1028,7 +1055,7 @@ impl TopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
-            let screens = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
+            let screens = self.screens();
             return Some(Rc::new(screens));
         }
 
@@ -1045,9 +1072,8 @@ impl TopLevelImpl {
         // without the feature links none of it.
         #[cfg(feature = "passkeys")]
         if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
-            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
             let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
-                Rc::new(crate::mac_os_credentials::MacCredentials::new(&factory, self.native()?)?);
+                Rc::new(crate::mac_os_credentials::MacCredentials::new(&self.factory, self.native()?)?);
             return Some(Rc::new(credentials));
         }
 
@@ -1177,9 +1203,25 @@ impl TopLevelImpl {
         Some(platform_menu)
     }
 
+    /// Explicit service handles inherited by popups created from this top-level.
+    pub(crate) fn services(&self) -> TopLevelServices {
+        TopLevelServices {
+            clipboard: self.clipboard.clone(),
+            screens: self.screens.borrow().clone(),
+            cursor_factory: self.cursor_factory.clone(),
+        }
+    }
+
     /// The screens service, as the top-level feature.
     pub(crate) fn screens(&self) -> Rc<dyn IScreenImpl> {
-        FerroLocator::current().get_required_service::<dyn IScreenImpl>()
+        if let Some(screens) = self.screens.borrow().clone() {
+            return screens;
+        }
+        let factory = self.factory.clone();
+        let screens: Rc<dyn IScreenImpl> =
+            crate::screen_impl::ScreenImpl::new(move |events| factory.create_screens(Some(events)).check());
+        *self.screens.borrow_mut() = Some(screens.clone());
+        screens
     }
 
     pub(crate) fn dispose(&self) {
@@ -2092,6 +2134,7 @@ pub fn top_level_of(top_level: &dyn ITopLevelImpl) -> Option<&Rc<TopLevelImpl>> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_platform_core::FerroLocator;
     use ferroui_windowing_contracts::input::raw::{RawKeyEventType, RawPointerEventType};
     use ferroui_windowing_contracts::input::{Key, PhysicalKey, RawInputModifiers};
 

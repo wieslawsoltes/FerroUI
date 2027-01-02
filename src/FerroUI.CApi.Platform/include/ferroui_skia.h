@@ -270,6 +270,10 @@ FerroStatus ferro_skia_gpu_render_target_new(FerroHandle skia_gpu, FerroHandle r
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_gpu_render_target_with_text_rendering(FerroHandle skia_gpu, FerroHandle render_target, FerroHandle text_rendering, FerroHandle* out);
 
+// Calls `ferroui_skia::gpu::SkiaGpuRenderTarget::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_gpu_render_target_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
+
 // Calls `ferroui_skia::CombinedGeometryImpl::force_create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_combined_geometry_impl_force_create(int32_t combine_mode, FerroHandle g1, FerroHandle g2, FerroHandle* out);
@@ -325,6 +329,10 @@ FerroStatus ferro_framebuffer_render_target_from_render_target(FerroHandle rende
 // Calls `ferroui_skia::FramebufferRenderTarget::with_text_rendering`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_framebuffer_render_target_with_text_rendering(FerroHandle this, FerroHandle text_rendering, FerroHandle* out);
+
+// Calls `ferroui_skia::FramebufferRenderTarget::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_framebuffer_render_target_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
 
 // Calls `ferroui_skia::GeometryImplBase::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -382,6 +390,10 @@ FerroStatus ferro_rectangle_geometry_impl_new(FerroBaseRect rect, FerroHandle* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_bitmap_impl_new(FerroBasePixelSize size, FerroBaseVector dpi, FerroHandle* out);
 
+// Calls `ferroui_skia::RenderTargetBitmapImpl::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_render_target_bitmap_impl_with_use_opacity_save_layer(FerroBasePixelSize size, FerroBaseVector dpi, bool use_opacity_save_layer, FerroHandle* out);
+
 // Calls `ferroui_skia::RenderTargetBitmapImpl::is_corrupted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_target_bitmap_impl_is_corrupted(FerroHandle this, bool* out);
@@ -401,6 +413,10 @@ FerroStatus ferro_sk_text_blob_builder_cache_clear(void);
 // Calls `ferroui_skia::SkiaContext::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_context_new(FerroHandle gpu, FerroHandle* out);
+
+// Calls `ferroui_skia::SkiaContext::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_context_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
 
 // Calls `ferroui_skia::SkiaOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -469,6 +485,10 @@ FerroStatus ferro_stream_geometry_builder_new(FerroHandle source, FerroHandle* o
 // Calls `ferroui_skia::SurfaceRenderTarget::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_surface_render_target_new(FerroHandle create_info, FerroHandle* out);
+
+// Calls `ferroui_skia::SurfaceRenderTarget::with_use_opacity_save_layer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_surface_render_target_with_use_opacity_save_layer(FerroHandle this, bool use_opacity_save_layer, FerroHandle* out);
 
 // Calls `ferroui_skia::SurfaceRenderTarget::properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
