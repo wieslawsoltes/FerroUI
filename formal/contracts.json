@@ -66837,6 +66837,18 @@
       "pattern": "by_element: RefCell<FxHashMap<usize,"
     },
     {
+      "id": "src.ferro_ui_themes_win_ui.slider_knob_overhangs",
+      "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole",
+      "pattern": "Layoutable::margin_property\\(\\), ::ferroui_base::Thickness::__markup_new_3\\(-2\\.0_f64, -2\\.0_f64, -2\\.0_f64, -2\\.0_f64\\)"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui.slider_thumb_does_not_clip",
+      "file": "src/FerroUI.Themes.WinUI/Controls/Slider.xaml",
+      "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole",
+      "pattern": "x:Key=\"SliderThumbStyle\" TargetType=\"Thumb\">\\s*<!--[^>]*-->\\s*<Setter Property=\"ClipToBounds\" Value=\"False\" />"
+    },
+    {
       "id": "src.ferro_ui_themes_win_ui.scroll_viewer_non_autohide_column_span",
       "file": "src/FerroUI.Themes.WinUI/compiled_xaml.rs",
       "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_scroll_viewer_non_autohide_span_separation_sound",

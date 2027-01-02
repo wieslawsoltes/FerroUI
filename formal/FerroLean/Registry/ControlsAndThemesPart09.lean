@@ -79,6 +79,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootFiles.register_types_module_exports_contract" "controlsAndThemes" "src/FerroUI.Themes.WinUI/register_types.rs" "L46-L66" "register_types.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootFiles.rust_paths_module_exports_contract" "controlsAndThemes" "src/FerroUI.Themes.WinUI/rust_paths.rs" "L1-L21" "rust_paths.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_high_contrast_refcount_edges_and_idempotent" "WinUI HighContrast RefCount" "src/FerroUI.Themes.WinUI/winui_theme.rs" "L269-L284" "WinUITheme update_system_high_contrast no-ops on unchanged follows, installs HighContrast on 0->1, and clears on 1->0.",
+  LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_slider_knob_is_whole" "controlsAndThemes" "src/FerroUI.Themes.WinUI/compiled_xaml.rs" "L88303-L88325" "The knob of a slider is wider than its thumb: a thumb that clips cuts it, and one that does not shows all of it.",
   LawEntry.mk "FerroLean.Src.FerroUIThemesWinUI.RootPart02.winui_scroll_viewer_non_autohide_span_separation_sound" "controlsAndThemes" "src/FerroUI.Themes.WinUI/compiled_xaml.rs" "L34235-L34260" "WinUI ScrollViewer sets PART_ContentPresenter ColumnSpan=1 and RowSpan=1 when AllowAutoHide=False so scrolled content never bleeds behind scrollbars."
 ]
 
