@@ -780,3 +780,67 @@ fn diagrams_are_laid_out_and_keep_their_shapes() {
     assert!(editor.set_diagram(&at, &parts));
     assert_eq!(drawn(editor.document()), with);
 }
+
+#[test]
+fn text_is_read_as_it_is_seen() {
+    let list = concat!(
+        r#"<w:numbering><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/>"#,
+        r#"<w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>"#,
+        r#"<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>"#,
+    );
+    let field = concat!(
+        r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>REF a</w:instrText></w:r>"#,
+        r#"<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>result</w:t></w:r>"#,
+        r#"<w:r><w:fldChar w:fldCharType="end"/></w:r>"#,
+    );
+    let body = format!(
+        concat!(
+            r#"<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>"#,
+            r#"<w:r><w:t xml:space="preserve">See </w:t></w:r>{field}<w:r><w:rPr><w:b/></w:rPr>"#,
+            r#"<w:t>, yes</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r></w:p>"#,
+            r#"<w:tbl><w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid><w:tr>"#,
+            r#"<w:tc><w:p><w:r><w:t>one</w:t></w:r></w:p></w:tc>"#,
+            r#"<w:tc><w:p><w:r><w:t>two</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"#,
+            r#"<w:p><w:r><w:br/><w:t>last</w:t></w:r></w:p><w:sectPr>{page}</w:sectPr>"#,
+        ),
+        field = field,
+        page = PAGE,
+    );
+    let part = (
+        rel::NUMBERING_DEFINITIONS,
+        ct::NUMBERING_DEFINITIONS,
+        "/word/numbering.xml",
+        list,
+    );
+    let document = with_parts(&body, "", &[part]);
+    let layout = laid_out(&document);
+    let painter = PagePainter::new(platform().render_interface().clone());
+    let locator = layout.locator(&painter);
+    let reading = locator.reading(StoryId::BODY);
+    let text = String::from_utf16_lossy(reading.text());
+    assert_eq!(text, "1. See result, yes\none\ntwo\n\u{B}last\n");
+    // Every place leads to the document and back.
+    for offset in 3..text.len() {
+        let position = reading.position(offset, false).unwrap();
+        assert_eq!(reading.offset(&position), offset, "{offset} {position:?}");
+        let position = reading.position(offset, true).unwrap();
+        assert_eq!(reading.offset(&position), offset, "{offset} {position:?}");
+    }
+    let of = |word: &str| {
+        let start = text.find(word).unwrap();
+        reading.range(start..start + word.len()).unwrap()
+    };
+    assert_eq!(document.text_of(&of("result")), "result");
+    assert_eq!(document.text_of(&of("two")), "two");
+    let [(table, place)] = reading.tables() else {
+        panic!("one table expected")
+    };
+    assert_eq!((table.block, &text[place.clone()]), (1, "one\ntwo\n"));
+    let (look, same) = locator.look(&of(", yes").start).unwrap();
+    assert_eq!((look.props.bold, look.size), (Some(true), 10.0));
+    assert_eq!(same.len(), 5);
+    assert_eq!(
+        locator.page_start(0),
+        Some(reading.position(0, false).unwrap())
+    );
+}

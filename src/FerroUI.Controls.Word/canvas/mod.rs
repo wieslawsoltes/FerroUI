@@ -27,13 +27,14 @@ use ferroui_base::input::{Cursor, InputElement, StandardCursorType};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::{DrawingContext, IBrush};
-use ferroui_base::reactive::Subscription;
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Point, Rect, Ref, Size,
     StyledElementImpl, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl, TopLevel};
 use ferroui_word_layout::{PaintOptions, Pale, Reach};
 use ferroui_word_model::edit::{Editor, PlacedControl};
@@ -112,6 +113,8 @@ pub struct WordCanvas {
     tool_handlers: Rc<HandlerList<dyn Fn()>>,
     /// The pages or the zoom are others, so rulers and the like have to follow.
     view_handlers: Rc<HandlerList<dyn Fn()>>,
+    /// The canvas shows what has changed.
+    change_handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     menu_handler: RefCell<Option<MenuHandler>>,
     /// Opens an address of a link.
     link_handler: RefCell<Option<LinkHandler>>,
@@ -133,7 +136,13 @@ ferroui_base::ferro_class_info!(WordCanvas {
     markup: { namespace: "FerroUI.Controls" },
 });
 ferro_impl_classes!(WordCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
-ferro_impl_classes!(WordCanvas: ControlImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for WordCanvas {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::canvas_peer(this)
+    }
+}
 
 impl VisualImpl for WordCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -247,6 +256,7 @@ impl WordCanvas {
             marks: RefCell::default(),
             tool_handlers: Rc::new(HandlerList::new()),
             view_handlers: Rc::new(HandlerList::new()),
+            change_handlers: Rc::new(HandlerList::new()),
             menu_handler: RefCell::default(),
             link_handler: RefCell::default(),
             open_handler: RefCell::default(),
@@ -333,6 +343,21 @@ impl WordCanvas {
             self.view_changed();
         }
         self.update_cursor();
+        for (_, handler) in self.change_handlers.snapshot().iter() {
+            handler(change);
+        }
+        if change.document || change.selection || change.pages {
+            crate::automation::refresh(self);
+        }
+    }
+
+    /// Calls a handler when the canvas shows a change, also of a session that it gets later.
+    pub(crate) fn changed(&self, handler: impl Fn(SessionChange) + 'static) -> Subscription {
+        let handlers = Rc::clone(&self.change_handlers);
+        let token = handlers.add(Rc::new(handler));
+        Subscription::new(Disposable::create(move || {
+            handlers.remove(token);
+        }))
     }
 
     fn view_changed(&self) {

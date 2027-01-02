@@ -84,6 +84,8 @@ pub(crate) struct ParagraphNode {
     /// The widths of the widest word and of the whole text on one line.
     pub widths: StdCell<Option<(f32, f32)>>,
     pub extras: OnceCell<Extras>,
+    /// The text as it is read aloud.
+    pub reading: OnceCell<Rc<crate::reading::Reading>>,
     /// When the glyphs were used last.
     pub touched: StdCell<u64>,
     /// A shape in a line can have the height of its text.
@@ -601,6 +603,7 @@ impl Builder<'_> {
             lines: RefCell::default(),
             widths: StdCell::new(None),
             extras: OnceCell::new(),
+            reading: OnceCell::new(),
             touched: StdCell::new(0),
             fitted: has_fitted(paragraph),
             wide: has_wide_equation(paragraph),

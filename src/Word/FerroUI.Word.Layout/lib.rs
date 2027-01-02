@@ -14,6 +14,7 @@ mod node;
 mod objects;
 mod page;
 mod paint;
+mod reading;
 mod shape;
 mod table;
 #[cfg(test)]
@@ -34,4 +35,5 @@ pub use paint::{
     document_theme, read_diagram, write_diagram, DocumentChart, PagePainter, PaintOptions, Pale,
     BORDER_PICTURES,
 };
+pub use reading::{StoryReading, TextLook};
 pub use shape::author_color;

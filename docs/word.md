@@ -109,6 +109,25 @@ A page gets the pictures that lie in its folder. Nothing is ever read from the n
 Copied content is on the clipboard as rich text, as a page and as text, and what other programs
 offer is pasted with its looks: from word processors as rich text, from browsers as a page.
 
+## Two versions of a document
+
+`Document::compare` has the revised document with what changed since the original one as tracked
+changes: words, looks, rows and cells of tables, moved paragraphs, headers, footnotes and text boxes.
+Accepting all of them gives the revised document, and rejecting them the text of the original one.
+`Document::combine` takes two copies that two people have changed and gives one with the changes and
+the comments of both.
+
+```rust
+use ferroui_word_model::edit::CompareSettings;
+use ferroui_word_model::Document;
+
+let options = CompareSettings { moves: false, ..CompareSettings::default() };
+let changes = Document::compare(&original, &revised, &options);
+```
+
+In the editor both are under Compare in the Review tab, and `WordEditor::show_changes` shows a result
+with the list of its changes.
+
 ## What the layout knows
 
 Beside the lines, tables, columns, floating objects, footnotes and endnotes of every document, the
@@ -127,6 +146,17 @@ The editor checks the text with the checker of the platform, or with any other `
 an application registers. Linux has none: there `ferroui-spelling` reads the dictionaries that are
 installed, or those an application brings. Wrong words get a wave, suggestions are in the context
 menu, and the Spelling pane (F7) goes through the document. Each run is checked in its own language.
+
+## Screen readers
+
+The pages have an automation peer with the text pattern: a screen reader goes through the text by
+letters, words, lines, paragraphs and pages, follows the caret and the selection, and asks for the
+looks of text. Numbers of lists and notes are read, and the codes of fields and hidden text are not.
+Tables with their cells, pictures, shapes and equations are parts of their own. They have the
+alternative text as their name, and the text of cells and shapes can be replaced.
+
+A control that draws its text itself gets the same with `PartsAutomationPeer` and `AutomationText` of
+`ferroui-controls-office`.
 
 ## Printing and PDF
 

@@ -16,6 +16,7 @@ pub use generated::*;
 
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
+mod automation;
 mod canvas;
 mod charts;
 mod clipboard;

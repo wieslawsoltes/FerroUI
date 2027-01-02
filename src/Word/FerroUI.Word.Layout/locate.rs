@@ -5,7 +5,7 @@ use crate::flow::{Content, Fragment, FragmentKind, ParagraphBox};
 use crate::lines::LineBox;
 use crate::node::{Node, ParagraphNode};
 use crate::objects::{self, FloatBox, FloatContent, Inline};
-use crate::page::{Layout, Part};
+use crate::page::{Layout, Part, StoryNodes};
 use crate::paint::PagePainter;
 use crate::shape::Shape;
 use crate::table::TableBox;
@@ -353,7 +353,7 @@ struct Found {
 /// Finds places on the pages of a [`Layout`]. Pages that are not made yet are not searched.
 #[derive(Clone, Copy)]
 pub struct Locator<'a> {
-    layout: &'a Layout,
+    pub(crate) layout: &'a Layout,
     painter: &'a PagePainter,
 }
 
@@ -1715,6 +1715,32 @@ impl Locator<'_> {
         Some(edges.windows(2).map(width).collect())
     }
 
+    /// The first place of the body that is on a page.
+    pub fn page_start(&self, page: usize) -> Option<Position> {
+        let at = self.layout.pages.get(page)?;
+        let body = at
+            .page
+            .parts
+            .iter()
+            .find(|part| part.kind == StoryKind::Body)?;
+        let mut spot = self.spot(page, body);
+        loop {
+            let fragment = spot.content.blocks.first()?;
+            match &fragment.kind {
+                FragmentKind::Paragraph(paragraph) => {
+                    let shape = self.shape(page, &paragraph.node);
+                    let line = paragraph.boxes().first()?.line.range().start;
+                    let path = spot.base.path(fragment.block);
+                    return Some(Position::new(StoryId::BODY, path, shape.offset(line)));
+                }
+                FragmentKind::Table(table) if !table.cells.is_empty() => {
+                    spot = spot.cell(fragment.block, table, 0);
+                }
+                FragmentKind::Table(_) => return None,
+            }
+        }
+    }
+
     /// The corner of each table on a page, for the handle that selects or moves it.
     pub fn tables(&self, page: usize, story: StoryId) -> Vec<(Path, Patch)> {
         let mut tables = Vec::new();
@@ -1731,7 +1757,14 @@ impl Locator<'_> {
         tables
     }
 
-    fn node(&self, position: &Position) -> Option<Rc<ParagraphNode>> {
+    /// The nodes of a header, a note or a text box.
+    pub(crate) fn story_nodes(&self, story: StoryId) -> Rc<StoryNodes> {
+        let context = &self.layout.context;
+        let known = context.stories.borrow().get(&story).cloned();
+        known.unwrap_or_else(|| context.story(story, None))
+    }
+
+    pub(crate) fn node(&self, position: &Position) -> Option<Rc<ParagraphNode>> {
         fn within(nodes: &[Node], path: &Path) -> Option<Rc<ParagraphNode>> {
             let mut node = nodes.get(path.block as usize)?;
             for step in &path.steps {
@@ -1749,9 +1782,7 @@ impl Locator<'_> {
         if position.story == StoryId::BODY {
             return within(&self.layout.outline.nodes, &position.path);
         }
-        let context = &self.layout.context;
-        let known = context.stories.borrow().get(&position.story).cloned();
-        let story = known.unwrap_or_else(|| context.story(position.story, None));
+        let story = self.story_nodes(position.story);
         let outline = story.outline.borrow();
         within(&outline.nodes, &position.path)
     }
