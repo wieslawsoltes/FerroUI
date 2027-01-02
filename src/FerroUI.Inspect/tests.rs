@@ -442,3 +442,297 @@ fn one_inspector_serves_the_tools_and_the_targets() {
         window.close();
     });
 }
+
+#[test]
+fn combined_tree_computed_bounds_and_style_origins_report_full_semantics() {
+    run(|| {
+        use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
+        use ferroui_base::styling::{Setter, Style};
+        use ferroui_base::Thickness;
+
+        let (window, button, text, mut inspector) = fixture();
+        let button_id = inspector.node_id(&button);
+        let text_id = inspector.node_id(&text);
+
+        // Attach XAML source location and local + styled values to exercise origins.
+        let boxed_btn: BoxedValue = Rc::new(button.clone());
+        XamlSourceInfo::set_xaml_source_info(
+            &boxed_btn,
+            Some(XamlSourceInfo::new(12, 5, Some("/app/MainView.xaml"))),
+        );
+        button.set_width(140.0);
+        button.set_margin(Thickness::new(4.0, 6.0, 8.0, 10.0));
+        button.set_padding(Thickness::new(2.0, 3.0, 4.0, 5.0));
+
+        // Add a window-level style targeting Button to verify non-local frame classification.
+        let style = Style::new();
+        style.set_selector(Some(ferroui_base::styling::Selectors::of_type::<Button>()));
+        style.setters().add(Setter::new(
+            ferroui_base::layout::Layoutable::min_height_property(),
+            32.0_f64,
+        ));
+        window.styles().add(style);
+        window.update_layout();
+        window.capture_rendered_frame();
+
+        // 1. Combined logical + visual tree with bounds and source locations.
+        let combined = inspector
+            .execute(
+                "get_tree",
+                &json!({
+                    "tree": "combined",
+                    "depth": 8,
+                    "include_source": true,
+                    "include_bounds": true
+                }),
+            )
+            .unwrap();
+        fn find_node<'a>(nodes: &'a [Value], id: u64) -> Option<&'a Value> {
+            for node in nodes {
+                if node["node_id"].as_u64() == Some(id) {
+                    return Some(node);
+                }
+                if let Some(children) = node["children"].as_array() {
+                    if let Some(found) = find_node(children, id) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        let btn_node = find_node(combined.as_array().unwrap(), button_id)
+            .expect("button must appear in combined tree");
+        assert_eq!(btn_node["in_visual_tree"], true);
+        assert_eq!(btn_node["in_logical_tree"], true);
+        assert!(btn_node["visual_parent_id"].is_u64());
+        assert!(btn_node["logical_parent_id"].is_u64());
+        assert!(btn_node["visual_children"].is_array());
+        assert!(btn_node["logical_children"].is_array());
+        assert_eq!(btn_node["source"]["uri"], "file:///app/MainView.xaml");
+        assert_eq!(btn_node["source"]["line"], 12);
+        assert!(btn_node["bounds"]["width"].as_f64().unwrap() >= 140.0);
+
+        // 2. Computed bounds with local/window/physical boxes, DPI, affine matrix, and layout state.
+        let bounds = inspector
+            .execute("get_computed_bounds", &json!({ "node_id": button_id }))
+            .unwrap();
+        assert_eq!(bounds["node_id"], button_id);
+        assert!(bounds["dpi_scale"].as_f64().unwrap() > 0.0);
+        assert_eq!(bounds["local"]["bounds"]["width"].as_f64().unwrap(), 140.0);
+        assert!(bounds["window"]["bounds"]["width"].as_f64().unwrap() >= 140.0);
+        assert!(bounds["physical"]["bounds"]["width"].as_f64().unwrap() >= 140.0);
+        assert_eq!(bounds["thickness"]["margin"]["left"], 4.0);
+        assert_eq!(bounds["thickness"]["margin"]["bottom"], 10.0);
+        assert_eq!(bounds["thickness"]["padding"]["left"], 2.0);
+        assert_eq!(bounds["thickness"]["padding"]["bottom"], 5.0);
+        assert_eq!(bounds["transform_to_window"].as_array().unwrap().len(), 6);
+        assert_eq!(bounds["layout"]["is_visible"], true);
+        assert_eq!(bounds["layout"]["is_measure_valid"], true);
+        assert_eq!(bounds["layout"]["is_arrange_valid"], true);
+
+        // 3. Style origins: frames, per-property effective origins, contributors, inherited styles.
+        let origins = inspector
+            .execute(
+                "get_style_origins",
+                &json!({
+                    "node_id": button_id,
+                    "properties": ["Width", "MinHeight", "FontSize"],
+                    "include_inherited": true
+                }),
+            )
+            .unwrap();
+        assert_eq!(origins["node_id"], button_id);
+        assert_eq!(origins["source"]["uri"], "file:///app/MainView.xaml");
+        let frames = origins["frames"].as_array().unwrap();
+        assert!(!frames.is_empty());
+        assert!(frames.iter().any(|f| f["origin"] == "local"));
+        let props = origins["properties"].as_array().unwrap();
+        let width_prop = props.iter().find(|p| p["property"] == "Width").unwrap();
+        assert_eq!(width_prop["origin"], "local");
+        assert!(!width_prop["contributors"].as_array().unwrap().is_empty());
+        let min_h_prop = props.iter().find(|p| p["property"] == "MinHeight").unwrap();
+        assert_eq!(min_h_prop["origin"], "style");
+        assert!(origins["inherited"].is_array());
+
+        // 4. Password redaction in get_style_origins.
+        text.set_password_char('*');
+        TextInputOptions::set_content_type(&text.clone().upcast(), TextInputContentType::Password);
+        text.set_text(Some("TopSecret99"));
+        let pwd_origins = inspector
+            .execute(
+                "get_style_origins",
+                &json!({ "node_id": text_id, "properties": ["Text"] }),
+            )
+            .unwrap();
+        assert!(
+            !pwd_origins.to_string().contains("TopSecret99"),
+            "password leaked in style origins: {pwd_origins}"
+        );
+
+        window.close();
+    });
+}
+
+#[test]
+fn headless_simulate_input_and_live_framebuffer_capture_work_end_to_end() {
+    run(|| {
+        let (window, button, text, mut inspector) = fixture();
+        let window_id = inspector.node_id(&window);
+        let button_id = inspector.node_id(&button);
+        let text_id = inspector.node_id(&text);
+
+        let clicks = Rc::new(Cell::new(0));
+        let count = clicks.clone();
+        let _sub = button.click(move |_, _| count.set(count.get() + 1));
+
+        // Permission check: simulate_input requires allow_input.
+        inspector.permissions.allow_input = false;
+        assert!(inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": button_id, "action": "click" })
+            )
+            .is_err());
+        inspector.permissions.allow_input = true;
+
+        // Native ferroui-headless click + double_click + drag + text + key_press + wheel + touch + pump_frame.
+        let click_res = inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": button_id, "action": "click", "pump_frame": true }),
+            )
+            .unwrap();
+        assert_eq!(click_res["backend"], "ferroui-headless");
+        assert_eq!(click_res["action"], "click");
+        assert_eq!(clicks.get(), 1);
+
+        let dbl = inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": button_id, "action": "double_click" }),
+            )
+            .unwrap();
+        assert_eq!(dbl["backend"], "ferroui-headless");
+        assert!(clicks.get() >= 2);
+
+        let typed = inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": text_id, "action": "text", "text": "headless-bridge" }),
+            )
+            .unwrap();
+        assert_eq!(typed["backend"], "ferroui-headless");
+        assert_eq!(text.text().as_deref(), Some("headless-bridge"));
+
+        inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": text_id, "action": "key_press", "key": "Ctrl+A" }),
+            )
+            .unwrap();
+        inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": text_id, "action": "text", "text": "replaced" }),
+            )
+            .unwrap();
+        assert_eq!(text.text().as_deref(), Some("replaced"));
+
+        let drag = inspector
+            .execute(
+                "simulate_input",
+                &json!({
+                    "node_id": window_id,
+                    "action": "drag",
+                    "x": 10.0,
+                    "y": 10.0,
+                    "to_x": 60.0,
+                    "to_y": 40.0,
+                    "steps": 4
+                }),
+            )
+            .unwrap();
+        assert_eq!(drag["backend"], "ferroui-headless");
+
+        let wheel = inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": window_id, "action": "wheel", "delta_x": 0.0, "delta_y": -1.0 }),
+            )
+            .unwrap();
+        assert_eq!(wheel["backend"], "ferroui-headless");
+
+        for action in ["touch_down", "touch_move", "touch_up"] {
+            let touch = inspector
+                .execute(
+                    "simulate_input",
+                    &json!({ "node_id": window_id, "action": action, "x": 20.0, "y": 20.0, "touch_id": 7 }),
+                )
+                .unwrap();
+            assert_eq!(touch["backend"], "ferroui-headless");
+        }
+
+        let pumped = inspector
+            .execute(
+                "simulate_input",
+                &json!({ "node_id": window_id, "action": "pump_frame" }),
+            )
+            .unwrap();
+        assert_eq!(pumped["ok"], true);
+        assert_eq!(pumped["action"], "pump_frame");
+
+        // Live framebuffer capture via shared execute() (exercises prepare + run outside borrow).
+        let shared = Inspector::shared();
+        shared.borrow_mut().register_root(&window);
+        let shared_window_id = shared.borrow_mut().node_id(&window);
+        let shared_button_id = shared.borrow_mut().node_id(&button);
+        let perms = Permissions {
+            allow_input: true,
+            allow_property_writes: true,
+        };
+
+        let png_fb = execute(
+            "capture_framebuffer",
+            &json!({ "node_id": shared_window_id, "format": "png", "pump_frame": true }),
+            perms,
+        )
+        .unwrap();
+        assert_eq!(png_fb["mimeType"], "image/png");
+        assert!(png_fb["width"].as_u64().unwrap() > 0);
+        assert!(png_fb["height"].as_u64().unwrap() > 0);
+        assert_eq!(png_fb["pixel_hash"].as_str().unwrap().len(), 16);
+        assert!(png_fb["backend"].as_str().is_some());
+        let png_bytes = base64::engine::general_purpose::STANDARD
+            .decode(png_fb["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(&png_bytes[..8], b"\x89PNG\r\n\x1a\n");
+
+        // Cropped RGBA8 framebuffer of a specific child node.
+        let rgba_fb = execute(
+            "capture_framebuffer",
+            &json!({
+                "node_id": shared_button_id,
+                "format": "rgba8",
+                "clip": { "x": 0.0, "y": 0.0, "width": 16.0, "height": 12.0 }
+            }),
+            perms,
+        )
+        .unwrap();
+        assert_eq!(rgba_fb["mimeType"], "application/octet-stream");
+        let raw_bytes = base64::engine::general_purpose::STANDARD
+            .decode(rgba_fb["data"].as_str().unwrap())
+            .unwrap();
+        let rw = rgba_fb["width"].as_u64().unwrap() as usize;
+        let rh = rgba_fb["height"].as_u64().unwrap() as usize;
+        assert_eq!(raw_bytes.len(), rw * rh * 4);
+
+        // RuntimeEvents ring recorded input & framebuffer events.
+        let events = execute("get_runtime_events", &json!({ "after": 0 }), perms).unwrap();
+        let list = events["events"].as_array().unwrap();
+        assert!(list.iter().any(|e| e["kind"] == "input_injected"));
+        assert!(list.iter().any(|e| e["kind"] == "framebuffer_captured"));
+
+        window.close();
+    });
+}
+

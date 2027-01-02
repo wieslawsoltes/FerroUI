@@ -69,8 +69,8 @@ pub use ferroui_rendering_contracts::platform::{
 };
 pub use ferroui_rendering_contracts::platform::IGlyphRunImpl;
 pub use ferroui_rendering_contracts::platform::{
-    render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
-    IPlatformRenderInterface, IPlatformRenderInterfaceContext, MemoryTrimLevel,
+    render_interface_backend_name, render_interface_supports_dawn, render_interface_supports_open_gl,
+    render_interface_supports_vulkan, IPlatformRenderInterface, IPlatformRenderInterfaceContext, MemoryTrimLevel,
 };
 pub use ferroui_rendering_contracts::platform::{IPlatformRenderInterfaceRegion, PlatformPixelRegion};
 pub use ferroui_rendering_contracts::platform::{

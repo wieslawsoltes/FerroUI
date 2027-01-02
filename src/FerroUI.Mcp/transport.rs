@@ -60,12 +60,14 @@ pub fn stdio(client: Client, protocol_output: std::fs::File) -> io::Result<()> {
     std::thread::spawn(move || {
         let mut cursor = 0;
         while !logger_client.stop.load(Ordering::Acquire) {
-            for message in logger_session.logs(&mut cursor) {
+            let mut outgoing = logger_session.logs(&mut cursor);
+            outgoing.extend(logger_session.drain_resource_updates());
+            for message in outgoing {
                 let mut out = logger_output.lock().unwrap();
                 let _ = writeln!(out, "{message}");
                 let _ = out.flush();
             }
-            std::thread::sleep(Duration::from_millis(100));
+            std::thread::sleep(Duration::from_millis(50));
         }
     });
     let mut input = io::stdin().lock();
@@ -495,7 +497,8 @@ fn stream_logs(
                 *used = Instant::now();
             }
         }
-        let messages = session.logs(&mut cursor);
+        let mut messages = session.logs(&mut cursor);
+        messages.extend(session.drain_resource_updates());
         let text = if messages.is_empty() {
             ": keepalive\n\n".into()
         } else {
@@ -506,7 +509,7 @@ fn stream_logs(
         };
         write!(stream, "{:x}\r\n{}\r\n", text.len(), text)?;
         stream.flush()?;
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(Duration::from_millis(100));
     }
     stream.write_all(b"0\r\n\r\n")?;
     stream.flush()

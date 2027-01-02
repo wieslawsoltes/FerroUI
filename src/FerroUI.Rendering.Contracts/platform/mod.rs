@@ -78,9 +78,9 @@ pub use i_geometry_context::IGeometryContext;
 pub use i_geometry_impl::{IGeometryImpl, IHitTestGeometry};
 pub use i_glyph_run_impl::IGlyphRunImpl;
 pub use i_platform_render_interface::{
-    register_memory_trim_handler, render_interface_supports_dawn, render_interface_supports_open_gl,
-    render_interface_supports_vulkan, request_memory_trim, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
-    MemoryTrimLevel,
+    register_memory_trim_handler, render_interface_backend_name, render_interface_supports_dawn,
+    render_interface_supports_open_gl, render_interface_supports_vulkan, request_memory_trim,
+    IPlatformRenderInterface, IPlatformRenderInterfaceContext, MemoryTrimLevel,
 };
 pub use i_platform_render_interface_region::{IPlatformRenderInterfaceRegion, PlatformPixelRegion};
 pub use i_render_target::IRenderTarget;

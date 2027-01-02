@@ -62,6 +62,10 @@ impl Deref for PlatformRenderInterface {
 }
 
 impl IPlatformRenderInterface for PlatformRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        self.inner.backend_name()
+    }
+
     fn supports_compositing_layers(&self) -> bool {
         self.inner.supports_compositing_layers()
     }

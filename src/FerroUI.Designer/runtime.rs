@@ -773,6 +773,13 @@ impl RuntimePreview {
         self.objects.get(&id).and_then(WeakRef::upgrade)
     }
 
+    pub(crate) fn mapped_visuals(&self) -> Vec<(NodeId, Ref<Visual>)> {
+        self.objects
+            .iter()
+            .filter_map(|(&source_id, weak)| weak.upgrade().map(|visual| (source_id, visual)))
+            .collect()
+    }
+
     /// Stage scenarios address one authored owner. A template can produce several
     /// live instances of that source node; choosing the ordinary map's first item
     /// would apply a scenario to an arbitrary instance. Keep normal authoring map

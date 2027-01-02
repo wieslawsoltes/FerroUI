@@ -48,6 +48,10 @@ macro_rules! delegate {
 }
 
 impl IPlatformRenderInterface for SvgPlatformRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        "Skia.Svg"
+    }
+
     delegate! {
         fn create_ellipse_geometry(&self,rect:Rect) -> Arc<dyn IGeometryImpl>;
         fn create_line_geometry(&self,p1:Point,p2:Point) -> Arc<dyn IGeometryImpl>;

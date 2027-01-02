@@ -667,6 +667,10 @@ impl Browser {
                             .map_err(Error::from),
                         false,
                     ),
+                    PreparedCommand::SimulateInput { target, args } => (
+                        InspectTarget::run_simulate_input(&target, &args).map_err(Error::from),
+                        false,
+                    ),
                     PreparedCommand::PageAction {
                         action,
                         args,

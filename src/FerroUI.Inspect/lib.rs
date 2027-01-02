@@ -5,7 +5,10 @@
 //! properties, styles, selectors, layout boxes, screenshots and highlights. All methods run on the
 //! UI thread. IDs are weak, stable for an object's lifetime, never reused, and start at 2 (0 and 1
 //! are left to protocols, such as CDP's document node).
+mod bridge;
 mod frames;
+mod framebuffer;
+mod headless_input;
 mod input;
 mod keyboard;
 mod layout_overflow;
@@ -15,12 +18,17 @@ mod logs;
 mod property_trace;
 mod schema;
 mod source;
+mod style_origins;
 pub mod target;
 mod template_sources;
 mod text_contrast;
 mod ui_profile;
 mod visual_checks;
 use base64::Engine;
+pub use bridge::{
+    has_document_bridge, register_document_bridge, with_document_bridge, DocumentBridge,
+    DocumentBridgeGuard, RuntimeEvent, RuntimeEventGuard, RuntimeEvents,
+};
 use ferroui_base::controls::{IResourceHost, ResourceKey};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingOperations, BindingPriority};
@@ -72,12 +80,16 @@ pub enum TreeKind {
     #[default]
     Visual,
     Logical,
+    /// Unified visual + logical tree exposing both parent/child relationships, templated parents,
+    /// classes, and source locations in one snapshot.
+    Combined,
     Automation,
 }
 impl TreeKind {
-    fn parse(name: &str) -> Self {
+    pub fn parse(name: &str) -> Self {
         match name {
             "logical" => Self::Logical,
+            "combined" => Self::Combined,
             "automation" => Self::Automation,
             _ => Self::Visual,
         }
@@ -112,10 +124,15 @@ impl PropertyInfo {
 #[derive(Clone)]
 pub struct StyleFrame {
     pub kind: String,
+    /// Canonical origin classification (`"local"`, `"style"`, `"theme"`, `"template"`,
+    /// `"animation"`, `"user-agent"`, or `"regular"`).
+    pub origin: String,
     /// The selector of a style, or `Theme <type>` of a control theme.
     pub selector: Option<String>,
     pub active: bool,
     pub priority: String,
+    /// Authored XAML or RSX location of the originating `Style`/`ControlTheme`, when recorded.
+    pub source: Option<Value>,
     pub setters: Vec<(String, Option<BoxedValue>)>,
 }
 
@@ -390,6 +407,27 @@ impl Inspector {
                         .collect()
                 })
                 .unwrap_or_default(),
+            TreeKind::Combined => {
+                let mut combined: Vec<Ref<FerroObject>> = object
+                    .cast::<Visual>()
+                    .map(|o| {
+                        o.visual_children()
+                            .to_vec()
+                            .into_iter()
+                            .map(Ref::upcast)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if let Some(styled) = object.cast::<StyledElement>() {
+                    for logical_child in styled.logical_children().to_vec() {
+                        let logical_obj: Ref<FerroObject> = logical_child.upcast();
+                        if !combined.contains(&logical_obj) {
+                            combined.push(logical_obj);
+                        }
+                    }
+                }
+                combined
+            }
         };
         if self.overlays.is_empty() {
             return children;
@@ -501,25 +539,48 @@ impl Inspector {
             .applied_frames()
             .iter()
             .map(|frame| {
-                let source = frame.source().and_then(|s| ValueTypes::as_object(&*s));
-                let selector = source
+                let source_obj = frame.source().and_then(|s| ValueTypes::as_object(&*s));
+                let is_style = source_obj
+                    .as_ref()
+                    .and_then(|s| s.cast::<Style>())
+                    .is_some();
+                let is_theme = source_obj
+                    .as_ref()
+                    .and_then(|s| s.cast::<ControlTheme>())
+                    .is_some();
+                let selector = source_obj
                     .as_ref()
                     .and_then(|s| s.cast::<Style>())
                     .and_then(|s| s.selector())
                     .map(|s| s.to_string_with_owner(None))
                     .or_else(|| {
-                        source.and_then(|s| s.cast::<ControlTheme>()).map(|t| {
-                            format!(
-                                "Theme {}",
-                                t.target_type().map(TypeInfo::name).unwrap_or_default()
-                            )
-                        })
+                        source_obj
+                            .as_ref()
+                            .and_then(|s| s.cast::<ControlTheme>())
+                            .map(|t| {
+                                format!(
+                                    "Theme {}",
+                                    t.target_type().map(TypeInfo::name).unwrap_or_default()
+                                )
+                            })
                     });
+                let source_loc = source_obj.as_ref().and_then(|s| source::location(s));
+                let kind = format!("{:?}", frame.type_());
+                let priority = format!("{:?}", frame.priority());
+                let origin = style_origins::classify_frame_origin(
+                    &kind,
+                    &priority,
+                    is_style || source_loc.is_some(),
+                    is_theme,
+                )
+                .to_owned();
                 StyleFrame {
-                    kind: format!("{:?}", frame.type_()),
+                    kind,
+                    origin,
                     selector,
                     active: frame.is_active(),
-                    priority: format!("{:?}", frame.priority()),
+                    priority,
+                    source: source_loc,
                     setters: frame
                         .values()
                         .into_iter()
@@ -790,6 +851,8 @@ impl Inspector {
         tree: TreeKind,
         depth: u64,
         properties: Option<&Value>,
+        include_source: bool,
+        include_bounds: bool,
         visited: &mut HashSet<NodeId>,
     ) -> Value {
         let object = if tree == TreeKind::Automation {
@@ -802,6 +865,65 @@ impl Inspector {
             return json!({"node_id":id,"truncated":true});
         }
         let mut result = self.describe(&object, properties);
+        let visual_object = Self::visual_object(&object);
+        if tree == TreeKind::Combined {
+            let visual_parent_id = visual_object
+                .cast::<Visual>()
+                .and_then(|v| v.visual_parent())
+                .map(|p| self.node_id(&p.upcast::<FerroObject>()));
+            let logical_parent_id = visual_object
+                .cast::<StyledElement>()
+                .and_then(|s| s.parent())
+                .map(|p| self.node_id(&p.upcast::<FerroObject>()));
+            let templated_parent_id = visual_object
+                .cast::<StyledElement>()
+                .and_then(|s| s.templated_parent())
+                .map(|p| self.node_id(&p));
+            let visual_children: Vec<NodeId> = self
+                .children(&object, TreeKind::Visual)
+                .iter()
+                .map(|c| self.node_id(c))
+                .collect();
+            let logical_children: Vec<NodeId> = self
+                .children(&object, TreeKind::Logical)
+                .iter()
+                .map(|c| self.node_id(c))
+                .collect();
+            let mut classes = Vec::new();
+            let mut pseudo_classes = Vec::new();
+            if let Some(styled) = visual_object.cast::<StyledElement>() {
+                for cls in styled.classes().snapshot().iter() {
+                    if cls.starts_with(':') {
+                        pseudo_classes.push(cls.clone());
+                    } else {
+                        classes.push(cls.clone());
+                    }
+                }
+            }
+            let in_visual_tree = visual_object
+                .cast::<Visual>()
+                .is_some_and(|v| v.visual_root().is_some() || v.cast::<TopLevel>().is_some());
+            let in_logical_tree = visual_object
+                .cast::<StyledElement>()
+                .is_some_and(|s| s.parent().is_some() || s.cast::<TopLevel>().is_some());
+            result["visual_parent_id"] = json!(visual_parent_id);
+            result["logical_parent_id"] = json!(logical_parent_id);
+            result["templated_parent_id"] = json!(templated_parent_id);
+            result["visual_children"] = json!(visual_children);
+            result["logical_children"] = json!(logical_children);
+            result["in_visual_tree"] = json!(in_visual_tree);
+            result["in_logical_tree"] = json!(in_logical_tree);
+            result["classes"] = json!(classes);
+            result["pseudo_classes"] = json!(pseudo_classes);
+            result["source"] = source::location(&visual_object).unwrap_or(Value::Null);
+        } else if include_source {
+            result["source"] = source::location(&visual_object).unwrap_or(Value::Null);
+        }
+        if include_bounds {
+            if let Ok(bounds) = self.computed_bounds(&visual_object, None) {
+                result["computed_bounds"] = bounds;
+            }
+        }
         let children = self.children(&object, tree);
         result["child_count"] = json!(children.len());
         if depth > 0 {
@@ -811,7 +933,15 @@ impl Inspector {
                     result["truncated"] = json!(true);
                     break;
                 }
-                snapshots.push(self.tree(child, tree, depth - 1, properties, visited));
+                snapshots.push(self.tree(
+                    child,
+                    tree,
+                    depth - 1,
+                    properties,
+                    include_source,
+                    include_bounds,
+                    visited,
+                ));
             }
             result["children"] = Value::Array(snapshots);
         } else if !children.is_empty() {
@@ -906,7 +1036,7 @@ impl Inspector {
         validate(name, args)?;
         catch(|| {
             if is_input(name) {
-                let object = self.prepare_input(args, permissions)?;
+                let object = self.prepare_input(name, args, permissions)?;
                 return input_result(name, &object, args, permissions);
             }
             self.execute_inner(name, args, permissions)
@@ -915,6 +1045,7 @@ impl Inspector {
 
     fn prepare_input(
         &mut self,
+        name: &str,
         args: &Value,
         permissions: Permissions,
     ) -> Result<Ref<FerroObject>, String> {
@@ -922,6 +1053,14 @@ impl Inspector {
             return Err("Input is disabled".into());
         }
         self.prune();
+        if name == "simulate_input" && args["node_id"].is_null() {
+            return self
+                .windows()
+                .into_iter()
+                .next()
+                .map(Ref::upcast)
+                .ok_or_else(|| "No window available".into());
+        }
         self.object(args)
     }
 
@@ -946,6 +1085,8 @@ impl Inspector {
                 let roots = self.roots(args)?;
                 let mut visited = HashSet::new();
                 let tree = TreeKind::parse(args["tree"].as_str().unwrap_or("visual"));
+                let include_source = args["include_source"].as_bool().unwrap_or(false);
+                let include_bounds = args["include_bounds"].as_bool().unwrap_or(false);
                 Ok(Value::Array(
                     roots
                         .into_iter()
@@ -955,6 +1096,8 @@ impl Inspector {
                                 tree,
                                 args["depth"].as_u64().unwrap_or(8),
                                 args.get("properties"),
+                                include_source,
+                                include_bounds,
                                 &mut visited,
                             )
                         })
@@ -985,6 +1128,33 @@ impl Inspector {
                 args["node_id"].as_u64().unwrap(),
                 args["window_id"].as_u64().unwrap(),
             ),
+            "get_computed_bounds" => {
+                let object = self.object(args)?;
+                let explicit_window = match args["window_id"].as_u64() {
+                    Some(wid) => Some(
+                        self.resolve(wid)?
+                            .cast::<TopLevel>()
+                            .ok_or("window_id does not refer to a TopLevel window")?,
+                    ),
+                    None => None,
+                };
+                self.computed_bounds(&object, explicit_window.as_ref())
+            }
+            "get_style_origins" => {
+                let object = self.object(args)?;
+                let filter: Option<Vec<String>> = args
+                    .get("properties")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    });
+                let include_inactive = args["include_inactive"].as_bool().unwrap_or(true);
+                let include_inherited = args["include_inherited"].as_bool().unwrap_or(true);
+                self.style_origins(&object, filter.as_deref(), include_inactive, include_inherited)
+            }
             "get_template_sources" => template_sources::list(&Self::visual_object(&self.object(args)?)),
             "get_element_at" => {
                 let root = Self::visual_object(&self.object(args)?)
@@ -1010,8 +1180,10 @@ impl Inspector {
                     return Err("Property writes are disabled".into());
                 }
                 let object = Self::visual_object(&self.object(args)?);
+                let target_id = self.node_id(&object);
                 let name = args["property"].as_str().unwrap();
-                let property = if args["clear"].as_bool().unwrap_or(false) {
+                let cleared = args["clear"].as_bool().unwrap_or(false);
+                let property = if cleared {
                     Self::clear_property(&object, name)?
                 } else {
                     let value = args
@@ -1030,9 +1202,19 @@ impl Inspector {
                     };
                     Self::set_property(&object, name, source)?
                 };
+                let prop_name = property_name(property);
+                RuntimeEvents::emit(
+                    "property_changed",
+                    "ferroui://tree/combined",
+                    json!({
+                        "nodeId": target_id,
+                        "property": prop_name,
+                        "cleared": cleared,
+                    }),
+                );
                 Ok(properties_json(
                     &object,
-                    Some(&json!([property_name(property)])),
+                    Some(&json!([prop_name])),
                 ))
             }
             "get_styles" => {
@@ -1041,7 +1223,19 @@ impl Inspector {
                     Self::styles(&object)
                         .into_iter()
                         .map(|frame| {
-                            json!({"kind":frame.kind,"selector":frame.selector,"active":frame.active,"priority":frame.priority,"setters":frame.setters.into_iter().map(|(property,value)|json!({"property":property,"value":boxed(value)})).collect::<Vec<_>>()})
+                            json!({
+                                "kind": frame.kind,
+                                "origin": frame.origin,
+                                "selector": frame.selector,
+                                "active": frame.active,
+                                "priority": frame.priority,
+                                "source": frame.source,
+                                "setters": frame
+                                    .setters
+                                    .into_iter()
+                                    .map(|(property, value)| json!({"property":property,"value":boxed(value)}))
+                                    .collect::<Vec<_>>()
+                            })
                         })
                         .collect(),
                 ))
@@ -1078,6 +1272,7 @@ impl Inspector {
                     json!({"mimeType":"image/png","data":base64::engine::general_purpose::STANDARD.encode(png.data),"width":png.width,"height":png.height}),
                 )
             }
+            "capture_framebuffer" => framebuffer::capture_framebuffer(self, args),
             "wait_for" => {
                 let (found, truncated) = self.find(args)?;
                 if truncated && found.is_empty() {
@@ -1109,6 +1304,16 @@ impl Inspector {
                 )
             }
             "get_logs" => Ok(LogCapture::snapshot(args["after"].as_u64().unwrap_or(0))),
+            "get_runtime_events" => Ok(RuntimeEvents::snapshot(
+                args["after"].as_u64().unwrap_or(0),
+                args["limit"].as_u64().unwrap_or(256) as usize,
+            )),
+            "studio_document"
+            | "studio_history"
+            | "studio_diff_runtime"
+            | "studio_apply_diff"
+            | "studio_undo"
+            | "studio_redo" => execute_studio_tool(name, args, permissions),
             "start_ui_profile" => self.start_ui_profile(
                 args["window_id"].as_u64().unwrap(), args["duration_ms"].as_u64().unwrap(),
             ),
@@ -1139,22 +1344,34 @@ impl Inspector {
 }
 
 /// Executes an MCP tool on the shared inspector of this thread ([`Inspector::shared`]). The
-/// inspector is held only while it reads or changes the objects: an input tool resolves its node,
-/// releases the inspector and then delivers the input, so that the handlers of the application,
-/// which may run a nested dispatcher frame, can reach the inspector again (through another
-/// server, for example).
+/// inspector is held only while it reads or changes the objects: input, live framebuffer
+/// capture, and Designer Studio document bridge tools release the inspector before invoking
+/// UI callbacks, compositor waits, or preview reloads so nested operations never conflict.
 pub fn execute(name: &str, args: &Value, permissions: Permissions) -> InspectResult {
     Dispatcher::ui_thread().verify_access();
     validate(name, args)?;
+    if is_studio_tool(name) {
+        return catch(|| execute_studio_tool(name, args, permissions));
+    }
     let shared = Inspector::shared();
     if is_input(name) {
         let object = {
             let mut inspector = shared
                 .try_borrow_mut()
                 .map_err(|_| "The inspector is busy".to_owned())?;
-            inspector.prepare_input(args, permissions)?
+            inspector.prepare_input(name, args, permissions)?
         };
         return catch(|| input_result(name, &object, args, permissions));
+    }
+    if name == "capture_framebuffer" {
+        let prepared = {
+            let mut inspector = shared
+                .try_borrow_mut()
+                .map_err(|_| "The inspector is busy".to_owned())?;
+            inspector.prune();
+            framebuffer::prepare_capture_framebuffer(&mut inspector, args)?
+        };
+        return catch(|| framebuffer::run_capture_framebuffer(prepared));
     }
     let mut inspector = shared
         .try_borrow_mut()
@@ -1162,10 +1379,56 @@ pub fn execute(name: &str, args: &Value, permissions: Permissions) -> InspectRes
     catch(|| inspector.execute_inner(name, args, permissions))
 }
 
+fn is_studio_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "studio_document"
+            | "studio_history"
+            | "studio_diff_runtime"
+            | "studio_apply_diff"
+            | "studio_undo"
+            | "studio_redo"
+    )
+}
+
+fn execute_studio_tool(name: &str, args: &Value, permissions: Permissions) -> InspectResult {
+    match name {
+        "studio_document" => with_document_bridge(|bridge| bridge.get_document(args)),
+        "studio_history" => with_document_bridge(|bridge| bridge.get_history(args)),
+        "studio_diff_runtime" => with_document_bridge(|bridge| bridge.diff_runtime(args)),
+        "studio_apply_diff" => {
+            let dry_run = args["dry_run"].as_bool().unwrap_or(false);
+            if !dry_run && !permissions.allow_property_writes {
+                return Err("Property writes are disabled".into());
+            }
+            with_document_bridge(|bridge| bridge.apply_diff(args))
+        }
+        "studio_undo" => {
+            if !permissions.allow_property_writes {
+                return Err("Property writes are disabled".into());
+            }
+            with_document_bridge(|bridge| bridge.undo(args))
+        }
+        "studio_redo" => {
+            if !permissions.allow_property_writes {
+                return Err("Property writes are disabled".into());
+            }
+            with_document_bridge(|bridge| bridge.redo(args))
+        }
+        _ => Err(format!("Unknown studio tool: {name}")),
+    }
+}
+
 fn is_input(name: &str) -> bool {
     matches!(
         name,
-        "click" | "type_text" | "press_key" | "window_keyboard" | "scroll" | "invoke_pattern"
+        "click"
+            | "type_text"
+            | "press_key"
+            | "window_keyboard"
+            | "scroll"
+            | "invoke_pattern"
+            | "simulate_input"
     )
 }
 
@@ -1177,6 +1440,9 @@ fn input_result(
 ) -> InspectResult {
     if name == "window_keyboard" {
         return keyboard::window_input(object, args);
+    }
+    if name == "simulate_input" {
+        return headless_input::simulate_input(object, args);
     }
     input::execute(name, object, args, permissions)?;
     Ok(json!({"ok":true}))

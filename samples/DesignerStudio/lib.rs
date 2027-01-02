@@ -27,6 +27,14 @@ ferroui_base::ferro_thread_local! {
 pub fn set_mcp_options(options: ferroui_designer::mcp::Options) {
     MCP_OPTIONS.with(|value| *value.borrow_mut() = Some(options));
 }
+#[cfg(feature = "cdp")]
+ferroui_base::ferro_thread_local! {
+    static CDP_PORT: RefCell<Option<u16>> = const { RefCell::new(None) };
+}
+#[cfg(feature = "cdp")]
+pub fn set_cdp_port(port: u16) {
+    CDP_PORT.with(|value| *value.borrow_mut() = Some(port));
+}
 
 /// Supply source before creating the application. Each host can load a project using its own IO.
 pub fn set_initial_source(source: String) {
@@ -43,6 +51,8 @@ pub struct App {
     workspace: RefCell<Option<Rc<DesignerWorkspace>>>,
     #[cfg(feature = "mcp")]
     mcp: RefCell<Option<ferroui_designer::mcp::ServerHandle>>,
+    #[cfg(feature = "cdp")]
+    cdp: RefCell<Option<ferroui_devtools::DevToolsServer>>,
 }
 ferro_class!(App:Application);
 ferro_class_info!(App { new: App::new });
@@ -54,6 +64,8 @@ impl App {
             workspace: RefCell::new(None),
             #[cfg(feature = "mcp")]
             mcp: RefCell::new(None),
+            #[cfg(feature = "cdp")]
+            cdp: RefCell::new(None),
         })
     }
     pub fn workspace(&self) -> Option<Rc<DesignerWorkspace>> {
@@ -140,6 +152,22 @@ impl ApplicationImpl for App {
             match workspace.serve_workspace_mcp(options) {
                 Ok(server) => *this.mcp.borrow_mut() = Some(server),
                 Err(error) => eprintln!("Designer MCP: {error}"),
+            }
+        }
+        #[cfg(feature = "cdp")]
+        {
+            let server = match CDP_PORT.with(|value| value.borrow_mut().take()) {
+                Some(port) => Some(ferroui_devtools::DevToolsServer::start(port)),
+                None => ferroui_devtools::DevToolsServer::start_from_env(),
+            };
+            if let Some(result) = server {
+                match result {
+                    Ok(handle) => {
+                        eprintln!("Designer CDP listening on http://{}", handle.local_addr());
+                        *this.cdp.borrow_mut() = Some(handle);
+                    }
+                    Err(error) => eprintln!("Designer CDP: {error}"),
+                }
             }
         }
         *this.workspace.borrow_mut() = Some(workspace);

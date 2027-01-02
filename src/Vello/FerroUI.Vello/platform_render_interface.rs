@@ -83,6 +83,10 @@ fn glyph_run_geometry(glyph_run: &GlyphRun, require_complete: bool) -> Option<Ar
 }
 
 impl IPlatformRenderInterface for PlatformRenderInterface {
+    fn backend_name(&self) -> &'static str {
+        "Vello"
+    }
+
     fn supports_compositing_layers(&self) -> bool {
         true
     }

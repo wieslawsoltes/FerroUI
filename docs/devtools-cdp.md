@@ -107,7 +107,7 @@ Closing a target detaches its sessions. Unknown methods return `-32601`; invalid
 | Domain | Commands and behavior |
 |---|---|
 | DOM | `enable`, `disable`, `getDocument`, `getFlattenedDocument`, `requestChildNodes`, `describeNode`, `getAttributes`, `pushNodesByBackendIdsToFrontend`, `pushNodeByPathToFrontend`, `querySelector`, `querySelectorAll`, `setAttributeValue`, `getBoxModel`, `getContentQuads`, `getNodeForLocation`, `focus`, `scrollIntoViewIfNeeded`, `getOuterHTML`, `resolveNode`, `requestNode`, `performSearch`, `getSearchResults`, `discardSearchResults`. |
-| CSS | `enable`, `disable`, `getComputedStyleForNode`, `getMatchedStylesForNode`, `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
+| CSS | `enable`, `disable`, `getComputedStyleForNode`, `getMatchedStylesForNode` (with rule `origin`, authored source, and `inherited` ancestor styles), `getInlineStylesForNode`; property names and values use FerroUI semantics, not browser CSS. Styles are read-only; use `DOM.setAttributeValue` to set a local property value. |
 | Overlay | `enable`, `disable`, `highlightNode`, `hideHighlight`, `setInspectMode` (`none` or `searchForNode`); nodes need an adorner layer for highlights. |
 | Page | `enable`, `disable`, `captureScreenshot` (full-window or clipped PNG/JPEG, 96 DPI), `getLayoutMetrics`, `getFrameTree`, `getResourceTree`, `setLifecycleEventsEnabled`, `setInterceptFileChooserDialog`, `addScriptToEvaluateOnNewDocument` (empty script only), `getNavigationHistory`, `navigateToHistoryEntry`, `bringToFront`, `navigate` (`ferroui://` URLs), `reload`, `close`; one frame per target. |
 | Emulation | `enable`, `disable`, `setDeviceMetricsOverride` (window resize), `clearDeviceMetricsOverride`, `setEmulatedMedia` (`prefers-color-scheme: dark\|light` mapped to `ThemeVariant`), `setFocusEmulationEnabled`. |
@@ -116,9 +116,9 @@ Closing a target detaches its sessions. Unknown methods return `-32601`; invalid
 | Log / Runtime / Network / Schema | `Log.{enable,disable}`, `Runtime.{enable,disable,runIfWaitingForDebugger}`, `Network.{enable,disable}`, `Schema.getDomains`; `Log.entryAdded` and `Runtime.consoleAPICalled` stream information, warning and error logs. A virtual console context is announced; direct connections have no JS engine. |
 | Target / Browser | `Target.{getTargets,getBrowserContexts,getTargetInfo,setDiscoverTargets,setAutoAttach,attachToTarget,detachFromTarget,attachToBrowserTarget,activateTarget,closeTarget}`, `Browser.{getVersion,setDownloadBehavior,getWindowForTarget,getWindowBounds,setWindowBounds,close}`. |
 | Performance | `enable`, `disable`, `getMetrics`: the labelled memory counters (`MemoryDiagnostics`, #1909) and the visual tree of the target, each named `category.name` (`Bitmaps.Live bitmaps`, `Bitmaps.Decoded bytes`, `Vello.Image texture bytes`, `Visual tree.Visuals`, `Visual tree.TextBlock`, ...). No timeline. |
-| FerroUI | `enable`, `disable`, `getSnapshot`, `getProperties`, `setProperty`, `invokePattern`, `invokeAction`, `listActions`, `getFrameStats`, `visualAudit` — structured semantic snapshots, property read/write, UIA pattern invocation, custom UI-thread test actions, live frame telemetry, and visual layout audit. |
+| FerroUI | `enable`, `disable`, `getSnapshot` (`tree`, `includeSource`), `getProperties`, `setProperty`, `getComputedBounds`, `getStyleOrigins`, `simulateInput`, `captureFramebuffer`, `getRuntimeEvents`, `getStudioDocument`, `getStudioHistory`, `diffRuntimeToDocument`, `applyDocumentDiff`, `undoDocument`, `redoDocument`, `invokePattern`, `invokeAction`, `listActions`, `getFrameStats`, `visualAudit`; events `FerroUI.runtimeEvent` and `FerroUI.documentChanged`. See [Bidirectional AI / MCP Runtime & Live Editing Protocol](bidirectional-mcp-runtime-protocol.md). |
 
-`DOM.getDocument` has a FerroUI extension, `tree: "visual" | "logical"` (default `visual`).
+`DOM.getDocument` has a FerroUI extension, `tree: "visual" | "logical" | "combined"` (default `visual`).
 Queries use the framework selector parser, including type, `.class`, `#Name`, `:pseudo`, `>`, and
 standard CSS attribute selectors (`[data-testid="..."]`, `[role="..."]`, `[aria-label="..."]`);
 its identifiers and ancestry follow FerroUI rules (combinators use logical parents). Attributes
@@ -129,8 +129,8 @@ Depth `-1` is bounded to 256 levels. Box quads are axis-aligned bounds in target
 
 Performance timelines and Tracing, arbitrary browser CSS editing, and DOM mutation beyond local
 property/class values are outside the direct `ferroui-devtools` listener (use `ferroui-auto bridge`
-for full Playwright/Puppeteer DOM/JS workflows). The exact advertised command schema ships in
-`src/FerroUI.DevTools/protocol.json`.
+for full Playwright/Puppeteer DOM/JS workflows, or `FerroUI.applyDocumentDiff` when connected to
+Designer Studio). The exact advertised command schema ships in `src/FerroUI.DevTools/protocol.json`.
 
 ## Browser platform bridge
 

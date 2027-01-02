@@ -63,6 +63,8 @@ pub struct Property {
 #[derive(Clone, Debug)]
 pub struct MatchedStyle {
     pub selector: String,
+    pub origin: String,
+    pub source: Option<Value>,
     pub properties: Vec<(String, String)>,
 }
 
@@ -128,6 +130,18 @@ pub struct SemanticNode {
     pub orientation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range_step: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visual_parent_id: Option<NodeId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logical_parent_id: Option<NodeId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub templated_parent_id: Option<NodeId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_visual_tree: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_logical_tree: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_location: Option<Value>,
 }
 
 /// Single-RTT atomic snapshot of a FerroUI top-level window for CDP bridges and test harnesses.
@@ -474,10 +488,10 @@ impl Target {
     pub fn snapshot(&mut self) -> InspectResult<Vec<Node>> {
         let root_top = self.root()?;
         let root = root_top.clone().upcast::<FerroObject>();
-        let tree = if self.tree_kind == TreeKind::Logical {
-            TreeKind::Logical
-        } else {
-            TreeKind::Visual
+        let tree = match self.tree_kind {
+            TreeKind::Logical => TreeKind::Logical,
+            TreeKind::Combined => TreeKind::Combined,
+            _ => TreeKind::Visual,
         };
         let popup_roots = collect_popup_roots(&root_top);
         let mut inspector = self.inspector.borrow_mut();
@@ -704,6 +718,14 @@ impl Target {
     /// transitively open `PopupRoot`s), with exact window-relative DIP bounds, WAI-ARIA metadata,
     /// states, focus, window size, render scaling, and active theme variant.
     pub fn semantic_snapshot(&mut self) -> InspectResult<SemanticSnapshot> {
+        self.semantic_snapshot_with_options(None, false)
+    }
+
+    pub fn semantic_snapshot_with_options(
+        &mut self,
+        tree_override: Option<TreeKind>,
+        include_source: bool,
+    ) -> InspectResult<SemanticSnapshot> {
         let root_top = self.root()?;
         let root_visual = root_top.clone().upcast::<Visual>();
         let root_obj = root_top.clone().upcast::<FerroObject>();
@@ -747,11 +769,12 @@ impl Target {
             .find_map(|p| focused_in(&p.top))
             .or_else(|| focused_in(&root_top));
 
-        let tree = if self.tree_kind == TreeKind::Logical {
-            TreeKind::Logical
-        } else {
-            TreeKind::Visual
+        let tree = match tree_override.unwrap_or(self.tree_kind) {
+            TreeKind::Logical => TreeKind::Logical,
+            TreeKind::Combined => TreeKind::Combined,
+            _ => TreeKind::Visual,
         };
+        let include_tree_links = tree == TreeKind::Combined;
 
         let mut inspector = self.inspector.borrow_mut();
         inspector.prune_if_needed();
@@ -1065,6 +1088,37 @@ impl Target {
 
             let test_id = automation_id.clone().or_else(|| name.clone());
 
+            let (
+                visual_parent_id,
+                logical_parent_id,
+                templated_parent_id,
+                in_visual_tree,
+                in_logical_tree,
+            ) = if include_tree_links {
+                let vp = object
+                    .cast::<Visual>()
+                    .and_then(|v| v.visual_parent())
+                    .map(|p| inspector.node_id(&p.upcast::<FerroObject>()));
+                let lp = element
+                    .parent()
+                    .map(|p| inspector.node_id(&p.upcast::<FerroObject>()));
+                let tp = element
+                    .templated_parent()
+                    .map(|p| inspector.node_id(&p));
+                let in_vis = object
+                    .cast::<Visual>()
+                    .is_some_and(|v| v.visual_root().is_some() || v.cast::<TopLevel>().is_some());
+                let in_log = element.parent().is_some() || element.cast::<TopLevel>().is_some();
+                (vp, lp, tp, Some(in_vis), Some(in_log))
+            } else {
+                (None, None, None, None, None)
+            };
+            let source_location = if include_source || include_tree_links {
+                crate::source::location(&object)
+            } else {
+                None
+            };
+
             nodes.push(SemanticNode {
                 node_id,
                 parent_id,
@@ -1107,6 +1161,12 @@ impl Target {
                 is_popup,
                 orientation,
                 range_step,
+                visual_parent_id,
+                logical_parent_id,
+                templated_parent_id,
+                in_visual_tree,
+                in_logical_tree,
+                source_location,
             });
             pending.extend(children_objs.into_iter().rev().map(|c| WalkItem {
                 object: c,
@@ -1166,10 +1226,8 @@ impl Target {
     ) -> bool {
         let root_visual = root_top.clone().upcast::<Visual>();
         let root_styled = root_top.clone().upcast::<StyledElement>();
-        let mut popup_visuals: Option<Vec<Ref<Visual>>> = None;
-        let mut popup_styleds: Option<Vec<Ref<StyledElement>>> = None;
-
-        if self.tree_kind == TreeKind::Logical {
+        let check_logical = || {
+            let mut popup_styleds: Option<Vec<Ref<StyledElement>>> = None;
             let mut cur = Some(element.clone());
             let mut steps = 0usize;
             while let Some(el) = cur {
@@ -1195,7 +1253,9 @@ impl Target {
                 cur = el.parent();
             }
             false
-        } else {
+        };
+        let check_visual = || {
+            let mut popup_visuals: Option<Vec<Ref<Visual>>> = None;
             let Some(vis) = element.cast::<Visual>() else {
                 return false;
             };
@@ -1227,6 +1287,12 @@ impl Target {
                 cur = next;
             }
             false
+        };
+
+        match self.tree_kind {
+            TreeKind::Logical => check_logical(),
+            TreeKind::Combined => check_visual() || check_logical(),
+            _ => check_visual(),
         }
     }
 
@@ -1387,7 +1453,7 @@ impl Target {
         Inspector::clear_property(&element, name).map(|_| ())
     }
 
-    /// The active frames that apply to the node, with their setters.
+    /// The active frames that apply to the node, with their origin, source, and setters.
     pub fn matched_styles(&mut self, id: NodeId) -> InspectResult<Vec<MatchedStyle>> {
         let element = self.element(id)?;
         let redact = should_redact_password(&element, element.get_type().name());
@@ -1396,6 +1462,8 @@ impl Target {
             .filter(|frame| frame.active)
             .map(|frame| MatchedStyle {
                 selector: frame.selector.unwrap_or(frame.kind),
+                origin: frame.origin,
+                source: frame.source,
                 properties: frame
                     .setters
                     .into_iter()
@@ -1415,6 +1483,69 @@ impl Target {
                     .collect(),
             })
             .collect())
+    }
+
+    /// Computes full local, window, and physical bounds, DPI, thicknesses, affine transform,
+    /// and layout validity state for `id`.
+    pub fn computed_bounds(&mut self, id: NodeId) -> InspectResult<Value> {
+        let root_top = self.root()?;
+        let element = self.element(id)?;
+        let obj: Ref<FerroObject> = element.upcast();
+        self.inspector
+            .borrow_mut()
+            .computed_bounds(&obj, Some(&root_top))
+    }
+
+    /// Returns full applied style/theme/template/local frames, per-property effective origins,
+    /// contributor cascades, and inherited ancestor styles for `id`.
+    pub fn style_origins(
+        &mut self,
+        id: NodeId,
+        properties: Option<&[String]>,
+        include_inactive: bool,
+        include_inherited: bool,
+    ) -> InspectResult<Value> {
+        let element = self.element(id)?;
+        let obj: Ref<FerroObject> = element.upcast();
+        self.inspector
+            .borrow_mut()
+            .style_origins(&obj, properties, include_inactive, include_inherited)
+    }
+
+    /// Resolves the target object (`node_id` or this target's root window) for simulated input
+    /// so callers can drop mutable session borrows before dispatching input.
+    #[doc(hidden)]
+    pub fn prepare_simulate_input(&mut self, node_id: Option<NodeId>) -> InspectResult<Ref<FerroObject>> {
+        match node_id {
+            Some(id) => Ok(self.element(id)?.upcast()),
+            None => Ok(self.root()?.upcast()),
+        }
+    }
+
+    /// Dispatches a structured `simulate_input` payload on a previously resolved target object.
+    #[doc(hidden)]
+    pub fn run_simulate_input(target: &Ref<FerroObject>, args: &Value) -> InspectResult<Value> {
+        crate::headless_input::simulate_input(target, args)
+    }
+
+    /// Captures a live ProGPU/compositor or headless framebuffer for this target (or a cropped
+    /// child node), releasing the shared [`Inspector`] borrow before waiting for the compositor.
+    pub fn capture_framebuffer(&mut self, args: &Value) -> InspectResult<Value> {
+        let root_top = self.root()?;
+        let mut effective_args = args.clone();
+        if effective_args.get("node_id").and_then(Value::as_u64).is_none() {
+            let root_id = self.inspector.borrow_mut().node_id(&root_top);
+            if let Some(obj) = effective_args.as_object_mut() {
+                obj.insert("node_id".into(), json!(root_id));
+            }
+        } else if let Some(id) = effective_args["node_id"].as_u64() {
+            let _ = self.element(id)?;
+        }
+        let prepared = {
+            let mut inspector = self.inspector.borrow_mut();
+            crate::framebuffer::prepare_capture_framebuffer(&mut inspector, &effective_args)?
+        };
+        crate::framebuffer::run_capture_framebuffer(prepared)
     }
 
     pub fn box_model(&mut self, id: NodeId) -> InspectResult<BoxModel> {

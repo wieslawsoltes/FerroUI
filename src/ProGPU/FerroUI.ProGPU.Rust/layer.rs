@@ -173,4 +173,45 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
         }
         Arc::new(bitmap)
     }
+
+    fn as_layer_with_render_context_affinity(
+        &self,
+    ) -> Option<&dyn ferroui_rendering_contracts::platform::IDrawingContextLayerWithRenderContextAffinityImpl> {
+        Some(self)
+    }
 }
+
+impl ferroui_rendering_contracts::platform::IDrawingContextLayerWithRenderContextAffinityImpl for ProGpuLayer {
+    fn has_render_context_affinity(&self) -> bool {
+        self.inner.gpu.is_some() && self.inner.texture.is_some()
+    }
+
+    fn create_non_affined_snapshot(&self) -> Arc<SharedBitmapImpl> {
+        self.create_shared_snapshot()
+    }
+}
+
+#[cfg(test)]
+mod affinity_tests {
+    use super::*;
+    use crate::ProGpuPlatformRenderInterface;
+    use ferroui_rendering_contracts::platform::IPlatformRenderInterface;
+
+    #[test]
+    fn backend_name_and_layer_affinity_contract() {
+        let iface = ProGpuPlatformRenderInterface::new();
+        assert_eq!(iface.backend_name(), "ProGPU.Rust");
+
+        let size = PixelSize::new(32, 16);
+        let dpi = Vector::new(96.0, 96.0);
+        let layer = ProGpuLayer::new(None, size, dpi);
+        let affinity = layer
+            .as_layer_with_render_context_affinity()
+            .expect("ProGpuLayer exposes render context affinity interface");
+        assert!(!affinity.has_render_context_affinity());
+        let snap = affinity.create_non_affined_snapshot();
+        assert_eq!(snap.pixel_size(), size);
+        assert_eq!(snap.dpi(), dpi);
+    }
+}
+

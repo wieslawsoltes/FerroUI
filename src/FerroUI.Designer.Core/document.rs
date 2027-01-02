@@ -2,6 +2,9 @@ mod changes;
 mod editing;
 mod insertion;
 mod projection;
+mod unified_diff;
+
+pub use unified_diff::{format_unified_diff, parse_unified_diff};
 
 use crate::{Ast, NodeId, SourceHistory, SourceSpan};
 use changes::{diff, unchanged};
@@ -168,6 +171,40 @@ pub struct SourceUpdate {
     pub change: ChangeSet,
     pub valid: bool,
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// Summary of a single transaction recorded in [`Document`] history.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistoryEntrySnapshot {
+    /// Monotonic sequence number of the transaction.
+    pub sequence: u64,
+    /// Human-readable operation label.
+    pub label: String,
+    /// Signed UTF-8 byte delta (`after.len() - before.len()`).
+    pub delta_bytes: isize,
+}
+
+/// Full introspection snapshot of a [`Document`]'s undo/redo history.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentHistorySnapshot {
+    pub revision: u64,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub undo_label: Option<String>,
+    pub redo_label: Option<String>,
+    pub limit: usize,
+    /// Entries ordered most-recent-first (index `0` is the next entry `undo()` will revert).
+    pub undo_stack: Vec<HistoryEntrySnapshot>,
+    /// Entries ordered next-to-redo-first (index `0` is the next entry `redo()` will reapply).
+    pub redo_stack: Vec<HistoryEntrySnapshot>,
+}
+
+/// Result of evaluating a candidate transaction or patch without mutating the [`Document`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TransactionPreview {
+    pub change: ChangeSet,
+    pub resulting_source: String,
+    pub unified_diff: String,
 }
 
 #[derive(Clone)]
@@ -456,6 +493,191 @@ impl Document {
             previous_revision,
             self.revision,
         ))
+    }
+
+    /// Inspect the complete undo/redo history stacks of this document.
+    pub fn history_snapshot(&self) -> DocumentHistorySnapshot {
+        let undo_stack = self
+            .history
+            .undo_items()
+            .map(|(sequence, label, before, after)| HistoryEntrySnapshot {
+                sequence,
+                label: label.to_owned(),
+                delta_bytes: after.source.len() as isize - before.source.len() as isize,
+            })
+            .collect();
+        let redo_stack = self
+            .history
+            .redo_items()
+            .map(|(sequence, label, before, after)| HistoryEntrySnapshot {
+                sequence,
+                label: label.to_owned(),
+                delta_bytes: after.source.len() as isize - before.source.len() as isize,
+            })
+            .collect();
+        DocumentHistorySnapshot {
+            revision: self.revision,
+            can_undo: self.can_undo(),
+            can_redo: self.can_redo(),
+            undo_label: self.undo_label().map(str::to_owned),
+            redo_label: self.redo_label().map(str::to_owned),
+            limit: self.history.limit(),
+            undo_stack,
+            redo_stack,
+        }
+    }
+
+    /// Undo `steps` transactions atomically. Fails without mutating the document if fewer
+    /// than `steps` entries exist on the undo stack or if the revision counter would overflow.
+    pub fn undo_steps(&mut self, steps: usize) -> Result<ChangeSet, DesignerError> {
+        if steps == 0 {
+            return Ok(unchanged(&self.current, "Undo".into(), self.revision));
+        }
+        if steps == 1 {
+            return self.undo();
+        }
+        if self.history.undo_count() < steps {
+            return Err(DesignerError::NothingToUndo);
+        }
+        let target_revision = self
+            .revision
+            .checked_add(steps as u64)
+            .ok_or_else(|| DesignerError::InvalidEdit("Document revision exhausted".into()))?;
+        let previous_revision = self.revision;
+        let before = self.current.clone();
+        let mut last_label = String::new();
+        for _ in 0..steps {
+            let (label, restored) = self.history.undo().expect("validated undo count");
+            self.current = restored;
+            last_label = label;
+        }
+        self.revision = target_revision;
+        let label = format!("Undo {steps} steps (to {last_label})");
+        Ok(diff(&before, &self.current, label, previous_revision, self.revision))
+    }
+
+    /// Redo `steps` transactions atomically. Fails without mutating the document if fewer
+    /// than `steps` entries exist on the redo stack or if the revision counter would overflow.
+    pub fn redo_steps(&mut self, steps: usize) -> Result<ChangeSet, DesignerError> {
+        if steps == 0 {
+            return Ok(unchanged(&self.current, "Redo".into(), self.revision));
+        }
+        if steps == 1 {
+            return self.redo();
+        }
+        if self.history.redo_count() < steps {
+            return Err(DesignerError::NothingToRedo);
+        }
+        let target_revision = self
+            .revision
+            .checked_add(steps as u64)
+            .ok_or_else(|| DesignerError::InvalidEdit("Document revision exhausted".into()))?;
+        let previous_revision = self.revision;
+        let before = self.current.clone();
+        let mut last_label = String::new();
+        for _ in 0..steps {
+            let (label, restored) = self.history.redo().expect("validated redo count");
+            self.current = restored;
+            last_label = label;
+        }
+        self.revision = target_revision;
+        let label = format!("Redo {steps} steps (to {last_label})");
+        Ok(diff(&before, &self.current, label, previous_revision, self.revision))
+    }
+
+    /// Evaluate a [`Transaction`] against a private copy without mutating the document or history.
+    pub fn preview_transact(&self, transaction: Transaction) -> Result<TransactionPreview, DesignerError> {
+        self.check_revision(transaction.expected_revision)?;
+        if transaction.edits.is_empty() {
+            return Ok(TransactionPreview {
+                change: unchanged(&self.current, transaction.label, self.revision),
+                resulting_source: self.source().to_owned(),
+                unified_diff: String::new(),
+            });
+        }
+        if !self.is_valid() && !matches!(transaction.edits.as_slice(), [Edit::ReplaceSource { .. }]) {
+            return Err(DesignerError::InvalidDocument);
+        }
+        let mut next_id = self.next_id;
+        let candidate = apply_edits(self.current.clone(), transaction.edits, &mut next_id)?;
+        let change = self.preview_change(transaction.label, &candidate)?;
+        let unified_diff = format_unified_diff(self.source(), &candidate.source, "document.xaml");
+        Ok(TransactionPreview {
+            change,
+            resulting_source: candidate.source.to_string(),
+            unified_diff,
+        })
+    }
+
+    /// Evaluate disjoint [`TextPatch`] hunks without mutating the document or history.
+    pub fn preview_text_patches(
+        &self,
+        expected_revision: Option<u64>,
+        label: impl Into<String>,
+        patches: Vec<TextPatch>,
+    ) -> Result<TransactionPreview, DesignerError> {
+        self.check_revision(expected_revision)?;
+        let label = label.into();
+        if patches.is_empty() {
+            return Ok(TransactionPreview {
+                change: unchanged(&self.current, label, self.revision),
+                resulting_source: self.source().to_owned(),
+                unified_diff: String::new(),
+            });
+        }
+        if !self.is_valid() {
+            return Err(DesignerError::InvalidDocument);
+        }
+        let (source, pins) = patched_source(self.source(), self.ast(), patches, &[])?;
+        let mut next_id = self.next_id;
+        let candidate = parse_snapshot(source, &self.current, &mut next_id, &pins)?;
+        let change = self.preview_change(label, &candidate)?;
+        let unified_diff = format_unified_diff(self.source(), &candidate.source, "document.xaml");
+        Ok(TransactionPreview {
+            change,
+            resulting_source: candidate.source.to_string(),
+            unified_diff,
+        })
+    }
+
+    /// Evaluate a standard unified diff without mutating the document or history.
+    pub fn preview_unified_diff(
+        &self,
+        expected_revision: Option<u64>,
+        label: impl Into<String>,
+        unified_diff: &str,
+    ) -> Result<TransactionPreview, DesignerError> {
+        self.check_revision(expected_revision)?;
+        let patches = parse_unified_diff(self.source(), unified_diff)?;
+        self.preview_text_patches(expected_revision, label, patches)
+    }
+
+    /// Parse and apply a standard unified diff atomically as a single undoable transaction.
+    pub fn apply_unified_diff(
+        &mut self,
+        expected_revision: Option<u64>,
+        label: impl Into<String>,
+        unified_diff: &str,
+    ) -> Result<ChangeSet, DesignerError> {
+        self.check_revision(expected_revision)?;
+        let patches = parse_unified_diff(self.source(), unified_diff)?;
+        self.apply_text_patches(self.revision, label, patches)
+    }
+
+    /// Format a standard unified diff from the current document source to `other_source`.
+    pub fn unified_diff_to(&self, other_source: &str, label: &str) -> String {
+        format_unified_diff(self.source(), other_source, label)
+    }
+
+    fn preview_change(&self, label: String, candidate: &Snapshot) -> Result<ChangeSet, DesignerError> {
+        if candidate.source == self.current.source
+            && (Arc::ptr_eq(&candidate.ast, &self.current.ast) || candidate.ast == self.current.ast)
+            && candidate.diagnostics == self.current.diagnostics
+        {
+            return Ok(unchanged(&self.current, label, self.revision));
+        }
+        let revision = self.next_revision()?;
+        Ok(diff(&self.current, candidate, label, self.revision, revision))
     }
     fn check_revision(&self, expected: Option<u64>) -> Result<(), DesignerError> {
         if let Some(expected) = expected {

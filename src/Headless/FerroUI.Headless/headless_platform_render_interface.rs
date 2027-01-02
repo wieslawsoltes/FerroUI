@@ -123,6 +123,10 @@ impl IPlatformRenderInterface for HeadlessPlatformRenderInterface {
         false
     }
 
+    fn backend_name(&self) -> &'static str {
+        "Headless"
+    }
+
     /// # Panics
     /// Always: the headless interface has no regions (`NotSupportedException`).
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {
