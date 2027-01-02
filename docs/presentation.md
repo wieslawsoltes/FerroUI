@@ -238,6 +238,7 @@ slides that it saved in 502 public files, and is drawn the same way here:
   surfaces with the color that the light gives them.
 - **SmartArt** is laid out with the rules that were found in the drawings that PowerPoint saves with it.
 - **WordArt** fills its form with the letters themselves, and each line of a text has its own effects.
+- **Empty placeholders** are seen in a show only where the slide itself gives them a fill or a line.
 
 The cost of a change does not depend on the size of the presentation: an edit shares everything that
 it does not touch with the state before it, which is also what undo goes back to.

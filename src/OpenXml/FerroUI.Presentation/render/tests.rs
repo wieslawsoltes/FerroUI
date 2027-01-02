@@ -180,6 +180,18 @@ fn an_empty_placeholder_with_a_fill_is_seen_in_a_show() {
     let left_out: Vec<bool> = shown.shapes.iter().map(|laid| laid.is_left_out).collect();
     assert_eq!(left_out, [false, true]);
     assert!(shown.shapes[0].text.as_ref().is_none_or(|text| !text.is_prompt));
+    // What only the layout fills is a place for something, and nothing to be seen.
+    let (master, layout) = presentation.layout_of(&presentation.slide(0)).unwrap();
+    presentation.change_layout(master, layout, |sheet| {
+        for id in sheet.shapes.iter().map(|shape| shape.id).collect::<Vec<_>>() {
+            sheet.change_shape(id, |shape| {
+                shape.properties_mut().fill = Some(Fill::Solid(DrawingColor::rgb(0xFF)));
+            });
+        }
+    });
+    let shown = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let left_out: Vec<bool> = shown.shapes.iter().map(|laid| laid.is_left_out).collect();
+    assert_eq!(left_out, [false, true]);
 }
 
 #[test]

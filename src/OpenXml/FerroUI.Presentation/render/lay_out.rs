@@ -526,10 +526,12 @@ impl Frame<'_> {
             _ => None,
         };
         let text = self.text(shape, &geometry, size, to_sheet, &field).map(Rc::new);
-        // The place for the slide on a page of notes is never empty. One with a fill or a line is seen
-        // also in a show: PowerPoint leaves out only what the placeholder is for.
-        let is_plain = appearance.fill.as_ref().is_none_or(|fill| fill.value == Fill::None)
-            && appearance.line.as_ref().is_none_or(|line| !line.value.is_visible());
+        // The place for the slide on a page of notes is never empty. One that has a fill or a line on
+        // the slide is seen also in a show; one that has them only from its layout is not.
+        let has_look = shape.properties.fill.is_some() || shape.properties.line.is_some() || shape.style.is_some();
+        let is_plain = !has_look
+            || appearance.fill.as_ref().is_none_or(|fill| fill.value == Fill::None)
+                && appearance.line.as_ref().is_none_or(|line| !line.value.is_visible());
         let is_empty = is_plain
             && shape.placeholder.as_ref().is_some_and(|place| place.kind != PlaceholderKind::SlideImage)
             && matches!(shape.content, ShapeContent::Shape)
