@@ -173,11 +173,27 @@ pub struct Canvas<'a> {
     ctx: &'a mut dyn IDrawingContextImpl,
     renderer: &'a Renderer,
     state_stack: Vec<CanvasStateEntry>,
+    restore_transform: Option<Matrix>,
 }
 
 impl<'a> Canvas<'a> {
     pub(crate) fn new(ctx: &'a mut dyn IDrawingContextImpl, renderer: &'a Renderer) -> Self {
-        Self { ctx, renderer, state_stack: Vec::new() }
+        Self { ctx, renderer, state_stack: Vec::new(), restore_transform: None }
+    }
+
+    /// Creates a [`Canvas`] with an initial HiDPI scale factor concatenated onto the
+    /// underlying physical-pixel drawing context, restored automatically on drop without
+    /// occupying a slot on the user-visible [`push_transform`](Self::push_transform)/[`pop`](Self::pop) stack.
+    pub(crate) fn new_scaled(ctx: &'a mut dyn IDrawingContextImpl, renderer: &'a Renderer, scale_factor: f64) -> Self {
+        let scale = if scale_factor.is_finite() && scale_factor > 0.0 { scale_factor } else { 1.0 };
+        let restore_transform = if (scale - 1.0).abs() > 1e-6 {
+            let prev = ctx.transform();
+            ctx.set_transform(Matrix::create_scale(scale, scale) * prev);
+            Some(prev)
+        } else {
+            None
+        };
+        Self { ctx, renderer, state_stack: Vec::new(), restore_transform }
     }
 
     /// Clears the entire target with `color`.
@@ -544,5 +560,8 @@ impl<'a> Canvas<'a> {
 impl Drop for Canvas<'_> {
     fn drop(&mut self) {
         while self.pop() {}
+        if let Some(prev) = self.restore_transform.take() {
+            self.ctx.set_transform(prev);
+        }
     }
 }

@@ -1,5 +1,6 @@
 //! Ergonomic `WindowBuilder` and `Window` implementing `raw-window-handle` 0.6.
 
+use crate::backend::BackendServices;
 use crate::error::{Result, WindowError};
 use crate::event::{translate_raw_input, ImeEvent, WindowEvent};
 use crate::extras::{
@@ -375,6 +376,7 @@ impl WindowBuilder {
     pub(crate) fn build(
         self,
         platform: &dyn IWindowingPlatform,
+        services: BackendServices,
         queue: WindowEventQueue,
         wake_redraw: Rc<dyn Fn()>,
     ) -> Result<Window> {
@@ -542,6 +544,7 @@ impl WindowBuilder {
         Ok(Window {
             inner,
             window_id,
+            services,
             title: title_cell,
             allow_close,
             queue,
@@ -566,6 +569,7 @@ impl WindowBuilder {
 pub struct Window {
     inner: Rc<dyn IWindowImpl>,
     window_id: WindowId,
+    services: BackendServices,
     title: Rc<RefCell<Option<String>>>,
     allow_close: Rc<Cell<bool>>,
     queue: WindowEventQueue,
@@ -1025,6 +1029,7 @@ impl Window {
     /// Accesses the system clipboard ([`Clipboard`]) for this window or platform.
     pub fn clipboard(&self) -> Option<Clipboard> {
         self.try_get_feature::<dyn IClipboard>()
+            .or_else(|| self.services.clipboard.clone())
             .or_else(|| FerroLocator::current().get_service::<dyn IClipboard>())
             .map(Clipboard::new)
     }
@@ -1032,6 +1037,7 @@ impl Window {
     /// Accesses the OS drag-and-drop initiator ([`DragAndDrop`]) for this window or platform.
     pub fn drag_and_drop(&self) -> Option<DragAndDrop> {
         self.try_get_feature::<dyn IPlatformDragSource>()
+            .or_else(|| self.services.drag_source.clone())
             .or_else(|| FerroLocator::current().get_service::<dyn IPlatformDragSource>())
             .map(DragAndDrop::new)
     }
@@ -1044,6 +1050,7 @@ impl Window {
     /// Accesses OS haptic/tactile feedback ([`Haptics`]).
     pub fn haptics(&self) -> Option<Haptics> {
         self.try_get_feature::<dyn IPlatformFeedback>()
+            .or_else(|| self.services.feedback.clone())
             .or_else(|| FerroLocator::current().get_service::<dyn IPlatformFeedback>())
             .map(Haptics::new)
     }
@@ -1052,6 +1059,7 @@ impl Window {
     pub fn screens(&self) -> Screens {
         let impl_ = self
             .try_get_feature::<dyn IScreenImpl>()
+            .or_else(|| self.services.screens.clone())
             .or_else(|| FerroLocator::current().get_service::<dyn IScreenImpl>());
         Screens::new(impl_)
     }
@@ -1075,6 +1083,12 @@ impl Window {
     /// Upcast accessor returning the window as an [`IWindowBaseImpl`].
     pub fn window_base_impl(&self) -> Rc<dyn IWindowBaseImpl> {
         Rc::clone(&self.inner) as Rc<dyn IWindowBaseImpl>
+    }
+
+    /// Accesses the initialized platform graphics provider (`Metal`, `D3D11`/`ANGLE`, `GLX`/`EGL`/`Vulkan`)
+    /// owned by this window's backend, when GPU rendering is available.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn ferroui_graphics_contracts::IPlatformGraphics>> {
+        self.services.platform_graphics.clone()
     }
 
     /// Escape hatch exposing the underlying [`IWindowImpl`] trait object.

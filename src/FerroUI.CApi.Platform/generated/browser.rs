@@ -5175,7 +5175,7 @@ pub unsafe extern "C" fn ferro_browser_platform_new(options: FerroHandle, out: *
         let out = unsafe { shim::out(out) }?;
         let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::BrowserPlatformOptions>(options)?;
         let result = ::ferroui_browser::BrowserPlatform::new(options);
-        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroui_browser::BrowserWindowingPlatform>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_browser::BrowserWindowingPlatform>(result));
         Ok(())
     })
 }
@@ -5187,7 +5187,63 @@ pub unsafe extern "C" fn ferro_browser_windowing_platform_with_options(options: 
         let out = unsafe { shim::out(out) }?;
         let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_browser::BrowserPlatformOptions>(options)?;
         let result = ::ferroui_browser::BrowserWindowingPlatform::with_options(options);
-        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_browser::BrowserWindowingPlatform>(result));
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_browser::BrowserWindowingPlatform>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserWindowingPlatform::screens` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_windowing_platform_screens(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserWindowingPlatform::screens(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::IScreenImpl>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserWindowingPlatform::cursor_factory` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_windowing_platform_cursor_factory(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserWindowingPlatform::cursor_factory(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::ICursorFactory>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserWindowingPlatform::platform_settings` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_windowing_platform_platform_settings(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserWindowingPlatform::platform_settings(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformSettings>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserWindowingPlatform::icon_loader` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_windowing_platform_icon_loader(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserWindowingPlatform, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserWindowingPlatform::icon_loader(receiver);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformIconLoader>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }

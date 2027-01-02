@@ -384,6 +384,7 @@ impl Cursor {
     ) -> WindowResult<Self> {
         let factory = FerroLocator::current()
             .get_service::<dyn ICursorFactory>()
+            .or_else(crate::backend::active_cursor_factory)
             .ok_or(WindowError::Unsupported("cursor factory is unavailable for the active backend"))?;
         Self::from_rgba_with_factory(&*factory, rgba, width, height, hotspot_x, hotspot_y)
     }

@@ -940,14 +940,27 @@ mod imp {
         /// A serial that is not one of the current `xdg_surface` is dropped: it answers a
         /// configure of an object that is gone (a popup that was created again, a connection
         /// that was lost), and acknowledging it would be a protocol error.
-        pub fn set_pending_ack_serial(&mut self, serial: u32) {
+        ///
+        /// Returns `true` when the initial configure was acknowledged directly on the wire
+        /// (so the caller can flush the connection immediately for external `raw-window-handle`
+        /// swapchains such as `wgpu` that do not invoke `on_before_new_buffer_attached`).
+        pub fn set_pending_ack_serial(&mut self, serial: u32) -> bool {
             let Some(index) = self.configure_serials.iter().position(|known| *known == serial) else {
-                return;
+                return false;
             };
             // The serials before it are answered with it.
             self.configure_serials.drain(..=index);
+            let is_initial = !self.initial_configure_acknowledged;
             self.initial_configure_acknowledged = true;
-            self.pending_ack_serial = Some(serial);
+            if is_initial {
+                if let Some(xdg) = &self.xdg_surface { xdg.ack_configure(serial); }
+                if let Some(layer) = &self.layer_surface { layer.ack_configure(serial); }
+                self.pending_ack_serial = None;
+                true
+            } else {
+                self.pending_ack_serial = Some(serial);
+                false
+            }
         }
 
         pub fn state(&self) -> PlatformRenderTargetState {

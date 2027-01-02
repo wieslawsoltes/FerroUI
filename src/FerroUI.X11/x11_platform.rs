@@ -100,6 +100,11 @@ pub struct FerroX11Platform {
     #[cfg(feature = "dawn")]
     dawn_graphics: OnceCell<Arc<crate::dawn::X11DawnPlatformGraphics>>,
     cursor_factory: OnceCell<Rc<X11CursorFactory>>,
+    clipboard: OnceCell<Rc<dyn IClipboard>>,
+    clipboard_manager: OnceCell<Rc<dyn IPlatformClipboardManagerImpl>>,
+    platform_settings: OnceCell<Rc<dyn IPlatformSettings>>,
+    drag_source: OnceCell<Rc<dyn IPlatformDragSource>>,
+    icon_loader: OnceCell<Rc<dyn IPlatformIconLoader>>,
 }
 
 fn initialized<T>(cell: &OnceCell<T>) -> &T {
@@ -137,6 +142,11 @@ impl FerroX11Platform {
             #[cfg(feature = "dawn")]
             dawn_graphics: OnceCell::new(),
             cursor_factory: OnceCell::new(),
+            clipboard: OnceCell::new(),
+            clipboard_manager: OnceCell::new(),
+            platform_settings: OnceCell::new(),
+            drag_source: OnceCell::new(),
+            icon_loader: OnceCell::new(),
         })
     }
 
@@ -240,6 +250,31 @@ impl FerroX11Platform {
     /// the cursors of a drag from it.
     pub fn cursor_factory(&self) -> Option<Rc<X11CursorFactory>> {
         self.cursor_factory.get().cloned()
+    }
+
+    /// Returns the clipboard service owned by this X11 platform instance.
+    pub fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+        self.clipboard.get().cloned()
+    }
+
+    /// Returns the clipboard manager service owned by this X11 platform instance.
+    pub fn clipboard_manager(&self) -> Option<Rc<dyn IPlatformClipboardManagerImpl>> {
+        self.clipboard_manager.get().cloned()
+    }
+
+    /// Returns the platform settings service owned by this X11 platform instance.
+    pub fn platform_settings(&self) -> Option<Rc<dyn IPlatformSettings>> {
+        self.platform_settings.get().cloned()
+    }
+
+    /// Returns the drag source owned by this X11 platform instance.
+    pub fn drag_source(&self) -> Option<Rc<dyn IPlatformDragSource>> {
+        self.drag_source.get().cloned()
+    }
+
+    /// Returns the icon loader owned by this X11 platform instance.
+    pub fn icon_loader(&self) -> Option<Rc<dyn IPlatformIconLoader>> {
+        self.icon_loader.get().cloned()
     }
 
     /// The selected platform graphics backend (GLX, EGL, Vulkan, or Dawn), or `None` for software rendering.
@@ -381,9 +416,14 @@ impl FerroX11Platform {
         let platform_settings: Rc<dyn IPlatformSettings> =
             Rc::new(ferroui_windowing_contracts::platform::DefaultPlatformSettings::new());
         let mounted_volumes: Rc<dyn IMountedVolumeInfoProvider> = Rc::new(LinuxMountedVolumeInfoProvider::new());
-        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader);
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(X11IconLoader::new());
         let lifetime_events: Rc<dyn IPlatformLifetimeEventsImpl> =
             X11PlatformLifetimeEvents::new(options.enable_session_management);
+        let _ = self.clipboard.set(clipboard.clone());
+        let _ = self.clipboard_manager.set(clipboard_manager.clone());
+        let _ = self.platform_settings.set(platform_settings.clone());
+        let _ = self.drag_source.set(drag_source.clone());
+        let _ = self.icon_loader.set(icon_loader.clone());
         locator
             .bind::<Arc<dyn IRenderLoop>>()
             .to_constant(Rc::new(render_loop))
