@@ -1,6 +1,7 @@
 //! Painting of VML, the drawing language of older files.
 
 use super::ink::Ground;
+use super::Area;
 use super::Sheet;
 use crate::vml::{
     angle, body_of, box_of_points, fraction, geometry, is_on, length, pair, preset_name,
@@ -489,6 +490,29 @@ impl Sheet<'_> {
         {
             self.vml_shape(scene, scope, shape, Rect::new(0.0, 0.0, size.0, size.1));
         }
+    }
+
+    /// Draws the gradient, the pattern or the picture behind the text of a page.
+    pub(super) fn page_fill(&self, scene: &mut Scene, whole: Area) {
+        let background = self.context.document.background.as_ref();
+        let Some(shape) = background.and_then(|element| element.child(Ns::V, "background")) else {
+            return;
+        };
+        let described = Described { shape, base: None };
+        let Some(fill) = fill_of(described, true) else {
+            return;
+        };
+        let size = Size::new(whole.right - whole.left, whole.bottom - whole.top);
+        let appearance = Appearance {
+            fill: Some(Styled {
+                value: fill,
+                placeholder: None,
+            }),
+            ..Appearance::default()
+        };
+        let geometry = Geometry::rectangle().evaluate(size);
+        let place = Matrix::create_translation(whole.left, whole.top);
+        self.vml_draw(scene, &geometry, &appearance, size, None, place);
     }
 
     /// Draws one shape or group over a rectangle.

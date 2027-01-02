@@ -2,7 +2,7 @@
 //! document looks like.
 
 use super::gallery::{palette, Choice, Gallery, Row};
-use super::sample::{fade, select_all, select_paragraph, sketch, text_lines, Frame, Samples};
+use super::sample::{select_all, select_paragraph, sketch, text_lines, Frame, Samples};
 use super::text::{part, PALE};
 use crate::canvas::{brush, pen};
 use crate::colors::Colors;
@@ -230,9 +230,6 @@ pub(super) fn watermark_gallery(session: &Rc<WordSession>) -> Gallery {
                 };
                 let own = mark.clone();
                 let draw = samples.tile(paper(), move |editor| {
-                    editor.insert_text("\u{2014}");
-                    select_all(editor);
-                    fade(editor);
                     editor.set_watermark(Some(&own));
                 });
                 choices.push(Choice::new(name, draw, move |editor| {

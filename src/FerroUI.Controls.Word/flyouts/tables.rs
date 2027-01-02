@@ -115,7 +115,7 @@ pub(super) fn style_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
                     session.edit(Editor::clear_table_style);
                 }
             })
-            .rows(&[C::TableDialog]),
+            .rows(&[C::ModifyTableStyleDialog, C::NewTableStyleDialog]),
     )
 }
 

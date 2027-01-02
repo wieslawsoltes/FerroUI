@@ -181,7 +181,7 @@ enum Ground {
 
 /// The settings that set several lines at once.
 #[derive(Clone, Copy, PartialEq)]
-enum Preset {
+pub(super) enum Preset {
     None,
     Box,
     /// All lines, with the same one inside.
@@ -207,7 +207,7 @@ const SIDES: [(Side, &str); 8] = [
 const PICTURE: u16 = 7;
 
 /// The lines and the fields that change them.
-struct Lines {
+pub(super) struct Lines {
     preset: Choice<Preset>,
     kind: Choice<Pattern>,
     color: Swatch,
@@ -222,7 +222,7 @@ struct Lines {
 }
 
 impl Lines {
-    fn new(
+    pub fn new(
         form: &Rc<Form>,
         sides: &[Side],
         presets: &[(Preset, &str)],
@@ -318,7 +318,7 @@ impl Lines {
     }
 
     /// Changes the lines as the fields say.
-    fn settle(&self) {
+    pub fn settle(&self) {
         let pen = self.pen();
         let preset = self.preset.get();
         let has_new_pen = *self.last_pen.borrow() != pen;
@@ -363,7 +363,7 @@ impl Lines {
         *self.last_pen.borrow_mut() = pen;
     }
 
-    fn changed(&self) -> Vec<(Side, Option<Border>)> {
+    pub fn changed(&self) -> Vec<(Side, Option<Border>)> {
         let now = self.now.borrow();
         SIDES
             .iter()
@@ -373,7 +373,7 @@ impl Lines {
             .collect()
     }
 
-    fn view(&self) -> View {
+    pub fn view(&self) -> View {
         let checks = self.checks.iter().map(|(_, check)| check.view());
         column([
             grid(

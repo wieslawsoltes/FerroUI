@@ -5,6 +5,7 @@
 //! fields that were changed change the document, so text with several fonts keeps them when only
 //! its size is set.
 
+mod background;
 pub(crate) mod borders;
 mod compare;
 pub(crate) mod contents;
@@ -28,6 +29,8 @@ pub(crate) mod search;
 mod sources;
 mod style;
 mod table;
+mod table_style;
+mod watermark;
 
 use crate::commands::WordCommand;
 use crate::word_editor::WordEditor;
@@ -260,16 +263,18 @@ impl WordEditor {
             | WordCommand::MergeToPrinterDialog
             | WordCommand::MergeToPdfDialog => merge::open_finish(&form, command),
             WordCommand::NotesDialog => notes::open(&form),
-            WordCommand::WatermarkDialog => page::open_watermark(&form),
+            WordCommand::WatermarkDialog => watermark::open(&form),
             WordCommand::BulletDialog => list::open_bullet(&form),
             WordCommand::NumberDialog => list::open_levels(&form, false),
             WordCommand::MultilevelDialog => list::open_levels(&form, true),
             WordCommand::NumberValueDialog => list::open_start(&form),
             WordCommand::NewStyleDialog => style::open(&form, None),
+            WordCommand::NewTableStyleDialog => table_style::open(&form, None),
+            WordCommand::ModifyTableStyleDialog => table_style::open_current(&form),
             WordCommand::ObjectDialog => object::open_layout(&form),
             WordCommand::AltTextDialog => object::open_text(&form),
             WordCommand::ControlDialog => control::open(&form),
-            WordCommand::PageColorDialog => document::open_background(&form),
+            WordCommand::PageColorDialog => background::open(&form),
             WordCommand::WordCount => document::open_count(&form),
             WordCommand::LanguageDialog => font::open_language(&form),
             WordCommand::PropertiesDialog => document::open_properties(&form),

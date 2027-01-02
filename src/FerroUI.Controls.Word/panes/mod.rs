@@ -26,11 +26,12 @@ use ferroui_base::interactivity::RoutingStrategies;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{Brushes, Color, FontWeight, IBrush};
 use ferroui_base::reactive::Subscription;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::primitives::Thumb;
-use ferroui_controls::{Button, Dock, DockPanel, ListBox, TextBlock, ToolTip};
+use ferroui_controls::{Button, Control, Dock, DockPanel, ListBox, TextBlock, ToolTip};
 use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -411,6 +412,20 @@ pub(crate) fn tools(pane: &Rc<Pane>, commands: &[(&str, WordCommand)]) -> View {
 
 pub(crate) fn solid(color: Color) -> Rc<dyn IBrush> {
     crate::canvas::brush(color.to_uint32())
+}
+
+/// Whether a control has the dark variant of its theme.
+pub(crate) fn is_dark(control: &Control) -> bool {
+    control.actual_theme_variant() == Some(ThemeVariant::dark())
+}
+
+/// The color of the signs in a control, where they are drawn on its ground.
+pub(crate) fn ink(control: &Control) -> Color {
+    if is_dark(control) {
+        Color::from_rgb(0xF0, 0xF0, 0xF0)
+    } else {
+        Color::from_rgb(0x20, 0x20, 0x20)
+    }
 }
 
 /// A color for an author.

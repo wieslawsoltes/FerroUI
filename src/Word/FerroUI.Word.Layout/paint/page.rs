@@ -39,6 +39,7 @@ impl Layout {
         let ground = Ground::default().with(color);
         if let Some(color) = color {
             sheet.ink.fill(&mut scene, whole, color);
+            sheet.page_fill(&mut scene, whole);
         }
         let section = &self.outline.sections[page.start.section];
         let borders = section
@@ -122,6 +123,16 @@ impl Layout {
         add_part(&mut scene, body, options.pale == Some(Pale::Body));
         if let Some(borders) = borders.filter(|borders| borders.in_front) {
             sheet.page_borders(&mut scene, borders, whole, &page.place.margins);
+        }
+        // What is larger than the paper ends with it.
+        let paper = Rect::new(0.0, 0.0, page.width, page.height);
+        if arrangement.has_edges() && !paper.inflate(0.5).contains_rect(scene.bounds()) {
+            let inside = Group {
+                clip: Some(sheet.ink.render.create_rectangle_geometry(paper)),
+                content: Rc::new(std::mem::take(&mut scene)),
+                ..Group::default()
+            };
+            scene.group(inside);
         }
         Some(Rc::new(scene))
     }

@@ -20,7 +20,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 const UNDERLINES: [(UnderlineKind, &str); 18] = [
-    (UnderlineKind::None, "None"),
+    (UnderlineKind::None, "(none)"),
     (UnderlineKind::Single, "Single"),
     (UnderlineKind::Words, "Words only"),
     (UnderlineKind::Double, "Double"),

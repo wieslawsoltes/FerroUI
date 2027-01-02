@@ -16,6 +16,10 @@ use std::rc::Rc;
 /// How high a gallery gets before it scrolls.
 const MAX_HEIGHT: f64 = 460.0;
 
+/// The room in a flyout, which has a width that it does not exceed, and that for the scroll bar.
+const MAX_WIDTH: f64 = 430.0;
+const BAR: f64 = 14.0;
+
 /// An edit that can be shown before it is made.
 pub(super) type Run = Rc<dyn Fn(&mut Editor)>;
 
@@ -121,6 +125,13 @@ impl Gallery {
         self
     }
 
+    /// The way to all that the pane for the look of an object has.
+    pub fn more(self, text: &str) -> Self {
+        self.row(text, "FormatPane", |editor| {
+            editor.run(WordCommand::FormatPane);
+        })
+    }
+
     /// For choices that are not seen where the caret is, or that take long.
     pub fn without_preview(mut self) -> Self {
         self.previews = false;
@@ -134,13 +145,14 @@ impl Gallery {
 
     /// The control of the gallery. `done` closes what it is in.
     pub fn control(self, editor: &WordEditor, done: &Rc<dyn Fn()>) -> Ref<Control> {
-        let columns = self.columns;
+        let (tile, columns) = (self.tile, self.columns);
         let choices = Rc::new(FlyoutChoices::new(self, editor));
         let stack = StackPanel::new();
         stack.set_spacing(2.0);
         if choices.count() > 0 {
             let tiles = tiles(&choices, done);
             tiles.set_columns(columns);
+            tiles.set_tile_size(fitting(tile.0, columns), tile.1);
             let scroll = ScrollViewer::new();
             scroll.set_horizontal_scroll_bar_visibility(ScrollBarVisibility::Disabled);
             scroll.set_max_height(MAX_HEIGHT);
@@ -317,13 +329,18 @@ impl FlyoutChoices {
     }
 }
 
+/// The width of tiles with which all columns fit into a flyout.
+pub(super) fn fitting(width: f64, columns: i32) -> f64 {
+    width.min(((MAX_WIDTH - BAR) / f64::from(columns)).floor())
+}
+
 fn tiles(choices: &Rc<FlyoutChoices>, done: &Rc<dyn Fn()>) -> Ref<TileGallery> {
     let tiles = TileGallery::new();
     let (width, height) = choices.tile_size();
     tiles.set_tile_size(width, height);
     tiles.set_labels(choices.labels());
     tiles.set_horizontal_alignment(HorizontalAlignment::Left);
-    tiles.set_margin(Thickness::new(0.0, 0.0, 14.0, 0.0));
+    tiles.set_margin(Thickness::new(0.0, 0.0, BAR, 0.0));
     tiles.set_groups(choices.groups());
     tiles.set_selected(choices.selected());
     let seen = Rc::clone(choices);

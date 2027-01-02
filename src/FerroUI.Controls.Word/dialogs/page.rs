@@ -6,7 +6,7 @@ use super::measure::Unit;
 use super::preview::{filled_page, Preview};
 use super::DialogButtons;
 use crate::commands::WordCommand;
-use ferroui_word_model::edit::{Editor, SectionScope, Watermark};
+use ferroui_word_model::edit::{Editor, SectionScope};
 use ferroui_word_model::*;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -410,6 +410,7 @@ pub(super) fn open_columns(form: &Rc<Form>) -> bool {
     let room = (size.width - margins.left - margins.right - margins.gutter).max(720);
     let now = format.columns.clone().unwrap_or_default();
     let count = form.number(Unit::count(1, 45), Some(f64::from(now.count.max(1))), None);
+    form.start_with(count.text_box());
     let line = form.check("Line between", Some(now.separator));
     let equal = form.check("Equal column width", Some(now.widths.is_empty()));
     let scope = scopes(form);
@@ -745,97 +746,6 @@ pub(super) fn open_page_numbers(form: &Rc<Form>) -> bool {
                     section.page_numbers = (!is_usual).then(|| numbers.clone());
                 })
             });
-            true
-        },
-    )
-}
-
-pub(super) fn open_watermark(form: &Rc<Form>) -> bool {
-    let session = form.session.clone();
-    let now = session.read(Editor::watermark);
-    let usual = Watermark::default();
-    let on = form.radio(
-        &[(false, "No watermark"), (true, "Text watermark")],
-        Some(&true),
-    );
-    let words = [
-        "ASAP",
-        "CONFIDENTIAL",
-        "COPY",
-        "DO NOT COPY",
-        "DRAFT",
-        "ORIGINAL",
-        "PERSONAL",
-        "SAMPLE",
-        "TOP SECRET",
-        "URGENT",
-    ];
-    let text = form.editable(&words, now.as_deref().unwrap_or("CONFIDENTIAL"));
-    let font = form.font(Some(&usual.font));
-    let color = form.color(Some(Color::Rgb(usual.color)), None, None);
-    let pale = form.check("Semitransparent", Some(true));
-    let diagonal = form.radio(&[(true, "Diagonal"), (false, "Horizontal")], Some(&true));
-    let preview = Preview::sized(&session, 180.0, 230.0);
-    let fields = column([
-        on.view(0),
-        on.view(1),
-        above("Text", text.view()),
-        above("Font", font.view()),
-        row([above("Color", color.view()), pale.view()]),
-        heading("Layout"),
-        row(diagonal.views()),
-    ]);
-    let view = grid("300,190", [fields, preview.clone().upcast()]);
-    let made = {
-        let (on, text, font, color, pale, diagonal) = (
-            on.clone(),
-            text.clone(),
-            font.clone(),
-            color.clone(),
-            pale.clone(),
-            diagonal.clone(),
-        );
-        let (weak, family) = (Rc::downgrade(form), usual.font.clone());
-        Rc::new(move || {
-            let words = text.get();
-            if !on.is(&true) || words.trim().is_empty() {
-                return None;
-            }
-            let form = weak.upgrade()?;
-            let rgb = color
-                .color()
-                .and_then(|color| form.session.ask(|editor| editor.resolver().rgb(&color)));
-            Some(Watermark {
-                text: words.trim().to_owned(),
-                font: font
-                    .changed()
-                    .map(|name| name.split(" (").next().unwrap_or_default().to_owned())
-                    .unwrap_or_else(|| family.clone()),
-                color: rgb.unwrap_or([0xC0; 3]),
-                pale: pale.is_on(),
-                diagonal: diagonal.is(&true),
-            })
-        })
-    };
-    let (weak, own) = (Rc::downgrade(form), made.clone());
-    form.on_change(move || {
-        let Some(form) = weak.upgrade() else { return };
-        let document = form.session.read(|editor| editor.document().empty_like());
-        let base = form.session.read(Editor::section_format);
-        let mut editor = Editor::new(document);
-        editor.change_page(SectionScope::Document, &mut |section| {
-            section.page_size = Some(base.size());
-            section.margins = Some(base.page_margins());
-        });
-        editor.set_watermark(own().as_ref());
-        preview.show_page(editor.document());
-    });
-    form.show(
-        "Printed Watermark",
-        view,
-        DialogButtons::default(),
-        move || {
-            session.edit(|editor| editor.set_watermark(made().as_ref()));
             true
         },
     )

@@ -14,6 +14,7 @@ mod text;
 
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use sample::document_tile;
+pub(crate) use sample::{Frame, Samples};
 
 use crate::word_editor::WordEditor;
 use ferroui_base::media::Color;
@@ -218,10 +219,10 @@ impl WordEditor {
             F::Highlight => Some(text::highlight_gallery(self, &session)),
             F::TextEffects => Some(text::effect_gallery(&session)),
             F::UnderlineStyles => Some(text::underline_gallery(&session)),
-            F::Bullets => Some(text::bullet_gallery(&session)),
+            F::Bullets => Some(text::bullet_gallery(self, &session)),
             F::Numbering => Some(text::number_gallery(&session)),
             F::Multilevel => Some(text::outline_gallery(&session)),
-            F::Symbols => Some(text::symbol_gallery(&session)),
+            F::Symbols => Some(text::symbol_gallery(self)),
             F::WordArt => Some(text::word_art_gallery(&session)),
             F::TextBox => Some(page::text_box_gallery(&session)),
             F::CoverPage => Some(page::cover_gallery(&session)),

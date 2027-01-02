@@ -9,10 +9,9 @@ use crate::colors::Colors;
 use crate::commands::WordCommand as C;
 use crate::dialogs::list::BULLETS;
 use crate::equations::equation_tiles as equation_tile_group;
-use crate::panes::shown_name;
+use crate::panes::{ink, shown_name};
 use crate::session::WordSession;
 use crate::word_editor::WordEditor;
-use ferroui_base::media;
 use ferroui_base::{Rect, Ref, Thickness};
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Control, ScrollViewer, StackPanel};
@@ -425,7 +424,8 @@ fn nothing(samples: &Samples, frame: Frame) -> Choice {
     })
 }
 
-pub(super) fn bullet_gallery(session: &Rc<WordSession>) -> Gallery {
+pub(super) fn bullet_gallery(editor: &WordEditor, session: &Rc<WordSession>) -> Gallery {
+    let color = ink(editor);
     let samples = Samples::new(session);
     let here = list_here(session);
     let mut choices = vec![nothing(&samples, Frame::of(44.0, 44.0))];
@@ -435,7 +435,9 @@ pub(super) fn bullet_gallery(session: &Rc<WordSession>) -> Gallery {
         if here.as_ref().is_some_and(|here| looks_first(here, &list)) {
             selected = Some(index + 1);
         }
-        let draw: DrawTile = Rc::new(move |context, area| draw_symbol(context, text, *font, area));
+        let draw: DrawTile = Rc::new(move |context, area| {
+            draw_symbol(context, text, *font, color, area);
+        });
         let name = format!("Bullet {}", index + 1);
         choices.push(Choice::new(name, draw, move |editor| {
             in_list(editor, &list)
@@ -450,9 +452,10 @@ pub(super) fn bullet_gallery(session: &Rc<WordSession>) -> Gallery {
 /// Three lines in a list. A line of em dashes stands for a text.
 fn list_tile(samples: &Samples, frame: Frame, levels: bool, run: Run) -> DrawTile {
     samples.tile(frame.margins(8.0, 12.0), move |editor| {
-        editor.insert_text(
-            "\u{2014}\u{2014}\u{2014}\n\u{2014}\u{2014}\u{2014}\n\u{2014}\u{2014}\u{2014}",
-        );
+        // The deeper levels have less room.
+        let length = |line: usize| if levels { 3 - line } else { 3 };
+        let lines: Vec<String> = (0..3).map(|line| "\u{2014}".repeat(length(line))).collect();
+        editor.insert_text(&lines.join("\n"));
         close_up(editor);
         let mut small = RunProps::default();
         small.set_size(28);
@@ -568,14 +571,15 @@ const SYMBOLS: [(&str, &str); 5] = [
     ("Shapes", "■□▪▲△▼◆◇●○★☆✓✗♠♣♥♦"),
 ];
 
-pub(super) fn symbol_gallery(_: &Rc<WordSession>) -> Gallery {
+pub(super) fn symbol_gallery(editor: &WordEditor) -> Gallery {
+    let color = ink(editor);
     let mut gallery = Gallery::new((30.0, 30.0), 11).without_preview();
     for (title, signs) in SYMBOLS {
         let choices = signs.chars().map(|sign| {
             let text = sign.to_string();
             let shown = text.clone();
             let draw: DrawTile = Rc::new(move |context, area| {
-                draw_symbol(context, &shown, None, area.inflate(4.0));
+                draw_symbol(context, &shown, None, color, area.inflate(4.0));
             });
             Choice::new(text.clone(), draw, move |editor| {
                 characters::insert_sign(editor, &text);
@@ -654,7 +658,7 @@ fn equation_items(
     done: &Rc<dyn Fn()>,
 ) -> Ref<ScrollViewer> {
     let tiles = TileGallery::new();
-    tiles.set_tile_size(tile.0, tile.1);
+    tiles.set_tile_size(super::gallery::fitting(tile.0, columns), tile.1);
     tiles.set_columns(columns);
     tiles.set_margin(Thickness::new(0.0, 0.0, 14.0, 0.0));
     let (groups, items): (Vec<_>, Vec<_>) = groups.into_iter().unzip();
@@ -674,16 +678,6 @@ fn equation_items(
     scroll.set_max_height(440.0);
     scroll.set_content(Some(Rc::new(tiles)));
     scroll
-}
-
-/// The color of texts on the ground of flyouts.
-fn ink(editor: &WordEditor) -> media::Color {
-    let dark = editor.actual_theme_variant() == Some(ferroui_base::styling::ThemeVariant::dark());
-    if dark {
-        media::Color::from_rgb(0xF0, 0xF0, 0xF0)
-    } else {
-        media::Color::from_rgb(0x20, 0x20, 0x20)
-    }
 }
 
 /// Equations that are ready, and the command for an empty one.

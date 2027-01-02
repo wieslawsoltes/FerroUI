@@ -10,6 +10,7 @@
 
 mod arrange;
 mod authorities;
+mod background;
 mod building;
 mod case;
 mod chart;
@@ -57,6 +58,9 @@ mod update;
 mod tests;
 
 pub use authorities::{AuthorityOptions, AUTHORITIES};
+pub use background::{
+    GradientDirection, GradientOrder, PageFill, PageGradient, PagePattern, PagePicture,
+};
 pub use case::Case;
 pub use compare::CompareSettings;
 pub use control::PlacedControl;
@@ -76,14 +80,14 @@ pub use object::{lies_across, Corner, ObjectOrder, Picture, ShapeLook};
 pub use outline::Heading;
 pub use places::PlaceKind;
 pub use proof::ProofText;
-pub use refs::{is_bookmark_name, Bookmark, Shown, Target, TargetKind};
+pub use refs::{is_bookmark_name, Bookmark, Caption, Shown, Target, TargetKind};
 pub use review::{Change, ChangeFilter, ChangeKind};
-pub use section::{PageNumberPlace, SectionScope, Watermark};
+pub use section::{PageNumberPlace, PictureWatermark, SectionScope, Watermark};
 pub use selection::{CellRange, Selection};
 pub use stats::{Counter, Statistics};
 pub(crate) use table::cell_text;
 pub use table::{Shift, Side};
-pub use toc::ContentsOptions;
+pub use toc::{ContentsOptions, IndexOptions};
 pub use update::{FieldSource, FieldUpdate, NoSource};
 
 use crate::content::*;

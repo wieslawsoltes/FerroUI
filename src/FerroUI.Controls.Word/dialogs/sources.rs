@@ -26,7 +26,7 @@ enum Field {
 /// The fields of one source. Which there are depends on its kind.
 struct SourceFields {
     kind: Choice<SourceKind>,
-    organisation: Check,
+    organization: Check,
     all: Check,
     place: ferroui_base::Ref<Border>,
     lines: RefCell<Vec<(Field, Line)>>,
@@ -42,7 +42,7 @@ impl SourceFields {
             .collect();
         Rc::new(Self {
             kind: form.choice(&kinds, Some(&SourceKind::Book)),
-            organisation: form.check("The author is an organisation", Some(false)),
+            organization: form.check("The author is an organization", Some(false)),
             all: form.check("Show all fields", Some(false)),
             place: Border::new(),
             lines: RefCell::default(),
@@ -57,7 +57,7 @@ impl SourceFields {
         column([
             above("Type of source", self.kind.view()),
             fields,
-            row([self.organisation.view(), self.all.view()]),
+            row([self.organization.view(), self.all.view()]),
         ])
     }
 
@@ -65,14 +65,14 @@ impl SourceFields {
     fn show(&self, form: &Rc<Form>, source: Option<CitedSource>) {
         self.kind
             .set(source.as_ref().map(CitedSource::kind).as_ref());
-        let is_organisation = source.as_ref().is_some_and(|source| {
+        let is_organization = source.as_ref().is_some_and(|source| {
             let names = source.contributors(source.kind().author_role());
             matches!(names, Contributors::Organisation(_))
         });
-        self.organisation.set(is_organisation);
+        self.organization.set(is_organization);
         let is_some = source.is_some();
         self.kind.enable(is_some);
-        self.organisation.enable(is_some);
+        self.organization.enable(is_some);
         *self.source.borrow_mut() = source;
         self.shown.set(None);
         self.lines.borrow_mut().clear();
@@ -128,7 +128,7 @@ impl SourceFields {
         for (field, line) in self.lines.borrow().iter() {
             let value = line.get();
             match field {
-                Field::Role(role) if *role == main && self.organisation.is_on() => {
+                Field::Role(role) if *role == main && self.organization.is_on() => {
                     source.set_contributors(role, &Contributors::Organisation(value));
                 }
                 Field::Role(role) => {

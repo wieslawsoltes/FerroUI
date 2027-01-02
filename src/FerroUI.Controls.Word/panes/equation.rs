@@ -7,7 +7,6 @@ use crate::session::SessionChange;
 use crate::WordCommand;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::media::Color;
-use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Dock, ScrollViewer};
@@ -136,7 +135,7 @@ impl Tools {
             return;
         };
         let Some(editor) = pane.editor() else { return };
-        let is_dark = editor.actual_theme_variant() == Some(ThemeVariant::dark());
+        let is_dark = super::is_dark(&editor);
         let Some(which) = self.which.get() else {
             return;
         };

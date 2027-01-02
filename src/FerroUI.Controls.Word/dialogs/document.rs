@@ -4,7 +4,7 @@ use super::form::{above, column, grid, heading, nothing, tabs, text, wide, Form,
 use super::measure::Unit;
 use super::DialogButtons;
 use ferroui_openxml::properties::{CoreProperties, CustomValue};
-use ferroui_word_model::edit::{Action, Editor};
+use ferroui_word_model::edit::Action;
 use ferroui_word_model::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -279,7 +279,7 @@ pub(super) fn open_protect(form: &Rc<Form>) -> bool {
             heading("Password (optional)"),
             above("Enter new password", first.view()),
             above("Reenter password to confirm", again.view()),
-            text("The document is not encrypted. Who knows how can still change it."),
+            text("The document is not encrypted. Anyone with the right tools can still change it."),
             wrong.clone().upcast(),
         ]),
         400.0,
@@ -525,26 +525,6 @@ pub(super) fn open_options(form: &Rc<Form>) -> bool {
                 })
             });
         }
-        true
-    })
-}
-
-pub(super) fn open_background(form: &Rc<Form>) -> bool {
-    let session = form.session.clone();
-    let now = session.read(|editor| {
-        let background = editor.document().background.clone()?;
-        ferroui_openxml::units::hex_color(background.attr("color")?)
-    });
-    let color = form.color(now.map(Color::Rgb), None, Some("No Color"));
-    let view = wide(column([above("Page color", color.view())]), 260.0);
-    let colors = form.colors.clone();
-    form.show("Page Color", view, DialogButtons::default(), move || {
-        let rgb = match color.changed() {
-            None => return true,
-            Some(super::form::Picked::None) => None,
-            Some(super::form::Picked::Color(color)) => colors.resolve(colors.to_palette(&color)),
-        };
-        session.edit(|editor: &mut Editor| editor.set_background(rgb));
         true
     })
 }

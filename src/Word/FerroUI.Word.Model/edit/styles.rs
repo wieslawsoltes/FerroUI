@@ -44,13 +44,50 @@ impl Editor {
         })
     }
 
-    /// Adds a style or replaces the one of the same identifier.
+    /// Adds a style or replaces the one of the same identifier. The character style of a
+    /// paragraph style gets its characters.
     pub fn put_style(&mut self, style: Style) -> bool {
         if self.read_only {
             return false;
         }
         self.change(Action::Style, |editor| {
-            Arc::make_mut(&mut editor.document.styles).set(style);
+            let styles = Arc::make_mut(&mut editor.document.styles);
+            let twin = style.link.as_deref().and_then(|link| styles.get(link));
+            let is_pair = |twin: &&Arc<Style>| {
+                (style.kind, twin.kind) == (StyleKind::Paragraph, StyleKind::Character)
+            };
+            if let Some(twin) = twin.filter(is_pair) {
+                let mut twin = (**twin).clone();
+                twin.props.run = Arc::clone(&style.props.run);
+                styles.set(twin);
+            }
+            styles.set(style);
+        });
+        true
+    }
+
+    /// Gives a paragraph style a character style of its own, so that it can also be given to a
+    /// part of a paragraph.
+    pub fn link_style(&mut self, id: &str) -> bool {
+        let Some(style) = self.document.styles.get(id).cloned() else {
+            return false;
+        };
+        if self.read_only || style.kind != StyleKind::Paragraph || style.link.is_some() {
+            return false;
+        }
+        self.change(Action::Style, |editor| {
+            let styles = Arc::make_mut(&mut editor.document.styles);
+            let name = format!("{} Char", style.name);
+            let mut twin = Style::new(StyleKind::Character, styles.free_id(&name), name);
+            twin.custom = true;
+            twin.link = Some(style.id.clone());
+            let usual = styles.default_style(StyleKind::Character);
+            twin.based_on = usual.map(|usual| usual.id.clone());
+            twin.props.run = Arc::clone(&style.props.run);
+            let mut style = (*style).clone();
+            style.link = Some(twin.id.clone());
+            styles.set(twin);
+            styles.set(style);
         });
         true
     }

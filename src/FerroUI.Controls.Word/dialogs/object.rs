@@ -97,7 +97,7 @@ pub(super) fn open_layout(form: &Rc<Form>) -> bool {
     };
     let across = form.choice(
         &[
-            (None, "Absolute position"),
+            (None, "Exactly at"),
             (Some(AnchorAlign::Left), "Left"),
             (Some(AnchorAlign::Center), "Centered"),
             (Some(AnchorAlign::Right), "Right"),
@@ -122,7 +122,7 @@ pub(super) fn open_layout(form: &Rc<Form>) -> bool {
     );
     let down = form.choice(
         &[
-            (None, "Absolute position"),
+            (None, "Exactly at"),
             (Some(AnchorAlign::Top), "Top"),
             (Some(AnchorAlign::Center), "Centered"),
             (Some(AnchorAlign::Bottom), "Bottom"),

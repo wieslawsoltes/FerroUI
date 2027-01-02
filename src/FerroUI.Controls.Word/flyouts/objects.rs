@@ -11,7 +11,7 @@ use crate::session::WordSession;
 use crate::word_editor::WordEditor;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::media::DrawingContext;
-use ferroui_base::{Point, Rect, Ref};
+use ferroui_base::{Point, Rect, Ref, Thickness};
 use ferroui_controls::{Control, ScrollViewer, StackPanel};
 use ferroui_controls_office::{DrawTile, PaletteColor, ShapeGallery};
 use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot, TransformKind};
@@ -249,7 +249,7 @@ pub(super) fn style_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         Gallery::new((56.0, 38.0), 7)
             .part("Theme Styles", choices)
             .selected(chosen)
-            .rows(&[C::FormatPane]),
+            .more("Format Shape\u{2026}"),
     )
 }
 
@@ -299,9 +299,9 @@ pub(super) fn effect_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         });
         gallery = gallery.part(title, choices.collect());
     }
-    let rows = [C::FormatPane];
+    const MORE: &str = "More Effects\u{2026}";
     if !can_be_solid {
-        return Some(gallery.rows(&rows));
+        return Some(gallery.more(MORE));
     }
     let bevel = |name: String, bevel: Option<Bevel>| {
         let run: Run = Rc::new(move |editor: &mut Editor| {
@@ -322,7 +322,7 @@ pub(super) fn effect_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         });
         choice((*name).to_string(), 12.0, run)
     });
-    Some(gallery.part("3-D Rotation", cameras.collect()).rows(&rows))
+    Some(gallery.part("3-D Rotation", cameras.collect()).more(MORE))
 }
 
 // ----- Fill and outline -----
@@ -536,7 +536,7 @@ pub(super) fn outline_flyout(
         });
         gallery = gallery.part("Arrows", arrows.collect());
     }
-    let gallery = gallery.rows(&[C::FormatPane]).control(editor, done);
+    let gallery = gallery.more("More Lines\u{2026}").control(editor, done);
     gallery.set_horizontal_alignment(HorizontalAlignment::Left);
     stack.children().add(gallery);
     Some(stack.upcast())
@@ -603,6 +603,8 @@ pub(super) fn shape_picker(
         .detach();
     let scroll = ScrollViewer::new();
     scroll.set_max_height(460.0);
+    // The scroll bar is beside the shapes.
+    shapes.set_margin(Thickness::new(0.0, 0.0, 14.0, 0.0));
     scroll.set_content(Some(Rc::new(shapes)));
     if changes {
         return scroll.upcast();
@@ -704,7 +706,7 @@ pub(super) fn picture_style_gallery(session: &Rc<WordSession>) -> Option<Gallery
     Some(
         Gallery::new((66.0, 54.0), 6)
             .part("", choices.collect())
-            .rows(&[C::FormatPane]),
+            .more("Format Picture\u{2026}"),
     )
 }
 
@@ -715,6 +717,7 @@ fn picture_gallery(
     session: &Rc<WordSession>,
     parts: Vec<(&str, Vec<PictureChange>)>,
     columns: i32,
+    more: &str,
 ) -> Option<Gallery> {
     let picture = selected_picture(session)?;
     let samples = Samples::new(session);
@@ -740,7 +743,7 @@ fn picture_gallery(
         let choices = choices.collect();
         gallery = gallery.part(title, choices);
     }
-    Some(gallery.selected(chosen).rows(&[C::FormatPane]))
+    Some(gallery.selected(chosen).more(more))
 }
 
 /// Puts an effect in the place of those of its kind; `None` only takes them away.
@@ -771,7 +774,12 @@ pub(super) fn correction_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
             changes.push((name, Rc::new(apply)));
         }
     }
-    picture_gallery(session, vec![("Brightness/Contrast", changes)], 5)
+    picture_gallery(
+        session,
+        vec![("Brightness/Contrast", changes)],
+        5,
+        "Picture Corrections Options\u{2026}",
+    )
 }
 
 fn is_recolored(effect: &PictureEffect) -> bool {
@@ -823,7 +831,7 @@ pub(super) fn recolor_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
         colors.push(recolor(&name, Some(E::Duotone(dark, white.clone()))));
     }
     let parts = vec![("Color Saturation", saturation.into()), ("Recolor", colors)];
-    picture_gallery(session, parts, 7)
+    picture_gallery(session, parts, 7, "Picture Color Options\u{2026}")
 }
 
 pub(super) fn transparency_gallery(session: &Rc<WordSession>) -> Option<Gallery> {
@@ -835,5 +843,10 @@ pub(super) fn transparency_gallery(session: &Rc<WordSession>) -> Option<Gallery>
         };
         (format!("Transparency: {percent}%"), Rc::new(apply))
     });
-    picture_gallery(session, vec![("", changes.into())], 7)
+    picture_gallery(
+        session,
+        vec![("", changes.into())],
+        7,
+        "Picture Transparency Options\u{2026}",
+    )
 }

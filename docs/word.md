@@ -311,6 +311,37 @@ layout has what only some documents use:
   and the keys with arrows follow the lines.
 - Borders of pages with pictures, line numbers, watermarks, and headers for first and even pages.
 
+## Styles, pages and lists of contents
+
+A new style is for paragraphs, for characters, for both (a linked style) or for tables. The dialog
+of a table style sets the lines, the fill, the text and the spaces of each part: the whole table, the
+first and last row and column, the bands and the corners. `Styles::table_part` gives a part with what
+it takes from the styles below it.
+
+The pages are filled with a color, a gradient, a pattern or a picture (`Editor::set_page_fill`), and
+a text or a picture can stand behind the text of each page (`Editor::set_watermark` and
+`set_picture_watermark`).
+
+An index lists the marked entries in columns in a section of its own, and a caption counts with the
+other ones of its label:
+
+```rust
+use ferroui_word_model::edit::{Caption, IndexOptions};
+
+session.edit(|editor| {
+    editor.insert_caption(&Caption {
+        label: "Table".into(),
+        text: ": Lakes by depth".into(),
+        is_above: true,
+        ..Caption::default()
+    })
+});
+let options = IndexOptions { columns: 3, ..IndexOptions::default() };
+```
+
+`Editor::insert_index` and `insert_contents` ask a `FieldSource` for the numbers of the pages. The
+commands of the editor give them the one of the session.
+
 ## Charts, SmartArt and equations
 
 A chart is inserted with cells that hold its data. They are shown under the pages while it is

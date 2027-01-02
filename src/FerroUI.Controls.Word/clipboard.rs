@@ -101,7 +101,12 @@ impl WordSession {
     }
 
     /// Adds the data of a picture to the document, when it is one.
-    fn add_picture(&self, editor: &mut Editor, data: Arc<[u8]>, name: &str) -> Option<Picture> {
+    pub(crate) fn add_picture(
+        &self,
+        editor: &mut Editor,
+        data: Arc<[u8]>,
+        name: &str,
+    ) -> Option<Picture> {
         let (width, height) = self.picture_size(&data)?;
         let (content_type, _) = ct::of_image(&data)?;
         let own = editor.add_picture(content_type, data);

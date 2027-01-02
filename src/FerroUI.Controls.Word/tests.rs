@@ -5,6 +5,7 @@ mod characters;
 mod charts;
 mod compare;
 mod diagrams;
+mod dialogs;
 mod draw_table;
 mod exchange;
 mod frames;

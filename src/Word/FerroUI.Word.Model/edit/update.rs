@@ -528,7 +528,11 @@ impl Editor {
                         })
                     }),
                 "TOC" => Some(Value::Blocks(self.contents(&field, &code, source))),
-                "INDEX" => Some(Value::Blocks(self.index(&field, &code, source))),
+                "INDEX" => {
+                    let blocks = self.index(&field, &code, source);
+                    self.put_index(&field, &code, blocks);
+                    None
+                }
                 "TOA" => Some(Value::Blocks(self.authorities(&field, &code, source))),
                 "CITATION" | "BIBLIOGRAPHY" => {
                     let (sources, cited) = sources.get_or_insert_with(|| {
@@ -955,14 +959,19 @@ impl Editor {
                 self.put_piece(&at, &piece);
             }
             Value::Blocks(blocks) => {
-                let first = blocks
-                    .first()
-                    .and_then(|block| block.paragraph())
-                    .map(|paragraph| (paragraph.props.clone(), paragraph.mark.clone()));
+                let first = blocks.first().and_then(|block| block.paragraph());
+                let section = first.and_then(|paragraph| paragraph.section.clone());
+                let first =
+                    first.map(|paragraph| (paragraph.props.clone(), paragraph.mark.clone()));
                 let several = blocks.len() > 1;
                 let end = self.put_blocks(&at, blocks, false);
                 if !several {
                     return;
+                }
+                if section.is_some() {
+                    self.update_paragraph(at.story, &at.path, |paragraph| {
+                        paragraph.section = section;
+                    });
                 }
                 let alone = field.begin.offset.eq(&0);
                 if let (Some((props, mark)), true) = (first, alone) {

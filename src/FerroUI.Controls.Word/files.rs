@@ -476,7 +476,18 @@ impl WordEditor {
 impl WordEditor {
     /// Asks for a picture and fills the selected shape or the selected part of a chart with it.
     pub(crate) fn choose_fill_picture(&self) -> bool {
-        self.run_files("Picture Fill", |session, storage| async move {
+        self.pick_picture("Picture Fill", |session, data, _| {
+            session.fill_with_picture(data)
+        })
+    }
+
+    /// Asks for a picture. `take` gets its data and its name, and says whether it is one.
+    pub(crate) fn pick_picture(
+        &self,
+        title: &'static str,
+        take: impl FnOnce(&Rc<WordSession>, Arc<[u8]>, &str) -> bool + 'static,
+    ) -> bool {
+        self.run_files(title, |session, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![pictures()]);
             let files = storage.open_file_picker_async(options).await;
             let files = files.map_err(|error| error.to_string())?;
@@ -484,7 +495,7 @@ impl WordEditor {
                 return Ok(());
             };
             let data: Arc<[u8]> = read(file).await?.into();
-            if session.fill_with_picture(data) {
+            if take(&session, data, &stem_of(file)) {
                 return Ok(());
             }
             let name = file.name();

@@ -62,7 +62,7 @@ pub fn document_tile(
 
 /// How large a sample is drawn, and what is around it.
 #[derive(Clone, Copy)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     /// The size of the page in DIP.
     pub page: (f64, f64),
     /// Its margins: left and right, and at the top.
@@ -98,7 +98,7 @@ impl Frame {
 
 /// An empty document with the styles of the one that is edited, which the samples are made of.
 #[derive(Clone)]
-pub(super) struct Samples {
+pub(crate) struct Samples {
     session: Rc<WordSession>,
     base: Document,
 }

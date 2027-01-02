@@ -2,7 +2,7 @@
 
 use super::fields::field_piece;
 use super::refs::heading_level;
-use super::update::{shown_text, FieldSource};
+use super::update::{shown_text, FieldSource, FieldUpdate, Value};
 use super::{Action, Editor, Field, Selection};
 use crate::content::*;
 use crate::props::*;
@@ -42,12 +42,48 @@ impl Default for ContentsOptions {
     }
 }
 
+/// How a new index looks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IndexOptions {
+    /// The columns of the part of the page that the index is in.
+    pub columns: u8,
+    /// Entries of lower levels follow their main entry on its line.
+    pub run_in: bool,
+    /// What is between entries with different first letters; an `A` in it is the letter.
+    pub between: Option<String>,
+    /// The numbers of the pages stand at the right edge.
+    pub right_aligned: bool,
+    /// What fills the room before them there.
+    pub leader: TabLeader,
+}
+
+impl Default for IndexOptions {
+    fn default() -> Self {
+        Self {
+            columns: 2,
+            run_in: false,
+            between: None,
+            right_aligned: false,
+            leader: TabLeader::Dot,
+        }
+    }
+}
+
 /// An entry of a table of contents.
 struct Entry {
     level: u8,
     number: String,
     text: Paragraph,
     range: TextRange,
+}
+
+/// A section that goes on below the one before it, with the same headers and numbers.
+fn continue_section(section: &mut SectionProps) {
+    section.start = Some(SectionStart::Continuous);
+    section.headers = None;
+    if let Some(numbers) = &mut section.page_numbers {
+        numbers.start = None;
+    }
 }
 
 /// A range of levels such as `1-3`.
@@ -571,6 +607,111 @@ impl Editor {
         true
     }
 
+    /// Puts an index at the caret.
+    pub fn insert_index(&mut self, options: &IndexOptions, source: &dyn FieldSource) -> bool {
+        if !self.can_edit_selection() {
+            return false;
+        }
+        let mut code = String::from(" INDEX");
+        if options.right_aligned && !options.run_in {
+            code.push_str(" \\e \"\t\"");
+        }
+        if let Some(between) = &options.between {
+            code.push_str(&format!(" \\h \"{between}\""));
+        }
+        if options.run_in {
+            code.push_str(" \\r");
+        }
+        code.push_str(&format!(" \\c \"{}\" ", options.columns.clamp(1, 4)));
+        self.change(Action::InsertField, |editor| {
+            let start = editor.selection.range().start;
+            if !editor.insert_field(&code, "") {
+                return false;
+            }
+            if options.right_aligned && options.leader != TabLeader::Dot {
+                // The entries take the leader of the tab that is there.
+                let tab = Tab {
+                    position: editor.text_width(&start),
+                    kind: TabKind::End,
+                    leader: options.leader,
+                };
+                editor.update_paragraph(start.story, &start.path, |paragraph| {
+                    Arc::make_mut(&mut paragraph.props).tabs = Some(vec![tab]);
+                });
+            }
+            let end = editor.selection.focus.clone();
+            editor.update_fields(Some(&TextRange { start, end }), FieldUpdate::All, source);
+            true
+        })
+    }
+
+    /// The section that an index with columns has for itself, and the one of the text before it.
+    fn index_sections(
+        &self,
+        field: &Field,
+        code: &FieldCode,
+    ) -> Option<(Arc<SectionProps>, SectionProps)> {
+        let count = code.switch("c")?.trim().parse::<u16>().ok()?.clamp(1, 4);
+        let in_body = field.begin.story == StoryId::BODY && field.begin.path.table().is_none();
+        if count == 1 || !in_body {
+            return None;
+        }
+        let before = self.document.section_at(field.begin.path.block as usize);
+        let columns = before.columns.clone().unwrap_or_default();
+        if columns.count == count {
+            return None;
+        }
+        let mut own = (*before).clone();
+        own.columns = Some(Columns {
+            count,
+            ..Columns::default()
+        });
+        continue_section(&mut own);
+        Some((before, own))
+    }
+
+    /// Lets the field of an index show its entries, between breaks when they stand in columns.
+    pub(super) fn put_index(
+        &mut self,
+        field: &Field,
+        code: &FieldCode,
+        mut blocks: Vec<Arc<Block>>,
+    ) {
+        let sections = self.index_sections(field, code);
+        let is_new = sections.is_some() && {
+            let all = &self.document.body().blocks;
+            let inside = field.begin.path.block as usize..field.end.path.block as usize;
+            let has_break = |block: &Arc<Block>| {
+                let paragraph = block.paragraph();
+                paragraph.is_some_and(|paragraph| paragraph.section.is_some())
+            };
+            !all[inside].iter().any(has_break)
+        };
+        if let Some((before, own)) = sections {
+            let last = |section: Arc<SectionProps>| {
+                Arc::new(Block::Paragraph(Paragraph {
+                    section: Some(section),
+                    ..Paragraph::default()
+                }))
+            };
+            if blocks.len() == 1 {
+                blocks.push(Arc::new(Block::Paragraph(Paragraph::default())));
+            }
+            blocks.insert(blocks.len() - 1, last(Arc::new(own)));
+            blocks.insert(0, last(before));
+        }
+        self.set_value(field, code, Value::Blocks(blocks));
+        if !is_new {
+            return;
+        }
+        let story = self.document.story(field.begin.story);
+        let now = story.and_then(|story| story.field_from(&field.begin));
+        if let Some(now) = now {
+            let index = self.document.section_index(now.end.path.block as usize);
+            self.change_sections(index..index + 1, &mut continue_section);
+        }
+    }
+
     /// The paragraphs of an index.
     pub(super) fn index(
         &mut self,
@@ -653,9 +794,25 @@ impl Editor {
             .has("h")
             .then(|| code.switch("h").unwrap_or("A").to_owned());
         let plain: Arc<RunProps> = Arc::default();
-        let width = self.text_width(&field.begin);
+        let run_in = code.has("r");
+        let mut width = self.text_width(&field.begin);
+        if let Some((_, own)) = self.index_sections(field, code) {
+            let columns = own.columns.unwrap_or_default();
+            let count = i32::from(columns.count.max(1));
+            width = (width - columns.space * (count - 1)) / count;
+        }
+        // The leader of an index that is there stays.
+        let leader = document
+            .body()
+            .paragraphs(&field.begin.path, &field.end.path)
+            .find_map(|(_, paragraph)| {
+                let tabs = paragraph.props.tabs.as_ref()?;
+                Some(tabs.iter().find(|tab| tab.kind == TabKind::End)?.leader)
+            })
+            .unwrap_or(TabLeader::Dot);
         let mut blocks: Vec<Arc<Block>> = Vec::new();
         let mut letter = None;
+        let mut depth_before = 0;
         for (levels, entry) in &entries {
             let depth = levels.len();
             let (key, shown) = &levels[depth - 1];
@@ -687,17 +844,26 @@ impl Editor {
                 vec![Tab {
                     position: width,
                     kind: TabKind::End,
-                    leader: TabLeader::Dot,
+                    leader,
                 }]
             });
-            let mut paragraph = Paragraph {
+            // Lower levels can go on with the line of their main entry.
+            let main = blocks.pop_if(|_| run_in && depth > 1);
+            let main = main.and_then(|block| block.paragraph().cloned());
+            let has_main = main.is_some();
+            let mut paragraph = main.unwrap_or_else(|| Paragraph {
                 props: Arc::new(ParagraphProps {
                     style,
                     tabs,
                     ..ParagraphProps::default()
                 }),
                 ..Paragraph::default()
-            };
+            });
+            if has_main {
+                let sign = if depth > depth_before { ": " } else { "; " };
+                paragraph.push_text(sign, &plain);
+            }
+            depth_before = depth;
             paragraph.push_text(shown, &plain);
             if let Some(text) = &entry.text {
                 let props = RunProps {

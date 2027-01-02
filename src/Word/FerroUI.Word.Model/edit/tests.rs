@@ -979,12 +979,82 @@ fn a_table_of_contents_is_made_and_updated() {
 }
 
 #[test]
+fn an_index_stands_in_columns_of_its_own() {
+    let mut editor = editor(&["fish and reed", "fish", "end"]);
+    for (block, entry) in [
+        (0, "Fish"),
+        (0, "Reed"),
+        (1, "Fish"),
+        (1, "Fish:big"),
+        (1, "Fish:old"),
+    ] {
+        editor.set_caret(at(block, 0));
+        editor.mark_index_entry(Some(entry), None);
+    }
+    editor.set_caret(at(2, 3));
+    editor.insert_text("\n");
+    let options = IndexOptions {
+        right_aligned: true,
+        leader: TabLeader::Hyphen,
+        ..IndexOptions::default()
+    };
+    let before = editor.document().sections().len();
+    assert!(editor.insert_index(&options, &Pages));
+    let entries = "\nFish\t1, 2\nbig\t2\nold\t2\nReed\t1\n\n\n";
+    assert!(text(&editor).ends_with(entries), "{:?}", text(&editor));
+    let counts = |editor: &Editor| -> Vec<(u16, Option<SectionStart>)> {
+        let count = |section: &SectionProps| section.columns.as_ref().map_or(1, |all| all.count);
+        let sections = editor.document().sections();
+        let all = sections.iter().map(|(_, own)| (count(own), own.start));
+        all.collect()
+    };
+    let (one, next) = (Some(SectionStart::Continuous), counts(&editor));
+    assert_eq!((before, next.len()), (1, 3));
+    assert_eq!(next[1..], [(2, one), (1, one)]);
+    let tab = |editor: &Editor| top(editor, 4).props.tabs.as_ref().unwrap()[0];
+    let first = tab(&editor);
+    // Two columns of half the width without half an inch between them.
+    assert_eq!((first.position, first.leader), (4_320, TabLeader::Hyphen));
+    // Another update keeps the columns and the leader.
+    editor.update_fields(None, FieldUpdate::All, &Pages);
+    assert_eq!(counts(&editor), next);
+    assert_eq!(tab(&editor), first);
+    assert!(text(&editor).ends_with(entries));
+    let known = Editor::new(reread(&editor));
+    assert_eq!(counts(&known), next);
+    while editor.undo() {}
+    assert_eq!(editor.document().sections().len(), 1);
+
+    // All in one line, and no columns.
+    editor.set_caret(at(1, 0));
+    editor.mark_index_entry(Some("Fish:big"), None);
+    editor.mark_index_entry(Some("Fish:old"), None);
+    editor.set_caret(at(2, 3));
+    let options = IndexOptions {
+        run_in: true,
+        columns: 1,
+        ..IndexOptions::default()
+    };
+    assert!(editor.insert_index(&options, &Pages));
+    assert!(
+        text(&editor).ends_with("endFish: big, 2; old, 2\n\n"),
+        "{:?}",
+        text(&editor)
+    );
+    assert_eq!(editor.document().sections().len(), 1);
+}
+
+#[test]
 fn captions_are_numbered_and_referred_to() {
     let mut editor = editor(&["one", "two", "see "]);
     editor.set_caret(at(1, 0));
-    editor.insert_caption("Figure", ": second", NumberFormat::Decimal, false);
+    let figure = |text: &str| Caption {
+        text: text.into(),
+        ..Caption::default()
+    };
+    editor.insert_caption(&figure(": second"));
     editor.set_caret(at(0, 0));
-    editor.insert_caption("Figure", ": first", NumberFormat::Decimal, false);
+    editor.insert_caption(&figure(": first"));
     assert_eq!(
         text(&editor),
         "one\nFigure\u{A0}1: first\ntwo\nFigure\u{A0}1: second\nsee \n"
@@ -1003,6 +1073,15 @@ fn captions_are_numbered_and_referred_to() {
     editor.insert_reference(&targets[0], Shown::Page, false);
     editor.update_fields(None, FieldUpdate::All, &Pages);
     assert!(text(&editor).ends_with("!first2\n"));
+    // A number without the label counts as a figure too.
+    editor.set_caret(at(0, 0));
+    editor.insert_caption(&Caption {
+        hides_label: true,
+        is_above: true,
+        ..figure(" zero")
+    });
+    assert_eq!(top(&editor, 0).plain_text(), "1 zero");
+    assert!(editor.undo());
     // A list of the figures.
     let options = ContentsOptions {
         caption: Some("Figure".into()),
@@ -1144,7 +1223,8 @@ fn an_index_lists_marked_words() {
     editor.update_fields(None, FieldUpdate::All, &Pages);
     assert_eq!(
         text(&editor),
-        "Zebra and ant\nant\nI\nInsects\nant, 1, 2\nZ\nZebra, 1\n\n"
+        // The empty paragraphs hold the breaks around the columns.
+        "Zebra and ant\nant\n\nI\nInsects\nant, 1, 2\nZ\nZebra, 1\n\n\n"
     );
 }
 
@@ -1219,8 +1299,92 @@ fn page_numbers_and_watermarks_go_into_the_headers() {
     assert_eq!(Editor::new(again).watermark().as_deref(), Some("DRAFT"));
     editor.set_watermark(None);
     assert_eq!(editor.watermark(), None);
+    let picture = PictureWatermark {
+        resource: editor.add_picture("image/png", &b"not a real one"[..]),
+        name: "Hill".into(),
+        width: 5_943_600 * 2,
+        height: 914_400,
+        scale: None,
+        pale: true,
+    };
+    assert!(editor.set_picture_watermark(&picture));
+    // It is as wide as the text.
+    let known = Editor::new(reread(&editor)).picture_watermark().unwrap();
+    assert_eq!((known.width, known.height), (5_943_600, 457_200));
+    assert!(known.pale && known.name == "Hill");
+    assert_eq!(editor.watermark(), None);
+    editor.set_watermark(None);
+    assert_eq!(editor.picture_watermark(), None);
     editor.set_background(Some([1, 2, 255]));
     assert!(reread(&editor).background.is_some());
+}
+
+#[test]
+fn pages_have_gradients_patterns_and_pictures_behind_the_text() {
+    use {GradientDirection as Direction, GradientOrder as Order};
+    let mut editor = editor(&["One"]);
+    assert_eq!(editor.document().page_fill(), None);
+    let mut fills = vec![PageFill::Color([1, 2, 255])];
+    for direction in [
+        Direction::Horizontal,
+        Direction::Vertical,
+        Direction::DiagonalUp,
+        Direction::DiagonalDown,
+        Direction::Corner,
+    ] {
+        for order in [
+            Order::Forward,
+            Order::Backward,
+            Order::Inward,
+            Order::Outward,
+        ] {
+            fills.push(PageFill::Gradient(PageGradient {
+                colors: vec![(0.0, [255, 0, 0]), (1.0, [0, 0, 255])],
+                direction,
+                order,
+            }));
+        }
+    }
+    for order in [Order::Forward, Order::Backward] {
+        fills.push(PageFill::Gradient(PageGradient {
+            colors: vec![(0.0, [1, 2, 3]), (0.5, [4, 5, 6]), (1.0, [7, 8, 9])],
+            direction: Direction::Center,
+            order,
+        }));
+    }
+    fills.push(PageFill::Pattern(PagePattern {
+        name: "Steps".into(),
+        rows: [0xC0, 0x60, 0x30, 0x18, 0x0C, 0x06, 0x03, 0x81],
+        front: [9, 9, 9],
+        back: [200, 210, 220],
+    }));
+    let picture = editor.add_picture("image/png", &b"not a real one"[..]);
+    fills.extend([true, false].map(|is_tiled| {
+        PageFill::Picture(PagePicture {
+            resource: picture,
+            name: "Stones".into(),
+            is_tiled,
+        })
+    }));
+    for fill in &fills {
+        assert!(editor.set_page_fill(Some(fill)));
+        let again = reread(&editor).page_fill().expect("the fill is known");
+        match (&again, fill) {
+            // The number of the data is that of the file.
+            (PageFill::Picture(one), PageFill::Picture(other)) => {
+                assert_eq!((&one.name, one.is_tiled), (&other.name, other.is_tiled));
+            }
+            _ => assert_eq!(&again, fill),
+        }
+        assert!(editor.document().settings.flag("displayBackgroundShape"));
+    }
+    assert!(editor.undo());
+    assert_eq!(
+        editor.document().page_fill(),
+        fills.iter().nth_back(1).cloned()
+    );
+    assert!(editor.set_page_fill(None));
+    assert!(reread(&editor).background.is_none());
 }
 
 #[test]

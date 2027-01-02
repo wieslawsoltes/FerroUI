@@ -228,6 +228,31 @@ pub fn is_bookmark_name(name: &str) -> bool {
         && name.chars().count() <= 40
 }
 
+/// The label, the number and the text below or above a picture or a table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Caption {
+    /// Captions with the same label are counted together.
+    pub label: String,
+    /// The label is not written, only the number.
+    pub hides_label: bool,
+    pub format: NumberFormat,
+    /// What follows the number, with the sign between them.
+    pub text: String,
+    pub is_above: bool,
+}
+
+impl Default for Caption {
+    fn default() -> Self {
+        Self {
+            label: "Figure".into(),
+            hides_label: false,
+            format: NumberFormat::Decimal,
+            text: String::new(),
+            is_above: false,
+        }
+    }
+}
+
 impl Editor {
     // ----- Bookmarks -----
 
@@ -867,14 +892,9 @@ impl Editor {
     }
 
     /// Puts a caption with a number of its own below or above the paragraph or the table with
-    /// the caret: the label, the number, and a text.
-    pub fn insert_caption(
-        &mut self,
-        label: &str,
-        text: &str,
-        format: NumberFormat,
-        above: bool,
-    ) -> bool {
+    /// the caret.
+    pub fn insert_caption(&mut self, caption: &Caption) -> bool {
+        let (label, above) = (caption.label.as_str(), caption.is_above);
         if !self.can_edit_selection() {
             return false;
         }
@@ -901,7 +921,7 @@ impl Editor {
             };
             let plain = Arc::default();
             let wrap = editor.inserted(None);
-            if !label.is_empty() {
+            if !label.is_empty() && !caption.hides_label {
                 paragraph.push_units(
                     &format!("{label}\u{A0}"),
                     &plain,
@@ -914,7 +934,7 @@ impl Editor {
                 .sequence_before(&Position::new(story, block.clone(), 0), &name)
                 .unwrap_or(0)
                 + 1;
-            let switch = match format {
+            let switch = match caption.format {
                 NumberFormat::UpperRoman => "ROMAN",
                 NumberFormat::LowerRoman => "roman",
                 NumberFormat::UpperLetter => "ALPHABETIC",
@@ -922,9 +942,9 @@ impl Editor {
                 _ => "ARABIC",
             };
             let code = format!(" SEQ {name} \\* {switch} ");
-            let shown = crate::numbers::format(number, format, None, None);
+            let shown = crate::numbers::format(number, caption.format, None, None);
             paragraph.append(field_piece(&code, &shown, &plain, wrap.clone()));
-            paragraph.push_units(text, &plain, Content::Text, wrap);
+            paragraph.push_units(&caption.text, &plain, Content::Text, wrap);
             let end = paragraph.len();
             let at = if above {
                 block.clone()

@@ -177,6 +177,7 @@ pub(crate) fn draw_symbol(
     context: &mut DrawingContext,
     value: &str,
     font: Option<&str>,
+    color: Color,
     area: Rect,
 ) {
     // As the pages show it when the symbol font is not there.
@@ -198,7 +199,7 @@ pub(crate) fn draw_symbol(
         FlowDirection::LeftToRight,
         typeface,
         size,
-        Some(brush(0xFF20_2020)),
+        Some(brush(color.to_uint32())),
     );
     let at = Point::new(
         area.x + (area.width - text.width()) / 2.0,

@@ -5,6 +5,7 @@ use super::{Action, Editor, Selection};
 use crate::content::*;
 use crate::props::*;
 use crate::{Document, Position, TextRange};
+use ferroui_openxml::units::EMU_PER_TWIP;
 use ferroui_openxml::{Element, Ns};
 use std::ops::Range;
 use std::sync::Arc;
@@ -128,6 +129,9 @@ impl SectionProps {
         }
     }
 }
+
+/// Makes the shape of a watermark for a section, with a number for its name.
+type MakeWatermark<'a> = &'a dyn Fn(&SectionProps, usize) -> Element;
 
 impl Editor {
     /// The sections the selection is in.
@@ -605,26 +609,28 @@ impl Editor {
 
     // ----- Behind the text -----
 
-    /// Gives the pages a colour on the screen, or takes it away.
-    pub fn set_background(&mut self, color: Option<[u8; 3]>) -> bool {
-        self.change_document(Action::Section, |document| {
-            document.background = color.map(|[red, green, blue]| {
-                let text = format!("{red:02X}{green:02X}{blue:02X}");
-                Arc::new(Element::new(Ns::W, "background").with_attr_ns(Ns::W, "color", text))
-            });
-            let settings = Arc::make_mut(&mut document.settings);
-            settings.set_flag("displayBackgroundShape", color.is_some());
-        })
-    }
-
     /// Puts a text across the pages behind everything else, or takes it away.
     pub fn set_watermark(&mut self, text: Option<&Watermark>) -> bool {
+        match text {
+            Some(text) => {
+                self.put_watermark(Some(&|section, number| text.element(section, number)))
+            }
+            None => self.put_watermark(None),
+        }
+    }
+
+    /// Puts a picture in the middle of the pages behind everything else.
+    pub fn set_picture_watermark(&mut self, picture: &PictureWatermark) -> bool {
+        self.put_watermark(Some(&|section, number| picture.element(section, number)))
+    }
+
+    fn put_watermark(&mut self, make: Option<MakeWatermark>) -> bool {
         if self.read_only {
             return false;
         }
         self.change(Action::Header, |editor| {
             editor.remove_watermarks();
-            let Some(text) = text else { return };
+            let Some(make) = make else { return };
             let mut done: Vec<StoryId> = Vec::new();
             for section in 0..editor.document.sections().len() {
                 let props = editor.document.sections()[section].1.clone();
@@ -640,7 +646,7 @@ impl Editor {
                         .filter(|story| !done.contains(story));
                     let Some(story) = story else { continue };
                     done.push(story);
-                    let element = text.element(&props, done.len());
+                    let element = make(&props, done.len());
                     let drawing = Drawing::from_element(element, Vec::new());
                     let at = editor.document.start_of(story);
                     let at = match editor.paragraph_at(&at) {
@@ -699,6 +705,41 @@ impl Editor {
 
     /// The text across the pages.
     pub fn watermark(&self) -> Option<String> {
+        self.find_watermark(|drawing| {
+            let mut text = None;
+            drawing.element.visit(&mut |element| {
+                if element.is(Ns::V, "textpath") {
+                    text = text.take().or(element.attr("string"));
+                }
+            });
+            text.map(str::to_owned)
+        })
+    }
+
+    /// The picture in the middle of the pages, in the size that it has there.
+    pub fn picture_watermark(&self) -> Option<PictureWatermark> {
+        self.find_watermark(|drawing| {
+            let mut picture = None;
+            drawing.element.visit(&mut |element| {
+                if element.is(Ns::V, "imagedata") && picture.is_none() {
+                    picture = element
+                        .attr_ns(Ns::R, "id")
+                        .and_then(|index| index.parse().ok())
+                        .map(|resource| PictureWatermark {
+                            resource,
+                            name: element.attr_ns(Ns::O, "title").unwrap_or_default().into(),
+                            width: drawing.width,
+                            height: drawing.height,
+                            scale: Some(1.0),
+                            pale: element.attr("gain").is_some(),
+                        });
+                }
+            });
+            picture
+        })
+    }
+
+    fn find_watermark<T>(&self, read: impl Fn(&Drawing) -> Option<T>) -> Option<T> {
         self.document.shown_stories().into_iter().find_map(|id| {
             let story = self.document.story(id)?;
             if story.kind != StoryKind::Header {
@@ -709,16 +750,10 @@ impl Editor {
                 .find_map(|(_, paragraph)| {
                     paragraph.runs.iter().find_map(|run| {
                         let object = run.content.object()?;
-                        let Object::Drawing(drawing) = &**object else {
-                            return None;
-                        };
-                        let mut text = None;
-                        drawing.element.visit(&mut |element| {
-                            if element.is(Ns::V, "textpath") {
-                                text = text.take().or(element.attr("string"));
-                            }
-                        });
-                        text.filter(|_| is_watermark(object)).map(str::to_owned)
+                        match &**object {
+                            Object::Drawing(drawing) if is_watermark(object) => read(drawing),
+                            _ => None,
+                        }
                     })
                 })
         })
@@ -728,6 +763,98 @@ impl Editor {
 fn is_watermark(object: &Object) -> bool {
     matches!(object, Object::Drawing(drawing)
         if drawing.name.contains("WaterMark") || drawing.name.contains("Watermark"))
+}
+
+/// A picture in the middle of the pages.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PictureWatermark {
+    /// The index of its data, from [`Document::add_picture`](crate::Document::add_picture).
+    pub resource: u32,
+    pub name: String,
+    /// The size of the picture in EMU.
+    pub width: i64,
+    pub height: i64,
+    /// How large it is on the page; without one it is as large as the area of the text.
+    pub scale: Option<f64>,
+    /// With little contrast and much light, so that the text over it can be read.
+    pub pale: bool,
+}
+
+impl PictureWatermark {
+    fn element(&self, section: &SectionProps, number: usize) -> Element {
+        let (width, height) = (self.width.max(1) as f64, self.height.max(1) as f64);
+        let (size, margins) = (section.size(), section.page_margins());
+        let emus = |twips: i32| (i64::from(twips.max(720)) * EMU_PER_TWIP) as f64;
+        let room = emus(size.width - margins.left - margins.right) / width;
+        let high = emus(size.height - margins.top.abs() - margins.bottom.abs()) / height;
+        let scale = self.scale.unwrap_or(room.min(high));
+        let points = |length: f64| length * scale / 12_700.0;
+        let style = format!(
+            "position:absolute;margin-left:0;margin-top:0;width:{:.2}pt;height:{:.2}pt;\
+             z-index:-251658240;mso-position-horizontal:center;\
+             mso-position-horizontal-relative:margin;mso-position-vertical:center;\
+             mso-position-vertical-relative:margin",
+            points(width),
+            points(height),
+        );
+        let kind = Element::new(Ns::V, "shapetype")
+            .with_attr("id", "_x0000_t75")
+            .with_attr("coordsize", "21600,21600")
+            .with_attr_ns(Ns::O, "spt", "75")
+            .with_attr_ns(Ns::O, "preferrelative", "t")
+            .with_attr("path", "m@4@5l@4@11@9@11@9@5xe")
+            .with_attr("filled", "f")
+            .with_attr("stroked", "f")
+            .with_child(Element::new(Ns::V, "stroke").with_attr("joinstyle", "miter"))
+            .with_child(
+                Element::new(Ns::V, "formulas").with_children(
+                    [
+                        "if lineDrawn pixelLineWidth 0",
+                        "sum @0 1 0",
+                        "sum 0 0 @1",
+                        "prod @2 1 2",
+                        "prod @3 21600 pixelWidth",
+                        "prod @3 21600 pixelHeight",
+                        "sum @0 0 1",
+                        "prod @6 1 2",
+                        "prod @7 21600 pixelWidth",
+                        "sum @8 21600 0",
+                        "prod @7 21600 pixelHeight",
+                        "sum @10 21600 0",
+                    ]
+                    .map(|formula| Element::new(Ns::V, "f").with_attr("eqn", formula)),
+                ),
+            )
+            .with_child(
+                Element::new(Ns::V, "path")
+                    .with_attr_ns(Ns::O, "extrusionok", "f")
+                    .with_attr("gradientshapeok", "t")
+                    .with_attr_ns(Ns::O, "connecttype", "rect"),
+            )
+            .with_child(
+                Element::new(Ns::O, "lock")
+                    .with_attr_ns(Ns::V, "ext", "edit")
+                    .with_attr("aspectratio", "t"),
+            );
+        let mut data = Element::new(Ns::V, "imagedata")
+            .with_attr_ns(Ns::R, "id", self.resource.to_string())
+            .with_attr_ns(Ns::O, "title", self.name.as_str());
+        if self.pale {
+            data = data
+                .with_attr("gain", "19661f")
+                .with_attr("blacklevel", "22938f");
+        }
+        let shape = Element::new(Ns::V, "shape")
+            .with_attr("id", format!("WordPictureWatermark{number}"))
+            .with_attr_ns(Ns::O, "spid", format!("_x0000_s{}", 2048 + number))
+            .with_attr("type", "#_x0000_t75")
+            .with_attr("style", style)
+            .with_attr_ns(Ns::O, "allowincell", "f")
+            .with_child(data);
+        Element::new(Ns::W, "pict")
+            .with_child(kind)
+            .with_child(shape)
+    }
 }
 
 /// A text across the pages.

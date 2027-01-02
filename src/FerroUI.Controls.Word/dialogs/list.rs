@@ -1,11 +1,12 @@
 //! Lists: bullets, numbers and their levels.
 
 use super::form::{above, column, grid, heading, nothing, wide, Form};
+use super::insert::symbol_tile;
 use super::measure::Unit;
 use super::page::FORMATS;
 use super::preview::Preview;
 use super::DialogButtons;
-use ferroui_controls_office::{Tile, TileGallery};
+use ferroui_controls_office::TileGallery;
 use ferroui_word_model::edit::{Editor, Selection};
 use ferroui_word_model::*;
 use std::cell::{Cell, RefCell};
@@ -104,10 +105,8 @@ pub(super) fn open_bullet(form: &Rc<Form>) -> bool {
     gallery.set_tile_size(36.0, 36.0);
     gallery.set_columns(8);
     let tiles = BULLETS.iter().map(|(text, font)| {
-        Tile::new(
-            format!("Bullet {:04X}", text.chars().next().map_or(0, u32::from)),
-            move |context, area| crate::canvas::draw_symbol(context, text, *font, area),
-        )
+        let name = format!("Bullet {:04X}", text.chars().next().map_or(0, u32::from));
+        symbol_tile(name, (*text).to_owned(), *font, &gallery)
     });
     gallery.set_tiles(tiles.collect());
     let code = form.line(Some(""));
@@ -288,7 +287,7 @@ pub(super) fn open_levels(form: &Rc<Form>, all: bool) -> bool {
         "*,*",
         [
             above("Number style", format.view()),
-            above("Format (%1: number of level 1)", text.view()),
+            above("Format (%1 is level 1)", text.view()),
             above("Start at", start.view()),
             above("Number alignment", align.view()),
         ],

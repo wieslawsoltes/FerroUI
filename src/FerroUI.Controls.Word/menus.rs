@@ -393,6 +393,11 @@ impl WordEditor {
             .format()
             .is_some_and(|format| self.canvas().state(C::Crop, &format).is_enabled);
         let chart = self.session().filter(|session| session.has_chart());
+        let format = match is_picture {
+            true => "Format Picture\u{2026}",
+            false if chart.is_some() => "Format Chart\u{2026}",
+            false => "Format Shape\u{2026}",
+        };
         if let Some(session) = chart {
             self.add_chart_entries(&session, menu);
         } else if let Some(session) = self.session().filter(|session| session.has_diagram()) {
@@ -445,8 +450,8 @@ impl WordEditor {
             C::CaptionDialog,
             C::AltTextDialog,
             C::ObjectDialog,
-            C::FormatPane,
         ]));
+        menu.push(Entry::Named(format, C::FormatPane));
     }
 
     /// Shows what can be chosen for a content control at the button beside it.

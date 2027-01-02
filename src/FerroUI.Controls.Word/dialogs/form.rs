@@ -45,6 +45,8 @@ pub(crate) struct Form {
     dialog: RefCell<Option<WeakRef<WordDialog>>>,
     /// The first button can be used.
     is_allowed: Cell<bool>,
+    /// The field that has the focus when the dialog opens, when it is not the first one.
+    first: RefCell<Option<Ref<TextBox>>>,
     groups: Cell<u32>,
 }
 
@@ -62,6 +64,7 @@ impl Form {
             is_quiet: Cell::new(false),
             dialog: RefCell::default(),
             is_allowed: Cell::new(true),
+            first: RefCell::default(),
             groups: Cell::new(0),
         })
     }
@@ -158,7 +161,20 @@ impl Form {
         *self.dialog.borrow_mut() = Some(dialog.downgrade());
         let form = Rc::clone(self);
         dialog.closed(move |_| form.clear()).detach();
+        if let Some(first) = self.first.take() {
+            dialog
+                .opened(move || {
+                    first.focus();
+                    first.select_all();
+                })
+                .detach();
+        }
         dialog.open(&editor)
+    }
+
+    /// Opens the dialog with the focus on this field.
+    pub fn start_with(&self, field: &Ref<TextBox>) {
+        *self.first.borrow_mut() = Some(field.clone());
     }
 
     /// What the second button does; it is called before [`Form::show`].
@@ -191,10 +207,15 @@ impl Form {
 
     /// Takes what was changed, closes the dialog and opens another one.
     pub fn go_on_with(&self, command: WordCommand) {
-        let editor = self.editor.clone();
         if let Some(accept) = self.accept.get() {
             self.act(accept);
         }
+        self.change_to(command);
+    }
+
+    /// Opens another dialog in place of this one, without a change.
+    pub fn change_to(&self, command: WordCommand) {
+        let editor = self.editor.clone();
         self.close();
         ferroui_base::threading::Dispatcher::ui_thread().post_local(
             move || {
@@ -267,6 +288,9 @@ impl Form {
                 let index = *index;
                 let (own, draw) = (Rc::clone(&own), Rc::clone(&draw));
                 let name = own.get(index)?.1.clone();
+                if name.starts_with('(') {
+                    return Some(text(&name));
+                }
                 let drawn = super::Drawn::new();
                 drawn.set_width(140.0);
                 drawn.set_height(16.0);
@@ -364,6 +388,9 @@ impl Form {
         view.set_padding(Thickness::default());
         view.set_content(Some(Rc::new(text.clone())));
         view.set_min_width(96.0);
+        // The keys go to the text, where the arrows change the number too.
+        view.set_focusable(false);
+        view.set_is_tab_stop(false);
         let number = Number {
             view,
             text,
@@ -718,6 +745,10 @@ impl Number {
         }
     }
 
+    pub fn text_box(&self) -> &Ref<TextBox> {
+        &self.text
+    }
+
     /// Starts with the word in place of a number.
     pub fn with_word(mut self) -> Self {
         self.is_word.set(true);
@@ -909,6 +940,11 @@ impl ListField {
             let index = view.selected_index();
             if index >= 0 {
                 view.scroll_into_view(index);
+                // A dialog gives the focus to the first item.
+                let chosen = view.container_from_index(index);
+                if let Some(chosen) = chosen.filter(|_| view.is_keyboard_focus_within()) {
+                    chosen.focus();
+                }
             }
         });
     }
@@ -948,6 +984,10 @@ impl Swatch {
             Picked::None => None,
             Picked::Color(color) => Some(color),
         }
+    }
+
+    pub fn enable(&self, on: bool) {
+        self.view.set_is_enabled(on);
     }
 
     fn show(&self) {

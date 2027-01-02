@@ -6,9 +6,13 @@ use super::measure::Unit;
 use super::preview::{select_paragraph, Preview};
 use super::DialogButtons;
 use crate::characters;
+use crate::panes::ink;
 use crate::session;
+use ferroui_base::Ref;
 use ferroui_controls_office::{Tile, TileGallery, TileGroup};
-use ferroui_word_model::edit::{is_bookmark_name, DropCapLook, Editor, Shown, Target, TargetKind};
+use ferroui_word_model::edit::{
+    is_bookmark_name, Caption, DropCapLook, Editor, Shown, Target, TargetKind,
+};
 use ferroui_word_model::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -88,6 +92,7 @@ pub(super) fn open_link(form: &Rc<Form>) -> bool {
         _ => String::new(),
     };
     let address = form.line(Some(&address)).hint("https://");
+    form.start_with(address.text_box());
     let names: Vec<String> = [String::from("Top of the document")]
         .into_iter()
         .chain(places.iter().map(name_of))
@@ -429,6 +434,7 @@ pub(super) fn open_caption(form: &Rc<Form>) -> bool {
     let usual = if in_table { "Table" } else { "Figure" };
     let label = form.editable(&["Figure", "Table", "Equation"], usual);
     let text = form.line(Some(""));
+    let hides = form.check("Exclude label from caption", Some(false));
     let format = form.choice(
         &super::page::FORMATS[..1]
             .iter()
@@ -455,6 +461,7 @@ pub(super) fn open_caption(form: &Rc<Form>) -> bool {
             ),
             above("Caption", text.view()),
             above("Position", above_it.view()),
+            hides.view(),
         ]),
         400.0,
     );
@@ -471,9 +478,14 @@ pub(super) fn open_caption(form: &Rc<Form>) -> bool {
             Some(first) if first.is_alphanumeric() => format!(" {text}"),
             _ => text.to_owned(),
         };
-        let format = format.get().unwrap_or(NumberFormat::Decimal);
-        let above_it = above_it.get() == Some(true);
-        session.edit(|editor| editor.insert_caption(label, &text, format, above_it))
+        let caption = Caption {
+            label: label.to_owned(),
+            hides_label: hides.is_on(),
+            format: format.get().unwrap_or(NumberFormat::Decimal),
+            text,
+            is_above: above_it.get() == Some(true),
+        };
+        session.edit(|editor| editor.insert_caption(&caption))
     })
 }
 
@@ -579,7 +591,17 @@ pub(super) fn open_symbol(form: &Rc<Form>) -> bool {
             let family = Some(name).filter(|name| !name.is_empty());
             let tiles = chars
                 .iter()
-                .map(|char| symbol_tile(*char, family))
+                .map(|char| {
+                    let name = match space_name(*char) {
+                        Some(name) => name.to_owned(),
+                        None => format!("Character {:04X}", u32::from(*char)),
+                    };
+                    let text = match space_name(*char) {
+                        Some(_) => "\u{2423}".to_owned(),
+                        None => char.to_string(),
+                    };
+                    symbol_tile(name, text, family, &gallery)
+                })
                 .collect();
             gallery.set_groups(vec![TileGroup::new("", tiles)]);
             *shown.borrow_mut() = chars;
@@ -645,14 +667,18 @@ pub(super) fn open_symbol(form: &Rc<Form>) -> bool {
     })
 }
 
-fn symbol_tile(char: char, font: Option<&'static str>) -> Tile {
-    let name = match space_name(char) {
-        Some(name) => name.to_owned(),
-        None => format!("Character {:04X}", u32::from(char)),
-    };
-    let text = space_name(char).map_or_else(|| char.to_string(), |_| "\u{2423}".to_owned());
+/// A sign of a font as a tile of a gallery.
+pub(super) fn symbol_tile(
+    name: String,
+    text: String,
+    font: Option<&'static str>,
+    gallery: &Ref<TileGallery>,
+) -> Tile {
+    let gallery = gallery.downgrade();
     Tile::new(name, move |context, area| {
-        crate::canvas::draw_symbol(context, &text, font, area);
+        if let Some(gallery) = gallery.upgrade() {
+            crate::canvas::draw_symbol(context, &text, font, ink(&gallery), area);
+        }
     })
 }
 
@@ -847,20 +873,21 @@ pub(super) fn open_drop_cap(form: &Rc<Form>) -> bool {
         let at = editor.selection().range().start;
         let paragraph = editor.document().paragraph(&at)?;
         let frame = paragraph.props.frame.clone()?;
-        Some((frame.drop_cap?, frame.lines.unwrap_or(3)))
+        let space = frame.horizontal_space.unwrap_or(0);
+        Some((frame.drop_cap?, frame.lines.unwrap_or(3), space))
     });
-    let (kind_now, lines_now) = known.unwrap_or((DropCap::Drop, 3));
+    let (_, lines_now, space_now) = known.unwrap_or((DropCap::Drop, 3, 0));
     let kind = form.radio(
         &[
             (None, "None"),
             (Some(DropCap::Drop), "Dropped"),
             (Some(DropCap::Margin), "In margin"),
         ],
-        Some(&Some(kind_now)),
+        Some(&known.map(|(kind, ..)| kind)),
     );
     let font = form.font(session.ask(|editor| editor.format()).font.as_deref());
     let lines = form.number(Unit::count(1, 10), Some(f64::from(lines_now)), None);
-    let distance = form.number(form.twips(0.0, 22.0), Some(0.0), None);
+    let distance = form.number(form.twips(0.0, 22.0), Some(f64::from(space_now)), None);
     let preview = Preview::sized(&session, 300.0, 110.0);
     let view = column([
         heading("Position"),
@@ -919,6 +946,10 @@ pub(super) fn open_drop_cap(form: &Rc<Form>) -> bool {
     });
     form.show("Drop Cap", view, DialogButtons::default(), move || {
         let line = session.line_height().unwrap_or(14.0) as f32;
-        session.edit(|editor| editor.set_drop_cap(look().as_ref(), line))
+        let look = look();
+        if look.is_some() || known.is_some() {
+            session.edit(|editor| editor.set_drop_cap(look.as_ref(), line));
+        }
+        true
     })
 }

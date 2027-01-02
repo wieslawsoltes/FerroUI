@@ -23,6 +23,17 @@ pub struct StylePart {
     pub cell: Arc<CellProps>,
 }
 
+impl StylePart {
+    /// Lays the properties of another part over these.
+    pub fn apply_over(&mut self, over: &Self) {
+        Arc::make_mut(&mut self.paragraph).apply_over(&over.paragraph);
+        Arc::make_mut(&mut self.run).apply(&over.run);
+        Arc::make_mut(&mut self.table).apply_over(&over.table);
+        Arc::make_mut(&mut self.row).apply(&over.row);
+        Arc::make_mut(&mut self.cell).apply_over(&over.cell);
+    }
+}
+
 /// A named set of properties.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Style {
@@ -89,6 +100,20 @@ impl Style {
             .map(|(_, props)| props)
     }
 
+    /// The part of a table style to change, which is added when the style does not have it. The
+    /// whole table is what the style itself states.
+    pub fn part_mut(&mut self, part: TablePart) -> &mut StylePart {
+        if part == TablePart::WholeTable {
+            return &mut self.props;
+        }
+        let known = self.parts.iter().position(|(other, _)| *other == part);
+        let index = known.unwrap_or_else(|| {
+            self.parts.push((part, StylePart::default()));
+            self.parts.len() - 1
+        });
+        &mut self.parts[index].1
+    }
+
     /// The level of the heading a built-in style is for, from 1.
     pub fn heading_level(&self) -> Option<u8> {
         let level = self
@@ -133,6 +158,27 @@ impl Styles {
                     aliases.split([',', ';']).any(|alias| alias.trim() == name)
                 })
         })
+    }
+
+    /// What a part of a table has from a table style and from those that it is based on.
+    pub fn table_part(&self, id: &str, part: TablePart) -> StylePart {
+        let mut chain: Vec<&Arc<Style>> = Vec::new();
+        let mut next = self.get(id);
+        while let Some(style) = next {
+            if chain.iter().any(|known| known.id == style.id) {
+                break;
+            }
+            chain.push(style);
+            next = style.based_on.as_deref().and_then(|base| self.get(base));
+        }
+        let mut all = StylePart::default();
+        for style in chain.into_iter().rev() {
+            let own = (part == TablePart::WholeTable).then_some(&style.props);
+            for over in own.into_iter().chain(style.part(part)) {
+                all.apply_over(over);
+            }
+        }
+        all
     }
 
     /// Adds a style, or replaces the one of the same identifier.

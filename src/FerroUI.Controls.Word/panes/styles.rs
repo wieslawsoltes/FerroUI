@@ -11,7 +11,6 @@ use crate::WordCommand;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{Color, FontFamily, FontStyle, FontWeight, TextTrimming};
-use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Point, Thickness};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{Dock, DockPanel, TextBlock, ToolTip};
@@ -202,8 +201,7 @@ impl Styles {
         let which = self.which.get().unwrap_or(Which::Recommended);
         let shows_looks = self.previews.is_on();
         let editor = form.editor.upgrade();
-        let is_dark = editor
-            .is_some_and(|editor| editor.actual_theme_variant() == Some(ThemeVariant::dark()));
+        let is_dark = editor.is_some_and(|editor| super::is_dark(&editor));
         let items: Rc<[Item]> = form
             .session
             .ask(|editor| items_of(editor, which, shows_looks))

@@ -318,6 +318,8 @@ commands! {
     BordersDialog = "Borders and Shading";
     InsertTableDialog = "Insert Table";
     TableDialog = "Table Properties";
+    NewTableStyleDialog = "New Table Style";
+    ModifyTableStyleDialog = "Modify Table Style";
     SplitCellsDialog = "Split Cells";
     InsertCellsDialog = "Insert Cells";
     DeleteCellsDialog = "Delete Cells";
@@ -383,7 +385,7 @@ commands! {
     MultilevelDialog = "Define New Multilevel List";
     NumberValueDialog = "Set Numbering Value";
     NewStyleDialog = "New Style";
-    PageColorDialog = "Page Color";
+    PageColorDialog = "Fill Effects";
     Spelling = "Spelling", 0, F7;
     CheckSpelling = "Check Spelling as You Type";
     LanguageDialog = "Set Proofing Language";
@@ -588,6 +590,7 @@ impl WordCommand {
             Is::NumberDialog | Is::NumberValueDialog => "Numbering",
             Is::MultilevelDialog => "MultilevelList",
             Is::NewStyleDialog | Is::StylesPane => "Styles",
+            Is::NewTableStyleDialog | Is::ModifyTableStyleDialog => "TableStyles",
             Is::PageColorDialog => "PageColor",
             Is::PropertiesDialog => "Info",
             Is::ProtectDialog => "LockShape",
@@ -1582,6 +1585,8 @@ impl WordCanvas {
             | Is::LastColumn
             | Is::BandedColumns
             | Is::TableDialog
+            | Is::NewTableStyleDialog
+            | Is::ModifyTableStyleDialog
             | Is::SplitCellsDialog
             | Is::InsertCellsDialog
             | Is::DeleteCellsDialog
