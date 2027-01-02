@@ -3,13 +3,14 @@
 //! allocations. Deduplicates solid brushes, text styles, and keyed glyph outlines across the
 //! entire scene.
 
+use crate::box_order::{fit_of_analytic, fit_of_geometry, BoxOrder};
 use crate::font::FontFace;
 use crate::groups::IdHasher;
 use progpu_native_sys::progpu::*;
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::BuildHasherDefault;
-use std::mem::{size_of, zeroed};
+use std::mem::{offset_of, size_of, zeroed};
 use std::slice;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -134,6 +135,7 @@ pub struct SceneBuilder {
     text_style_resource_index: u32,
     glyph_keys_resource_index: u32,
     stack_depth: u32,
+    box_order: BoxOrder,
     #[cfg(any(not(target_os = "emscripten"), test))]
     outside_groups: bool,
     faces: Vec<Arc<FontFace>>,
@@ -189,6 +191,7 @@ impl SceneBuilder {
             text_style_resource_index: NO_INDEX,
             glyph_keys_resource_index: NO_INDEX,
             stack_depth: 0,
+            box_order: BoxOrder::default(),
             #[cfg(any(not(target_os = "emscripten"), test))]
             outside_groups: false,
             faces: Vec::new(),
@@ -377,6 +380,7 @@ impl SceneBuilder {
         self.text_style_resource_index = NO_INDEX;
         self.glyph_keys_resource_index = NO_INDEX;
         self.stack_depth = 0;
+        self.box_order.clear();
         #[cfg(any(not(target_os = "emscripten"), test))]
         {
             self.outside_groups = false;
@@ -834,6 +838,21 @@ impl SceneBuilder {
     }
 
     #[inline]
+    /// Whether the state leaves what it draws in place.
+    fn moves_nothing(&self, state_index: u32) -> bool {
+        let Some(resource) = self.resources.get(state_index as usize) else { return state_index == NO_INDEX };
+        let at = resource.payload_offset as usize + offset_of!(progpu_native_scene_state, transform);
+        self.arena.get(at..at + size_of::<progpu_native_affine_2d>()) == Some(as_bytes(&Self::identity_transform()))
+    }
+
+    /// Writes a number of a record of the arena.
+    fn patch_f32(&mut self, record: u32, offset: usize, value: f32) {
+        let at = record as usize + offset;
+        if let Some(bytes) = self.arena.get_mut(at..at + size_of::<f32>()) {
+            bytes.copy_from_slice(&value.to_ne_bytes());
+        }
+    }
+
     fn append_draw_brushes(&mut self, brush_indices: &[u32]) -> (u32, u32) {
         if brush_indices.is_empty() {
             return (0, 0);
@@ -858,7 +877,12 @@ impl SceneBuilder {
         if primitives.is_empty() || !finite_rect(bounds) || (!brush_indices.is_empty() && brush_indices.len() != primitives.len()) {
             return Err(Self::err("draw_analytic", 1));
         }
+        let fit = fit_of_analytic(primitives, brush_indices, &self.brushes);
+        let mark = self.box_order.place(fit, self.moves_nothing(state_index).then_some(bounds));
         let (p_off, p_sz) = self.arena_append(slice_as_bytes(primitives));
+        if let Some(shear) = mark {
+            self.patch_f32(p_off, offset_of!(progpu_native_analytic_primitive, transform) + offset_of!(progpu_native_affine_2d, m12), shear);
+        }
         let res = self.push_resource(
             "draw_analytic",
             PROGPU_NATIVE_SCENE_RESOURCE_ANALYTIC_BATCH,
@@ -888,7 +912,12 @@ impl SceneBuilder {
         if primitives.is_empty() || !finite_rect(bounds) || (!brush_indices.is_empty() && brush_indices.len() != primitives.len()) {
             return Err(Self::err("draw_geometry", 1));
         }
+        let fit = fit_of_geometry(primitives, brush_indices, &self.brushes);
+        let mark = self.box_order.place(fit, self.moves_nothing(state_index).then_some(bounds));
         let (p_off, p_sz) = self.arena_append(slice_as_bytes(primitives));
+        if let Some(shear) = mark {
+            self.patch_f32(p_off, offset_of!(progpu_native_geometry_primitive, transform) + offset_of!(progpu_native_affine_2d, m12), shear);
+        }
         let res = self.push_resource(
             "draw_geometry",
             PROGPU_NATIVE_SCENE_RESOURCE_GEOMETRY_BATCH,

@@ -6,10 +6,10 @@ use crate::outline_log;
 use crate::{ProGpuDevice, ProGpuDrawingContext, ProGpuEngine, ProGpuFontManager, ProGpuGlyphRun, ProGpuTextShaper, SceneBuilder, TargetFormat};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{GlyphInfo, TextShaperOptions};
-use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
+use ferroui_base::media::{BoxShadows, Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::platform::{IDrawingContextImpl, IFontManagerImpl, ITextShaperImpl};
 use ferroui_base::utilities::ReadOnlyMemory;
-use ferroui_base::{FerroLocator, Matrix, Point, Rect, RelativePoint, RelativeUnit};
+use ferroui_base::{FerroLocator, Matrix, Point, Rect, RelativePoint, RelativeUnit, RoundedRect};
 use progpu_native_sys::progpu::progpu_native_scene_frame_metrics;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -763,3 +763,36 @@ fn canvas_zoom_with_known_target_scaling_does_not_snap_at_quarter_integers() {
     assert!(!is_snapped_ui_scale(1.8, None));
 }
 
+
+/// The engine merges plain boxes with the text of a frame, and draws them before the boxes it
+/// can not merge (scaled and rounded, turned, with four radii, or of a color between two
+/// bytes). What is drawn over such a box stays over it.
+#[test]
+fn a_box_over_one_that_does_not_merge_with_the_text_stays_over_it() {
+    let Some(engine) = engine() else { return };
+    let red = ImmutableSolidColorBrush::new(Color::from_rgb(255, 0, 0));
+    let blue = ImmutableSolidColorBrush::new(Color::from_rgb(0, 0, 255));
+    let none = BoxShadows::default();
+    let (scaled, turned) = (Matrix::create_scale(0.63, 0.63), Matrix::create_rotation(0.02));
+    let round = RoundedRect::from_radius(Rect::new(0.0, 0.0, 90.0, 40.0), 12.0);
+    let mut two_radii = round;
+    two_radii.radii_top_left = Default::default();
+    let text = run("Text", 12.0, Point::new(4.0, 14.0));
+    for (name, under, transform) in [("scaled", round, scaled), ("turned", round, turned), ("two radii", two_radii, Matrix::create_scale(1.0, 1.0))] {
+        for clipped in [false, true] {
+            let frame = render(&engine, |context| {
+                context.draw_glyph_run(Some(&black()), &text);
+                context.set_transform(transform * Matrix::create_translation(2.3, 20.4));
+                context.draw_rectangle(Some(&red), None, under, &none);
+                if clipped {
+                    context.push_clip_rounded(under);
+                }
+                context.draw_rectangle(Some(&blue), None, RoundedRect::from(Rect::new(5.0, 10.0, 60.0, 20.0)), &none);
+                if clipped {
+                    context.pop_clip();
+                }
+            });
+            assert_eq!([0, 0, 255, 255], frame.rgba(25, 32), "{name}, clipped {clipped}");
+        }
+    }
+}

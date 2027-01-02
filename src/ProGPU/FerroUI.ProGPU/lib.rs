@@ -5,6 +5,7 @@ mod aat_morx;
 pub mod ahb_external_objects;
 mod app;
 mod bitmap;
+mod box_order;
 #[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
 mod cache_budget;
