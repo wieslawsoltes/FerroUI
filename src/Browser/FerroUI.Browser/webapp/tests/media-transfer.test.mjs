@@ -71,6 +71,19 @@ test("failed posting closes provisional images without an orphaned receipt",()=>
     assert.throws(()=>SharedGlFrames.beginTransfer(new Video(),16,16,true),/post failed/);
     assert.deepEqual(frames.map(f=>f.closed),[1,1]);
 });
+test("only a picture with an alpha channel is see-through, and its probe is closed",()=>{
+    const probed=[];
+    const of=(format)=>{globalThis.VideoFrame=class extends Frame{format=format;constructor(){super();probed.push(this);}};return SharedGlFrames.hasAlpha(new Video());};
+    try {
+        for (const format of ["I420A","I444AP10","RGBA","BGRA"]) { assert.equal(of(format),true,format); }
+        for (const format of ["I420","NV12","RGBX",null]) { assert.equal(of(format),false,String(format)); }
+        assert.deepEqual(probed.map(f=>f.closed),probed.map(()=>1));
+        globalThis.VideoFrame=class {constructor(){throw new DOMException("tainted","SecurityError");}};
+        assert.equal(SharedGlFrames.hasAlpha(new Video()),false);
+        globalThis.VideoFrame=undefined;assert.equal(SharedGlFrames.hasAlpha(new Video()),false);
+    } finally { globalThis.VideoFrame=Frame; }
+    assert.equal(SharedGlFrames.hasAlpha({}),false);
+});
 test("ProGPU main-thread WebGPU bridge accepts direct VideoFrame handoff without a render worker",async()=>{
     frames=[];globalThis.__worker=undefined;globalThis.__ferrouiProGpuBridge={isReady:()=>true};
     try {
