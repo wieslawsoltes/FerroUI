@@ -5,13 +5,13 @@ use ferroui_openxml::Element;
 use ferroui_openxml_charts::edit::{create, series_of_table, SeriesIn};
 use ferroui_openxml_charts::model::LegendPosition;
 use ferroui_openxml_charts::{data::WorkbookData, sample_workbook, ChartColors, Defaults, Place};
-use ferroui_spreadsheet_core::Environment;
+use ferroui_spreadsheet_core::CalculationEnvironment;
 
 const COLUMNS: ChartKind = ChartKind::Column(Stacking::None);
 
 fn markup(kind: ChartKind) -> Element {
     let (workbook, range) = sample_workbook(kind);
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let sheet = workbook.sheet_at(0).unwrap().id;
     let data = WorkbookData { workbook: &workbook, environment: &environment, sheet };
     create(kind, &series_of_table(data, range, kind, SeriesIn::Columns), Place::Slide, workbook.dates)

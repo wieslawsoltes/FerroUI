@@ -49,7 +49,9 @@ use ferroui_controls::primitives::{RangeBase, ScrollBar, ScrollEventType};
 use ferroui_controls::{Border, ControlImpl, Panel, PanelImpl, RichEditBox, TopLevel};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::{SheetId, Workbook};
-use ferroui_spreadsheet_rendering::{Cache, Colors, DrawingLayer, Hit, Overlay, SceneView, SheetLayout, SheetScene, ViewLayout};
+use ferroui_spreadsheet_rendering::{
+    Band, Cache, Colors, DrawingLayer, Hit, Overlay, SceneView, SheetLayout, SheetScene, Track, ViewLayout,
+};
 use pointer::Drag;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, RefCell};
@@ -97,6 +99,8 @@ pub enum GridRequest {
     OpenAddress(String),
     /// The text that tells how to insert a function.
     InsertFunction,
+    /// A click into the room for the headers of a page in Page Layout, or for its footers.
+    Headers { is_footer: bool },
 }
 
 /// The cells of the worksheet that a session shows.
@@ -469,6 +473,11 @@ impl SpreadsheetGrid {
         self.session().and_then(|session| session.read_sheet(|_, sheet| f64::from(sheet.view.zoom) / 100.0)).unwrap_or(1.0)
     }
 
+    /// How much larger than at 100 % the cells are: in Page Layout they are as they are printed.
+    fn cells_zoom(&self) -> f64 {
+        self.sheet_layout().map_or_else(|| self.zoom(), |layout| layout.scale.zoom)
+    }
+
     fn cache(&self, session: &SpreadsheetSession) -> Rc<Cache> {
         let render = ferroui_base::platform::render_interface();
         Rc::new(Cache::new(render, Rc::clone(session.text_context()), self.colors.get()))
@@ -525,11 +534,15 @@ impl SpreadsheetGrid {
             // The cell at the corner stays there when sizes change.
             let scroll = scene.view().map(|view| {
                 let (columns, rows) = (&view.sheet.columns, &view.sheet.rows);
-                let along = |start: i64, size: i32, part: f64| start + (f64::from(size) * part).round() as i64;
-                (
-                    along(columns.start(place.cell.0), columns.size(place.cell.0), place.part.0),
-                    along(rows.start(place.cell.1), rows.size(place.cell.1), place.part.1),
-                )
+                let along = |track: &Track, index: u32, part: f64| {
+                    // The first page is seen with its margin.
+                    if index == 0 && part == 0.0 {
+                        0
+                    } else {
+                        track.start(index) + (f64::from(track.size(index)) * part).round() as i64
+                    }
+                };
+                (along(columns, place.cell.0, place.part.0), along(rows, place.cell.1, place.part.1))
             });
             if let Some(scroll) = scroll {
                 scene.set_view(SceneView { scroll, ..settings });
@@ -859,14 +872,12 @@ impl SpreadsheetGrid {
         let (Some(((column, x), (row, y))), Some(view), Some((_, place))) = (under, self.layout(), self.place()) else {
             return;
         };
-        let along = |track: &ferroui_spreadsheet_rendering::Track, index: u32, part: f64| {
-            track.start(index) + (f64::from(track.size(index)) * part).round() as i64
-        };
+        let along =
+            |track: &Track, index: u32, part: f64| track.start(index) + (f64::from(track.size(index)) * part).round() as i64;
         let (left, top) = (along(&view.sheet.columns, column, x), along(&view.sheet.rows, row, y));
         let pixels = view.to_pixels(point);
-        let in_band = |bands: &[ferroui_spreadsheet_rendering::Band], at: i64| {
-            bands.last().is_some_and(|band| at >= band.at).then(|| at - bands[bands.len() - 1].at)
-        };
+        let in_band =
+            |bands: &[Band], at: i64| bands.last().is_some_and(|band| at >= band.at).then(|| at - bands[bands.len() - 1].at);
         let scroll = (
             in_band(&view.columns, pixels.0).map_or(place.scroll.0, |at| left - at),
             in_band(&view.rows, pixels.1).map_or(place.scroll.1, |at| top - at),
@@ -882,7 +893,7 @@ impl SpreadsheetGrid {
         let scene = scene.as_ref()?;
         let layout = &scene.view()?.sheet;
         let (x, y) = scene.to_sheet(point)?;
-        let along = |track: &ferroui_spreadsheet_rendering::Track, at: i64| {
+        let along = |track: &Track, at: i64| {
             let index = track.at(at.max(0));
             (index, (at.max(0) - track.start(index)) as f64 / f64::from(track.size(index).max(1)))
         };

@@ -17,7 +17,7 @@ use ferroui_spreadsheet_core::edit::{Clip, FillMode, PasteOptions, PasteWhat, Sh
 use ferroui_spreadsheet_core::navigate::Direction;
 use ferroui_spreadsheet_core::validation::ValidationKind;
 use ferroui_spreadsheet_core::EditError;
-use ferroui_spreadsheet_rendering::{fill_handle, filter_button, Frame, Hit};
+use ferroui_spreadsheet_rendering::{fill_handle, filter_button, Frame, Hit, PageEdge};
 use std::time::Duration;
 
 /// How far the pointer moves before a press becomes a drag.
@@ -52,6 +52,12 @@ pub(super) enum Drag {
         /// In device pixels.
         size: i32,
         now: i32,
+    },
+    /// A line between pages, in front of a row or column.
+    Page {
+        edge: PageEdge,
+        from: u32,
+        to: u32,
     },
     Fill {
         source: RangeRef,
@@ -323,7 +329,7 @@ impl SpreadsheetGrid {
             }
         }
         self.focus_cells();
-        if self.press_fill_handle(at, clicks) || self.press_button(at) {
+        if self.press_page(at) || self.press_fill_handle(at, clicks) || self.press_button(at) {
             return;
         }
         match hit {
@@ -781,6 +787,47 @@ impl SpreadsheetGrid {
 
     // Rows and columns
 
+    /// The line between pages at a point, where the worksheet can be changed.
+    fn page_edge_at(&self, at: Point) -> Option<PageEdge> {
+        if self.is_read_only.get() {
+            return None;
+        }
+        self.scene.borrow().as_ref()?.page_edge_at(at)
+    }
+
+    fn header_at(&self, at: Point) -> Option<bool> {
+        if self.is_read_only.get() {
+            return None;
+        }
+        self.scene.borrow().as_ref()?.page_header_at(at)
+    }
+
+    /// A press on a line between pages, or beside the cells of a page.
+    fn press_page(&self, at: Point) -> bool {
+        if let Some(is_footer) = self.header_at(at) {
+            self.request(&GridRequest::Headers { is_footer });
+            return true;
+        }
+        let Some(edge) = self.page_edge_at(at) else {
+            return false;
+        };
+        let Some(from) = self.line_near(edge.is_rows(), at) else {
+            return false;
+        };
+        self.start_drag(Drag::Page { edge, from, to: from });
+        true
+    }
+
+    /// The row or column whose start is the nearest to a point.
+    fn line_near(&self, is_rows: bool, at: Point) -> Option<u32> {
+        let (layout, scene) = (self.sheet_layout()?, self.scene.borrow());
+        let (x, y) = scene.as_ref()?.to_sheet(at)?;
+        let (track, place) = if is_rows { (&layout.rows, y) } else { (&layout.columns, x) };
+        let index = track.at(place);
+        let is_behind = place - track.start(index) > track.end_of(index) - place;
+        Some(if is_behind { track.next_visible(index).unwrap_or(index) } else { index })
+    }
+
     fn press_edge(&self, is_rows: bool, index: u32, at: Point, clicks: i32) {
         if self.is_read_only.get() {
             return;
@@ -934,6 +981,12 @@ impl SpreadsheetGrid {
                 *now = (*size + (moved * density).round() as i32).max(0);
                 Then::Draw
             }
+            Drag::Page { edge, to, .. } => {
+                if let Some(line) = self.line_near(edge.is_rows(), at) {
+                    *to = line;
+                }
+                Then::Draw
+            }
             Drag::Fill { source, target, is_moved } => {
                 let to = filled_range(*source, cell);
                 *is_moved |= to != *source;
@@ -1015,6 +1068,7 @@ impl SpreadsheetGrid {
             &*self.drag.borrow(),
             Drag::Select { .. }
                 | Drag::Fill { .. }
+                | Drag::Page { .. }
                 | Drag::Move { .. }
                 | Drag::Point { .. }
                 | Drag::Reference { .. }
@@ -1085,6 +1139,14 @@ impl SpreadsheetGrid {
                 }
             }
             Drag::Resize { is_rows, index, size, now, .. } if size != now => self.apply_size(is_rows, index, now),
+            Drag::Page { edge, from, to } if from != to => {
+                let environment = session.environment();
+                let name = if matches!(edge, PageEdge::Side { .. }) { "Set Print Area" } else { "Move Page Break" };
+                session.edit(name, None, |workbook| match self.scene.borrow().as_ref() {
+                    Some(scene) => scene.move_page_edge(workbook, &environment, sheet, edge, to),
+                    None => Ok(()),
+                });
+            }
             Drag::Fill { source, target, is_moved } if is_moved => {
                 if source.contains_range(&target) && source != target {
                     // Back into the range: what is left out is emptied.
@@ -1230,6 +1292,12 @@ impl SpreadsheetGrid {
                 None => {}
             }
         } else {
+            if let Some(edge) = self.page_edge_at(at) {
+                return if edge.is_rows() { StandardCursorType::SizeNorthSouth } else { StandardCursorType::SizeWestEast };
+            }
+            if self.header_at(at).is_some() {
+                return StandardCursorType::Ibeam;
+            }
             if self.fill_place().is_some_and(|(_, place)| place.inflate(2.0).contains(at)) {
                 return StandardCursorType::Cross;
             }

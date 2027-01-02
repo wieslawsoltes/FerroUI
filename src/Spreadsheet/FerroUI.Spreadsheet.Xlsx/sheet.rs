@@ -6,32 +6,80 @@ use crate::filters::{read_auto_filter, write_auto_filter};
 use crate::names::Named;
 use crate::sparklines::{read_sparklines, write_sparklines};
 use crate::styles::{read_color, write_color, Dxfs};
-use crate::text::{decode_text, encode_text, formula_of, number_text, range_text, ranges_text, text_element, Attributes, Build, XM};
+use crate::text::{
+    decode_text, encode_text, formula_of, number_text, range_text, ranges_text, text_element, Attributes, Build, XM,
+};
 use ferroui_openxml::xml::{decode, Node, Reader};
 use ferroui_openxml::{rel, Element, Error, Ns, Relationships, Result, SmallStr};
 use ferroui_spreadsheet_core::filter::AutoFilter;
 use ferroui_spreadsheet_core::page::{HeaderFooter, PageSetup, PrintComments, PrintErrors};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ErrorStyle, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{
-    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, ViewMode, DEFAULT_COLUMN_WIDTH,
+    AllowedRange, AxisEntry, Hyperlink, PasswordHash, Scenario, SheetKind, SheetProtection, SheetView, ViewMode,
+    DEFAULT_COLUMN_WIDTH,
 };
 use ferroui_spreadsheet_core::{CellRef, Color, RangeRef, StyleId, Worksheet, MAX_COLUMNS, MAX_ROWS};
 use std::sync::Arc;
 
 /// The children of a worksheet in the order a file has to have them in.
 const ORDER: [&str; 39] = [
-    "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr", "sheetProtection",
-    "protectedRanges", "scenarios", "autoFilter", "sortState", "dataConsolidate", "customSheetViews", "mergeCells",
-    "phoneticPr", "conditionalFormatting", "dataValidations", "hyperlinks", "printOptions", "pageMargins", "pageSetup",
-    "headerFooter", "rowBreaks", "colBreaks", "customProperties", "cellWatches", "ignoredErrors", "smartTags", "drawing",
-    "legacyDrawing", "legacyDrawingHF", "drawingHF", "picture", "oleObjects", "controls", "webPublishItems", "tableParts",
+    "sheetPr",
+    "dimension",
+    "sheetViews",
+    "sheetFormatPr",
+    "cols",
+    "sheetData",
+    "sheetCalcPr",
+    "sheetProtection",
+    "protectedRanges",
+    "scenarios",
+    "autoFilter",
+    "sortState",
+    "dataConsolidate",
+    "customSheetViews",
+    "mergeCells",
+    "phoneticPr",
+    "conditionalFormatting",
+    "dataValidations",
+    "hyperlinks",
+    "printOptions",
+    "pageMargins",
+    "pageSetup",
+    "headerFooter",
+    "rowBreaks",
+    "colBreaks",
+    "customProperties",
+    "cellWatches",
+    "ignoredErrors",
+    "smartTags",
+    "drawing",
+    "legacyDrawing",
+    "legacyDrawingHF",
+    "drawingHF",
+    "picture",
+    "oleObjects",
+    "controls",
+    "webPublishItems",
+    "tableParts",
     "extLst",
 ];
 
 /// What a chart sheet has of them.
 const CHART_SHEET: [&str; 14] = [
-    "sheetPr", "sheetViews", "sheetProtection", "customSheetViews", "pageMargins", "pageSetup", "headerFooter", "drawing",
-    "legacyDrawing", "legacyDrawingHF", "drawingHF", "picture", "webPublishItems", "extLst",
+    "sheetPr",
+    "sheetViews",
+    "sheetProtection",
+    "customSheetViews",
+    "pageMargins",
+    "pageSetup",
+    "headerFooter",
+    "drawing",
+    "legacyDrawing",
+    "legacyDrawingHF",
+    "drawingHF",
+    "picture",
+    "webPublishItems",
+    "extLst",
 ];
 
 const CONDITIONAL_FORMATS: &str = "{78C0D931-6437-407d-A8EE-F0AAD7539E65}";
@@ -157,8 +205,7 @@ fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, r
                 sheet.merges = Arc::new(child.elements().filter_map(|merge| merge.parsed("ref")).collect());
             }
             "hyperlinks" => {
-                sheet.hyperlinks =
-                    Arc::new(child.elements().filter_map(|link| read_hyperlink(link, relationships)).collect());
+                sheet.hyperlinks = Arc::new(child.elements().filter_map(|link| read_hyperlink(link, relationships)).collect());
             }
             "printOptions" => {
                 page.print_grid_lines = child.flag("gridLines", false);
@@ -205,6 +252,12 @@ fn read_view(element: &Element) -> SheetView {
         top_left: element.parsed("topLeftCell").unwrap_or(CellRef::new(0, 0)),
         ..Default::default()
     };
+    for (name, zoom) in ZOOMS.iter().zip(&mut view.zooms) {
+        // 0 is for the one that the application finds good.
+        if let Some(known) = element.parsed::<u32>(name).filter(|zoom| *zoom > 0) {
+            *zoom = known.clamp(10, 400);
+        }
+    }
     let pane = element.child_local("pane");
     if let Some(pane) = pane {
         let (x, y) = (pane.parsed::<f64>("xSplit").unwrap_or(0.0), pane.parsed::<f64>("ySplit").unwrap_or(0.0));
@@ -236,6 +289,9 @@ fn read_view(element: &Element) -> SheetView {
     view
 }
 
+/// The attributes with the zoom of each [`ViewMode`], in their order.
+const ZOOMS: [&str; 3] = ["zoomScaleNormal", "zoomScaleSheetLayoutView", "zoomScalePageLayoutView"];
+
 fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Element {
     let mut element = old.cloned().unwrap_or_else(|| Element::x("sheetView"));
     element.children.retain(|child| matches!(child, Node::Element(child) if !matches!(&*child.local, "pane" | "selection")));
@@ -256,17 +312,17 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
     if view.mode != ViewMode::Normal {
         element.set("view", view.mode.to_name());
     }
-    if view.zoom == 100 {
-        element.remove_attr(Ns::NONE, "zoomScale");
-        element.remove_attr(Ns::NONE, "zoomScaleNormal");
-    } else {
-        element.set("zoomScale", view.zoom.to_string());
-        let normal = match view.mode {
-            ViewMode::Normal => "zoomScaleNormal",
-            ViewMode::PageBreakPreview => "zoomScaleSheetLayoutView",
-            ViewMode::PageLayout => "zoomScalePageLayoutView",
-        };
-        element.set(normal, view.zoom.to_string());
+    let usual = SheetView::default();
+    let mut zooms = view.zooms;
+    zooms[view.mode as usize] = view.zoom;
+    for (name, zoom, usual) in std::iter::once(("zoomScale", view.zoom, usual.zoom))
+        .chain(ZOOMS.into_iter().zip(zooms).zip(usual.zooms).map(|((name, zoom), usual)| (name, zoom, usual)))
+    {
+        if zoom == usual {
+            element.remove_attr(Ns::NONE, name);
+        } else {
+            element.set(name, zoom.to_string());
+        }
     }
     if element.attr("workbookViewId").is_none() {
         element.set("workbookViewId", "0");
@@ -333,7 +389,11 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
 pub(crate) fn read_password(element: &Element, legacy: &str, prefix: &str) -> Option<PasswordHash> {
     let name = |part: &str| {
         // `algorithmName` of a worksheet is `workbookAlgorithmName` of a workbook.
-        if prefix.is_empty() { part.to_owned() } else { format!("{prefix}{}{}", part[..1].to_uppercase(), &part[1..]) }
+        if prefix.is_empty() {
+            part.to_owned()
+        } else {
+            format!("{prefix}{}{}", part[..1].to_uppercase(), &part[1..])
+        }
     };
     if let (Some(hash), Some(salt)) = (element.shared(&name("hashValue")), element.shared(&name("saltValue"))) {
         return Some(PasswordHash::Salted {
@@ -347,7 +407,13 @@ pub(crate) fn read_password(element: &Element, legacy: &str, prefix: &str) -> Op
 }
 
 pub(crate) fn write_password(element: &mut Element, password: Option<&PasswordHash>, legacy: &str, prefix: &str) {
-    let name = |part: &str| if prefix.is_empty() { part.to_owned() } else { format!("{prefix}{}{}", part[..1].to_uppercase(), &part[1..]) };
+    let name = |part: &str| {
+        if prefix.is_empty() {
+            part.to_owned()
+        } else {
+            format!("{prefix}{}{}", part[..1].to_uppercase(), &part[1..])
+        }
+    };
     for part in ["algorithmName", "hashValue", "saltValue", "spinCount"] {
         element.remove_attr(Ns::NONE, &name(part));
     }
@@ -483,8 +549,10 @@ pub(crate) fn read_page_setup(element: &Element, page: &mut PageSetup) {
     if page.fit_to.is_some() {
         page.fit_to = Some((element.parsed("fitToWidth").unwrap_or(1), element.parsed("fitToHeight").unwrap_or(1)));
     }
-    page.first_page_number =
-        element.parsed::<i64>("firstPageNumber").filter(|_| element.flag("useFirstPageNumber", false)).map(|number| number.max(0) as u32);
+    page.first_page_number = element
+        .parsed::<i64>("firstPageNumber")
+        .filter(|_| element.flag("useFirstPageNumber", false))
+        .map(|number| number.max(0) as u32);
     page.over_then_down = element.attr("pageOrder") == Some("overThenDown");
     page.is_black_and_white = element.flag("blackAndWhite", false);
     page.is_draft = element.flag("draft", false);
@@ -663,9 +731,27 @@ fn list(local: &str, children: Vec<Element>, with_count: bool) -> Option<Element
 
 /// What the model knows of a worksheet part, which is written new.
 const WRITTEN: [&str; 21] = [
-    "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetProtection", "protectedRanges", "scenarios",
-    "autoFilter", "mergeCells", "conditionalFormatting", "dataValidations", "hyperlinks", "printOptions", "pageMargins",
-    "pageSetup", "headerFooter", "rowBreaks", "colBreaks", "extLst", "sheetData",
+    "sheetPr",
+    "dimension",
+    "sheetViews",
+    "sheetFormatPr",
+    "cols",
+    "sheetProtection",
+    "protectedRanges",
+    "scenarios",
+    "autoFilter",
+    "mergeCells",
+    "conditionalFormatting",
+    "dataValidations",
+    "hyperlinks",
+    "printOptions",
+    "pageMargins",
+    "pageSetup",
+    "headerFooter",
+    "rowBreaks",
+    "colBreaks",
+    "extLst",
+    "sheetData",
 ];
 
 /// Writes a worksheet part without its cells, for which [`insert_cells`] finds the place.
@@ -737,9 +823,8 @@ pub(crate) fn write_sheet(
                 "sheetPr" => child.children.retain(|child| matches!(child, Node::Element(child) if child.local == "tabColor")),
                 "sheetViews" => child.elements_mut().for_each(|view| {
                     view.children.clear();
-                    view.attributes.retain(|item| {
-                        matches!(&*item.local, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit")
-                    });
+                    view.attributes
+                        .retain(|item| matches!(&*item.local, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit"));
                 }),
                 _ => {}
             }

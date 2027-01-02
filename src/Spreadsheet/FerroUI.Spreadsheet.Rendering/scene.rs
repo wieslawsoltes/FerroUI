@@ -3,6 +3,9 @@
 //! Tiles of cells are recorded once and then only moved: scrolling changes the offset of a visual.
 //! After an edit the scene compares the workbook with the state it knows, and records only the
 //! tiles that look different. Each drawing is a visual of its own above the tiles.
+//!
+//! In Page Layout the rows and columns have gaps for the margins of pages. No tile goes over such a
+//! gap, so they are the same tiles as in the normal view, only at other places.
 
 use crate::cache::Cache;
 use crate::canvas::{Canvas, RecordingCanvas};
@@ -11,7 +14,8 @@ use crate::drawings::{margin, places, DrawingInput, DrawingLayer, DrawingPlace, 
 use crate::headings::{draw_headings, states, HeadingState};
 use crate::layout::{SheetLayout, Track};
 use crate::overlay::Overlay;
-use crate::paint::SheetPainter;
+use crate::pages::{PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
+use crate::paint::{PaintOptions, SheetPainter};
 use crate::view::{Hit, ViewLayout, ViewOptions};
 use ferroui_compositor::drawing::{CompositionRenderData, RenderDataDrawingContext};
 use ferroui_compositor::{
@@ -21,8 +25,8 @@ use ferroui_geometry::{Matrix, Point, Rect, Size, Vector, Vector3D};
 use ferroui_graphics_contracts::color::Color;
 use ferroui_spreadsheet_core::address::RangeRef;
 use ferroui_spreadsheet_core::conditional::{Looks, Prepared};
-use ferroui_spreadsheet_core::worksheet::Worksheet;
-use ferroui_spreadsheet_core::{CellStyle, Environment, SheetId, Workbook};
+use ferroui_spreadsheet_core::worksheet::{ViewMode, Worksheet};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellStyle, SheetId, SheetKind, Workbook};
 use rustc_hash::FxHashMap;
 use std::ops::Range;
 use std::rc::Rc;
@@ -38,15 +42,17 @@ const MOST_DRAWINGS: usize = 200;
 
 /// The rows or columns of the tile that holds an index: as many as fit into a length, always the
 /// same ones for all of them. Hidden ones cost nothing, so a filtered list has full tiles too.
+/// Nothing is in one tile with what is behind a gap.
 pub(crate) fn block(track: &Track, index: u32, most: i64) -> Range<u32> {
-    let count = track.count();
+    let (count, whole) = (track.count(), track.without_gap(index));
+    let cut = |start: u32, size: u32| start.max(whole.start)..(start + size).min(whole.end);
     let (mut start, mut size) = (index, 1);
     loop {
         let next = size * 2;
         let first = index & !(next - 1);
-        let end = (first + next).min(count);
-        if size >= count || track.start(end) - track.start(first) > most {
-            return start..(start + size).min(count);
+        let pixels = track.span(cut(first, next));
+        if size >= count || pixels.end - pixels.start > most {
+            return cut(start, size);
         }
         (start, size) = (first, next);
     }
@@ -113,10 +119,6 @@ struct Deck<K, T> {
 impl<K: Copy + Eq + std::hash::Hash, T: PartialEq> Deck<K, T> {
     fn new(compositor: &Rc<Compositor>) -> Self {
         Self { mover: container(compositor), cards: FxHashMap::default(), order: Vec::new() }
-    }
-
-    fn has(&self, key: &K) -> bool {
-        self.cards.contains_key(key)
     }
 
     /// Keeps the cards that fulfil a condition.
@@ -205,10 +207,16 @@ impl PartialEq for Drawn {
 struct Pane {
     clip: Rc<CompositionContainerVisual>,
     paper: CompositionSolidColorVisual,
-    tiles: Deck<RangeRef, ()>,
+    /// The pages of Page Layout, below the tiles.
+    sheets: CompositionDrawListVisual,
+    /// Each tile with whether it draws the lines before its cells, where a page begins: at the left,
+    /// and above.
+    tiles: Deck<RangeRef, (bool, bool)>,
     /// The drawings have a clip of their own, because the frame of the selection is below them.
     drawing_clip: Rc<CompositionContainerVisual>,
     drawings: Deck<u32, Drawn>,
+    /// The notes that stay on the worksheet, above the drawings.
+    notes: CompositionDrawListVisual,
     /// Scroll the tiles and the drawings.
     movers: [Rc<CompositionContainerVisual>; 2],
     /// Above all panes, so that a frame at the edge of a pane is whole.
@@ -226,10 +234,32 @@ struct Strip {
 struct Shown {
     workbook: Workbook,
     sheet: SheetId,
+    /// Where the cells are in the view.
     layout: Rc<SheetLayout>,
-    environment: Environment,
+    /// The same without the margins of pages: the content of a tile does not depend on them.
+    plain: Rc<SheetLayout>,
+    pages: ShownPages,
+    environment: CalculationEnvironment,
     rules: Arc<Prepared>,
     drawings: Rc<Vec<DrawingPlace>>,
+}
+
+/// The pages that a view shows.
+#[derive(Clone)]
+enum ShownPages {
+    None,
+    Breaks(Rc<PageBreaks>),
+    Grid(Rc<PageGrid>),
+}
+
+impl ShownPages {
+    fn grid(&self) -> Option<&Rc<PageGrid>> {
+        if let Self::Grid(grid) = self {
+            Some(grid)
+        } else {
+            None
+        }
+    }
 }
 
 impl Shown {
@@ -287,6 +317,11 @@ pub struct SheetScene {
     /// What the frame around the panes was drawn for.
     chrome: Option<ViewLayout>,
     drawn_overlay: Option<(Overlay, ViewLayout)>,
+    /// What the pages below the tiles were drawn for.
+    drawn_pages: Option<ViewLayout>,
+    /// Whether there are notes in the recordings of the panes; `None` where these are not up to date.
+    has_notes: Option<bool>,
+    planner: std::cell::OnceCell<PagePlanner>,
     clock: u64,
 }
 
@@ -332,6 +367,9 @@ impl SheetScene {
             overlay: Overlay::default(),
             chrome: None,
             drawn_overlay: None,
+            drawn_pages: None,
+            has_notes: None,
+            planner: std::cell::OnceCell::new(),
             clock: 0,
         }
     }
@@ -352,6 +390,8 @@ impl SheetScene {
         self.forget_headings();
         self.chrome = None;
         self.drawn_overlay = None;
+        self.drawn_pages = None;
+        self.has_notes = None;
     }
 
     /// Draws the pictures, shapes and charts with what a file has for them, such as its theme.
@@ -383,15 +423,53 @@ impl SheetScene {
         self.settings
     }
 
+    fn planner(&self) -> &PagePlanner {
+        self.planner.get_or_init(|| PagePlanner::new(self.cache.render.clone(), self.cache.context.clone()))
+    }
+
+    /// The pages that the view of a worksheet shows. Those of the state before are taken where
+    /// nothing changed but the zoom.
+    fn pages_of(
+        &self,
+        before: Option<&Shown>,
+        workbook: &Workbook,
+        sheet: &Worksheet,
+        environment: &CalculationEnvironment,
+    ) -> ShownPages {
+        if sheet.kind != SheetKind::Worksheet || sheet.view.mode == ViewMode::Normal {
+            return ShownPages::None;
+        }
+        let is_same = |before: &&Shown| {
+            before.sheet == sheet.id
+                && before.workbook.is_state_of(workbook)
+                && before.workbook.is_same_sheet(workbook, sheet.id)
+                && Arc::ptr_eq(&before.workbook.names, &workbook.names)
+        };
+        if let Some(before) = before.filter(is_same) {
+            return before.pages.clone();
+        }
+        match sheet.view.mode {
+            ViewMode::Normal => ShownPages::None,
+            ViewMode::PageBreakPreview => ShownPages::Breaks(Rc::new(self.planner().breaks(workbook, environment, sheet.id))),
+            ViewMode::PageLayout => {
+                let grid = self.planner().grid(workbook, environment, sheet.id);
+                grid.map_or(ShownPages::None, |grid| ShownPages::Grid(Rc::new(grid)))
+            }
+        }
+    }
+
     /// Takes a state of a workbook. Costs little where it differs in little from the one before.
-    pub fn set_workbook(&mut self, workbook: &Workbook, sheet: SheetId, environment: &Environment) {
+    pub fn set_workbook(&mut self, workbook: &Workbook, sheet: SheetId, environment: &CalculationEnvironment) {
         let Some(worksheet) = workbook.sheet(sheet) else {
             return;
         };
-        let scale = self.cache.scale(workbook, self.settings.zoom, self.settings.density);
         let before = self.shown.take();
-        let is_same_layout = before.as_ref().is_some_and(|before| {
-            before.layout.scale == scale
+        let pages = self.pages_of(before.as_ref(), workbook, worksheet, environment);
+        // The pages of Page Layout are as large as their paper, and the cells as they are printed.
+        let zoom = self.settings.zoom * pages.grid().map_or(1.0, |grid| grid.scale);
+        let scale = self.cache.scale(workbook, zoom, self.settings.density);
+        let is_same_plain = before.as_ref().is_some_and(|before| {
+            before.plain.scale == scale
                 && before.worksheet().is_some_and(|old| {
                     Arc::ptr_eq(&old.rows, &worksheet.rows)
                         && Arc::ptr_eq(&old.columns, &worksheet.columns)
@@ -399,6 +477,19 @@ impl SheetScene {
                         && old.view.show_formulas == worksheet.view.show_formulas
                 })
         });
+        let plain = match &before {
+            Some(before) if is_same_plain => before.plain.clone(),
+            _ => Rc::new(SheetLayout::new(worksheet, scale)),
+        };
+        let layout = match &pages {
+            ShownPages::Grid(grid) => {
+                let layout = grid.place(&worksheet.page, &plain);
+                let same = before.as_ref().filter(|before| *before.layout == layout);
+                same.map_or_else(|| Rc::new(layout), |before| before.layout.clone())
+            }
+            _ => plain.clone(),
+        };
+        let is_same_layout = before.as_ref().is_some_and(|before| Rc::ptr_eq(&before.layout, &layout));
         let is_same_outline = is_same_layout
             && before
                 .as_ref()
@@ -407,20 +498,16 @@ impl SheetScene {
         if !is_same_outline {
             self.chrome = None;
         }
-        let layout = match &before {
-            Some(before) if is_same_layout => before.layout.clone(),
-            _ => Rc::new(SheetLayout::new(worksheet, scale)),
-        };
         let mut rules = None;
         match before.as_ref().and_then(|before| Some((before, before.worksheet()?))) {
             Some((before, old)) => {
-                let changes = Changes::new((&before.workbook, old, &before.layout), (workbook, worksheet, &layout));
+                let changes = Changes::new((&before.workbook, old, &before.plain), (workbook, worksheet, &plain));
                 if changes.is_none() {
                     rules = Some(before.rules.clone());
                 } else {
                     self.forget_tiles(|range| !changes.touch(range));
                 }
-                if !is_same_layout {
+                if !is_same_plain {
                     self.forget_headings();
                 }
             }
@@ -439,10 +526,46 @@ impl SheetScene {
             }
             _ => Rc::new(places(&layout, worksheet)),
         };
-        self.drawn_overlay = None;
+        (self.drawn_overlay, self.drawn_pages) = (None, None);
+        let is_same_note = |before: &Shown| before.worksheet().is_some_and(|old| Arc::ptr_eq(&old.comments, &worksheet.comments));
+        if !is_same_layout || !before.as_ref().is_some_and(is_same_note) {
+            self.has_notes = None;
+        }
         let (workbook, environment) = (workbook.clone(), environment.clone());
-        self.shown = Some(Shown { workbook, sheet, layout, environment, rules, drawings });
+        self.shown = Some(Shown { workbook, sheet, layout, plain, pages, environment, rules, drawings });
         self.arrange();
+    }
+
+    /// The pages that Page Break Preview shows.
+    pub fn page_breaks(&self) -> Option<&PageBreaks> {
+        match &self.shown.as_ref()?.pages {
+            ShownPages::Breaks(breaks) => Some(breaks),
+            _ => None,
+        }
+    }
+
+    /// The line of Page Break Preview at a point of the window.
+    pub fn page_edge_at(&self, point: Point) -> Option<PageEdge> {
+        self.page_breaks()?.edge_at(self.view.as_ref()?, point)
+    }
+
+    /// Moves a line of Page Break Preview; see [`PagePlanner::move_edge`].
+    pub fn move_page_edge(
+        &self,
+        workbook: &mut Workbook,
+        environment: &CalculationEnvironment,
+        sheet: SheetId,
+        edge: PageEdge,
+        to: u32,
+    ) -> ferroui_spreadsheet_core::edit::Result<()> {
+        self.planner().move_edge(workbook, environment, sheet, edge, to)
+    }
+
+    /// Whether a point of the window is in the room for the headers of a page in Page Layout:
+    /// `Some(true)` for that of the footers.
+    pub fn page_header_at(&self, point: Point) -> Option<bool> {
+        let shown = self.shown.as_ref()?;
+        shown.pages.grid()?.header_at(&shown.worksheet()?.page, self.view.as_ref()?, point)
     }
 
     /// Scrolls, zooms or gives the window another size.
@@ -499,16 +622,19 @@ impl SheetScene {
             outline_levels: (deepest(&sheet.rows), deepest(&sheet.columns)),
             heading_height,
         };
+        // Page Layout has one pane.
+        let is_paged = shown.pages.grid().is_some();
         let split = match sheet.view.split {
-            Some((x, y)) => {
+            Some((x, y)) if !is_paged => {
                 let pixels = |points: f64| {
                     (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64)
                 };
                 (pixels(y), pixels(x))
             }
-            None => (None, None),
+            _ => (None, None),
         };
-        self.view = Some(ViewLayout::new(shown.layout.clone(), options, sheet.view.frozen, split));
+        let frozen = if is_paged { (0, 0) } else { sheet.view.frozen };
+        self.view = Some(ViewLayout::new(shown.layout.clone(), options, frozen, split));
     }
 
     fn vector(pixels: (i64, i64), unit: f64) -> Vector3D {
@@ -556,6 +682,8 @@ impl SheetScene {
             let across = if view.sheet.is_mirrored { -across.end..-across.start } else { across };
             work.drawings += self.update_drawings(&view, index, across, down.visible());
         }
+        self.update_notes();
+        self.update_pages(&view);
         self.update_overlay(&view);
         work
     }
@@ -637,7 +765,7 @@ impl SheetScene {
         let Some(index) = self.panes.len().checked_sub(1) else {
             return false;
         };
-        ranges.retain(|range| !self.panes[index].tiles.has(range));
+        ranges.retain(|range| !self.has_tile(index, range));
         self.record_tiles(index, &ranges, most);
         ranges.len() > most
     }
@@ -656,24 +784,42 @@ impl SheetScene {
             .collect()
     }
 
+    /// Whether a tile draws the lines at the left of its cells and above them: nothing else does
+    /// where a page begins.
+    fn has_edges(layout: &SheetLayout, range: &RangeRef) -> (bool, bool) {
+        let begins = |track: &Track, index: u32| track.has_gaps() && track.without_gap(index).start == index;
+        (begins(&layout.columns, range.start.column), begins(&layout.rows, range.start.row))
+    }
+
+    fn has_tile(&self, pane: usize, range: &RangeRef) -> bool {
+        let Some(shown) = &self.shown else { return false };
+        let card = self.panes[pane].tiles.cards.get(range);
+        card.is_some_and(|card| card.made_for == Self::has_edges(&shown.layout, range))
+    }
+
     /// Records the tiles of a pane that are not there yet, at most so many.
     fn record_tiles(&mut self, pane: usize, ranges: &[RangeRef], most: usize) -> usize {
         let Some(shown) = &self.shown else { return 0 };
         let Some(sheet) = shown.worksheet() else {
             return 0;
         };
-        let missing = ranges.iter().filter(|range| !self.panes[pane].tiles.has(range)).take(most);
+        let missing = ranges.iter().filter(|range| !self.has_tile(pane, range)).take(most);
         let mut new = Vec::new();
         let mut looks = None;
         for range in missing {
             let looks =
                 looks.get_or_insert_with(|| Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone()));
-            let painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.layout, looks);
-            new.push((*range, self.record(|canvas| painter.paint(*range, canvas))));
+            let edges = Self::has_edges(&shown.layout, range);
+            let mut painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.plain, looks);
+            if edges != (false, false) {
+                let options = PaintOptions { edges, ..painter.options() };
+                painter = painter.with_options(options);
+            }
+            new.push((*range, self.record(|canvas| painter.paint(*range, canvas)), edges));
         }
         let count = new.len();
-        for (range, data) in new {
-            self.panes[pane].tiles.insert(&self.compositor, range, data, (), self.clock);
+        for (range, data, edges) in new {
+            self.panes[pane].tiles.insert(&self.compositor, range, data, edges, self.clock);
         }
         count
     }
@@ -703,21 +849,26 @@ impl SheetScene {
         while self.panes.len() < count {
             let clip = self.compositor.create_container_visual();
             let paper = self.compositor.create_solid_color_visual();
+            let sheets = drawing(&self.compositor);
             let (tiles, drawings) = (Deck::new(&self.compositor), Deck::new(&self.compositor));
             let drawing_clip = self.compositor.create_container_visual();
             let movers = [(); 2].map(|()| container(&self.compositor));
             movers[0].children().add(tiles.mover.clone());
             movers[1].children().add(drawings.mover.clone());
+            let notes = drawing(&self.compositor);
+            movers[1].children().add((*notes).clone());
             clip.children().add((*paper).clone());
+            clip.children().add((*sheets).clone());
             clip.children().add(movers[0].clone());
             drawing_clip.children().add(movers[1].clone());
+            self.has_notes = None;
             self.panes_root.children().add(clip.clone());
             self.drawings_root.children().add(drawing_clip.clone());
             let over_clip = self.compositor.create_container_visual();
             let over = drawing(&self.compositor);
             over_clip.children().add((*over).clone());
             self.over_root.children().add(over_clip.clone());
-            self.panes.push(Pane { clip, paper, tiles, drawing_clip, drawings, movers, over_clip, over });
+            self.panes.push(Pane { clip, paper, sheets, tiles, drawing_clip, drawings, notes, movers, over_clip, over });
         }
         for pane in self.panes.drain(count..) {
             self.panes_root.children().remove(&pane.clip);
@@ -743,6 +894,7 @@ impl SheetScene {
             pane.paper.set_offset(Vector3D::new(paper.x - outer.x, paper.y - outer.y, 0.0));
             pane.paper.set_size(Vector::new(paper.width, paper.height));
             pane.paper.set_color(Color::from_uint32(colors.paper));
+            pane.sheets.set_offset(Vector3D::new(-outer.x, -outer.y, 0.0));
             // A frame at the edge of a pane reaches over it; but not where cells are hidden behind it.
             let margin = 3 * (view.sheet.scale.density.round() as i64).max(1);
             let over = place([area[0] - margin, area[1] - margin, area[2] + margin, area[3] + margin]);
@@ -854,6 +1006,65 @@ impl SheetScene {
         count
     }
 
+    /// Draws the notes that stay on the worksheet.
+    fn update_notes(&mut self) {
+        if self.has_notes.is_some() {
+            return;
+        }
+        let Some((shown, sheet)) = self.shown.as_ref().and_then(|shown| Some((shown, shown.worksheet()?))) else {
+            return;
+        };
+        let has_notes = sheet.comments.values().any(|comment| comment.is_visible);
+        let mut data = None;
+        if has_notes {
+            let layout = &shown.layout;
+            // Drawings of a mirrored worksheet lie to the left of its origin.
+            let start = if layout.is_mirrored { -layout.columns.end() as f64 * layout.scale.unit() } else { 0.0 };
+            data = self.record(|canvas| {
+                canvas.push_transform(Matrix::create_translation(start, 0.0));
+                crate::pages::draw_notes(&self.cache, sheet, layout, RangeRef::ALL, canvas);
+                canvas.pop();
+            });
+        }
+        for pane in &self.panes {
+            pane.notes.set_draw_list(data.clone());
+        }
+        self.has_notes = Some(has_notes);
+    }
+
+    /// Draws the paper of Page Layout.
+    fn update_pages(&mut self, view: &ViewLayout) {
+        if self.drawn_pages.as_ref() == Some(view) {
+            return;
+        }
+        let Some((shown, sheet)) = self.shown.as_ref().and_then(|shown| Some((shown, shown.worksheet()?))) else {
+            return;
+        };
+        let recorded: Vec<Data> = match shown.pages.grid() {
+            Some(grid) => {
+                let looks = Looks::with(&shown.workbook, &shown.environment, shown.sheet, shown.rules.clone());
+                let painter = SheetPainter::new(&self.cache, &shown.workbook, sheet, &shown.plain, &looks);
+                let input = PageInput {
+                    planner: self.planner(),
+                    workbook: &shown.workbook,
+                    environment: &shown.environment,
+                    sheet,
+                    painter: &painter,
+                };
+                let panes = view.panes();
+                let draw = |(column, row, _): (usize, usize, [i64; 4])| {
+                    self.record(|canvas| grid.draw_paper(&input, &self.cache, view, (column, row), canvas))
+                };
+                panes.map(draw).collect()
+            }
+            None => view.panes().map(|_| None).collect(),
+        };
+        for (pane, data) in self.panes.iter().zip(recorded) {
+            pane.sheets.set_draw_list(data);
+        }
+        self.drawn_pages = Some(view.clone());
+    }
+
     fn update_overlay(&mut self, view: &ViewLayout) {
         let Some(sheet) = self.shown.as_ref().and_then(Shown::worksheet) else {
             return;
@@ -865,10 +1076,21 @@ impl SheetScene {
             .overlay
             .active
             .map_or(RangeRef::cell(Default::default()), |cell| sheet.merge_at(cell).unwrap_or(RangeRef::cell(cell)));
-        let recorded: Vec<Data> = view
-            .panes()
-            .map(|(column, row, _)| self.record(|canvas| self.overlay.draw(&self.cache, view, column, row, active, canvas)))
-            .collect();
+        let pages = self.shown.as_ref().map_or(ShownPages::None, |shown| shown.pages.clone());
+        let draw = |(column, row, _): (usize, usize, [i64; 4])| {
+            self.record(|canvas| {
+                let overlay = |canvas: &mut dyn Canvas| self.overlay.draw(&self.cache, view, column, row, active, canvas);
+                match &pages {
+                    ShownPages::None => overlay(canvas),
+                    ShownPages::Breaks(breaks) => {
+                        breaks.draw(&self.cache, view, column, row, canvas);
+                        overlay(canvas);
+                    }
+                    ShownPages::Grid(grid) => grid.draw_over(&sheet.page, &self.cache, view, (column, row), canvas, &overlay),
+                }
+            })
+        };
+        let recorded: Vec<Data> = view.panes().map(draw).collect();
         for (pane, data) in self.panes.iter().zip(recorded) {
             pane.over.set_draw_list(data);
         }

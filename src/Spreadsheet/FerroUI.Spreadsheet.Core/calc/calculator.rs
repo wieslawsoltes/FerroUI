@@ -1,8 +1,8 @@
 //! Keeps the values of formulas up to date with what they read.
 
-use super::evaluate::{Complete, Environment, Evaluator, Progress, Shared};
+use super::evaluate::{CalculationEnvironment, CalculationProgress, Complete, Evaluator, Shared};
 use super::graph::{covering, removed_sheets, sheet_names, CellSet, Graph};
-use super::value::{Array, AreaRef, Value};
+use super::value::{AreaRef, Array, Value};
 use crate::address::{CellRef, RangeRef};
 use crate::formula::{Formula, FormulaKind};
 use crate::value::{CellValue, ErrorKind};
@@ -61,7 +61,7 @@ impl Calculator {
 
     /// Calculates what the changes since the last call affect, as far as the settings of the
     /// workbook ask for it.
-    pub fn recalculate(&mut self, workbook: &mut Workbook, environment: &Environment) -> Recalculation {
+    pub fn recalculate(&mut self, workbook: &mut Workbook, environment: &CalculationEnvironment) -> Recalculation {
         let typed = self.compare(workbook, true);
         let mode = workbook.calculation.mode;
         let pending = if mode == CalculationMode::Manual {
@@ -78,7 +78,7 @@ impl Calculator {
     }
 
     /// Calculates all formulas that are not up to date, whatever the settings are.
-    pub fn calculate(&mut self, workbook: &mut Workbook, environment: &Environment) -> Recalculation {
+    pub fn calculate(&mut self, workbook: &mut Workbook, environment: &CalculationEnvironment) -> Recalculation {
         self.compare(workbook, true);
         self.mark_volatile(workbook);
         let pending = std::mem::take(&mut self.dirty);
@@ -86,7 +86,7 @@ impl Calculator {
     }
 
     /// Calculates every formula.
-    pub fn calculate_all(&mut self, workbook: &mut Workbook, environment: &Environment) -> Recalculation {
+    pub fn calculate_all(&mut self, workbook: &mut Workbook, environment: &CalculationEnvironment) -> Recalculation {
         self.compare(workbook, false);
         let mut pending = CellSet::default();
         for sheet in workbook.sheets() {
@@ -102,7 +102,7 @@ impl Calculator {
     pub fn evaluate_with(
         &self,
         workbook: &Workbook,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
         inputs: &[(SheetId, CellRef, CellValue)],
         target: (SheetId, CellRef),
     ) -> CellValue {
@@ -116,7 +116,7 @@ impl Calculator {
     pub fn seek_goal(
         &self,
         workbook: &Workbook,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
         target: (SheetId, CellRef),
         goal: f64,
         variable: (SheetId, CellRef),
@@ -193,8 +193,7 @@ impl Calculator {
                     return;
                 }
                 let names_it = group.dependencies.iter().any(|dependency| {
-                    dependency.sheet == sheet
-                        && covering(&dependency.area, RangeRef::cell(reader), formula.origin).contains(cell)
+                    dependency.sheet == sheet && covering(&dependency.area, RangeRef::cell(reader), formula.origin).contains(cell)
                 });
                 if names_it && !found.contains(&(group.sheet, reader)) {
                     found.push((group.sheet, reader));
@@ -291,7 +290,7 @@ impl Calculator {
     fn run(
         &mut self,
         workbook: &mut Workbook,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
         pending: CellSet,
         skips_tables: bool,
     ) -> Recalculation {
@@ -311,13 +310,7 @@ impl Calculator {
 }
 
 /// The cells of a region that have a formula.
-fn cells_of(
-    workbook: &Workbook,
-    sheet: SheetId,
-    formula: &Arc<Formula>,
-    region: RangeRef,
-    out: &mut Vec<(SheetId, CellRef)>,
-) {
+fn cells_of(workbook: &Workbook, sheet: SheetId, formula: &Arc<Formula>, region: RangeRef, out: &mut Vec<(SheetId, CellRef)>) {
     if let Some(cells) = workbook.cells(sheet) {
         cells.for_each_formula(region, |cell, found| {
             if Arc::ptr_eq(found, formula) {
@@ -330,7 +323,8 @@ fn cells_of(
 /// Adds a cell to the last area, if it is the one below it.
 fn push_cell(areas: &mut Vec<AreaRef>, sheet: SheetId, cell: CellRef) {
     if let Some(AreaRef { sheet: last, range }) = areas.last_mut() {
-        if *last == sheet && range.end.column == cell.column && range.start.column == cell.column && range.end.row + 1 == cell.row {
+        if *last == sheet && range.end.column == cell.column && range.start.column == cell.column && range.end.row + 1 == cell.row
+        {
             range.end.row = cell.row;
             return;
         }
@@ -433,7 +427,7 @@ fn affected_by(graph: &Graph, workbook: &Workbook, inputs: &[(SheetId, CellRef)]
 fn what_if(
     graph: &Graph,
     workbook: &Workbook,
-    environment: &Environment,
+    environment: &CalculationEnvironment,
     places: &[(SheetId, CellRef)],
     values: &[CellValue],
     affected: &CellSet,
@@ -472,7 +466,11 @@ struct Frame {
 
 impl Frame {
     fn row(&self) -> u32 {
-        if self.is_reversed { self.last } else { self.first }
+        if self.is_reversed {
+            self.last
+        } else {
+            self.first
+        }
     }
 
     fn cell(&self) -> CellRef {
@@ -493,7 +491,7 @@ struct Waiting<'a> {
     pending: &'a CellSet,
 }
 
-impl Progress for Waiting<'_> {
+impl CalculationProgress for Waiting<'_> {
     fn is_pending(&self, sheet: SheetId, cell: CellRef) -> bool {
         self.pending.contains(sheet, cell)
     }
@@ -505,7 +503,7 @@ const MAX_ROUNDS: u32 = 20;
 /// Evaluates pending formulas, each after those it reads.
 struct Scheduler<'a> {
     workbook: &'a mut Workbook,
-    environment: &'a Environment,
+    environment: &'a CalculationEnvironment,
     graph: &'a Graph,
     pending: CellSet,
     /// Cells that pending arrays fill.
@@ -527,7 +525,7 @@ struct Scheduler<'a> {
 }
 
 impl<'a> Scheduler<'a> {
-    fn new(workbook: &'a mut Workbook, environment: &'a Environment, graph: &'a Graph, pending: CellSet) -> Self {
+    fn new(workbook: &'a mut Workbook, environment: &'a CalculationEnvironment, graph: &'a Graph, pending: CellSet) -> Self {
         let mut covered = CellSet::default();
         for sheet in workbook.sheets() {
             for (&anchor, range) in sheet.spills.iter() {
@@ -584,7 +582,10 @@ impl<'a> Scheduler<'a> {
         let mut affected = CellSet::default();
         mark(self.graph, self.workbook, &mut affected, &[], &cycles);
         let values = |workbook: &Workbook| -> Vec<CellValue> {
-            cycles.iter().map(|&(sheet, cell)| workbook.cells(sheet).map_or(CellValue::Empty, |cells| cells.value(cell))).collect()
+            cycles
+                .iter()
+                .map(|&(sheet, cell)| workbook.cells(sheet).map_or(CellValue::Empty, |cells| cells.value(cell)))
+                .collect()
         };
         let mut before = values(self.workbook);
         for _ in 1..settings.iterations {
@@ -789,8 +790,7 @@ impl<'a> Scheduler<'a> {
         }
         let progress = Waiting { pending: &self.pending };
         let workbook: &Workbook = self.workbook;
-        let mut evaluator =
-            Evaluator::new(workbook, self.environment, &mut self.shared, &progress, sheet, cell, formula.origin);
+        let mut evaluator = Evaluator::new(workbook, self.environment, &mut self.shared, &progress, sheet, cell, formula.origin);
         let value = evaluator.formula(formula);
         let waits = std::mem::take(&mut evaluator.pending);
         if !waits.is_empty() {
@@ -860,7 +860,8 @@ impl<'a> Scheduler<'a> {
                 return;
             }
             (Value::Single(value), _) => {
-                let value = if self.workbook.calculation.precision_as_displayed { self.as_displayed(id, cell, value) } else { value };
+                let value =
+                    if self.workbook.calculation.precision_as_displayed { self.as_displayed(id, cell, value) } else { value };
                 if let Some(old) = old {
                     self.empty(id, cell, old);
                 }
@@ -986,7 +987,7 @@ impl<'a> Scheduler<'a> {
 /// Evaluates a formula for the cells of a part of a column that do not depend on each other.
 fn evaluate_rows(
     workbook: &Workbook,
-    environment: &Environment,
+    environment: &CalculationEnvironment,
     shared: &mut Shared,
     sheet: SheetId,
     range: RangeRef,
@@ -1043,12 +1044,12 @@ mod tests {
     struct Book {
         workbook: Workbook,
         calculator: Calculator,
-        environment: Environment,
+        environment: CalculationEnvironment,
     }
 
     impl Book {
         fn new() -> Self {
-            Self { workbook: Workbook::default(), calculator: Calculator::new(), environment: Environment::default() }
+            Self { workbook: Workbook::default(), calculator: Calculator::new(), environment: CalculationEnvironment::default() }
         }
 
         fn write(&mut self, cells: &[(&str, &str)]) {
@@ -1166,7 +1167,10 @@ mod tests {
         assert_eq!((book.value("C3"), book.number("E1"), book.number("F1")), (CellValue::Empty, 3.0, 0.0));
         // Something in the way, and out of it again.
         book.edit(&[("A1", "4"), ("C4", "x")]);
-        assert_eq!((book.value("C1"), book.value("C2"), book.value("C4")), (ErrorKind::Spill.into(), CellValue::Empty, "x".into()));
+        assert_eq!(
+            (book.value("C1"), book.value("C2"), book.value("C4")),
+            (ErrorKind::Spill.into(), CellValue::Empty, "x".into())
+        );
         assert_eq!(book.value("E1"), ErrorKind::Reference.into());
         book.edit(&[("C4", "")]);
         assert_eq!((book.number("C4"), book.number("E1")), (4.0, 10.0));
@@ -1237,7 +1241,8 @@ mod tests {
         book.edit(&[("A1", "0.05"), ("A2", "10"), ("B1", "=(1+A1)^A2"), ("C1", "=B1*100")]);
         let sheet = book.workbook.active_sheet;
         let cell = |text: &str| (sheet, text.parse::<CellRef>().unwrap());
-        let value = book.calculator.evaluate_with(&book.workbook, &book.environment, &[(sheet, cell("A2").1, 1.0.into())], cell("C1"));
+        let value =
+            book.calculator.evaluate_with(&book.workbook, &book.environment, &[(sheet, cell("A2").1, 1.0.into())], cell("C1"));
         assert_eq!(value, CellValue::Number(105.0));
         let rate = book.calculator.seek_goal(&book.workbook, &book.environment, cell("C1"), 200.0, cell("A1")).unwrap();
         assert!((rate - (2f64.powf(0.1) - 1.0)).abs() < 1e-9);

@@ -5,6 +5,7 @@ pub(crate) mod dialogs;
 mod files;
 mod filter;
 pub(crate) mod menus;
+mod numbers;
 pub(crate) mod run;
 mod status;
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod tests;
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
 use crate::grid::{make_plain, GridRequest, SpreadsheetGrid};
+use crate::print::SpreadsheetPrintOptions;
 use crate::search::SearchBar;
 use crate::session::{SessionMessage, SpreadsheetSession};
 use crate::tabs::SheetTabs;
@@ -32,12 +34,13 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Button, Control, ControlImpl, Decorator, RichEditBox, Slider, TextBlock, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color};
+pub use numbers::EditorNumber;
 pub(crate) use run::Preview;
-pub use status::EditorStatus;
+pub use status::{EditorContext, EditorStatus};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-/// A command that the editor leaves to the application, such as printing.
+/// A command that the editor is about to run, and that the application can run in its own way.
 pub struct EditorRequest {
     pub command: EditorCommand,
     is_handled: Cell<bool>,
@@ -122,6 +125,11 @@ pub struct SpreadsheetEditor {
     line: Cell<Border>,
     /// The function that the sum of the status bar and its like show.
     summaries: Cell<bar::Summaries>,
+    summary: RefCell<String>,
+    summary_handlers: Rc<HandlerList<dyn Fn()>>,
+    print_options: RefCell<SpreadsheetPrintOptions>,
+    /// Lengths are in centimeters.
+    is_metric: Cell<bool>,
 }
 
 ferro_class!(SpreadsheetEditor: TemplatedControl);
@@ -282,6 +290,10 @@ impl SpreadsheetEditor {
             line: Cell::new(Border { style: BorderStyle::Thin, color: Color::Automatic }),
             filter: RefCell::default(),
             summaries: Cell::default(),
+            summary: RefCell::default(),
+            summary_handlers: Rc::default(),
+            print_options: RefCell::default(),
+            is_metric: Cell::new(false),
         }
     }
 
@@ -431,6 +443,17 @@ impl SpreadsheetEditor {
         self.grid.is_keyboard_focus_within() || self.formula.is_keyboard_focus_within()
     }
 
+    /// Whether lengths are in centimeters, in place of inches.
+    pub fn is_metric(&self) -> bool {
+        self.is_metric.get()
+    }
+
+    pub fn set_is_metric(&self, value: bool) {
+        if self.is_metric.replace(value) != value {
+            self.post_status();
+        }
+    }
+
     /// Gives the cells the focus.
     pub fn focus_cells(&self) {
         self.grid.focus_cells();
@@ -466,6 +489,9 @@ impl SpreadsheetEditor {
             }
             GridRequest::InsertFunction => {
                 self.execute(EditorCommand::InsertFunction);
+            }
+            GridRequest::Headers { .. } => {
+                self.show_page_setup(2);
             }
         }
     }
@@ -506,8 +532,7 @@ impl SpreadsheetEditor {
         Dispatcher::ui_thread().post_local(run, priority);
     }
 
-    /// Calls a handler before the editor runs a command, which can do it in another way. Printing is
-    /// only there when something handles it.
+    /// Calls a handler before the editor runs a command, which can do it in another way.
     pub fn command_requested(&self, handler: impl Fn(&EditorRequest) + 'static) -> Subscription {
         crate::util::subscribe(&self.requests, Rc::new(handler))
     }

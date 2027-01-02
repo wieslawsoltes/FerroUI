@@ -714,7 +714,7 @@ struct Matches {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::calc::{Calculator, Environment};
+    use crate::calc::{CalculationEnvironment, Calculator};
     use crate::formula::Formula;
     use crate::workbook::Workbook;
 
@@ -760,7 +760,7 @@ mod tests {
             let formula = Formula::parse(formula, place(index)).unwrap_or_else(|error| panic!("{formula}: {error}"));
             cells.set_formula(place(index), Some(Arc::new(formula)));
         }
-        Calculator::new().calculate_all(&mut workbook, &Environment::default());
+        Calculator::new().calculate_all(&mut workbook, &CalculationEnvironment::default());
         let sheet = workbook.sheet(sheet).unwrap();
         let shown = |value: CellValue| match value {
             CellValue::Number(number) => format!("{number}"),
@@ -1012,7 +1012,7 @@ mod tests {
         for (row, text) in ["12", "x", "3.5"].iter().enumerate() {
             cells.set_value(CellRef::new(row as u32, 0), &text.parse::<f64>().map_or_else(|_| (*text).into(), CellValue::from));
         }
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         for formula in &formulas {
             let expression = crate::formula::parse_formula(formula).unwrap_or_else(|error| panic!("{formula}: {error}"));
             crate::calc::evaluate(&workbook, &environment, &expression, sheet, CellRef::new(5, 5), CellRef::new(5, 5));

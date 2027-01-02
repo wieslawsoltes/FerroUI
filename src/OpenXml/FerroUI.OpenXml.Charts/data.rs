@@ -6,7 +6,7 @@
 use crate::read::MAXIMUM_POINTS;
 use ferroui_openxml::xml::Element;
 use ferroui_openxml::{units, Ns, SmallStr};
-use ferroui_spreadsheet_core::calc::{areas_of, Environment};
+use ferroui_spreadsheet_core::calc::{areas_of, CalculationEnvironment};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::{
     parse_formula, CellRef, CellValue, DateSystem, Expression, NumberFormat, RangeRef, SheetId, Workbook,
@@ -88,7 +88,7 @@ pub trait DataSource {
 #[derive(Clone, Copy)]
 pub struct WorkbookData<'a> {
     pub workbook: &'a Workbook,
-    pub environment: &'a Environment,
+    pub environment: &'a CalculationEnvironment,
     /// Where formulas without the name of a worksheet are.
     pub sheet: SheetId,
 }
@@ -283,15 +283,17 @@ fn set_reference(element: &mut Element, formula: &str, range: &DataRange, purpos
 
 pub(crate) fn dates_of(space: &Element) -> DateSystem {
     let is_1904 = space.child(Ns::C, "date1904").is_some_and(|flag| units::on_off(flag.attr("val")));
-    if is_1904 { DateSystem::Date1904 } else { DateSystem::Date1900 }
+    if is_1904 {
+        DateSystem::Date1904
+    } else {
+        DateSystem::Date1900
+    }
 }
 
 /// Brings the copies of cells in a chart up to date. Returns whether anything changed.
 pub fn refresh(space: &mut Element, source: &dyn DataSource) -> bool {
     let mut is_changed = false;
-    let only_visible = space
-        .path(Ns::C, &["chart", "plotVisOnly"])
-        .is_none_or(|flag| units::on_off(flag.attr("val")));
+    let only_visible = space.path(Ns::C, &["chart", "plotVisOnly"]).is_none_or(|flag| units::on_off(flag.attr("val")));
     let dates = dates_of(space);
     space.visit_mut(&mut |element| {
         if element.ns != Ns::C {

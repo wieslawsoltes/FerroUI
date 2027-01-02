@@ -17,14 +17,66 @@ use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
 use ferroui_spreadsheet_core::conditional::Looks;
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::worksheet::AxisEntry;
-use ferroui_spreadsheet_core::{CellRef, Environment, RangeRef, SheetId, Workbook};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellRef, RangeRef, SheetId, Workbook};
 use ferroui_spreadsheet_rendering::{
-    Cache, Canvas, Colors, DrawingInput, DrawingLayer, PaintOptions, SheetLayout, SheetPainter, PIXELS_PER_POINT,
+    Cache, Canvas, Colors, DrawingInput, DrawingLayer, PageOptions, Pages, PaintOptions, PrintedSheet, SceneCanvas, SheetLayout,
+    SheetPainter, PIXELS_PER_POINT,
 };
-use ferroui_spreadsheet_xlsx::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget};
+use ferroui_spreadsheet_xlsx::{DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget, Source};
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// A tile with the first page of a workbook, which is made when the tile is first seen: for a gallery
+/// of templates. One without anything on it shows its empty cells.
+pub fn workbook_tile(session: &SpreadsheetSession, name: impl Into<String>, make: impl Fn() -> Workbook + 'static) -> Tile {
+    let (text, known) = (Rc::clone(session.text_context()), OnceCell::<(Rc<Scene>, Size)>::new());
+    let draw: DrawTile = Rc::new(move |context: &mut DrawingContext, area: Rect| {
+        let (scene, size) = known.get_or_init(|| {
+            let (render, workbook) = (render_interface(), make());
+            let printed = PrintedSheet::new(workbook.active_sheet);
+            let drawings = DrawingLayer::new(&Source::default());
+            let (environment, options) = (CalculationEnvironment::default(), PageOptions::default());
+            let pages = Pages::new(Rc::clone(&render), Rc::clone(&text), drawings, workbook, environment, &[printed], options);
+            let mut canvas = SceneCanvas::new(&*render);
+            pages.draw(0, &mut canvas);
+            let size = pages.page(0).map_or(EMPTY_PAGE, |page| page.size);
+            if pages.count() == 0 {
+                draw_empty_cells(&mut canvas);
+            }
+            (Rc::new(canvas.finish()), size)
+        });
+        let scale = (area.width / size.width).min(area.height / size.height);
+        let (width, height) = (size.width * scale, size.height * scale);
+        let place = Rect::new(area.x + (area.width - width) / 2.0, area.y + (area.height - height) / 2.0, width, height);
+        let (paper, edge) = (crate::util::brush(Colors::default().paper), crate::util::pen(0x6080_8080, 1.0));
+        context.draw_rectangle(Some(&paper), Some(&edge), place.inflate(-0.5), 2.0, 2.0, &Default::default());
+        let clip = context.push_clip(place.inflate(-1.0));
+        let state = context.push_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(place.x, place.y));
+        scene.draw(&mut SceneTarget::new(context));
+        context.pop(state);
+        context.pop(clip);
+    });
+    Tile { name: name.into(), draw }
+}
+
+/// The page of a workbook that has nothing to print, in pixels.
+const EMPTY_PAGE: Size = Size { width: 816.0, height: 1_056.0 };
+
+fn draw_empty_cells(canvas: &mut dyn Canvas) {
+    let (column, row) = (136.0, 44.0);
+    let ground = crate::util::brush(0xFFF3_F3F3);
+    canvas.fill(&ground, Rect::new(0.0, 0.0, EMPTY_PAGE.width, row));
+    canvas.fill(&ground, Rect::new(0.0, 0.0, column / 2.0, EMPTY_PAGE.height));
+    let line = crate::util::brush(0xFFD0_D0D0);
+    for index in 0..7 {
+        let x = column / 2.0 + f64::from(index) * column;
+        canvas.fill(&line, Rect::new(x, 0.0, 4.0, EMPTY_PAGE.height));
+    }
+    for index in 1..25 {
+        canvas.fill(&line, Rect::new(0.0, f64::from(index) * row, EMPTY_PAGE.width, 4.0));
+    }
+}
 
 /// Draws cells into a control.
 struct ContextCanvas<'a, 'b> {
@@ -148,8 +200,8 @@ impl CellSamples {
         let Some((workbook, layout)) = self.made() else { return };
         let Some(sheet) = workbook.active() else { return };
         self.cache.scale(workbook, 1.0, 1.0);
-        let looks = Looks::new(workbook, &Environment::default(), sheet.id);
-        let options = PaintOptions { grid_lines: false, buttons: false, comments: false, formulas: false };
+        let looks = Looks::new(workbook, &CalculationEnvironment::default(), sheet.id);
+        let options = PaintOptions::default();
         let (left, top) = (
             ((area.x + (area.width - self.form.size.0) / 2.0).round()),
             (area.y + (area.height - self.form.size.1) / 2.0).round(),
@@ -212,7 +264,7 @@ pub(super) struct DrawingSamples {
     cache: Cache,
     layer: RefCell<DrawingLayer>,
     workbook: Workbook,
-    environment: Environment,
+    environment: CalculationEnvironment,
 }
 
 impl DrawingSamples {

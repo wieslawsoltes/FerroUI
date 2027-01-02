@@ -1181,8 +1181,8 @@ impl SpreadsheetEditor {
             C::Open => self.open_file(),
             C::Save => self.save_file(false),
             C::SaveAs => self.save_file(true),
-            // The application prints.
-            C::Print => false,
+            C::Print => self.print(None),
+            C::ExportPdf => self.export_pdf(),
 
             C::Undo => session.undo(),
             C::Redo => session.redo(),
@@ -1304,6 +1304,7 @@ impl SpreadsheetEditor {
             C::PreviousSheet => self.step_sheet(false),
             C::ProtectSheet => self.show_protect_sheet(),
             C::ProtectWorkbook => self.show_protect_workbook(),
+            C::EncryptWithPassword => self.show_encrypt(),
 
             C::AutoSum => self.auto_sum("SUM"),
             C::AutoAverage => self.auto_sum("AVERAGE"),
@@ -1435,6 +1436,13 @@ impl SpreadsheetEditor {
             C::EditComment => self.show_note(),
             C::PreviousComment => self.step_comment(false),
             C::NextComment => self.step_comment(true),
+            C::ShowComment | C::ShowAllComments => {
+                let is_all = command == C::ShowAllComments;
+                let shown = |status: super::EditorStatus| if is_all { status.shows_comments } else { status.shows_comment };
+                let is_visible = !self.status().is_some_and(shown);
+                let cells = if is_all { RangeRef::ALL } else { RangeRef::cell(session.active_cell()) };
+                self.edit("Show Notes", false, |workbook, sheet, _| workbook.show_comments(sheet, &[cells], is_visible))
+            }
 
             C::PageSetup => self.show_page_setup(0),
             C::Portrait => self.change_page("Orientation", |page| page.is_landscape = false),
@@ -1454,9 +1462,9 @@ impl SpreadsheetEditor {
             C::PrintGridlines => self.change_page("Print Gridlines", |page| page.print_grid_lines = !page.print_grid_lines),
             C::PrintHeadings => self.change_page("Print Headings", |page| page.print_headings = !page.print_headings),
 
-            C::NormalView => self.change_view(|view| view.mode = ViewMode::Normal),
-            C::PageBreakView => self.change_view(|view| view.mode = ViewMode::PageBreakPreview),
-            C::PageLayoutView => self.change_view(|view| view.mode = ViewMode::PageLayout),
+            C::NormalView => self.change_view(|view| view.set_mode(ViewMode::Normal)),
+            C::PageBreakView => self.change_view(|view| view.set_mode(ViewMode::PageBreakPreview)),
+            C::PageLayoutView => self.change_view(|view| view.set_mode(ViewMode::PageLayout)),
             C::ShowGridlines => self.change_view(|view| view.show_grid_lines = !view.show_grid_lines),
             C::ShowHeadings => self.change_view(|view| view.show_headings = !view.show_headings),
             C::ShowFormulaBar => {

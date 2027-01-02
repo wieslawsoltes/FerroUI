@@ -275,6 +275,8 @@ pub struct SheetView {
     /// In percent, from 10 to 400.
     pub zoom: u32,
     pub mode: ViewMode,
+    /// The zoom that each [`ViewMode`] had when it was left, in their order.
+    pub zooms: [u32; 3],
     /// The rows at the top and the columns at the left that do not scroll.
     pub frozen: (u32, u32),
     /// The position in points of the lines that split the window, where nothing is frozen.
@@ -298,11 +300,23 @@ impl Default for SheetView {
             grid_color: None,
             zoom: 100,
             mode: ViewMode::Normal,
+            zooms: [100, 60, 100],
             frozen: (0, 0),
             split: None,
             top_left: CellRef::new(0, 0),
             active_cell: CellRef::new(0, 0),
             selection: vec![RangeRef::cell(CellRef::new(0, 0))],
+        }
+    }
+}
+
+impl SheetView {
+    /// Shows the worksheet in another way, with the zoom that it had there.
+    pub fn set_mode(&mut self, mode: ViewMode) {
+        if self.mode != mode {
+            self.zooms[self.mode as usize] = self.zoom;
+            self.zoom = self.zooms[mode as usize];
+            self.mode = mode;
         }
     }
 }

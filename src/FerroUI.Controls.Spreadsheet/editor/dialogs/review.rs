@@ -3,6 +3,7 @@
 use super::super::SpreadsheetEditor;
 use super::Question;
 use crate::forms::{is_on, text_of, Form};
+use crate::session::WorkbookFileError;
 use ferroui_spreadsheet_core::style::{Exact, Font};
 use ferroui_spreadsheet_core::worksheet::{Comment, PasswordHash, RichText, SheetProtection, TextRun};
 use ferroui_spreadsheet_xlsx::{is_password, password_hash};
@@ -42,6 +43,9 @@ fn note_text(author: &str, text: &str) -> RichText {
 }
 
 const NOTE_SIZE: Exact = Exact(9.0);
+
+const WRONG_PASSWORD: &str =
+    "The password you supplied is not correct. Verify that the CAPS LOCK key is off and use the correct capitalization.";
 
 impl SpreadsheetEditor {
     /// Asks for the note of the active cell.
@@ -201,8 +205,59 @@ impl SpreadsheetEditor {
             if is_password(&known, &text_of(&password)) {
                 return run(this);
             }
-            this.tell(title, "The password you supplied is not correct. Verify that the CAPS LOCK key is off and use the correct capitalization.");
+            this.tell(title, WRONG_PASSWORD);
             false
+        }))
+    }
+
+    /// Asks for the password that opens the file from now on.
+    pub fn show_encrypt(&self) -> bool {
+        let Some(session) = self.session() else {
+            return false;
+        };
+        let form = Form::new();
+        form.note("The contents of this file are encrypted. Without the password nobody can open it.");
+        let password = form.password("Password");
+        let again = form.password("Reenter password");
+        form.note("If you lose or forget the password, it cannot be recovered.");
+        if session.has_password() {
+            form.note("Without a new password the file is not encrypted any more.");
+        }
+        let first = password.clone();
+        self.ask(Question::new("Encrypt Document", form).first(&first).answer("OK", move |this| {
+            if text_of(&password) != text_of(&again) {
+                this.tell("Encrypt Document", "The passwords do not match.");
+                return false;
+            }
+            if let Some(session) = this.session() {
+                session.set_password(&text_of(&password));
+            }
+            true
+        }))
+    }
+
+    /// Asks for the password of a file, and lets `open` try it. That says whether it was the right
+    /// one, or what else is wrong.
+    pub(crate) fn ask_for_password(
+        &self,
+        name: &str,
+        open: impl Fn(&Self, &str) -> Result<(), WorkbookFileError> + 'static,
+    ) -> bool {
+        let form = Form::new();
+        form.note(&format!("{name} is protected."));
+        let password = form.password("Password");
+        let first = password.clone();
+        self.ask(Question::new("Password", form).first(&first).answer("OK", move |this| match open(this, &text_of(&password)) {
+            Ok(()) => true,
+            Err(WorkbookFileError::WrongPassword) => {
+                this.tell("Password", WRONG_PASSWORD);
+                false
+            }
+            Err(error) => {
+                this.close_dialog();
+                this.tell("Open", &error.to_string());
+                false
+            }
         }))
     }
 }

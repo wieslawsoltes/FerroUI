@@ -38,7 +38,7 @@ pub use tables::built_in_table_style;
 pub use tools::{ColumnFormat, Duplicates, SelectionSummary, TextColumns};
 
 use crate::address::{CellRef, RangeRef};
-use crate::calc::{Calculator, Environment, Recalculation};
+use crate::calc::{CalculationEnvironment, Calculator, Recalculation};
 use crate::formula::FormulaError;
 use crate::store::StyleId;
 use crate::workbook::{Workbook, WorkbookError};
@@ -116,7 +116,7 @@ pub struct Document {
     workbook: Workbook,
     calculator: Calculator,
     /// The time and the place of the file, for the formulas that ask for them.
-    pub environment: Environment,
+    pub environment: CalculationEnvironment,
     undo: Vec<Step>,
     redo: Vec<Step>,
     /// The workbook without what is only shown as it would be.
@@ -132,7 +132,7 @@ pub struct Document {
 }
 
 impl Document {
-    pub fn new(mut workbook: Workbook, environment: Environment) -> Self {
+    pub fn new(mut workbook: Workbook, environment: CalculationEnvironment) -> Self {
         let mut calculator = Calculator::new();
         calculator.synchronize(&mut workbook);
         Self {
@@ -313,6 +313,11 @@ impl Document {
     pub fn mark_saved(&mut self) {
         self.saved_revision = self.revision;
     }
+
+    /// Notes that the file lacks something that is no part of the workbook, such as a new title.
+    pub fn mark_changed(&mut self) {
+        self.saved_revision = u64::MAX;
+    }
 }
 
 impl Workbook {
@@ -390,7 +395,7 @@ pub(crate) mod tests {
 
     /// A document with texts typed into its cells.
     pub fn document(entries: &[(&str, &str)]) -> Document {
-        let mut document = Document::new(Workbook::default(), Environment::default());
+        let mut document = Document::new(Workbook::default(), CalculationEnvironment::default());
         for (at, text) in entries {
             type_in(&mut document, at, text).unwrap();
         }

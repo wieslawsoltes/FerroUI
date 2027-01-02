@@ -3,14 +3,20 @@
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
+use ferroui_openxml::properties::CoreProperties;
+use ferroui_openxml_encryption::compound::CompoundFile;
+use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError, WORKBOOK_DEFAULT_PASSWORD};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::edit::{Clip, Document, Result};
 use ferroui_spreadsheet_core::worksheet::SheetView;
-use ferroui_spreadsheet_core::{DateSystem, EditError, Environment, SheetId, StyleId, Visibility, Workbook, Worksheet};
+use ferroui_spreadsheet_core::{
+    CalculationEnvironment, DateSystem, EditError, SheetId, StyleId, Visibility, Workbook, Worksheet,
+};
 use ferroui_spreadsheet_rendering::{Fitter, Scale};
 use ferroui_spreadsheet_xlsx::{csv, FileFormat, Source};
 use std::borrow::Cow;
 use std::cell::RefCell;
+use std::fmt;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -56,6 +62,47 @@ pub struct CopiedFormat {
 
 type MessageHandlers = HandlerList<dyn Fn(&SessionMessage)>;
 
+/// Why a file cannot be opened or written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum WorkbookFileError {
+    /// The file can be opened with its password only; see [`SpreadsheetSession::open_protected`].
+    NeedsPassword,
+    WrongPassword,
+    Encryption(EncryptionError),
+    File(ferroui_spreadsheet_xlsx::Error),
+}
+
+impl fmt::Display for WorkbookFileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NeedsPassword => f.write_str("the workbook is protected by a password"),
+            Self::WrongPassword => f.write_str("the password is not correct"),
+            Self::Encryption(error) => error.fmt(f),
+            Self::File(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for WorkbookFileError {}
+
+impl From<ferroui_spreadsheet_xlsx::Error> for WorkbookFileError {
+    fn from(error: ferroui_spreadsheet_xlsx::Error) -> Self {
+        Self::File(error)
+    }
+}
+
+impl From<EncryptionError> for WorkbookFileError {
+    fn from(error: EncryptionError) -> Self {
+        match error {
+            EncryptionError::WrongPassword => Self::WrongPassword,
+            // The older formats of Excel are in compound files too, and have no password.
+            EncryptionError::NotEncrypted => Self::File(ferroui_spreadsheet_xlsx::Error::CompoundFile),
+            error => Self::Encryption(error),
+        }
+    }
+}
+
 /// An open workbook with what its controls share: the clipboard, the copied format and the file. All
 /// controls of one window hold the same session.
 pub struct SpreadsheetSession {
@@ -69,6 +116,8 @@ pub struct SpreadsheetSession {
     format: RefCell<Option<Rc<CopiedFormat>>>,
     path: RefCell<Option<PathBuf>>,
     author: RefCell<Rc<str>>,
+    /// What the file is encrypted with.
+    password: RefCell<Option<Rc<str>>>,
 }
 
 impl SpreadsheetSession {
@@ -94,6 +143,7 @@ impl SpreadsheetSession {
             format: RefCell::default(),
             path: RefCell::default(),
             author: RefCell::new("Author".into()),
+            password: RefCell::default(),
         })
     }
 
@@ -127,7 +177,7 @@ impl SpreadsheetSession {
         self.read_workbook(Clone::clone)
     }
 
-    pub fn environment(&self) -> Environment {
+    pub fn environment(&self) -> CalculationEnvironment {
         self.read(|document| document.environment.clone())
     }
 
@@ -334,12 +384,21 @@ impl SpreadsheetSession {
         *self.path.borrow_mut() = path.map(Path::to_owned);
         *self.copied.borrow_mut() = None;
         *self.format.borrow_mut() = None;
+        *self.password.borrow_mut() = None;
         self.raise(SessionChange { workbook: true, view: true, sheet: true, options: true, reset: true });
     }
 
     /// Opens the contents of a file: an Excel workbook or, with the extension of one, a text with
     /// separators.
-    pub fn open_bytes(&self, bytes: Vec<u8>, path: Option<&Path>) -> std::result::Result<(), ferroui_spreadsheet_xlsx::Error> {
+    pub fn open_bytes(&self, bytes: Vec<u8>, path: Option<&Path>) -> std::result::Result<(), WorkbookFileError> {
+        if CompoundFile::is_compound(&bytes) {
+            // Excel opens its own password without a question, and so without one for the next file.
+            return match decrypt(&bytes, WORKBOOK_DEFAULT_PASSWORD) {
+                Ok(archive) => self.open_bytes(archive, path),
+                Err(EncryptionError::WrongPassword) => Err(WorkbookFileError::NeedsPassword),
+                Err(error) => Err(error.into()),
+            };
+        }
         let extension = path.and_then(Path::extension).map(|extension| extension.to_string_lossy().to_ascii_lowercase());
         let is_text = matches!(extension.as_deref(), Some("csv" | "tsv" | "txt"));
         let (workbook, source) = if is_text {
@@ -354,10 +413,68 @@ impl SpreadsheetSession {
         Ok(())
     }
 
+    /// Opens a file with a password. It is saved with the same one.
+    pub fn open_protected(
+        &self,
+        bytes: &[u8],
+        path: Option<&Path>,
+        password: &str,
+    ) -> std::result::Result<(), WorkbookFileError> {
+        self.open_bytes(decrypt(bytes, password)?, path)?;
+        *self.password.borrow_mut() = Some(password.into());
+        self.raise_options();
+        Ok(())
+    }
+
+    /// Whether the file is encrypted with a password when it is saved.
+    pub fn has_password(&self) -> bool {
+        self.password.borrow().is_some()
+    }
+
+    /// The password to open the file from the next time on that it is saved; an empty one is none.
+    pub fn set_password(&self, password: &str) {
+        let password = Some(password).filter(|password| !password.is_empty());
+        if self.password.borrow().as_deref() != password {
+            *self.password.borrow_mut() = password.map(Into::into);
+            self.document.borrow_mut().mark_changed();
+            self.raise_options();
+        }
+    }
+
     /// The contents of a file with the workbook as it is now.
-    pub fn to_bytes(&self, format: FileFormat) -> std::result::Result<Vec<u8>, ferroui_spreadsheet_xlsx::Error> {
+    pub fn to_bytes(&self, format: FileFormat) -> std::result::Result<Vec<u8>, WorkbookFileError> {
         let workbook = self.workbook();
-        ferroui_spreadsheet_xlsx::write_as(&workbook, &self.source(), format)
+        let mut source = Source::clone(&self.source());
+        let mut properties = self.properties();
+        let now = ferroui_base::utilities::DateTime::utc_now();
+        let (date, time) = ((now.year(), now.month(), now.day()), (now.hour(), now.minute(), now.second()));
+        let now = format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", date.0, date.1, date.2, time.0, time.1, time.2);
+        properties.created.get_or_insert_with(|| now.clone());
+        properties.modified = Some(now);
+        properties.write(source.package_mut());
+        let archive = ferroui_spreadsheet_xlsx::write_as(&workbook, &source, format)?;
+        Ok(match &*self.password.borrow() {
+            Some(password) => encrypt(&archive, password)?,
+            None => archive,
+        })
+    }
+
+    /// The title, the author and what else the file says about itself.
+    pub fn properties(&self) -> CoreProperties {
+        // A file with broken properties is opened as one without.
+        CoreProperties::read(self.source.borrow().package()).unwrap_or_default()
+    }
+
+    /// Changes what the file says about itself. Undo does not take it back.
+    pub fn set_properties(&self, properties: &CoreProperties) {
+        if *properties == self.properties() {
+            return;
+        }
+        let mut source = Source::clone(&self.source());
+        properties.write(source.package_mut());
+        *self.source.borrow_mut() = Rc::new(source);
+        self.document.borrow_mut().mark_changed();
+        self.raise_options();
     }
 
     /// The file the workbook is from.
@@ -423,7 +540,7 @@ fn place_of(path: &Path) -> Option<(String, String)> {
 
 /// A document with the formulas that a file leaves to the reader calculated.
 fn opened(workbook: Workbook, path: Option<&Path>) -> Document {
-    let environment = Environment { now: now(), path: path.and_then(place_of), ..Environment::default() };
+    let environment = CalculationEnvironment { now: now(), path: path.and_then(place_of), ..CalculationEnvironment::default() };
     let mut document = Document::new(workbook, environment);
     if document.workbook().sheets().any(Worksheet::has_open_formulas) {
         document.calculate_all();

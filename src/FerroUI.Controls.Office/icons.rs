@@ -286,15 +286,11 @@ const ICONS: &[(&str, &str)] = &[
 
 /// The icons of this table and those for the other editors.
 fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-    ICONS.iter().chain(crate::word_icons::ICONS)
+    ICONS.iter().chain(crate::word_icons::ICONS).chain(crate::sheet_icons::ICONS)
 }
 
 /// A page, which stands for a document.
 const PAGE_ICON: &str = "-M5,2.5H11.5L15.5,6.5V17.5H5Z M11.5,2.5V6.5H15.5";
-
-fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
-    ICONS.iter().chain(crate::sheet_icons::ICONS)
-}
 
 /// How a layer is drawn.
 #[derive(Clone, Copy, PartialEq)]

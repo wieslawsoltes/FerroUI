@@ -3,7 +3,9 @@ use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
 use ferroui_spreadsheet_core::conditional::{
     ConditionKind, ConditionalFormat, Icon, IconSet, IconSetKind, TextCondition, Threshold,
 };
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind};
+use ferroui_spreadsheet_core::drawing::{
+    Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind,
+};
 use ferroui_spreadsheet_core::filter::{
     AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
     TotalsFunction,
@@ -13,8 +15,8 @@ use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
 use ferroui_spreadsheet_core::{
-    Calculator, CellRef, CellValue, Color, DefinedName, Environment, Expression, Formula, RangeRef, SheetId, StructureChange,
-    StyleId, Workbook, Worksheet,
+    CalculationEnvironment, Calculator, CellRef, CellValue, Color, DefinedName, Expression, Formula, RangeRef, SheetId,
+    StructureChange, StyleId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -122,10 +124,8 @@ fn drawing(id: u32, content: DrawingContent) -> Drawing {
 fn chart(formula: &str) -> DrawingContent {
     let c = |local: &str| Element::new(Ns::C, local);
     let values = c("val").with_child(c("numRef").with_child(c("f").with_text(formula)));
-    let series = c("ser")
-        .with_child(c("idx").with_attr("val", "0"))
-        .with_child(c("order").with_attr("val", "0"))
-        .with_child(values);
+    let series =
+        c("ser").with_child(c("idx").with_attr("val", "0")).with_child(c("order").with_attr("val", "0")).with_child(values);
     let bars = c("barChart")
         .with_child(c("barDir").with_attr("val", "col"))
         .with_child(series)
@@ -153,7 +153,8 @@ fn chart(formula: &str) -> DrawingContent {
         content: PartContent::Markup(Arc::new(space)),
         related: Vec::new(),
     };
-    let related = vec![RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) }];
+    let related =
+        vec![RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) }];
     let xdr = |local: &str| Element::new(Ns::XDR, local);
     let a = |local: &str| Element::new(Ns::A, local);
     let zero = |local: &str, x: &str, y: &str| a(local).with_attr(x, "0").with_attr(y, "0");
@@ -199,7 +200,9 @@ fn sample() -> Workbook {
         sheet.cells.set_value(CellRef::new(0, column as u32), &CellValue::text(name));
         sheet.cells.set_style(CellRef::new(0, column as u32), header);
     }
-    for (row, (name, count, price)) in [("Apples", "3", "1.25"), ("Pears", "5", "0.5"), ("Plums", "8", "0.1")].into_iter().enumerate() {
+    for (row, (name, count, price)) in
+        [("Apples", "3", "1.25"), ("Pears", "5", "0.5"), ("Plums", "8", "0.1")].into_iter().enumerate()
+    {
         for (column, text) in [("A", name), ("B", count), ("C", price)] {
             set(sheet, &format!("{column}{}", row + 2), text);
         }
@@ -237,7 +240,11 @@ fn sample() -> Workbook {
             TableColumn { totals_label: Some("Total".into()), ..column(1, "Name") },
             column(2, "Count"),
             column(3, "Price"),
-            TableColumn { totals_function: TotalsFunction::Sum, formula: Some(expression("Fruit[[#This Row],[Count]]*Fruit[[#This Row],[Price]]")), ..column(4, "Total") },
+            TableColumn {
+                totals_function: TotalsFunction::Sum,
+                formula: Some(expression("Fruit[[#This Row],[Count]]*Fruit[[#This Row],[Price]]")),
+                ..column(4, "Total")
+            },
         ],
         filter: Some(filter),
         style: TableStyleInfo { name: Some("TableStyleMedium2".into()), row_stripes: true, ..Default::default() },
@@ -268,6 +275,7 @@ fn sample() -> Workbook {
     sheet.view.frozen = (1, 1);
     sheet.view.top_left = cell("B2");
     sheet.view.zoom = 125;
+    sheet.view.zooms = [125, 80, 100];
     sheet.view.selection = vec![range("B3:C4")];
     sheet.view.active_cell = cell("B3");
     sheet.tab_color = Some(Color::theme(4, 0.4));
@@ -300,9 +308,21 @@ fn sample() -> Workbook {
     };
     sheet.conditional_formats = Arc::new(vec![
         format("B2:B4", ConditionKind::DataBar(Box::default()), Default::default()),
-        format("C2:C4", ConditionKind::ColorScale(vec![(Threshold::Minimum, Color::rgb(0xFF_FF_FF)), (Threshold::Percentile(50.0), Color::rgb(0xFF_EB_84)), (Threshold::Maximum, Color::rgb(0x63_BE_7B))]), Default::default()),
+        format(
+            "C2:C4",
+            ConditionKind::ColorScale(vec![
+                (Threshold::Minimum, Color::rgb(0xFF_FF_FF)),
+                (Threshold::Percentile(50.0), Color::rgb(0xFF_EB_84)),
+                (Threshold::Maximum, Color::rgb(0x63_BE_7B)),
+            ]),
+            Default::default(),
+        ),
         format("D2:D4", ConditionKind::IconSet(Box::new(custom)), Default::default()),
-        format("A2:A4", ConditionKind::Text { condition: TextCondition::BeginsWith, text: "P\"".into(), formula: None }, red.clone()),
+        format(
+            "A2:A4",
+            ConditionKind::Text { condition: TextCondition::BeginsWith, text: "P\"".into(), formula: None },
+            red.clone(),
+        ),
         format("A2:D4", ConditionKind::Formula(expression("$B2>'Other data'!$A$1")), red.clone()),
         format("A2:D4", ConditionKind::Top { rank: 10, is_percent: true, is_bottom: false }, red),
     ]);
@@ -332,7 +352,14 @@ fn sample() -> Workbook {
         time: "2026-03-01T10:00:00.00".into(),
         text: text.into(),
     };
-    let note = Comment { author: "Ann".into(), text: text("A note <1>"), is_visible: true, bounds: Some([60.0, 3.0, 120.0, 75.0]), thread: Vec::new(), is_resolved: false };
+    let note = Comment {
+        author: "Ann".into(),
+        text: text("A note <1>"),
+        is_visible: true,
+        bounds: Some([60.0, 3.0, 120.0, 75.0]),
+        thread: Vec::new(),
+        is_resolved: false,
+    };
     let thread = Comment {
         author: "Ann".into(),
         text: text("Is this right?"),
@@ -343,7 +370,8 @@ fn sample() -> Workbook {
     };
     sheet.comments = Arc::new([(cell("B2"), note), (cell("C3"), thread)].into());
     let picture = |id, data| drawing(id, DrawingContent::Picture(picture(data)));
-    sheet.drawings = Arc::new(vec![picture(2, b"one"), picture(3, b"two"), picture(4, b"one"), drawing(5, chart("Sheet1!$B$2:$B$4"))]);
+    sheet.drawings =
+        Arc::new(vec![picture(2, b"one"), picture(3, b"two"), picture(4, b"one"), drawing(5, chart("Sheet1!$B$2:$B$4"))]);
 
     let other = workbook.sheet_mut(second).unwrap();
     for (at, text) in [("A1", "4"), ("A2", "x"), ("A3", "=Sheet1!B2"), ("B1", "=Limit*2")] {
@@ -359,7 +387,7 @@ fn sample() -> Workbook {
     };
     workbook.set_name(name("Limit", None, "'Other data'!$A$1")).unwrap();
     workbook.set_name(name("_xlnm.Print_Area", Some(first), "Sheet1!$A$1:$H$20")).unwrap();
-    Calculator::new().calculate_all(&mut workbook, &Environment::default());
+    Calculator::new().calculate_all(&mut workbook, &CalculationEnvironment::default());
     workbook
 }
 
@@ -437,7 +465,10 @@ fn worksheets_come_go_and_get_other_names() {
     assert_valid(&file);
     let package = Package::open(file.clone()).unwrap();
     let left: Vec<&str> = package.parts().iter().map(|part| part.uri()).collect();
-    assert!(!left.iter().any(|uri| ["table", "media", "comments", "vml", "threaded"].iter().any(|part| uri.contains(part))), "{left:?}");
+    assert!(
+        !left.iter().any(|uri| ["table", "media", "comments", "vml", "threaded"].iter().any(|part| uri.contains(part))),
+        "{left:?}"
+    );
     assert_eq!(left.iter().filter(|uri| uri.contains("/charts/")).count(), 4);
     assert_same(&workbook, &read(file).unwrap().0);
 }

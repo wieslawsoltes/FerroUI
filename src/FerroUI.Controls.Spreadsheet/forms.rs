@@ -421,7 +421,7 @@ impl Form {
 
     /// Choices of which one is taken.
     pub fn radio(&self, names: &[&str], value: usize) -> Radio {
-        thread_local! {
+        ferroui_base::ferro_thread_local! {
             static NUMBER: Cell<u32> = const { Cell::new(0) };
         }
         let number = NUMBER.replace(NUMBER.get() + 1);

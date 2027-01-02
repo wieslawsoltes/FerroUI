@@ -126,6 +126,7 @@ impl SpreadsheetGrid {
         }
         context.pop(clip);
         self.draw_resized(context);
+        self.draw_page_line(context);
         self.draw_tip(context);
     }
 
@@ -166,6 +167,25 @@ impl SpreadsheetGrid {
             let x = if view.sheet.is_mirrored { place.right() - wide } else { place.x + wide };
             let x = x.round() - 0.5;
             context.draw_line(&pen, Point::new(x, 0.0), Point::new(x, size.height));
+        }
+    }
+
+    /// The line between pages while it is moved.
+    fn draw_page_line(&self, context: &mut DrawingContext) {
+        let Drag::Page { edge, to, .. } = &*self.drag.borrow() else {
+            return;
+        };
+        let Some(view) = self.layout() else { return };
+        let (unit, size) = (view.unit(), self.bounds().size());
+        let pen = dashed_pen(self.colors.get().page_line, 3.0, &[]);
+        let (left, top) = (view.headings.0 as f64 * unit, view.headings.1 as f64 * unit);
+        if edge.is_rows() {
+            let y = view.place(ferroui_spreadsheet_core::RangeRef::rows(*to, *to)).y;
+            context.draw_line(&pen, Point::new(0.0, y.max(top)), Point::new(size.width, y.max(top)));
+        } else {
+            let place = view.place(ferroui_spreadsheet_core::RangeRef::columns(*to, *to));
+            let x = if view.sheet.is_mirrored { place.right().min(size.width - left) } else { place.x.max(left) };
+            context.draw_line(&pen, Point::new(x, top), Point::new(x, size.height));
         }
     }
 

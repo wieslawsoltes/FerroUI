@@ -11,7 +11,7 @@ pub use calculator::{Calculator, Recalculation};
 pub(crate) use criteria::{Criteria, Pattern};
 pub(crate) use evaluate::evaluate_area;
 pub(crate) use evaluate::table_area;
-pub use evaluate::{areas_of, evaluate, Environment, Evaluator, Lambda};
+pub use evaluate::{areas_of, evaluate, CalculationEnvironment, Evaluator, Lambda};
 pub(crate) use functions::file_prefix;
 pub(crate) use functions::with_intersections;
 pub use functions::{

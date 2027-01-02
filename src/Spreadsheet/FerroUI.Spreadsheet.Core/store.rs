@@ -729,6 +729,20 @@ impl CellStore {
     pub fn formatted_range(&self) -> Option<RangeRef> {
         self.bounds(RangeRef::ALL, Block::is_used)
     }
+
+    /// The smallest range that holds every cell with one of the formats that `counts` names.
+    pub fn range_with_styles(&self, mut counts: impl FnMut(StyleId) -> bool) -> Option<RangeRef> {
+        // Neighbours have the same format in most cases.
+        let last = std::cell::Cell::new((StyleId::default(), counts(StyleId::default())));
+        let counts = std::cell::RefCell::new(counts);
+        self.bounds(RangeRef::ALL, |block, row| {
+            let style = block.style(row);
+            if last.get().0 != style {
+                last.set((style, (counts.borrow_mut())(style)));
+            }
+            last.get().1
+        })
+    }
 }
 
 /// The rows of the block at `index` that are between two rows of the worksheet, counted in the block.

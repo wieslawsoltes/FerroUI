@@ -24,6 +24,7 @@ mod editor;
 mod flyouts;
 mod forms;
 mod grid;
+mod print;
 mod register_types;
 mod rust_paths;
 mod search;
@@ -37,15 +38,16 @@ mod util;
 pub use border_box::BorderBox;
 pub use colors::from_palette;
 pub use commands::EditorCommand;
-pub use editor::{EditorChrome, EditorRequest, EditorStatus, SpreadsheetEditor};
-pub use flyouts::{EditorFlyout, FlyoutChoices, FlyoutRow};
+pub use editor::{EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, SpreadsheetEditor};
+pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{
     CellEditMode, Extends, GridAnswer, GridMenu, GridOverlay, GridQuestion, GridRequest, SheetSurface, SpreadsheetGrid, MAX_ZOOM,
     MIN_ZOOM,
 };
+pub use print::{PrintedCells, SpreadsheetPrintOptions};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use search::SearchBar;
-pub use session::{CopiedCells, CopiedFormat, SessionChange, SessionMessage, SpreadsheetSession};
+pub use session::{CopiedCells, CopiedFormat, SessionChange, SessionMessage, SpreadsheetSession, WorkbookFileError};
 pub use tabs::SheetTabs;
 pub use themes::{
     SpreadsheetFluentTheme, SpreadsheetMacOSTheme, SpreadsheetMaterialTheme, SpreadsheetSimpleTheme, SpreadsheetWinUITheme,

@@ -66,6 +66,18 @@ impl Workbook {
         Ok(())
     }
 
+    /// Keeps the notes of some cells on the worksheet, or shows them only while the pointer is there.
+    pub fn show_comments(&mut self, sheet: SheetId, ranges: &[RangeRef], is_visible: bool) -> Result {
+        self.allowed(sheet, |protection| protection.edit_objects)?;
+        let sheet = self.sheet_mut(sheet).ok_or(WorkbookError::UnknownSheet)?;
+        for (cell, comment) in Arc::make_mut(&mut sheet.comments) {
+            if ranges.iter().any(|range| range.contains(*cell)) {
+                comment.is_visible = is_visible;
+            }
+        }
+        Ok(())
+    }
+
     /// Draws sparklines of the rows or columns of `source` into the cells of `target`, which is one
     /// column or one row with a cell for each of them.
     pub fn set_sparklines(

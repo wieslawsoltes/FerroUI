@@ -14,6 +14,7 @@ mod symbols;
 mod tests;
 
 pub use gallery::{FlyoutChoices, FlyoutRow};
+pub use sample::workbook_tile;
 
 use crate::colors::from_palette;
 use crate::commands::EditorCommand;
@@ -66,7 +67,6 @@ macro_rules! flyouts {
 flyouts! {
     // The clipboard
     PasteOptions, "Paste", "Paste";
-    CopyOptions, "Copy", "Copy";
     // Characters and cells
     Underline, "Underline", "Underline";
     Borders, "Borders", "Borders";

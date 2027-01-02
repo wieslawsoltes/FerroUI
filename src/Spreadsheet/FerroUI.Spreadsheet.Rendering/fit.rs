@@ -12,7 +12,7 @@ use ferroui_spreadsheet_core::address::{RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::conditional::Looks;
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
 use ferroui_spreadsheet_core::worksheet::Worksheet;
-use ferroui_spreadsheet_core::{Environment, SheetId, StyleId, Workbook};
+use ferroui_spreadsheet_core::{CalculationEnvironment, SheetId, StyleId, Workbook};
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
@@ -33,7 +33,13 @@ impl Fitter {
         self.cache.scale(workbook, 1.0, 1.0)
     }
 
-    fn painter<T>(&self, workbook: &Workbook, sheet: &Worksheet, looks: &Looks<'_>, work: impl FnOnce(&SheetPainter<'_>) -> T) -> T {
+    fn painter<T>(
+        &self,
+        workbook: &Workbook,
+        sheet: &Worksheet,
+        looks: &Looks<'_>,
+        work: impl FnOnce(&SheetPainter<'_>) -> T,
+    ) -> T {
         let layout = SheetLayout::new(sheet, self.scale(workbook));
         work(&SheetPainter::new(&self.cache, workbook, sheet, &layout, looks))
     }
@@ -51,7 +57,8 @@ impl Fitter {
     /// those with the same cells as `before`, stay as they are.
     pub fn fit_rows(&self, workbook: &mut Workbook, before: &Workbook, id: SheetId, rows: RangeInclusive<u32>) {
         let old = before.sheet(id);
-        let is_changed = |sheet: &Worksheet, row: u32| old.is_none_or(|old| !old.cells.is_same_in(&sheet.cells, RangeRef::rows(row, row)));
+        let is_changed =
+            |sheet: &Worksheet, row: u32| old.is_none_or(|old| !old.cells.is_same_in(&sheet.cells, RangeRef::rows(row, row)));
         self.fit(workbook, id, rows, is_changed);
         self.fit_default(workbook, old, id);
     }
@@ -59,7 +66,12 @@ impl Fitter {
     /// Gives rows the height of their texts, also where one was set by hand.
     pub fn auto_fit_rows(&self, workbook: &mut Workbook, id: SheetId, rows: RangeInclusive<u32>) {
         if let Some(sheet) = workbook.sheet_mut(id) {
-            let spans: Vec<_> = sheet.rows.spans_in(*rows.start(), *rows.end()).filter(|(_, _, entry)| entry.size.is_some()).map(|(first, last, _)| (first, last)).collect();
+            let spans: Vec<_> = sheet
+                .rows
+                .spans_in(*rows.start(), *rows.end())
+                .filter(|(_, _, entry)| entry.size.is_some())
+                .map(|(first, last, _)| (first, last))
+                .collect();
             for (first, last) in spans {
                 let (first, last) = (first.max(*rows.start()), last.min(*rows.end()));
                 Arc::make_mut(&mut sheet.rows).change(first, last, |row| (row.size, row.is_custom_size) = (None, false));
@@ -72,7 +84,7 @@ impl Fitter {
     pub fn auto_fit_columns(
         &self,
         workbook: &mut Workbook,
-        environment: &Environment,
+        environment: &CalculationEnvironment,
         id: SheetId,
         columns: RangeInclusive<u32>,
         rows: RangeInclusive<u32>,
@@ -99,7 +111,7 @@ impl Fitter {
             return;
         }
         // Rules do not make texts higher.
-        let looks = Looks::with(workbook, &Environment::default(), id, Arc::default());
+        let looks = Looks::with(workbook, &CalculationEnvironment::default(), id, Arc::default());
         let heights = self.painter(workbook, sheet, &looks, |painter| {
             // Most rows have only texts of one line in the normal font.
             let default = (sheet.rows.default_size * PIXELS_PER_POINT).round() as i32;
@@ -186,7 +198,8 @@ impl Fitter {
         for sheet in workbook.sheets() {
             let Some(old) = before.sheet(sheet.id) else { continue };
             let is_same = Arc::ptr_eq(&old.rows, &sheet.rows) && Arc::ptr_eq(&old.columns, &sheet.columns);
-            let is_kept = |anchor: &Anchor| matches!(anchor, Anchor::TwoCells { behavior, .. } if *behavior != AnchorBehavior::MoveAndSize);
+            let is_kept =
+                |anchor: &Anchor| matches!(anchor, Anchor::TwoCells { behavior, .. } if *behavior != AnchorBehavior::MoveAndSize);
             if is_same || !sheet.drawings.iter().any(|drawing| is_kept(&drawing.anchor)) {
                 continue;
             }
@@ -221,14 +234,14 @@ mod tests {
     use ferroui_platform_core::threading::Dispatcher;
     use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
     use ferroui_spreadsheet_core::edit::{Document, Entry};
-    use ferroui_spreadsheet_core::{Environment, StyleChange, Workbook};
+    use ferroui_spreadsheet_core::{CalculationEnvironment, StyleChange, Workbook};
 
     #[test]
     fn rows_follow_their_texts() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let host = Host::new();
         let fitter = Fitter::new(host.renderer.render_interface().clone(), TextContext::new().into());
-        let mut document = Document::new(Workbook::default(), Environment::default());
+        let mut document = Document::new(Workbook::default(), CalculationEnvironment::default());
         let sheet = document.workbook().active().unwrap().id;
         let (cell, range) = (CellRef::new(2, 1), [RangeRef::cell(CellRef::new(2, 1))]);
         let mut edit = |change: &dyn Fn(&mut Workbook)| {

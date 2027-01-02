@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// The drawings that were copied last, with a number that is also on the clipboard.
     static DRAWINGS: RefCell<(u64, Vec<Drawing>)> = const { RefCell::new((0, Vec::new())) };
 }

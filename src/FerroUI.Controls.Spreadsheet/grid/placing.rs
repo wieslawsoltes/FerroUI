@@ -104,7 +104,7 @@ impl SpreadsheetGrid {
         self.raise_state();
         let mut end = new.end(start, now, keys.shift);
         if Point::distance(start, end) < SMALLEST {
-            let zoom = self.zoom();
+            let zoom = self.cells_zoom();
             end = Point::new(start.x + new.size.0 * zoom, start.y + new.size.1 * zoom);
         }
         let area = Rect::from_points(start, end);

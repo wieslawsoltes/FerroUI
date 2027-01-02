@@ -169,7 +169,7 @@ impl SpreadsheetGrid {
 
     /// The size of a drawing in pixels at 100%.
     pub(crate) fn size_of(&self, id: u32) -> Option<ferroui_base::Size> {
-        let (frame, zoom) = (self.frame_of(id)?, self.zoom());
+        let (frame, zoom) = (self.frame_of(id)?, self.cells_zoom());
         Some(ferroui_base::Size::new(frame.width / zoom, frame.height / zoom))
     }
 
@@ -400,6 +400,44 @@ impl SpreadsheetGrid {
         let mut frames: Vec<_> = frames.collect();
         change(&mut frames);
         self.change_frames(name, &frames, false);
+    }
+
+    /// How far a drawing is turned, in degrees.
+    pub(crate) fn angle_of(&self, id: u32) -> Option<f64> {
+        self.frame_of(id).map(|frame| (frame.angle * 100.0).round() / 100.0)
+    }
+
+    /// Makes the selected drawings as wide or as high as said, in pixels at 100%. Their corner at the
+    /// left and top stays, and pictures keep their shape.
+    pub(crate) fn size_drawings(&self, is_width: bool, pixels: f64) {
+        let length = pixels * self.cells_zoom();
+        let known: Vec<(u32, bool)> = self.selected_drawings().into_iter().map(|id| (id, self.keeps_shape(id))).collect();
+        self.place_drawings("Resize Object", |frames| {
+            for (id, frame) in frames {
+                let (width, height) = (frame.width.max(1e-6), frame.height.max(1e-6));
+                let keeps = known.iter().any(|(known, keeps)| known == id && *keeps);
+                let (new_width, new_height) = match (is_width, keeps) {
+                    (true, true) => (length, height * length / width),
+                    (true, false) => (length, height),
+                    (false, true) => (width * length / height, length),
+                    (false, false) => (width, length),
+                };
+                let grown = Vector::new((new_width - frame.width) / 2.0, (new_height - frame.height) / 2.0);
+                *frame = DrawingFrame {
+                    center: frame.center + turned(grown, frame.angle),
+                    width: new_width,
+                    height: new_height,
+                    ..*frame
+                };
+            }
+        });
+    }
+
+    /// Turns the selected drawings, other than charts, to an angle.
+    pub(crate) fn set_drawing_angle(&self, degrees: f64) {
+        let frames = self.selected_drawings().into_iter().filter(|id| self.can_turn(*id));
+        let frames = frames.filter_map(|id| Some((id, DrawingFrame { angle: degrees, ..self.frame_of(id)? })));
+        self.change_frames("Rotate Object", &frames.collect::<Vec<_>>(), false);
     }
 
     /// Turns the selected drawings, other than charts.

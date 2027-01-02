@@ -1,5 +1,11 @@
 //! How a worksheet is printed.
 
+use crate::address::{RangeRef, MAX_COLUMNS, MAX_ROWS};
+use crate::calc::{areas_of, CalculationEnvironment};
+use crate::workbook::{Workbook, PRINT_AREA, PRINT_TITLES};
+use crate::worksheet::SheetId;
+use std::ops::Range;
+
 /// What prints at a place where the worksheet has an error.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PrintErrors {
@@ -107,5 +113,60 @@ pub fn paper_dimensions(paper_size: u32) -> (f64, f64) {
         66 => millimeters(420.0, 594.0),
         70 => millimeters(105.0, 148.0),
         _ => (8.5, 11.0),
+    }
+}
+
+/// The rows and the columns that are repeated on every page.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PrintTitles {
+    pub rows: Option<Range<u32>>,
+    pub columns: Option<Range<u32>>,
+}
+
+impl Workbook {
+    fn ranges_of_name(&self, environment: &CalculationEnvironment, sheet: SheetId, name: &str) -> Vec<RangeRef> {
+        let Some(name) = self.name_at(name, Some(sheet)).filter(|name| name.sheet == Some(sheet)) else {
+            return Vec::new();
+        };
+        let areas = areas_of(self, environment, &name.expression, sheet).unwrap_or_default();
+        areas.into_iter().filter(|area| area.sheet == sheet).map(|area| area.range).collect()
+    }
+
+    /// The ranges of a worksheet that are printed, each on pages of its own. Without any, all that is
+    /// on the worksheet is.
+    pub fn print_areas(&self, environment: &CalculationEnvironment, sheet: SheetId) -> Vec<RangeRef> {
+        self.ranges_of_name(environment, sheet, PRINT_AREA)
+    }
+
+    pub fn print_titles(&self, environment: &CalculationEnvironment, sheet: SheetId) -> PrintTitles {
+        let mut titles = PrintTitles::default();
+        for range in self.ranges_of_name(environment, sheet, PRINT_TITLES) {
+            if range.start.column == 0 && range.end.column == MAX_COLUMNS - 1 {
+                titles.rows = Some(range.start.row..range.end.row + 1);
+            } else if range.start.row == 0 && range.end.row == MAX_ROWS - 1 {
+                titles.columns = Some(range.start.column..range.end.column + 1);
+            }
+        }
+        titles
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::address::RangeRef;
+    use crate::calc::CalculationEnvironment;
+    use crate::workbook::{Workbook, PRINT_AREA, PRINT_TITLES};
+
+    #[test]
+    fn names_tell_what_is_printed() {
+        let mut workbook = Workbook::default();
+        let (sheet, environment) = (workbook.active_sheet, CalculationEnvironment::default());
+        assert!(workbook.print_areas(&environment, sheet).is_empty());
+        let ranges: Vec<RangeRef> = ["A1:B2", "D4:E9"].map(|range| range.parse().unwrap()).to_vec();
+        workbook.set_sheet_name(sheet, PRINT_AREA, &ranges).unwrap();
+        workbook.set_sheet_name(sheet, PRINT_TITLES, &[RangeRef::columns(0, 1), RangeRef::rows(2, 2)]).unwrap();
+        assert_eq!(workbook.print_areas(&environment, sheet), ranges);
+        let titles = workbook.print_titles(&environment, sheet);
+        assert_eq!((titles.rows, titles.columns), (Some(2..3), Some(0..2)));
     }
 }

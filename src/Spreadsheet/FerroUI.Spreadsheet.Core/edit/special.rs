@@ -2,7 +2,7 @@
 
 use super::{Document, EditError, Entry, Result};
 use crate::address::{CellRef, RangeRef};
-use crate::calc::Environment;
+use crate::calc::CalculationEnvironment;
 use crate::store::ValueView;
 use crate::value::CellValue;
 use crate::workbook::Workbook;
@@ -214,7 +214,7 @@ impl Document {
             CellValue::Empty => 0.0,
             _ => return Err(EditError::Invalid("The cell that changes must contain a number.")),
         };
-        let environment = Environment { now: self.environment.now, ..self.environment.clone() };
+        let environment = CalculationEnvironment { now: self.environment.now, ..self.environment.clone() };
         let mut trial = Self::new(self.workbook().clone(), environment);
         trial.history_limit = 1;
         let limit = self.workbook().calculation.maximum_change.max(1e-9);

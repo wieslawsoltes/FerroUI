@@ -2,8 +2,9 @@
 //! items of a ribbon or a menu.
 
 use super::{EditorChrome, SpreadsheetEditor};
-use crate::charts::is_chart;
+use crate::charts::{is_chart, is_picture};
 use crate::commands::EditorCommand;
+use crate::flyouts::EditorFlyout;
 use crate::grid::CellEditMode;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior};
@@ -35,6 +36,8 @@ pub struct EditorStatus {
     pub page: Arc<PageSetup>,
     pub protection: Arc<SheetProtection>,
     pub is_workbook_protected: bool,
+    /// The file is encrypted with a password.
+    pub has_password: bool,
     /// The worksheets that are shown, and those that can be shown again.
     pub shown_sheets: usize,
     pub hidden_sheets: usize,
@@ -45,6 +48,9 @@ pub struct EditorStatus {
     pub is_filtered: bool,
     pub is_merged: bool,
     pub has_comment: bool,
+    /// Whether the note of the active cell stays on the worksheet, and whether all notes do.
+    pub shows_comment: bool,
+    pub shows_comments: bool,
     pub comments: usize,
     pub has_link: bool,
     pub has_sparkline: bool,
@@ -56,9 +62,23 @@ pub struct EditorStatus {
     pub drawings: Vec<u32>,
     /// The selected drawing is one chart.
     pub has_chart: bool,
+    /// Pictures are among the selected drawings.
+    pub has_picture: bool,
+    /// Shapes, text boxes, lines or groups are among the selected drawings.
+    pub has_shape: bool,
     pub anchor: Option<AnchorBehavior>,
     pub picks_drawings: bool,
     pub chrome: EditorChrome,
+}
+
+/// Something that is selected and has commands of its own, for which a ribbon has tabs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EditorContext {
+    Table,
+    Chart,
+    Shape,
+    Picture,
+    Sparkline,
 }
 
 /// The name of the kind of a number format, as the list of a ribbon has it.
@@ -89,6 +109,7 @@ impl EditorStatus {
         let grid = owner.grid();
         let drawings = grid.selected_drawings();
         let (has_copied, has_format) = (session.copied_cells().is_some(), session.copied_format().is_some());
+        let has_password = session.has_password();
         session.read(|document| {
             let workbook = document.workbook();
             let sheet = workbook.active()?;
@@ -118,6 +139,7 @@ impl EditorStatus {
                 page: Arc::clone(&sheet.page),
                 protection: Arc::clone(&sheet.protection),
                 is_workbook_protected: workbook.protection.structure,
+                has_password,
                 shown_sheets: count(true),
                 hidden_sheets: count(false),
                 has_filter: filter.is_some(),
@@ -126,6 +148,8 @@ impl EditorStatus {
                 table,
                 is_merged: sheet.merge_at(cell).is_some(),
                 has_comment: sheet.comments.contains_key(&cell),
+                shows_comment: sheet.comments.get(&cell).is_some_and(|comment| comment.is_visible),
+                shows_comments: !sheet.comments.is_empty() && sheet.comments.values().all(|comment| comment.is_visible),
                 comments: sheet.comments.len(),
                 has_link: sheet.hyperlink_at(cell).is_some(),
                 has_sparkline: sheet
@@ -138,6 +162,8 @@ impl EditorStatus {
                 has_format,
                 calculation: workbook.calculation,
                 has_chart: matches!(chosen[..], [drawing] if is_chart(drawing)),
+                has_picture: chosen.iter().any(|drawing| is_picture(drawing)),
+                has_shape: chosen.iter().any(|drawing| !is_picture(drawing) && !is_chart(drawing)),
                 anchor: chosen.first().map(|drawing| match drawing.anchor {
                     Anchor::TwoCells { behavior, .. } => behavior,
                     Anchor::OneCell { .. } => AnchorBehavior::Move,
@@ -177,6 +203,7 @@ impl EditorStatus {
                 | C::LockCells
                 | C::ProtectSheet
                 | C::ProtectWorkbook
+                | C::EncryptWithPassword
                 | C::Filter
                 | C::SelectObjects
                 | C::ShowFormulas
@@ -237,6 +264,7 @@ impl EditorStatus {
             C::LockCells => self.style.protection.locked,
             C::ProtectSheet => self.protection.is_enabled,
             C::ProtectWorkbook => self.is_workbook_protected,
+            C::EncryptWithPassword => self.has_password,
             C::Filter => self.has_filter,
             C::SelectObjects => self.picks_drawings,
             C::ShowFormulas => self.view.show_formulas,
@@ -252,6 +280,8 @@ impl EditorStatus {
             C::PageLayoutView => self.view.mode == ViewMode::PageLayout,
             C::ShowGridlines => self.view.show_grid_lines,
             C::ShowHeadings => self.view.show_headings,
+            C::ShowComment => self.shows_comment,
+            C::ShowAllComments => self.shows_comments,
             C::ShowFormulaBar => self.chrome.formula_bar,
             C::ShowZeros => self.view.show_zeros,
             C::RightToLeftSheet => self.view.right_to_left,
@@ -280,6 +310,7 @@ impl EditorStatus {
                 | C::Save
                 | C::SaveAs
                 | C::Print
+                | C::ExportPdf
                 | C::Copy
                 | C::NextSheet
                 | C::PreviousSheet
@@ -350,8 +381,8 @@ impl EditorStatus {
             C::ClearFilter => self.is_filtered,
             C::ReapplyFilter => self.has_filter,
             C::OpenLink | C::RemoveLink => self.has_link,
-            C::DeleteComment => self.has_comment,
-            C::PreviousComment | C::NextComment => self.comments > 0,
+            C::DeleteComment | C::ShowComment => self.has_comment,
+            C::PreviousComment | C::NextComment | C::ShowAllComments => self.comments > 0,
             C::RemoveSparklines => self.has_sparkline,
             C::ClearOutline | C::ShowDetail | C::HideDetail => self.has_outline && !is_protected,
             C::ClearPrintArea => self.has_print_area,
@@ -404,9 +435,57 @@ impl EditorStatus {
         }
     }
 
+    /// What is selected that has commands of its own.
+    pub fn contexts(&self) -> Vec<EditorContext> {
+        use EditorContext as X;
+        let drawings = [(X::Chart, self.has_chart), (X::Shape, self.has_shape), (X::Picture, self.has_picture)];
+        // The cells behind a selected drawing are not what the next command is for.
+        let has_cells = self.drawings.is_empty();
+        let cells = [(X::Table, self.table.is_some() && has_cells), (X::Sparkline, self.has_sparkline && has_cells)];
+        drawings.into_iter().chain(cells).filter(|(_, is_there)| *is_there).map(|(context, _)| context).collect()
+    }
+
+    /// Whether the flyout has something that can be used.
+    pub fn is_flyout_enabled(&self, flyout: EditorFlyout) -> bool {
+        use EditorFlyout as F;
+        if self.is_read_only && !matches!(flyout, F::FindAndSelect | F::FreezePanes) {
+            return false;
+        }
+        let is_for_typing = matches!(
+            flyout,
+            F::FontColor
+                | F::Underline
+                | F::AutoSum
+                | F::RecentFunctions
+                | F::FinancialFunctions
+                | F::LogicalFunctions
+                | F::TextFunctions
+                | F::DateFunctions
+                | F::LookupFunctions
+                | F::MathFunctions
+                | F::MoreFunctions
+                | F::UseInFormula
+        );
+        if self.mode.is_some() && !is_for_typing {
+            return false;
+        }
+        match flyout {
+            F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles => self.has_chart,
+            F::ShapeStyles | F::ShapeFill | F::ChangeShape => self.has_shape,
+            F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture,
+            F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => self.has_picture,
+            F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => !self.drawings.is_empty(),
+            F::RotateDrawings => self.has_shape || self.has_picture,
+            F::AlignDrawings => self.drawings.len() > 1,
+            F::SparklineStyles | F::SparklineColor | F::SparklineMarkers | F::SparklineAxis => self.has_sparkline,
+            F::Themes | F::ThemeColors | F::ThemeFonts | F::Margins | F::PageOrientation | F::PaperSize => true,
+            _ => self.is_worksheet,
+        }
+    }
+
     /// Whether the command ends typing first and is there for it.
     fn is_global(command: EditorCommand) -> bool {
         use EditorCommand as C;
-        matches!(command, C::NewWorkbook | C::Open | C::Save | C::SaveAs | C::Print | C::InsertSheet)
+        matches!(command, C::NewWorkbook | C::Open | C::Save | C::SaveAs | C::Print | C::ExportPdf | C::InsertSheet)
     }
 }

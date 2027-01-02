@@ -10,8 +10,8 @@ use ferroui_controls::{Button, ComboBox, Control, DockPanel, TextBlock, TextBox}
 use ferroui_openxml_charts::ChartKind;
 use ferroui_spreadsheet_core::conditional::ConditionKind;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
-use ferroui_spreadsheet_core::CellValue;
-use ferroui_spreadsheet_xlsx::FileFormat;
+use ferroui_spreadsheet_core::{CellValue, Workbook};
+use ferroui_spreadsheet_xlsx::{FileFormat, Source};
 
 const LIST: [(&str, &str); 12] = [
     ("A1", "Fruit"),
@@ -261,6 +261,50 @@ fn a_sheet_is_protected_with_a_password() {
 }
 
 #[test]
+fn a_file_is_encrypted_with_a_password() {
+    run(|| {
+        let stage = stage(&LIST);
+        let is_on = || stage.control.status().unwrap().is_checked(C::EncryptWithPassword);
+        stage.execute(C::EncryptWithPassword);
+        stage.type_in("Password", "secret");
+        stage.accept();
+        assert_eq!(stage.control.dialogs.borrow().len(), 2, "the passwords differ");
+        stage.key(Key::Escape, NONE);
+        stage.type_in("Reenter password", "secret");
+        stage.accept();
+        assert!(is_on() && stage.session.read(|document| document.is_modified()));
+
+        let folder = std::env::temp_dir().join(format!("ferroui-password-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("Secret.xlsx");
+        std::fs::write(&path, stage.session.to_bytes(FileFormat::default()).unwrap()).unwrap();
+        stage.session.saved_to(None);
+        stage.session.open(Workbook::default(), Source::default(), None);
+        assert!(!is_on());
+        stage.control.open_path(&path);
+        settle();
+        assert_eq!(stage.title(), "Password");
+        stage.type_in("Password", "Secret");
+        stage.accept();
+        assert_eq!(stage.control.dialogs.borrow().len(), 2, "another password");
+        stage.key(Key::Escape, NONE);
+        stage.type_in("Password", "secret");
+        stage.accept();
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.shown("A2"), "Plums");
+        assert!(is_on() && !stage.session.read(|document| document.is_modified()));
+
+        // Without a password the file is as it was.
+        stage.execute(C::EncryptWithPassword);
+        stage.accept();
+        assert!(!is_on());
+        assert!(stage.session.to_bytes(FileFormat::default()).unwrap().starts_with(b"PK"));
+        std::fs::remove_dir_all(&folder).unwrap();
+        stage.close();
+    });
+}
+
+#[test]
 fn worksheets_are_changed_only_without_protection() {
     run(|| {
         let stage = stage(&LIST);
@@ -428,7 +472,7 @@ fn every_command_runs_anywhere() {
             }),
         ];
         // What opens a window of the system, or waits for one.
-        let left_out = [C::Open, C::Save, C::SaveAs, C::InsertPicture, C::Print, C::OpenLink];
+        let left_out = [C::Open, C::Save, C::SaveAs, C::InsertPicture, C::Print, C::ExportPdf, C::OpenLink];
         for (cells, prepare) in states {
             for command in C::ALL.iter().copied().filter(|command| !left_out.contains(command)) {
                 let stage = stage(cells);

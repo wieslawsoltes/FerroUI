@@ -128,7 +128,6 @@ fn align() -> Vec<Entry> {
 fn fixed(flyout: F) -> Option<Vec<Entry>> {
     Some(match flyout {
         F::PasteOptions => paste_menu(),
-        F::CopyOptions => commands(&[C::Copy, C::Cut]),
         F::Underline => commands(&[C::Underline, C::DoubleUnderline]),
         F::Orientation => orientation_menu(),
         F::MergeCells => commands(&[C::MergeAndCenter, C::MergeAcross, C::MergeCells, C::UnmergeCells]),

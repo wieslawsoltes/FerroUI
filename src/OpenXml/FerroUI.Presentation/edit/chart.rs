@@ -8,7 +8,7 @@ use ferroui_openxml_charts::data::{self, WorkbookData};
 use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesData, SeriesIn};
 use ferroui_openxml_charts::model::Categories;
 use ferroui_openxml_charts::{sample_workbook, ChartKind, ChartSpace, Defaults, Place};
-use ferroui_spreadsheet_core::calc::{areas_of, Environment};
+use ferroui_spreadsheet_core::calc::{areas_of, CalculationEnvironment};
 use ferroui_spreadsheet_core::{parse_formula, CellRef, CellValue, DateSystem, RangeRef, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::Source;
 use std::sync::Arc;
@@ -41,7 +41,7 @@ pub struct ChartWorkbook {
 impl ChartTable {
     /// Where the series of a chart are, when together they are one table.
     fn of_chart(space: &Element, kind: ChartKind, workbook: &Workbook) -> Option<Self> {
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         let first = workbook.sheet_at(0)?.id;
         let formulas = data::formulas(space);
         let mut table: Option<(SheetId, RangeRef)> = None;
@@ -77,7 +77,7 @@ impl ChartTable {
 
     /// The series of the cells for a kind of chart.
     pub fn series(&self, workbook: &Workbook, kind: ChartKind) -> Vec<SeriesData> {
-        let data = WorkbookData { workbook, environment: &Environment::default(), sheet: self.sheet };
+        let data = WorkbookData { workbook, environment: &CalculationEnvironment::default(), sheet: self.sheet };
         series_of_table(data, self.range, kind, self.series_in)
     }
 }
@@ -367,7 +367,7 @@ impl Editor {
                 chart.set_data(&series);
             }
             None => {
-                let environment = Environment::default();
+                let environment = CalculationEnvironment::default();
                 let source = WorkbookData { workbook: &data.workbook, environment: &environment, sheet: first.id };
                 data::refresh(&mut markup, &source);
             }

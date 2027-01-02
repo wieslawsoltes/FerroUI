@@ -25,6 +25,13 @@ pub(crate) fn is_chart(drawing: &Drawing) -> bool {
     object_of(drawing).is_some_and(|object| object.chart().is_some())
 }
 
+pub(crate) fn is_picture(drawing: &Drawing) -> bool {
+    match &drawing.content {
+        DrawingContent::Picture(_) => true,
+        DrawingContent::Other(_) => object_of(drawing).is_some_and(|object| object.content().local == "pic"),
+    }
+}
+
 /// The chart that a drawing shows.
 pub(crate) fn chart_of(drawing: &Drawing) -> Option<ChartSpace> {
     let markup = object_of(drawing)?.chart()?.markup()?;

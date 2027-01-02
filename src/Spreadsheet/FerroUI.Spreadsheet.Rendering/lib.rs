@@ -12,6 +12,7 @@ mod headings;
 mod layout;
 mod outline;
 mod overlay;
+mod pages;
 mod paint;
 mod scene;
 mod shapes;
@@ -22,11 +23,16 @@ mod theme;
 mod view;
 
 pub use cache::{Appearance, Cache, CellFont};
-pub use canvas::{Canvas, ImmediateCanvas, RecordingCanvas};
-pub use drawings::{anchor_after, anchor_area, anchor_at, cells_under, DrawingInput, DrawingLayer, DrawingPlace, Painted, PaintedChart};
+pub use canvas::{Canvas, ImmediateCanvas, RecordingCanvas, SceneCanvas};
+pub use drawings::{
+    anchor_after, anchor_area, anchor_at, cells_under, DrawingInput, DrawingLayer, DrawingPlace, Painted, PaintedChart,
+};
 pub use fit::Fitter;
 pub use layout::{Scale, SheetLayout, Track, PIXELS_PER_POINT};
 pub use overlay::{fill_handle, Frame, Overlay, FILL_HANDLE};
+pub use pages::{
+    PageArea, PageBand, PageBreaks, PageContent, PageEdge, PageGrid, PageOptions, PagePlanner, Pages, PrintedSheet, SheetPage,
+};
 pub use paint::{filter_button, PaintOptions, SheetPainter};
 pub use scene::{SceneView, SheetScene, Work};
 pub use theme::Colors;

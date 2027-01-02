@@ -1,8 +1,8 @@
 //! Charts with depth: columns, lines and areas in a room with walls.
 
 use super::axis::AxisLabels;
-use super::cartesian::Plane;
-use super::data::Stack;
+use super::cartesian::PlotPlane;
+use super::data::SeriesSpans;
 use super::format::Object;
 use super::labels::{Anchor, PointValue};
 use super::scale::Scale;
@@ -88,7 +88,11 @@ impl<'a> Canvas<'a> {
                 None => make(middle, base).extent(),
             };
             let is_wide = extent.width / extent.height.max(1e-9) > ratio;
-            if is_wide == width.is_some() { low = middle } else { high = middle }
+            if is_wide == width.is_some() {
+                low = middle
+            } else {
+                high = middle
+            }
         }
         let free = (low * high).sqrt();
         let view = match (width, height) {
@@ -141,7 +145,11 @@ impl<'a> Canvas<'a> {
         let titles = |axis: &Axis, is_horizontal: bool| {
             self.axis_title(axis, is_horizontal, outer.height).map_or(0.0, |(block, turn)| {
                 let size = block.turned(turn);
-                if is_horizontal { size.height + 4.0 } else { size.width + 4.0 }
+                if is_horizontal {
+                    size.height + 4.0
+                } else {
+                    size.width + 4.0
+                }
             })
         };
         let (bottom_axis, side_axis) =
@@ -164,11 +172,8 @@ impl<'a> Canvas<'a> {
                 break;
             }
             let of_category = category_labels.largest();
-            let (beside, below) = if plane.is_swapped {
-                (of_category.width, largest.height)
-            } else {
-                (largest.width, of_category.height)
-            };
+            let (beside, below) =
+                if plane.is_swapped { (of_category.width, largest.height) } else { (largest.width, of_category.height) };
             let beside = beside + 8.0 + titles(side_axis, false);
             let below = below + 8.0 + titles(bottom_axis, true);
             let behind = if names.labels.is_empty() { 0.0 } else { names.largest().width + 8.0 };
@@ -214,7 +219,11 @@ impl<'a> Canvas<'a> {
         let count = group.series.len() as f64;
         // The rows of a surface are lines, and those of other charts have a depth.
         let depth = |row: usize| {
-            if is_surface { row as f64 / (count - 1.0).max(1.0) } else { (row as f64 + 0.5) / count }
+            if is_surface {
+                row as f64 / (count - 1.0).max(1.0)
+            } else {
+                (row as f64 + 0.5) / count
+            }
         };
         let labels = group.series.iter().enumerate().map(|(row, series)| super::axis::AxisLabel {
             number: depth(row),
@@ -223,7 +232,7 @@ impl<'a> Canvas<'a> {
         AxisLabels { labels: labels.collect(), ..AxisLabels::default() }
     }
 
-    fn walls(&mut self, room: &Room, plane: &Plane<'_>) {
+    fn walls(&mut self, room: &Room, plane: &PlotPlane<'_>) {
         let (side, back) = (room.side(), room.back());
         let ground = f64::from(u8::from(room.view.is_from_below()));
         let chart = &self.space.chart;
@@ -282,7 +291,7 @@ impl<'a> Canvas<'a> {
     fn room_axes(
         &mut self,
         room: &Room,
-        plane: &Plane<'_>,
+        plane: &PlotPlane<'_>,
         depth_axis: Option<&Axis>,
         categories: &AxisLabels,
         values: &AxisLabels,
@@ -291,8 +300,7 @@ impl<'a> Canvas<'a> {
         let (side, front) = (room.side(), room.front());
         // The labels are away from the room: to the left of it where the wall is on the left.
         let outward = if side == 0.0 { -1.0 } else { 1.0 };
-        let (bottom, upright) =
-            if room.is_swapped { (plane.value, plane.category) } else { (plane.category, plane.value) };
+        let (bottom, upright) = if room.is_swapped { (plane.value, plane.category) } else { (plane.category, plane.value) };
         let edges = [
             (Some(bottom), [room.at(0.0, 0.0, front), room.at(1.0, 0.0, front)]),
             (Some(upright), [room.at(side, 0.0, front), room.at(side, 1.0, front)]),
@@ -342,7 +350,9 @@ impl<'a> Canvas<'a> {
         for label in &bottom_labels.labels {
             let at = room.view.at(room.at(bottom_scale.part(label.number), 0.0, front));
             let size = label.block.turned(bottom_labels.turn);
-            let shift = if bottom_labels.turn.abs() % 90.0 == 0.0 { 0.0 } else {
+            let shift = if bottom_labels.turn.abs() % 90.0 == 0.0 {
+                0.0
+            } else {
                 label.block.size.width / 2.0 * bottom_labels.turn.to_radians().cos() * bottom_labels.turn.signum()
             };
             let center = Point::new(at.x + shift, at.y + 6.0 + size.height / 2.0);
@@ -363,11 +373,8 @@ impl<'a> Canvas<'a> {
             let size = label.block.size;
             let center = Point::new(at.x + outward * (6.0 + size.width / 2.0), at.y);
             label.block.draw(&mut scene, center, 0.0);
-            furthest = if outward < 0.0 {
-                furthest.min(center.x - size.width / 2.0)
-            } else {
-                furthest.max(center.x + size.width / 2.0)
-            };
+            furthest =
+                if outward < 0.0 { furthest.min(center.x - size.width / 2.0) } else { furthest.max(center.x + size.width / 2.0) };
             let own = Rect::new(center.x - size.width / 2.0, center.y - size.height / 2.0, size.width, size.height);
             area = Some(area.map_or(own, |area| area.union(own)));
         }
@@ -404,7 +411,7 @@ impl<'a> Canvas<'a> {
         }
     }
 
-    fn columns(&mut self, room: &Room, index: usize, group: &Group, stacks: &[Stack]) {
+    fn columns(&mut self, room: &Room, index: usize, group: &Group, stacks: &[SeriesSpans]) {
         let GroupKind::Bar { shape, .. } = &group.kind else { return };
         let is_stacked = group.grouping().is_some_and(Grouping::is_stacked);
         let is_deep = room.rows > 1 || group.grouping() == Some(Grouping::Standard);
@@ -433,9 +440,11 @@ impl<'a> Canvas<'a> {
                 // highest column of the series.
                 let whole = match shape {
                     BarShape::ConeToMax | BarShape::PyramidToMax => ends,
-                    _ if is_stacked => {
-                        stacks.iter().filter_map(|stack| stack.spans.get(point)?.as_ref()).map(|(_, end)| end.abs()).fold(0.0, f64::max)
-                    }
+                    _ if is_stacked => stacks
+                        .iter()
+                        .filter_map(|stack| stack.spans.get(point)?.as_ref())
+                        .map(|(_, end)| end.abs())
+                        .fold(0.0, f64::max),
                     _ => to.abs(),
                 };
                 let size = |value: f64| if whole > 0.0 { (1.0 - value.abs() / whole).clamp(0.0, 1.0) } else { 1.0 };
@@ -476,11 +485,8 @@ impl<'a> Canvas<'a> {
             self.add(part, scene, Region::Polygon(outline));
             let series = &group.series[column.series];
             let value = series.values.values.get(column.point).copied().flatten().unwrap_or(0.0);
-            let data = PointValue {
-                value,
-                format: series.values.format_of(column.point).map(|code| &**code),
-                ..PointValue::default()
-            };
+            let data =
+                PointValue { value, format: series.values.format_of(column.point).map(|code| &**code), ..PointValue::default() };
             if let Some(text) = self.point_text(index, series, column.point, &data, None) {
                 let middle = (column.from.z + column.to.z) / 2.0;
                 let a = room.view.at(Place { z: middle, ..column.from });
@@ -488,7 +494,11 @@ impl<'a> Canvas<'a> {
                 let front = Rect::new(a.x.min(b.x), a.y.min(b.y), (a.x - b.x).abs(), (a.y - b.y).abs());
                 let default = if is_stacked { LabelPosition::Center } else { LabelPosition::OutsideEnd };
                 let anchor = Anchor::Bar { area: front, is_horizontal: room.is_swapped, is_below: value < 0.0 };
-                labels.push((Part::Label { group: index, series: column.series, point: column.point }, text.place(anchor, default), text));
+                labels.push((
+                    Part::Label { group: index, series: column.series, point: column.point },
+                    text.place(anchor, default),
+                    text,
+                ));
             }
         }
         for (part, area, text) in labels {
@@ -559,21 +569,15 @@ impl<'a> Canvas<'a> {
             };
             const STRIPS: usize = 12;
             for strip in 0..STRIPS {
-                let (p, q) = (
-                    strip as f64 / STRIPS as f64 * 2.0 - 1.0,
-                    (strip + 1) as f64 / STRIPS as f64 * 2.0 - 1.0,
-                );
+                let (p, q) = (strip as f64 / STRIPS as f64 * 2.0 - 1.0, (strip + 1) as f64 / STRIPS as f64 * 2.0 - 1.0);
                 let light = ((p + q) / 2.0 + 0.25).abs().min(1.0);
-                let corners = [
-                    edge(p, a, wide_near),
-                    edge(q, a, wide_near),
-                    edge(q, b, wide_far),
-                    edge(p, b, wide_far),
-                ];
+                let corners = [edge(p, a, wide_near), edge(q, a, wide_near), edge(q, b, wide_far), edge(p, b, wide_far)];
                 solid::shade(self, &mut scene, &polygon(&corners), light * light * 0.35);
             }
-            let visible_far = room.view.is_visible(&if room.is_swapped { far.clone() } else { far.iter().rev().copied().collect() });
-            let (cap, size) = if visible_far || !room.view.is_visible(&near) { (&far, column.ends.1) } else { (&near, column.ends.0) };
+            let visible_far =
+                room.view.is_visible(&if room.is_swapped { far.clone() } else { far.iter().rev().copied().collect() });
+            let (cap, size) =
+                if visible_far || !room.view.is_visible(&near) { (&far, column.ends.1) } else { (&near, column.ends.0) };
             if size > 0.01 {
                 face(&mut scene, cap, if room.is_swapped { solid::SIDE } else { solid::TOP });
             }
@@ -585,7 +589,11 @@ impl<'a> Canvas<'a> {
             let is_seen = room.view.is_visible(&corners) != room.is_swapped;
             if is_seen {
                 // The back, the left, the front and the right one.
-                face(&mut scene, &corners, [solid::SIDE, solid::SIDE, 0.0, if room.is_swapped { solid::TOP } else { solid::SIDE }][side.min(3)]);
+                face(
+                    &mut scene,
+                    &corners,
+                    [solid::SIDE, solid::SIDE, 0.0, if room.is_swapped { solid::TOP } else { solid::SIDE }][side.min(3)],
+                );
             }
         }
         if column.ends.1 > 0.01 {
@@ -599,10 +607,14 @@ impl<'a> Canvas<'a> {
 
     /// The rows from the back to the front.
     pub fn rows(room: &Room) -> Box<dyn Iterator<Item = usize>> {
-        if room.view.is_from_behind() { Box::new(0..room.rows) } else { Box::new((0..room.rows).rev()) }
+        if room.view.is_from_behind() {
+            Box::new(0..room.rows)
+        } else {
+            Box::new((0..room.rows).rev())
+        }
     }
 
-    fn deep_areas(&mut self, room: &Room, index: usize, group: &Group, stacks: &[Stack]) {
+    fn deep_areas(&mut self, room: &Room, index: usize, group: &Group, stacks: &[SeriesSpans]) {
         let thickness = 1.0 / (1.0 + group.gap_depth / 100.0) / room.rows as f64;
         let is_stacked = room.rows == 1 && group.grouping().is_some_and(Grouping::is_stacked);
         let base = room.value.base();
@@ -671,7 +683,7 @@ impl<'a> Canvas<'a> {
         }
     }
 
-    fn ribbons(&mut self, room: &Room, index: usize, group: &Group, stacks: &[Stack]) {
+    fn ribbons(&mut self, room: &Room, index: usize, group: &Group, stacks: &[SeriesSpans]) {
         let thickness = 1.0 / (1.0 + group.gap_depth / 100.0) / room.rows as f64;
         for row in Self::rows(room) {
             let members: Vec<usize> = if room.rows == 1 { (0..group.series.len()).collect() } else { vec![row] };

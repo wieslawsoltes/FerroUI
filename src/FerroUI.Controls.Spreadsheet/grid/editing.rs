@@ -266,7 +266,7 @@ impl SpreadsheetGrid {
             }
             return false;
         }
-        let (sheet, cell, zoom) = (session.active_sheet(), session.active_cell(), self.zoom());
+        let (sheet, cell, zoom) = (session.active_sheet(), session.active_cell(), self.cells_zoom());
         let Some((range, before, font)) = self.read(|workbook, worksheet| {
             let range = worksheet.merge_at(cell).unwrap_or(RangeRef::cell(cell));
             (range, workbook.input_text(sheet, cell), workbook.styles.get(worksheet.style(cell)).font.clone())
@@ -512,7 +512,7 @@ impl SpreadsheetGrid {
         let is_formula = self.editing.borrow().as_ref().is_some_and(|editing| editing.text.starts_with('='));
         Some(BoxPlace {
             cell,
-            pad: 2.0 * self.zoom() + 1.0,
+            pad: 2.0 * self.cells_zoom() + 1.0,
             is_wrapped: alignment.wrap || alignment.horizontal == HorizontalAlignment::Justify,
             horizontal: if is_formula { HorizontalAlignment::Left } else { alignment.horizontal },
             vertical: alignment.vertical,
@@ -555,7 +555,7 @@ impl SpreadsheetGrid {
         let text = self.cell_box.desired_size();
         // Some room for the caret and the next character.
         let own = (place.cell.width - 2.0 * place.pad).max(1.0);
-        let wide = if place.is_wrapped { own } else { (text.width + 4.0 * self.zoom()).clamp(own, width.max(own)) };
+        let wide = if place.is_wrapped { own } else { (text.width + 4.0 * self.cells_zoom()).clamp(own, width.max(own)) };
         let left = match place.horizontal {
             HorizontalAlignment::Right => place.cell.right() - place.pad - wide,
             HorizontalAlignment::Center | HorizontalAlignment::CenterAcrossSelection => place.cell.center().x - wide / 2.0,
@@ -582,7 +582,7 @@ impl SpreadsheetGrid {
             return;
         };
         let (cell, zoom) =
-            (self.editing.borrow().as_ref().map_or_else(|| session.active_cell(), |editing| editing.cell), self.zoom());
+            (self.editing.borrow().as_ref().map_or_else(|| session.active_cell(), |editing| editing.cell), self.cells_zoom());
         let sheet = self.editing.borrow().as_ref().map_or_else(|| session.active_sheet(), |editing| editing.sheet);
         let look = session.read_workbook(|workbook| {
             let style = workbook.styles.get(workbook.sheet(sheet)?.style(cell));
@@ -1103,13 +1103,7 @@ impl SpreadsheetGrid {
         *self.questions.borrow_mut() = Some(Rc::new(handler));
     }
 
-    fn ask(
-        &self,
-        (style, title, text): (ErrorStyle, String, String),
-        change: Rc<EntryChange>,
-        how: Commit,
-        typed: &str,
-    ) {
+    fn ask(&self, (style, title, text): (ErrorStyle, String, String), change: Rc<EntryChange>, how: Commit, typed: &str) {
         let weak = self.to_ref().downgrade();
         let typed = typed.to_owned();
         let is_answered = RefCell::new(false);

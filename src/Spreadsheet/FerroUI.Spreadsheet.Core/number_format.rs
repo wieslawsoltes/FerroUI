@@ -35,7 +35,7 @@ pub struct FormattedText {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Comparison {
+enum SectionComparison {
     Less,
     LessOrEqual,
     Equal,
@@ -58,7 +58,9 @@ enum DatePart {
     ElapsedMinutes(usize),
     ElapsedSeconds(usize),
     /// `AM/PM`, or `A/P` where it is short.
-    Half { short: bool },
+    Half {
+        short: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -94,7 +96,7 @@ struct Section {
     tokens: Vec<Token>,
     kind: SectionKind,
     color: Option<FormatColor>,
-    condition: Option<(Comparison, f64)>,
+    condition: Option<(SectionComparison, f64)>,
     has_thousands: bool,
     /// Commas after the last digit: each one divides by a thousand.
     scale: u32,
@@ -151,10 +153,8 @@ pub fn built_in_format(id: u32) -> Option<&'static str> {
     })
 }
 
-const MONTHS: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
-    "December",
-];
+const MONTHS: [&str; 12] =
+    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_SECONDS: f64 = 86_400.0;
 
@@ -200,17 +200,16 @@ fn parse_color(text: &str) -> Option<FormatColor> {
     number.trim().parse().ok().filter(|number| (1..=56).contains(number)).map(FormatColor::Indexed)
 }
 
-fn parse_condition(text: &str) -> Option<(Comparison, f64)> {
+fn parse_condition(text: &str) -> Option<(SectionComparison, f64)> {
     let comparisons = [
-        ("<=", Comparison::LessOrEqual),
-        (">=", Comparison::GreaterOrEqual),
-        ("<>", Comparison::NotEqual),
-        ("<", Comparison::Less),
-        (">", Comparison::Greater),
-        ("=", Comparison::Equal),
+        ("<=", SectionComparison::LessOrEqual),
+        (">=", SectionComparison::GreaterOrEqual),
+        ("<>", SectionComparison::NotEqual),
+        ("<", SectionComparison::Less),
+        (">", SectionComparison::Greater),
+        ("=", SectionComparison::Equal),
     ];
-    let (rest, comparison) =
-        comparisons.iter().find_map(|(sign, comparison)| Some((text.strip_prefix(sign)?, *comparison)))?;
+    let (rest, comparison) = comparisons.iter().find_map(|(sign, comparison)| Some((text.strip_prefix(sign)?, *comparison)))?;
     Some((comparison, rest.trim().parse().ok()?))
 }
 
@@ -529,13 +528,13 @@ impl NumberFormat {
     /// The section for a number, and whether the number still shows its minus sign in it.
     fn section_for(&self, number: f64) -> Option<(&Section, bool)> {
         let sections = &self.sections[..self.sections.len().min(3)];
-        let holds = |(comparison, operand): (Comparison, f64)| match comparison {
-            Comparison::Less => number < operand,
-            Comparison::LessOrEqual => number <= operand,
-            Comparison::Equal => number == operand,
-            Comparison::NotEqual => number != operand,
-            Comparison::GreaterOrEqual => number >= operand,
-            Comparison::Greater => number > operand,
+        let holds = |(comparison, operand): (SectionComparison, f64)| match comparison {
+            SectionComparison::Less => number < operand,
+            SectionComparison::LessOrEqual => number <= operand,
+            SectionComparison::Equal => number == operand,
+            SectionComparison::NotEqual => number != operand,
+            SectionComparison::GreaterOrEqual => number >= operand,
+            SectionComparison::Greater => number > operand,
         };
         if sections.iter().any(|section| section.condition.is_some()) {
             // Without a condition the second section is for negative numbers when the first has one
@@ -746,7 +745,11 @@ fn write_fraction(section: &Section, magnitude: f64, has_sign: bool, result: &mu
     }
     let pad = |text: String, width: usize, left: bool| {
         let spaces = " ".repeat(width.saturating_sub(text.len()));
-        if left { format!("{spaces}{text}") } else { format!("{text}{spaces}") }
+        if left {
+            format!("{spaces}{text}")
+        } else {
+            format!("{text}{spaces}")
+        }
     };
     let keeps_width = |tokens: &[Token]| tokens.contains(&Token::Digit('?'));
     let top_width = if keeps_width(&tokens[begin..end]) { end - begin } else { 0 };
@@ -837,7 +840,11 @@ mod tests {
 
     fn show(code: &str, number: f64) -> String {
         let result = NumberFormat::parse(code).format(&CellValue::Number(number), DateSystem::Date1900);
-        if result.is_overflow { "####".to_owned() } else { result.text }
+        if result.is_overflow {
+            "####".to_owned()
+        } else {
+            result.text
+        }
     }
 
     fn check(cases: &[(&str, f64, &str)]) {

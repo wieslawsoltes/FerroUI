@@ -48,6 +48,7 @@ commands! {
     Save, "Save", "Ctrl+S";
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     Print, "Print…", "Ctrl+P";
+    ExportPdf, "Export as PDF…", "";
 
     // Steps and the clipboard
     Undo, "Undo", "Ctrl+Z";
@@ -164,6 +165,7 @@ commands! {
     NextSheet, "Next Sheet", "Ctrl+PageDown";
     PreviousSheet, "Previous Sheet", "Ctrl+PageUp";
     ProtectSheet, "Protect Sheet…", "";
+    EncryptWithPassword, "Encrypt with Password…", "";
     ProtectWorkbook, "Protect Workbook…", "";
 
     // Editing
@@ -256,6 +258,8 @@ commands! {
     DeleteComment, "Delete Note", "";
     PreviousComment, "Previous Note", "";
     NextComment, "Next Note", "";
+    ShowComment, "Show/Hide Note", "";
+    ShowAllComments, "Show All Notes", "";
 
     // Page layout
     PageSetup, "Page Setup…", "";
@@ -365,6 +369,7 @@ impl EditorCommand {
             C::PasteFormats => "PasteSource",
             C::FormatPainterLocked => "FormatPainter",
             C::DoubleUnderline => "Underline",
+            C::WrapText => "WrapCells",
             C::AlignTop => "TextTop",
             C::AlignMiddle => "TextMiddle",
             C::AlignBottom => "TextBottom",
@@ -388,7 +393,12 @@ impl EditorCommand {
             C::AutoFitRows => "RowHeight",
             C::AutoFitColumns | C::DefaultWidth => "ColumnWidth",
             C::HideRows | C::HideColumns | C::HideSheet => "HideShape",
-            C::LockCells => "LockShape",
+            C::LockCells | C::EncryptWithPassword => "LockShape",
+            C::SelectComments => "Comments",
+            C::RenameTable => "DefineName",
+            C::MoveOrCopySheet => "Duplicate",
+            C::UnhideSheet => "ShowSheet",
+            C::RemoveSparklines => "ClearFormatting",
             C::FillDown => "Fill",
             C::ClearAll | C::ClearFormats => "ClearFormatting",
             C::ClearLinks => "RemoveLink",
@@ -408,6 +418,7 @@ impl EditorCommand {
             C::GoalSeek | C::DataTable => "WhatIf",
             C::NewFormatRule | C::ManageFormatRules => "ConditionalFormats",
             C::EditComment => "NewComment",
+            C::ShowComment | C::ShowAllComments => "Comments",
             C::PageSetup => "Settings",
             C::Portrait => "Page",
             C::Landscape => "PageOrientation",
@@ -417,6 +428,7 @@ impl EditorCommand {
             C::ShowGridlines => "Gridlines",
             C::ShowHeadings => "Headings",
             C::ShowFormulaBar => "FormulaBar",
+            C::ExportPdf => "Export",
             C::FreezeTopRow | C::FreezeFirstColumn => "FreezePanes",
             C::AlignDrawingsLeft => "AlignLeft",
             C::AlignDrawingsCenter => "AlignCenter",
@@ -457,7 +469,7 @@ impl EditorCommand {
     }
 
     /// The command for keys that are pressed.
-    pub(crate) fn for_keys(e: &KeyEventArgs) -> Option<Self> {
+    pub fn for_keys(e: &KeyEventArgs) -> Option<Self> {
         let command = platform_keys().command_modifiers;
         let runs = |keys: &str| gesture(keys, command).is_some_and(|gesture| gesture.matches(Some(e)));
         Self::ALL.iter().copied().find(|command| {
