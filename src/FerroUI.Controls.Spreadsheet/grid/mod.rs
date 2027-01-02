@@ -61,7 +61,7 @@ use ferroui_openxml_charts::Part;
 use ferroui_openxml_diagram::Diagram;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::drawing::DrawingContent;
-use ferroui_spreadsheet_core::{SheetId, Workbook};
+use ferroui_spreadsheet_core::{SheetId, SheetKind, Workbook};
 use ferroui_spreadsheet_rendering::{
     Band, Cache, Colors, DrawingLayer, Hit, Overlay, SceneView, SheetLayout, SheetScene, Track, ViewLayout,
 };
@@ -459,7 +459,7 @@ impl SpreadsheetGrid {
             self.anchor.set(None);
             self.tab_start.set(None);
             self.end_shape_text();
-            self.selected_drawings.borrow_mut().clear();
+            *self.selected_drawings.borrow_mut() = self.sheet_chart().into_iter().collect();
             self.chart_part.set(None);
             self.diagram_node.take();
             self.extends.set(Extends::No);
@@ -539,7 +539,27 @@ impl SpreadsheetGrid {
         TopLevel::get_top_level(Some(self)).map_or(1.0, |top_level| top_level.render_scaling()).max(0.1)
     }
 
+    /// Whether the sheet is a chart sheet, which has no cells.
+    pub fn shows_chart_sheet(&self) -> bool {
+        self.read(|_, sheet| sheet.kind != SheetKind::Worksheet) == Some(true)
+    }
+
+    /// The chart of a chart sheet, which is always selected.
+    pub(super) fn sheet_chart(&self) -> Option<u32> {
+        let chart = self.read(|_, sheet| {
+            let chart = sheet.drawings.first().filter(|_| sheet.kind != SheetKind::Worksheet);
+            chart.map(|drawing| drawing.id)
+        });
+        chart.flatten()
+    }
+
     fn zoom(&self) -> f64 {
+        // A chart that is as large as the window has the zoom that comes out of it.
+        if self.read(|_, sheet| sheet.kind != SheetKind::Worksheet && sheet.view.fits_window) == Some(true) {
+            if let Some(layout) = self.sheet_layout() {
+                return layout.scale.zoom;
+            }
+        }
         self.session().and_then(|session| session.read_sheet(|_, sheet| f64::from(sheet.view.zoom) / 100.0)).unwrap_or(1.0)
     }
 
@@ -728,7 +748,7 @@ impl SpreadsheetGrid {
             return Overlay::default();
         };
         let (selection, active) = (session.selection(), session.active_cell());
-        let has_drawings = !self.selected_drawings.borrow().is_empty();
+        let has_drawings = !self.selected_drawings.borrow().is_empty() || self.shows_chart_sheet();
         if let Some(editing) = self.editing.borrow().as_ref() {
             let is_here = editing.sheet == session.active_sheet();
             let frames = self.edit_frames(editing, &session);
@@ -788,7 +808,11 @@ impl SpreadsheetGrid {
             return;
         };
         let (columns, rows) = (&layout.columns, &layout.rows);
-        let scroll = (scroll.0.clamp(0, columns.end() - 1), scroll.1.clamp(0, rows.end() - 1));
+        let mut most = (columns.end() - 1, rows.end() - 1);
+        if self.shows_chart_sheet() {
+            most = (self.beyond_page(columns, false), self.beyond_page(rows, true));
+        }
+        let scroll = (scroll.0.clamp(0, most.0), scroll.1.clamp(0, most.1));
         let cell = (columns.at(scroll.0), rows.at(scroll.1));
         let part = |start: i64, size: i32, at: i64| {
             if size > 0 {
@@ -879,6 +903,11 @@ impl SpreadsheetGrid {
         self.scroll_to_pixels(if is_vertical { (place.scroll.0, to) } else { (to, place.scroll.1) });
     }
 
+    /// How far a chart sheet can be scrolled: until its end is at that of the window.
+    fn beyond_page(&self, track: &Track, is_vertical: bool) -> i64 {
+        (track.end() - self.page_length(is_vertical)).max(0)
+    }
+
     fn page_length(&self, is_vertical: bool) -> i64 {
         let scene = self.scene.borrow();
         let Some(view) = scene.as_ref().and_then(SheetScene::view) else {
@@ -897,6 +926,7 @@ impl SpreadsheetGrid {
             return;
         };
         let Some(view) = self.layout() else { return };
+        let is_chart = self.shows_chart_sheet();
         let used = self.read(|_, sheet| sheet.cells.formatted_range()).flatten();
         let used = used.map_or((0, 0), |used| (used.end.column, used.end.row));
         for (bar, track, bands, used, now) in [
@@ -909,7 +939,8 @@ impl SpreadsheetGrid {
             let first = if bands.len() > 1 { band.origin.min(bands[0].length) } else { 0 };
             let length = band.length.max(1);
             // Some room behind the content, and never less than what is seen now.
-            let most = (track.end_of(used) + length / 4 - length).max(now).clamp(first, track.end());
+            let more = if is_chart { 0 } else { length / 4 };
+            let most = (track.end_of(used) + more - length).max(now).clamp(first, track.end());
             bar.set_minimum(first as f64);
             bar.set_maximum(most as f64);
             bar.set_viewport_size(length as f64);
@@ -939,7 +970,7 @@ impl SpreadsheetGrid {
             return;
         }
         let under = self.part_at(point);
-        session.change_view(|view| view.zoom = percent);
+        session.change_view(|view| (view.zoom, view.fits_window) = (percent, false));
         let (Some(((column, x), (row, y))), Some(view), Some((_, place))) = (under, self.layout(), self.place()) else {
             return;
         };
@@ -976,6 +1007,11 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return;
         };
+        if self.shows_chart_sheet() {
+            session.change_view(|view| view.fits_window = true);
+            self.raise_state();
+            return;
+        }
         let (Some(layout), Some(view)) = (self.sheet_layout(), self.layout()) else {
             return;
         };

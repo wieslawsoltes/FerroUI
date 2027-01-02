@@ -4,6 +4,7 @@ use super::SpreadsheetEditor;
 use crate::charts::object_of;
 use crate::commands::EditorCommand as C;
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, CONTROL, NONE, SHIFT};
+use crate::EditorContext;
 use ferroui_base::input::Key;
 use ferroui_base::{ObjectType, Ref, Upcast, Visual};
 use ferroui_controls::documents::Run;
@@ -14,7 +15,7 @@ use ferroui_spreadsheet_core::conditional::ConditionKind;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
 use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::problems::{Problem, ProblemSet};
-use ferroui_spreadsheet_core::{CellRef, CellValue, ErrorKind, Workbook};
+use ferroui_spreadsheet_core::{CellRef, CellValue, ErrorKind, SheetKind, Workbook};
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
 use std::rc::Rc;
 
@@ -1482,6 +1483,60 @@ fn slicers_filter_pivot_tables() {
         stage.accept();
         stage.click_at(stage.button_of("Product", 1), NONE);
         assert_eq!(shown(), ["Row Labels|Sum of Units", "South|1", "Grand Total|1"]);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_chart_gets_a_sheet_of_its_own() {
+    run(|| {
+        let stage = stage(&LIST);
+        stage.select("A1:B3");
+        stage.execute(C::InsertChartSheet);
+        let kinds = |stage: &Stage<SpreadsheetEditor>| {
+            stage.session.read_workbook(|book| book.sheets().map(|sheet| sheet.kind).collect::<Vec<_>>())
+        };
+        assert_eq!(kinds(&stage), [SheetKind::Chart, SheetKind::Worksheet]);
+        let chart = stage.session.active_sheet();
+        assert_eq!(stage.session.read_sheet(|_, sheet| sheet.name.to_string()).unwrap(), "Chart1");
+        // The chart is always selected, and nothing is there for cells.
+        let status = stage.control.status().unwrap();
+        assert!(status.has_chart && !status.is_enabled(C::Paste) && !status.is_enabled(C::DeleteDrawings));
+        assert!(status.is_enabled(C::ChartLegend) && status.contexts() == [EditorContext::Chart]);
+        let (grid, before) = (stage.control.grid(), stage.session.workbook());
+        grid.select_drawings(&[]);
+        for key in [Key::Delete, Key::Home, Key::Right, Key::Right, Key::F2, Key::Escape, Key::Escape] {
+            stage.key(key, NONE);
+        }
+        stage.text("7");
+        assert_eq!((grid.selected_drawings().len(), grid.edit_mode()), (1, None));
+        assert!(before.is_state_of(&stage.session.workbook()));
+        // It is as large as the window until it gets a zoom.
+        let size = || {
+            let size = grid.bounds_of_drawing(grid.selected_drawings()[0]).unwrap().size();
+            (size.width.round(), size.height.round())
+        };
+        let window = (grid.bounds().width, grid.bounds().height);
+        assert_eq!(size(), window);
+        stage.execute(C::ZoomTo100);
+        assert_eq!((size().0, grid.zoom_percent()), (922.0, 100));
+        stage.execute(C::ZoomToSelection);
+        assert_eq!(size(), window);
+        // Back to the worksheet, where the chart can be moved and deleted.
+        stage.execute(C::MoveChart);
+        assert_eq!(stage.title(), "Move Chart");
+        stage.press_named("Object in a worksheet");
+        stage.accept();
+        assert_eq!((kinds(&stage), stage.control.status().unwrap().has_chart), (vec![SheetKind::Worksheet], true));
+        assert!(stage.session.read_workbook(|book| book.sheet(chart).is_none()));
+        stage.execute(C::MoveChart);
+        stage.control.close_dialog();
+        assert!(!stage.control.move_chart_to_new_sheet("Sheet1"));
+        stage.control.close_dialog();
+        assert!(stage.control.move_chart_to_new_sheet("Units"));
+        assert_eq!(stage.session.read_sheet(|_, sheet| sheet.name.to_string()).unwrap(), "Units");
+        stage.execute(C::Undo);
+        assert_eq!((kinds(&stage).len(), stage.drawings()), (1, 1));
         stage.close();
     });
 }

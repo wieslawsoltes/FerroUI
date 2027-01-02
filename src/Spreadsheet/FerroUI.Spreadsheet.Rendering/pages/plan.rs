@@ -36,7 +36,7 @@ pub(super) fn paper(page: &PageSetup) -> Size {
 }
 
 /// What is between the margins, in pixels.
-pub(super) fn inner(page: &PageSetup) -> Rect {
+pub(crate) fn inner(page: &PageSetup) -> Rect {
     let size = paper(page);
     let [left, right, top, bottom, ..] = page.margins.map(|margin| margin.max(0.0) * INCH);
     Rect::new(left, top, (size.width - left - right).max(1.0), (size.height - top - bottom).max(1.0))

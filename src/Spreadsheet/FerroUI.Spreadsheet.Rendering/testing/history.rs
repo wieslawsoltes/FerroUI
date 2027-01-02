@@ -420,3 +420,53 @@ fn an_edit_draws_little_again() {
     assert_eq!(screen.scene.update(), crate::Work::default());
     screen.close();
 }
+
+#[test]
+fn a_chart_sheet_shows_its_chart() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let host = Host::new();
+    let environment = CalculationEnvironment::default();
+    let mut document = Document::new(Workbook::default(), environment.clone());
+    let sheet = document.workbook().active_sheet;
+    for (row, text) in ["3", "5", "4"].into_iter().enumerate() {
+        let cell = CellRef::new(row as u32, 0);
+        let done = document.edit("type", |book| book.enter(sheet, &[RangeRef::cell(cell)], cell, Entry { text, now: 0.0 }));
+        done.expect("the cell is free");
+    }
+    let range = RangeRef::new(CellRef::new(0, 0), CellRef::new(2, 0));
+    let data = WorkbookData { workbook: document.workbook(), environment: &environment, sheet };
+    let series = series_of_table(data, range, ChartKind::ALL[0], SeriesIn::Columns);
+    let chart = create(ChartKind::ALL[0], &series, Place::Worksheet, document.workbook().dates);
+    let anchor = Anchor::Absolute { x: 0, y: 0, width: 9525, height: 9525 };
+    let content = DrawingContent::Other(Arc::new(DrawingObject::of_chart(chart)));
+    let moved = document.edit("chart sheet", |book| {
+        let id = book.add_drawing(sheet, Drawing::new("Chart", anchor, content))?;
+        book.move_to_chart_sheet(sheet, id, "Chart1").map(|_| ())
+    });
+    moved.expect("the chart moves");
+    let chart = document.workbook().active_sheet;
+    let size = Size::new(600.0, 400.0);
+    let settings = SceneView { size, density: 1.0, zoom: 1.0, scroll: (0, 0), second_scroll: (0, 0) };
+    let mut screen = host.screen(settings);
+    screen.scene.set_workbook(document.workbook(), chart, &environment);
+    let picture = host.picture(&mut screen);
+    host.save(&screen, "chart-sheet.png");
+    // The chart is as large as the window, and its texts are smaller than on a page of Letter.
+    let place = &screen.scene.drawing_places()[0];
+    assert_eq!((place.bounds.width, place.bounds.height), (600.0, 400.0));
+    assert!((place.size.height - 672.0).abs() < 1.0 && place.size.width > 1000.0);
+    assert!(screen.scene.is_chart() && screen.scene.view().is_some_and(|view| view.headings == (0, 0)));
+    // As large as its page it is in the middle.
+    document.change_view(chart, |view| view.fits_window = false);
+    screen.scene.set_workbook(document.workbook(), chart, &environment);
+    screen.scene.set_view(SceneView { zoom: 0.5, ..settings });
+    assert!(picture != host.picture(&mut screen));
+    let bounds = screen.scene.drawing_places()[0].bounds;
+    assert_eq!((bounds.x, bounds.y, bounds.width, bounds.height), (69.0, 32.0, 461.0, 336.0));
+    host.save(&screen, "chart-sheet-page.png");
+    // Another window moves it.
+    screen.scene.set_view(SceneView { zoom: 0.5, size: Size::new(700.0, 400.0), ..settings });
+    assert_eq!(screen.scene.drawing_places()[0].bounds.x, 119.0);
+    screen.close();
+    host.frame();
+}

@@ -141,9 +141,9 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         save(&window, &folder.join(format!("{name}.png")));
     }
     editor.execute(EditorCommand::NormalView);
-    let select = |cell: &str| {
-        let cell = cell.parse().expect("the name of a cell");
-        studio.session().select(&[RangeRef::cell(cell)], cell);
+    let select = |cells: &str| {
+        let range: RangeRef = cells.parse().expect("the name of a cell or a range");
+        studio.session().select(&[range], range.start);
     };
     if path.is_none() {
         select("C5");
@@ -190,6 +190,10 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         editor.close_dialog();
         slice_table(&studio);
         save_tab("slicer");
+        open("Sales Report");
+        select("B3:F8");
+        editor.execute(EditorCommand::InsertChartSheet);
+        save_tab("chart-sheet");
         open("Sales Report");
         run(60);
     }

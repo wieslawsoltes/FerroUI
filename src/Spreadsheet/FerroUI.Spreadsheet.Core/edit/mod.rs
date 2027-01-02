@@ -52,7 +52,7 @@ use crate::calc::{CalculationEnvironment, Calculator, Recalculation};
 use crate::formula::FormulaError;
 use crate::store::StyleId;
 use crate::workbook::{Workbook, WorkbookError};
-use crate::worksheet::{SheetId, Worksheet};
+use crate::worksheet::{SheetId, SheetKind, Worksheet};
 use std::borrow::Cow;
 use std::fmt;
 use std::sync::Arc;
@@ -82,6 +82,8 @@ pub enum EditError {
     NoData,
     /// The change does not work on more than one range.
     SeveralRanges,
+    /// The sheet holds one chart, and nothing else.
+    ChartSheet,
     /// The value is not one that the cell accepts.
     Invalid(&'static str),
 }
@@ -119,6 +121,7 @@ impl fmt::Display for EditError {
             Self::PartOfArray => f.write_str("You can't change part of an array."),
             Self::Merged => f.write_str("To do this, all the merged cells need to be the same size."),
             Self::Overlap => f.write_str("A table can't overlap another table."),
+            Self::ChartSheet => f.write_str("A chart sheet has no room for anything but its chart."),
             Self::OutOfSpace => f.write_str("There is not enough room on the sheet."),
             Self::TooManyCells => f.write_str("This would fill too many cells at once. Select fewer cells."),
             Self::Occupied => f.write_str("There is already data in the cells. Do you want to replace it?"),
@@ -380,6 +383,9 @@ impl Workbook {
     /// The worksheet, for a change of `range`; an error if its protection forbids that.
     pub(crate) fn editable(&mut self, id: SheetId, range: RangeRef) -> Result<&mut Worksheet> {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        if sheet.kind != SheetKind::Worksheet {
+            return Err(EditError::ChartSheet);
+        }
         if sheet.protection.is_enabled && !self.is_unlocked(sheet, range) {
             return Err(EditError::Protected);
         }
@@ -426,6 +432,9 @@ impl Workbook {
         is_allowed: impl Fn(&crate::worksheet::SheetProtection) -> bool,
     ) -> Result<&Worksheet> {
         let sheet = self.sheet(id).ok_or(WorkbookError::UnknownSheet)?;
+        if sheet.kind != SheetKind::Worksheet {
+            return Err(EditError::ChartSheet);
+        }
         if sheet.protection.is_enabled && !is_allowed(&sheet.protection) {
             return Err(EditError::Protected);
         }

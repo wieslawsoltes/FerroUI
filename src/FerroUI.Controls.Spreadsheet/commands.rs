@@ -214,6 +214,7 @@ commands! {
     InsertTable, "Table…", "Ctrl+T|Ctrl+L";
     InsertPicture, "Pictures…", "";
     InsertChart, "Insert Chart…", "Alt+F1";
+    InsertChartSheet, "Chart Sheet", "F11";
     InsertTextBox, "Text Box", "";
     InsertLink, "Link…", "Ctrl+K";
     OpenLink, "Open Hyperlink", "";
@@ -419,6 +420,7 @@ commands! {
     ChartDataLabels, "Data Labels", "";
     ChartGridlines, "Gridlines", "";
     ChartAxisTitles, "Axis Titles…", "";
+    MoveChart, "Move Chart…", "";
 }
 
 /// A gesture of the table for this platform: where commands have another key, it is in the place of
@@ -513,7 +515,8 @@ impl EditorCommand {
             C::PivotOptions => "Settings",
             C::PivotDetails => "Info",
             C::InsertTable => "Table",
-            C::InsertChart => "Chart",
+            C::InsertChart | C::InsertChartSheet => "Chart",
+            C::MoveChart => "MoveOrCopySheet",
             C::InsertTextBox | C::EditDrawingText => "TextBox",
             C::OpenLink => "InsertLink",
             C::CreateNames => "DefineName",

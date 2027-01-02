@@ -21,8 +21,8 @@ use ferroui_spreadsheet_core::style::{
 };
 use ferroui_spreadsheet_core::workbook::{CalculationMode, PRINT_AREA};
 use ferroui_spreadsheet_core::worksheet::{AxisEntry, SheetId, SheetView, ViewMode};
-use ferroui_spreadsheet_core::{EditError, Visibility, Workbook};
-use ferroui_spreadsheet_rendering::{anchor_area, anchor_at};
+use ferroui_spreadsheet_core::{EditError, SheetKind, Visibility, Workbook};
+use ferroui_spreadsheet_rendering::{anchor_area, anchor_at, Scale, SheetLayout};
 use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -1068,6 +1068,66 @@ impl SpreadsheetEditor {
         self.insert_object("Insert Chart", "Chart", DrawingObject::of_chart(space), (4_572_000, 2_743_200))
     }
 
+    /// Makes a chart sheet of the selected cells.
+    pub fn insert_chart_sheet(&self) -> bool {
+        let (Some(session), Some(range)) = (self.session(), self.list_range()) else {
+            return false;
+        };
+        let (sheet, kind) = (session.active_sheet(), ChartKind::ALL[0]);
+        let series = self.chart_series(kind, range, SeriesIn::of_range(range));
+        let space = create(kind, &series, Place::Worksheet, session.read_workbook(|workbook| workbook.dates));
+        let content = DrawingContent::Other(Arc::new(DrawingObject::of_chart(space)));
+        let chart = Drawing::new("Chart", Anchor::between_cells(AnchorBehavior::MoveAndSize), content);
+        let is_done = session.edit("Insert Chart Sheet", None, |workbook| {
+            let name = workbook.free_sheet_name("Chart");
+            workbook.insert_chart_sheet(sheet, &name, chart)
+        });
+        is_done.is_some()
+    }
+
+    fn selected_chart_id(&self) -> Option<u32> {
+        self.selected_chart()?;
+        self.grid().selected_drawings().first().copied()
+    }
+
+    /// Moves the selected chart to a new chart sheet with a name.
+    pub fn move_chart_to_new_sheet(&self, name: &str) -> bool {
+        let (Some(session), Some(id)) = (self.session(), self.selected_chart_id()) else {
+            return false;
+        };
+        let sheet = session.active_sheet();
+        session.edit("Move Chart", None, |workbook| workbook.move_to_chart_sheet(sheet, id, name)).is_some()
+    }
+
+    /// Moves the selected chart to a worksheet, and shows it there.
+    pub fn move_chart_to(&self, target: SheetId) -> bool {
+        let (Some(session), Some(id)) = (self.session(), self.selected_chart_id()) else {
+            return false;
+        };
+        let (Some(scale), sheet) = (self.grid().layout().map(|layout| layout.sheet.scale), session.active_sheet()) else {
+            return false;
+        };
+        let size = session
+            .read_sheet(|_, sheet| sheet.kind == SheetKind::Worksheet)
+            .and_then(|has_size| self.grid().size_of(id).filter(|_| has_size));
+        // A chart is half as wide as a page of Letter.
+        let size = size.unwrap_or(ferroui_base::Size::new(480.0, 288.0));
+        let anchor = session.read_workbook(|workbook| {
+            let worksheet = workbook.sheet(target)?;
+            let layout = SheetLayout::new(worksheet, Scale { zoom: 1.0, density: 1.0, ..scale });
+            let corner = worksheet.view.top_left;
+            let (left, top) = (layout.columns.start(corner.column) as f64 + 64.0, layout.rows.start(corner.row) as f64 + 40.0);
+            let area = [left, top, left + size.width, top + size.height];
+            Some(anchor_at(&layout, &Anchor::between_cells(AnchorBehavior::MoveAndSize), area))
+        });
+        let Some(anchor) = anchor else { return false };
+        let new = session.edit("Move Chart", None, |workbook| workbook.move_drawing(sheet, id, target, anchor));
+        if let Some(new) = new {
+            self.grid().select_drawings(&[new]);
+        }
+        new.is_some()
+    }
+
     /// Changes the selected chart.
     pub fn change_chart(&self, name: &'static str, change: impl FnOnce(&mut ChartEditor<'_>)) -> bool {
         self.grid().change_shown_chart(name, change)
@@ -1412,6 +1472,7 @@ impl SpreadsheetEditor {
             C::InsertTable => self.show_insert_table(None),
             C::InsertPicture => self.insert_picture_files(),
             C::InsertChart => self.show_insert_chart(),
+            C::InsertChartSheet => self.insert_chart_sheet(),
             C::InsertTextBox => self.draw_text_box(),
             C::InsertLink => self.show_link(),
             C::OpenLink => grid.follow_link(session.active_cell()),
@@ -1641,6 +1702,7 @@ impl SpreadsheetEditor {
             C::ChangeChartType => self.show_chart_type(),
             C::SelectChartData => self.show_chart_data(),
             C::SwitchRowsAndColumns => self.switch_chart_data(),
+            C::MoveChart => self.show_move_chart(),
             C::ChartTitle => self.show_chart_title(),
             C::ChartLegend | C::ChartDataLabels | C::ChartGridlines => self.toggle_chart(command),
             C::ChartAxisTitles => self.show_axis_titles(),

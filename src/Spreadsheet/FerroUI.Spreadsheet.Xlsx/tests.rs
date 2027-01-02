@@ -23,7 +23,7 @@ use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, V
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
 use ferroui_spreadsheet_core::{
     CalculationEnvironment, Calculator, CellRef, CellValue, Color, DefinedName, Expression, Formula, RangeRef, SheetId,
-    StructureChange, StyleId, Workbook, Worksheet,
+    SheetKind, StructureChange, StyleId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -481,6 +481,34 @@ fn worksheets_come_go_and_get_other_names() {
     );
     assert_eq!(left.iter().filter(|uri| uri.contains("/charts/")).count(), 4);
     assert_same(&workbook, &read(file).unwrap().0);
+}
+
+#[test]
+fn a_chart_gets_a_sheet_of_its_own() {
+    let mut book = sample();
+    let sheet = book.sheet_at(0).unwrap().id;
+    let id = book.add_drawing(sheet, drawing(0, chart("Data!$B$2:$B$4"))).unwrap();
+    let chart = book.move_to_chart_sheet(sheet, id, "My Chart").unwrap();
+    let file = write(&book, &Source::default()).unwrap();
+    assert_valid(&file);
+    let (read, source) = read(file).unwrap();
+    let sheet = read.sheet_at(0).unwrap();
+    assert_eq!((sheet.kind, &*sheet.name, read.active_sheet), (SheetKind::Chart, "My Chart", sheet.id));
+    assert!(sheet.page.is_landscape && sheet.view.fits_window);
+    assert_eq!((sheet.drawings.len(), chart_formulas(sheet)), (1, vec!["Data!$B$2:$B$4".to_owned()]));
+    assert_eq!(sheet.drawings[0].anchor, book.sheet(chart).unwrap().drawings[0].anchor);
+    assert_same(&book, &read);
+    // Another zoom, and the page upright.
+    let mut read = read;
+    let id = read.active_sheet;
+    let sheet = read.sheet_mut(id).unwrap();
+    (sheet.view.fits_window, sheet.view.zoom) = (false, 75);
+    Arc::make_mut(&mut sheet.page).is_landscape = false;
+    let file = write(&read, &source).unwrap();
+    assert_valid(&file);
+    let (again, _) = super::read(file).unwrap();
+    let sheet = again.sheet(again.active_sheet).unwrap();
+    assert_eq!((sheet.view.fits_window, sheet.view.zoom, sheet.page.is_landscape), (false, 75, false));
 }
 
 #[test]

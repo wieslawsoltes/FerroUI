@@ -51,6 +51,11 @@ impl Track {
         self.end += i64::from(end - first) * i64::from(size);
     }
 
+    /// One row or column of a size at a place, and nothing beside it.
+    fn single(start: i64, size: i32) -> Self {
+        Self { pieces: vec![(0, start, size)], gaps: Vec::new(), count: 1, end: start + i64::from(size) }
+    }
+
     /// Begins some rows or columns at other places, which are in the order of their indexes. None of
     /// them comes to lie over the one before it.
     #[must_use]
@@ -271,6 +276,13 @@ impl SheetLayout {
             scale,
             is_mirrored: sheet.view.right_to_left,
         }
+    }
+
+    /// The place of the chart of a chart sheet: like one cell, which is in the middle of a window where
+    /// it is smaller than that. The sizes are device pixels.
+    pub fn of_chart(size: (i32, i32), window: (i64, i64), scale: Scale) -> Self {
+        let track = |size: i32, window: i64| Track::single(((window - i64::from(size)) / 2).max(0), size);
+        Self { rows: track(size.1, window.1), columns: track(size.0, window.0), scale, is_mirrored: false }
     }
 
     /// The same rows and columns with some of them at other places.

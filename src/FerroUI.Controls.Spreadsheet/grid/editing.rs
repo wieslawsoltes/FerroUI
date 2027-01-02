@@ -258,6 +258,9 @@ impl SpreadsheetGrid {
         let Some(session) = self.session() else {
             return Err(EditError::NoData);
         };
+        if self.shows_chart_sheet() {
+            return Err(EditError::ChartSheet);
+        }
         let (sheet, cell) = (session.active_sheet(), session.active_cell());
         let is_open = session.read_workbook(|workbook| workbook.is_open(sheet, RangeRef::cell(cell)));
         if is_open && !self.is_read_only.get() {

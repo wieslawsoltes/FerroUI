@@ -99,7 +99,7 @@ impl SpreadsheetEditor {
             EditorNumber::SlicerButtonWidth => return Some(self.slicer_numbers()?[2]),
             _ => {}
         }
-        let id = *status.drawings.first()?;
+        let id = *status.drawings.first().filter(|_| status.is_worksheet)?;
         let frame = self.grid().size_of(id);
         match number {
             EditorNumber::DrawingRotation if !self.grid().can_turn(id) => None,
@@ -112,7 +112,9 @@ impl SpreadsheetEditor {
     /// The height, the width and the angle of the first selected drawing.
     pub(super) fn drawing_numbers(&self) -> [Option<f64>; 3] {
         let grid = self.grid();
-        let Some(id) = grid.selected_drawings().first().copied() else { return [None; 3] };
+        // A chart sheet gives its chart the size.
+        let id = grid.selected_drawings().first().copied().filter(|_| !grid.shows_chart_sheet());
+        let Some(id) = id else { return [None; 3] };
         let size = grid.size_of(id);
         let angle = grid.angle_of(id).filter(|_| grid.can_turn(id));
         [size.map(|size| self.to_shown(size.height)), size.map(|size| self.to_shown(size.width)), angle]

@@ -66,7 +66,7 @@ impl SpreadsheetGrid {
     pub fn focus_cells(&self) {
         if self.is_typing_in_shape() {
             self.shape_view.focus();
-        } else if self.is_touched.get() && self.editing.borrow().is_none() {
+        } else if self.shows_chart_sheet() || self.is_touched.get() && self.editing.borrow().is_none() {
             // A tap does not open the keyboard on the screen.
             self.focus();
         } else {
@@ -109,7 +109,9 @@ impl SpreadsheetGrid {
             return self.copy();
         }
         if matches(&keys.select_all) {
-            self.select_all();
+            if !self.shows_chart_sheet() {
+                self.select_all();
+            }
             return true;
         }
         if !self.selected_drawings().is_empty() {
@@ -135,6 +137,9 @@ impl SpreadsheetGrid {
             if matches(&keys.redo) {
                 return self.session().is_some_and(|session| session.redo());
             }
+        }
+        if self.shows_chart_sheet() {
+            return e.key == Key::Escape && self.escape();
         }
         if let Some(direction) = direction_of(e.key, self.is_mirrored()) {
             if alt {

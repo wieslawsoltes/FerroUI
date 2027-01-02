@@ -466,12 +466,75 @@ impl EditorStatus {
         )
     }
 
+    /// Whether the command does something on a chart sheet, which has no cells and only one drawing.
+    fn is_for_chart_sheet(&self, command: EditorCommand) -> bool {
+        use EditorCommand as C;
+        let is_for_text = matches!(
+            command,
+            C::Bold | C::Italic | C::Underline | C::DoubleUnderline | C::Strikethrough | C::GrowFont | C::ShrinkFont
+        );
+        matches!(
+            command,
+            C::NewWorkbook
+                | C::Open
+                | C::Save
+                | C::SaveAs
+                | C::Print
+                | C::ExportPdf
+                | C::Undo
+                | C::Redo
+                | C::Copy
+                | C::InsertSheet
+                | C::DeleteSheet
+                | C::RenameSheet
+                | C::MoveOrCopySheet
+                | C::HideSheet
+                | C::UnhideSheet
+                | C::NextSheet
+                | C::PreviousSheet
+                | C::ProtectSheet
+                | C::ProtectWorkbook
+                | C::EncryptWithPassword
+                | C::RefreshAll
+                | C::CalculateNow
+                | C::CalculateAll
+                | C::CalculateAutomatically
+                | C::CalculateManually
+                | C::IterativeCalculation
+                | C::WorkbookStatistics
+                | C::NameManager
+                | C::PageSetup
+                | C::HeaderFooter
+                | C::Portrait
+                | C::Landscape
+                | C::ShowFormulaBar
+                | C::ZoomIn
+                | C::ZoomOut
+                | C::ZoomTo100
+                | C::ZoomToSelection
+                | C::EditDrawingText
+                | C::FormatObject
+                | C::ChangeChartType
+                | C::SelectChartData
+                | C::SwitchRowsAndColumns
+                | C::ChartTitle
+                | C::ChartLegend
+                | C::ChartDataLabels
+                | C::ChartGridlines
+                | C::ChartAxisTitles
+                | C::MoveChart
+        ) || is_for_text && self.has_drawing_text
+    }
+
     /// Whether the command has something to do.
     pub fn is_enabled(&self, command: EditorCommand) -> bool {
         use EditorCommand as C;
         if (self.is_read_only && !Self::is_looking(command))
             || (self.mode.is_some() && !command.is_for_typing() && !Self::is_global(command))
         {
+            return false;
+        }
+        if !self.is_worksheet && !self.is_for_chart_sheet(command) {
             return false;
         }
         let is_protected = self.protection.is_enabled;
@@ -564,6 +627,7 @@ impl EditorStatus {
             | C::GroupDrawings => self.drawings.len() > 1,
             C::DistributeHorizontally | C::DistributeVertically => self.drawings.len() > 2,
             C::ChangeChartType
+            | C::MoveChart
             | C::SelectChartData
             | C::SwitchRowsAndColumns
             | C::ChartTitle
@@ -679,6 +743,7 @@ impl EditorStatus {
             return false;
         }
         match flyout {
+            F::FontColor | F::Underline if !self.is_worksheet => self.has_drawing_text,
             F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
                 self.has_chart
             }
@@ -688,7 +753,9 @@ impl EditorStatus {
             F::ShapeFill => self.has_shape || self.has_chart || self.diagram.is_some(),
             F::ShapeOutline | F::ShapeEffects => self.has_shape || self.has_picture || self.has_chart || self.diagram.is_some(),
             F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => self.has_picture,
-            F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => !self.drawings.is_empty(),
+            F::BringForward | F::SendBackward | F::GroupDrawings | F::DrawingPlacement => {
+                !self.drawings.is_empty() && self.is_worksheet
+            }
             F::RotateDrawings => self.has_shape || self.has_picture,
             F::AlignDrawings => self.drawings.len() > 1,
             F::SlicerStyles => self.has_slicer,

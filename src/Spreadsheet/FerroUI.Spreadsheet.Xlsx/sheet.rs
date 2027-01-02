@@ -178,7 +178,9 @@ fn read_axes(source: &SheetSource, sheet: &mut Worksheet) {
 }
 
 fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, relationships: &Relationships) {
-    let mut page = PageSetup::default();
+    // The page of a chart sheet lies on its side.
+    let is_chart = sheet.kind == SheetKind::Chart;
+    let mut page = PageSetup { is_landscape: is_chart, ..PageSetup::default() };
     for child in &source.children {
         match &*child.local {
             "sheetPr" => {
@@ -223,7 +225,10 @@ fn read_children(source: &mut SheetSource, sheet: &mut Worksheet, dxfs: &Dxfs, r
                     *margin = child.parsed(name).unwrap_or(*margin);
                 }
             }
-            "pageSetup" => read_page_setup(child, &mut page),
+            "pageSetup" => {
+                read_page_setup(child, &mut page);
+                page.is_landscape |= is_chart && child.attr("orientation") != Some("portrait");
+            }
             "headerFooter" => page.header_footer = read_header_footer(child),
             "rowBreaks" => page.row_breaks = read_breaks(child, MAX_ROWS),
             "colBreaks" => page.column_breaks = read_breaks(child, MAX_COLUMNS),
@@ -252,6 +257,7 @@ fn read_view(element: &Element) -> SheetView {
             .then(|| element.parsed::<u8>("colorId").filter(|index| *index < 64))
             .flatten()
             .map(|index| Color::Indexed { index, tint: Default::default() }),
+        fits_window: element.flag("zoomToFit", false),
         zoom: element.parsed("zoomScale").unwrap_or(100).clamp(10, 400),
         mode: element.attr("view").and_then(ViewMode::from_name).unwrap_or_default(),
         top_left: element.parsed("topLeftCell").unwrap_or(CellRef::new(0, 0)),
@@ -307,6 +313,7 @@ fn write_view(view: &SheetView, old: Option<&Element>, is_selected: bool) -> Ele
     element.set_flag("rightToLeft", view.right_to_left, false);
     element.set_flag("tabSelected", is_selected, false);
     element.set_flag("showOutlineSymbols", view.show_outline, true);
+    element.set_flag("zoomToFit", view.fits_window, false);
     for name in ["defaultGridColor", "colorId", "view", "topLeftCell"] {
         element.remove_attr(Ns::NONE, name);
     }
@@ -859,8 +866,8 @@ pub(crate) fn write_sheet(
                 "sheetPr" => child.children.retain(|child| matches!(child, Node::Element(child) if child.local == "tabColor")),
                 "sheetViews" => child.elements_mut().for_each(|view| {
                     view.children.clear();
-                    view.attributes
-                        .retain(|item| matches!(&*item.local, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit"));
+                    let is_kept = |name: &str| matches!(name, "tabSelected" | "zoomScale" | "workbookViewId" | "zoomToFit");
+                    view.attributes.retain(|item| is_kept(&item.local));
                 }),
                 _ => {}
             }

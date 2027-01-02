@@ -147,6 +147,7 @@ impl SpreadsheetEditor {
                     C::ChartLegend,
                     C::ChartDataLabels,
                     C::ChartGridlines,
+                    C::MoveChart,
                 ]));
             } else if let Some(diagram) = status.diagram {
                 entries.push(Entry::Menu("Add Shape", crate::flyouts::diagrams::nodes()));

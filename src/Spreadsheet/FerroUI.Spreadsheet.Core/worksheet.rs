@@ -320,6 +320,8 @@ pub struct SheetView {
     pub active_cell: CellRef,
     /// The selected ranges; the active cell is in the last one that was made.
     pub selection: Vec<RangeRef>,
+    /// The chart of a chart sheet is as large as the window, and not as its page.
+    pub fits_window: bool,
 }
 
 impl Default for SheetView {
@@ -340,6 +342,7 @@ impl Default for SheetView {
             top_left: CellRef::new(0, 0),
             active_cell: CellRef::new(0, 0),
             selection: vec![RangeRef::cell(CellRef::new(0, 0))],
+            fits_window: false,
         }
     }
 }

@@ -486,6 +486,9 @@ impl SpreadsheetGrid {
             self.request(&GridRequest::Menu(GridMenu::Drawings, at));
             return;
         }
+        if self.shows_chart_sheet() {
+            return;
+        }
         let (line, cell, menu) = match self.hit(at) {
             Some(Hit::Cell { cell, .. }) => (Line::Cells, cell, GridMenu::Cells),
             Some(Hit::ColumnHeading(column) | Hit::ColumnEdge(column)) => {

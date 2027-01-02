@@ -336,7 +336,8 @@ impl Host for Excel {
     }
 
     fn font(&self, status: &Rc<EditorStatus>) -> Option<String> {
-        let is_there = !status.is_read_only && status.is_worksheet;
+        let has_text = status.is_worksheet || status.has_drawing_text;
+        let is_there = !status.is_read_only && has_text;
         is_there.then(|| status.style.font.name.to_string())
     }
 

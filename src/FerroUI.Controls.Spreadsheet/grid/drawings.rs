@@ -105,6 +105,8 @@ impl SpreadsheetGrid {
 
     /// Selects drawings, or nothing of them: then the keys are for the cells again.
     pub fn select_drawings(&self, ids: &[u32]) {
+        let own = self.sheet_chart();
+        let ids = own.as_ref().map_or(ids, std::slice::from_ref);
         if *self.selected_drawings.borrow() == ids {
             return;
         }
@@ -226,6 +228,11 @@ impl SpreadsheetGrid {
             if !self.selected_drawings().is_empty() {
                 self.select_drawings(&[]);
             }
+            if self.shows_chart_sheet() {
+                self.focus_cells();
+                self.select_chart_part(None);
+                return true;
+            }
             return false;
         };
         if self.edit_mode().is_some() && (self.is_pointing() || !self.finish_edit()) {
@@ -259,7 +266,7 @@ impl SpreadsheetGrid {
             }
             return true;
         }
-        if !self.is_read_only.get() && self.selected_drawings().contains(&id) && !self.is_fixed_slicer(id) {
+        if !self.is_read_only.get() && self.selected_drawings().contains(&id) && !self.is_fixed(id) {
             self.start_drag(Drag::Drawings { start: at, now: at, is_moved: false, copies: false, then });
         }
         true
@@ -317,11 +324,15 @@ impl SpreadsheetGrid {
                 }
             });
         }
-        let id = self.drawing_under(at).filter(|_| !self.is_pointing())?;
+        let id = self.drawing_under(at).filter(|_| !self.is_pointing());
+        if self.shows_chart_sheet() {
+            return Some(id.and_then(|_| self.chart_cursor(at)).unwrap_or(StandardCursorType::Arrow));
+        }
+        let id = id?;
         if self.has_text_cursor(id, at) {
             return Some(StandardCursorType::Ibeam);
         }
-        if self.slicer_at(at).is_some_and(|(id, part)| part != SlicerPart::Frame || self.is_fixed_slicer(id)) {
+        if self.slicer_at(at).is_some_and(|(id, part)| part != SlicerPart::Frame || self.is_fixed(id)) {
             return Some(StandardCursorType::Arrow);
         }
         let part =
@@ -554,7 +565,9 @@ impl SpreadsheetGrid {
         if matches!(key, Key::Delete | Key::Back) && self.delete_diagram_node() {
             return Some(true);
         }
+        let is_fixed = self.shows_chart_sheet();
         let by = match key {
+            _ if is_fixed && (is_arrow || matches!(key, Key::Delete | Key::Back | Key::Tab)) => return Some(false),
             Key::Left => Vector::new(-step, 0.0),
             Key::Right => Vector::new(step, 0.0),
             Key::Up => Vector::new(0.0, -step),

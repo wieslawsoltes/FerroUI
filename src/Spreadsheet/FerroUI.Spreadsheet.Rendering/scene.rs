@@ -14,10 +14,10 @@ use crate::drawings::{margin, places, DrawingInput, DrawingLayer, DrawingPlace, 
 use crate::headings::{draw_headings, states, HeadingState};
 use crate::layout::{SheetLayout, Track};
 use crate::overlay::Overlay;
-use crate::pages::{PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
+use crate::pages::{inner, PageBreaks, PageEdge, PageGrid, PageInput, PagePlanner};
 use crate::paint::{PaintOptions, SheetPainter};
 use crate::slicers::SlicerView;
-use crate::view::{Hit, ViewLayout, ViewOptions};
+use crate::view::{Band, Hit, ViewLayout, ViewOptions};
 use ferroui_compositor::drawing::{CompositionRenderData, RenderDataDrawingContext};
 use ferroui_compositor::{
     CompositionContainerVisual, CompositionDrawListVisual, CompositionSolidColorVisual, CompositionVisual, Compositor,
@@ -500,12 +500,18 @@ impl SheetScene {
             return;
         };
         let before = self.shown.take();
+        let is_chart = worksheet.kind != SheetKind::Worksheet;
         let pages = self.pages_of(before.as_ref(), workbook, worksheet, environment);
         // The pages of Page Layout are as large as their paper, and the cells as they are printed.
-        let zoom = self.settings.zoom * pages.grid().map_or(1.0, |grid| grid.scale);
+        let mut zoom = self.settings.zoom * pages.grid().map_or(1.0, |grid| grid.scale);
+        let (page, size) = (inner(&worksheet.page).size(), self.settings.size);
+        if is_chart && worksheet.view.fits_window {
+            zoom = (size.width / page.width).min(size.height / page.height).clamp(0.1, 4.0);
+        }
         let scale = self.cache.scale(workbook, zoom, self.settings.density);
         let is_same_plain = before.as_ref().is_some_and(|before| {
-            before.plain.scale == scale
+            !is_chart
+                && before.plain.scale == scale
                 && before.worksheet().is_some_and(|old| {
                     Arc::ptr_eq(&old.rows, &worksheet.rows)
                         && Arc::ptr_eq(&old.columns, &worksheet.columns)
@@ -514,6 +520,18 @@ impl SheetScene {
                 })
         });
         let plain = match &before {
+            _ if is_chart => {
+                let pixels = |length: f64| (length * scale.density).round();
+                let window = (pixels(size.width), pixels(size.height));
+                let chart = if worksheet.view.fits_window {
+                    window
+                } else {
+                    (pixels(page.width * scale.zoom), pixels(page.height * scale.zoom))
+                };
+                let whole = |(width, height): (f64, f64)| (width.max(1.0) as i32, height.max(1.0) as i32);
+                let window = (window.0 as i64, window.1 as i64);
+                Rc::new(SheetLayout::of_chart(whole(chart), window, scale))
+            }
             Some(before) if is_same_plain => before.plain.clone(),
             _ => Rc::new(SheetLayout::new(worksheet, scale)),
         };
@@ -525,7 +543,8 @@ impl SheetScene {
             }
             _ => plain.clone(),
         };
-        let is_same_layout = before.as_ref().is_some_and(|before| Rc::ptr_eq(&before.layout, &layout));
+        let is_same_layout =
+            before.as_ref().is_some_and(|before| Rc::ptr_eq(&before.layout, &layout) || is_chart && *before.layout == *layout);
         let is_same_outline = is_same_layout
             && before
                 .as_ref()
@@ -612,7 +631,11 @@ impl SheetScene {
         if self.settings == settings {
             return;
         }
-        let has_new_scale = self.settings.zoom != settings.zoom || self.settings.density != settings.density;
+        // The place of the chart on a chart sheet is that in the window.
+        let is_chart = self.is_chart();
+        let has_new_scale = self.settings.zoom != settings.zoom
+            || self.settings.density != settings.density
+            || is_chart && self.settings.size != settings.size;
         self.settings = settings;
         match self.shown.take() {
             Some(shown) if has_new_scale => {
@@ -646,8 +669,9 @@ impl SheetScene {
         let font = shown.workbook.styles.named.first().map_or(&normal, |named| &named.style.font);
         self.cache.prepare(&shown.workbook, scale);
         let heading_height = i64::from(self.cache.font(font).line) + (scale.density.round() as i64).max(1);
+        let is_worksheet = sheet.kind == SheetKind::Worksheet;
         let deepest = |axis: &ferroui_spreadsheet_core::worksheet::Axis| {
-            if sheet.view.show_outline {
+            if sheet.view.show_outline && is_worksheet {
                 u32::from(axis.outline_depth())
             } else {
                 0
@@ -657,14 +681,14 @@ impl SheetScene {
             size: self.settings.size,
             scroll: self.settings.scroll,
             second_scroll: self.settings.second_scroll,
-            show_headings: sheet.view.show_headings,
+            show_headings: sheet.view.show_headings && is_worksheet,
             outline_levels: (deepest(&sheet.rows), deepest(&sheet.columns)),
             heading_height,
         };
         // Page Layout has one pane.
         let is_paged = shown.pages.grid().is_some();
         let split = match sheet.view.split {
-            Some((x, y)) if !is_paged => {
+            Some((x, y)) if !is_paged && is_worksheet => {
                 let pixels = |points: f64| {
                     (points > 0.0).then(|| (points * crate::layout::PIXELS_PER_POINT * scale.density).round() as i64)
                 };
@@ -672,8 +696,13 @@ impl SheetScene {
             }
             _ => (None, None),
         };
-        let frozen = if is_paged { (0, 0) } else { sheet.view.frozen };
+        let frozen = if is_paged || !is_worksheet { (0, 0) } else { sheet.view.frozen };
         self.view = Some(ViewLayout::new(shown.layout.clone(), options, frozen, split));
+    }
+
+    /// Whether the scene shows a sheet without cells.
+    pub fn is_chart(&self) -> bool {
+        self.shown.as_ref().and_then(Shown::worksheet).is_some_and(|sheet| sheet.kind != SheetKind::Worksheet)
     }
 
     fn vector(pixels: (i64, i64), unit: f64) -> Vector3D {
@@ -833,6 +862,9 @@ impl SheetScene {
 
     /// The tiles between positions.
     fn blocks_of(&self, view: &ViewLayout, across: Range<i64>, down: Range<i64>) -> Vec<RangeRef> {
+        if self.is_chart() {
+            return Vec::new();
+        }
         let most = |length: f64| (length * view.sheet.scale.density) as i64;
         let columns: Vec<Range<u32>> = blocks(&view.sheet.columns, across, most(TILE.0)).collect();
         blocks(&view.sheet.rows, down, most(TILE.1))
@@ -969,6 +1001,7 @@ impl SheetScene {
             take_apart(&pane.over_clip);
             take_apart(&pane.drawing_clip);
         }
+        let is_chart = self.is_chart();
         for (index, (column, row, area)) in view.panes().enumerate() {
             let (lead_x, lead_y) = self.lead(view, column, row);
             let pane = &mut self.panes[index];
@@ -981,7 +1014,14 @@ impl SheetScene {
             // The paper ends with the last row and column.
             let end_x = (view.columns[column].place(view.sheet.columns.end())).clamp(area[0], area[2]);
             let end_y = (view.rows[row].place(view.sheet.rows.end())).clamp(area[1], area[3]);
-            let paper = place([area[0], area[1], end_x, end_y]);
+            // That of a chart sheet is as large as its chart.
+            let (start_x, start_y) = if is_chart {
+                let start = |band: Band, track: &Track| band.place(track.start(0));
+                (start(view.columns[column], &view.sheet.columns), start(view.rows[row], &view.sheet.rows))
+            } else {
+                (area[0], area[1])
+            };
+            let paper = place([start_x.clamp(area[0], end_x), start_y.clamp(area[1], end_y), end_x, end_y]);
             pane.paper.set_offset(Vector3D::new(paper.x - outer.x, paper.y - outer.y, 0.0));
             pane.paper.set_size(Vector::new(paper.width, paper.height));
             pane.paper.set_color(Color::from_uint32(colors.paper));

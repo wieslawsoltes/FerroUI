@@ -163,6 +163,7 @@ const INSERT: Groups = &[
             Flyout(F::InsertScatterChart, Medium),
             Flyout(F::InsertOtherChart, Medium),
             Flyout(F::InsertChart, Medium),
+            Command(C::InsertChartSheet, Medium),
         ],
     ),
     group(
@@ -642,6 +643,12 @@ const CHART_DESIGN: Groups = &[
         "ChartType",
         30,
         &[Split(C::ChangeChartType, F::ChartKinds, Large)],
+    ),
+    group(
+        "Location",
+        "MoveOrCopySheet",
+        20,
+        &[Command(C::MoveChart, Large)],
     ),
 ];
 

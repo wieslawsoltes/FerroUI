@@ -46,9 +46,9 @@ impl SpreadsheetGrid {
         content.flatten()
     }
 
-    /// Whether a drawing is a slicer that stays where it is.
-    pub(super) fn is_fixed_slicer(&self, id: u32) -> bool {
-        self.slicer(id).is_some_and(|slicer| slicer.is_position_locked)
+    /// Whether a drawing stays where it is, as a locked slicer and the chart of a chart sheet do.
+    pub(super) fn is_fixed(&self, id: u32) -> bool {
+        self.shows_chart_sheet() || self.slicer(id).is_some_and(|slicer| slicer.is_position_locked)
     }
 
     /// A slicer as it is shown.
@@ -301,12 +301,12 @@ impl SpreadsheetGrid {
 
     /// Whether the handles of a drawing size it.
     pub(super) fn has_handles(&self, id: u32) -> bool {
-        !self.is_read_only.get() && !self.is_fixed_slicer(id)
+        !self.is_read_only.get() && !self.is_fixed(id)
     }
 
     /// The frames of the drawings that can be moved.
     pub(super) fn movable_frames(&self) -> Vec<(u32, DrawingFrame)> {
-        let movable = self.selected_drawings().into_iter().filter(|id| !self.is_fixed_slicer(*id));
+        let movable = self.selected_drawings().into_iter().filter(|id| !self.is_fixed(*id));
         movable.filter_map(|id| Some((id, self.frame_of(id)?))).collect()
     }
 }

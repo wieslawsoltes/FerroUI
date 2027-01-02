@@ -27,7 +27,7 @@ use ferroui_openxml_diagram::{Diagram, DiagramLayout};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{areas_of, AreaRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker, Picture};
-use ferroui_spreadsheet_core::worksheet::Worksheet;
+use ferroui_spreadsheet_core::worksheet::{SheetKind, Worksheet};
 use ferroui_spreadsheet_core::{parse_formula, CalculationEnvironment, Expression, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::{theme_of, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget, Source};
 use rustc_hash::FxHashMap;
@@ -140,7 +140,11 @@ pub struct DrawingPlace {
 
 impl DrawingPlace {
     pub fn new(layout: &SheetLayout, drawing: &Drawing, index: usize) -> Self {
-        let [left, top, right, bottom] = anchor_area(layout, &drawing.anchor);
+        Self::in_area(layout, anchor_area(layout, &drawing.anchor), drawing, index)
+    }
+
+    /// The place of a drawing on a rectangle of the worksheet: left, top, right and bottom.
+    fn in_area(layout: &SheetLayout, [left, top, right, bottom]: [f64; 4], drawing: &Drawing, index: usize) -> Self {
         let start = if layout.is_mirrored { -right } else { left };
         let scale = layout.scale.pixels();
         let area = Rect::new(start / scale, top / scale, (right - left) / scale, (bottom - top) / scale);
@@ -554,6 +558,10 @@ pub(crate) fn margin(layout: &SheetLayout) -> f64 {
 
 /// The places of the drawings of a worksheet that are not hidden.
 pub(crate) fn places(layout: &SheetLayout, sheet: &Worksheet) -> Vec<DrawingPlace> {
+    if sheet.kind != SheetKind::Worksheet {
+        let area = layout.pixels(RangeRef::cell(CellRef::new(0, 0))).map(|pixels| pixels as f64);
+        return sheet.drawings.first().map(|chart| DrawingPlace::in_area(layout, area, chart, 0)).into_iter().collect();
+    }
     let drawings = sheet.drawings.iter().enumerate().filter(|(_, drawing)| !drawing.is_hidden);
     drawings.map(|(index, drawing)| DrawingPlace::new(layout, drawing, index)).collect()
 }
