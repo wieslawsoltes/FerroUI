@@ -11,6 +11,7 @@ use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesD
 use ferroui_openxml_charts::{ChartKind, Place};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::conditional::ConditionalFormat;
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::edit::{Arrange, CellKind, Clear, Merge, PasteOptions, PasteWhat, Shift, ValueKinds};
 use ferroui_spreadsheet_core::filter::{SortBy, SortKey, SortState, Table, TableStyleInfo};
@@ -932,13 +933,11 @@ impl SpreadsheetEditor {
     }
 
     /// Puts an object in the middle of what is seen, and selects it.
-    pub(crate) fn insert_object(
-        &self,
-        name: &'static str,
-        stem: &str,
-        object: DrawingObject,
-        (width, height): (i64, i64),
-    ) -> bool {
+    pub(crate) fn insert_object(&self, name: &'static str, stem: &str, object: DrawingObject, size: (i64, i64)) -> bool {
+        self.insert_content(name, stem, DrawingContent::Other(Arc::new(object)), size)
+    }
+
+    fn insert_content(&self, name: &'static str, stem: &str, content: DrawingContent, (width, height): (i64, i64)) -> bool {
         let Some(session) = self.session().filter(|_| !self.is_read_only()) else {
             return false;
         };
@@ -946,7 +945,7 @@ impl SpreadsheetEditor {
             return false;
         };
         let own = session.read_sheet(|_, sheet| free_drawing_name(sheet, stem)).unwrap_or_default();
-        let drawing = Drawing::new(own, anchor, DrawingContent::Other(Arc::new(object)));
+        let drawing = Drawing::new(own, anchor, content);
         let is_done = self.grid().insert_drawing(name, drawing).is_some();
         if is_done {
             self.focus_cells();
@@ -958,13 +957,18 @@ impl SpreadsheetEditor {
     /// in the middle of what is seen; `line` and the names of connectors give these.
     pub fn insert_shape(&self, form: &str) -> bool {
         let new = NewDrawing::shape(form);
-        self.insert_object(new.step, new.stem, new.object, (1_828_800, 1_143_000))
+        self.insert_content(new.step, new.stem, new.content, (1_828_800, 1_143_000))
     }
 
     /// Lets the pointer draw a shape: where it is pressed is one corner, and where it is released the
     /// other. A click gives the shape its usual size.
     pub fn draw_shape(&self, form: &str) -> bool {
         self.start_placing(NewDrawing::shape(form))
+    }
+
+    /// Lets the pointer put a form control on the cells.
+    pub fn draw_control(&self, kind: ControlKind) -> bool {
+        self.start_placing(NewDrawing::control(kind))
     }
 
     /// Lets the pointer draw a text box, whose text is asked for next.
@@ -1398,6 +1402,7 @@ impl SpreadsheetEditor {
             C::HideColumns => hide(false, true),
             C::UnhideColumns => hide(false, false),
             // The same keys are for what is selected.
+            C::FormatCells if !grid.selected_controls().is_empty() => self.show_format_control(),
             C::FormatCells if !grid.selected_drawings().is_empty() => {
                 self.set_shows_format_pane(true);
                 true
@@ -1724,6 +1729,7 @@ impl SpreadsheetEditor {
             C::PivotConnections => self.show_pivot_connections(),
             C::SlicerMultiSelect => self.toggle_slicer_adds(),
             C::ClearSlicer => self.clear_slicer(),
+            C::FormatControl => self.show_format_control(),
             // The active cell is in no pivot table.
             C::InsertPivotTable
             | C::InsertPivotChart

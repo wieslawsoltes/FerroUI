@@ -5,6 +5,7 @@
 
 use crate::cache::Cache;
 use crate::canvas::Canvas;
+use crate::controls::{ControlView, PaintedControl};
 use crate::diagrams::{ground_of, lay_out_diagram, PaintedDiagram};
 use crate::layout::SheetLayout;
 use crate::slicers::{is_same_slicer, PaintedSlicer, SlicerView};
@@ -212,6 +213,7 @@ pub struct Painted {
     /// The text of a shape, for a caret in it.
     pub text: Option<Rc<FigureText>>,
     pub slicer: Option<Rc<PaintedSlicer>>,
+    pub control: Option<Rc<PaintedControl>>,
 }
 
 /// The cells that a drawing shows.
@@ -233,6 +235,7 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
         (DrawingContent::Picture(one), DrawingContent::Picture(two)) => Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop,
         (DrawingContent::Other(one), DrawingContent::Other(two)) => Arc::ptr_eq(one, two),
         (DrawingContent::Slicer(one), DrawingContent::Slicer(two)) => one == two,
+        (DrawingContent::Control(one), DrawingContent::Control(two)) => one == two,
         _ => false,
     }
 }
@@ -240,7 +243,7 @@ fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
 fn object(content: &DrawingContent) -> Option<&DrawingObject> {
     match content {
         DrawingContent::Other(payload) => payload.as_any().downcast_ref(),
-        DrawingContent::Picture(_) | DrawingContent::Slicer(_) => None,
+        DrawingContent::Picture(_) | DrawingContent::Slicer(_) | DrawingContent::Control(_) => None,
     }
 }
 
@@ -256,8 +259,8 @@ fn read_figure(content: &DrawingContent) -> Figure {
             let crop = RelativeInsets { left, top, right, bottom };
             Figure::picture(PictureFill { crop, ..PictureFill::stretched(Blip::embedded("image")) })
         }
-        // It is no figure.
-        DrawingContent::Slicer(_) => Figure::picture(PictureFill::stretched(Blip::default())),
+        // They are no figures.
+        DrawingContent::Slicer(_) | DrawingContent::Control(_) => Figure::picture(PictureFill::stretched(Blip::default())),
         DrawingContent::Other(_) => {
             let object = object(content);
             let figure = object.and_then(|object| Figure::read(object.content()));
@@ -302,6 +305,7 @@ pub struct DrawingLayer {
     /// The shape whose text is typed into. It is not bent while it is.
     edited: Option<(SheetId, u32)>,
     slicers: FxHashMap<(SheetId, u32), SlicerView>,
+    controls: FxHashMap<(SheetId, u32), ControlView>,
     entries: FxHashMap<(SheetId, u32), Entry>,
 }
 
@@ -316,6 +320,7 @@ impl Default for DrawingLayer {
             shows_prompts: false,
             edited: None,
             slicers: FxHashMap::default(),
+            controls: FxHashMap::default(),
             entries: FxHashMap::default(),
         }
     }
@@ -360,7 +365,17 @@ impl DrawingLayer {
             _ => false,
         };
         let is_other_cache = !Arc::ptr_eq(&old.slicer_caches, &new.slicer_caches);
-        for entry in self.entries.values_mut() {
+        let environment = CalculationEnvironment::default();
+        for ((sheet, id), entry) in &mut self.entries {
+            if matches!(entry.content, DrawingContent::Control(_)) {
+                let shown = entry.painted.as_ref().and_then(|(_, painted, _)| painted.control.clone());
+                let is_same =
+                    shown.is_some_and(|shown| new.control_value(*sheet, *id, &environment).as_ref() == Some(&shown.value));
+                if !is_same {
+                    entry.painted = None;
+                }
+                continue;
+            }
             if let DrawingContent::Slicer(slicer) = &entry.content {
                 if (is_any || is_other_cache) && !is_same_slicer(old, new, slicer) {
                     entry.painted = None;
@@ -402,7 +417,17 @@ impl DrawingLayer {
                 let view = self.slicers.get(&id).copied().unwrap_or_default();
                 let (scene, slicer) = crate::slicers::paint(cache, input.workbook, input.environment, slicer, view, size);
                 let scene = Rc::new(scene);
-                (Painted { scene, chart: None, diagram: None, text: None, slicer: Some(Rc::new(slicer)) }, Sources::default())
+                let slicer = Some(Rc::new(slicer));
+                (Painted { scene, chart: None, diagram: None, text: None, slicer, control: None }, Sources::default())
+            }
+            DrawingContent::Control(control) => {
+                let view = self.controls.get(&id).copied().unwrap_or_default();
+                // Its cells can lead elsewhere with any change, and there are few of them.
+                let value = input.workbook.control_value(input.sheet, drawing.id, input.environment).unwrap_or_default();
+                let (scene, control) = crate::controls::paint(cache, control, value, view, size);
+                let (scene, control) = (Rc::new(scene), Some(Rc::new(control)));
+                let painted = Painted { scene, chart: None, diagram: None, text: None, slicer: None, control };
+                (painted, Sources::default())
             }
             content => self.paint_figure(cache, input, content, &figure, size, turn_of(drawing).matrix()),
         };
@@ -431,6 +456,22 @@ impl DrawingLayer {
     /// Shows a slicer in another way. Returns whether that changes something.
     pub fn set_slicer_view(&mut self, sheet: SheetId, id: u32, view: SlicerView) -> bool {
         if self.slicers.insert((sheet, id), view).unwrap_or_default() == view {
+            return false;
+        }
+        if let Some(entry) = self.entries.get_mut(&(sheet, id)) {
+            entry.painted = None;
+        }
+        true
+    }
+
+    /// What the pointer does to a form control, and how a list is scrolled.
+    pub fn control_view(&self, sheet: SheetId, id: u32) -> ControlView {
+        self.controls.get(&(sheet, id)).copied().unwrap_or_default()
+    }
+
+    /// Shows a form control in another way. Returns whether that changes something.
+    pub fn set_control_view(&mut self, sheet: SheetId, id: u32, view: ControlView) -> bool {
+        if self.controls.insert((sheet, id), view).unwrap_or_default() == view {
             return false;
         }
         if let Some(entry) = self.entries.get_mut(&(sheet, id)) {
@@ -487,6 +528,7 @@ impl DrawingLayer {
             diagram: diagram.into_inner().filter(|_| is_graphic),
             text: text.map(Rc::new),
             slicer: None,
+            control: None,
         };
         (painted, sources.into_inner())
     }

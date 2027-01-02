@@ -5,6 +5,7 @@ use super::pointer::{Drag, Keys};
 use super::{GridRequest, SpreadsheetGrid};
 use crate::charts::free_drawing_name;
 use ferroui_base::{Point, Rect};
+use ferroui_spreadsheet_core::control::{ControlKind, FormControl};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
 use ferroui_spreadsheet_xlsx::DrawingObject;
 use std::sync::Arc;
@@ -15,7 +16,7 @@ pub(crate) struct NewDrawing {
     pub step: &'static str,
     /// The name of the drawing, which gets a number.
     pub stem: &'static str,
-    pub object: DrawingObject,
+    pub content: DrawingContent,
     /// A line goes from where the pointer is pressed to where it is released.
     pub is_line: bool,
     /// The size after a click, in pixels at 100%.
@@ -37,7 +38,7 @@ impl NewDrawing {
         Self {
             step: "Insert Shape",
             stem: if is_line { "Connector" } else { "Shape" },
-            object,
+            content: DrawingContent::Other(Arc::new(object)),
             is_line,
             size: (96.0, 96.0),
             opens: false,
@@ -45,8 +46,23 @@ impl NewDrawing {
     }
 
     pub fn text_box() -> Self {
-        let object = DrawingObject::text_box("");
-        Self { step: "Insert Text Box", stem: "TextBox", object, is_line: false, size: (192.0, 96.0), opens: true }
+        let content = DrawingContent::Other(Arc::new(DrawingObject::text_box("")));
+        Self { step: "Insert Text Box", stem: "TextBox", content, is_line: false, size: (192.0, 96.0), opens: true }
+    }
+
+    pub fn control(kind: ControlKind) -> Self {
+        let size = match kind {
+            ControlKind::Button => (96.0, 32.0),
+            ControlKind::CheckBox | ControlKind::OptionButton => (112.0, 22.0),
+            ControlKind::DropDown => (128.0, 22.0),
+            ControlKind::ListBox => (128.0, 98.0),
+            ControlKind::ScrollBar => (17.0, 128.0),
+            ControlKind::SpinButton => (22.0, 42.0),
+            ControlKind::Label => (96.0, 20.0),
+            ControlKind::GroupBox => (192.0, 128.0),
+        };
+        let content = DrawingContent::Control(Arc::new(FormControl::new(kind)));
+        Self { step: "Insert Control", stem: kind.name(), content, is_line: false, size, opens: false }
     }
 
     /// The other corner. With Shift a shape is as wide as it is high, and a line has an angle of
@@ -112,11 +128,20 @@ impl SpreadsheetGrid {
         let Some(anchor) = self.anchor_in(&layout, &frame, &Anchor::between_cells(AnchorBehavior::MoveAndSize)) else {
             return;
         };
+        if let DrawingContent::Control(control) = &new.content {
+            let mut control = FormControl::clone(control);
+            control.is_horizontal = control.kind == ControlKind::ScrollBar && frame.width > frame.height;
+            let sheet = session.active_sheet();
+            if let Some(id) = session.edit(new.step, None, |workbook| workbook.insert_control(sheet, control, anchor)) {
+                self.select_drawings(&[id]);
+            }
+            return;
+        }
         let name = session.read_sheet(|_, sheet| free_drawing_name(sheet, new.stem)).unwrap_or_default();
         let drawing = Drawing {
             flip_horizontal: new.is_line && end.x < start.x,
             flip_vertical: new.is_line && end.y < start.y,
-            ..Drawing::new(name, anchor, DrawingContent::Other(Arc::new(new.object)))
+            ..Drawing::new(name, anchor, new.content)
         };
         if let Some(id) = self.insert_drawing(new.step, drawing).filter(|_| new.opens) {
             self.request(&GridRequest::OpenDrawing(id));

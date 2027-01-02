@@ -14,10 +14,11 @@ use ferroui_controls::{
 };
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{function_help, help_of};
+use ferroui_spreadsheet_core::control::ControlInput;
 use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::formula::tokens::{call_at, tokens, TokenKind};
 use ferroui_spreadsheet_core::pivot::PivotButton;
-use ferroui_spreadsheet_rendering::Hit;
+use ferroui_spreadsheet_rendering::{Hit, PaintedControl};
 use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -27,6 +28,10 @@ const MOST: usize = 60;
 /// How many items of a list are shown.
 const MOST_ITEMS: usize = 2000;
 
+/// The height of the list, and of an item where the list says how many it shows.
+const LIST: f64 = 260.0;
+const LIST_ROW: f64 = 22.0;
+
 /// What the open list is for.
 #[derive(Clone, Debug, PartialEq)]
 enum ListKind {
@@ -34,6 +39,8 @@ enum ListKind {
     Complete(Range<usize>),
     /// It is the value of the cell.
     Value(CellRef),
+    /// It is chosen in a drop-down above the cells, by its number.
+    Control(u32),
 }
 
 /// The popups of the grid. Each one is made when it is needed first.
@@ -48,6 +55,8 @@ pub(super) struct Assist {
     noted: Option<CellRef>,
     /// Counts the cells the pointer goes over, so that only the last one shows its note.
     hovered: Rc<Cell<u64>>,
+    /// The drop-down whose list the last press closed.
+    closed: Option<u32>,
 }
 
 pub(crate) fn popup_with(owner: &SpreadsheetGrid, child: impl Into<Ref<Control>>) -> Ref<Popup> {
@@ -81,14 +90,28 @@ impl SpreadsheetGrid {
     }
 
     fn close_list(&self) {
-        let list = {
+        let (kind, list) = {
             let mut assist = self.assist.borrow_mut();
-            assist.kind = None;
-            assist.list.as_ref().map(|(popup, _)| popup.clone())
+            (assist.kind.take(), assist.list.as_ref().map(|(popup, _)| popup.clone()))
         };
         if let Some(list) = list {
             list.set_is_open(false);
         }
+        if let Some(ListKind::Control(id)) = kind {
+            self.set_control_open(id, false);
+        }
+    }
+
+    /// A press closes the list of a drop-down, also one on the drop-down itself.
+    pub(super) fn close_control_list(&self) {
+        let open = match self.assist.borrow().kind {
+            Some(ListKind::Control(id)) => Some(id),
+            _ => None,
+        };
+        if open.is_some() {
+            self.close_list();
+        }
+        self.assist.borrow_mut().closed = open;
     }
 
     /// Whether a list of suggestions or values is open.
@@ -109,7 +132,6 @@ impl SpreadsheetGrid {
         }
         let list = ListBox::new();
         list.set_focusable(false);
-        list.set_max_height(260.0);
         ScrollViewer::set_horizontal_scroll_bar_visibility_on(&list, ScrollBarVisibility::Disabled);
         let weak = self.to_ref().downgrade();
         list.pointer_released(move |_, _: &PointerReleasedEventArgs| {
@@ -163,6 +185,7 @@ impl SpreadsheetGrid {
                 rows.add(Some(Rc::new(item.upcast::<Control>())));
             }
         }
+        list.set_max_height(LIST);
         list.set_selected_index(i32::try_from(chosen).unwrap_or(0));
         popup.set_placement_rect(Some(place));
         popup.set_is_open(true);
@@ -182,10 +205,10 @@ impl SpreadsheetGrid {
 
     /// Takes the chosen item of the list. Says whether there was one.
     fn accept_item(&self) -> bool {
-        let (kind, item) = {
+        let (kind, chosen, item) = {
             let assist = self.assist.borrow();
             let chosen = assist.list.as_ref().and_then(|(_, list)| usize::try_from(list.selected_index()).ok());
-            (assist.kind.clone(), chosen.and_then(|chosen| assist.items.get(chosen).cloned()))
+            (assist.kind.clone(), chosen, chosen.and_then(|chosen| assist.items.get(chosen).cloned()))
         };
         let (Some(kind), Some(item)) = (kind, item) else {
             return false;
@@ -195,6 +218,10 @@ impl SpreadsheetGrid {
             ListKind::Complete(range) => {
                 let is_function = help_of(&item).is_some();
                 self.replace_typed(range, &if is_function { format!("{item}(") } else { item });
+            }
+            ListKind::Control(id) => {
+                let item = chosen.and_then(|chosen| u32::try_from(chosen).ok());
+                self.use_control(id, ControlInput::Items(item.into_iter().collect()));
             }
             ListKind::Value(cell) => {
                 if let Some(session) = self.session() {
@@ -219,11 +246,11 @@ impl SpreadsheetGrid {
             Key::PageUp => self.move_choice(-10),
             Key::PageDown => self.move_choice(10),
             Key::Tab if e.key_modifiers.is_empty() => return self.accept_item(),
-            Key::Enter if matches!(kind, ListKind::Value(_)) => return self.accept_item(),
+            Key::Enter if !matches!(kind, ListKind::Complete(_)) => return self.accept_item(),
             Key::Escape => self.close_list(),
             Key::LeftShift | Key::RightShift | Key::LeftCtrl | Key::RightCtrl | Key::LeftAlt | Key::RightAlt => return false,
             _ => {
-                if matches!(kind, ListKind::Value(_)) {
+                if !matches!(kind, ListKind::Complete(_)) {
                     self.close_list();
                     // Alt+Up closes it as Alt+Down opened it.
                     return e.key_modifiers == KeyModifiers::ALT && e.key == Key::Up;
@@ -232,6 +259,24 @@ impl SpreadsheetGrid {
             }
         }
         true
+    }
+
+    /// Opens the list of a drop-down above the cells.
+    pub(super) fn open_control_list(&self, id: u32, painted: &PaintedControl) {
+        if self.assist.borrow_mut().closed.take() == Some(id) || painted.value.items.is_empty() {
+            return;
+        }
+        let Some(place) = self.bounds_of_drawing(id) else { return };
+        let items = painted.value.items.iter().take(MOST_ITEMS).map(|item| (item.to_string(), "")).collect();
+        let chosen = painted.value.selected.first().map_or(0, |item| *item as usize);
+        let (_, list) = self.list();
+        list.set_min_width(place.width);
+        self.show_list(ListKind::Control(id), items, chosen, place);
+        list.set_max_height(f64::from(painted.control.lines) * LIST_ROW);
+        if painted.value.selected.is_empty() {
+            list.set_selected_index(-1);
+        }
+        self.set_control_open(id, true);
     }
 
     /// Opens the list of values for the active cell: those of its rule, or those of its column.

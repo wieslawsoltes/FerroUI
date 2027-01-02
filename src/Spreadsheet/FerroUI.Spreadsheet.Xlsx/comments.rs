@@ -5,6 +5,7 @@ use crate::strings::{read_rich_text, write_rich_text};
 use crate::text::{encode_text, text_element, Attributes, Build};
 use ferroui_openxml::xml::{decode, Node, Writer};
 use ferroui_openxml::{Element, Ns, SmallStr};
+use ferroui_spreadsheet_core::drawing::Marker;
 use ferroui_spreadsheet_core::worksheet::{Comment, RichText, ThreadEntry};
 use ferroui_spreadsheet_core::{CellRef, Worksheet};
 use rustc_hash::FxHashMap;
@@ -112,7 +113,7 @@ fn read_vml(bytes: &[u8]) -> Option<Element> {
 }
 
 /// The width of a column and the height of a row in points, for a font with digits of 7 pixels.
-fn size(sheet: &Worksheet, column: u32, row: u32) -> (f64, f64) {
+fn size_of(sheet: &Worksheet, column: u32, row: u32) -> (f64, f64) {
     ((sheet.columns.size(column) * 7.0).round() * 0.75, sheet.rows.size(row))
 }
 
@@ -132,8 +133,8 @@ fn read_anchor(text: &str, cell: CellRef, sheet: &Worksheet) -> Option<[f64; 4]>
             sum(end, begin).map(|sum| -sum)
         }
     };
-    let width = |column: u32| size(sheet, column, 0).0;
-    let height = |row: u32| size(sheet, 0, row).1;
+    let width = |column: u32| size_of(sheet, column, 0).0;
+    let height = |row: u32| size_of(sheet, 0, row).1;
     let left = between(cell.column, from.0, &width)? + from.1;
     let top = between(cell.row, from.2, &height)? + from.3;
     let right = between(cell.column, to.0, &width)? + to.1;
@@ -144,7 +145,7 @@ fn read_anchor(text: &str, cell: CellRef, sheet: &Worksheet) -> Option<[f64; 4]>
 /// Where a note is that nobody moved: to the right of its cell, and a little above.
 fn default_bounds(sheet: &Worksheet, cell: CellRef) -> [f64; 4] {
     let top = if cell.row == 0 { 1.5 } else { -7.5 };
-    [size(sheet, cell.column, cell.row).0 + 11.25, top, 108.0, 59.25]
+    [size_of(sheet, cell.column, cell.row).0 + 11.25, top, 108.0, 59.25]
 }
 
 fn write_anchor(bounds: [f64; 4], cell: CellRef, sheet: &Worksheet) -> String {
@@ -165,14 +166,36 @@ fn write_anchor(bounds: [f64; 4], cell: CellRef, sheet: &Worksheet) -> String {
         }
         (index, (offset / 0.75).round() as u32)
     };
-    let width = |column: u32| size(sheet, column, 0).0;
-    let height = |row: u32| size(sheet, 0, row).1;
+    let width = |column: u32| size_of(sheet, column, 0).0;
+    let height = |row: u32| size_of(sheet, 0, row).1;
     let [left, top, w, h] = bounds;
     let (from_column, dx) = walk(cell.column, left, &width);
     let (from_row, dy) = walk(cell.row, top, &height);
     let (to_column, dx2) = walk(cell.column, left + w, &width);
     let (to_row, dy2) = walk(cell.row, top + h, &height);
     format!("{from_column}, {dx}, {from_row}, {dy}, {to_column}, {dx2}, {to_row}, {dy2}")
+}
+
+/// The cells that a place with a size is between, all in EMU. The offsets of the place can be longer
+/// than its cell.
+pub(crate) fn write_cells(from: Marker, size: (i64, i64), sheet: &Worksheet) -> (Marker, Marker) {
+    let walk = |mut index: u32, mut offset: i64, length: &dyn Fn(u32) -> f64| {
+        for _ in 0..100_000 {
+            let length = (length(index) * 12_700.0).round() as i64;
+            if offset < length {
+                break;
+            }
+            offset -= length;
+            index += 1;
+        }
+        (index, offset)
+    };
+    let corner = |across: i64, down: i64| {
+        let (column, column_offset) = walk(from.cell.column, from.column_offset + across, &|column| size_of(sheet, column, 0).0);
+        let (row, row_offset) = walk(from.cell.row, from.row_offset + down, &|row| size_of(sheet, 0, row).1);
+        Marker { cell: CellRef::new(row, column), column_offset, row_offset }
+    };
+    (corner(0, 0), corner(size.0, size.1))
 }
 
 /// An identifier for an entry that has none: the same one every time it is written.
@@ -327,21 +350,26 @@ pub(crate) fn write_people(old: Option<Element>, people: &People) -> Vec<u8> {
     root.to_part()
 }
 
+/// A drawing for older versions without shapes.
+pub(crate) fn empty_shapes(number: u32) -> Element {
+    let mut root = Element::new(Ns::NONE, "xml");
+    root.declarations = vec![("v".into(), Ns::V), ("o".into(), Ns::O), ("x".into(), Ns::XVML)];
+    let mut map = Element::new(Ns::O, "idmap");
+    map.set_attr(Ns::V, "ext", "edit");
+    map.set("data", number.to_string());
+    let mut layout = Element::new(Ns::O, "shapelayout");
+    layout.set_attr(Ns::V, "ext", "edit");
+    root.push(layout.with_child(map));
+    root
+}
+
 /// The drawing of the notes. Each worksheet has the identifiers of 1024 shapes for itself.
 fn write_vml(sheet: &Worksheet, shapes: Option<&Element>, number: u32) -> Vec<u8> {
     let v = |local: &str| Element::new(Ns::V, local);
-    let mut root = shapes.cloned().unwrap_or_else(|| {
-        let mut root = Element::new(Ns::NONE, "xml");
-        root.declarations = vec![("v".into(), Ns::V), ("o".into(), Ns::O), ("x".into(), Ns::XVML)];
-        let mut map = Element::new(Ns::O, "idmap");
-        map.set_attr(Ns::V, "ext", "edit");
-        map.set("data", number.to_string());
-        let mut layout = Element::new(Ns::O, "shapelayout");
-        layout.set_attr(Ns::V, "ext", "edit");
-        root.push(layout.with_child(map));
-        root
-    });
-    if !root.elements().any(|shape| shape.local == "shapetype" && shape.attr("id") == Some("_x0000_t202")) {
+    let mut root = shapes.cloned().unwrap_or_else(|| empty_shapes(number));
+    if !sheet.comments.is_empty()
+        && !root.elements().any(|shape| shape.local == "shapetype" && shape.attr("id") == Some("_x0000_t202"))
+    {
         let mut kind = v("shapetype");
         for (name, value) in [("id", "_x0000_t202"), ("coordsize", "21600,21600"), ("path", "m,l,21600r21600,l21600,xe")] {
             kind.set(name, value);

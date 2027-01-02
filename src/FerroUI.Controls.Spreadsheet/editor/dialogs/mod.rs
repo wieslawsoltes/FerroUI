@@ -6,6 +6,7 @@ mod auditing;
 mod cells;
 mod charts;
 pub(crate) mod conditional;
+mod controls;
 mod data;
 mod format;
 mod functions;

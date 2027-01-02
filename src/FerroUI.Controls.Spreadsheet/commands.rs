@@ -377,6 +377,9 @@ commands! {
     SlicerMultiSelect, "Multi-Select", "Alt+S";
     ClearSlicer, "Clear Filter from Slicer", "Alt+C";
 
+    // Form controls
+    FormatControl, "Format Control…", "";
+
     // Drawings
     BringToFront, "Bring to Front", "";
     BringForward, "Bring Forward", "";
@@ -508,7 +511,7 @@ impl EditorCommand {
             C::InsertPivotChart => "PivotChart",
             C::PivotFieldButtons => "Field",
             C::InsertSlicer | C::PivotConnections => "Filter",
-            C::SlicerSettings => "Settings",
+            C::SlicerSettings | C::FormatControl => "Settings",
             C::SlicerConnections => "PivotTable",
             C::SlicerMultiSelect => "SelectObjects",
             C::ClearSlicer => "FilterClear",

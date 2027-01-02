@@ -17,8 +17,10 @@ use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInt
 use ferroui_rendering_contracts::rendering::testing::ManualRenderLoop;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{ConditionKind, ConditionalFormat};
+use ferroui_spreadsheet_core::control::{ControlInput, ControlKind, FormControl};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
 use ferroui_spreadsheet_core::edit::{Arrange, Clear, Document, Entry, Merge, Shift, SlicerTarget};
+use ferroui_spreadsheet_core::formula::parse_formula;
 use ferroui_spreadsheet_core::problems::ProblemSet;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle, Color, Fill, HorizontalAlignment, StyleChange, VerticalAlignment};
 use ferroui_spreadsheet_core::worksheet::{Comment, SheetView, ViewMode};
@@ -198,7 +200,7 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomN
     let drawings = &document.workbook().sheet(sheet).expect("the worksheet is there").drawings;
     let one = (!drawings.is_empty()).then(|| drawings[random.below(drawings.len() as u32) as usize].clone());
     let other = drawing(document, sheet, random);
-    let what = random.below(8);
+    let what = random.below(10);
     let places = [random.below(4) as usize, random.below(7) as usize];
     let result = match (what, one) {
         (5 | 6, _) => document.edit("slicer", |book| {
@@ -223,6 +225,15 @@ fn change_drawings(document: &mut Document, sheet: SheetId, random: &mut RandomN
         }
         (3, Some(one)) => document.edit("delete", |book| book.remove_drawings(sheet, &[one.id])),
         (4, Some(one)) => document.edit("order", |book| book.arrange_drawings(sheet, &[one.id], Arrange::ToBack)),
+        (8 | 9, _) => document.edit("control", |book| {
+            let cell = |by: usize| RangeRef::cell(CellRef::new((places[0] + by) as u32, places[1] as u32));
+            let mut control = FormControl::new(ControlKind::ALL[(places[0] + places[1]) % 9]);
+            control.link = parse_formula(&cell(0).to_string()).ok().map(Arc::new);
+            control.source = parse_formula(&cell(0).union(&cell(5)).to_string()).ok().map(Arc::new);
+            let id = book.insert_control(sheet, control, other.anchor)?;
+            let input = [ControlInput::Press, ControlInput::Value(7), ControlInput::Items(vec![1])][places[1] % 3].clone();
+            book.use_control(sheet, id, &input, &CalculationEnvironment::default())
+        }),
         _ => document.edit("insert", |book| book.add_drawing(sheet, other).map(|_| ())),
     };
     format!("drawing {what} {result:?}")

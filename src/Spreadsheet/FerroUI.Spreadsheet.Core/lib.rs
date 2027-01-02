@@ -7,6 +7,7 @@
 pub mod address;
 pub mod calc;
 pub mod conditional;
+pub mod control;
 pub mod date;
 pub mod drawing;
 pub mod edit;

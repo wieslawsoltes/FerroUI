@@ -2,6 +2,7 @@
 
 use crate::cells::{read_cells, CellContext, CellExtras, CellWriter};
 use crate::conditional::{read_conditional_formats, write_conditional_formats};
+use crate::controls::{unwrap_list, wrap_list};
 use crate::filters::{read_auto_filter, write_auto_filter};
 use crate::names::Named;
 use crate::sparklines::{read_sparklines, write_sparklines};
@@ -128,7 +129,7 @@ pub(crate) fn read_sheet(
             read_axes(&source, sheet);
             source.extras = read_cells(&mut reader, sheet, context)?;
         } else {
-            source.children.push(reader.read_element()?);
+            source.children.push(unwrap_list(reader.read_element()?));
         }
     }
     read_children(&mut source, sheet, dxfs, relationships);
@@ -896,7 +897,8 @@ pub(crate) fn write_sheet(
     if !root.declarations.iter().any(|(_, ns)| *ns == Ns::R) {
         root.declarations.push(("r".into(), Ns::R));
     }
-    root.children = children.into_iter().map(Node::Element).collect();
+    let children = children.into_iter().map(|child| if child.local == "controls" { wrap_list(child) } else { child });
+    root.children = children.map(Node::Element).collect();
     root.to_part()
 }
 

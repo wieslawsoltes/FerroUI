@@ -2,6 +2,7 @@
 
 use crate::cells::{CellContext, CellWriter};
 use crate::comments::{read_comments, read_people, write_comments, write_people, CommentSource, People};
+use crate::controls::{read_controls, with_shapes, write_control_list, write_controls, ControlEntry, WrittenControl};
 use crate::drawings::{free_uri, read_drawings, DrawingWriter};
 use crate::embedded::{copy_pictures, lost_relationships, read_objects, shown_objects, update_shapes, write_list, LISTS};
 use crate::names::Named;
@@ -18,6 +19,7 @@ use ferroui_drawingml::theme::Theme;
 use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, relative_target, Element, Error, Ns, Package, Result, SmallStr};
 use ferroui_spreadsheet_core::calc::{areas_of, can_be_array, CalculationEnvironment};
+use ferroui_spreadsheet_core::drawing::{Drawing, DrawingContent};
 use ferroui_spreadsheet_core::formula::{Area, Reference, SheetPrefix};
 use ferroui_spreadsheet_core::pivot::{PivotCache, PivotTable};
 use ferroui_spreadsheet_core::slicer::SlicerSource;
@@ -46,6 +48,7 @@ pub(crate) struct SheetEntry {
     /// The numbers of the objects of other programs that are among the drawings.
     pub objects: Vec<u32>,
     pub slicers: Vec<SlicerPart>,
+    pub controls: Vec<ControlEntry>,
 }
 
 /// The colors of a theme in the order of their numbers in files.
@@ -297,10 +300,13 @@ fn read_tab(tab: &Tab, mut sheet: Worksheet, shared: &Shared) -> Result<(Workshe
         sheet.drawings = Arc::new(read_drawings(package, part.uri(), &part.element()?));
     }
     entry.slicers = read_parts(package, &tab.uri, &entry)?;
-    let shapes = entry.comments.shapes.as_ref().zip(shapes_uri);
-    if entry.sheet.child("oleObjects").is_some() {
-        read_objects(package, (&entry.sheet, &tab.uri), shapes, Arc::make_mut(&mut sheet.drawings));
-        entry.objects = shown_objects(&sheet.drawings);
+    let has_list = LISTS.iter().any(|list| entry.sheet.child(list).is_some());
+    if has_list || entry.comments.shapes.is_some() {
+        let drawings = Arc::make_mut(&mut sheet.drawings);
+        entry.controls = read_controls(package, (&entry.sheet, &tab.uri), &mut entry.comments.shapes, drawings);
+        let shapes = entry.comments.shapes.as_ref().zip(shapes_uri);
+        read_objects(package, (&entry.sheet, &tab.uri), shapes, drawings);
+        entry.objects = shown_objects(drawings);
     }
     Ok((sheet, entry))
 }
@@ -587,8 +593,10 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             let is_active = active == Some(sheet.id);
             let is_same = original.is_some_and(|original| original.is_same_sheet(workbook, sheet.id));
             let drawings_changed = !old.is_some_and(|old| Arc::ptr_eq(&old.drawings, &sheet.drawings));
-            // Embedded objects are in the drawing of the notes, too.
-            let objects_changed = drawings_changed && entry.is_some_and(|entry| !entry.objects.is_empty());
+            // Embedded objects and controls are in the drawing of the notes, too.
+            let is_control = |drawing: &Drawing| matches!(drawing.content, DrawingContent::Control(_));
+            let has_any = |entry: &SheetEntry| !entry.objects.is_empty() || !entry.controls.is_empty();
+            let objects_changed = drawings_changed && (entry.is_some_and(has_any) || sheet.drawings.iter().any(is_control));
             let number = entry.map_or_else(
                 || {
                     next_number += 1;
@@ -653,7 +661,7 @@ pub(crate) fn write_package(workbook: &Workbook, source: &Source, format: FileFo
             _ if lost.contains(&item.id) => false,
             rel::WORKSHEET_COMMENTS | rel::WORKSHEET_THREADED_COMMENTS => !plan.comments_changed,
             rel::VML_DRAWING => !(plan.comments_changed && drawing == Some(&item.id)),
-            rel::DRAWINGS | rel::SLICERS => !plan.drawings_changed,
+            rel::DRAWINGS | rel::SLICERS | rel::CONTROL_PROPERTIES => !plan.drawings_changed,
             rel::TABLE_DEFINITION => false,
             rel::PIVOT_TABLE => item.external || !is_lost(&item.target),
             _ => true,
@@ -988,17 +996,27 @@ impl WorkbookWriter<'_> {
         let sheet = plan.sheet;
         let mut parts = SheetParts { elements: Vec::new(), replaced: Vec::new(), slicers: None };
         let objects = plan.entry.map_or(&[][..], |entry| &entry.objects);
+        let known = plan.entry.map_or(&[][..], |entry| &entry.controls);
+        let old_shapes = plan.entry.and_then(|entry| entry.comments.shapes.as_ref());
+        let controls = match plan.drawings_changed || plan.comments_changed {
+            true => write_controls(sheet, known, old_shapes, plan.number),
+            false => Vec::new(),
+        };
         if plan.drawings_changed {
-            if let Some(entry) = plan.entry.filter(|_| !objects.is_empty()) {
-                for (local, list) in LISTS.iter().filter_map(|local| Some((*local, entry.sheet.child(local)?))) {
-                    parts.replaced.push(local);
-                    parts.elements.extend(write_list(list, objects, &sheet.drawings));
-                }
+            let mut new: Vec<Element> = controls.iter().map(|control| add_control(package, uri, control)).collect();
+            for local in LISTS {
+                let old = plan.entry.and_then(|entry| entry.sheet.child(local));
+                let list = old.and_then(|list| write_list(list, objects, &sheet.drawings));
+                parts.replaced.push(local);
+                parts.elements.extend(match local {
+                    "controls" => write_control_list(list, known, std::mem::take(&mut new)),
+                    _ => list,
+                });
             }
             parts.replaced.push("drawing");
             if !sheet.drawings.is_empty() {
                 let drawing = free_uri(package, "/xl/drawings/drawing1.xml");
-                self.drawings.write(package, &drawing, &sheet.drawings, objects);
+                self.drawings.write(package, &drawing, &sheet.drawings, objects, &controls);
                 let id = package.rels_mut(uri).add(rel::DRAWINGS, &relative_target(uri, &drawing), false);
                 parts.elements.push(Element::x("drawing").with_attr_ns(Ns::R, "id", id));
             }
@@ -1021,6 +1039,7 @@ impl WorkbookWriter<'_> {
             if let Some(shapes) = shapes.as_mut().filter(|_| !objects.is_empty()) {
                 update_shapes(shapes, objects, &sheet.drawings);
             }
+            let shapes = with_shapes(shapes, &controls, plan.number);
             let comments = write_comments(sheet, source, shapes.as_ref(), plan.number, &mut self.people);
             let mut add = |name: &str, rel_type: &str, content_type: &str, data: Option<Vec<u8>>| {
                 let data = data?;
@@ -1077,6 +1096,13 @@ impl WorkbookWriter<'_> {
         debug_assert!(self.workbook.sheet(sheet.id).is_some());
         write_sheet(sheet, source, parts, &mut self.dxfs, package.rels_mut(uri), plan.is_selected)
     }
+}
+
+/// Adds the part of a form control, and gives what the worksheet part has of it.
+fn add_control(package: &mut Package, uri: &str, control: &WrittenControl) -> Element {
+    let part = free_uri(package, "/xl/ctrlProps/ctrlProp1.xml");
+    let data = control.properties.to_part();
+    control.item(&package.add_related(uri, rel::CONTROL_PROPERTIES, &part, ct::CONTROL_PROPERTIES, data))
 }
 
 /// The children of the workbook part in the order a file has to have them in.

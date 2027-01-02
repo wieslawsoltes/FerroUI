@@ -2,6 +2,7 @@
 //! cells in a formula.
 
 use super::charts::ChartDrag;
+use super::controls::ControlDrag;
 use super::diagrams::NodeDrag;
 use super::drawings::DrawingHandle;
 use super::editing::CellEditMode;
@@ -114,6 +115,8 @@ pub(super) enum Drag {
     Node(NodeDrag),
     /// Buttons of a slicer, or its scroll bar.
     Slicer(SlicerDrag),
+    /// A form control that is used.
+    Control(ControlDrag),
     /// The end of the selection in the text of a shape.
     Text {
         now: Point,
@@ -219,7 +222,8 @@ impl SpreadsheetGrid {
                 self.zoom_at(to.clamp(f64::from(MIN_ZOOM), f64::from(MAX_ZOOM)), e.get_position(Some(self)));
             }
         } else {
-            if self.wheel_slicer(e.get_position(Some(self)), delta) {
+            let at = e.get_position(Some(self));
+            if self.wheel_slicer(at, delta) || self.wheel_control(at, delta) {
                 e.set_handled(true);
                 return;
             }
@@ -318,6 +322,7 @@ impl SpreadsheetGrid {
             Drag::None => return false,
             Drag::Reference { at, before, .. } => self.move_reference(at, before),
             Drag::Slicer(drag) => self.end_slicer_drag(&drag),
+            Drag::Control(drag) => self.end_control_drag(&drag),
             _ => {}
         }
         self.update_overlay();
@@ -346,6 +351,7 @@ impl SpreadsheetGrid {
     // A press
 
     fn press(&self, at: Point, clicks: i32, keys: Keys) {
+        self.close_control_list();
         if self.press_split(at, clicks) {
             return;
         }
@@ -1043,6 +1049,7 @@ impl SpreadsheetGrid {
             Nothing,
             SelectText,
             Slice,
+            Control,
             Split((bool, bool)),
             Draw,
             Extend(Line),
@@ -1135,6 +1142,7 @@ impl SpreadsheetGrid {
                 Then::Draw
             }
             Drag::Slicer(_) => Then::Slice,
+            Drag::Control(_) => Then::Control,
             Drag::Text { now } => {
                 let is_moved = Point::distance(at, *now) >= 1.0;
                 *now = at;
@@ -1158,6 +1166,7 @@ impl SpreadsheetGrid {
             Then::Draw => self.update_overlay(),
             Then::SelectText => self.put_caret(at, true),
             Then::Slice => self.drag_slicer(at),
+            Then::Control => self.drag_control(at),
             Then::Split(lines) => self.move_split(at, lines, false),
             Then::Extend(line) => {
                 let end = self.anchor.get();
@@ -1189,6 +1198,10 @@ impl SpreadsheetGrid {
                 | Drag::Reference { .. }
                 | Drag::Drawings { .. }
         );
+        // The timer is that of a button of a form control.
+        if matches!(&*self.drag.borrow(), Drag::Control(_)) {
+            return;
+        }
         if !scrolls || self.beyond(at) == Vector::default() {
             *self.auto_scroll.borrow_mut() = None;
             return;
@@ -1291,6 +1304,7 @@ impl SpreadsheetGrid {
             Drag::Chart(drag) => self.release_chart(&drag),
             Drag::Node(drag) => self.release_node(&drag),
             Drag::Slicer(drag) => self.release_slicer(&drag, at),
+            Drag::Control(drag) => self.release_control(&drag, at),
             Drag::Marquee { start, now } => self.select_drawings_in(Rect::from_points(start, now)),
             Drag::Place { start, .. } => self.place_new(start, at, keys),
             _ => {}

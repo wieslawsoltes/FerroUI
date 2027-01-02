@@ -1,7 +1,7 @@
 //! What screen readers and other programs that help people find in a spreadsheet: the cells on the
 //! screen that hold something, the drawings, and the tabs of the worksheets.
 
-use crate::charts::{is_chart, is_diagram, is_slicer};
+use crate::charts::{is_chart, is_control, is_diagram, is_slicer};
 use crate::grid::SpreadsheetGrid;
 use crate::objects::is_picture;
 use crate::session::{now, SpreadsheetSession};
@@ -9,6 +9,7 @@ use crate::tabs::SheetTabs;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
 use ferroui_controls_office::{AutomationParts, PartChoice, PartState, PartsAutomationPeer};
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::edit::Entry;
 use ferroui_spreadsheet_core::{CellRef, RangeRef, SheetId, Workbook, Worksheet};
 use std::rc::Rc;
@@ -53,6 +54,20 @@ pub(crate) fn spoken_name(workbook: &Workbook, sheet: &Worksheet, cell: CellRef)
     add(sheet.hyperlink_at(cell).is_some(), "has link");
     add(sheet.filters().any(|filter| filter.range.start.row == cell.row && filter.range.contains(cell)), "has filter");
     name
+}
+
+fn kind_of_control(kind: ControlKind) -> AutomationControlType {
+    match kind {
+        ControlKind::Button => AutomationControlType::Button,
+        ControlKind::CheckBox => AutomationControlType::CheckBox,
+        ControlKind::OptionButton => AutomationControlType::RadioButton,
+        ControlKind::DropDown => AutomationControlType::ComboBox,
+        ControlKind::ListBox => AutomationControlType::List,
+        ControlKind::SpinButton => AutomationControlType::Spinner,
+        ControlKind::ScrollBar => AutomationControlType::ScrollBar,
+        ControlKind::Label => AutomationControlType::Text,
+        ControlKind::GroupBox => AutomationControlType::Group,
+    }
 }
 
 struct GridParts(WeakRef<SpreadsheetGrid>);
@@ -129,15 +144,21 @@ impl AutomationParts for GridParts {
                     });
                 }
                 let description = drawing.description.trim();
+                let control = sheet.control(id);
                 return Some(PartState {
-                    kind: if is_chart(drawing) || is_diagram(drawing) || is_picture(drawing) {
+                    kind: if let Some(control) = control {
+                        kind_of_control(control.kind)
+                    } else if is_chart(drawing) || is_diagram(drawing) || is_picture(drawing) {
                         AutomationControlType::Image
                     } else {
                         AutomationControlType::Group
                     },
-                    name: drawing.name.to_string(),
+                    name: match control {
+                        Some(control) if !control.text.is_empty() => control.text.to_string(),
+                        _ => drawing.name.to_string(),
+                    },
                     description: (!description.is_empty()).then(|| description.to_owned()),
-                    value: None,
+                    value: control.and_then(|_| grid.value_of_control(id)),
                     bounds: grid.bounds_of_drawing(id).unwrap_or_default(),
                     is_selected: Some(grid.selected_drawings().contains(&id)),
                 });
@@ -202,16 +223,23 @@ impl AutomationParts for GridParts {
     }
 
     fn can_set_value(&self, part: u64) -> bool {
-        part & DRAWING == 0
-            && self
-                .read(|grid, workbook, sheet| {
-                    Some(!grid.is_read_only() && workbook.is_open(sheet.id, RangeRef::cell(cell_of(part))))
-                })
-                .unwrap_or(false)
+        if part & DRAWING != 0 {
+            let id = part as u32;
+            let can_change = |grid: &SpreadsheetGrid, sheet: &Worksheet| {
+                let drawing = sheet.drawings.iter().find(|drawing| drawing.id == id);
+                !grid.is_read_only() && drawing.is_some_and(is_control) && grid.value_of_control(id).is_some()
+            };
+            return item_of(part).is_none() && self.read(|grid, _, sheet| Some(can_change(grid, sheet))) == Some(true);
+        }
+        self.read(|grid, workbook, sheet| Some(!grid.is_read_only() && workbook.is_open(sheet.id, RangeRef::cell(cell_of(part)))))
+            .unwrap_or(false)
     }
 
     fn set_value(&self, part: u64, value: &str) -> bool {
-        let Some((_, session)) = self.edit().filter(|_| self.can_set_value(part)) else { return false };
+        let Some((grid, session)) = self.edit().filter(|_| self.can_set_value(part)) else { return false };
+        if part & DRAWING != 0 {
+            return grid.set_value_of_control(part as u32, value);
+        }
         let (sheet, cell) = (session.active_sheet(), cell_of(part));
         let rows = cell.row..=cell.row;
         let entry = Entry { text: value, now: now() };

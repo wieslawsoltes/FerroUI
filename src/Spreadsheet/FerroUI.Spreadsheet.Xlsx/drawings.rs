@@ -1,5 +1,6 @@
 //! The drawing part of a worksheet: pictures, charts and shapes, and where they are.
 
+use crate::controls::WrittenControl;
 use crate::embedded::EmbeddedObject;
 use crate::names::Named;
 use crate::text::{encode_text, Attributes, Build};
@@ -508,7 +509,14 @@ impl DrawingWriter {
 
     /// Writes the drawings of a worksheet as the part `uri`. `objects` are the numbers of the
     /// embedded objects that the worksheet has: others are pictures.
-    pub fn write(&mut self, package: &mut Package, uri: &str, drawings: &[Drawing], objects: &[u32]) {
+    pub fn write(
+        &mut self,
+        package: &mut Package,
+        uri: &str,
+        drawings: &[Drawing],
+        objects: &[u32],
+        controls: &[WrittenControl],
+    ) {
         package.add_part(uri, ct::DRAWINGS, Vec::new());
         let mut root = Element::new(Ns::XDR, "wsDr").with_declaration(Ns::XDR).with_declaration(Ns::A);
         for drawing in drawings {
@@ -518,6 +526,10 @@ impl DrawingWriter {
                     let mut frame = crate::slicers::write_frame(drawing, self.table_slicers.contains(&slicer.cache));
                     update_properties(&mut frame, drawing);
                     (frame, None)
+                }
+                DrawingContent::Control(_) => {
+                    let Some(control) = controls.iter().find(|control| control.id == drawing.id) else { continue };
+                    (control.place.clone(), Some((Ns::A14, None)))
                 }
                 DrawingContent::Other(payload) => {
                     let Some(mut object) = payload.as_any().downcast_ref::<DrawingObject>() else { continue };

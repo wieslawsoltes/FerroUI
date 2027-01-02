@@ -1,7 +1,9 @@
 //! A workbook: its worksheets, and what they share.
 
 use crate::address::{CellRef, RangeRef};
+use crate::control::FormControl;
 use crate::date::DateSystem;
+use crate::drawing::{Drawing, DrawingContent};
 use crate::filter::{Table, TableStyle};
 use crate::formula::{Area, Expression, Fate, Formula, FormulaKind, Reference, Relocation, SheetPrefix, StructureChange};
 use crate::pivot::PivotSource;
@@ -417,7 +419,6 @@ impl Workbook {
         &mut self,
         map: impl Fn(&dyn crate::drawing::DrawingPayload) -> Option<Arc<dyn crate::drawing::DrawingPayload>>,
     ) {
-        use crate::drawing::DrawingContent;
         for position in 0..self.sheets.len() {
             for index in 0..self.sheets[position].drawings.len() {
                 let DrawingContent::Other(payload) = &self.sheets[position].drawings[index].content else {
@@ -504,6 +505,18 @@ impl Workbook {
                     };
                     if let Some(new) = map(&Expression::Reference(source), id) {
                         line.source = if let Expression::Reference(source) = new { Some(source) } else { None };
+                        is_changed = true;
+                    }
+                }
+            }
+            let is_control = |drawing: &Drawing| matches!(drawing.content, DrawingContent::Control(_));
+            if changed.drawings.iter().any(is_control) {
+                for drawing in Arc::make_mut(&mut changed.drawings) {
+                    let DrawingContent::Control(control) = &mut drawing.content else { continue };
+                    let mut new = FormControl::clone(control);
+                    let count = new.formulas_mut().map(replace).filter(|is_new| *is_new).count();
+                    if count > 0 {
+                        *control = Arc::new(new);
                         is_changed = true;
                     }
                 }

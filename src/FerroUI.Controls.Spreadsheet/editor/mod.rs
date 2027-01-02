@@ -550,10 +550,21 @@ impl SpreadsheetEditor {
                 // A double click on a shape with a text changes that, and the look of the others.
                 let has_text = self.status().is_some_and(|status| status.is_enabled(EditorCommand::EditDrawingText));
                 let is_shape = has_text && self.grid().chart_part().is_none();
-                self.execute(if is_shape { EditorCommand::EditDrawingText } else { EditorCommand::FormatObject });
+                let is_control = !self.grid().selected_controls().is_empty();
+                self.execute(match (is_control, is_shape) {
+                    (true, _) => EditorCommand::FormatControl,
+                    (_, true) => EditorCommand::EditDrawingText,
+                    _ => EditorCommand::FormatObject,
+                });
             }
             GridRequest::Slice(cache, items) => {
                 self.slice(cache, items);
+            }
+            GridRequest::RunMacro(name) => {
+                if !name.is_empty() {
+                    let name = name.trim_start_matches("[0]!");
+                    self.tell("Run Macro", &format!("The macro {name} is kept in the file. It runs in Excel, not here."));
+                }
             }
             GridRequest::OpenAddress(address) => {
                 if !crate::util::open_address(self, address) {

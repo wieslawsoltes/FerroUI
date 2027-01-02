@@ -203,10 +203,11 @@ impl SpreadsheetGrid {
         None
     }
 
-    /// Charts and slicers stay upright.
+    /// Charts, slicers and form controls stay upright.
     pub(crate) fn can_turn(&self, id: u32) -> bool {
-        let is_upright =
-            |drawing: &Drawing| matches!(drawing.content, DrawingContent::Slicer(_)) || crate::charts::is_chart(drawing);
+        let is_upright = |drawing: &Drawing| {
+            matches!(drawing.content, DrawingContent::Slicer(_) | DrawingContent::Control(_)) || crate::charts::is_chart(drawing)
+        };
         self.read(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).is_some_and(|drawing| !is_upright(drawing)))
             == Some(true)
     }
@@ -235,6 +236,10 @@ impl SpreadsheetGrid {
         };
         if self.edit_mode().is_some() && (self.is_pointing() || !self.finish_edit()) {
             return false;
+        }
+        if self.is_used_by_press(id, keys) {
+            self.press_control(id, at, keys);
+            return true;
         }
         if self.press_shape_text(id, at, clicks, keys) || !self.is_read_only.get() && self.press_slicer(at, keys) {
             return true;
@@ -332,6 +337,9 @@ impl SpreadsheetGrid {
         let id = id?;
         if self.has_text_cursor(id, at) {
             return Some(StandardCursorType::Ibeam);
+        }
+        if self.is_used_by_press(id, Keys::default()) {
+            return Some(StandardCursorType::Hand);
         }
         if self.slicer_at(at).is_some_and(|(id, part)| part != SlicerPart::Frame || self.is_fixed(id)) {
             return Some(StandardCursorType::Arrow);

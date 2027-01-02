@@ -4,6 +4,7 @@ use super::{cells, drawings, formulas, page, EditorFlyout as F};
 use crate::commands::EditorCommand as C;
 use crate::editor::menus::{commands, Entry};
 use crate::editor::SpreadsheetEditor;
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::style::{Border, BorderStyle};
 
 /// The styles of a line, as the list of Excel has them.
@@ -179,6 +180,10 @@ fn fixed(flyout: F) -> Option<Vec<Entry>> {
             grouped(&[&[C::CompactForm, C::OutlineForm, C::TabularForm], &[C::RepeatItemLabels, C::DoNotRepeatItemLabels]])
         }
         F::PivotBlankRows => commands(&[C::InsertBlankRows, C::RemoveBlankRows]),
+        F::FormControls => {
+            let entry = |kind: ControlKind| other(kind.label(), move |editor| editor.draw_control(kind));
+            ControlKind::ALL.into_iter().map(entry).collect()
+        }
         F::GroupCells => commands(&[C::GroupCells]),
         F::UngroupCells => commands(&[C::UngroupCells, C::ClearOutline]),
         F::FreezePanes => commands(&[C::FreezePanes, C::FreezeTopRow, C::FreezeFirstColumn]),

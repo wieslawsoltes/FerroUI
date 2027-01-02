@@ -6,14 +6,16 @@ use crate::commands::EditorCommand as C;
 use crate::tests::{cell, range, run, session_with, settle, window_with, Stage, CONTROL, NONE, SHIFT};
 use crate::EditorContext;
 use ferroui_base::input::Key;
-use ferroui_base::{ObjectType, Ref, Upcast, Visual};
+use ferroui_base::{ObjectType, Point, Ref, Upcast, Visual};
 use ferroui_controls::documents::Run;
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::{Button, ComboBox, Control, DockPanel, TextBlock, TextBox};
 use ferroui_openxml_charts::ChartKind;
 use ferroui_spreadsheet_core::conditional::ConditionKind;
+use ferroui_spreadsheet_core::control::ControlKind;
 use ferroui_spreadsheet_core::drawing::DrawingContent;
 use ferroui_spreadsheet_core::edit::Entry;
+use ferroui_spreadsheet_core::formula::Expression;
 use ferroui_spreadsheet_core::problems::{Problem, ProblemSet};
 use ferroui_spreadsheet_core::{CellRef, CellValue, ErrorKind, SheetKind, Workbook};
 use ferroui_spreadsheet_xlsx::{FileFormat, Source};
@@ -1767,6 +1769,40 @@ fn only_some_kinds_of_charts_can_show_a_pivot_table() {
         stage.control.close_dialog();
         assert!(stage.control.insert_chart(ChartKind::ALL[0]));
         assert!(stage.control.status().unwrap().chart_buttons.is_some());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_form_control_is_put_on_the_cells_and_formatted() {
+    run(|| {
+        let stage = stage(&[("A1", "North"), ("A2", "South"), ("A3", "East")]);
+        assert!(!stage.control.status().unwrap().is_enabled(C::FormatControl));
+        assert!(stage.control.draw_control(ControlKind::DropDown));
+        stage.click_at(stage.at_grid(Point::new(300.0, 120.0)), NONE);
+        assert_eq!(stage.drawings(), 1);
+        let status = stage.control.status().unwrap();
+        assert!(status.has_control && !status.has_shape && !status.is_enabled(C::RotateRight));
+        // The keys for the format of cells are for what is selected.
+        stage.execute(C::FormatCells);
+        assert_eq!(stage.title(), "Format Control");
+        stage.type_in("Input range", "$A$1:$A$3");
+        stage.type_in("Cell link", "C1");
+        stage.accept();
+        assert!(!stage.control.has_dialog());
+        let control = || stage.control.grid().selected_controls()[0].1.clone();
+        let shown = |formula: &Option<std::sync::Arc<Expression>>| formula.as_ref().map(|formula| formula.to_string());
+        assert_eq!((shown(&control().source), shown(&control().link)), (Some("$A$1:$A$3".into()), Some("$C$1".into())));
+        let id = stage.control.grid().selected_drawings()[0];
+        assert!(stage.control.grid().set_value_of_control(id, "East"));
+        assert_eq!(stage.shown("C1"), "3");
+
+        // A copy has a name of its own, and both stay.
+        stage.execute(C::Copy);
+        stage.execute(C::Paste);
+        assert_eq!(stage.drawings(), 2);
+        stage.execute(C::DeleteDrawings);
+        assert_eq!(stage.drawings(), 1);
         stage.close();
     });
 }

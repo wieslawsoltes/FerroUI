@@ -6,6 +6,7 @@
 mod cache;
 mod canvas;
 mod changes;
+mod controls;
 mod diagrams;
 mod drawings;
 mod fit;
@@ -27,6 +28,7 @@ mod view;
 
 pub use cache::{Appearance, Cache, CellFont};
 pub use canvas::{Canvas, ImmediateCanvas, RecordingCanvas, SceneCanvas};
+pub use controls::{ControlPart, ControlView, PaintedControl};
 pub use diagrams::{lay_out_diagram, PaintedDiagram};
 pub use drawings::{
     anchor_after, anchor_area, anchor_at, cells_under, DrawingInput, DrawingLayer, DrawingPlace, Painted, PaintedChart,

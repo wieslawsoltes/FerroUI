@@ -225,7 +225,7 @@ impl SlicerColors {
 const HOVERED: SlicerButtonColors = SlicerButtonColors { ground: 0xFFFC_EFB5, line: 0xFF99_9999, text: 0xFF00_0000 };
 
 /// Draws one line of text that is cut off at the sides of an area, in its middle.
-fn draw_text(cache: &Cache, canvas: &mut dyn Canvas, text: &str, (font, size): (&Font, f64), color: u32, area: Rect) {
+pub(crate) fn draw_text(cache: &Cache, canvas: &mut dyn Canvas, text: &str, (font, size): (&Font, f64), color: u32, area: Rect) {
     let style = cache.context.style(&run_style(font, size));
     let units: Vec<u16> = text.chars().filter(|letter| !letter.is_control()).collect::<String>().encode_utf16().collect();
     if units.is_empty() || area.width <= 0.0 {
@@ -253,13 +253,13 @@ fn draw_text(cache: &Cache, canvas: &mut dyn Canvas, text: &str, (font, size): (
     canvas.pop();
 }
 
-fn pen(color: u32, width: f64) -> Rc<dyn IPen> {
+pub(crate) fn pen(color: u32, width: f64) -> Rc<dyn IPen> {
     let brush = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
     Rc::new(ImmutablePen::new(Some(brush), width, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0))
 }
 
 /// A filled rectangle with a line of one pixel inside of its edge.
-fn draw_box(cache: &Cache, canvas: &mut dyn Canvas, area: Rect, ground: u32, line: u32) {
+pub(crate) fn draw_box(cache: &Cache, canvas: &mut dyn Canvas, area: Rect, ground: u32, line: u32) {
     canvas.fill(&cache.brush(line), area);
     canvas.fill(&cache.brush(ground), area.deflate(1.0));
 }

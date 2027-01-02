@@ -371,7 +371,7 @@ impl DrawingObject {
                     Some(object) => object.clone(),
                     None => continue,
                 },
-                DrawingContent::Slicer(_) => continue,
+                DrawingContent::Slicer(_) | DrawingContent::Control(_) => continue,
             };
             let mut child = Element::clone(&object.element);
             // Every drawing counts its relationships from the beginning.

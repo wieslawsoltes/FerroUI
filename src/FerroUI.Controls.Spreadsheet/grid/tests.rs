@@ -20,11 +20,11 @@ fn stage(cells: &[(&str, &str)]) -> Stage<SpreadsheetGrid> {
 
 impl Stage<SpreadsheetGrid> {
     /// The center of a cell in the window.
-    fn at(&self, text: &str) -> Point {
+    pub(super) fn at(&self, text: &str) -> Point {
         self.control.place_of(range(text)).unwrap().center()
     }
 
-    fn click(&self, text: &str) {
+    pub(super) fn click(&self, text: &str) {
         self.click_at(self.at(text), NONE);
     }
 }

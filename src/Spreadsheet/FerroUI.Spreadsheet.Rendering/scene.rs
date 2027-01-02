@@ -10,6 +10,7 @@
 use crate::cache::Cache;
 use crate::canvas::{Canvas, RecordingCanvas};
 use crate::changes::Changes;
+use crate::controls::ControlView;
 use crate::drawings::{margin, places, DrawingInput, DrawingLayer, DrawingPlace, Painted};
 use crate::headings::{draw_headings, states, HeadingState};
 use crate::layout::{SheetLayout, Track};
@@ -835,6 +836,17 @@ impl SheetScene {
     pub fn set_slicer_view(&mut self, id: u32, view: SlicerView) -> bool {
         let sheet = self.shown.as_ref().map(|shown| shown.sheet);
         sheet.is_some_and(|sheet| self.drawings.set_slicer_view(sheet, id, view))
+    }
+
+    /// What the pointer does to a form control of the worksheet, and how a list is scrolled.
+    pub fn control_view(&self, id: u32) -> ControlView {
+        self.shown.as_ref().map(|shown| self.drawings.control_view(shown.sheet, id)).unwrap_or_default()
+    }
+
+    /// Shows a form control of the worksheet in another way. Returns whether that changes something.
+    pub fn set_control_view(&mut self, id: u32, view: ControlView) -> bool {
+        let sheet = self.shown.as_ref().map(|shown| shown.sheet);
+        sheet.is_some_and(|sheet| self.drawings.set_control_view(sheet, id, view))
     }
 
     /// Says which shape of the worksheet is typed into: one that bends its text does not, while it is.

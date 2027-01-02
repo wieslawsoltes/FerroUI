@@ -930,6 +930,25 @@ const SLICER: Groups = &[
     ),
 ];
 
+const DEVELOPER: Groups = &[
+    group(
+        "Controls",
+        "FormControls",
+        50,
+        &[
+            Flyout(F::FormControls, Large),
+            Command(C::FormatControl, Large),
+        ],
+    ),
+    group(
+        "Select",
+        "SelectObjects",
+        40,
+        &[Command(C::SelectObjects, Large)],
+    ),
+    group("Arrange", "Arrange", 10, ARRANGE),
+];
+
 const TABS: &[Tab<Excel>] = &[
     tab("home", "Home", "H", HOME),
     tab("insert", "Insert", "N", INSERT),
@@ -938,6 +957,7 @@ const TABS: &[Tab<Excel>] = &[
     tab("data", "Data", "A", DATA),
     tab("review", "Review", "R", REVIEW),
     tab("view", "View", "W", VIEW),
+    tab("developer", "Developer", "L", DEVELOPER),
     tab("table", "Table Design", "JT", TABLE).of(Context::Table),
     tab("pivot-analyze", "PivotTable Analyze", "JY", PIVOT_ANALYZE).of(Context::PivotTable),
     tab("pivot-design", "Design", "JT", PIVOT_DESIGN).of(Context::PivotTable),

@@ -8,6 +8,7 @@ mod assist;
 mod auditing;
 mod charts;
 mod clipboard;
+mod controls;
 mod diagrams;
 mod drawings;
 mod editing;
@@ -165,6 +166,8 @@ pub enum GridRequest {
     /// Items of a slicer were chosen, by their places: the name of its filter, and the items that
     /// stay. Without one everything does.
     Slice(Arc<str>, Vec<usize>),
+    /// A click on a button with the macro of this name.
+    RunMacro(Arc<str>),
     /// A link to a place outside of the workbook.
     OpenAddress(String),
     /// The text that tells how to insert a function.
@@ -203,6 +206,10 @@ pub struct SpreadsheetGrid {
     hovered_slicer: Cell<Option<u32>>,
     /// The item of a slicer that a click with Shift begins at.
     last_sliced: Cell<Option<(u32, usize)>>,
+    /// The same for an item of a list box.
+    last_listed: Cell<Option<(u32, u32)>>,
+    /// How many times form controls were pressed.
+    control_presses: Cell<u32>,
     /// The timer that scrolls while something is dragged beyond the edge, and where the pointer is.
     auto_scroll: RefCell<Option<Subscription>>,
     pointer: Cell<Option<Point>>,
@@ -416,6 +423,8 @@ impl SpreadsheetGrid {
             drag: RefCell::new(Drag::None),
             hovered_slicer: Cell::default(),
             last_sliced: Cell::default(),
+            last_listed: Cell::default(),
+            control_presses: Cell::default(),
             auto_scroll: RefCell::default(),
             pointer: Cell::new(None),
             cursor: Cell::new(None),

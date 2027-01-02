@@ -16,14 +16,18 @@ use ferroui_platform_integration::headless::{
     HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_spreadsheet_core::edit::SlicerTarget;
+use ferroui_spreadsheet_core::control::{ControlInput, ControlKind, FormControl};
+use ferroui_spreadsheet_core::drawing::{Anchor, Marker};
+use ferroui_spreadsheet_core::edit::{Entry, SlicerTarget};
+use ferroui_spreadsheet_core::formula::parse_formula;
 use ferroui_spreadsheet_core::pivot::AxisField;
-use ferroui_spreadsheet_core::RangeRef;
+use ferroui_spreadsheet_core::{CellRef, RangeRef};
 use ferroui_spreadsheet_xlsx::Source;
 use spreadsheet_studio::templates::Template;
 use spreadsheet_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// Lets the application run for a while.
@@ -92,6 +96,68 @@ fn slice_table(studio: &Studio) {
     });
 }
 
+/// One form control of each kind, linked with cells beside them.
+fn show_controls(studio: &Studio) {
+    let sheet = studio.session().active_sheet();
+    let formula = |text: &str| parse_formula(text).ok().map(Arc::new);
+    studio.session().edit("Controls", None, |workbook| {
+        let items = ["Apples", "Cherries", "Pears", "Plums", "Quinces", "Walnuts"];
+        for (row, item) in (1..).zip(items) {
+            let cell = CellRef::new(row, 9);
+            let entry = Entry {
+                text: item,
+                now: 0.0,
+            };
+            workbook.enter(sheet, &[RangeRef::cell(cell)], cell, entry)?;
+        }
+        let places = [
+            (112, 24),
+            (160, 22),
+            (112, 22),
+            (22, 44),
+            (140, 84),
+            (112, 22),
+            (200, 96),
+            (112, 20),
+            (200, 17),
+        ];
+        for (kind, (row, (width, height))) in ControlKind::ALL
+            .into_iter()
+            .zip((1..).step_by(5).zip(places))
+        {
+            let (row, column) = (1 + (row - 1) % 15, 1 + (row - 1) / 15 * 3);
+            let mut control = FormControl::new(kind);
+            if kind.has_link() {
+                control.link = formula(&RangeRef::cell(CellRef::new(row, column + 2)).to_string());
+            }
+            if kind.has_items() {
+                control.source = formula("J2:J7");
+            }
+            control.is_horizontal = kind == ControlKind::ScrollBar;
+            let from = Marker {
+                cell: CellRef::new(row, column),
+                column_offset: 0,
+                row_offset: 0,
+            };
+            let anchor = Anchor::OneCell {
+                from,
+                width: width * 9525,
+                height: height * 9525,
+            };
+            let id = workbook.insert_control(sheet, control, anchor)?;
+            let input = match kind {
+                ControlKind::CheckBox | ControlKind::OptionButton => ControlInput::Press,
+                ControlKind::DropDown | ControlKind::ListBox => ControlInput::Items(vec![2]),
+                _ => ControlInput::Value(35),
+            };
+            if kind.has_link() {
+                workbook.use_control(sheet, id, &input, &Default::default())?;
+            }
+        }
+        Ok(())
+    });
+}
+
 fn pictures(folder: &Path, path: Option<&Path>) {
     let studio = Studio::new();
     let shell = studio.shell();
@@ -112,7 +178,14 @@ fn pictures(folder: &Path, path: Option<&Path>) {
     run(500);
     let ribbon = shell.ribbon().ribbon().clone();
     let tabs = [
-        "home", "insert", "page", "formulas", "data", "review", "view",
+        "home",
+        "insert",
+        "page",
+        "formulas",
+        "data",
+        "review",
+        "view",
+        "developer",
     ];
     for tab in tabs {
         ribbon.select_tab_id(tab);
@@ -192,6 +265,9 @@ fn pictures(folder: &Path, path: Option<&Path>) {
         editor.close_dialog();
         slice_table(&studio);
         save_tab("slicer");
+        open("Blank Workbook");
+        show_controls(&studio);
+        save_tab("developer-controls");
         open("Sales Report");
         select("B3:F8");
         editor.execute(EditorCommand::InsertChartSheet);

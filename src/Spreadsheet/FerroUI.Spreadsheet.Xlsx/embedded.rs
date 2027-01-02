@@ -28,14 +28,14 @@ pub struct EmbeddedObject {
 }
 
 /// An entry of one of the lists: itself, or the choice for newer versions.
-fn entry_of(item: &Element) -> Option<&Element> {
+pub(crate) fn entry_of(item: &Element) -> Option<&Element> {
     if item.ns != Ns::MC {
         return Some(item);
     }
     item.child(Ns::MC, "Choice").or_else(|| item.child(Ns::MC, "Fallback"))?.elements().next()
 }
 
-fn number_of(item: &Element) -> Option<u32> {
+pub(crate) fn number_of(item: &Element) -> Option<u32> {
     entry_of(item)?.parsed("shapeId")
 }
 
@@ -57,10 +57,13 @@ pub(crate) fn read_objects(
     drawings: &mut Vec<Drawing>,
 ) {
     let (source, sheet_uri) = sheet;
-    for entry in source.child("oleObjects").into_iter().flat_map(Element::elements).filter_map(entry_of) {
+    for entry in LISTS.iter().filter_map(|list| source.child(list)).flat_map(Element::elements).filter_map(entry_of) {
         let Some(id) = entry.parsed::<u32>("shapeId") else { continue };
+        if drawings.iter().any(|drawing| drawing.id == id && matches!(drawing.content, DrawingContent::Control(_))) {
+            continue;
+        }
         let shape = shapes.and_then(|(shapes, uri)| Some((find_shape(shapes, id)?, uri)));
-        let about = entry.child_local("objectPr");
+        let about = entry.child_local("objectPr").or_else(|| entry.child_local("controlPr"));
         let image = about.and_then(|about| image_of(package, sheet_uri, about.attr_ns(Ns::R, "id")?)).or_else(|| {
             let (shape, uri) = shape?;
             image_of(package, uri, shape.child_local("imagedata")?.attr_ns(Ns::O, "relid")?)
@@ -94,7 +97,7 @@ fn image_of(package: &Package, source: &str, id: &str) -> Option<(Arc<[u8]>, Arc
 }
 
 /// The cells an object is on, from the list of the worksheet.
-fn read_place(about: &Element) -> Option<Anchor> {
+pub(crate) fn read_place(about: &Element) -> Option<Anchor> {
     let anchor = about.child_local("anchor")?;
     let behavior = match (anchor.flag("moveWithCells", false), anchor.flag("sizeWithCells", false)) {
         (_, true) => AnchorBehavior::MoveAndSize,
@@ -109,7 +112,7 @@ fn read_place(about: &Element) -> Option<Anchor> {
 }
 
 /// The cells an object is on, from its shape for older versions, with offsets in pixels.
-fn read_client(shape: &Element) -> Option<Anchor> {
+pub(crate) fn read_client(shape: &Element) -> Option<Anchor> {
     let data = shape.child_local("ClientData")?;
     let text = data.child_local("Anchor")?.text();
     let mut numbers = text.split(',').map(|number| number.trim().parse::<u32>().ok());
@@ -130,8 +133,11 @@ fn read_client(shape: &Element) -> Option<Anchor> {
     Some(Anchor::TwoCells { from, to, behavior })
 }
 
-fn shape_number(shape: &Element) -> Option<u32> {
-    shape.attr("id")?.strip_prefix("_x0000_s")?.parse().ok()
+/// The number of a shape in the drawing for older versions. One with a name of its own as its `id`
+/// has it beside that.
+pub(crate) fn shape_number(shape: &Element) -> Option<u32> {
+    let number = |id: &str| id.strip_prefix("_x0000_s")?.parse().ok();
+    shape.attr("id").and_then(number).or_else(|| shape.attr_ns(Ns::O, "spid").and_then(number))
 }
 
 fn find_shape(shapes: &Element, id: u32) -> Option<&Element> {

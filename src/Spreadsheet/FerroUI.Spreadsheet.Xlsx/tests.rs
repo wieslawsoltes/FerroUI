@@ -75,6 +75,7 @@ fn describe(workbook: &Workbook) -> String {
                 let kind = match &drawing.content {
                     DrawingContent::Picture(picture) => format!("{picture:?}"),
                     DrawingContent::Slicer(slicer) => format!("{slicer:?}"),
+                    DrawingContent::Control(control) => format!("{control:?}"),
                     DrawingContent::Other(_) => "other".to_owned(),
                 };
                 format!("{} {} {:?} {} {kind}", drawing.id, drawing.name, drawing.anchor, drawing.rotation)

@@ -4,7 +4,7 @@
 use super::pivots::ActivePivot;
 use super::slicers::SlicerStatus;
 use super::{EditorChrome, SpreadsheetEditor};
-use crate::charts::{is_chart, is_diagram, is_picture, is_slicer};
+use crate::charts::{is_chart, is_control, is_diagram, is_picture, is_slicer};
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
 use crate::grid::{CellEditMode, SpreadsheetGrid};
@@ -92,6 +92,8 @@ pub struct EditorStatus {
     pub slicer: Option<SlicerStatus>,
     /// Slicers are among the selected drawings, which cannot be turned and not be grouped.
     pub has_slicer: bool,
+    /// Form controls are among the selected drawings.
+    pub has_control: bool,
     /// What is selected among the drawings has a text that can be formatted, which then has the style
     /// that is here in place of that of the active cell.
     pub has_drawing_text: bool,
@@ -247,14 +249,18 @@ impl EditorStatus {
                 diagram: DiagramStatus::of(grid),
                 slicer: SlicerStatus::of(grid, workbook),
                 has_slicer: chosen.iter().any(|drawing| is_slicer(drawing)),
+                has_control: chosen.iter().any(|drawing| is_control(drawing)),
                 has_drawing_text,
                 shows_format_pane: owner.shows_format_pane(),
                 shows_selection_pane: owner.shows_selection_pane(),
                 shows_diagram_pane: owner.shows_diagram_pane(),
                 has_picture: chosen.iter().any(|drawing| is_picture(drawing)),
-                has_shape: chosen
-                    .iter()
-                    .any(|drawing| !is_picture(drawing) && !is_chart(drawing) && !is_diagram(drawing) && !is_slicer(drawing)),
+                has_shape: chosen.iter().any(|drawing| {
+                    crate::charts::object_of(drawing).is_some()
+                        && !is_picture(drawing)
+                        && !is_chart(drawing)
+                        && !is_diagram(drawing)
+                }),
                 anchor: chosen.first().map(|drawing| match drawing.anchor {
                     Anchor::TwoCells { behavior, .. } => behavior,
                     Anchor::OneCell { .. } => AnchorBehavior::Move,
@@ -693,7 +699,12 @@ impl EditorStatus {
             C::SlicerConnections => self.slicer.as_ref().is_some_and(|slicer| slicer.is_of_pivot),
             C::ClearSlicer => self.slicer.as_ref().is_some_and(|slicer| slicer.is_filtered),
             C::PivotConnections => self.pivot.is_some(),
-            C::RotateRight | C::RotateLeft | C::FlipHorizontal | C::FlipVertical | C::GroupDrawings if self.has_slicer => false,
+            C::RotateRight | C::RotateLeft | C::FlipHorizontal | C::FlipVertical | C::GroupDrawings
+                if self.has_slicer || self.has_control =>
+            {
+                false
+            }
+            C::FormatControl => self.has_control,
             C::BringToFront
             | C::BringForward
             | C::SendToBack
@@ -867,6 +878,7 @@ impl EditorStatus {
                 | F::TableStyles
                 | F::SortAndFilter
                 | F::Shapes
+                | F::FormControls
                 | F::Links
                 | F::InsertChart
                 | F::InsertColumnChart

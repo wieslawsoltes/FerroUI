@@ -288,6 +288,7 @@ impl Host for Excel {
                     }
                     DrawingContent::Other(payload) => Arc::as_ptr(payload).cast::<u8>() as usize,
                     DrawingContent::Slicer(slicer) => Arc::as_ptr(slicer) as usize,
+                    DrawingContent::Control(control) => Arc::as_ptr(control) as usize,
                 })
             });
             format!("{styles} {theme:?} {fonts:?} {content:?}")

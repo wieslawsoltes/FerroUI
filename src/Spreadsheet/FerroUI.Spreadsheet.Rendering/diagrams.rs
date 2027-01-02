@@ -196,7 +196,7 @@ pub(crate) fn ground_of(diagram: &Diagram, size: Size) -> Option<Figure> {
 fn diagram_object(drawing: &Drawing) -> Option<&DrawingObject> {
     match &drawing.content {
         DrawingContent::Other(payload) => payload.as_any().downcast_ref::<DrawingObject>().filter(|object| object.has_diagram()),
-        DrawingContent::Picture(_) | DrawingContent::Slicer(_) => None,
+        DrawingContent::Picture(_) | DrawingContent::Slicer(_) | DrawingContent::Control(_) => None,
     }
 }
 

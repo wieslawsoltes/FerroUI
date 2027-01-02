@@ -8,6 +8,7 @@
 mod advanced;
 mod cells;
 mod clipboard;
+mod controls;
 mod drawings;
 mod fill;
 mod filters;

@@ -171,6 +171,8 @@ impl SpreadsheetEditor {
                     entries.push(C::SlicerConnections.into());
                 }
                 entries.push(C::SlicerSettings.into());
+            } else if status.has_control {
+                entries.push(C::FormatControl.into());
             } else {
                 entries.extend(commands(&[C::EditDrawingText, C::GroupDrawings, C::UngroupDrawings]));
             }

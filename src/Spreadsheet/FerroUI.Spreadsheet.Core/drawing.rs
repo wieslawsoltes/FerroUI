@@ -1,6 +1,7 @@
 //! What lies above the cells: pictures, charts and shapes, and the small charts in cells.
 
 use crate::address::{CellRef, RangeRef};
+use crate::control::FormControl;
 use crate::formula::{Reference, StructureChange};
 use crate::slicer::Slicer;
 use crate::style::Color;
@@ -84,6 +85,7 @@ pub struct Picture {
 pub enum DrawingContent {
     Picture(Picture),
     Slicer(Arc<Slicer>),
+    Control(Arc<FormControl>),
     Other(Arc<dyn DrawingPayload>),
 }
 

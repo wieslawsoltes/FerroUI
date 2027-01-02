@@ -99,6 +99,7 @@ flyouts! {
     FindAndSelect, "Find & Select", "Find";
     // What can be inserted
     Shapes, "Shapes", "Shapes";
+    FormControls, "Insert Controls", "FormControls";
     Symbols, "Symbol", "Symbol";
     Links, "Link", "InsertLink";
     InsertChart, "Charts", "Chart";
