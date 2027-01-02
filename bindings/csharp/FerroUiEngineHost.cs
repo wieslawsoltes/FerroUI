@@ -3,6 +3,7 @@
 
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace FerroUI.Gaming
 {
@@ -101,6 +102,19 @@ namespace FerroUI.Gaming
         public FerroEngineColorVisionConfig ColorVision;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FerroWgpuRenderParams
+    {
+        public IntPtr Device;
+        public IntPtr Queue;
+        public IntPtr TargetView;
+        public IntPtr ReactiveMaskView;
+        [MarshalAs(UnmanagedType.I1)] public bool ClearBeforeDraw;
+        public FerroEngineHdrConfig Hdr;
+        public FerroEngineUpscaleConfig Upscale;
+        public FerroEngineColorVisionConfig ColorVision;
+    }
+
     public static class FerroEngineNative
     {
         private const string LibName = "ferroui_capi";
@@ -120,6 +134,9 @@ namespace FerroUI.Gaming
 
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern ulong ferro_view_create_external_metal(IntPtr device, IntPtr commandQueue, int widthPx, int heightPx, double dpiScale);
+
+        [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern ulong ferro_view_create_external_wgpu(IntPtr device, IntPtr queue, int widthPx, int heightPx, double dpiScale);
 
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern ulong ferro_view_create_offscreen_rgba(int widthPx, int heightPx, double dpiScale);
@@ -158,10 +175,19 @@ namespace FerroUI.Gaming
         public static extern int ferro_view_render_metal(ulong view, in FerroMetalRenderParams @params);
 
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ferro_view_render_wgpu(ulong view, in FerroWgpuRenderParams @params);
+
+        [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ferro_view_render_offscreen_rgba(ulong view, IntPtr outRgba, long capacityBytes, out long outWritten);
+
+        [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int ferro_view_inject_pointer(ulong view, int kind, double x, double y, int button, double wheelX, double wheelY, int modifiers);
 
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int ferro_view_inject_key(ulong view, [MarshalAs(UnmanagedType.I1)] bool isDown, int keyCode, int scanCode, int modifiers);
+
+        [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int ferro_view_inject_text(ulong view, byte[] textUtf8, long len);
 
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int ferro_view_inject_gamepad_state(ulong view, in FerroGamepadInputPacket packet);
@@ -192,6 +218,9 @@ namespace FerroUI.Gaming
         public static FerroUiEngineView CreateMetal(IntPtr device, IntPtr commandQueue, int widthPx, int heightPx, double dpiScale = 1.0) =>
             new(FerroEngineNative.ferro_view_create_external_metal(device, commandQueue, widthPx, heightPx, dpiScale));
 
+        public static FerroUiEngineView CreateWgpu(IntPtr device, IntPtr queue, int widthPx, int heightPx, double dpiScale = 1.0) =>
+            new(FerroEngineNative.ferro_view_create_external_wgpu(device, queue, widthPx, heightPx, dpiScale));
+
         public static FerroUiEngineView CreateOffscreen(int widthPx, int heightPx, double dpiScale = 1.0) =>
             new(FerroEngineNative.ferro_view_create_offscreen_rgba(widthPx, heightPx, dpiScale));
 
@@ -211,9 +240,35 @@ namespace FerroUI.Gaming
         public void RenderDx12(in FerroDx12RenderParams @params) => EnsureOk(FerroEngineNative.ferro_view_render_dx12(Handle, in @params));
         public void RenderVulkan(in FerroVulkanRenderParams @params) => EnsureOk(FerroEngineNative.ferro_view_render_vulkan(Handle, in @params));
         public void RenderMetal(in FerroMetalRenderParams @params) => EnsureOk(FerroEngineNative.ferro_view_render_metal(Handle, in @params));
+        public void RenderWgpu(in FerroWgpuRenderParams @params) => EnsureOk(FerroEngineNative.ferro_view_render_wgpu(Handle, in @params));
+
+        public long RenderOffscreen(byte[] rgbaBuffer)
+        {
+            if (rgbaBuffer == null) throw new ArgumentNullException(nameof(rgbaBuffer));
+            var pinned = GCHandle.Alloc(rgbaBuffer, GCHandleType.Pinned);
+            try
+            {
+                EnsureOk(FerroEngineNative.ferro_view_render_offscreen_rgba(Handle, pinned.AddrOfPinnedObject(), rgbaBuffer.Length, out var written));
+                return written;
+            }
+            finally
+            {
+                pinned.Free();
+            }
+        }
 
         public int InjectPointer(int kind, double x, double y, int button = 0, double wheelX = 0, double wheelY = 0, int modifiers = 0) =>
             FerroEngineNative.ferro_view_inject_pointer(Handle, kind, x, y, button, wheelX, wheelY, modifiers);
+
+        public int InjectKey(bool isDown, int keyCode, int scanCode, int modifiers = 0) =>
+            FerroEngineNative.ferro_view_inject_key(Handle, isDown, keyCode, scanCode, modifiers);
+
+        public int InjectText(string utf8Text)
+        {
+            if (string.IsNullOrEmpty(utf8Text)) return FerroEngineNative.InputIgnored;
+            var bytes = Encoding.UTF8.GetBytes(utf8Text);
+            return FerroEngineNative.ferro_view_inject_text(Handle, bytes, bytes.Length);
+        }
 
         public int InjectGamepad(in FerroGamepadInputPacket packet) =>
             FerroEngineNative.ferro_view_inject_gamepad_state(Handle, in packet);
