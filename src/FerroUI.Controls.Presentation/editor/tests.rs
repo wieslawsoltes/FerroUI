@@ -2004,3 +2004,112 @@ fn an_object_of_another_program_has_its_file() {
         stage.close();
     });
 }
+
+#[test]
+fn sounds_are_chosen_for_transitions_and_effects() {
+    use crate::flyouts::EditorFlyout as F;
+    use ferroui_presentation::timing::AfterAnimation;
+    use ferroui_presentation::transition::TransitionSound;
+    run(|| {
+        let stage = stage();
+        let id = stage.add("Two words");
+        let take = |name: &str| {
+            let menu = stage.control.flyout_menu(F::TransitionSound).unwrap();
+            let entry = menu.into_iter().find_map(|entry| match entry {
+                Entry::Other(own, _, run) if own == name => Some(run),
+                _ => None,
+            });
+            entry.unwrap_or_else(|| panic!("no {name}"))(&stage.control);
+            settle();
+        };
+        let marked = || {
+            let menu = stage.control.flyout_menu(F::TransitionSound).unwrap();
+            let marked = menu.into_iter().filter_map(|entry| match entry {
+                Entry::Other(name, true, _) => Some(name),
+                _ => None,
+            });
+            marked.collect::<Vec<_>>()
+        };
+        assert_eq!(marked(), ["[No Sound]"]);
+        take("Chime");
+        take("Loop Until Next Sound");
+        assert_eq!(marked(), ["Chime", "Loop Until Next Sound"]);
+        // All slides have it, and each one by a name of its own.
+        stage.execute(C::NewSlide);
+        stage.session.edit(|editor| editor.set_view(SheetRef::Slide(0)));
+        stage.execute(C::TransitionToAll);
+        stage.session.edit(|editor| editor.set_view(SheetRef::Slide(1)));
+        settle();
+        assert_eq!(marked(), ["Chime", "Loop Until Next Sound"]);
+        take("[Stop Previous Sound]");
+        assert_eq!(marked(), ["[Stop Previous Sound]"]);
+        take("[No Sound]");
+        assert_eq!(marked(), ["[No Sound]"]);
+
+        stage.session.edit(|editor| editor.set_view(SheetRef::Slide(0)));
+        stage.select(&[id]);
+        let fade = Preset::all().iter().find(|preset| preset.name == "Fade").unwrap();
+        stage.session.edit(|editor| editor.animate(Some(fade), None, true));
+        stage.execute(C::AnimationPane);
+        // The sounds, what comes after the effect, and how the text comes.
+        let choose = |count: usize, choice: i32| {
+            let all = stage.all::<ComboBox>().into_iter();
+            let choices = all.filter(|choices| choices.is_effectively_visible() && choices.items().count() == count);
+            choices.last().unwrap_or_else(|| panic!("no list of {count}")).set_selected_index(choice);
+            settle();
+        };
+        let (sounds, after, text) = (21, 4, 3);
+        let effect = || stage.session.read(|editor| editor.timing().effects[0].clone());
+        choose(sounds, 2);
+        assert!(matches!(effect().sound, Some(TransitionSound::Play { name, .. }) if name == "applause.wav"));
+        choose(after, 1);
+        assert!(matches!(effect().after_animation(), AfterAnimation::Color(_)));
+        choose(after, 2);
+        assert_eq!(effect().after_animation(), AfterAnimation::HideAtClick);
+        choose(text, 2);
+        assert!(effect().iterate.is_some_and(|iterate| iterate.by_letter));
+        assert!(stage.all::<NumericUpDown>().iter().any(|number| {
+            number.is_effectively_visible() && number.value().is_some_and(|value| value.to_string().starts_with("10"))
+        }));
+        choose(text, 0);
+        assert_eq!(effect().iterate, None);
+        stage.close();
+    });
+}
+
+/// A file of PowerPoint 97 with the password "secret", made by the tests of the presentation crate.
+const OLD_FILE: &[u8] = include_bytes!("testdata/old.ppt");
+
+#[test]
+fn an_old_file_is_opened_and_saved_in_the_format_of_today() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-old-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("old.ppt");
+        std::fs::write(&path, OLD_FILE).unwrap();
+        let stage = stage();
+        assert!(stage.control.open_path(&path) && stage.control.has_dialog());
+        stage.window.key_text_input("other");
+        stage.key(Key::Enter, NONE);
+        assert!(stage.control.has_dialog(), "another password does not open it");
+        stage.control.accept_dialog();
+        stage.key(Key::Escape, NONE);
+        assert!(stage.control.open_path(&path));
+        stage.window.key_text_input("secret");
+        stage.key(Key::Enter, NONE);
+        assert!(!stage.control.has_dialog());
+        let title = || stage.session.document().slide(0).title();
+        assert_eq!(title().as_deref(), Some("Old title"));
+        // It keeps its password, and the old file is never written.
+        assert_eq!(stage.session.document().password(), Some("secret"));
+        stage.add("New");
+        let saved = stage.session.document().save().unwrap();
+        assert!(Presentation::needs_password(&saved) && !Presentation::is_old_file(&saved));
+        // Saving asks for a place, as the name is that of the old format.
+        stage.control.execute(C::Save);
+        settle();
+        assert_eq!(std::fs::read(&path).unwrap(), OLD_FILE);
+        std::fs::remove_dir_all(&folder).unwrap();
+        stage.close();
+    });
+}

@@ -412,3 +412,33 @@ fn a_new_text_keeps_what_it_has_in_common() {
     assert!(bold(10) && !bold(2));
     assert!(!body.set_text("one or two\nfour\nthree"));
 }
+
+#[test]
+fn a_tab_goes_to_the_place_where_the_other_lines_start() {
+    with_context(|context, _| {
+        let start = |properties: &str| {
+            let text = body(&format!("<a:p>{properties}<a:r><a:t>1.\u{9}Text</a:t></a:r></a:p>"));
+            layout(context, &text).caret(at(0, 3), false).unwrap().0.x
+        };
+        // The tab stops of a text without any are an inch apart.
+        let edge = start("") - 96.0;
+        let hanging = start(r#"<a:pPr marL="685800" indent="-457200"/>"#);
+        assert!((hanging - edge - 72.0).abs() < 0.1, "{hanging} {edge}");
+        // A tab stop before it comes first.
+        let own =
+            r#"<a:pPr marL="685800" indent="-457200"><a:tabLst><a:tab pos="571500" algn="l"/></a:tabLst></a:pPr>"#;
+        assert!((start(own) - edge - 60.0).abs() < 0.1);
+    });
+}
+
+#[test]
+fn symbols_between_letters_have_a_font_of_their_own() {
+    with_context(|context, _| {
+        let runs = |text: &str| {
+            let fonts = r#"<a:latin typeface="Arial"/><a:sym typeface="Wingdings"/>"#;
+            let text = body(&format!("<a:p><a:r><a:rPr>{fonts}</a:rPr><a:t>{text}</a:t></a:r></a:p>"));
+            layout(context, &text).paragraphs[0].runs.len()
+        };
+        assert_eq!((runs("ab"), runs("\u{F0A7}"), runs("a\u{F0A7}\u{F0A8} b")), (1, 1, 3));
+    });
+}

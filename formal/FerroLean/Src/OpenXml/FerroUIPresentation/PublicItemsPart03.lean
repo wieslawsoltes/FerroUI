@@ -8,6 +8,127 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+/-- `model/placeholder.rs`: its 13 public items have different names. -/
+theorem model_placeholder_public_items : ([
+    "PlaceholderKind", "PlaceholderSize", "PlaceholderKind::is_title", "PlaceholderKind::is_footer",
+    "PlaceholderKind::is_body", "PlaceholderKind::is_same", "Placeholder", "Placeholder::new",
+    "Placeholder::read", "Placeholder::write", "Placeholder::in_layout", "Placeholder::in_master",
+    "change_layout"] : List String).Nodup := by
+  decide
+
+/-- `model/protection.rs`: its 12 public items have different names. -/
+theorem model_protection_public_items : ([
+    "Password", "is_final", "Presentation::open_with_password", "Presentation::needs_password",
+    "Presentation::password", "Presentation::set_password", "Presentation::file_of",
+    "Presentation::has_write_password", "Presentation::accepts_write_password",
+    "Presentation::set_write_password", "Presentation::is_final", "Presentation::set_final"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `model/shape.rs`: its 56 public items have different names. -/
+theorem model_shape_public_items : ([
+    "ShapeContent", "Alternate", "ShapeLock", "Connection", "MediaCut", "Media", "Shape", "Shape::new",
+    "Shape::text_box", "Shape::placeholder", "Shape::picture", "Shape::connector", "Shape::group",
+    "Shape::table", "Shape::chart", "Shape::object_frame", "Shape::become_content", "Shape::set_chart",
+    "Shape::read", "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram",
+    "Shape::has_relationship", "Shape::diagram_point", "Shape::read_all", "Shape::write",
+    "Shape::write_alternate", "Shape::move_other_form", "Shape::write_plain", "Shape::transform",
+    "Shape::set_transform", "Shape::properties_mut", "Shape::text_mut", "Shape::children",
+    "Shape::children_mut", "Shape::parts", "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions",
+    "Shape::is_text_box", "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative",
+    "Shape::is_locked", "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media",
+    "Shape::set_media_cut", "Shape::set_media", "Shape::set_media_link", "Shape::application_properties",
+    "Shape::picture_fill", "Shape::visit", "Shape::map_relationships", "Shape::has_relationships"] : List String).Nodup := by
+  decide
+
+/-- `model/template.rs`: its 12 public items have different names. -/
+theorem model_template_public_items : ([
+    "prompt", "prompt_name", "caption_layout", "notes_page", "notes_place", "notes_master",
+    "Presentation::insert_layout", "Presentation::insert_master", "Presentation::set_placeholder",
+    "Presentation::new_placeholder", "Presentation::new", "Presentation::with_size"] : List String).Nodup := by
+  decide
+
+/-- `model/zoom.rs`: its 12 public items have different names. -/
+theorem model_zoom_public_items : ([
+    "ZoomTarget", "Zoom", "Zoom::is_as_in_file", "Summary", "Zoom::new", "Shape::read_zooms",
+    "Shape::keep_as_summary", "Shape::is_summary", "Shape::forget_zooms", "Shape::renew_zooms",
+    "Shape::has_zooms", "Shape::write_zooms"] : List String).Nodup := by
+  decide
+
+/-- `render/animated.rs`: its 8 public items have different names. -/
+theorem render_animated_public_items : ([
+    "States", "ShapeLook", "drawing_color", "outline", "SlideRenderer::base", "SlideRenderer::animated_frame",
+    "SlideRenderer::look_of", "SlideRenderer::drawn_look"] : List String).Nodup := by
+  decide
+
+/-- `render/charts.rs`: its 6 public items have different names. -/
+theorem render_charts_public_items : ([
+    "SlideChart", "SlideChart::counts", "SlideChart::area_of", "SlideRenderer::chart",
+    "SlideRenderer::draw_chart_sample", "SlideRenderer::chart_steps"] : List String).Nodup := by
+  decide
+
+/-- `render/equation.rs`: its 3 public items have different names. -/
+theorem render_equation_public_items : ([
+    "LaidEquation", "equation_in", "Equations"] : List String).Nodup := by
+  decide
+
+/-- `render/fields.rs`: its 4 public items have different names. -/
+theorem render_fields_public_items : ([
+    "SlideTime", "SlideTime::format", "FieldValues", "FieldValues::text"] : List String).Nodup := by
+  decide
+
+/-- `render/hit.rs`: its 6 public items have different names. -/
+theorem render_hit_public_items : ([
+    "HitPart", "Hit", "Hit::shape", "SlideRenderer::hit", "SlideRenderer::hit_part", "SlideRenderer::inside"] : List String).Nodup := by
+  decide
+
+/-- `render/lay_out.rs`: its 21 public items have different names. -/
+theorem render_lay_out_public_items : ([
+    "PartImages", "PartImages::of_sheet", "PartImages::of_part", "LaidText", "LaidText::paragraph_bounds",
+    "LaidText::character_bounds", "LaidShape", "LaidShape::size", "LaidShape::around", "LaidShape::context",
+    "LaidShape::to_sheet", "LaidShape::corners", "LaidShape::bounds", "LaidSheet", "LaidSheet::shape",
+    "LaidSheet::is_of", "LaidSheet::has_same_slide_image", "LaidSheet::has_same_behind",
+    "SlideRenderer::lay_out", "SlideRenderer::draw_diagram_sample", "SlideRenderer::lay_out_changed"] : List String).Nodup := by
+  decide
+
+/-- `render/mod.rs`: its 8 public items have different names. -/
+theorem render_mod_public_items : ([
+    "RenderOptions", "SlideRenderer", "SlideRenderer::new", "SlideRenderer::add_graphics",
+    "SlideRenderer::text_context", "SlideRenderer::math_context", "SlideRenderer::images",
+    "SlideRenderer::render_interface"] : List String).Nodup := by
+  decide
+
+/-- `render/morph.rs`: its 1 public item has a name. -/
+theorem render_morph_public_items : ([
+    "SlideRenderer::morph"] : List String).Nodup := by
+  decide
+
+/-- `render/paint.rs`: its 21 public items have different names. -/
+theorem render_paint_public_items : ([
+    "GraphicInput", "GraphicRenderer", "SlideRenderer::painter", "SlideRenderer::background",
+    "SlideRenderer::scene", "SlideRenderer::parts", "SlideRenderer::text_scene", "SlideRenderer::frame_of",
+    "SlideRenderer::draw_shape", "SlideRenderer::draw", "SlideRenderer::draw_behind",
+    "SlideRenderer::draw_shapes", "SlideRenderer::draw_final", "SlideRenderer::draw_laid",
+    "SlideRenderer::draw_to", "SlideRenderer::plain_painter", "SlideRenderer::frame",
+    "SlideRenderer::with_slide_image", "SlideRenderer::bitmap_of", "SlideRenderer::flatten",
+    "SlideRenderer::flatten_frame"] : List String).Nodup := by
+  decide
+
+/-- `render/tones.rs`: its 4 public items have different names. -/
+theorem render_tones_public_items : ([
+    "SheetColors", "LaidShape::is_toned", "SlideRenderer::toned_body", "SlideRenderer::toned_text"] : List String).Nodup := by
+  decide
+
+/-- `show/action.rs`: its 3 public items have different names. -/
+theorem show_action_public_items : ([
+    "LinkAction", "LinkAction::of", "LinkAction::action"] : List String).Nodup := by
+  decide
+
+/-- `show/film.rs`: its 7 public items have different names. -/
+theorem show_film_public_items : ([
+    "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::progress", "Film::next_frame"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 4000 in
 /-- `show/mod.rs`: its 52 public items have different names. -/
 theorem show_mod_public_items : ([
@@ -30,6 +151,11 @@ theorem show_settings_public_items : ([
     "ShowKind", "ShowSlides", "ShowSettings", "ShowSettings::read", "ShowSettings::write"] : List String).Nodup := by
   decide
 
+/-- `show/sounds.rs`: its 5 public items have different names. -/
+theorem show_sounds_public_items : ([
+    "BuiltInSound", "BuiltInSound::find", "BuiltInSound::file_name", "BuiltInSound::wave", "write_wave"] : List String).Nodup := by
+  decide
+
 /-- `timing/animate.rs`: its 15 public items have different names. -/
 theorem timing_animate_public_items : ([
     "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",
@@ -38,12 +164,13 @@ theorem timing_animate_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/behavior.rs`: its 25 public items have different names. -/
+/-- `timing/behavior.rs`: its 27 public items have different names. -/
 theorem timing_behavior_public_items : ([
     "Value", "KeyFrame", "ColorTarget", "BehaviorKind", "ColorChange", "Behavior", "Behavior::read",
     "Behavior::write", "Behavior::with_target", "Behavior::length", "Behavior::scaled", "Behavior::progress",
     "Behavior::changed", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold",
-    "Build::after", "Build::names", "Build::additive", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
+    "Build::after", "Build::names", "Build::additive", "Build::overrides", "Build::condition", "Build::child",
+    "Build::frames", "Build::finish"] : List String).Nodup := by
   decide
 
 /-- `timing/formula.rs`: its 2 public items have different names. -/
@@ -52,22 +179,23 @@ theorem timing_formula_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/mod.rs`: its 31 public items have different names. -/
+/-- `timing/mod.rs`: its 32 public items have different names. -/
 theorem timing_mod_public_items : ([
     "EffectClass", "Trigger", "ChartStep", "ChartStep::build_kind", "Target", "Target::shape", "Target::read",
     "Target::write", "p", "time", "delay", "conditions", "Repeat", "Iterate", "Effect", "Effect::duration",
     "Effect::set_duration", "Effect::whole_duration", "Effect::with_target", "Interaction", "MediaNode",
     "MediaNode::new", "Timing", "Timing::read", "Timing::is_empty", "Timing::all", "Timing::write",
-    "Timing::free_group", "Timing::retain_shapes", "Timing::append", "Timing::map_shapes"] : List String).Nodup := by
+    "Timing::free_group", "Timing::retain_shapes", "Timing::append", "Timing::map_sounds", "Timing::map_shapes"] : List String).Nodup := by
   decide
 
-/-- `timing/presets.rs`: its 22 public items have different names. -/
+set_option maxRecDepth 4000 in
+/-- `timing/presets.rs`: its 25 public items have different names. -/
 theorem timing_presets_public_items : ([
     "EffectOption", "EffectOption::subtype", "EffectOption::name", "Preset", "Preset::all", "Preset::of",
-    "Preset::find", "Preset::build", "Effect::along_path", "Effect::media", "Effect::media_command",
-    "Effect::name", "Effect::set_path", "Effect::path", "Effect::color", "Effect::set_color",
-    "Effect::by_paragraph", "ChartBuild", "Effect::by_chart_part", "Effect::by_diagram_shape", "MediaCommand",
-    "MediaCommand::name"] : List String).Nodup := by
+    "Preset::find", "Preset::build", "Effect::along_path", "Effect::media", "Effect::after_animation",
+    "Effect::set_after_animation", "Effect::media_command", "Effect::name", "Effect::set_path", "Effect::path",
+    "Effect::color", "Effect::set_color", "Effect::by_paragraph", "ChartBuild", "Effect::by_chart_part",
+    "Effect::by_diagram_shape", "AfterAnimation", "MediaCommand", "MediaCommand::name"] : List String).Nodup := by
   decide
 
 /-- `transition/draw.rs`: its 7 public items have different names. -/

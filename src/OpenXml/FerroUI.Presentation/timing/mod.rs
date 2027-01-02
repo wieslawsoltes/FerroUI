@@ -14,7 +14,9 @@ mod tests;
 pub use animate::{Base, Change, Moment, Scheduled, ShapeTexts, State, Step, Timeline};
 pub(crate) use behavior::ease;
 pub use behavior::{Behavior, BehaviorKind, ColorTarget, KeyFrame, Value};
-pub use presets::{ChartBuild, EffectOption, MediaCommand, Preset};
+pub use presets::{AfterAnimation, ChartBuild, EffectOption, MediaCommand, Preset};
+
+use crate::transition::TransitionSound;
 
 use ferroui_drawingml::named_enum;
 use ferroui_drawingml::xml::{set_child, ElementExt};
@@ -269,6 +271,8 @@ pub struct Effect {
     pub behaviors: Arc<[Behavior]>,
     /// What happens after it or at the next click: the shape is hidden or gets another color.
     pub afterwards: Arc<[Behavior]>,
+    /// What is heard when it starts.
+    pub sound: Option<TransitionSound>,
     /// The time node (`p:cTn`) as it was read, for what has no field here.
     node: Arc<Element>,
 }
@@ -316,6 +320,7 @@ impl Effect {
             iterate,
             behaviors,
             afterwards: list("subTnLst"),
+            sound: node.child_local("subTnLst").and_then(read_sound),
             node: Arc::new(node.clone()),
         })
     }
@@ -354,7 +359,11 @@ impl Effect {
             (!behaviors.is_empty()).then(|| p(name).with_children(behaviors.iter().map(Behavior::write)))
         };
         set_child(&mut node, &NODE_ORDER, &["childTnLst"], list("childTnLst", &self.behaviors));
-        set_child(&mut node, &NODE_ORDER, &["subTnLst"], list("subTnLst", &self.afterwards));
+        let mut others = list("subTnLst", &self.afterwards);
+        if let Some(sound) = &self.sound {
+            others.get_or_insert_with(|| p("subTnLst")).push(write_sound(sound));
+        }
+        set_child(&mut node, &NODE_ORDER, &["subTnLst"], others);
         p("par").with_child(node)
     }
 
@@ -587,6 +596,17 @@ impl Timing {
                 element.set_attr(Ns::NONE, "id", number.to_string());
             }
         });
+        // What comes with an effect or after it waits for the node of that effect.
+        list.visit_mut(&mut |element| {
+            let Some(id) = element.attr("id").map(str::to_owned) else { return };
+            for others in element.elements_mut().filter(|child| child.local == "subTnLst") {
+                others.visit_mut(&mut |element| {
+                    if element.is(Ns::P, "tn") {
+                        element.set_attr(Ns::NONE, "val", id.as_str());
+                    }
+                });
+            }
+        });
         let mut timing = p("timing").with_child(list);
         let builds = self.write_builds(texts);
         if !builds.is_empty() {
@@ -679,6 +699,20 @@ impl Timing {
         self.builds.append(&mut other.builds);
     }
 
+    /// Changes the relationships of the sounds of effects: for a slide that gets them from another
+    /// one. A sound for which there is none is left out.
+    pub fn map_sounds(&mut self, map: &mut dyn FnMut(&str) -> Option<String>) {
+        let clicked = self.interactions.iter_mut().flat_map(|interaction| &mut interaction.effects);
+        for effect in self.effects.iter_mut().chain(clicked) {
+            if let Some(TransitionSound::Play { relationship, .. }) = &mut effect.sound {
+                match map(relationship) {
+                    Some(mapped) => *relationship = mapped,
+                    None => effect.sound = None,
+                }
+            }
+        }
+    }
+
     /// Gives everything to other shapes: for a slide whose shapes got new identifiers.
     pub fn map_shapes(&mut self, map: &dyn Fn(u32) -> u32) {
         let target = |target: &Target| match target {
@@ -713,6 +747,46 @@ impl Timing {
                 None => false,
             }
         });
+    }
+}
+
+/// The sound in what comes with an effect.
+fn read_sound(list: &Element) -> Option<TransitionSound> {
+    list.elements().find_map(|child| match &*child.local {
+        "audio" => {
+            let sound = child.child_local("cMediaNode")?.child_local("tgtEl")?.child_local("sndTgt")?;
+            Some(TransitionSound::Play {
+                relationship: sound.attr_ns(Ns::R, "embed")?.to_owned(),
+                name: sound.attr("name").unwrap_or_default().to_owned(),
+                is_looped: false,
+            })
+        }
+        "cmd" => (child.attr("cmd")?.eq_ignore_ascii_case("onstopaudio")).then_some(TransitionSound::Stop),
+        _ => None,
+    })
+}
+
+fn write_sound(sound: &TransitionSound) -> Element {
+    // The number of the effect is not known before everything is written.
+    let of_effect = p("tn").with_attr("val", "0");
+    let begin = p("cond").with_attr("evt", "begin").with_attr("delay", "0").with_child(of_effect);
+    let node = p("cTn")
+        .with_attr("display", "0")
+        .with_attr("masterRel", "sameClick")
+        .with_child(p("stCondLst").with_child(begin));
+    match sound {
+        TransitionSound::Stop => p("cmd")
+            .with_attr("type", "evt")
+            .with_attr("cmd", "onstopaudio")
+            .with_child(p("cBhvr").with_child(node).with_child(Target::Slide.write())),
+        TransitionSound::Play { relationship, name, .. } => {
+            let stop = p("cond").with_attr("evt", "onStopAudio").with_attr("delay", "0");
+            let end = p("endCondLst").with_child(stop.with_child(Target::Slide.write()));
+            let sound =
+                p("sndTgt").with_attr_ns(Ns::R, "embed", relationship.as_str()).with_attr("name", name.as_str());
+            let media = p("cMediaNode").with_child(node.with_child(end)).with_child(p("tgtEl").with_child(sound));
+            p("audio").with_child(media)
+        }
     }
 }
 

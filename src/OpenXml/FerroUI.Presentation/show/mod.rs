@@ -6,12 +6,15 @@
 mod action;
 mod film;
 mod settings;
+mod sounds;
 #[cfg(test)]
 mod tests;
 
 pub use action::LinkAction;
 pub use film::{Film, FilmFrame, FilmOptions};
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
+pub(crate) use sounds::WAVE;
+pub use sounds::{BuiltInSound, SOUNDS};
 
 use crate::model::{Presentation, Sheet, Zoom};
 use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SheetColors, SlideRenderer, States};
@@ -246,7 +249,7 @@ pub struct SlideShow {
     back: Vec<Back>,
     events: Vec<ShowEvent>,
     /// Actions of effects that wait for their time: when, which shape, and what.
-    commands: Vec<(f64, u32, MediaRequest)>,
+    commands: Vec<(f64, ShowEvent)>,
     scale: f64,
     fields: FieldValues,
     count: u32,
@@ -502,13 +505,13 @@ impl SlideShow {
         if stage.main.started.is_empty() && stage.main.automatic() == 1 {
             let start = stage.since;
             stage.main.advance(start);
-            let commands = commands(&stage.main, 0);
+            let commands = commands(stage, &stage.main, 0);
             self.queue(commands, start);
         }
     }
 
-    fn queue(&mut self, commands: Vec<(f64, u32, MediaRequest)>, start: f64) {
-        self.commands.extend(commands.into_iter().map(|(time, shape, command)| (start + time, shape, command)));
+    fn queue(&mut self, commands: Vec<(f64, ShowEvent)>, start: f64) {
+        self.commands.extend(commands.into_iter().map(|(time, event)| (start + time, event)));
     }
 
     /// Lets time pass: transitions end, sounds start, and slides come that come by themselves.
@@ -520,10 +523,10 @@ impl SlideShow {
         }
         let now = self.now;
         let events = &mut self.events;
-        self.commands.retain(|(time, shape, command)| {
+        self.commands.retain(|(time, event)| {
             let is_due = *time <= now;
             if is_due {
-                events.push(ShowEvent::Media { shape: *shape, command: *command });
+                events.push(event.clone());
             }
             !is_due
         });
@@ -577,7 +580,7 @@ impl SlideShow {
         if !stage.main.advance(now) {
             return false;
         }
-        let commands = commands(&stage.main, stage.main.started.len() - 1);
+        let commands = commands(stage, &stage.main, stage.main.started.len() - 1);
         self.queue(commands, now);
         true
     }
@@ -859,17 +862,16 @@ impl SlideShow {
     fn start_effects(&mut self, shape: u32) {
         let now = self.now;
         let Some(stage) = &mut self.stage else { return };
-        let mut queued = Vec::new();
         for (id, track) in &mut stage.clicked {
-            if *id == shape {
-                if !track.advance(now) {
-                    // After the last step the first one comes again.
-                    track.started.clear();
-                    track.advance(now);
-                }
-                queued.extend(commands(track, track.started.len().saturating_sub(1)));
+            if *id == shape && !track.advance(now) {
+                // After the last step the first one comes again.
+                track.started.clear();
+                track.advance(now);
             }
         }
+        let clicked = stage.clicked.iter().filter(|(id, _)| *id == shape);
+        let queued: Vec<_> =
+            clicked.flat_map(|(_, track)| commands(stage, track, track.started.len().saturating_sub(1))).collect();
         self.queue(queued, now);
     }
 
@@ -1035,8 +1037,8 @@ fn picture_of(laid: &LaidShape) -> Rect {
     Rect::from_size(laid.size()).transform_to_aabb(laid.to_sheet())
 }
 
-/// The commands for sounds and videos in a step, and when they come.
-fn commands(track: &Track, step: usize) -> Vec<(f64, u32, MediaRequest)> {
+/// The commands for sounds and videos in a step and the sounds of its effects, and when they come.
+fn commands(stage: &Stage, track: &Track, step: usize) -> Vec<(f64, ShowEvent)> {
     let effects = track.timeline.steps.get(step).into_iter().flat_map(|step| &step.effects);
     let of_behavior = |start: f64, behavior: &Behavior| {
         let BehaviorKind::Command { command } = &behavior.kind else { return None };
@@ -1048,13 +1050,27 @@ fn commands(track: &Track, step: usize) -> Vec<(f64, u32, MediaRequest)> {
                 MediaRequest::Play(from * 1_000.0)
             }
         };
-        Some((start + behavior.delay, behavior.target.shape()?, request))
+        Some((start + behavior.delay, ShowEvent::Media { shape: behavior.target.shape()?, command: request }))
     };
-    effects
-        .flat_map(|scheduled| {
-            scheduled.effect.behaviors.iter().filter_map(move |behavior| of_behavior(scheduled.start, behavior))
-        })
-        .collect()
+    let mut events = Vec::new();
+    let mut last = None;
+    for scheduled in effects {
+        let effect = &scheduled.effect;
+        // An effect that comes word by word is there once for each of them, but is heard once.
+        let sound = effect.sound.as_ref().filter(|_| last.replace(scheduled.index) != Some(scheduled.index));
+        events.extend(sound.and_then(|sound| {
+            let event = match sound {
+                TransitionSound::Stop => ShowEvent::StopSound,
+                TransitionSound::Play { relationship, is_looped, .. } => {
+                    let part = stage.sheet.context.sheet.resolve(relationship)?;
+                    ShowEvent::PlaySound { part, is_looped: *is_looped }
+                }
+            };
+            Some((scheduled.start, event))
+        }));
+        events.extend(effect.behaviors.iter().filter_map(|behavior| of_behavior(scheduled.start, behavior)));
+    }
+    events
 }
 
 /// The states of a slide at a moment of its animations, for a preview in an editor. `steps` is how

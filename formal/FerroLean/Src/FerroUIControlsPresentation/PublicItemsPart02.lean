@@ -46,7 +46,7 @@ theorem editor_dialogs_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `editor/files.rs`: its 29 public items have different names. -/
+/-- `editor/files.rs`: its 30 public items have different names. -/
 theorem editor_files_public_items : ([
     "PresentationEditor::new_presentation", "PresentationEditor::open_path", "PresentationEditor::open_file",
     "PresentationEditor::browse_for_theme", "PresentationEditor::save_theme",
@@ -59,7 +59,8 @@ theorem editor_files_public_items : ([
     "PresentationEditor::insert_picture_files", "PresentationEditor::choose_album_pictures",
     "PresentationEditor::ask_for_diagram_picture", "PresentationEditor::change_picture_file",
     "PresentationEditor::fill_with_picture_file", "PresentationEditor::insert_media_file",
-    "PresentationEditor::choose_object", "PresentationEditor::save_object", "PresentationEditor::open_link"] : List String).Nodup := by
+    "PresentationEditor::choose_sound", "PresentationEditor::choose_object", "PresentationEditor::save_object",
+    "PresentationEditor::open_link"] : List String).Nodup := by
   decide
 
 /-- `editor/menus.rs`: its 9 public items have different names. -/
@@ -251,11 +252,6 @@ theorem panes_reuse_public_items : ([
 /-- `panes/rows.rs`: its 4 public items have different names. -/
 theorem panes_rows_public_items : ([
     "Rows", "Rows::new", "Rows::item", "Rows::set"] : List String).Nodup := by
-  decide
-
-/-- `panes/selection.rs`: its 2 public items have different names. -/
-theorem panes_selection_public_items : ([
-    "SelectionPane", "SelectionPane::create"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

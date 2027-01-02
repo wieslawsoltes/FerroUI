@@ -11,7 +11,8 @@ use ferroui_base::media::{Color, TextWrapping};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{Ref, Thickness};
 use ferroui_controls::{Border, Button, Control, Dock, DockPanel, Panel, TextBlock, TextBox, ThemeVariantScope};
-use ferroui_openxml_encryption::{decrypt, is_encrypted, EncryptionError};
+use ferroui_openxml_encryption::{decrypt, EncryptionError};
+use ferroui_presentation::model::Presentation;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -33,6 +34,17 @@ impl Protection {
             Self::Password => ("This presentation is open for reading. Changes need a password.", "Enter Password…"),
         }
     }
+}
+
+/// What is in a file with a password.
+fn decrypted(data: &[u8], password: &str) -> Result<Vec<u8>, EncryptionError> {
+    if !Presentation::is_old_file(data) {
+        return decrypt(data, password);
+    }
+    // Files of older versions are encrypted in parts, so only a presentation comes out of them.
+    let mut document = Presentation::open_with_password(data, password)?;
+    document.set_password(None);
+    document.save().map_err(|_| EncryptionError::Damaged("the presentation cannot be read"))
 }
 
 /// The bar above the slide that says so.
@@ -153,7 +165,7 @@ impl PresentationEditor {
         data: Vec<u8>,
         take: impl FnOnce(&Self, Vec<u8>, Option<&str>) -> Result<(), String> + 'static,
     ) -> Result<(), String> {
-        if !is_encrypted(&data) {
+        if !Presentation::needs_password(&data) {
             return take(self, data, None);
         }
         let questions = Questions::new();
@@ -163,7 +175,7 @@ impl PresentationEditor {
         let (first, take) = (password.clone().upcast(), Cell::new(Some(take)));
         self.ask("Password", &questions, &[("OK", false)], Some(first), move |this, _| {
             let given = password.text().unwrap_or_default();
-            let opened = match decrypt(&data, &given) {
+            let opened = match decrypted(&data, &given) {
                 Err(EncryptionError::WrongPassword) => {
                     wrong.set_is_visible(true);
                     return false;

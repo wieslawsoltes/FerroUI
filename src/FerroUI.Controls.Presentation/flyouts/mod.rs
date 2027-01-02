@@ -174,6 +174,7 @@ flyouts! {
     Transitions, "Transitions", "Transition";
     /// The variants of the transition of the slide.
     TransitionOptions, "Effect Options", "EffectOptions";
+    TransitionSound, "Sound", "InsertAudio";
     /// Effects in the place of those the selected shapes have.
     Animations, "Animation", "AddAnimation";
     /// Effects beside those the selected shapes have.

@@ -531,6 +531,8 @@ fn styles_are_resolved_once_and_symbols_have_unicode_forms() {
         ));
         assert_eq!(symbol_to_unicode("Symbol", 0xF0B7), Some(0x2022));
         assert_eq!(symbol_to_unicode("wingdings", 0xA7), Some(0x25AA));
+        assert_eq!(symbol_to_unicode("Monotype Sorts", 0x6C), Some(0x25CF));
+        assert_eq!(symbol_to_unicode("ZapfDingbats", 0xF0E2), Some(0x27A2));
         assert_eq!(symbol_to_unicode("Arial", 0x41), None);
         let places: SmallVec<[usize; 8]> = smallvec![1];
         assert_eq!(places.len(), 1);

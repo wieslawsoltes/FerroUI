@@ -6,10 +6,11 @@ use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::{Appearance, FontIndex, Geometry, Level, ShapeStyle, Styled, ThemeContext};
 use ferroui_drawingml::table::TableStyleList;
-use ferroui_drawingml::text::{BodyProperties, CharacterProperties, ListStyle, ParagraphProperties, TextFont};
+use ferroui_drawingml::text::{BodyProperties, Bullet, CharacterProperties, ListStyle, ParagraphProperties, TextFont};
 use ferroui_drawingml::theme::Theme;
 use ferroui_drawingml::transform::Transform2D;
-use ferroui_openxml::Package;
+use ferroui_openxml::{Package, SmallStr};
+use std::borrow::Cow;
 use std::sync::Arc;
 
 /// A sheet with the ones it is based on.
@@ -115,9 +116,10 @@ impl SheetContext {
             Some(font_style(CharacterProperties { fill, ..CharacterProperties::default() }))
         };
         styles.inherit(&color_of(shape).unwrap_or_default());
-        for base in self.bases(shape).into_iter().flatten() {
+        for (base, sheet) in self.bases(shape).into_iter().zip([&self.layout, &self.master]) {
+            let (Some(base), Some(sheet)) = (base, sheet) else { continue };
             if let Some(text) = &base.text {
-                styles.inherit(&text.list_style);
+                styles.inherit(&of_sheet(&text.list_style, sheet));
             }
             styles.inherit(&color_of(base).unwrap_or_default());
         }
@@ -126,11 +128,12 @@ impl SheetContext {
             (Some(placeholder), Some(master)) => {
                 let TextStyles { title, body, other } = &**master;
                 let is_notes = matches!(self.sheet.kind, SheetKind::Notes | SheetKind::NotesMaster);
-                styles.inherit(match placeholder.kind {
+                let of_kind = match placeholder.kind {
                     kind if kind.is_title() => title,
                     kind if kind.is_body() || is_notes => body,
                     _ => other,
-                });
+                };
+                styles.inherit(&of_sheet(of_kind, self.master.as_ref().unwrap_or(&self.sheet)));
             }
             (None, _) => {
                 if let Some(style) = &shape.style {
@@ -172,6 +175,24 @@ impl SheetContext {
             }
         }
     }
+}
+
+/// Styles of another sheet, for the text of this one: the pictures of bullets have the address of
+/// their part, as the relationships of that sheet are not those of this one.
+fn of_sheet<'s>(styles: &'s ListStyle, sheet: &Sheet) -> Cow<'s, ListStyle> {
+    let has_picture = |level: &&Option<Arc<ParagraphProperties>>| {
+        level.as_ref().is_some_and(|level| matches!(level.bullet, Some(Bullet::Picture(_))))
+    };
+    if !styles.levels.iter().chain([&styles.default]).any(|level| has_picture(&level)) {
+        return Cow::Borrowed(styles);
+    }
+    let mut styles = styles.clone();
+    for level in styles.levels.iter_mut().chain([&mut styles.default]).flatten() {
+        if let Some(Bullet::Picture(blip)) = &mut Arc::make_mut(level).bullet {
+            blip.embed = blip.embed.take().and_then(|id| sheet.resolve(&id)).map(SmallStr::from);
+        }
+    }
+    Cow::Owned(styles)
 }
 
 /// The font and the color that the style of a shape gives to its text.

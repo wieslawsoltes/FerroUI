@@ -101,8 +101,7 @@ fn slides_come_by_themselves() {
     }
     presentation.change_slide(1, |sheet| sheet.set_hidden(true));
     let presentation = Arc::new(presentation);
-    let mut settings = ShowSettings::default();
-    settings.is_looped = true;
+    let settings = ShowSettings { is_looped: true, ..ShowSettings::default() };
     let mut show = SlideShow::new(Arc::clone(&presentation), settings);
     assert_eq!(show.order(), [0, 2]);
     show.start(&renderer, 0, 0.0);
@@ -125,8 +124,7 @@ fn slides_come_by_themselves() {
     // A hidden slide is seen when someone asks for it.
     show.go_to(&renderer, 1);
     assert_eq!(show.slide(), Some(1));
-    let mut settings = ShowSettings::default();
-    settings.uses_timings = false;
+    let settings = ShowSettings { uses_timings: false, ..ShowSettings::default() };
     let mut still = SlideShow::new(presentation, settings);
     still.start(&renderer, 1, 0.0);
     still.advance(&renderer, 90_000.0);
@@ -413,4 +411,54 @@ fn a_film_goes_through_the_show_by_itself() {
     assert_eq!(frames(&presentation, only).len(), 1);
     let without = FilmOptions { uses_timings: false, ..options };
     assert_eq!(frames(&presentation, without)[0].1, 1_000.0);
+}
+
+#[test]
+fn effects_play_their_sounds_when_they_start() {
+    let (_backend, renderer) = renderer();
+    let (mut presentation, id) = slides(1);
+    let uri = presentation.add_media(Arc::<[u8]>::from(SOUNDS[0].wave()), "wav", WAVE);
+    let mut timing = Timing::default();
+    for (index, trigger) in [Trigger::Click, Trigger::After].into_iter().enumerate() {
+        let mut effect = effect(EffectClass::Entrance, "Fade", id, trigger);
+        presentation.change_slide(0, |sheet| {
+            let relationship = sheet.relate(rel::AUDIO, &uri).to_string();
+            let play = TransitionSound::Play { relationship, name: "applause.wav".to_owned(), is_looped: false };
+            effect.sound = Some(if index == 0 { play } else { TransitionSound::Stop });
+        });
+        timing.effects.push(effect);
+    }
+    set_timing(&mut presentation, 0, &timing);
+    let mut show = show(presentation);
+    show.start(&renderer, 0, 0.0);
+    let sounds = |show: &mut SlideShow| {
+        let events = show.take_events().into_iter();
+        let sounds = events.filter(|event| matches!(event, ShowEvent::PlaySound { .. } | ShowEvent::StopSound));
+        sounds.collect::<Vec<_>>()
+    };
+    show.advance(&renderer, 5_000.0);
+    assert!(sounds(&mut show).is_empty());
+    show.next(&renderer);
+    show.advance(&renderer, 5_010.0);
+    assert_eq!(sounds(&mut show), [ShowEvent::PlaySound { part: uri, is_looped: false }]);
+    show.advance(&renderer, 10_000.0);
+    assert_eq!(sounds(&mut show), [ShowEvent::StopSound]);
+    show.advance(&renderer, 15_000.0);
+    assert!(sounds(&mut show).is_empty());
+}
+
+#[test]
+fn every_built_in_sound_is_a_short_wave() {
+    for sound in &SOUNDS {
+        let wave = sound.wave();
+        assert!(wave.len() > 400 && wave.len() < 200_000, "{} has {} bytes", sound.name, wave.len());
+        assert_eq!((&wave[..4], &wave[8..16]), (&b"RIFF"[..], &b"WAVEfmt "[..]));
+        let samples: Vec<i16> =
+            wave[44..].as_chunks::<2>().0.iter().map(|sample| i16::from_le_bytes(*sample)).collect();
+        let loudest = samples.iter().map(|sample| sample.unsigned_abs()).max().unwrap();
+        assert!((4_000..=30_000).contains(&loudest), "{}: {loudest}", sound.name);
+        // It is silent at both ends.
+        assert!(samples[0].abs() < 3_000 && samples[samples.len() - 1].abs() < 300, "{}", sound.name);
+        assert_eq!(BuiltInSound::find(sound.name).unwrap().name, sound.name);
+    }
 }

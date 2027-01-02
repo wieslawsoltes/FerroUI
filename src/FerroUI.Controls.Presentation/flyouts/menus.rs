@@ -6,6 +6,7 @@ use crate::commands::EditorCommand as C;
 use crate::editor::menus::{commands, merge_menu, paste_menu, Entry};
 use crate::editor::{EditorStatus, FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
+use crate::show::ShowPreview;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::properties::BlackWhiteMode;
@@ -13,9 +14,11 @@ use ferroui_drawingml::table::BorderSides;
 use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml_math::Alphabet;
-use ferroui_presentation::edit::{Editor, MediaStart};
+use ferroui_presentation::edit::{sound_title, Editor, MediaStart, SoundChoice};
 use ferroui_presentation::model::{PlaceholderKind, SheetRef, SizeMode};
+use ferroui_presentation::show::SOUNDS;
 use ferroui_presentation::timing::Trigger;
+use ferroui_presentation::transition::TransitionSound;
 use std::rc::Rc;
 
 /// An entry that changes something.
@@ -66,6 +69,47 @@ fn alphabets(editor: &PresentationEditor) -> Vec<Entry> {
         })
     };
     known.into_iter().map(entry).collect()
+}
+
+/// The sounds a transition can have.
+fn transition_sounds(editor: &PresentationEditor) -> Vec<Entry> {
+    let now = editor.status().and_then(|status| status.transition.sound.clone());
+    let (own, is_looped) = match &now {
+        Some(TransitionSound::Play { name, is_looped, .. }) => (Some(sound_title(name)), *is_looped),
+        _ => (None, false),
+    };
+    // A new sound is heard, as there is no other way to know how it is.
+    let choice = |name: &str, is_on, choice: SoundChoice| {
+        let run = move |this: &PresentationEditor| {
+            if let Some(session) = this.session().filter(|_| !this.is_locked()) {
+                session.edit(|editor| editor.set_transition_sound(&choice));
+                this.play(ShowPreview::Transition);
+            }
+        };
+        Entry::Other(name.to_owned(), is_on, Rc::new(run))
+    };
+    let mut menu = vec![
+        choice("[No Sound]", now.is_none(), SoundChoice::None),
+        choice("[Stop Previous Sound]", now == Some(TransitionSound::Stop), SoundChoice::StopPrevious),
+        Entry::Line,
+    ];
+    if let Some(own) = own.as_ref().filter(|own| SOUNDS.iter().all(|sound| sound.name != *own)) {
+        menu.push(Entry::Other(own.clone(), true, Rc::new(|_| {})));
+    }
+    let known = SOUNDS.iter().map(|sound| (sound.name, own.as_deref() == Some(sound.name)));
+    menu.extend(known.map(|(name, is_on)| choice(name, is_on, SoundChoice::BuiltIn(name))));
+    let other = |this: &PresentationEditor| {
+        this.choose_sound(|editor, sound| editor.set_transition_sound(&sound));
+    };
+    menu.extend([Entry::Other("Other Sound…".to_owned(), false, Rc::new(other)), Entry::Line]);
+    menu.push(edit("Loop Until Next Sound", is_looped, move |editor| {
+        editor.change_transition(false, |transition| {
+            if let Some(TransitionSound::Play { is_looped, .. }) = &mut transition.sound {
+                *is_looped = !*is_looped;
+            }
+        });
+    }));
+    menu
 }
 
 fn slide_sizes(editor: &PresentationEditor) -> Vec<Entry> {
@@ -219,7 +263,7 @@ fn triggers(editor: &PresentationEditor) -> Vec<Entry> {
 
 impl PresentationEditor {
     /// The entries of a flyout that is a menu; `None` for one with pictures.
-    pub(super) fn flyout_menu(&self, flyout: F) -> Option<Vec<Entry>> {
+    pub(crate) fn flyout_menu(&self, flyout: F) -> Option<Vec<Entry>> {
         let align = || {
             let mut align = commands(&[C::AlignLeft, C::AlignCenter, C::AlignRight]);
             align.push(Entry::Line);
@@ -287,6 +331,7 @@ impl PresentationEditor {
                 menu
             }
             F::SlideSize => slide_sizes(self),
+            F::TransitionSound => transition_sounds(self),
             F::InsertPlaceholder => placeholders(self),
             F::SelectCells => commands(&[C::SelectTable, C::SelectColumn, C::SelectRow]),
             F::DeleteCells => commands(&[C::DeleteColumns, C::DeleteRows, C::DeleteTable]),
@@ -336,7 +381,7 @@ impl EditorStatus {
             F::Layouts => on_slide && status.slide_count > 0,
             F::Themes | F::ThemeColors | F::ThemeFonts | F::Backgrounds | F::SlideSize => is_open,
             F::InsertPlaceholder => is_open && matches!(status.sheet, SheetRef::Layout(..)),
-            F::Transitions => on_slide,
+            F::Transitions | F::TransitionSound => on_slide,
             F::TransitionOptions => on_slide && has_transition_options(status.transition.kind),
             F::Animations | F::AddAnimation => on_slide && has_shapes,
             F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => has(&[C::RemoveAnimations]),

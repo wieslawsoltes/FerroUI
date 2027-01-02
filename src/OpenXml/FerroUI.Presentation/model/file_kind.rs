@@ -139,6 +139,10 @@ pub enum ThemeFile {
 impl ThemeFile {
     /// Reads a presentation, a template or a `.thmx` file.
     pub fn open(bytes: impl Into<Arc<[u8]>>) -> Result<Self> {
+        let bytes = bytes.into();
+        if Presentation::is_old_file(&bytes) {
+            return Ok(Self::Design(Box::new(Presentation::open(bytes)?)));
+        }
         let package = Package::open(bytes)?;
         let kind_of = |uri: &str| package.part(uri).map(|part| part.content_type().to_owned());
         let is_presentation = |kind: &str| KINDS.iter().any(|(_, forms)| forms.iter().any(|(_, known)| *known == kind));

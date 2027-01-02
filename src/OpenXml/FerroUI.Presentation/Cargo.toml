@@ -27,7 +27,9 @@ ferroui-openxml-math.workspace = true
 ferroui-rendering-contracts.workspace = true
 ferroui-spreadsheet-core.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true
+flate2.workspace = true
 rustc-hash.workspace = true
+sha1.workspace = true
 
 [dev-dependencies]
 # The tests draw with the pure-Rust backend, without a window.

@@ -6,7 +6,7 @@ use super::Presentation;
 use ferroui_openxml::password::{self, HashAlgorithm};
 use ferroui_openxml::properties::{CustomProperties, CustomValue};
 use ferroui_openxml::{Element, Error, Ns, Package, Result};
-use ferroui_openxml_encryption::{decrypt, encrypt, EncryptionError};
+use ferroui_openxml_encryption::{decrypt, encrypt, is_encrypted, EncryptionError};
 use std::fmt;
 use std::sync::Arc;
 
@@ -60,12 +60,21 @@ pub(super) fn is_final(package: &Package) -> bool {
 
 impl Presentation {
     /// Opens a file that is encrypted. It is encrypted with the same password when it is saved.
-    /// [`is_encrypted`](ferroui_openxml_encryption::is_encrypted) says whether a file is.
+    /// [`needs_password`](Self::needs_password) says whether a file is.
     pub fn open_with_password(bytes: &[u8], password: &str) -> std::result::Result<Self, EncryptionError> {
-        let mut presentation = Self::open(decrypt(bytes, password)?)
-            .map_err(|_| EncryptionError::Damaged("there is no presentation in it"))?;
+        let mut presentation = if crate::binary::is_binary(bytes) {
+            crate::binary::open(bytes, Some(password)).map_err(crate::binary::OpenError::into_encryption)?
+        } else {
+            let opened = Self::open(decrypt(bytes, password)?);
+            opened.map_err(|_| EncryptionError::Damaged("there is no presentation in it"))?
+        };
         presentation.set_password(Some(password));
         Ok(presentation)
+    }
+
+    /// Whether a file can only be opened with a password.
+    pub fn needs_password(bytes: &[u8]) -> bool {
+        is_encrypted(bytes) || crate::binary::needs_password(bytes)
     }
 
     /// The password that is needed to open the file, when it has one.

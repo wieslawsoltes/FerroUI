@@ -285,9 +285,22 @@ impl Shape {
 
     /// Makes an object of the shape: the file behind a relationship, and its picture.
     pub(crate) fn set_object(&mut self, file: &ObjectFile, relationship: &str, picture: Shape, is_icon: bool) {
+        let program = file.program().map_or("Package", |program| program.name);
+        self.set_object_of(program, file.name.as_str(), relationship, picture, is_icon);
+    }
+
+    /// Makes an object of a program of the shape. `name` is what users read.
+    pub(crate) fn set_object_of(
+        &mut self,
+        program: &str,
+        name: &str,
+        relationship: &str,
+        picture: Shape,
+        is_icon: bool,
+    ) {
         let size = picture.transform().unwrap_or_default().bounds;
         let p = |local: &str| Element::new(Ns::P, local);
-        let mut object = p("oleObj").with_attr("name", file.name.as_str());
+        let mut object = p("oleObj").with_attr("name", name);
         if is_icon {
             object = object.with_attr("showAsIcon", "1");
         }
@@ -295,11 +308,20 @@ impl Shape {
             .with_attr_ns(Ns::R, "id", relationship)
             .with_attr("imgW", size.width.to_string())
             .with_attr("imgH", size.height.to_string())
-            .with_attr("progId", file.program().map_or("Package", |program| program.name))
+            .with_attr("progId", program)
             .with_child(p("embed"))
             .with_child(picture.write());
         self.content = ShapeContent::Object { element: Arc::new(object), picture: Some(Arc::new(picture)) };
     }
+}
+
+/// The start of the name, the extension and the content type of the part for the storage of an
+/// object. The files of the older formats are such a storage themselves.
+pub(crate) fn storage_part(data: &[u8]) -> [&'static str; 3] {
+    let file = CompoundFile::open(data).ok();
+    let known = file.and_then(|file| STREAMS.iter().find(|(stream, _)| file.has(stream)));
+    let program = known.and_then(|(_, extension)| PROGRAMS.iter().find(|program| program.extension == *extension));
+    program.map_or(["oleObject", "bin", ct::OLE_OBJECT], |own| [own.stem, own.extension, own.content_type])
 }
 
 impl Presentation {

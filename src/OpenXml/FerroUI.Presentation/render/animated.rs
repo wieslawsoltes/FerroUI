@@ -329,16 +329,23 @@ impl SlideRenderer {
         let mut shape = Shape::clone(&laid.shape);
         let body = own.iter().find(|(target, _)| matches!(target, Target::Body(_)));
         let whole = own.iter().find(|(target, _)| matches!(target, Target::Shape(_)));
+        let is_empty = |fill: Option<&Fill>| matches!(fill, None | Some(Fill::None));
+        let is_filled = !is_empty(laid.appearance.fill.as_ref().map(|fill| &fill.value));
+        let has_line = !is_empty(laid.appearance.line.as_ref().and_then(|line| line.value.fill.as_ref()));
+        let and_shape = |changes: &[Change], state: &State, takes_it: bool| -> Vec<Change> {
+            changes.iter().chain(state.shape.iter().filter(|_| takes_it)).cloned().collect()
+        };
         for (_, state) in body.into_iter().chain(whole) {
-            if !state.fill.is_empty() {
+            let (fills, lines) = (and_shape(&state.fill, state, is_filled), and_shape(&state.line, state, has_line));
+            if !fills.is_empty() {
                 let fill = laid.appearance.fill.as_ref();
                 let from = fill.and_then(|fill| solid(&fill.value, fill.placeholder)).unwrap_or(white);
-                shape.properties_mut().fill = Some(Fill::Solid(changed(from, &state.fill)));
+                shape.properties_mut().fill = Some(Fill::Solid(changed(from, &fills)));
             }
-            if !state.line.is_empty() {
+            if !lines.is_empty() {
                 let old = laid.appearance.line.as_ref();
                 let from = old.and_then(|line| solid(line.value.fill.as_ref()?, line.placeholder));
-                let color = changed(from.unwrap_or(Rgba::BLACK), &state.line);
+                let color = changed(from.unwrap_or(Rgba::BLACK), &lines);
                 let line = old.map_or_else(Line::default, |line| line.value.clone());
                 shape.properties_mut().line = Some(Arc::new(Line { fill: Some(Fill::Solid(color)), ..line }));
             }
@@ -350,14 +357,17 @@ impl SlideRenderer {
                     Target::Shape(_) => 0..text.paragraphs.len(),
                     target => paragraph_range(target).unwrap_or(0..0),
                 };
+                // A shape with a fill keeps the color of its text when it gets another one.
+                let is_part = !matches!(target, Target::Shape(_));
+                let changes = and_shape(&state.text, state, is_part || !is_filled);
                 for index in paragraphs {
-                    recolor(text, index, state, |characters| {
+                    recolor(text, index, state, !changes.is_empty(), |characters| {
                         let own = characters.fill.as_ref().and_then(|fill| solid(fill, None));
                         let laid = || {
                             let run = layout.layout.paragraphs.get(index)?.runs.first()?;
                             solid(run.fill.as_ref()?, None)
                         };
-                        changed(own.or_else(laid).unwrap_or(Rgba::BLACK), &state.text)
+                        changed(own.or_else(laid).unwrap_or(Rgba::BLACK), &changes)
                     });
                 }
             }
@@ -384,11 +394,17 @@ fn pose(area: Rect, matrix: Matrix, state: &State, slide: Size) -> Matrix {
         * Matrix::create_translation(center.x + offset.0, center.y + offset.1)
 }
 
-fn recolor(text: &mut TextBody, paragraph: usize, state: &State, color: impl Fn(&CharacterProperties) -> DrawingColor) {
+fn recolor(
+    text: &mut TextBody,
+    paragraph: usize,
+    state: &State,
+    has_color: bool,
+    color: impl Fn(&CharacterProperties) -> DrawingColor,
+) {
     let Some(length) = text.paragraphs.get(paragraph).map(|text| text.text().encode_utf16().count()) else { return };
     let range = TextRange::new(TextPosition::new(paragraph, 0), TextPosition::new(paragraph, length));
     text.change_characters(range, |characters| {
-        if !state.text.is_empty() {
+        if has_color {
             characters.fill = Some(Fill::Solid(color(characters)));
         }
         characters.bold = state.is_bold.or(characters.bold);

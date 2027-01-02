@@ -38,9 +38,10 @@ mod selection;
 mod shapes;
 mod slides;
 mod snap;
+mod sound;
 mod table;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod text;
 mod zoom;
 #[cfg(test)]
@@ -69,6 +70,7 @@ pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
 pub use slides::{BackgroundTone, FooterDate, Footers, PaperFooters};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
+pub use sound::{sound_title, SoundChoice, SoundFile};
 pub use text::{LetterCase, Motion, TextFormat, TextLook, TextView};
 
 use crate::model::{Presentation, Sheet, SheetRef};

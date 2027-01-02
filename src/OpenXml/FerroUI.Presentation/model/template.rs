@@ -339,6 +339,12 @@ impl Builder {
     }
 
     fn layout(&self, uri: &str, name: &str, kind: &str, places: &[Place]) -> Sheet {
+        let mut sheet = self.layout_without_footers(uri, name, kind, places);
+        self.add_footers(&mut sheet, false);
+        sheet
+    }
+
+    fn layout_without_footers(&self, uri: &str, name: &str, kind: &str, places: &[Place]) -> Sheet {
         let mut sheet = Sheet::new(SheetKind::Layout, uri);
         sheet.name = name.to_owned();
         sheet.set_attribute("type", Some(kind));
@@ -350,13 +356,12 @@ impl Builder {
             }
             self.add(&mut sheet, place, text, name);
         }
-        self.add_footers(&mut sheet, false);
         sheet
     }
 }
 
 /// The text of a placeholder on a layout, and what it is called.
-fn prompt(kind: K) -> (TextBody, &'static str) {
+pub(crate) fn prompt(kind: K) -> (TextBody, &'static str) {
     match kind {
         K::Title | K::CenteredTitle => (TextBody::new("Click to edit Master title style"), "Title"),
         K::Subtitle => (TextBody::new("Click to edit Master subtitle style"), "Subtitle"),
@@ -369,6 +374,28 @@ fn prompt(kind: K) -> (TextBody, &'static str) {
         K::ClipArt => (TextBody::new(""), "Online Image Placeholder"),
         _ => (levels(), "Text Placeholder"),
     }
+}
+
+/// What a placeholder of a kind is called.
+pub(crate) fn prompt_name(kind: K) -> &'static str {
+    match kind {
+        K::Date => "Date Placeholder",
+        K::Footer => "Footer Placeholder",
+        K::SlideNumber => "Slide Number Placeholder",
+        K::Header => "Header Placeholder",
+        K::SlideImage => "Slide Image Placeholder",
+        kind => prompt(kind).1,
+    }
+}
+
+/// One of the layouts for text beside content or above it. Their places are not those of the master.
+pub(crate) fn caption_layout(kind: &str, uri: &str, name: &str, (width, height): (i64, i64)) -> Option<Sheet> {
+    if !matches!(kind, "secHead" | "twoTxTwoObj" | "objTx" | "picTx") {
+        return None;
+    }
+    let (_, _, places) = layouts().into_iter().find(|(_, known, _)| *known == kind)?;
+    let builder = Builder { width: width.max(1), height: height.max(1) };
+    Some(builder.layout_without_footers(uri, name, kind, &places))
 }
 
 /// A page for the notes of a slide, without the relationships.

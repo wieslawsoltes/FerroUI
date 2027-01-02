@@ -1,4 +1,5 @@
 //! PowerPoint presentations (`.pptx` and its like): PresentationML (ECMA-376 Part 1, section 19).
+//! Files of PowerPoint 97 to 2003 (`.ppt`) are read too, and become presentations of this kind.
 //!
 //! - [`model`]: the presentation with its slides, layouts, masters and notes, read from a file and
 //!   written to one. A document is cheap to clone: everything in it is shared, and a change
@@ -10,6 +11,7 @@
 
 #![forbid(unsafe_code)]
 
+mod binary;
 pub mod edit;
 pub mod model;
 pub mod render;

@@ -5,8 +5,9 @@ use crate::model::Shape;
 use crate::render::LaidShape;
 use crate::timing::ChartBuild as B;
 use crate::timing::{ChartBuild, Effect, EffectClass, EffectOption, Interaction, Preset, Target, Timing, Trigger};
+use crate::transition::TransitionSound;
 use ferroui_drawingml::fill::Fill;
-use ferroui_openxml::SmallStr;
+use ferroui_openxml::{rel, SmallStr};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -145,7 +146,8 @@ fn keep_values(effects: &mut [Effect], old: &Effect) {
         (effect.delay, effect.repeat) = (old.delay, old.repeat);
         (effect.auto_reverse, effect.rewinds) = (old.auto_reverse, old.rewinds);
         effect.iterate.clone_from(&old.iterate);
-        effect.afterwards = old.afterwards.clone();
+        effect.afterwards = old.afterwards.iter().map(|behavior| behavior.with_target(effect.target.clone())).collect();
+        effect.sound = old.sound.clone();
     }
 }
 
@@ -205,7 +207,15 @@ impl Editor {
                 .iter()
                 .filter(|other| other.target.shape() == source && (other.group, other.class, other.preset) == key);
             let build = build_of(same).unwrap_or(EffectBuild::AsOne);
-            copied.push(CopiedEffect { first: effect.clone(), build });
+            let mut first = effect.clone();
+            // On another slide there is no relationship with the same name, so it is the part itself.
+            if let Some(TransitionSound::Play { relationship, .. }) = &mut first.sound {
+                match self.sheet().resolve(relationship) {
+                    Some(part) => *relationship = part,
+                    None => first.sound = None,
+                }
+            }
+            copied.push(CopiedEffect { first, build });
         }
         Some(CopiedEffects(copied))
     }
@@ -216,8 +226,21 @@ impl Editor {
         if shapes.is_empty() {
             return false;
         }
+        self.run("Animation Painter", None, |editor| {
+            let mut copied = copied.clone();
+            for effect in &mut copied.0 {
+                if let Some(TransitionSound::Play { relationship, .. }) = &mut effect.first.sound {
+                    let own = editor.change_sheet(|sheet| sheet.relate(rel::AUDIO, relationship).to_string());
+                    own.into_iter().for_each(|own| *relationship = own);
+                }
+            }
+            editor.paste_related_effects(&shapes, &copied)
+        })
+    }
+
+    fn paste_related_effects(&mut self, shapes: &[Animated], copied: &CopiedEffects) -> bool {
         self.change_timing("Animation Painter", |timing| {
-            timing.put_effects(&shapes, false, |animated, _, group| {
+            timing.put_effects(shapes, false, |animated, _, group| {
                 let mut effects = Vec::new();
                 for (index, copied) in copied.0.iter().enumerate() {
                     let mut own = copied.effects(animated);

@@ -374,6 +374,7 @@ pub const TABS: &[Tab] = &[
                 "Clock",
                 70,
                 &[
+                    Flyout(F::TransitionSound, Medium),
                     Item::Number(Number::TransitionDuration),
                     Command(C::TransitionToAll, Medium),
                     Item::Switch(Switch::AdvanceOnClick),

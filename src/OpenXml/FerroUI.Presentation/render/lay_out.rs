@@ -44,8 +44,14 @@ impl PartImages {
 
 impl ImageSource for PartImages {
     fn image(&self, relationship: &str) -> Option<Image> {
-        let relationship = self.relationships.get(relationship).filter(|relationship| !relationship.external)?;
-        let part = self.package.part(&resolve_target(&self.uri, &relationship.target))?;
+        // What comes from the styles of another sheet has the address of the part.
+        let uri = if relationship.starts_with('/') {
+            relationship.to_owned()
+        } else {
+            let relationship = self.relationships.get(relationship).filter(|relationship| !relationship.external)?;
+            resolve_target(&self.uri, &relationship.target)
+        };
+        let part = self.package.part(&uri)?;
         Some(Image { data: part.data().ok()?, content_type: part.content_type().into() })
     }
 }

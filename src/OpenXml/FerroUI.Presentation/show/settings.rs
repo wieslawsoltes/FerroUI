@@ -40,7 +40,7 @@ pub struct ShowSettings {
     /// The color of the pen; red when there is none.
     pub pen: Option<DrawingColor>,
     /// The element as it was, for what has no field here.
-    element: Option<Box<Element>>,
+    pub(crate) element: Option<Box<Element>>,
 }
 
 impl Default for ShowSettings {

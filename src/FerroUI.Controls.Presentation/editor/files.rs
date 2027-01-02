@@ -12,7 +12,7 @@ use ferroui_base::platform::storage::{
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
-use ferroui_presentation::edit::{Editor, MediaFile};
+use ferroui_presentation::edit::{Editor, MediaFile, SoundChoice, SoundFile};
 use ferroui_presentation::model::{FileKind, ObjectFile, Outline, Presentation, ThemeFile};
 use ferroui_presentation::show::LinkAction;
 use ferroui_printing::{
@@ -25,6 +25,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 const PRESENTATION: &str = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+/// The one of the versions before 2007.
+const OLD_PRESENTATION: &str = "application/vnd.ms-powerpoint";
 
 fn kind(name: &str, patterns: &[&str], types: &[&str]) -> Rc<FilePickerFileType> {
     let kind = FilePickerFileType::new(Some(name));
@@ -47,14 +49,15 @@ const SAVED_KINDS: [(&str, &str); 6] = [
 const MACRO_KINDS: usize = 3;
 
 fn presentations() -> Rc<FilePickerFileType> {
-    let patterns = ["*.pptx", "*.pptm", "*.ppsx", "*.ppsm", "*.potx", "*.potm"];
-    kind("Presentations", &patterns, &[PRESENTATION])
+    let patterns = ["*.pptx", "*.pptm", "*.ppsx", "*.ppsm", "*.potx", "*.potm", "*.ppt", "*.pps", "*.pot"];
+    kind("Presentations", &patterns, &[PRESENTATION, OLD_PRESENTATION])
 }
 
 /// The themes of Office and everything else that has a design.
 fn themes() -> Rc<FilePickerFileType> {
-    let patterns = ["*.thmx", "*.potx", "*.potm", "*.pptx", "*.pptm", "*.ppsx", "*.ppsm"];
-    kind("Themes and Presentations", &patterns, &["application/vnd.ms-officetheme", PRESENTATION])
+    let patterns = ["*.thmx", "*.potx", "*.potm", "*.pptx", "*.pptm", "*.ppsx", "*.ppsm", "*.pot", "*.ppt", "*.pps"];
+    let types = ["application/vnd.ms-officetheme", PRESENTATION, OLD_PRESENTATION];
+    kind("Themes and Presentations", &patterns, &types)
 }
 
 /// Texts that slides can be made of.
@@ -542,6 +545,24 @@ impl PresentationEditor {
             let (size, poster) = crate::export::poster(is_video).map_err(|error| error.to_string())?;
             let media = MediaFile { data, extension, content_type: content_type.to_owned(), is_video, size, poster };
             session.edit(|editor| editor.insert_media(&media, &stem_of(file), None));
+            Ok(())
+        })
+    }
+
+    /// Asks for a sound for a transition or an effect. Other programs only play those in files of this
+    /// kind.
+    pub(crate) fn choose_sound(&self, take: impl Fn(&mut Editor, SoundChoice) -> bool + 'static) -> bool {
+        self.run_files("Add Audio", move |_, session, storage| async move {
+            let filter = kind("Sounds", &["*.wav"], &["audio/wav", "audio/x-wav"]);
+            let options = FilePickerOpenOptions::new().with_file_type_filter(vec![filter]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let Some(file) = files.first() else { return Ok(()) };
+            let data = read(file).await.map_err(|error| error.to_string())?;
+            if data.get(..4) != Some(b"RIFF") || data.get(8..12) != Some(b"WAVE") {
+                return Err(format!("{} is not a WAV file.", file.name()));
+            }
+            let sound = SoundFile { data: data.into(), name: file.name(), content_type: "audio/wav".to_owned() };
+            session.edit(|editor| take(editor, SoundChoice::File(sound)));
             Ok(())
         })
     }

@@ -19,7 +19,13 @@ pub enum EffectOption {
     },
     Axis(Axis),
     In,
+    InSlightly,
+    /// From the middle of the slide.
+    InFromCenter,
     Out,
+    OutSlightly,
+    /// From below the slide.
+    OutFromBottom,
     Split {
         line: Axis,
         is_out: bool,
@@ -48,6 +54,15 @@ impl EffectOption {
     ];
     const AXES: &'static [Self] = &[Self::Axis(Axis::Horizontal), Self::Axis(Axis::Vertical)];
     const IN_OUT: &'static [Self] = &[Self::In, Self::Out];
+    const ZOOMS: &'static [Self] =
+        &[Self::In, Self::InFromCenter, Self::InSlightly, Self::Out, Self::OutFromBottom, Self::OutSlightly];
+    const STRETCHES: &'static [Self] = &[
+        Self::Axis(Axis::Horizontal),
+        Self::From(Side::Bottom),
+        Self::From(Side::Left),
+        Self::From(Side::Right),
+        Self::From(Side::Top),
+    ];
     const SPLITS: &'static [Self] = &[
         Self::Split { line: Axis::Vertical, is_out: false },
         Self::Split { line: Axis::Vertical, is_out: true },
@@ -77,7 +92,11 @@ impl EffectOption {
             EffectOption::Axis(Axis::Horizontal) => 10,
             EffectOption::Axis(Axis::Vertical) => 5,
             EffectOption::In => 16,
+            EffectOption::InSlightly => 272,
+            EffectOption::InFromCenter => 528,
             EffectOption::Out => 32,
+            EffectOption::OutSlightly => 288,
+            EffectOption::OutFromBottom => 36,
             EffectOption::Split { line, is_out } => {
                 (if line == Axis::Vertical { 5 } else { 10 }) + if is_out { 32 } else { 16 }
             }
@@ -101,7 +120,11 @@ impl EffectOption {
             EffectOption::Axis(Axis::Horizontal) => "Horizontal".into(),
             EffectOption::Axis(Axis::Vertical) => "Vertical".into(),
             EffectOption::In => "In".into(),
+            EffectOption::InSlightly => "In Slightly".into(),
+            EffectOption::InFromCenter => "In From Screen Center".into(),
             EffectOption::Out => "Out".into(),
+            EffectOption::OutSlightly => "Out Slightly".into(),
+            EffectOption::OutFromBottom => "Out From Screen Bottom".into(),
             EffectOption::Split { line, is_out } => format!(
                 "{} {}",
                 if line == Axis::Vertical { "Vertical" } else { "Horizontal" },
@@ -131,6 +154,8 @@ pub struct Preset {
 enum Recipe {
     /// Steps that bring a shape in, and backwards take it out.
     Come(fn(EffectOption, &mut Vec<Part>)),
+    /// The shape is there for a moment.
+    Flash,
     Emphasis(fn(&Target, f64) -> Vec<Option<Behavior>>),
     Path(&'static str),
 }
@@ -275,10 +300,42 @@ const ENTRANCES: &[Entrance] = &[
         parts.push(Part::Filter(Reveal::Strips { to_left, to_bottom }));
     }),
     (20, "Wedge", EffectOption::NONE, 2_000.0, |_, parts| parts.push(Part::Filter(Reveal::Wedge))),
-    (17, "Stretch", EffectOption::AXES, 500.0, |option, parts| {
+    (17, "Stretch", EffectOption::STRETCHES, 500.0, |option, parts| {
+        let side = if let EffectOption::From(side) = option { Some(side) } else { None };
+        match side {
+            Some(Side::Left) => parts.push(Part::Move { property: "ppt_x", from: "#ppt_x-#ppt_w/2", to: X }),
+            Some(Side::Right) => parts.push(Part::Move { property: "ppt_x", from: "#ppt_x+#ppt_w/2", to: X }),
+            Some(Side::Top) => parts.push(Part::Move { property: "ppt_y", from: "#ppt_y-#ppt_h/2", to: Y }),
+            Some(Side::Bottom) => parts.push(Part::Move { property: "ppt_y", from: "#ppt_y+#ppt_h/2", to: Y }),
+            None => {}
+        }
+        parts.push(match side {
+            Some(Side::Top | Side::Bottom) => Part::Move { property: "ppt_h", from: "0", to: H },
+            _ => Part::Move { property: "ppt_w", from: "0", to: W },
+        });
+    }),
+    (23, "Basic Zoom", EffectOption::ZOOMS, 500.0, |option, parts| {
+        let (width, height) = match option {
+            EffectOption::InSlightly => ("2/3*#ppt_w", "2/3*#ppt_h"),
+            EffectOption::Out | EffectOption::OutFromBottom => ("4*#ppt_w", "4*#ppt_h"),
+            EffectOption::OutSlightly => ("4/3*#ppt_w", "4/3*#ppt_h"),
+            _ => ("0", "0"),
+        };
+        parts.push(Part::Move { property: "ppt_w", from: width, to: W });
+        parts.push(Part::Move { property: "ppt_h", from: height, to: H });
+        match option {
+            EffectOption::InFromCenter => {
+                parts.push(Part::Move { property: "ppt_x", from: "0.5", to: X });
+                parts.push(Part::Move { property: "ppt_y", from: "0.5", to: Y });
+            }
+            EffectOption::OutFromBottom => parts.push(Part::Move { property: "ppt_y", from: "1+2*#ppt_h", to: Y }),
+            _ => {}
+        }
+    }),
+    (19, "Basic Swivel", EffectOption::AXES, 5_000.0, |option, parts| {
         parts.push(match axis(option) {
-            Axis::Horizontal => Part::Move { property: "ppt_w", from: "0", to: W },
-            Axis::Vertical => Part::Move { property: "ppt_h", from: "0", to: H },
+            Axis::Horizontal => Part::Curve { property: "ppt_w", formula: "#ppt_w*sin(2.5*pi*$)" },
+            Axis::Vertical => Part::Curve { property: "ppt_h", formula: "#ppt_h*sin(2.5*pi*$)" },
         });
     }),
     (55, "Expand", EffectOption::NONE, 1_000.0, |_, parts| {
@@ -556,6 +613,14 @@ impl Preset {
                     });
                 }
             }
+            all.push(Preset {
+                class: EffectClass::Entrance,
+                id: 11,
+                name: "Flash Once",
+                options: EffectOption::NONE,
+                duration: 1_000.0,
+                recipe: Recipe::Flash,
+            });
             for (id, name, duration, recipe) in EMPHASES {
                 let (options, recipe) = (EffectOption::NONE, Recipe::Emphasis(*recipe));
                 let (class, id, duration) = (EffectClass::Emphasis, *id, *duration);
@@ -593,6 +658,11 @@ impl Preset {
                 let mut parts = Vec::new();
                 recipe(option, &mut parts);
                 come(&parts, target, duration, self.class == EffectClass::Exit)
+            }
+            Recipe::Flash => {
+                let visible = p("to").with_child(p("strVal").with_attr("val", "visible"));
+                let build = Build::new("set", target, duration).after(0.0).names(&["style.visibility"]);
+                vec![build.child(visible).finish()]
             }
             Recipe::Emphasis(recipe) => recipe(target, duration),
             Recipe::Path(path) => vec![motion(target, path, duration)],
@@ -749,6 +819,7 @@ impl Effect {
             iterate: None,
             behaviors: behaviors.into_iter().flatten().collect(),
             afterwards: Arc::new([]),
+            sound: None,
             node: Arc::new(p("cTn")),
         }
     }
@@ -771,6 +842,56 @@ impl Effect {
         let target = Target::Shape(shape);
         let behavior = Build::new("cmd", &target, 1.0).attr("type", "call").attr("cmd", command).hold().finish();
         Self::from_behaviors(&target, EffectClass::Media, preset, 0, trigger, vec![behavior])
+    }
+
+    /// What happens to the shape when the effect is over.
+    pub fn after_animation(&self) -> AfterAnimation {
+        self.afterwards
+            .iter()
+            .find_map(|behavior| match &behavior.kind {
+                super::BehaviorKind::Color { change: super::behavior::ColorChange::To(color), .. } => {
+                    Some(AfterAnimation::Color(color.clone()))
+                }
+                super::BehaviorKind::Set { property, .. } if property == "style.visibility" => {
+                    Some(if behavior.is_next_click { AfterAnimation::HideAtClick } else { AfterAnimation::Hide })
+                }
+                _ => None,
+            })
+            .unwrap_or(AfterAnimation::Nothing)
+    }
+
+    pub fn set_after_animation(&mut self, after: &AfterAnimation) {
+        let begin = |local: &str, relation: &str| {
+            Build::new(local, &self.target, 1.0)
+                .hold()
+                .time("display", "0")
+                .time("masterRel", relation)
+                .time("afterEffect", "1")
+        };
+        let hidden = || p("to").with_child(p("strVal").with_attr("val", "hidden"));
+        let behavior = match after {
+            AfterAnimation::Nothing => None,
+            AfterAnimation::Color(color) => begin("animClr", "nextClick")
+                .attr("clrSpc", "rgb")
+                .attr("dir", "cw")
+                .overrides()
+                .names(&["ppt_c"])
+                .child(color.write_in(Ns::P, "to"))
+                .finish(),
+            AfterAnimation::HideAtClick => {
+                begin("set", "nextClick").names(&["style.visibility"]).child(hidden()).finish()
+            }
+            AfterAnimation::Hide => {
+                let node = p("tn").with_attr("val", "0");
+                let end = p("cond").with_attr("evt", "end").with_attr("delay", "0").with_child(node);
+                begin("set", "sameClick")
+                    .condition(p("stCondLst").with_child(end))
+                    .names(&["style.visibility"])
+                    .child(hidden())
+                    .finish()
+            }
+        };
+        self.afterwards = behavior.into_iter().collect();
     }
 
     /// What it does with a sound or a video, when it is for one.
@@ -906,6 +1027,18 @@ impl Effect {
         let Some(shape) = self.target.shape().filter(|_| !points.is_empty()) else { return vec![self.clone()] };
         points.iter().map(|point| self.with_target(Target::Diagram(shape, point.clone()))).collect()
     }
+}
+
+/// What happens to a shape when its effect is over.
+#[derive(Clone, Debug, PartialEq)]
+pub enum AfterAnimation {
+    /// It stays as it is.
+    Nothing,
+    /// It gets another color with the next click.
+    Color(DrawingColor),
+    HideAtClick,
+    /// It is hidden as soon as the effect is over.
+    Hide,
 }
 
 /// What an effect does with a sound or a video.

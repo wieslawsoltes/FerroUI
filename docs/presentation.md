@@ -1,9 +1,9 @@
 # Presentations
 
 `ferroui-controls-presentation` opens, shows, edits and plays PowerPoint presentations: `.pptx`,
-`.potx` and `.ppsx`, and those with macros. `ferroui-presentation` reads, draws and changes them
+`.potx` and `.ppsx`, those with macros, and the older `.ppt`, `.pot` and `.pps`. `ferroui-presentation` reads, draws and changes them
 without a control, for a server or a converter. Both are written from the published standard
-(ECMA-376, ISO/IEC 29500); no code of another implementation is in them.
+(ECMA-376, ISO/IEC 29500) and the specifications of the older formats (MS-PPT, MS-ODRAW); no code of another implementation is in them.
 
 ```rust
 let session = PresentationSession::new(Presentation::open(std::fs::read("talk.pptx")?)?);
@@ -65,7 +65,23 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. |
 | What is kept only | Macros, and ActiveX controls and 3-D models, whose picture is shown. |
 
-### 2.1 Outlines
+### 2.1 Presentations of PowerPoint 97 to 2003
+
+`Presentation::open` also reads `.ppt`, `.pot` and `.pps`, and `open_with_password` those with a
+password. Such a file becomes a presentation of today when it is opened: its masters get the layouts
+that its slides use, and text, shapes, pictures, tables, WordArt, sounds, videos, embedded files,
+comments, notes, transitions and animations become what PowerPoint makes of them. It is saved in the
+new format, so the editor asks for a place and never writes the old file. What does not come along
+are macros, and pictures in the PICT format of the old Macintosh are not drawn. Files of PowerPoint
+95 and before are refused with an error that says so.
+
+This test opens and saves every old file in a folder:
+
+```bash
+OLD_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored old_files
+```
+
+### 2.2 Outlines
 
 `Outline::read` reads the titles and points of slides from a file, and `Editor::insert_outline` makes
 slides of them, as one step:
@@ -114,7 +130,7 @@ history until it is taken.
 ### 3.2 What can be edited
 
 - **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
-  slides from other presentations, slides from an outline (section 2.1), and themes from other files
+  slides from other presentations, slides from an outline (section 2.2), and themes from other files
   (`.thmx` too), which the theme of a presentation can be saved to. New masters and layouts are made in the view of the masters, with
   placeholders for text, pictures, charts and all else. Notes and handouts have a master each, with
   their own headers and footers.
@@ -141,7 +157,9 @@ history until it is taken.
   the [spell checker](../src/FerroUI.Spelling) that the application registers with
   `ferroui_base::platform::register_spell_checker`, or `use_platform_spell_checker()` of the desktop.
 - **Transitions and animations:** all of PowerPoint, with a pane for their order and times, a
-  preview on the slide, and a painter that gives the effects of a shape to others.
+  preview on the slide, and a painter that gives the effects of a shape to others. Both can have a
+  sound: one of 19 that come with the crate, where they are computed and not recorded, or a WAV file.
+  After an effect a shape gets another color or is hidden, and text comes by word or by letter.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
 - **Compare:** a pane lists what another version of the presentation has changed, slide by slide and
   shape by shape, with a picture of each slide as it is there. Every change is accepted or ignored,
@@ -236,5 +254,5 @@ whose frames are JPEG pictures, which needs no codec of the platform. It has no 
 
 ## 6. Limits
 
-- The older format `.ppt` is not read.
+- The older format `.ppt` is read, but not written (section 2.1).
 - Cameos and 3-D models are shown by their pictures.

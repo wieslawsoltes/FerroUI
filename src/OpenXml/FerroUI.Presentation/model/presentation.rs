@@ -164,8 +164,18 @@ const FIRST_MASTER_ID: u32 = 0x8000_0000;
 
 impl Presentation {
     /// Opens a presentation, a show or a template. Slides are read when they are first asked for.
+    /// A file of PowerPoint 97 to 2003 becomes a presentation of today.
     pub fn open(bytes: impl Into<Arc<[u8]>>) -> Result<Self> {
+        let bytes = bytes.into();
+        if crate::binary::is_binary(&bytes) {
+            return crate::binary::open(&bytes, None).map_err(|error| Error::Package(error.to_string()));
+        }
         Self::from_package(Package::open(bytes)?)
+    }
+
+    /// Whether a file is one of PowerPoint 97 to 2003. It is saved in the format of today.
+    pub fn is_old_file(bytes: &[u8]) -> bool {
+        crate::binary::is_binary(bytes)
     }
 
     pub fn from_package(package: Package) -> Result<Self> {

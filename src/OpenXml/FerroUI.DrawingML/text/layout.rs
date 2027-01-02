@@ -23,6 +23,15 @@ const SCRIPT_SIZE: f64 = 2.0 / 3.0;
 /// A width that no line reaches.
 const UNLIMITED: f64 = 1e6;
 
+/// Whether a character is one of a font for symbols, which are in the private use area.
+fn is_symbol(character: char) -> bool {
+    ('\u{F000}'..='\u{F0FF}').contains(&character)
+}
+
+fn is_symbol_unit(unit: u16) -> bool {
+    (0xF000..=0xF0FF).contains(&unit)
+}
+
 /// How much smaller a text is than it says, to fit into its shape. Both values are thousandths of a
 /// percent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,10 +240,8 @@ impl Builder<'_> {
         let language = properties.language.as_deref();
         let latin = properties.latin.as_ref().map_or("+mn-lt", |font| &font.typeface);
         let latin = self.input.fonts.resolve(latin, None).unwrap_or("Calibri");
-        // Symbols of a font for symbols are in the private use area.
-        let is_symbol = |character: char| ('\u{F000}'..='\u{F0FF}').contains(&character);
         let latin = match &properties.symbol {
-            Some(symbol) if !text.is_empty() && text.chars().all(is_symbol) => &*symbol.typeface,
+            Some(symbol) if text.starts_with(is_symbol) => &*symbol.typeface,
             _ => latin,
         };
         let other = |font: &Option<super::TextFont>, fallback: &'static str, script: Option<&str>| -> Arc<str> {
@@ -347,6 +354,16 @@ impl Builder<'_> {
             }
             saved += length;
             let properties = resolve(&run.properties);
+            let changes = |pair: &[u16]| is_symbol_unit(pair[0]) != is_symbol_unit(pair[1]);
+            if properties.symbol.is_some() && text[start..].windows(2).any(changes) {
+                // Symbols have another font than the characters around them.
+                for part in text[start..].chunk_by(|one, next| is_symbol_unit(*one) == is_symbol_unit(*next)) {
+                    let style = self.style(&properties, &String::from_utf16_lossy(part));
+                    runs.push(TextRun { length: part.len(), style, content: TextRunContent::Text });
+                    resolved.push(Arc::clone(&properties));
+                }
+                continue;
+            }
             runs.push(TextRun { length: text.len() - start, style: self.style(&properties, &run.text), content });
             resolved.push(properties);
         }
@@ -445,7 +462,7 @@ impl Builder<'_> {
             (TextAlignment::Justify | TextAlignment::JustifyLow, _) => Alignment::Justify,
             (TextAlignment::Distribute | TextAlignment::ThaiDistribute, _) => Alignment::Distribute,
         };
-        let tabs: Vec<TabStop> = properties
+        let mut tabs: Vec<TabStop> = properties
             .tabs
             .iter()
             .flat_map(|tabs| tabs.iter())
@@ -460,6 +477,11 @@ impl Builder<'_> {
                 leader: 0,
             })
             .collect();
+        if first < margin {
+            // A tab before the place where the other lines start goes to that place.
+            let after = tabs.iter().position(|tab| tab.position > margin).unwrap_or(tabs.len());
+            tabs.insert(after, TabStop { position: margin, align: TabAlign::Left, leader: 0 });
+        }
         let is_stacked =
             matches!(self.input.properties.vertical(), VerticalText::Stacked | VerticalText::StackedRightToLeft);
         let mut options = LineOptions {

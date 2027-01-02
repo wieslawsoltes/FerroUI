@@ -327,6 +327,8 @@ pub struct State {
     pub fill: Vec<Change>,
     pub line: Vec<Change>,
     pub text: Vec<Change>,
+    /// Those of the fill and the line, or of the text when there is no fill.
+    pub shape: Vec<Change>,
     pub is_bold: Option<bool>,
     pub is_italic: Option<bool>,
     pub is_underlined: Option<bool>,
@@ -344,6 +346,7 @@ impl Default for State {
             fill: Vec::new(),
             line: Vec::new(),
             text: Vec::new(),
+            shape: Vec::new(),
             is_bold: None,
             is_italic: None,
             is_underlined: None,
@@ -364,7 +367,7 @@ impl State {
 
     /// Whether the target has other colors or another form of its text than in the document.
     pub fn is_recolored(&self) -> bool {
-        !(self.fill.is_empty() && self.line.is_empty() && self.text.is_empty())
+        !(self.fill.is_empty() && self.line.is_empty() && self.text.is_empty() && self.shape.is_empty())
             || self.is_bold.is_some()
             || self.is_italic.is_some()
             || self.is_underlined.is_some()
@@ -491,6 +494,7 @@ fn apply(
                 ColorTarget::Fill => state.fill.push(change),
                 ColorTarget::Line => state.line.push(change),
                 ColorTarget::Text => state.text.push(change),
+                ColorTarget::Shape => state.shape.push(change),
             }
         }
         BehaviorKind::Filter { reveal, hides } => {

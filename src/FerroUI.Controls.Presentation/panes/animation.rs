@@ -13,8 +13,11 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::{CornerRadius, Ref, Thickness, WeakRef};
 use ferroui_controls::{Border, Control, Dock, DockPanel, StackPanel};
 use ferroui_controls_office::format::palette_color;
-use ferroui_presentation::edit::{Editor, Selection};
-use ferroui_presentation::timing::{Effect, EffectClass, Preset, Repeat, Target, Timing, Trigger};
+use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot};
+use ferroui_presentation::edit::{sound_title, Editor, Selection, SoundChoice};
+use ferroui_presentation::show::SOUNDS;
+use ferroui_presentation::timing::{AfterAnimation, Effect, EffectClass, Iterate, Preset, Repeat, Target, Trigger};
+use ferroui_presentation::transition::TransitionSound;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -55,15 +58,6 @@ impl Pane for AnimationPane {
         });
         self.form.set_session(session.as_ref());
     }
-}
-
-/// The effect with a number among all of a slide: those of the main sequence come first.
-fn effect_at(timing: &mut Timing, index: usize) -> Option<&mut Effect> {
-    let count = timing.effects.len();
-    if index < count {
-        return timing.effects.get_mut(index);
-    }
-    timing.interactions.iter_mut().flat_map(|interaction| &mut interaction.effects).nth(index - count)
 }
 
 fn color_of(class: EffectClass) -> Color {
@@ -257,21 +251,23 @@ impl AnimationPane {
             rows.list.set_is_visible(!all.is_empty());
             rows.set(all, current.get().as_slice());
         });
-        add_details(&form, &chosen);
+        add_details(&form, &chosen, &editor);
         let (top, content) = (tools.upcast(), form.panel().clone().upcast());
         let control = super::frame("Animation", &editor, Some(top), content).upcast();
         Rc::new(Self { form, control, editor, changes: RefCell::default() })
     }
 }
 
-fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
+type Owner = Rc<RefCell<Option<WeakRef<PresentationEditor>>>>;
+
+fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
     let index = Rc::clone(chosen);
     let get = Rc::new(move |editor: &Editor| editor.timing().all().nth(index.get()?).cloned());
     let index = Rc::clone(chosen);
     let change = Rc::new(move |editor: &mut Editor, change: &dyn Fn(&mut Effect)| {
         let Some(index) = index.get() else { return };
         editor.change_timing("Animation", |timing| {
-            if let Some(effect) = effect_at(timing, index) {
+            if let Some(effect) = timing.effect_mut(index) {
                 change(effect);
             }
         });
@@ -365,7 +361,7 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
                 (other.delay, other.repeat, other.group) = (effect.delay, effect.repeat, effect.group);
                 (other.auto_reverse, other.rewinds) = (effect.auto_reverse, effect.rewinds);
                 other.iterate = effect.iterate;
-                other.afterwards = effect.afterwards.clone();
+                (other.afterwards, other.sound) = (effect.afterwards.clone(), effect.sound.clone());
                 *effect = other;
             });
         });
@@ -383,6 +379,84 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
             }
         },
     );
+    add_sound(&part, chosen, owner);
+    let (read, write) = (Rc::clone(&get), Rc::clone(&change));
+    part.choice(
+        "After Animation",
+        &["Don't Dim", "Dim to Color", "Hide on Next Click", "Hide After Animation"],
+        move |editor| {
+            Some(match read(editor)?.after_animation() {
+                AfterAnimation::Nothing => 0,
+                AfterAnimation::Color(_) => 1,
+                AfterAnimation::HideAtClick => 2,
+                AfterAnimation::Hide => 3,
+            })
+        },
+        move |editor, index| {
+            let after = match index {
+                0 => AfterAnimation::Nothing,
+                1 => AfterAnimation::Color(DrawingColor::scheme(SchemeColor::Slot(SchemeSlot::Accent2))),
+                2 => AfterAnimation::HideAtClick,
+                _ => AfterAnimation::Hide,
+            };
+            write(editor, &|effect| effect.set_after_animation(&after));
+        },
+    );
+    let read = Rc::clone(&get);
+    let after = move |editor: &Editor| match read(editor)?.after_animation() {
+        AfterAnimation::Color(color) => Some(color),
+        _ => None,
+    };
+    let (is_dimmed, write) = (after.clone(), Rc::clone(&change));
+    part.group(move |editor| is_dimmed(editor).is_some()).color(
+        "Dim to",
+        None,
+        move |editor| Some(palette_color::<PresentationSession>(editor, &after(editor)?, None)),
+        move |editor, color| {
+            if let Some(color) = color.to_drawing() {
+                write(editor, &|effect| effect.set_after_animation(&AfterAnimation::Color(color.clone())));
+            }
+        },
+    );
+    let (read, text) = (Rc::clone(&get), Rc::clone(&get));
+    let texts = part.group(move |editor| {
+        let shape = text(editor).and_then(|effect| editor.sheet().shape(effect.target.shape()?).cloned());
+        shape.is_some_and(|shape| shape.text.as_ref().is_some_and(|text| !text.is_empty()))
+    });
+    let write = Rc::clone(&change);
+    texts.choice(
+        "Animate Text",
+        &["All at Once", "By Word", "By Letter"],
+        move |editor| Some(read(editor)?.iterate.map_or(0, |iterate| 1 + usize::from(iterate.by_letter))),
+        move |editor, index| {
+            write(editor, &|effect| {
+                let old = effect.iterate.unwrap_or(Iterate {
+                    by_letter: false,
+                    interval: 0.1,
+                    is_relative: true,
+                    is_backward: false,
+                });
+                effect.iterate = (index > 0).then_some(Iterate { by_letter: index == 2, ..old });
+            });
+        },
+    );
+    let read = Rc::clone(&get);
+    let parts = texts.group(move |editor| {
+        read(editor).is_some_and(|effect| effect.iterate.is_some_and(|iterate| iterate.is_relative))
+    });
+    let (read, write) = (Rc::clone(&get), Rc::clone(&change));
+    parts.number(
+        "Delay Between",
+        Number::PERCENT.from(0.0, 1_000.0),
+        move |editor| Some(read(editor)?.iterate?.interval * 100.0),
+        move |editor, percent| {
+            write(editor, &|effect| {
+                if let Some(iterate) = &mut effect.iterate {
+                    iterate.interval = percent / 100.0;
+                }
+            });
+        },
+    );
     let (read, write) = (Rc::clone(&get), Rc::clone(&change));
     part.check(
         "Auto-reverse",
@@ -394,4 +468,54 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>) {
         move |editor| Some(get(editor)?.rewinds),
         move |editor, value| change(editor, &|effect| effect.rewinds = value),
     );
+}
+
+/// The sound of an effect: one that comes with the application, or a file.
+fn add_sound(part: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
+    let index = Rc::clone(chosen);
+    let sound_of = move |editor: &Editor| editor.timing().all().nth(index.get()?).map(|effect| effect.sound.clone());
+    let mut names = vec!["[No Sound]", "[Stop Previous Sound]"];
+    names.extend(SOUNDS.iter().map(|sound| sound.name));
+    let (read, index) = (sound_of.clone(), Rc::clone(chosen));
+    part.choice(
+        "Sound",
+        &names,
+        move |editor| match read(editor)? {
+            None => Some(0),
+            Some(TransitionSound::Stop) => Some(1),
+            Some(TransitionSound::Play { name, .. }) => {
+                let title = sound_title(&name);
+                SOUNDS.iter().position(|sound| sound.name == title).map(|at| at + 2)
+            }
+        },
+        move |editor, choice| {
+            let Some(index) = index.get() else { return };
+            let sound = match choice {
+                0 => SoundChoice::None,
+                1 => SoundChoice::StopPrevious,
+                _ => SoundChoice::BuiltIn(SOUNDS[(choice - 2).min(SOUNDS.len() - 1)].name),
+            };
+            editor.set_effect_sound(index, &sound);
+        },
+    );
+    let (owner, index) = (Rc::clone(owner), Rc::clone(chosen));
+    let other = button("Other Sound…", move || {
+        let editor = owner.borrow().as_ref().and_then(WeakRef::upgrade);
+        if let (Some(editor), Some(index)) = (editor, index.get()) {
+            editor.choose_sound(move |editor, sound| editor.set_effect_sound(index, &sound));
+        }
+    });
+    part.add(other);
+    // The name of a file is in no list.
+    let name = label("");
+    part.add(name.clone());
+    part.on_update(move |editor| {
+        let own = match sound_of(editor).flatten() {
+            Some(TransitionSound::Play { name, .. }) => Some(sound_title(&name)),
+            _ => None,
+        };
+        let own = own.filter(|own| SOUNDS.iter().all(|sound| sound.name != *own));
+        name.set_is_visible(own.is_some());
+        name.set_text(own.as_deref());
+    });
 }

@@ -709,10 +709,7 @@ impl PresentationEditor {
             // Transitions and animations
             C::PreviewTransition => self.preview_transition(),
             C::PreviewAnimations => self.preview_animations(),
-            C::TransitionToAll => edit(&|editor| {
-                let transition = editor.transition();
-                editor.change_transition(true, |own| *own = transition.clone())
-            }),
+            C::TransitionToAll => edit(&|editor| editor.apply_transition_to_all()),
             C::RemoveAnimations => edit(&|editor| {
                 let shapes = editor.selection().shapes.clone();
                 editor.change_timing("Remove Animation", |timing| {

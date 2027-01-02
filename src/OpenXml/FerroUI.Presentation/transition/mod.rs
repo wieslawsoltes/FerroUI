@@ -701,12 +701,13 @@ impl TransitionKind {
     }
 }
 
-/// The sound of a transition.
+/// The sound of a transition or of an effect.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TransitionSound {
-    /// Stops what the slide before it plays.
+    /// Stops the sound before it.
     Stop,
     Play {
+        /// The relationship of the slide that leads to the file.
         relationship: String,
         name: String,
         is_looped: bool,

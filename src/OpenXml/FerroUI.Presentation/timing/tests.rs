@@ -1,5 +1,6 @@
 use super::*;
 use crate::reveal::{Reveal, Side};
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_geometry::Point;
 use ferroui_openxml::schema;
 
@@ -69,6 +70,10 @@ fn entrances_come_to_rest_and_exits_leave() {
             let (before, after) = (state(&effects, &[]), state(&effects, &[f64::INFINITY]));
             let name = format!("{:?} {} {option:?}", preset.class, preset.name);
             match preset.class {
+                // This one is seen for a moment only.
+                EffectClass::Entrance if preset.name == "Flash Once" => {
+                    assert!(before.is_gone() && !state(&effects, &[500.0]).is_gone() && after.is_gone(), "{name}");
+                }
                 EffectClass::Entrance => {
                     assert!(before.is_gone(), "{name}");
                     assert!(after.is_visible && after.reveal.is_none() && after.opacity == 1.0, "{name}: {after:?}");
@@ -261,4 +266,73 @@ fn charts_and_diagrams_come_part_by_part() {
     let points = ["{1}".into(), "{2}".into()];
     let timing = Timing { effects: whole.by_diagram_shape(&points), ..Timing::default() };
     assert_eq!(round_trip(&timing).effects[1].target, Target::Diagram(4, "{2}".into()));
+}
+
+#[test]
+fn what_happens_after_an_effect_comes_back() {
+    let mut fade = effect(EffectClass::Entrance, "Fade", Trigger::Click);
+    assert_eq!(fade.after_animation(), AfterAnimation::Nothing);
+    let sound =
+        |name: &str| TransitionSound::Play { relationship: "rId3".to_owned(), name: name.to_owned(), is_looped: false };
+    for after in [
+        AfterAnimation::Color(DrawingColor::rgb(0x99_9999)),
+        AfterAnimation::HideAtClick,
+        AfterAnimation::Hide,
+        AfterAnimation::Nothing,
+    ] {
+        fade.set_after_animation(&after);
+        for sound in [None, Some(TransitionSound::Stop), Some(sound("chime.wav"))] {
+            fade.sound = sound.clone();
+            let next = effect(EffectClass::Entrance, "Wipe", Trigger::Click);
+            let timing = Timing { effects: vec![fade.clone(), next], ..Timing::default() };
+            let element = timing.write(&Texts).unwrap();
+            // What is beside an effect starts with the node of the effect.
+            let mut nodes = Vec::new();
+            element.visit(&mut |element| {
+                if element.local == "cTn" && element.attr("presetID").is_some() {
+                    nodes.extend(element.attr("id").map(str::to_owned));
+                }
+                if element.local == "subTnLst" {
+                    element.visit(&mut |element| {
+                        if element.local == "tn" {
+                            assert_eq!(element.attr("val"), nodes.last().map(String::as_str));
+                        }
+                    });
+                }
+            });
+            let back = round_trip(&timing);
+            assert_eq!((back.effects[0].after_animation(), &back.effects[0].sound), (after.clone(), &sound));
+            assert_eq!(back.effects[1].after_animation(), AfterAnimation::Nothing);
+        }
+    }
+}
+
+#[test]
+fn a_shape_is_dimmed_or_hidden_after_its_effect() {
+    let state_after = |after: AfterAnimation, elapsed: &[f64]| {
+        let mut fade = effect(EffectClass::Entrance, "Fade", Trigger::Click);
+        fade.set_after_animation(&after);
+        let next = Preset::find(EffectClass::Entrance, 1).unwrap().build(&Target::Shape(3), None, Trigger::Click);
+        state(&[fade, next], elapsed)
+    };
+    let gray = AfterAnimation::Color(DrawingColor::rgb(0x99_9999));
+    assert!(!state_after(gray.clone(), &[10_000.0]).is_recolored());
+    assert!(state_after(gray, &[10_000.0, 10.0]).is_recolored());
+    assert!(state_after(AfterAnimation::Hide, &[10_000.0]).is_gone());
+    assert!(!state_after(AfterAnimation::HideAtClick, &[10_000.0]).is_gone());
+    assert!(state_after(AfterAnimation::HideAtClick, &[10_000.0, 10.0]).is_gone());
+}
+
+#[test]
+fn sounds_of_effects_lead_to_other_parts_when_slides_are_copied() {
+    let mut timing =
+        Timing { effects: vec![effect(EffectClass::Entrance, "Fade", Trigger::Click)], ..Timing::default() };
+    timing.effects[0].sound =
+        Some(TransitionSound::Play { relationship: "rId3".to_owned(), name: "a.wav".to_owned(), is_looped: false });
+    timing.map_sounds(&mut |id| (id == "rId3").then(|| "rId8".to_owned()));
+    assert!(
+        matches!(&timing.effects[0].sound, Some(TransitionSound::Play { relationship, .. }) if relationship == "rId8")
+    );
+    timing.map_sounds(&mut |_| None);
+    assert_eq!(timing.effects[0].sound, None);
 }

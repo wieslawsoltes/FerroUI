@@ -113,6 +113,10 @@ impl<'a> PartCopier<'a> {
         to: &mut Sheet,
         id: &str,
     ) -> Option<SmallStr> {
+        if id.starts_with('/') {
+            let uri = self.copy(target, id)?;
+            return Some(to.relate(rel::IMAGE, &uri));
+        }
         let relationship = from.relationships.get(id)?.clone();
         if relationship.external {
             return Some(to.relate_external(&relationship.rel_type, &relationship.target));
@@ -371,6 +375,7 @@ impl Presentation {
             timing.retain_shapes(&|id| map.contains_key(&id));
             if !timing.is_empty() {
                 timing.map_shapes(&|id| map.get(&id).copied().unwrap_or(id));
+                timing.map_sounds(&mut |id| copier.relate(self, &from, &mut sheet, id).map(|id| id.to_string()));
                 let mut own = sheet.timing.as_deref().map(Timing::read).unwrap_or_default();
                 own.append(timing);
                 sheet.timing = own.write(&sheet).map(Arc::new);

@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{Placeholder, Presentation, Shape};
+use crate::model::{Placeholder, Presentation, Shape, SheetRef};
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, Table};
@@ -384,7 +384,7 @@ fn paints(scene: &ferroui_drawingml::drawing::Scene, out: &mut Vec<(&'static str
             }
             DrawCommand::Glyphs { brush, .. } => out.extend(of("text", brush)),
             DrawCommand::Group(group) => paints(&group.content, out),
-            DrawCommand::Image { .. } => {}
+            DrawCommand::Image { .. } => out.push(("picture", 0)),
         }
     }
 }
@@ -445,4 +445,33 @@ fn a_sheet_without_colors_has_grays() {
     // What only a color can show gets a line.
     assert_eq!(plain[1], plain[0]);
     assert_eq!(plain[2], gray[2]);
+}
+
+#[test]
+fn a_picture_bullet_of_the_master_is_one_of_its_pictures() {
+    use ferroui_drawingml::text::{Bullet, TextBody};
+    use ferroui_openxml::rel;
+    let (_backend, renderer) = renderer();
+    let mut presentation = Presentation::new();
+    let mut insert = |data: std::sync::Arc<[u8]>| presentation.add_media(data, "png", "image/png");
+    let (picture, other) = (insert(crate::edit::tests::picture()), insert([1, 2, 3].into()));
+    presentation.change_sheet(SheetRef::Master(0), |sheet| {
+        let blip = ferroui_drawingml::picture::Blip::embedded(sheet.relate(rel::IMAGE, &picture));
+        let styles = Arc::make_mut(sheet.text_styles.as_mut().unwrap());
+        let level = Arc::make_mut(&mut styles.body).levels[0].get_or_insert_default();
+        Arc::make_mut(level).bullet = Some(Bullet::Picture(Box::new(blip)));
+    });
+    presentation.set_layout(0, 0, 1);
+    presentation.change_slide(0, |sheet| {
+        // The slide uses the same names for other things.
+        for _ in 0..3 {
+            sheet.relate(rel::IMAGE, &other);
+        }
+        let body = sheet.shapes.iter().find(|shape| !shape.placeholder.as_ref().unwrap().kind.is_title()).unwrap().id;
+        sheet.change_shape(body, |shape| shape.text = Some(Arc::new(TextBody::new("Point"))));
+    });
+    let sheet = lay_out(&renderer, &presentation, RenderOptions::default(), None);
+    let mut painted = Vec::new();
+    sheet.shapes.iter().for_each(|shape| paints(&renderer.scene(shape), &mut painted));
+    assert_eq!(painted.iter().filter(|(kind, _)| *kind == "picture").count(), 1, "{painted:?}");
 }

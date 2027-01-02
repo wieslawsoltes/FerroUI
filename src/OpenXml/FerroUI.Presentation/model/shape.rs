@@ -129,6 +129,8 @@ pub struct Media {
     pub cut: MediaCut,
 }
 
+/// The children of `p:nvPr` that are set here.
+const APPLICATION_ORDER: [&str; 5] = ["ph", "audioFile", "videoFile", "custDataLst", "extLst"];
 /// The extension with the embedded file of a sound or a video.
 const EMBEDDED_MEDIA: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
 
@@ -751,14 +753,19 @@ impl Shape {
     /// Makes the shape a sound or a video. Both relationships are of the same file: the first one
     /// is for readers that do not know embedded media.
     pub fn set_media(&mut self, is_video: bool, link: &str, embedded: &str) {
-        let name = if is_video { "videoFile" } else { "audioFile" };
-        let file = Element::new(Ns::A, name).with_attr_ns(Ns::R, "link", link);
+        self.set_media_link(is_video, link);
         let media = Element::new(Ns::P14, "media").with_attr_ns(Ns::R, "embed", embedded);
         let extension = p("ext").with_attr("uri", EMBEDDED_MEDIA).with_child(media);
         let application = Arc::make_mut(&mut self.application);
-        const ORDER: [&str; 5] = ["ph", "audioFile", "videoFile", "custDataLst", "extLst"];
-        set_child(application, &ORDER, &["audioFile", "videoFile"], Some(file));
-        set_child(application, &ORDER, &["extLst"], Some(p("extLst").with_child(extension)));
+        set_child(application, &APPLICATION_ORDER, &["extLst"], Some(p("extLst").with_child(extension)));
+    }
+
+    /// Makes the shape a sound or a video that is in a file of its own.
+    pub(crate) fn set_media_link(&mut self, is_video: bool, link: &str) {
+        let name = if is_video { "videoFile" } else { "audioFile" };
+        let file = Element::new(Ns::A, name).with_attr_ns(Ns::R, "link", link);
+        let application = Arc::make_mut(&mut self.application);
+        set_child(application, &APPLICATION_ORDER, &["audioFile", "videoFile"], Some(file));
     }
 
     /// The `nvPr` element, for what has no field here.

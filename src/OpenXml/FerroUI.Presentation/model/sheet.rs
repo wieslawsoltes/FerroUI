@@ -24,7 +24,7 @@ pub enum SheetKind {
 }
 
 impl SheetKind {
-    pub(super) fn content_type(self) -> &'static str {
+    pub(crate) fn content_type(self) -> &'static str {
         match self {
             SheetKind::Slide => ct::SLIDE,
             SheetKind::Layout => ct::SLIDE_LAYOUT,
@@ -35,7 +35,7 @@ impl SheetKind {
         }
     }
 
-    pub(super) fn relationship(self) -> &'static str {
+    pub(crate) fn relationship(self) -> &'static str {
         match self {
             SheetKind::Slide => rel::SLIDE,
             SheetKind::Layout => rel::SLIDE_LAYOUT,
@@ -47,7 +47,7 @@ impl SheetKind {
     }
 
     /// The names of new parts, up to their number.
-    pub(super) fn stem(self) -> &'static str {
+    pub(crate) fn stem(self) -> &'static str {
         match self {
             SheetKind::Slide => "/ppt/slides/slide",
             SheetKind::Layout => "/ppt/slideLayouts/slideLayout",

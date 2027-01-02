@@ -4458,7 +4458,9 @@ dependencies = [
  "ferroui-rendering-contracts",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-xlsx",
+ "flate2",
  "rustc-hash 2.1.3",
+ "sha1",
 ]
 
 [[package]]

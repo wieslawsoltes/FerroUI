@@ -8,6 +8,137 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02
 
+/-- `edit/fit.rs`: its 2 public items have different names. -/
+theorem edit_fit_public_items : ([
+    "resized", "Editor::fit"] : List String).Nodup := by
+  decide
+
+/-- `edit/insert.rs`: its 21 public items have different names. -/
+theorem edit_insert_public_items : ([
+    "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::picture_blip",
+    "Editor::insert_picture", "Editor::paste_picture", "Editor::free_place", "Editor::free_placeholder",
+    "Editor::replace_picture", "Editor::change_pictures", "Editor::correct_pictures", "Editor::crop_picture",
+    "Editor::fill_with_picture", "Editor::set_background_picture", "Editor::insert_media",
+    "Editor::insert_action_button", "Editor::link", "Editor::hover_link", "Editor::set_link",
+    "Editor::hyperlink"] : List String).Nodup := by
+  decide
+
+/-- `edit/inspect.rs`: its 3 public items have different names. -/
+theorem edit_inspect_public_items : ([
+    "Personal", "Editor::count_personal", "Editor::remove_personal"] : List String).Nodup := by
+  decide
+
+/-- `edit/lists.rs`: its 14 public items have different names. -/
+theorem edit_lists_public_items : ([
+    "ListKind", "ListKind::bullet", "remove_bullet", "give_bullets", "Editor::set_list",
+    "Editor::toggle_bullets", "Editor::toggle_numbers", "Editor::set_bullet_size", "Editor::set_bullet_color",
+    "Editor::start_numbers_at", "Editor::change_tab", "Editor::indent", "Editor::tab", "Editor::move_paragraphs"] : List String).Nodup := by
+  decide
+
+/-- `edit/media.rs`: its 9 public items have different names. -/
+theorem edit_media_public_items : ([
+    "MediaStart", "MediaStart::name", "MediaPlayback", "Editor::selected_media", "Editor::media_playback",
+    "Editor::change_media_playback", "Editor::animate_media", "Editor::play_in_background",
+    "Editor::plays_in_background"] : List String).Nodup := by
+  decide
+
+/-- `edit/merge.rs`: its 3 public items have different names. -/
+theorem edit_merge_public_items : ([
+    "reshape", "Editor::can_merge_shapes", "Editor::merge_shapes"] : List String).Nodup := by
+  decide
+
+/-- `edit/object.rs`: its 5 public items have different names. -/
+theorem edit_object_public_items : ([
+    "slide_picture", "Editor::object", "Editor::object_file", "Editor::insert_object", "Editor::replace_object"] : List String).Nodup := by
+  decide
+
+/-- `edit/outline.rs`: its 6 public items have different names. -/
+theorem edit_outline_public_items : ([
+    "OutlineText", "Editor::notes_text", "Editor::set_notes_text", "Editor::outline",
+    "Editor::set_outline_text", "Editor::insert_outline"] : List String).Nodup := by
+  decide
+
+/-- `edit/points.rs`: its 3 public items have different names. -/
+theorem edit_points_public_items : ([
+    "Editor::shape_for_points", "Editor::shape_outline", "Editor::set_shape_outline"] : List String).Nodup := by
+  decide
+
+/-- `edit/proof.rs`: its 10 public items have different names. -/
+theorem edit_proof_public_items : ([
+    "ProofText", "ProofText::range", "ProofText::text", "ProofText::repeated_words", "Editor::proof_texts",
+    "Editor::proof_sheets", "Editor::set_language", "Editor::toggle_proof", "Editor::languages",
+    "Editor::select_text_at"] : List String).Nodup := by
+  decide
+
+/-- `edit/review.rs`: its 7 public items have different names. -/
+theorem edit_review_public_items : ([
+    "Editor::comments", "Editor::add_comment", "Editor::reply_to_comment", "Editor::edit_comment",
+    "Editor::delete_comment", "Editor::resolve_comment", "Editor::next_comment"] : List String).Nodup := by
+  decide
+
+/-- `edit/selection.rs`: its 14 public items have different names. -/
+theorem edit_selection_public_items : ([
+    "TextSelection", "TextSelection::caret", "TextSelection::range", "TextSelection::is_caret",
+    "TextSelection::to_range", "TextPlace", "Selection", "Selection::shape", "Selection::shapes",
+    "Selection::text", "Selection::cells", "Selection::is_empty", "Selection::single", "Selection::text_place"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `edit/shapes.rs`: its 43 public items have different names. -/
+theorem edit_shapes_public_items : ([
+    "ResizeHandle", "ResizeOptions", "direction", "into_group", "union", "fit_group", "Shape::drawn",
+    "Shape::drawn_line", "Shape::drawn_path", "Shape::drawn_text_box", "Editor::selected", "Editor::leaves",
+    "Editor::change_shapes", "Editor::selected_tones", "Editor::set_tones", "Editor::change_these",
+    "Editor::set_transforms", "Editor::place_only", "Editor::move_shapes", "Editor::nudge_shapes",
+    "Editor::resize_shapes", "Editor::set_size", "Editor::set_transform", "Editor::rotate_shapes",
+    "Editor::set_rotation", "Editor::flip_shapes", "Editor::delete", "Editor::delete_shapes_named",
+    "Editor::insert_shape", "Editor::middle", "Editor::set_fill", "Editor::change_line",
+    "Editor::change_effects", "Editor::set_style", "Editor::change_geometry", "Editor::set_adjusts",
+    "Editor::drag_adjust", "Editor::rename_shape", "Editor::set_alt_text", "Editor::set_shape_hidden",
+    "delete_shape", "ungrouped", "clean_up"] : List String).Nodup := by
+  decide
+
+set_option maxRecDepth 4000 in
+/-- `edit/slides.rs`: its 56 public items have different names. -/
+theorem edit_slides_public_items : ([
+    "Footers", "FooterDate", "PaperFooters", "BackgroundTone", "BackgroundTone::background",
+    "insert_in_section", "Editor::run_slides", "Editor::keep_selection", "Editor::chosen_slides",
+    "Editor::new_slide", "Editor::duplicate_slides", "Editor::copy_slides_to", "Editor::delete_slides",
+    "Editor::move_slides", "Editor::toggle_slides_hidden", "Editor::set_layout", "Editor::reset_slides",
+    "Editor::set_background", "Editor::set_background_style", "Editor::set_shows_master_shapes",
+    "Editor::transition", "Editor::change_transition", "Editor::timing", "Editor::change_timing",
+    "Editor::set_slide_size", "Editor::set_first_number", "Editor::master", "Editor::set_theme_colors",
+    "Editor::set_theme_fonts", "Editor::apply_design", "Editor::apply_theme_file", "Editor::insert_slides",
+    "Editor::change_document", "Editor::set_guides", "Editor::set_custom_shows", "Editor::add_section",
+    "Editor::rename_section", "Editor::remove_section", "Editor::move_section", "Editor::footers",
+    "Editor::set_footers", "Editor::paper_footers", "Editor::set_paper_footers", "Editor::show_masters",
+    "Editor::duplicate_layout", "Editor::insert_layout", "Editor::insert_master", "Editor::can_delete_layout",
+    "Editor::delete_layout", "Editor::rename_layout", "Editor::layout_name", "Editor::has_placeholders",
+    "Editor::set_placeholders", "Editor::insert_placeholder", "Editor::preserves_master",
+    "Editor::set_preserves_master"] : List String).Nodup := by
+  decide
+
+/-- `edit/snap.rs`: its 1 public item has a name. -/
+theorem edit_snap_public_items : ([
+    "Editor::snapper"] : List String).Nodup := by
+  decide
+
+/-- `edit/sound.rs`: its 7 public items have different names. -/
+theorem edit_sound_public_items : ([
+    "SoundChoice", "SoundFile", "sound_title", "Editor::set_transition_sound",
+    "Editor::apply_transition_to_all", "Editor::set_effect_sound", "Timing::effect_mut"] : List String).Nodup := by
+  decide
+
+/-- `edit/table.rs`: its 21 public items have different names. -/
+theorem edit_table_public_items : ([
+    "Editor::selected_table", "Editor::insert_table", "Editor::insert_rows", "Editor::insert_columns",
+    "Editor::delete_rows", "Editor::delete_columns", "Editor::merge_cells", "Editor::split_cells",
+    "Editor::set_borders", "Editor::shade_cells", "Editor::set_table_style", "Editor::change_table_properties",
+    "Editor::move_column_line", "Editor::set_row_height", "Editor::set_column_widths",
+    "Editor::set_row_heights", "Editor::distribute_columns", "Editor::distribute_rows", "Editor::select_cells",
+    "Editor::next_cell", "Editor::move_to_cell_beside"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 4000 in
 /-- `edit/text.rs`: its 52 public items have different names. -/
 theorem edit_text_public_items : ([
@@ -104,10 +235,11 @@ theorem model_mod_items : ([
     "template", "tests", "zoom"] : List String).Nodup := by
   decide
 
-/-- `model/object.rs`: its 8 public items have different names. -/
+/-- `model/object.rs`: its 10 public items have different names. -/
 theorem model_object_public_items : ([
     "ObjectFile", "ObjectInfo", "ObjectFile::new", "ObjectFile::extension", "Shape::object",
-    "Shape::set_object", "Presentation::object_file", "Presentation::add_object"] : List String).Nodup := by
+    "Shape::set_object", "Shape::set_object_of", "storage_part", "Presentation::object_file",
+    "Presentation::add_object"] : List String).Nodup := by
   decide
 
 /-- `model/outline.rs`: its 7 public items have different names. -/
@@ -121,127 +253,6 @@ theorem model_paper_public_items : ([
     "corner_place", "Sheet::shows_in_corner", "Sheet::show_in_corners", "Sheet::add_corner",
     "Sheet::take_corners", "Presentation::add_theme", "Presentation::handout_master",
     "Presentation::ensure_handout_master"] : List String).Nodup := by
-  decide
-
-/-- `model/placeholder.rs`: its 13 public items have different names. -/
-theorem model_placeholder_public_items : ([
-    "PlaceholderKind", "PlaceholderSize", "PlaceholderKind::is_title", "PlaceholderKind::is_footer",
-    "PlaceholderKind::is_body", "PlaceholderKind::is_same", "Placeholder", "Placeholder::new",
-    "Placeholder::read", "Placeholder::write", "Placeholder::in_layout", "Placeholder::in_master",
-    "change_layout"] : List String).Nodup := by
-  decide
-
-/-- `model/protection.rs`: its 11 public items have different names. -/
-theorem model_protection_public_items : ([
-    "Password", "is_final", "Presentation::open_with_password", "Presentation::password",
-    "Presentation::set_password", "Presentation::file_of", "Presentation::has_write_password",
-    "Presentation::accepts_write_password", "Presentation::set_write_password", "Presentation::is_final",
-    "Presentation::set_final"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `model/shape.rs`: its 55 public items have different names. -/
-theorem model_shape_public_items : ([
-    "ShapeContent", "Alternate", "ShapeLock", "Connection", "MediaCut", "Media", "Shape", "Shape::new",
-    "Shape::text_box", "Shape::placeholder", "Shape::picture", "Shape::connector", "Shape::group",
-    "Shape::table", "Shape::chart", "Shape::object_frame", "Shape::become_content", "Shape::set_chart",
-    "Shape::read", "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram",
-    "Shape::has_relationship", "Shape::diagram_point", "Shape::read_all", "Shape::write",
-    "Shape::write_alternate", "Shape::move_other_form", "Shape::write_plain", "Shape::transform",
-    "Shape::set_transform", "Shape::properties_mut", "Shape::text_mut", "Shape::children",
-    "Shape::children_mut", "Shape::parts", "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions",
-    "Shape::is_text_box", "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative",
-    "Shape::is_locked", "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media",
-    "Shape::set_media_cut", "Shape::set_media", "Shape::application_properties", "Shape::picture_fill",
-    "Shape::visit", "Shape::map_relationships", "Shape::has_relationships"] : List String).Nodup := by
-  decide
-
-/-- `model/template.rs`: its 9 public items have different names. -/
-theorem model_template_public_items : ([
-    "notes_page", "notes_place", "notes_master", "Presentation::insert_layout", "Presentation::insert_master",
-    "Presentation::set_placeholder", "Presentation::new_placeholder", "Presentation::new",
-    "Presentation::with_size"] : List String).Nodup := by
-  decide
-
-/-- `model/zoom.rs`: its 12 public items have different names. -/
-theorem model_zoom_public_items : ([
-    "ZoomTarget", "Zoom", "Zoom::is_as_in_file", "Summary", "Zoom::new", "Shape::read_zooms",
-    "Shape::keep_as_summary", "Shape::is_summary", "Shape::forget_zooms", "Shape::renew_zooms",
-    "Shape::has_zooms", "Shape::write_zooms"] : List String).Nodup := by
-  decide
-
-/-- `render/animated.rs`: its 8 public items have different names. -/
-theorem render_animated_public_items : ([
-    "States", "ShapeLook", "drawing_color", "outline", "SlideRenderer::base", "SlideRenderer::animated_frame",
-    "SlideRenderer::look_of", "SlideRenderer::drawn_look"] : List String).Nodup := by
-  decide
-
-/-- `render/charts.rs`: its 6 public items have different names. -/
-theorem render_charts_public_items : ([
-    "SlideChart", "SlideChart::counts", "SlideChart::area_of", "SlideRenderer::chart",
-    "SlideRenderer::draw_chart_sample", "SlideRenderer::chart_steps"] : List String).Nodup := by
-  decide
-
-/-- `render/equation.rs`: its 3 public items have different names. -/
-theorem render_equation_public_items : ([
-    "LaidEquation", "equation_in", "Equations"] : List String).Nodup := by
-  decide
-
-/-- `render/fields.rs`: its 4 public items have different names. -/
-theorem render_fields_public_items : ([
-    "SlideTime", "SlideTime::format", "FieldValues", "FieldValues::text"] : List String).Nodup := by
-  decide
-
-/-- `render/hit.rs`: its 6 public items have different names. -/
-theorem render_hit_public_items : ([
-    "HitPart", "Hit", "Hit::shape", "SlideRenderer::hit", "SlideRenderer::hit_part", "SlideRenderer::inside"] : List String).Nodup := by
-  decide
-
-/-- `render/lay_out.rs`: its 21 public items have different names. -/
-theorem render_lay_out_public_items : ([
-    "PartImages", "PartImages::of_sheet", "PartImages::of_part", "LaidText", "LaidText::paragraph_bounds",
-    "LaidText::character_bounds", "LaidShape", "LaidShape::size", "LaidShape::around", "LaidShape::context",
-    "LaidShape::to_sheet", "LaidShape::corners", "LaidShape::bounds", "LaidSheet", "LaidSheet::shape",
-    "LaidSheet::is_of", "LaidSheet::has_same_slide_image", "LaidSheet::has_same_behind",
-    "SlideRenderer::lay_out", "SlideRenderer::draw_diagram_sample", "SlideRenderer::lay_out_changed"] : List String).Nodup := by
-  decide
-
-/-- `render/mod.rs`: its 8 public items have different names. -/
-theorem render_mod_public_items : ([
-    "RenderOptions", "SlideRenderer", "SlideRenderer::new", "SlideRenderer::add_graphics",
-    "SlideRenderer::text_context", "SlideRenderer::math_context", "SlideRenderer::images",
-    "SlideRenderer::render_interface"] : List String).Nodup := by
-  decide
-
-/-- `render/morph.rs`: its 1 public item has a name. -/
-theorem render_morph_public_items : ([
-    "SlideRenderer::morph"] : List String).Nodup := by
-  decide
-
-/-- `render/paint.rs`: its 21 public items have different names. -/
-theorem render_paint_public_items : ([
-    "GraphicInput", "GraphicRenderer", "SlideRenderer::painter", "SlideRenderer::background",
-    "SlideRenderer::scene", "SlideRenderer::parts", "SlideRenderer::text_scene", "SlideRenderer::frame_of",
-    "SlideRenderer::draw_shape", "SlideRenderer::draw", "SlideRenderer::draw_behind",
-    "SlideRenderer::draw_shapes", "SlideRenderer::draw_final", "SlideRenderer::draw_laid",
-    "SlideRenderer::draw_to", "SlideRenderer::plain_painter", "SlideRenderer::frame",
-    "SlideRenderer::with_slide_image", "SlideRenderer::bitmap_of", "SlideRenderer::flatten",
-    "SlideRenderer::flatten_frame"] : List String).Nodup := by
-  decide
-
-/-- `render/tones.rs`: its 4 public items have different names. -/
-theorem render_tones_public_items : ([
-    "SheetColors", "LaidShape::is_toned", "SlideRenderer::toned_body", "SlideRenderer::toned_text"] : List String).Nodup := by
-  decide
-
-/-- `show/action.rs`: its 3 public items have different names. -/
-theorem show_action_public_items : ([
-    "LinkAction", "LinkAction::of", "LinkAction::action"] : List String).Nodup := by
-  decide
-
-/-- `show/film.rs`: its 7 public items have different names. -/
-theorem show_film_public_items : ([
-    "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::progress", "Film::next_frame"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

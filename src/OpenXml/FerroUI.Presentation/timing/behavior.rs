@@ -47,6 +47,8 @@ pub enum ColorTarget {
     Fill,
     Line,
     Text,
+    /// The color that the shape has as a whole: the one of its fill, or of its text when it has none.
+    Shape,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -350,6 +352,7 @@ fn read_color(element: &Element, names: &[String]) -> BehaviorKind {
         Some("fillcolor" | "fill.color") => ColorTarget::Fill,
         Some("stroke.color") => ColorTarget::Line,
         Some("style.color") => ColorTarget::Text,
+        Some("ppt_c") => ColorTarget::Shape,
         _ => return BehaviorKind::Other,
     };
     let part = |element: &Element, name| f64::from(element.percent(name).unwrap_or(0)) / 100_000.0;
@@ -379,6 +382,7 @@ pub(super) struct Build {
     target: Target,
     names: Vec<&'static str>,
     additive: Option<&'static str>,
+    overrides: bool,
 }
 
 impl Build {
@@ -389,6 +393,7 @@ impl Build {
             target: target.clone(),
             names: Vec::new(),
             additive: None,
+            overrides: false,
         }
     }
 
@@ -422,6 +427,18 @@ impl Build {
         self
     }
 
+    /// Lets what is in the shape follow it.
+    pub fn overrides(mut self) -> Self {
+        self.overrides = true;
+        self
+    }
+
+    /// A condition or something else in the time node.
+    pub fn condition(mut self, child: Element) -> Self {
+        self.node = self.node.with_child(child);
+        self
+    }
+
     pub fn child(mut self, child: Element) -> Self {
         self.element = self.element.with_child(child);
         self
@@ -445,6 +462,7 @@ impl Build {
     pub fn finish(self) -> Option<Behavior> {
         let mut common = p("cBhvr").with_child(self.node).with_child(self.target.write());
         common.put("additive", self.additive);
+        common.put("override", self.overrides.then_some("childStyle"));
         if !self.names.is_empty() {
             let names = self.names.iter().map(|name| p("attrName").with_text(*name));
             common.push(p("attrNameLst").with_children(names));

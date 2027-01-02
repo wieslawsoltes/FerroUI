@@ -1,6 +1,8 @@
 use super::*;
 use crate::model::{Connection, Design, MediaCut, PasteLook, PlaceholderKind, Shape, ShapeContent};
-use crate::timing::{Effect, MediaCommand, Preset, Timing, Trigger};
+use crate::timing::{AfterAnimation, Effect, MediaCommand, Preset, Target, Timing, Trigger};
+use crate::transition::{Transition, TransitionSound};
+use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
@@ -554,7 +556,7 @@ fn a_transform_survives_the_way_into_a_group_and_back() {
 }
 
 /// A picture of two by one pixels.
-pub(super) fn picture() -> Arc<[u8]> {
+pub(crate) fn picture() -> Arc<[u8]> {
     let data: &[u8] = b"\
         \x89PNG\x0d\x0a\x1a\x0a\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x01\x08\x06\x00\x00\x00\xf4\x22\
         \x7f\x8a\x00\x00\x00\x0eIDATx\xdac\xf8\xcf\xc0\xf0\x1f\x04\x01\x10\xf8\x03\xfdS\xfd\x8f\x19\x00\x00\x00\
@@ -1627,4 +1629,79 @@ fn files_are_embedded_and_taken_out_again() {
     assert_ne!(editor.object_file().unwrap(), newer);
     editor.select(Selection::default());
     assert!(editor.object().is_none() && !editor.replace_object(&newer));
+}
+
+#[test]
+fn transitions_and_effects_have_sounds() {
+    let mut editor = editor();
+    let id = add(&mut editor, place(100, 100, 200, 100));
+    editor.insert_text("Words");
+    editor.leave_text();
+    editor.select(Selection::shape(id));
+    let fade = Preset::all().iter().find(|preset| preset.name == "Fade").unwrap();
+    editor.animate(Some(fade), None, true);
+    editor.new_slide(None);
+    let first = SheetRef::Slide(0);
+    editor.set_view(first);
+
+    // A sound is played from a part, which two slides share when the transition is given to both.
+    assert!(editor.set_transition_sound(&SoundChoice::BuiltIn("Chime")));
+    editor.change_transition(false, |transition| {
+        let Some(TransitionSound::Play { is_looped, .. }) = &mut transition.sound else { panic!("no sound") };
+        *is_looped = true;
+    });
+    assert!(editor.apply_transition_to_all());
+    let part_of = |editor: &Editor, slide: usize| {
+        let sheet = editor.document().sheet(SheetRef::Slide(slide)).unwrap();
+        match Transition::of_sheet(&sheet).sound {
+            Some(TransitionSound::Play { relationship, name, is_looped }) => {
+                assert!(is_looped && name == "chime.wav");
+                sheet.resolve(&relationship).unwrap()
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(part_of(&editor, 0), part_of(&editor, 1));
+    assert!(editor.set_transition_sound(&SoundChoice::StopPrevious));
+    assert_eq!(editor.transition().sound, Some(TransitionSound::Stop));
+
+    let data: Arc<[u8]> = crate::show::BuiltInSound::find("Click").unwrap().wave().into();
+    let file = SoundFile { data, name: "My click.wav".to_owned(), content_type: "audio/wav".to_owned() };
+    assert!(editor.set_effect_sound(0, &SoundChoice::File(file)));
+    let sound = editor.timing().effects[0].sound.clone().unwrap();
+    assert!(matches!(&sound, TransitionSound::Play { name, .. } if sound_title(name) == "My click"));
+    assert_eq!(sound_title("drum roll.wav"), "Drum Roll");
+    assert!(!editor.set_effect_sound(
+        0,
+        &SoundChoice::File(SoundFile {
+            data: Arc::from(crate::show::BuiltInSound::find("Click").unwrap().wave()),
+            name: "My click.wav".to_owned(),
+            content_type: "audio/wav".to_owned(),
+        })
+    ));
+
+    // The painter takes the sound to a shape of another slide, and what is after the effect.
+    let after = AfterAnimation::Color(DrawingColor::rgb(0x80_8080));
+    editor.change_timing("After", |timing| timing.effects[0].set_after_animation(&after));
+    editor.select(Selection::shape(id));
+    let copied = editor.copy_effects().unwrap();
+    editor.set_view(SheetRef::Slide(1));
+    let other = add(&mut editor, place(100, 300, 200, 100));
+    editor.select(Selection::shape(other));
+    assert!(editor.paste_effects(&copied));
+    let effect = editor.timing().effects[0].clone();
+    assert_eq!(effect.target, Target::Shape(other));
+    assert_eq!(effect.after_animation(), after);
+    assert!(effect.afterwards.iter().all(|behavior| behavior.target == effect.target));
+    let Some(TransitionSound::Play { relationship, .. }) = &effect.sound else { panic!("no sound") };
+    let uri = editor.sheet().resolve(relationship).unwrap();
+    assert!(editor.document().package().part(&uri).is_some());
+
+    let back = check(&editor);
+    let sheet = back.sheet(SheetRef::Slide(1)).unwrap();
+    let timing = Timing::read(sheet.timing.as_ref().unwrap());
+    assert_eq!(timing.effects[0].after_animation(), after);
+    assert!(matches!(&timing.effects[0].sound, Some(TransitionSound::Play { name, .. }) if name == "My click.wav"));
+    assert!(editor.set_effect_sound(0, &SoundChoice::None));
+    assert_eq!(editor.timing().effects[0].sound, None);
 }

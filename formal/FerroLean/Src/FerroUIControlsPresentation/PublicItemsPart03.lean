@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `panes/selection.rs`: its 2 public items have different names. -/
+theorem panes_selection_public_items : ([
+    "SelectionPane", "SelectionPane::create"] : List String).Nodup := by
+  decide
+
 /-- `panes/spelling.rs`: its 2 public items have different names. -/
 theorem panes_spelling_public_items : ([
     "SpellingPane", "SpellingPane::create"] : List String).Nodup := by
