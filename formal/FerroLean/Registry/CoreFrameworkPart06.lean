@@ -108,7 +108,11 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.placed_first_item_is_within" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "The first item is within the list and asks for no memory.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.a_moved_list_says_a_wrong_place" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "Counterexample: a list that is moved with one item says where that item was, so it stays where it is.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_markers" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "The kind of a value says whether it is one of the two markers, as its type does.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_type" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "A value that is no marker is of the type of the target exactly where its kind says so."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_type" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "A value that is no marker is of the type of the target exactly where its kind says so.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_visible_is_drawn" "coreFramework" "src/FerroUI.Base/visual.rs" "L3703-L3705" "What is effectively visible is drawn: a request to keep a visual visible never hides anything.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.without_requests_drawn_is_visible" "coreFramework" "src/FerroUI.Base/visual.rs" "L3709-L3718" "Without such requests what is drawn is exactly what is effectively visible.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_is_kept_keeps_what_is_in_it" "coreFramework" "src/FerroUI.Base/visual.rs" "L3722-L3726" "What was visible in an element is drawn until the hide animation of the element completes, although it is not effectively visible.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.KeptDrawn.what_hides_itself_is_not_drawn" "coreFramework" "src/FerroUI.Base/visual.rs" "L3709-L3718" "What is hidden in an element stays hidden while the element plays its hide animation."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
