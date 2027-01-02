@@ -12,7 +12,7 @@ use ferroui_base::media::{DrawingContext, FlowDirection, FormattedText, IBrush, 
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, Size, StyledElementImpl,
-    VisualImpl, WeakRef,
+    Visual, VisualImpl, WeakRef,
 };
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Control, ControlImpl};
@@ -122,6 +122,10 @@ impl InputElementImpl for SlideRuler {
 }
 
 impl SlideRuler {
+    fn static_constructor() {
+        Visual::affects_render::<Self>(&[TextElement::foreground_property().as_property()]);
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     #[ferroui_base::constructor]
     pub fn construct() -> Self {

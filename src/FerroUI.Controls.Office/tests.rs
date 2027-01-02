@@ -10,7 +10,7 @@ use ferroui_base::media::Geometry;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{IntoRef, Point, Ref};
 use ferroui_controls::{AppBuilder, Application, Control, StackPanel, Window};
-use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, SchemeColor, TransformKind};
+use ferroui_drawingml::color::{ColorContext, ColorMap, ColorScheme, DrawingColor, TransformKind};
 use ferroui_openxml_diagram::{Diagram, LayoutKind, OutlineEntry};
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
@@ -134,7 +134,6 @@ fn colors_of_the_palette_are_found_again_in_a_document() {
     let green = DrawingColor::rgb(0x00_B050).with(TransformKind::Alpha, 50_000);
     assert_eq!(PaletteColor::from_drawing(&green).unwrap().name(), "Green");
     assert_eq!(PaletteColor::from_drawing(&DrawingColor::rgb(0xFF).with(TransformKind::Tint, 50_000)), None);
-    assert_eq!(PaletteColor::from_drawing(&DrawingColor::scheme(SchemeColor::Placeholder)), None);
     assert_eq!(PaletteColor::Theme(THEME_COLORS[4], 60).name(), "Accent 1, Lighter 60%");
     assert_eq!(PaletteColor::Theme(THEME_COLORS[0], -15).name(), "Background 1, Darker 15%");
     // The numbers of Office for the blue of its theme, 60 % lighter.

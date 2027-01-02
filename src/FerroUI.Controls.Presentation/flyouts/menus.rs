@@ -1,9 +1,10 @@
 //! The menus of a ribbon: commands that belong together, and choices that are best read.
 
 use super::slides::has_transition_options;
+use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
-use crate::editor::menus::{commands, merge_menu, Entry};
-use crate::editor::{EditorPane, EditorStatus, PresentationEditor};
+use crate::editor::menus::{commands, merge_menu, paste_menu, Entry};
+use crate::editor::{EditorStatus, FormatSection, PresentationEditor};
 use crate::flyouts::EditorFlyout as F;
 use ferroui_drawingml::color::{DrawingColor, SchemeColor};
 use ferroui_drawingml::line::Line;
@@ -12,7 +13,7 @@ use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml_math::Alphabet;
 use ferroui_presentation::edit::Editor;
-use ferroui_presentation::model::SizeMode;
+use ferroui_presentation::model::{PlaceholderKind, SheetRef, SizeMode};
 use ferroui_presentation::timing::Trigger;
 use std::rc::Rc;
 
@@ -26,8 +27,10 @@ fn edit(name: impl Into<String>, is_on: bool, edit: impl Fn(&mut Editor) + 'stat
     Entry::Other(name.into(), is_on, Rc::new(run))
 }
 
-fn pane(name: &str) -> Entry {
-    let run = |this: &PresentationEditor| this.show_pane(Some(EditorPane::Format));
+fn pane(name: &str, section: FormatSection) -> Entry {
+    let run = move |this: &PresentationEditor| {
+        this.show_format(section);
+    };
     Entry::Other(name.to_owned(), false, Rc::new(run))
 }
 
@@ -42,7 +45,7 @@ fn character_spacing(editor: &PresentationEditor) -> Vec<Entry> {
             editor.format_characters("Character Spacing", &properties);
         })
     });
-    all.chain([Entry::Line, pane("More Spacing…")]).collect()
+    all.chain([Entry::Line, pane("More Spacing…", FormatSection::Font)]).collect()
 }
 
 /// The alphabets of the letters of an equation.
@@ -75,6 +78,31 @@ fn slide_sizes(editor: &PresentationEditor) -> Vec<Entry> {
         })
     });
     all.chain([Entry::Line, C::SlideSize.into()]).collect()
+}
+
+/// The places a layout can have. The one that is chosen is drawn on it.
+fn placeholders(editor: &PresentationEditor) -> Vec<Entry> {
+    const KINDS: [(&str, PlaceholderKind, bool); 9] = [
+        ("Content", PlaceholderKind::Object, false),
+        ("Content (Vertical)", PlaceholderKind::Object, true),
+        ("Text", PlaceholderKind::Body, false),
+        ("Text (Vertical)", PlaceholderKind::Body, true),
+        ("Picture", PlaceholderKind::Picture, false),
+        ("Chart", PlaceholderKind::Chart, false),
+        ("Table", PlaceholderKind::Table, false),
+        ("SmartArt", PlaceholderKind::Diagram, false),
+        ("Media", PlaceholderKind::Media, false),
+    ];
+    let now = editor.status().map(|status| status.tool);
+    let entry = |(name, kind, is_vertical): (&str, PlaceholderKind, bool)| {
+        let tool = EditorTool::Placeholder { kind, is_vertical };
+        let is_on = now.as_ref() == Some(&tool);
+        let run = move |this: &PresentationEditor| {
+            this.take_tool(tool.clone());
+        };
+        Entry::Other(name.to_owned(), is_on, Rc::new(run))
+    };
+    KINDS.into_iter().map(entry).collect()
 }
 
 fn borders() -> Vec<Entry> {
@@ -154,15 +182,15 @@ impl PresentationEditor {
         };
         let rotate = || {
             let mut rotate = commands(&[C::RotateRight, C::RotateLeft, C::FlipVertical, C::FlipHorizontal]);
-            rotate.extend([Entry::Line, pane("More Rotation Options…")]);
+            rotate.extend([Entry::Line, pane("More Rotation Options…", FormatSection::Size)]);
             rotate
         };
         Some(match flyout {
-            F::PasteOptions => commands(&[C::Paste, C::PasteSource, C::PasteText]),
+            F::PasteOptions => paste_menu(),
             F::LineSpacing => {
                 let steps = [C::LineSpacing10, C::LineSpacing15, C::LineSpacing20, C::LineSpacing25, C::LineSpacing30];
                 let mut menu = commands(&steps);
-                menu.extend([Entry::Line, pane("Line Spacing Options…")]);
+                menu.extend([Entry::Line, pane("Line Spacing Options…", FormatSection::Paragraph)]);
                 menu
             }
             F::CharacterSpacing => character_spacing(self),
@@ -209,6 +237,7 @@ impl PresentationEditor {
                 menu
             }
             F::SlideSize => slide_sizes(self),
+            F::InsertPlaceholder => placeholders(self),
             F::SelectCells => commands(&[C::SelectTable, C::SelectColumn, C::SelectRow]),
             F::DeleteCells => commands(&[C::DeleteColumns, C::DeleteRows, C::DeleteTable]),
             F::Borders => borders(),
@@ -227,6 +256,9 @@ impl PresentationEditor {
             F::EquationAlphabets => alphabets(self),
             F::ChartElements => super::charts::elements(self),
             F::ChartParts => super::charts::parts(self),
+            F::AddNode => super::diagrams::nodes(),
+            F::DiagramBranch => super::diagrams::branches(self),
+            F::ConvertDiagram => commands(&[C::DiagramToText, C::DiagramToShapes]),
             _ => return None,
         })
     }
@@ -249,15 +281,25 @@ impl EditorStatus {
             F::NewSlide => has(&[C::NewSlide]),
             F::Layouts => on_slide && status.slide_count > 0,
             F::Themes | F::ThemeColors | F::ThemeFonts | F::Backgrounds | F::SlideSize => is_open,
+            F::InsertPlaceholder => is_open && matches!(status.sheet, SheetRef::Layout(..)),
             F::Transitions => on_slide,
             F::TransitionOptions => on_slide && has_transition_options(status.transition.kind),
             F::Animations | F::AddAnimation => on_slide && has_shapes,
             F::AnimationOptions | F::AnimationStart | F::AnimationTrigger => has(&[C::RemoveAnimations]),
             F::Shapes | F::WordArt | F::Table => is_open,
+            F::Languages => has(&[C::SkipSpelling]),
             F::InsertChart => is_open,
             F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles | F::ChartParts => {
                 is_open && status.chart.is_some()
             }
+            F::InsertDiagram => is_open,
+            F::DiagramLayouts | F::DiagramStyles | F::DiagramColors => is_open && status.diagram.is_some(),
+            F::AddNode => has(&[C::AddNodeAfter]),
+            F::DiagramBranch => {
+                is_open && status.diagram.is_some_and(|diagram| diagram.format.branch.is_some() && diagram.has_node)
+            }
+            F::ConvertDiagram => has(&[C::DiagramToShapes]),
+            F::TextToDiagram => is_open && status.can_become_diagram,
             F::EquationAlphabets => is_open && status.equation.is_some(),
             F::Equations
             | F::EquationSymbols
@@ -277,6 +319,7 @@ impl EditorStatus {
             F::ShapeFill | F::ShapeOutline | F::ShapeEffects => has_shapes && status.table.is_none(),
             F::TextStyles
             | F::TextEffects
+            | F::TextTransform
             | F::FontColor
             | F::TextOutline
             | F::Highlight

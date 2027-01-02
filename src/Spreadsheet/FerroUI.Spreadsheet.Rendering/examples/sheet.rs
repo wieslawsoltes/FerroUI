@@ -12,7 +12,7 @@ use ferroui_platform_core::FerroLocator;
 use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use ferroui_spreadsheet_core::conditional::Looks;
-use ferroui_spreadsheet_core::{Calculator, CellRef, Environment, RangeRef};
+use ferroui_spreadsheet_core::{CalculationEnvironment, Calculator, CellRef, RangeRef};
 use ferroui_spreadsheet_rendering::{
     anchor_area, Cache, Colors, DrawingInput, DrawingLayer, ImmediateCanvas, SheetLayout, SheetPainter,
 };
@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cache = Cache::new(renderer.render_interface().clone(), TextContext::new().into(), Colors::default());
     let wanted = std::env::var("RANGE").ok().and_then(|range| range.parse::<RangeRef>().ok());
     for file in arguments {
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         let (workbook, mut drawings) = match ferroui_spreadsheet_xlsx::read(std::fs::read(&file)?) {
             Ok((mut workbook, source)) => {
                 // Files of other programs may have no results.
@@ -57,9 +57,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let last = layout.cell_at(1400, 1000);
                 let places = sheet.drawings.iter().map(|drawing| anchor_area(&layout, &drawing.anchor));
                 let ends = places.map(|[_, _, right, bottom]| layout.cell_at(right as i64, bottom as i64));
-                let end = ends.chain(sheet.cells.used_range().map(|used| used.end)).reduce(|a, b| {
-                    CellRef::new(a.row.max(b.row), a.column.max(b.column))
-                })?;
+                let end = ends
+                    .chain(sheet.cells.used_range().map(|used| used.end))
+                    .reduce(|a, b| CellRef::new(a.row.max(b.row), a.column.max(b.column)))?;
                 RangeRef::new(Default::default(), end).intersection(&RangeRef::new(Default::default(), last))
             });
             let Some(range) = range.map(|range| RangeRef::new(Default::default(), range.end)) else { continue };

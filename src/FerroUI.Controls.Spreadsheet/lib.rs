@@ -22,8 +22,10 @@ mod charts;
 mod colors;
 mod commands;
 mod editor;
+mod flyouts;
 mod forms;
 mod grid;
+mod print;
 mod register_types;
 mod rust_paths;
 mod search;
@@ -38,14 +40,18 @@ pub use border_box::BorderBox;
 pub use chart_data::{ChartData, ChartDataOwner, ChartFiles};
 pub use colors::from_palette;
 pub use commands::EditorCommand;
-pub use editor::{EditorChrome, EditorRequest, EditorStatus, SpreadsheetEditor};
+pub use editor::{
+    ActivePivot, EditorChrome, EditorContext, EditorNumber, EditorRequest, EditorStatus, PivotFieldList, SpreadsheetEditor,
+};
+pub use flyouts::{workbook_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use grid::{
     CellEditMode, Extends, GridAnswer, GridMenu, GridOverlay, GridQuestion, GridRequest, SheetSurface, SpreadsheetGrid, MAX_ZOOM,
     MIN_ZOOM,
 };
+pub use print::{PrintedCells, SpreadsheetPrintOptions};
 pub use register_types::{register_classes, register_types, ASSEMBLY};
 pub use search::SearchBar;
-pub use session::{CopiedCells, CopiedFormat, SessionChange, SessionMessage, SpreadsheetSession};
+pub use session::{CopiedCells, CopiedFormat, SessionChange, SessionMessage, SpreadsheetSession, WorkbookFileError};
 pub use tabs::SheetTabs;
 pub use themes::{
     SpreadsheetFluentTheme, SpreadsheetMacOSTheme, SpreadsheetMaterialTheme, SpreadsheetSimpleTheme, SpreadsheetWinUITheme,

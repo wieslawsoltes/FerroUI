@@ -504,17 +504,19 @@ impl CellStore {
     pub fn for_each_by_row(&self, range: RangeRef, mut visit: impl FnMut(CellRef, CellView<'_>)) {
         let first = range.start.column as usize;
         let last = (range.end.column as usize + 1).min(self.columns.len());
-        let columns = self.columns.get(first..last).unwrap_or_default();
-        let count = columns.iter().map(|blocks| blocks.len()).max().unwrap_or(0);
+        // A cell far to the right has empty columns before it, which are not looked at for each block.
+        let columns: Vec<_> = (first as u32..)
+            .zip(self.columns.get(first..last).unwrap_or_default())
+            .filter(|(_, blocks)| !blocks.is_empty())
+            .collect();
+        let count = columns.iter().map(|(_, blocks)| blocks.len()).max().unwrap_or(0);
         let mut blocks = Vec::with_capacity(columns.len());
         for index in split(range.start.row).0..(split(range.end.row).0 + 1).min(count) {
             let Some(rows) = rows_in_block(index, range.start.row, range.end.row) else {
                 continue;
             };
             blocks.clear();
-            blocks.extend(
-                columns.iter().enumerate().filter_map(|(at, column)| Some(((first + at) as u32, column.get(index)?.as_deref()?))),
-            );
+            blocks.extend(columns.iter().filter_map(|(at, column)| Some((*at, column.get(index)?.as_deref()?))));
             if blocks.is_empty() {
                 continue;
             }
@@ -728,6 +730,20 @@ impl CellStore {
     /// The smallest range that holds every cell with a value, a formula or a format.
     pub fn formatted_range(&self) -> Option<RangeRef> {
         self.bounds(RangeRef::ALL, Block::is_used)
+    }
+
+    /// The smallest range that holds every cell with one of the formats that `counts` names.
+    pub fn range_with_styles(&self, mut counts: impl FnMut(StyleId) -> bool) -> Option<RangeRef> {
+        // Neighbours have the same format in most cases.
+        let last = std::cell::Cell::new((StyleId::default(), counts(StyleId::default())));
+        let counts = std::cell::RefCell::new(counts);
+        self.bounds(RangeRef::ALL, |block, row| {
+            let style = block.style(row);
+            if last.get().0 != style {
+                last.set((style, (counts.borrow_mut())(style)));
+            }
+            last.get().1
+        })
     }
 }
 

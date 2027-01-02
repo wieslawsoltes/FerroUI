@@ -13,7 +13,7 @@ mod sparklines;
 mod texts;
 
 pub(crate) use icons::IconPart;
-pub use marks::filter_button;
+pub use marks::{expand_button, filter_button};
 
 use crate::cache::{Appearance, Cache, Paint};
 use crate::canvas::Canvas;
@@ -21,7 +21,8 @@ use crate::layout::SheetLayout;
 use ferroui_geometry::Rect;
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::conditional::{Look, Looks};
-use ferroui_spreadsheet_core::filter::Table;
+use ferroui_spreadsheet_core::page::PrintErrors;
+use ferroui_spreadsheet_core::pivot::{PivotButton, TableLooks};
 use ferroui_spreadsheet_core::worksheet::Worksheet;
 use ferroui_spreadsheet_core::{StyleChange, Workbook};
 use smallvec::SmallVec;
@@ -29,7 +30,7 @@ use std::cell::OnceCell;
 use std::rc::Rc;
 
 /// What is drawn besides the cells themselves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PaintOptions {
     pub grid_lines: bool,
     /// The buttons of filters.
@@ -38,6 +39,11 @@ pub struct PaintOptions {
     pub comments: bool,
     /// Formulas instead of their values.
     pub formulas: bool,
+    /// What is in the place of errors.
+    pub errors: PrintErrors,
+    /// The lines at the left and at the upper edge, which belong to the cells before the range. A
+    /// tile beside another one has them from that.
+    pub edges: (bool, bool),
 }
 
 /// Draws the cells of one worksheet.
@@ -68,8 +74,11 @@ struct Space {
 impl Space {
     /// The left and right edge on the canvas of a piece between two columns of pixels.
     fn across(&self, left: i64, right: i64) -> (f64, f64) {
-        let (left, right) =
-            if self.is_mirrored { (self.origin.0 - right, self.origin.0 - left) } else { (left - self.origin.0, right - self.origin.0) };
+        let (left, right) = if self.is_mirrored {
+            (self.origin.0 - right, self.origin.0 - left)
+        } else {
+            (left - self.origin.0, right - self.origin.0)
+        };
         (left as f64 * self.unit, right as f64 * self.unit)
     }
 
@@ -97,6 +106,8 @@ struct Slot {
     /// The index of the merged range of the cell.
     merge: Option<u16>,
     conditional: Option<Rc<Look>>,
+    /// A button that shows or hides what is inside of an item of a pivot table, and whether it is hidden.
+    expand: Option<bool>,
 }
 
 impl Slot {
@@ -141,6 +152,8 @@ impl<'a> SheetPainter<'a> {
             buttons: true,
             comments: true,
             formulas: sheet.view.show_formulas,
+            errors: PrintErrors::Displayed,
+            edges: (false, false),
         };
         Self { cache, workbook, sheet, layout, looks, options }
     }
@@ -172,28 +185,34 @@ impl<'a> SheetPainter<'a> {
     }
 
     /// How a cell looks.
-    fn slot(&self, cell: CellRef, tables: &[&Table]) -> Slot {
+    fn slot(&self, cell: CellRef, tables: &TableLooks<'_>) -> Slot {
         let style = self.sheet.style(cell);
-        let beneath = match tables.iter().find(|table| table.range.contains(cell)) {
-            Some(table) => self.workbook.table_look(table, cell),
-            None => StyleChange::default(),
-        };
+        let beneath = tables.at(cell);
+        let pivot = tables.pivot_at(cell).filter(|_| self.options.buttons);
+        let expand = pivot.and_then(|table| match table.button_at(cell)? {
+            PivotButton::Expand { is_collapsed, .. } => Some(is_collapsed),
+            _ => None,
+        });
         if self.looks.is_empty() {
-            return Slot { look: self.cache.changed_look(style, beneath, StyleChange::default()), merge: None, conditional: None };
+            return Slot {
+                look: self.cache.changed_look(style, beneath, StyleChange::default()),
+                merge: None,
+                conditional: None,
+                expand,
+            };
         }
         let mut look = self.looks.at(cell);
+        if self.cache.is_black_and_white {
+            (look.scale, look.bar) = (None, None);
+        }
         let above = std::mem::take(&mut look.style);
         let has_more = look.scale.is_some() || look.bar.is_some() || look.icon.is_some() || look.hides_value;
-        Slot {
-            look: self.cache.changed_look(style, beneath, above),
-            merge: None,
-            conditional: has_more.then(|| Rc::new(look)),
-        }
+        let conditional = has_more.then(|| Rc::new(look));
+        Slot { look: self.cache.changed_look(style, beneath, above), merge: None, conditional, expand }
     }
 
     fn slot_alone(&self, cell: CellRef) -> Slot {
-        let table = self.sheet.table_at(cell);
-        self.slot(cell, table.as_slice())
+        self.slot(cell, &self.workbook.table_looks(self.sheet, RangeRef::cell(cell)))
     }
 
     /// The thickness of a thin line in device pixels.
@@ -210,9 +229,11 @@ impl<'a> Tile<'a> {
             return None;
         }
         let grid = painter.line();
+        // The lines at the left and the top of the worksheet lie outside of it.
+        let edge = |at: i64, is_drawn: bool| if at == 0 || is_drawn { at - grid } else { at };
+        let edges = painter.options.edges;
         let space = Space {
-            // The lines at the left and the top of the worksheet lie outside of it.
-            bounds: [if left == 0 { -grid } else { left }, if top == 0 { -grid } else { top }, right, bottom],
+            bounds: [edge(left, edges.0), edge(top, edges.1), right, bottom],
             origin: (if layout.is_mirrored { right } else { left }, top),
             is_mirrored: layout.is_mirrored,
             unit: layout.scale.unit(),
@@ -229,16 +250,7 @@ impl<'a> Tile<'a> {
         let (mut rows, mut columns) = (SmallVec::new(), SmallVec::new());
         visible(&layout.rows, range.start.row, range.end.row, &mut |row| rows.push(row));
         visible(&layout.columns, range.start.column, range.end.column, &mut |column| columns.push(column));
-        let mut tile = Self {
-            painter,
-            range,
-            space,
-            grid,
-            rows,
-            columns,
-            slots: Vec::new(),
-            merges: SmallVec::new(),
-        };
+        let mut tile = Self { painter, range, space, grid, rows, columns, slots: Vec::new(), merges: SmallVec::new() };
         let known = |index: u32, other: u32| if index == NONE { other } else { index };
         let around = RangeRef::new(
             CellRef::new(known(tile.rows[0], range.start.row), known(tile.columns[0], range.start.column)),
@@ -248,9 +260,10 @@ impl<'a> Tile<'a> {
             ),
         );
         let sheet = painter.sheet;
-        tile.merges = sheet.merges.iter().filter(|merge| merge.intersects(&around)).map(|merge| (*merge, OnceCell::new())).collect();
-        let tables: SmallVec<[&Table; 2]> = sheet.tables.iter().filter(|table| table.range.intersects(&around)).collect();
-        let outside = Slot { look: painter.cache.outside(), merge: None, conditional: None };
+        tile.merges =
+            sheet.merges.iter().filter(|merge| merge.intersects(&around)).map(|merge| (*merge, OnceCell::new())).collect();
+        let tables = painter.workbook.table_looks(sheet, around);
+        let outside = Slot { look: painter.cache.outside(), merge: None, conditional: None, expand: None };
         tile.slots.reserve(tile.rows.len() * tile.columns.len());
         for &row in &tile.rows {
             for &column in &tile.columns {

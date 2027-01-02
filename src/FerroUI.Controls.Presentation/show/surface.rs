@@ -15,6 +15,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Rect, Ref, Size, StyledElementImpl,
     VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::render::{LaidSheet, ShapeLook, SlideRenderer, States};
 use ferroui_presentation::show::ShowLook;
@@ -51,8 +52,15 @@ pub struct ShowSurface {
 
 ferro_class!(ShowSurface: Panel);
 ferroui_base::ferro_class_info!(ShowSurface { new: ShowSurface::new });
-ferro_impl_classes!(ShowSurface: StyledElementImpl, InteractiveImpl, ControlImpl, FerroObjectImpl, PanelImpl);
+ferro_impl_classes!(ShowSurface: StyledElementImpl, InteractiveImpl, FerroObjectImpl, PanelImpl);
 ferro_impl_classes!(ShowSurface: InputElementImpl, VisualImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for ShowSurface {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::show_peer(this)
+    }
+}
 
 impl LayoutableImpl for ShowSurface {
     fn measure_override(this: &Self, _available: Size) -> Size {
@@ -93,6 +101,11 @@ impl ShowSurface {
         this
     }
 
+    /// The slide that is shown, if there is one.
+    pub(crate) fn sheet(&self) -> Option<Rc<LaidSheet>> {
+        self.sheet.borrow().clone()
+    }
+
     /// How often a layer was recorded since the control was made.
     pub fn recorded(&self) -> usize {
         self.recorded.get()
@@ -109,6 +122,9 @@ impl ShowSurface {
             *self.animated.borrow_mut() = session.read(|show| show.animated_shapes());
         }
         self.set_look(session.renderer(), &look, session.slide_size());
+        if is_new {
+            crate::automation::refresh(self);
+        }
     }
 
     /// Shows a slide whose shapes are in states, such as the one that comes next.

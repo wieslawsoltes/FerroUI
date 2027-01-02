@@ -5,9 +5,11 @@ use crate::render::SlideChart;
 use ferroui_drawingml::effect::Effects;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
+use ferroui_drawingml::properties::edit::{set_fill, set_line};
 use ferroui_drawingml::properties::{Appearance, ShapeProperties, Styled};
 use ferroui_drawingml::text::CharacterProperties;
 use ferroui_geometry::{Matrix, Point, Rect};
+use ferroui_openxml::Ns;
 use ferroui_openxml_charts::edit::ChartEditor;
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Part, Place, Region};
 use std::rc::Rc;
@@ -171,6 +173,27 @@ impl Editor {
         self.change_formatted("Shape Fill", |chart, space, part| chart.set_fill(space, part, fill))
     }
 
+    /// Gives the selected part of a chart its automatic fill again.
+    pub fn clear_chart_fill(&mut self) -> bool {
+        let change = |chart: &mut ChartEditor<'_>, space: &ChartSpace, part| match space.fills_marks(part) {
+            true => chart.format_marker(part, |marker| {
+                if let Some(properties) = marker.child_mut(Ns::C, "spPr") {
+                    set_fill(properties, None);
+                }
+            }),
+            false => chart.format(part, |properties| set_fill(properties, None)),
+        };
+        self.change_formatted("Shape Fill", change).unwrap_or(false)
+    }
+
+    /// Gives the selected part of a chart its automatic line again.
+    pub fn clear_chart_line(&mut self) -> bool {
+        let change = |chart: &mut ChartEditor<'_>, _: &ChartSpace, part| {
+            chart.format(part, |properties| set_line(properties, None))
+        };
+        self.change_formatted("Shape Outline", change).unwrap_or(false)
+    }
+
     pub(super) fn change_chart_line(&mut self, change: &dyn Fn(&mut Line)) -> Option<bool> {
         self.change_formatted("Shape Outline", |chart, space, part| chart.change_line(space, part, change))
     }
@@ -179,9 +202,18 @@ impl Editor {
         self.change_formatted("Shape Effects", |chart, space, part| chart.change_effects(space, part, change))
     }
 
+    /// The selected part of a chart when it has text. All labels of a series are its text.
+    fn part_with_text(&self) -> Option<Part> {
+        let (_, part) = self.formatted_part()?;
+        let Part::Series { group, series } = part else { return Some(part).filter(|part| part.has_text()) };
+        let chart = self.laid_chart()?;
+        let series = chart.space.chart.plot.groups.get(group)?.series.get(series)?;
+        series.labels.is_some().then_some(part)
+    }
+
     /// The look of the text of the selected part of a chart.
     pub(super) fn chart_characters(&self) -> Option<CharacterProperties> {
-        let (_, part) = self.formatted_part().filter(|(_, part)| part.has_text())?;
+        let part = labels_of(self.part_with_text()?);
         Some(self.laid_chart()?.space.characters_of(part))
     }
 
@@ -191,8 +223,19 @@ impl Editor {
         name: &'static str,
         change: &dyn Fn(&mut CharacterProperties, &CharacterProperties),
     ) -> Option<bool> {
-        self.formatted_part().filter(|(_, part)| part.has_text())?;
-        self.change_formatted(name, |chart, space, part| chart.change_characters(space, part, change))
+        self.part_with_text()?;
+        self.change_formatted(name, |chart, space, part| {
+            let Part::Series { group, series } = part else { return chart.change_characters(space, part, change) };
+            let base = space.characters_of(labels_of(part));
+            let number = chart.series_number(group, series);
+            chart.format_labels(number, |element| {
+                let mut own = CharacterProperties::read(element);
+                let mut resolved = own.clone();
+                resolved.inherit(&base);
+                change(&mut own, &resolved);
+                *element = own.write(&element.local);
+            })
+        })
     }
 
     /// Deletes the selected part of a chart; `None` when none is selected.
@@ -231,6 +274,14 @@ impl Editor {
     pub fn set_chart_title_text(&mut self, text: &str) -> bool {
         let Some(part) = self.chart_part() else { return false };
         self.change_selected_chart("Typing", |chart| chart.set_title_text(part, text))
+    }
+}
+
+/// What stands for all labels of a series: a label that no point has.
+fn labels_of(part: Part) -> Part {
+    match part {
+        Part::Series { group, series } => Part::Label { group, series, point: usize::MAX },
+        part => part,
     }
 }
 
@@ -305,6 +356,13 @@ mod tests {
         assert_eq!(series.properties.fill, None);
         assert_eq!(series.marker.as_ref().unwrap().properties.fill, Some(red()));
         check(&editor);
+        // Without a look of their own, the marks and the line have the automatic one.
+        assert!(editor.clear_chart_fill() && editor.clear_chart_line());
+        let chart = editor.laid_chart().unwrap();
+        let series = &chart.space.chart.plot.groups[0].series[1];
+        assert_eq!((&series.properties.fill, &series.properties.line), (&None, &None));
+        assert_eq!(series.marker.as_ref().unwrap().properties.fill, None);
+        check(&editor);
     }
 
     #[test]
@@ -329,6 +387,30 @@ mod tests {
         for part in [None, Some(Part::Title), Some(Part::Legend), Some(Part::Label { group: 0, series: 0, point: 0 })] {
             editor.select_chart_part(part);
             assert_eq!(editor.text_format().characters.size, Some(900), "{part:?}");
+        }
+        check(&editor);
+    }
+
+    #[test]
+    fn all_labels_of_a_series_have_its_text() {
+        let mut editor = editor();
+        editor.insert_chart(COLUMNS).unwrap();
+        let series = Some(Part::Series { group: 0, series: 1 });
+        editor.select_chart_part(series);
+        assert!(!editor.text_format().has_text, "without labels there is no text");
+        editor.change_selected_chart("Labels", |chart| {
+            chart.set_labels(None, Some(LabelContent { value: true, ..Default::default() }), None);
+            true
+        });
+        editor.select_chart_part(Some(Part::Label { group: 0, series: 1, point: 2 }));
+        assert!(editor.set_font_size(8.0));
+        editor.select_chart_part(series);
+        assert!(editor.set_font_size(20.0) && editor.toggle_bold());
+        for (series, has_size) in [(0, false), (1, true)] {
+            for point in 0..3 {
+                editor.select_chart_part(Some(Part::Label { group: 0, series, point }));
+                assert_eq!(editor.text_format().characters.size == Some(2_000), has_size, "{series} {point}");
+            }
         }
         check(&editor);
     }

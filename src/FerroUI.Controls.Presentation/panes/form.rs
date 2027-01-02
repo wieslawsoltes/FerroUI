@@ -87,6 +87,18 @@ impl FormatLook for PresentationSession {
         editor.set_fill(fill);
     }
 
+    fn has_automatic_look(editor: &Editor) -> bool {
+        editor.chart_part_properties().is_some()
+    }
+
+    fn clear_fill(editor: &mut Editor) {
+        editor.clear_chart_fill();
+    }
+
+    fn clear_line(editor: &mut Editor) {
+        editor.clear_chart_line();
+    }
+
     fn change_line(editor: &mut Editor, change: &dyn Fn(&mut Line)) {
         editor.change_line(change);
     }

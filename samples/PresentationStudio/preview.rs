@@ -8,18 +8,22 @@ use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, Di
 use ferroui_base::Point;
 use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
 use ferroui_controls_office::known_equations;
-use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
+use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorPane};
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
+#[cfg(target_os = "linux")]
+use ferroui_drawingml::table::BuiltInStyle;
+use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml_charts::{ChartKind, Part, Stacking};
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_presentation::edit::Selection;
-use ferroui_presentation::model::{Presentation, Shape};
+use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape};
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -44,6 +48,20 @@ fn save(window: &Window, path: &Path) {
     let mut file = std::fs::File::create(path).expect("the picture can be created");
     let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
     picture.save(&mut file, &options).expect("the picture can be written");
+}
+
+/// A picture of each of the menus that there are for what is selected.
+fn save_flyouts(studio: &Studio, folder: &Path, flyouts: &[EditorFlyout]) {
+    for flyout in flyouts {
+        let Some(content) = studio.editor().flyout_content(*flyout, Rc::new(|| {})) else { continue };
+        let menu = Window::new();
+        menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+        menu.set_content(Some(Rc::new(content)));
+        menu.show();
+        run(200);
+        save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+        menu.close();
+    }
 }
 
 fn main() {
@@ -88,6 +106,19 @@ fn main() {
                 run(50);
                 ribbon.select_tab_id("shape");
                 save(&window, &folder.join("shape.png"));
+                studio.editor().execute(EditorCommand::Numbering);
+                for (command, name) in [
+                    (EditorCommand::FontOptions, "font"),
+                    (EditorCommand::BulletOptions, "bullets"),
+                    (EditorCommand::ParagraphOptions, "paragraph"),
+                    (EditorCommand::SizeOptions, "size"),
+                ] {
+                    studio.editor().execute(command);
+                    run(600);
+                    save(&window, &folder.join(format!("format-{name}.png")));
+                }
+                studio.editor().show_pane(None);
+                studio.editor().execute(EditorCommand::Undo);
             }
             studio.session().edit(|editor| {
                 editor.select(Selection::default());
@@ -112,17 +143,49 @@ fn main() {
             studio.session().edit(|editor| editor.select_chart_part(Some(Part::Legend)));
             studio.editor().execute(EditorCommand::FormatPane);
             save(&window, &folder.join("chart-part.png"));
-            use EditorFlyout as F;
-            for flyout in [F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles] {
-                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the chart has choices");
-                let menu = Window::new();
-                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
-                menu.set_content(Some(Rc::new(content)));
-                menu.show();
-                run(200);
-                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
-                menu.close();
+            let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
+            let axis = studio.session().edit(|editor| {
+                editor.set_chart_series_kind(2, line, false);
+                editor.chart_parts().into_iter().filter(|part| matches!(part, Part::Axis(_))).next_back()
+            });
+            studio.editor().show_pane(Some(EditorPane::Format));
+            for (name, part) in [("chart-axis", axis), ("chart-series", Some(Part::Series { group: 1, series: 0 }))] {
+                studio.session().edit(|editor| editor.select_chart_part(part));
+                run(400);
+                save(&window, &folder.join(format!("{name}.png")));
             }
+            studio.editor().show_pane(None);
+            use EditorFlyout as F;
+            save_flyouts(&studio, &folder, &[F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles]);
+            studio.editor().show_pane(None);
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                let texts = [(0, "Chair"), (1, "Design"), (2, "Ada"), (2, "Ben"), (1, "Sales"), (2, "Cleo")];
+                editor.insert_diagram(LayoutKind::OrganizationChart, &texts);
+                let node = editor.diagram_outline().expect("the diagram is selected")[1].id.clone();
+                editor.select_diagram_node(&node);
+            });
+            studio.editor().execute(EditorCommand::DiagramTextPane);
+            run(1_500);
+            assert!(ribbon.select_tab_id("diagramDesign"), "the diagram has a tab");
+            save(&window, &folder.join("smartart.png"));
+            save_flyouts(&studio, &folder, &[F::InsertDiagram, F::DiagramStyles, F::DiagramColors]);
+            #[cfg(target_os = "linux")]
+            {
+                ferroui_spelling::DictionaryChecker::register();
+                studio.session().edit(|editor| {
+                    editor.new_slide(None);
+                    let text = TextBody::new("A recieved leter about the the colour of teh new bulding in Warsaw.");
+                    let at = EmuRect::new(1_500_000, 2_000_000, 7_000_000, 1_200_000);
+                    editor.insert_shape("Insert Text Box", Shape::text_box(text, at), "TextBox");
+                    editor.set_language("en-US");
+                });
+                studio.editor().execute(EditorCommand::Spelling);
+                assert!(ribbon.select_tab_id("review"));
+                run(1_500);
+                save(&window, &folder.join("spelling.png"));
+            }
+            studio.editor().show_pane(None);
             if let Some(path) = &path {
                 let source = std::fs::read(path).ok().and_then(|data| Presentation::open(data).ok());
                 studio.editor().reuse_slides("Other.pptx", source.expect("the presentation that is open"));
@@ -145,6 +208,9 @@ fn main() {
             studio.session().edit(|editor| {
                 let drawn = editor.sheet().shapes.iter().rev().take(2).map(|shape| shape.id).collect();
                 editor.select(Selection::shapes(drawn));
+            });
+            save_flyouts(&studio, &folder, F::ALL);
+            studio.session().edit(|editor| {
                 editor.merge_shapes(Merge::Combine);
                 let image: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs>
                     <linearGradient id="a"><stop offset="0" stop-color="#2b7cd3"/><stop offset="1" stop-color="#84db55"/>
@@ -153,7 +219,62 @@ fn main() {
                     fill="#fff"/></g></svg>"##;
                 editor.insert_picture(&image.to_vec().into(), "Two circles", Some(Point::new(700.0, 420.0)));
             });
+            run(1_500);
+            assert!(ribbon.select_tab_id("picture"), "the picture has a tab");
             save(&window, &folder.join("merged.png"));
+            studio.editor().execute(EditorCommand::CompressPictures);
+            save(&window, &folder.join("compress.png"));
+            studio.editor().close_dialog();
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                editor.insert_table(4, 5, None, BuiltInStyle::DEFAULT);
+            });
+            run(1_500);
+            for tab in ["tableDesign", "tableLayout"] {
+                assert!(ribbon.select_tab_id(tab), "the table has tabs");
+                save(&window, &folder.join(format!("{tab}.png")));
+            }
+            save_flyouts(&studio, &folder, &[F::Languages]);
+            studio.editor().execute(EditorCommand::MasterView);
+            run(1_500);
+            assert!(ribbon.select_tab_id("master"), "the masters have a tab");
+            save(&window, &folder.join("master.png"));
+            let session = studio.editor().session().expect("a presentation is open");
+            studio.editor().execute(EditorCommand::InsertLayout);
+            session.edit(|editor| {
+                let place = |left: i64| EmuRect::new(left * 914_400, 1_828_800, 4_572_000, 3_657_600);
+                editor.insert_placeholder(PlaceholderKind::Object, false, place(1));
+                editor.insert_placeholder(PlaceholderKind::Picture, false, place(7));
+            });
+            run(1_500);
+            ribbon.select_tab_id("master");
+            save(&window, &folder.join("layout.png"));
+            studio.editor().execute(EditorCommand::DeleteLayout);
+            studio.editor().execute(EditorCommand::HandoutMasterView);
+            studio.editor().execute(EditorCommand::HeaderFooter);
+            run(600);
+            save(&window, &folder.join("handout-footers.png"));
+            studio.editor().close_dialog();
+            assert!(ribbon.select_tab_id("paper"), "the pages have a tab");
+            save(&window, &folder.join("handout-master.png"));
+            studio.editor().execute(EditorCommand::CloseMaster);
+            studio.editor().execute(EditorCommand::CheckAccessibility);
+            ribbon.select_tab_id("review");
+            run(600);
+            save(&window, &folder.join("accessibility.png"));
+            studio.editor().show_pane(None);
+            studio.editor().execute(EditorCommand::InspectDocument);
+            run(200);
+            save(&window, &folder.join("inspect.png"));
+            studio.editor().close_dialog();
+            studio.editor().execute(EditorCommand::EncryptWithPassword);
+            run(200);
+            save(&window, &folder.join("encrypt.png"));
+            studio.editor().close_dialog();
+            studio.editor().execute(EditorCommand::MarkAsFinal);
+            run(1_500);
+            save(&window, &folder.join("final.png"));
+            studio.editor().execute(EditorCommand::EditAnyway);
             ribbon.set_is_backstage_open(true);
             run(200);
             for page in ["New", "Open", "Info", "Print", "Export"] {

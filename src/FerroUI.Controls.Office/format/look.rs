@@ -66,12 +66,15 @@ pub fn choose<S: FormatSession, T: Named + PartialEq + std::fmt::Debug>(
 pub fn add_shape_fill<S: FormatLook>(form: &Form<S>, pick_picture: Option<Rc<dyn Fn()>>) {
     let part = form.section("Fill", true, S::has_area);
     let get = |editor: &S::Editor| -> Option<SeenFill> {
-        Some(S::look(editor)?.fill.as_ref().map_or((Fill::None, None), |fill| (fill.value.clone(), fill.placeholder)))
+        let look = S::look(editor)?;
+        let fill = look.fill.as_ref().map(|fill| (fill.value.clone(), fill.placeholder));
+        fill.or_else(|| (!S::has_automatic_look(editor)).then_some((Fill::None, None)))
     };
     let set = |editor: &mut S::Editor, fill: Fill| {
         S::set_fill(editor, &fill);
     };
-    add_fill(&part, &FillPlace::new(get, set).with_pictures(pick_picture), 6);
+    let place = FillPlace::new(get, set).with_pictures(pick_picture);
+    add_fill(&part, &place.with_automatic(S::has_automatic_look, S::clear_fill), 6);
 }
 
 fn seen_line<S: FormatLook>(editor: &S::Editor) -> Option<Line> {
@@ -82,13 +85,13 @@ pub fn add_line<S: FormatLook>(form: &Form<S>) {
     let part = form.section("Line", false, S::has_line);
     let get = |editor: &S::Editor| -> Option<SeenFill> {
         let look = S::look(editor)?;
-        let line = look.line.as_ref();
-        Some(line.map_or((Fill::None, None), |line| (line.value.fill.clone().unwrap_or(Fill::None), line.placeholder)))
+        let fill = look.line.as_ref().map(|line| (line.value.fill.clone().unwrap_or(Fill::None), line.placeholder));
+        fill.or_else(|| (!S::has_automatic_look(editor)).then_some((Fill::None, None)))
     };
     let set = |editor: &mut S::Editor, fill: Fill| {
         S::change_line(editor, &|line| line.fill = Some(fill.clone()));
     };
-    add_fill(&part, &FillPlace::new(get, set), 3);
+    add_fill(&part, &FillPlace::new(get, set).with_automatic(S::has_automatic_look, S::clear_line), 3);
     let rows = part.group(move |editor| get(editor).is_some_and(|(fill, _)| fill != Fill::None));
     rows.number(
         "Width",
@@ -289,7 +292,7 @@ pub fn add_shadow<S: FormatLook>(form: &Form<S>) {
 }
 
 pub fn add_glow<S: FormatLook>(form: &Form<S>) {
-    let part = form.section("Reflection, Glow & Soft Edges", false, S::has_line);
+    let part = form.section("Reflection, Glow & Edges", false, S::has_line);
     add_presets(&part, "Reflection", EffectGroup::Reflection);
     add_presets(&part, "Glow", EffectGroup::Glow);
     part.number(

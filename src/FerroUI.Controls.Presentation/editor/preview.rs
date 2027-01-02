@@ -145,7 +145,7 @@ impl PresentationEditor {
             session.edit(|editor| editor.select_slides(&[slide], slide));
         }
         self.canvas().focus();
-        if self.is_read_only() {
+        if self.is_locked() {
             return;
         }
         if show.is_rehearsing() {

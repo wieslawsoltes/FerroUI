@@ -214,7 +214,7 @@ impl Builder<'_> {
     /// Whether the lines end at the edge of the room.
     fn wraps(&self) -> bool {
         let properties = self.input.properties;
-        properties.wraps() && properties.warp.is_none()
+        properties.wraps() && properties.bent().is_none()
     }
 
     fn font_scale(&self) -> f64 {
@@ -387,7 +387,8 @@ impl Builder<'_> {
             other => {
                 self.numbers[level] = None;
                 match other? {
-                    Bullet::Character(character) => character.as_str().to_owned(),
+                    // Only the first one counts: the drawings of SmartArt have it twice.
+                    Bullet::Character(character) => character.chars().take(1).collect(),
                     Bullet::Picture(_) => String::new(),
                     _ => return None,
                 }
@@ -614,7 +615,7 @@ impl TextLayout {
 
         // A text that does not wrap is as wide as its widest line.
         let mut shift = None;
-        if !is_stacked && (!properties.wraps() || properties.warp.is_some()) {
+        if !is_stacked && (!properties.wraps() || properties.bent().is_some()) {
             let mut widest = 0.0_f64;
             for (index, paragraph) in paragraphs.iter().enumerate() {
                 for line in builder.lines(index, paragraph, UNLIMITED) {
@@ -672,7 +673,7 @@ impl TextLayout {
             size: Size::new(width, lowest),
             vertical,
             step,
-            warp: properties.warp.clone().filter(|_| !is_turned && !is_stacked),
+            warp: properties.bent().cloned().filter(|_| !is_turned && !is_stacked),
         };
         if is_stacked {
             layout.stack(vertical == VerticalText::StackedRightToLeft);

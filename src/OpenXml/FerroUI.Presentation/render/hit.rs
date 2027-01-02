@@ -45,10 +45,12 @@ impl SlideRenderer {
 
     fn hit_in(&self, shapes: &[Rc<LaidShape>], point: Point, tolerance: f64) -> Option<(Vec<Rc<LaidShape>>, HitPart)> {
         shapes.iter().rev().filter(|laid| !laid.shape.is_hidden).find_map(|laid| {
-            if laid.shape.is_group() {
-                let (mut path, part) = self.hit_in(&laid.children, point, tolerance)?;
+            if let Some((mut path, part)) = self.hit_in(&laid.children, point, tolerance) {
                 path.insert(0, Rc::clone(laid));
                 return Some((path, part));
+            }
+            if laid.shape.is_group() {
+                return None;
             }
             let part = self.hit_part(laid, point, tolerance)?;
             Some((vec![Rc::clone(laid)], part))

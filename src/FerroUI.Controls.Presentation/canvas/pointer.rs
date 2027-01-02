@@ -173,6 +173,10 @@ impl InputElementImpl for SlideCanvas {
         }
         this.drag_to(at, Keys::of(e.key_modifiers()));
         e.set_handled(true);
+        // A finger on a shape moves the shape, and one beside the shapes moves the slide.
+        if !matches!(&*this.drag.borrow(), Drag::Marquee { .. }) {
+            e.prevent_gesture_recognition();
+        }
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -235,7 +239,7 @@ impl SlideCanvas {
     }
 
     /// Gives up what the pointer is doing.
-    pub(super) fn cancel_drag(&self) -> bool {
+    pub(crate) fn cancel_drag(&self) -> bool {
         let drag = std::mem::replace(&mut *self.drag.borrow_mut(), Drag::None);
         if matches!(drag, Drag::None) {
             return false;
@@ -857,8 +861,19 @@ fn select_table(editor: &mut Editor, table: u32) {
 }
 
 /// Which shape of a path a click is for, and the one that a click is for when this one is already
-/// selected: the outermost group first, and then what is in it.
+/// selected: the outermost group first, and then what is in it. A shape of a diagram is there
+/// without a click for the diagram, which is selected beside its shapes.
 fn level_in(path: &[Rc<LaidShape>], selected: &[u32]) -> (usize, Option<u32>) {
+    let (level, then) = group_level_in(path, selected);
+    let inner = |level: usize| path.get(level + 1).filter(|_| path[level].shape.diagram().is_some());
+    if inner(level).is_some() {
+        return (level + 1, None);
+    }
+    let then = then.map(|id| inner(level + 1).map_or(id, |laid| laid.shape.id));
+    (level, then)
+}
+
+fn group_level_in(path: &[Rc<LaidShape>], selected: &[u32]) -> (usize, Option<u32>) {
     let is_selected = |laid: &Rc<LaidShape>| selected.contains(&laid.shape.id);
     for level in (0..path.len()).rev() {
         if is_selected(&path[level]) {

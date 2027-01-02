@@ -24,7 +24,7 @@ use ferroui_spreadsheet_core::address::{CellRef, RangeRef};
 use ferroui_spreadsheet_core::calc::{areas_of, AreaRef};
 use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker, Picture};
 use ferroui_spreadsheet_core::worksheet::Worksheet;
-use ferroui_spreadsheet_core::{parse_formula, Environment, Expression, SheetId, Workbook};
+use ferroui_spreadsheet_core::{parse_formula, CalculationEnvironment, Expression, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::{theme_of, DrawingObject, EmbeddedPart, PartContent, RelatedPart, RelatedTarget, Source};
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
@@ -50,7 +50,15 @@ pub fn anchor_area(layout: &SheetLayout, anchor: &Anchor) -> [f64; 4] {
     let (left, top, right, bottom) = match anchor {
         Anchor::TwoCells { from, to, .. } => {
             let ((left, top), (right, bottom)) = (place(from), place(to));
-            (left, top, right, bottom)
+            // A drawing is as large as its cells, without the margins of pages between them.
+            let length = |track: &crate::layout::Track, from: f64, to: f64| {
+                if track.has_gaps() {
+                    track.length(from as i64, to as i64) as f64
+                } else {
+                    to - from
+                }
+            };
+            (left, top, left + length(&layout.columns, left, right), top + length(&layout.rows, top, bottom))
         }
         Anchor::OneCell { from, width, height } => {
             let (left, top) = place(from);
@@ -78,6 +86,14 @@ pub fn anchor_at(layout: &SheetLayout, like: &Anchor, area: [f64; 4]) -> Anchor 
     };
     let [left, top, right, bottom] = area;
     let (width, height) = (emu((right - left).max(0.0)), emu((bottom - top).max(0.0)));
+    let end = |track: &crate::layout::Track, from: f64, to: f64| {
+        if track.has_gaps() {
+            track.after(from as i64, (to - from) as i64) as f64
+        } else {
+            to
+        }
+    };
+    let (right, bottom) = (end(&layout.columns, left, right), end(&layout.rows, top, bottom));
     match like {
         Anchor::TwoCells { behavior, .. } => {
             Anchor::TwoCells { from: marker(left, top), to: marker(right, bottom), behavior: *behavior }
@@ -154,9 +170,7 @@ impl ImageSource for Images<'_> {
     fn image(&self, relationship: &str) -> Option<Image> {
         match &self.0.iter().find(|related| related.id == relationship)?.target {
             RelatedTarget::Part(part) => match &part.content {
-                PartContent::Data(data) => {
-                    Some(Image { data: data.clone(), content_type: part.content_type.as_ref().into() })
-                }
+                PartContent::Data(data) => Some(Image { data: data.clone(), content_type: part.content_type.as_ref().into() }),
                 PartContent::Markup(_) => None,
             },
             RelatedTarget::External(_) => None,
@@ -202,9 +216,7 @@ struct Entry {
 
 fn is_same_content(one: &DrawingContent, two: &DrawingContent) -> bool {
     match (one, two) {
-        (DrawingContent::Picture(one), DrawingContent::Picture(two)) => {
-            Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop
-        }
+        (DrawingContent::Picture(one), DrawingContent::Picture(two)) => Arc::ptr_eq(&one.data, &two.data) && one.crop == two.crop,
         (DrawingContent::Other(one), DrawingContent::Other(two)) => Arc::ptr_eq(one, two),
         _ => false,
     }
@@ -239,7 +251,9 @@ fn read_figure(content: &DrawingContent) -> Figure {
                     fallback.elements().find_map(Figure::read)
                 };
                 let around = object.alternate.as_ref().and_then(|(_, fallback)| fallback.as_ref());
-                older(&object.element).or_else(|| around.and_then(|element| Figure::read(element).or_else(|| element.elements().find_map(Figure::read))))
+                older(&object.element).or_else(|| {
+                    around.and_then(|element| Figure::read(element).or_else(|| element.elements().find_map(Figure::read)))
+                })
             };
             match figure {
                 Some(figure) if !matches!(&figure.kind, FigureKind::Graphic(data) if !is_known(data)) => figure,
@@ -253,7 +267,7 @@ fn read_figure(content: &DrawingContent) -> Figure {
 #[derive(Clone, Copy)]
 pub struct DrawingInput<'a> {
     pub workbook: &'a Workbook,
-    pub environment: &'a Environment,
+    pub environment: &'a CalculationEnvironment,
     pub sheet: SheetId,
 }
 
@@ -308,8 +322,7 @@ impl DrawingLayer {
             self.entries.clear();
         }
         let Some(old) = old else { return };
-        let is_any = old.sheets().len() != new.sheets().len()
-            || new.sheets().any(|sheet| !old.is_same_sheet(new, sheet.id));
+        let is_any = old.sheets().len() != new.sheets().len() || new.sheets().any(|sheet| !old.is_same_sheet(new, sheet.id));
         let is_other_name = !Arc::ptr_eq(&old.names, &new.names);
         let is_same = |area: &AreaRef| match (old.sheet(area.sheet), new.sheet(area.sheet)) {
             // The names of worksheets and hidden rows matter too.
@@ -389,8 +402,23 @@ impl DrawingLayer {
             context: ThemeContext { theme: &self.theme, map: &self.map },
         };
         let scene = job.with_painter(painter, related, |painter| painter.scene(figure, size, turn, None));
-        let painted = Painted { scene: Rc::new(scene), chart: chart.into_inner().filter(|_| matches!(figure.kind, FigureKind::Graphic(_))) };
+        let painted = Painted {
+            scene: Rc::new(scene),
+            chart: chart.into_inner().filter(|_| matches!(figure.kind, FigureKind::Graphic(_))),
+        };
         (painted, sources.into_inner())
+    }
+
+    /// Lays out a chart that is on no worksheet, such as one of a gallery, with the theme of the
+    /// workbook.
+    pub fn paint_chart(&self, cache: &Cache, space: &ChartSpace, size: Size) -> ferroui_openxml_charts::ChartDrawing {
+        let painter = Painter {
+            render: &*cache.render,
+            images: &cache.images,
+            source: &ferroui_drawingml::drawing::NoImages,
+            context: ThemeContext { theme: &self.theme, map: &self.map },
+        };
+        ferroui_openxml_charts::draw(space, size, &painter, &cache.context)
     }
 
     /// Draws the drawings of a worksheet that are seen in a rectangle of device pixels, which
@@ -493,7 +521,11 @@ impl Job<'_> {
                 let figures = Figure::of_diagram(&*element_of(part)?);
                 let images = Images(&part.related);
                 let painter = Painter { source: &images, ..*painter };
-                Some(self.with_painter(painter, &part.related, |painter| painter.group(&figures, None, size, Matrix::IDENTITY, None)))
+                Some(
+                    self.with_painter(painter, &part.related, |painter| {
+                        painter.group(&figures, None, size, Matrix::IDENTITY, None)
+                    }),
+                )
             }
             _ => None,
         }

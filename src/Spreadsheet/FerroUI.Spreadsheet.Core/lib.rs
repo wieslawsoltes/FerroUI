@@ -16,6 +16,7 @@ pub mod input;
 pub mod navigate;
 pub mod number_format;
 pub mod page;
+pub mod pivot;
 pub mod store;
 pub mod style;
 pub mod validation;
@@ -24,7 +25,7 @@ pub mod workbook;
 pub mod worksheet;
 
 pub use address::{column_name, parse_column_name, AddressError, CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
-pub use calc::{Calculator, Environment};
+pub use calc::{CalculationEnvironment, Calculator};
 pub use date::{Date, DateSystem};
 pub use edit::{Document, EditError};
 pub use formula::{parse_formula, Expression, Formula, FormulaError, FormulaKind, StructureChange};

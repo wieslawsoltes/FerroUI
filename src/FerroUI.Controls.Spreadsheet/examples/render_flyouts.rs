@@ -1,0 +1,133 @@
+//! Draws what the flyouts of the editor have in them and saves what it looks like.
+//!
+//! `cargo run -p ferroui-controls-spreadsheet --example render_flyouts -- FOLDER PICTURE.png [NAME…]`
+
+use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
+use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::{Ref, Thickness};
+use ferroui_controls::{AppBuilder, Application, Border, SizeToContent, Window};
+use ferroui_controls_spreadsheet::{EditorFlyout, SpreadsheetEditor, SpreadsheetFluentTheme, SpreadsheetSession};
+use ferroui_openxml_charts::ChartKind;
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
+};
+use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
+use ferroui_spreadsheet_core::drawing::SparklineGroup;
+use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
+use ferroui_themes_fluent::FluentTheme;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+
+fn save(window: &Ref<Window>, path: &Path) {
+    Dispatcher::ui_thread().run_jobs(None);
+    let frame = window.capture_rendered_frame().expect("a frame");
+    let mut file = std::fs::File::create(path).expect("the picture can be created");
+    let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
+    frame.save(&mut file, &options).expect("the picture can be saved");
+}
+
+fn range(text: &str) -> RangeRef {
+    text.parse().expect("a range")
+}
+
+/// What the flyouts are about.
+struct Sample {
+    shape: u32,
+    picture: u32,
+    chart: u32,
+}
+
+fn fill(editor: &SpreadsheetEditor, session: &SpreadsheetSession, picture: &Arc<[u8]>) -> Sample {
+    let sheet = session.active_sheet();
+    session.edit("Sample", None, |workbook| {
+        let cells = &mut workbook.sheet_mut(sheet).expect("the worksheet").cells;
+        for (row, (name, numbers)) in
+            (0..).zip([("Plums", [8.0, 4.0, 6.0]), ("Pears", [3.0, 5.0, 2.0]), ("Apples", [6.0, 1.0, 7.0])])
+        {
+            cells.set_value(CellRef::new(row + 1, 0), &CellValue::text(name));
+            for (column, number) in (1..).zip(numbers) {
+                cells.set_value(CellRef::new(row + 1, column), &CellValue::Number(number));
+            }
+        }
+        for (column, name) in (1..).zip(["North", "South", "West"]) {
+            cells.set_value(CellRef::new(0, column), &CellValue::text(name));
+        }
+        workbook.set_sparklines(sheet, range("F2:F4"), (sheet, range("B2:D4")), SparklineGroup::default())
+    });
+    let last = || session.read_sheet(|_, sheet| sheet.drawings.last().map(|drawing| drawing.id)).flatten().expect("a drawing");
+    editor.insert_shape("roundRect");
+    let shape = last();
+    editor.grid().insert_picture(picture, "Picture", None);
+    let picture = last();
+    editor.grid().select_drawings(&[]);
+    session.select(&[range("A1:D4")], CellRef::new(0, 0));
+    editor.insert_chart(ChartKind::ALL[0]);
+    Sample { shape, picture, chart: last() }
+}
+
+fn select_for(editor: &SpreadsheetEditor, session: &SpreadsheetSession, sample: &Sample, flyout: EditorFlyout) {
+    use EditorFlyout as F;
+    let drawing = match flyout {
+        F::ChartKinds | F::ChartElements | F::ChartLayouts | F::ChartColors | F::ChartStyles => Some(sample.chart),
+        F::PictureStyles | F::PictureCorrections | F::PictureColor | F::PictureTransparency => Some(sample.picture),
+        F::ShapeStyles | F::ShapeFill | F::ShapeOutline | F::ShapeEffects | F::ChangeShape => Some(sample.shape),
+        _ => None,
+    };
+    let cells = if matches!(flyout, F::SparklineStyles | F::SparklineColor) { range("F2") } else { range("B2:D4") };
+    session.select(&[cells], cells.start);
+    editor.grid().select_drawings(drawing.as_slice());
+}
+
+fn main() {
+    let mut arguments = std::env::args_os().skip(1);
+    let folder = PathBuf::from(arguments.next().expect("a folder for the pictures"));
+    std::fs::create_dir_all(&folder).expect("the folder can be created");
+    let picture = std::fs::read(arguments.next().expect("a picture")).expect("the picture can be read");
+    let only: Vec<_> = arguments.filter_map(|name| EditorFlyout::from_name(name.to_str()?)).collect();
+    let application = HeadlessUnitTestSession::start_new(|| {
+        AppBuilder::configure::<Application>()
+            .use_vello()
+            .use_harfbuzz()
+            .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..Default::default() })
+            .after_setup(|_| {
+                let application = Application::current().expect("an application");
+                application.styles().add(FluentTheme::new().as_style());
+                application.styles().add(SpreadsheetFluentTheme::new().as_style());
+            })
+    });
+    let done = application.dispatch(
+        move || {
+            let (session, editor) = (SpreadsheetSession::new(), SpreadsheetEditor::new());
+            editor.set_session(Some(&session));
+            let window = Window::new();
+            window.set_width(1200.0);
+            window.set_height(800.0);
+            window.set_content(Some(Rc::new(editor.clone())));
+            window.show();
+            Dispatcher::ui_thread().run_jobs(None);
+            let sample = fill(&editor, &session, &picture.into());
+            save(&window, &folder.join("editor.png"));
+            for flyout in EditorFlyout::ALL.iter().copied().filter(|flyout| only.is_empty() || only.contains(flyout)) {
+                select_for(&editor, &session, &sample, flyout);
+                let begun = std::time::Instant::now();
+                let Some(content) = editor.flyout_content(flyout, Rc::new(|| {})) else { continue };
+                let made = begun.elapsed();
+                let border = Border::new();
+                border.set_padding(Thickness::uniform(8.0));
+                border.set_child(Some(content));
+                let shown = Window::new();
+                shown.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+                shown.set_content(Some(Rc::new(border)));
+                shown.show();
+                save(&shown, &folder.join(format!("{}.png", flyout.name())));
+                println!("{}: made in {made:?}, shown after {:?}", flyout.name(), begun.elapsed());
+                shown.close();
+            }
+            editor.set_session(None);
+            window.close();
+        },
+        CancellationToken::none(),
+    );
+    done.wait().expect("the pictures are drawn");
+}

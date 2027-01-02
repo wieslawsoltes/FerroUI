@@ -50,14 +50,14 @@ pub struct Snapper {
 
 /// A rectangle along one of the axes: from, to, and the same across it.
 #[derive(Clone, Copy)]
-struct Span {
+struct Extent {
     start: f64,
     end: f64,
     low: f64,
     high: f64,
 }
 
-impl Span {
+impl Extent {
     fn new(rect: Rect, is_vertical: bool) -> Self {
         match is_vertical {
             false => Self { start: rect.x, end: rect.right(), low: rect.y, high: rect.bottom() },
@@ -104,7 +104,7 @@ impl Snapper {
     pub fn moved(&self, bounds: Rect) -> Snap {
         let mut snap = Snap::default();
         for is_vertical in [false, true] {
-            let span = Span::new(bounds, is_vertical);
+            let span = Extent::new(bounds, is_vertical);
             let offset = self.along(span, &span.places(), is_vertical, true, &mut snap.lines);
             *if is_vertical { &mut snap.y } else { &mut snap.x } = offset;
         }
@@ -117,7 +117,7 @@ impl Snapper {
     pub fn resized(&self, bounds: Rect, x: i8, y: i8) -> Snap {
         let mut snap = Snap::default();
         for (is_vertical, side) in [(false, x), (true, y)] {
-            let span = Span::new(bounds, is_vertical);
+            let span = Extent::new(bounds, is_vertical);
             let place = match side {
                 0 => continue,
                 1.. => span.end,
@@ -141,7 +141,7 @@ impl Snapper {
     /// How far a span has to move for one of its places to be at one that is known.
     fn along(
         &self,
-        span: Span,
+        span: Extent,
         places: &[f64],
         is_vertical: bool,
         with_spaces: bool,
@@ -155,7 +155,7 @@ impl Snapper {
         };
         if self.options.to_shapes {
             for known in self.others.iter().chain([&self.sheet]) {
-                for target in Span::new(*known, is_vertical).places() {
+                for target in Extent::new(*known, is_vertical).places() {
                     places.iter().for_each(|place| offer(target - place));
                 }
             }
@@ -176,11 +176,11 @@ impl Snapper {
     }
 
     /// Equal spaces to the neighbors: between two of them, or as between two others.
-    fn spaces(&self, span: Span, is_vertical: bool) -> Option<(f64, Vec<SnapLine>)> {
+    fn spaces(&self, span: Extent, is_vertical: bool) -> Option<(f64, Vec<SnapLine>)> {
         if !self.options.to_shapes {
             return None;
         }
-        let mut row: Vec<Span> = self.others.iter().map(|other| Span::new(*other, is_vertical)).collect();
+        let mut row: Vec<Extent> = self.others.iter().map(|other| Extent::new(*other, is_vertical)).collect();
         row.retain(|other| other.is_beside(span));
         row.sort_by(|one, two| one.start.total_cmp(&two.start));
         let before = row.iter().rev().find(|other| other.end <= span.start + self.options.tolerance);
@@ -223,12 +223,12 @@ impl Snapper {
     fn add_lines(&self, bounds: Rect, lines: &mut Vec<SnapLine>, places: [bool; 3]) {
         const NEAR: f64 = 0.05;
         for is_vertical in [false, true] {
-            let span = Span::new(bounds, is_vertical);
+            let span = Extent::new(bounds, is_vertical);
             for place in span.places().into_iter().zip(places).filter(|(_, counts)| *counts).map(|(place, _)| place) {
                 let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
                 let mut is_found = false;
                 for known in self.others.iter().chain(self.options.to_shapes.then_some(&self.sheet)) {
-                    let other = Span::new(*known, is_vertical);
+                    let other = Extent::new(*known, is_vertical);
                     let is_middle_only = *known == self.sheet;
                     let hits = other
                         .places()

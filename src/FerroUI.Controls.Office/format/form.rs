@@ -5,6 +5,7 @@ use super::FormatSession;
 use crate::{ColorButton, ColorPalette, PaletteColor};
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{Color, FontWeight, TextWrapping};
+use ferroui_base::threading::DispatcherPriority;
 use ferroui_base::utilities::Decimal;
 use ferroui_base::{Ref, Thickness, WeakRef};
 use ferroui_controls::automation::AutomationProperties;
@@ -17,8 +18,8 @@ use std::rc::Rc;
 /// The width of the labels.
 const LABEL: f64 = 110.0;
 
-/// Brings a control up to date with the editor.
-type Update<E> = Box<dyn Fn(&E)>;
+/// Brings controls up to date with the editor, those of a column of rows in their order.
+type Updates<E> = RefCell<Vec<Box<dyn Fn(&E)>>>;
 
 /// Changes something to a color.
 type SetColor<E> = Rc<dyn Fn(&mut E, PaletteColor)>;
@@ -26,7 +27,8 @@ type SetColor<E> = Rc<dyn Fn(&mut E, PaletteColor)>;
 /// What the rows of a pane have together.
 struct FormState<S: FormatSession> {
     session: RefCell<Option<Rc<S>>>,
-    updates: RefCell<Vec<Update<S::Editor>>>,
+    /// The parts with a heading, by the text of it.
+    sections: RefCell<Vec<(String, WeakRef<Expander>)>>,
     /// The controls are being brought up to date, so their changes are not the user's.
     is_updating: Cell<bool>,
 }
@@ -34,12 +36,13 @@ struct FormState<S: FormatSession> {
 /// A column of rows for what is selected in a session. Its clones are the same column.
 pub struct Form<S: FormatSession> {
     state: Rc<FormState<S>>,
+    updates: Rc<Updates<S::Editor>>,
     panel: Ref<StackPanel>,
 }
 
 impl<S: FormatSession> Clone for Form<S> {
     fn clone(&self) -> Self {
-        Self { state: Rc::clone(&self.state), panel: self.panel.clone() }
+        Self { state: Rc::clone(&self.state), updates: Rc::clone(&self.updates), panel: self.panel.clone() }
     }
 }
 
@@ -61,7 +64,7 @@ pub struct Number {
 
 impl Number {
     /// Inches, for EMU.
-    pub const INCHES: Self = Self { minimum: -500.0, maximum: 500.0, step: 0.1, format: "0.##\"\\\"\"" };
+    pub const INCHES: Self = Self { minimum: -500.0, maximum: 500.0, step: 0.1, format: "0.##\\\"" };
     /// Centimeters, for EMU.
     pub const CENTIMETERS: Self = Self { minimum: -1_270.0, maximum: 1_270.0, step: 0.1, format: "0.##' cm'" };
     pub const POINTS: Self = Self { minimum: 0.0, maximum: 1_584.0, step: 1.0, format: "0.## pt" };
@@ -93,11 +96,17 @@ pub fn button(text: &str, run: impl Fn() + 'static) -> Ref<Button> {
 
 impl<S: FormatSession> Form<S> {
     pub fn new() -> Self {
+        Self::part_of(Rc::new(FormState {
+            session: RefCell::default(),
+            sections: RefCell::default(),
+            is_updating: Cell::new(false),
+        }))
+    }
+
+    fn part_of(state: Rc<FormState<S>>) -> Self {
         let panel = StackPanel::new();
         panel.set_spacing(6.0);
-        let state =
-            FormState { session: RefCell::default(), updates: RefCell::default(), is_updating: Cell::new(false) };
-        Self { state: Rc::new(state), panel }
+        Self { state, updates: Rc::default(), panel }
     }
 
     pub fn panel(&self) -> &Ref<StackPanel> {
@@ -115,14 +124,23 @@ impl<S: FormatSession> Form<S> {
 
     /// Shows what the editor has now.
     pub fn update(&self) {
-        let Some(session) = self.session() else { return };
-        self.state.is_updating.set(true);
-        session.read(|editor| self.state.updates.borrow().iter().for_each(|update| update(editor)));
-        self.state.is_updating.set(false);
+        Self::update_rows(&self.state, &self.updates);
     }
 
+    fn update_rows(state: &FormState<S>, updates: &Updates<S::Editor>) {
+        let Some(session) = state.session.borrow().clone() else { return };
+        state.is_updating.set(true);
+        session.read(|editor| Self::run(updates, editor));
+        state.is_updating.set(false);
+    }
+
+    fn run(updates: &Updates<S::Editor>, editor: &S::Editor) {
+        updates.borrow().iter().for_each(|update| update(editor));
+    }
+
+    /// Runs `update` when the editor has changed, as long as the rows of this form can be seen.
     pub fn on_update(&self, update: impl Fn(&S::Editor) + 'static) {
-        self.state.updates.borrow_mut().push(Box::new(update));
+        self.updates.borrow_mut().push(Box::new(update));
     }
 
     /// Changes something for a control, unless it is the control that is brought up to date.
@@ -142,25 +160,63 @@ impl<S: FormatSession> Form<S> {
 
     /// A part of the pane with a heading that opens and closes it. It is there while `is_shown`.
     pub fn section(&self, title: &str, is_open: bool, is_shown: impl Fn(&S::Editor) -> bool + 'static) -> Self {
-        let part = Self { state: Rc::clone(&self.state), panel: StackPanel::new() };
-        part.panel.set_spacing(6.0);
+        let part = Self::part_of(Rc::clone(&self.state));
         let expander = Expander::new();
         expander.set_header(Some(Rc::new(title.to_owned())));
         expander.set_content(Some(Rc::new(part.panel.clone())));
         expander.set_is_expanded(is_open);
         expander.set_horizontal_alignment(HorizontalAlignment::Stretch);
+        expander.set_horizontal_content_alignment(HorizontalAlignment::Stretch);
+        // The rows of a part that is closed are brought up to date when it opens.
+        let (state, updates) = (Rc::clone(&self.state), Rc::clone(&part.updates));
+        expander.expanded(move |_, _| Self::update_rows(&state, &updates));
         self.add(expander.clone());
-        self.on_update(move |editor| expander.set_is_visible(is_shown(editor)));
+        self.state.sections.borrow_mut().push((title.to_owned(), expander.downgrade()));
+        let updates = Rc::clone(&part.updates);
+        self.on_update(move |editor| {
+            let is_shown = is_shown(editor);
+            expander.set_is_visible(is_shown);
+            if is_shown && expander.is_expanded() {
+                Self::run(&updates, editor);
+            }
+        });
         part
+    }
+
+    /// Opens a part by its heading, closes the others, and scrolls to it. Returns whether it is there
+    /// for what is selected.
+    pub fn show_section(&self, title: &str) -> bool {
+        let sections: Vec<_> = self.state.sections.borrow().clone();
+        let sections: Vec<_> = sections.iter().filter_map(|(name, part)| Some((name, part.upgrade()?))).collect();
+        let Some((_, shown)) = sections.iter().find(|(name, part)| *name == title && part.is_visible()) else {
+            return false;
+        };
+        for (_, part) in &sections {
+            part.set_is_expanded(Ref::ptr_eq(part, shown));
+        }
+        // It has its place after the next layout.
+        let part = shown.downgrade();
+        let scroll = move || {
+            if let Some(part) = part.upgrade() {
+                part.bring_into_view();
+            }
+        };
+        ferroui_base::threading::Dispatcher::ui_thread().post_local(scroll, DispatcherPriority::BACKGROUND);
+        true
     }
 
     /// Rows that are there while `is_shown`.
     pub fn group(&self, is_shown: impl Fn(&S::Editor) -> bool + 'static) -> Self {
-        let part = Self { state: Rc::clone(&self.state), panel: StackPanel::new() };
-        part.panel.set_spacing(6.0);
+        let part = Self::part_of(Rc::clone(&self.state));
         self.add(part.panel.clone());
-        let panel = part.panel.clone();
-        self.on_update(move |editor| panel.set_is_visible(is_shown(editor)));
+        let (panel, updates) = (part.panel.clone(), Rc::clone(&part.updates));
+        self.on_update(move |editor| {
+            let is_shown = is_shown(editor);
+            panel.set_is_visible(is_shown);
+            if is_shown {
+                Self::run(&updates, editor);
+            }
+        });
         part
     }
 

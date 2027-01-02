@@ -1,6 +1,6 @@
 //! The table with the values under the axis of the categories.
 
-use super::cartesian::Plane;
+use super::cartesian::PlotPlane;
 use super::format::Object;
 use super::legend::Key;
 use super::scale::Scale;
@@ -33,7 +33,7 @@ impl Table {
 }
 
 impl Canvas<'_> {
-    pub fn data_table(&self, plane: &Plane<'_>, scale: &Scale, width: f64) -> Option<Table> {
+    pub fn data_table(&self, plane: &PlotPlane<'_>, scale: &Scale, width: f64) -> Option<Table> {
         let model = self.space.chart.plot.table.as_ref()?;
         let look = self.base.with(model.text.as_deref());
         let line = self.line_height(&look);
@@ -111,10 +111,12 @@ impl Canvas<'_> {
         }
         let area = Rect::new(left, top, right - left, height);
         let mut scene = Scene::new();
-        self.paint(&mut scene, &paths::rectangle(area), area, &ferroui_drawingml::properties::Appearance {
-            line: None,
-            ..look.clone()
-        });
+        self.paint(
+            &mut scene,
+            &paths::rectangle(area),
+            area,
+            &ferroui_drawingml::properties::Appearance { line: None, ..look.clone() },
+        );
         self.line(&mut scene, &paths::segments(lines), &look);
         let center = |index: usize| plot.x + (index as f64 + 0.5) * slot;
         for (index, block) in table.header.iter().enumerate() {

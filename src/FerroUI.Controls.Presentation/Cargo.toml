@@ -49,6 +49,8 @@ ferroui-openxml.workspace = true
 # What an equation can be built of.
 ferroui-openxml-math.workspace = true
 ferroui-openxml-charts.workspace = true
+ferroui-openxml-diagram.workspace = true
+ferroui-openxml-encryption.workspace = true
 ferroui-presentation.workspace = true
 ferroui-spreadsheet-core.workspace = true
 # Pages for a printer, and PDF documents.

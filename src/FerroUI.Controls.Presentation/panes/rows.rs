@@ -36,6 +36,14 @@ impl<T: PartialEq + 'static> Rows<T> {
         rows
     }
 
+    /// What a row shows.
+    pub fn item(&self, index: usize) -> Option<T>
+    where
+        T: Clone,
+    {
+        self.shown.borrow().get(index).cloned()
+    }
+
     pub fn set(&self, items: Vec<T>, selected: &[usize]) {
         self.is_updating.set(true);
         if *self.shown.borrow() != items {

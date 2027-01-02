@@ -6,10 +6,13 @@
 //! [`ChartSpace::read`]: crate::ChartSpace::read
 
 mod format;
+mod options;
 mod parts;
 mod series;
 #[cfg(test)]
 mod tests;
+
+pub use options::{AxisMarks, AxisUnit};
 
 use crate::data::{formula_of, DataCell, DataRange, DataSource, DataValue, WorkbookData};
 use crate::kind::ChartKind;

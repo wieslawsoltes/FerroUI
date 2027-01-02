@@ -1,8 +1,8 @@
 //! The commands that work on data: duplicates, texts in columns, sums, validation.
 
-use super::{EditError, Entry, Result, Shift};
+use super::{check_count, EditError, Entry, Result, Shift};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS};
-use crate::calc::{evaluate, Environment, Key};
+use crate::calc::{evaluate, CalculationEnvironment, Key};
 use crate::date::DateSystem;
 use crate::formula::{Area, CellPart, Expression, Formula, FormulaKind, Reference, SheetPrefix};
 use crate::store::Cell;
@@ -211,8 +211,7 @@ impl Workbook {
 
     /// Counts and sums the cells of a selection. Cells in two of the ranges count once for each.
     pub fn summary(&self, id: SheetId, ranges: &[RangeRef]) -> SelectionSummary {
-        let mut summary =
-            SelectionSummary { minimum: f64::INFINITY, maximum: f64::NEG_INFINITY, ..Default::default() };
+        let mut summary = SelectionSummary { minimum: f64::INFINITY, maximum: f64::NEG_INFINITY, ..Default::default() };
         let Some(sheet) = self.sheet(id) else { return SelectionSummary::default() };
         let mut total = crate::calc::Sum::default();
         for range in ranges {
@@ -286,15 +285,25 @@ impl Workbook {
             let has_room = last(right);
             let column = if has_room { range.end.column } else { range.end.column + 1 };
             let end = if has_room { range.end.column.saturating_sub(1) } else { range.end.column };
-            for row in range.start.row..=used.end.row {
+            check_count(u64::from(used.end.row - used.start.row))?;
+            for row in used.start.row..=used.end.row {
                 let area = RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, end));
                 formulas.push((CellRef::new(row, column), call(area)));
             }
         } else {
             let has_room = last(bottom);
-            let row = if has_room { range.end.row } else { range.end.row + 1 };
+            let row = match has_room {
+                // Of whole columns, the sums are right below the numbers.
+                true if range.is_whole_columns() => used.end.row + 1,
+                true => range.end.row,
+                false => range.end.row + 1,
+            };
             let end = if has_room { used.end.row } else { range.end.row };
-            for column in range.start.column..=range.end.column {
+            let is_used = |column: &u32| {
+                let cells = RangeRef::new(CellRef::new(range.start.row, *column), CellRef::new(end, *column));
+                sheet.cells.used_range_in(cells).is_some()
+            };
+            for column in (used.start.column..=used.end.column).filter(is_used) {
                 let area = RangeRef::new(CellRef::new(range.start.row, column), CellRef::new(end, column));
                 formulas.push((CellRef::new(row, column), call(area)));
             }
@@ -323,6 +332,7 @@ impl Workbook {
             return Err(EditError::NoData);
         }
         let inner = RangeRef { start: CellRef::new(range.start.row + 1, range.start.column + 1), ..range };
+        check_count(inner.cell_count())?;
         let sheet = self.editable(id, inner)?;
         sheet.cells.clear_contents(inner);
         let kind = FormulaKind::DataTable { range: inner, row_input, column_input };
@@ -380,11 +390,15 @@ impl Workbook {
                 is_hidden: false,
             })?;
         }
-        if count == 0 { Err(EditError::NoData) } else { Ok(count) }
+        if count == 0 {
+            Err(EditError::NoData)
+        } else {
+            Ok(count)
+        }
     }
 
     /// The items of the list that a cell offers.
-    pub fn list_items(&self, id: SheetId, cell: CellRef, environment: &Environment) -> Vec<String> {
+    pub fn list_items(&self, id: SheetId, cell: CellRef, environment: &CalculationEnvironment) -> Vec<String> {
         let Some(validation) = self.sheet(id).and_then(|sheet| sheet.validation_at(cell)) else { return Vec::new() };
         if validation.kind != ValidationKind::List {
             return Vec::new();
@@ -409,13 +423,13 @@ impl Workbook {
     }
 
     /// The validation that the value of a cell breaks.
-    pub fn broken_validation(&self, id: SheetId, cell: CellRef, environment: &Environment) -> Option<&DataValidation> {
+    pub fn broken_validation(&self, id: SheetId, cell: CellRef, environment: &CalculationEnvironment) -> Option<&DataValidation> {
         let sheet = self.sheet(id)?;
         let validation = sheet.validation_at(cell)?;
         (!self.is_valid(id, cell, validation, environment)).then_some(validation)
     }
 
-    fn is_valid(&self, id: SheetId, cell: CellRef, validation: &DataValidation, environment: &Environment) -> bool {
+    fn is_valid(&self, id: SheetId, cell: CellRef, validation: &DataValidation, environment: &CalculationEnvironment) -> bool {
         let Some(sheet) = self.sheet(id) else { return true };
         let value = match sheet.cells.formula(cell) {
             Some(formula) => evaluate(self, environment, &formula.expression, id, cell, formula.origin),
@@ -465,7 +479,7 @@ impl Workbook {
     }
 
     /// The cells whose values break their validation, at most `limit` of them.
-    pub fn invalid_cells(&self, id: SheetId, environment: &Environment, limit: usize) -> Vec<CellRef> {
+    pub fn invalid_cells(&self, id: SheetId, environment: &CalculationEnvironment, limit: usize) -> Vec<CellRef> {
         let Some(sheet) = self.sheet(id) else { return Vec::new() };
         let mut cells = Vec::new();
         for validation in sheet.validations.iter() {
@@ -484,14 +498,7 @@ impl Workbook {
 
     /// Inserts a row with a function such as `SUM` below each group of equal values of a column, and
     /// one for all below the last. The rows of each group are in an outline.
-    pub fn insert_subtotals(
-        &mut self,
-        id: SheetId,
-        range: RangeRef,
-        by: u32,
-        function: u32,
-        columns: &[u32],
-    ) -> Result {
+    pub fn insert_subtotals(&mut self, id: SheetId, range: RangeRef, by: u32, function: u32, columns: &[u32]) -> Result {
         let sheet = self.allowed(id, |protection| protection.insert_rows && protection.format_rows)?;
         if sheet.tables.iter().any(|table| table.range.intersection(&range).is_some()) || columns.is_empty() {
             return Err(EditError::Overlap);
@@ -560,11 +567,18 @@ impl Workbook {
 
     /// Writes values and formulas for a range that other ranges have at the same place, with a
     /// function such as `SUM` between them.
-    pub fn consolidate(&mut self, id: SheetId, target: CellRef, sources: &[(SheetId, RangeRef)], function: &str) -> Result<RangeRef> {
+    pub fn consolidate(
+        &mut self,
+        id: SheetId,
+        target: CellRef,
+        sources: &[(SheetId, RangeRef)],
+        function: &str,
+    ) -> Result<RangeRef> {
         let rows = sources.iter().map(|(_, range)| range.row_count()).max().ok_or(EditError::NoData)?;
         let columns = sources.iter().map(|(_, range)| range.column_count()).max().ok_or(EditError::NoData)?;
         let end = target.offset(i64::from(rows) - 1, i64::from(columns) - 1).ok_or(EditError::OutOfSpace)?;
         let goal = RangeRef { start: target, end };
+        check_count(goal.cell_count())?;
         self.editable(id, goal)?;
         let mut values = Vec::new();
         for cell in goal.cells() {
@@ -580,7 +594,7 @@ impl Workbook {
             }
             if !arguments.is_empty() {
                 let call = Expression::Call { name: function.to_uppercase().into(), arguments };
-                values.push((cell, evaluate(self, &Environment::default(), &call, id, cell, cell)));
+                values.push((cell, evaluate(self, &CalculationEnvironment::default(), &call, id, cell, cell)));
             }
         }
         let sheet = self.sheet_mut(id).ok_or(WorkbookError::UnknownSheet)?;
@@ -614,7 +628,11 @@ fn in_order(text: &str, order: [usize; 3]) -> String {
     };
     let result = format!("{}/{}/{}", pieces[order[0]], pieces[order[1]], pieces[order[2]]);
     let is_date = crate::input::parse_number(&result, DateSystem::Date1900, 2000).is_some();
-    if is_date { result } else { text.to_owned() }
+    if is_date {
+        result
+    } else {
+        text.to_owned()
+    }
 }
 
 #[cfg(test)]
@@ -626,7 +644,15 @@ mod tests {
     #[test]
     fn repeated_rows_go() {
         let mut document = document(&[
-            ("A1", "Name"), ("B1", "N"), ("A2", "a"), ("B2", "1"), ("A3", "A"), ("B3", "1"), ("A4", "a"), ("B4", "2"), ("A5", "b"),
+            ("A1", "Name"),
+            ("B1", "N"),
+            ("A2", "a"),
+            ("B2", "1"),
+            ("A3", "A"),
+            ("B3", "1"),
+            ("A4", "a"),
+            ("B4", "2"),
+            ("A5", "b"),
         ]);
         let sheet = document.workbook().active_sheet;
         let result = document.edit("", |workbook| workbook.remove_duplicates(sheet, range("A1:B5"), &[0, 1], true)).unwrap();
@@ -661,7 +687,10 @@ mod tests {
         assert_eq!(workbook.range_to_sum(sheet, cell("D1")), Some(range("A1:B1")));
         assert_eq!(workbook.range_to_sum(sheet, cell("E1")), None);
         let summary = workbook.summary(sheet, &[range("A1:D2")]);
-        assert_eq!((summary.count, summary.numbers, summary.sum, summary.average(), summary.maximum), (5, 4, 10.0, Some(2.5), 4.0));
+        assert_eq!(
+            (summary.count, summary.numbers, summary.sum, summary.average(), summary.maximum),
+            (5, 4, 10.0, Some(2.5), 4.0)
+        );
         let goal = document.edit("", |workbook| workbook.sum_range(sheet, range("A1:B3"), "SUM")).unwrap();
         assert_eq!((goal, shown_all(&document, "A3:B3")), (range("A3:B3"), vec!["3".into(), "7".into()]));
         document.edit("", |workbook| workbook.sum_range(sheet, range("A1:B1"), "max")).unwrap();
@@ -670,9 +699,8 @@ mod tests {
 
     #[test]
     fn groups_get_their_sums() {
-        let mut document = document(&[
-            ("A1", "Who"), ("B1", "N"), ("A2", "a"), ("B2", "1"), ("A3", "a"), ("B3", "2"), ("A4", "b"), ("B4", "3"),
-        ]);
+        let mut document =
+            document(&[("A1", "Who"), ("B1", "N"), ("A2", "a"), ("B2", "1"), ("A3", "a"), ("B3", "2"), ("A4", "b"), ("B4", "3")]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.insert_subtotals(sheet, range("A1:B4"), 0, 9, &[1])).unwrap();
         assert_eq!(
@@ -688,7 +716,7 @@ mod tests {
         let mut document = document(&[("A1", "5"), ("A2", "x"), ("E1", "Yes"), ("E2", "No")]);
         let sheet = document.workbook().active_sheet;
         let formula = |text: &str| Some(Arc::new(crate::parse_formula(text).unwrap()));
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         let mut check = |validation: DataValidation| {
             document
                 .edit("", |workbook| {
@@ -700,9 +728,17 @@ mod tests {
             let cells = document.workbook().invalid_cells(sheet, &environment, 100);
             cells.iter().map(ToString::to_string).collect::<Vec<_>>()
         };
-        let whole = DataValidation { kind: ValidationKind::WholeNumber, formula1: formula("1"), formula2: formula("10"), ..Default::default() };
+        let whole = DataValidation {
+            kind: ValidationKind::WholeNumber,
+            formula1: formula("1"),
+            formula2: formula("10"),
+            ..Default::default()
+        };
         assert_eq!(check(whole.clone()), ["A2"]);
-        assert_eq!(check(DataValidation { operator: ComparisonOperator::GreaterThan, formula1: formula("7"), ..whole }), ["A1", "A2"]);
+        assert_eq!(
+            check(DataValidation { operator: ComparisonOperator::GreaterThan, formula1: formula("7"), ..whole }),
+            ["A1", "A2"]
+        );
         let custom = DataValidation { kind: ValidationKind::Custom, formula1: formula("ISTEXT(A1)"), ..Default::default() };
         assert_eq!(check(custom), ["A1"]);
         let list = DataValidation { kind: ValidationKind::List, formula1: formula("$E$1:$E$3"), ..Default::default() };
@@ -724,7 +760,8 @@ mod tests {
 
     #[test]
     fn a_what_if_table_has_all_results() {
-        let mut document = document(&[("A1", "2"), ("B1", "3"), ("D1", "=A1*B1"), ("E1", "10"), ("F1", "20"), ("D2", "1"), ("D3", "2")]);
+        let mut document =
+            document(&[("A1", "2"), ("B1", "3"), ("D1", "=A1*B1"), ("E1", "10"), ("F1", "20"), ("D2", "1"), ("D3", "2")]);
         let sheet = document.workbook().active_sheet;
         document
             .edit("", |workbook| workbook.create_data_table(sheet, range("D1:F3"), Some(cell("A1")), Some(cell("B1"))))

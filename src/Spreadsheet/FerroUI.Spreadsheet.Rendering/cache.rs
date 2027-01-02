@@ -118,6 +118,8 @@ pub struct Cache {
     pub(crate) theme: Theme,
     pub(crate) images: ImageCache,
     pub(crate) icons: RefCell<FxHashMap<Icon, Rc<[IconPart]>>>,
+    /// Everything is in the color of the ink and nothing is filled.
+    pub(crate) is_black_and_white: bool,
     outside: std::cell::OnceCell<Rc<Appearance>>,
     brushes: RefCell<FxHashMap<u32, Rc<dyn IBrush>>>,
     pens: RefCell<FxHashMap<PenKey, Rc<dyn IPen>>>,
@@ -146,11 +148,24 @@ impl Cache {
             theme: Theme::office(),
             images,
             icons: RefCell::default(),
+            is_black_and_white: false,
             outside: std::cell::OnceCell::new(),
             brushes: RefCell::default(),
             pens: RefCell::default(),
             resolved: RefCell::new(resolved),
         }
+    }
+
+    /// For pages without colors: texts and lines are black, and cells are not filled.
+    #[must_use]
+    pub(crate) fn in_black_and_white(mut self) -> Self {
+        self.is_black_and_white = true;
+        self
+    }
+
+    /// The font of the normal style of the workbook.
+    pub(crate) fn normal_font(&self) -> Font {
+        self.resolved.borrow().styles.named.first().map(|named| &named.style.font).cloned().unwrap_or_default()
     }
 
     pub fn colors(&self) -> &Colors {
@@ -168,7 +183,11 @@ impl Cache {
         let style = self.context.style(&run_style(font, font.size.0 * PIXELS_PER_POINT));
         let face = style.face(FontSlot::Ascii);
         let widest = (b'0'..=b'9').filter_map(|digit| advance(face, digit)).fold(0.0, f64::max);
-        if widest > 0.0 { (widest * font.size.0 * PIXELS_PER_POINT).round().max(1.0) } else { 7.0 }
+        if widest > 0.0 {
+            (widest * font.size.0 * PIXELS_PER_POINT).round().max(1.0)
+        } else {
+            7.0
+        }
     }
 
     /// The length of a device pixel on the canvas.
@@ -217,8 +236,7 @@ impl Cache {
         });
         let brush: Rc<dyn IImmutableBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(line.color));
         let width = f64::from(thickness) * unit;
-        let pen: Rc<dyn IPen> =
-            Rc::new(ImmutablePen::new(Some(brush), width, dash, PenLineCap::Flat, PenLineJoin::Miter, 10.0));
+        let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::new(Some(brush), width, dash, PenLineCap::Flat, PenLineJoin::Miter, 10.0));
         self.pens.borrow_mut().insert(key, pen.clone());
         pen
     }
@@ -265,12 +283,17 @@ impl Cache {
 
     /// A color of the workbook, or the one that is meant by the automatic color.
     pub(crate) fn color(&self, color: Color, automatic: u32) -> u32 {
+        if self.is_black_and_white {
+            return automatic;
+        }
         self.resolved.borrow().palette.resolve(color).unwrap_or(automatic)
     }
 
     /// The look of what is beside the worksheet.
     pub(crate) fn outside(&self) -> Rc<Appearance> {
-        self.outside.get_or_init(|| Rc::new(self.resolve(&CellStyle::default(), Arc::new(NumberFormat::parse("General"))))).clone()
+        self.outside
+            .get_or_init(|| Rc::new(self.resolve(&CellStyle::default(), Arc::new(NumberFormat::parse("General")))))
+            .clone()
     }
 
     /// How a format looks.
@@ -312,6 +335,7 @@ impl Cache {
             color: if border.is_none() { 0 } else { self.color(border.color, ink) },
         };
         let fill = match &style.fill {
+            _ if self.is_black_and_white => Paint::None,
             Fill::Pattern { pattern: PatternType::None, .. } => Paint::None,
             Fill::Pattern { pattern: PatternType::Solid, foreground, .. } => {
                 Paint::Solid(self.color(*foreground, self.colors.paper))

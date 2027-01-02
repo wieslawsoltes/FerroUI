@@ -67,7 +67,7 @@ pub fn fill_brush(
         }
         Fill::Gradient(gradient) => gradient_brush(painter, gradient, colors, area),
         Fill::Pattern(pattern) => Some(pattern_brush(painter, pattern, colors)),
-        Fill::Picture(picture) => picture_brush(painter, picture, area),
+        Fill::Picture(picture) => picture_brush(painter, picture, colors, area),
     }
 }
 
@@ -149,7 +149,7 @@ fn gradient_brush(
             )))
         }
         GradientKind::Path { path: GradientPath::Circle, fill_to } => {
-            let focus = fill_to.within(tile).center();
+            let focus = fill_to.within(bounds).center();
             let radius =
                 [(tile.x, tile.y), (tile.right(), tile.y), (tile.x, tile.bottom()), (tile.right(), tile.bottom())]
                     .iter()
@@ -202,7 +202,10 @@ fn gradient_image(
     }
     let tile = gradient.tile.within(area.bounds);
     let outline = area.outline.filter(|_| path == GradientPath::Shape).map(flatten);
-    let distance = PathDistance { outline: outline.filter(|outline| !is_box(outline, tile)), tile, fill_to };
+    // The focus is a part of the shape also when the tile is larger: in the preset from a corner the
+    // tile has its center there.
+    let inner = fill_to.within(area.bounds);
+    let distance = PathDistance { outline: outline.filter(|outline| !is_box(outline, tile)), tile, inner };
     Some(draw_gradient(painter, colors, &distance, area))
 }
 
@@ -256,12 +259,12 @@ fn is_box(lines: &[(Point, Point)], tile: Rect) -> bool {
 struct PathDistance {
     outline: Option<Vec<(Point, Point)>>,
     tile: Rect,
-    fill_to: RelativeInsets,
+    inner: Rect,
 }
 
 impl PathDistance {
     fn at(&self, point: Point) -> f64 {
-        let inner = self.fill_to.within(self.tile);
+        let inner = self.inner;
         if let Some(lines) = &self.outline {
             let center = inner.center();
             let (dx, dy) = (point.x - center.x, point.y - center.y);
@@ -450,9 +453,10 @@ pub(super) fn tile(picture: &PictureFill, natural: Size, bounds: Rect) -> Option
 fn picture_brush(
     painter: &Painter<'_>,
     picture: &PictureFill,
+    colors: &ColorContext<'_>,
     area: &PaintArea<'_>,
 ) -> Option<Rc<dyn IImmutableBrush>> {
-    let ImageContent::Bitmap(bitmap) = painter.picture(&picture.blip)? else { return None };
+    let ImageContent::Bitmap(bitmap) = painter.picture_in(&picture.blip, colors)? else { return None };
     if let Some((first, mode)) = tile(picture, bitmap.size(), area.bounds) {
         // Twice the size of the tile is enough for a slide on a dense display.
         let largest = Size::new(first.width * 2.0, first.height * 2.0);

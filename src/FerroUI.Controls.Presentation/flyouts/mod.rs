@@ -2,6 +2,7 @@
 //! would do, palettes and menus.
 
 mod charts;
+mod diagrams;
 mod equations;
 mod gallery;
 mod menus;
@@ -14,6 +15,7 @@ mod tests;
 mod text;
 
 pub(crate) use charts::chart_menu;
+pub(crate) use diagrams::diagram_menu;
 pub use gallery::{FlyoutChoices, FlyoutRow};
 pub use slides::slide_tile;
 
@@ -73,6 +75,8 @@ flyouts! {
     ThemeFonts, "Fonts", "Font";
     Backgrounds, "Background Styles", "Background";
     SlideSize, "Slide Size", "SlideSize";
+    /// Places on a layout, which are drawn there.
+    InsertPlaceholder, "Insert Placeholder", "Layout";
     // The clipboard and finding
     PasteOptions, "Paste", "Paste";
     Replace, "Replace", "Replace";
@@ -83,6 +87,8 @@ flyouts! {
     TextOutline, "Text Outline", "ShapeOutline";
     TextStyles, "WordArt Styles", "WordArt";
     TextEffects, "Text Effects", "TextEffects";
+    /// The forms that a text is bent into.
+    TextTransform, "Transform", "TextTransform";
     CharacterSpacing, "Character Spacing", "CharacterSpacing";
     ChangeCase, "Change Case", "ChangeCase";
     Bullets, "Bullets", "Bullets";
@@ -105,6 +111,16 @@ flyouts! {
     ChartStyles, "Chart Styles", "ChartStyles";
     /// The parts of the chart, to select one of them.
     ChartParts, "Current Selection", "SelectObjects";
+    // SmartArt
+    InsertDiagram, "SmartArt", "SmartArt";
+    DiagramLayouts, "Change Layout", "Layout";
+    DiagramStyles, "SmartArt Styles", "QuickStyles";
+    DiagramColors, "Change Colors", "ChartColors";
+    AddNode, "Add Shape", "Shapes";
+    /// How the nodes under one of an organization chart are placed.
+    DiagramBranch, "Organization Chart Layout", "Arrange";
+    ConvertDiagram, "Convert", "Ungroup";
+    TextToDiagram, "Convert to SmartArt", "SmartArt";
     // Equations
     Equations, "Equation", "Equation";
     EquationSymbols, "Symbols", "Symbol";
@@ -158,6 +174,8 @@ flyouts! {
     AnimationTrigger, "Trigger", "Trigger";
     // Comments and the view
     DeleteComments, "Delete", "DeleteComment";
+    /// The language of the selected text, for the spelling.
+    Languages, "Language", "Language";
     Guides, "Guides", "Guides";
 }
 
@@ -200,8 +218,10 @@ impl PresentationEditor {
             F::TransitionOptions => slides::transition_options(this),
             F::TextStyles => text::style_gallery(this),
             F::TextEffects => text::effect_gallery(this),
+            F::TextTransform => text::transform_gallery(this),
             F::WordArt => text::insert_gallery(this),
             F::Symbols => text::symbol_gallery(this),
+            F::Languages => text::language_gallery(this),
             F::Bullets => text::list_gallery(this, false),
             F::Numbering => text::list_gallery(this, true),
             F::ShapeStyles => shapes::style_gallery(this),
@@ -219,6 +239,11 @@ impl PresentationEditor {
             F::ChartLayouts => charts::layout_gallery(this),
             F::ChartColors => charts::color_gallery(this),
             F::ChartStyles => charts::style_gallery(this),
+            F::InsertDiagram => diagrams::insert_gallery(this),
+            F::DiagramLayouts => diagrams::layout_gallery(this),
+            F::DiagramStyles => diagrams::style_gallery(this),
+            F::DiagramColors => diagrams::color_gallery(this),
+            F::TextToDiagram => diagrams::text_gallery(this),
             _ => equations::gallery(this, flyout),
         }
     }

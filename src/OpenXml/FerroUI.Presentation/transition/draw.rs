@@ -90,32 +90,22 @@ fn honeycomb(size: Size, columns: u32) -> (Vec<Point>, f64) {
 }
 
 impl TransitionKind {
-    /// Whether the slides are drawn many times in one frame. They are better bitmaps then.
-    pub fn is_in_pieces(self) -> bool {
+    /// Whether the slides are moved, cut or mixed for a while. Each is drawn once into a picture then,
+    /// and the pictures are what is drawn in each frame.
+    pub fn is_of_pictures(self) -> bool {
+        !matches!(self, TransitionKind::None | TransitionKind::Cut { .. } | TransitionKind::Morph(_))
+    }
+
+    /// Whether what is on the slides moves over their backgrounds, and not the slides as a whole.
+    pub fn moves_content(self) -> bool {
         matches!(
             self,
-            TransitionKind::Vortex(_)
-                | TransitionKind::Ripple(_)
-                | TransitionKind::Prism { .. }
-                | TransitionKind::Doors(_)
-                | TransitionKind::Window(_)
-                | TransitionKind::Switch { .. }
-                | TransitionKind::Flip { .. }
-                | TransitionKind::Gallery { .. }
+            TransitionKind::FlyThrough { .. }
+                | TransitionKind::Pan(_)
+                | TransitionKind::Ferris { .. }
                 | TransitionKind::Conveyor { .. }
-                | TransitionKind::Comb(_)
-                | TransitionKind::Shred { .. }
-                | TransitionKind::FallOver { .. }
-                | TransitionKind::Drape { .. }
-                | TransitionKind::Curtains
-                | TransitionKind::Wind { .. }
-                | TransitionKind::Prestige
-                | TransitionKind::Fracture
-                | TransitionKind::Crush
-                | TransitionKind::PeelOff { .. }
-                | TransitionKind::PageCurl { .. }
-                | TransitionKind::Airplane { .. }
-                | TransitionKind::Origami { .. }
+                | TransitionKind::Window(_)
+                | TransitionKind::Prism { is_content: true, .. }
         )
     }
 

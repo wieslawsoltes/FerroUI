@@ -1,6 +1,7 @@
 //! Shapes on slides: text boxes and other shapes, pictures, connectors, groups, and the frames of
 //! tables, charts and diagrams.
 
+use super::diagram::{point_attribute, DiagramFrame};
 use super::equation::Equations;
 use super::placeholder::Placeholder;
 use ferroui_drawingml::fill::Fill;
@@ -17,6 +18,8 @@ const TABLE: &str = "http://schemas.openxmlformats.org/drawingml/2006/table";
 const CHART: &str = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 const EXTENDED_CHART: &str = "http://schemas.microsoft.com/office/drawing/2014/chartex";
 const DIAGRAM: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+/// The extension that marks a shape as one that only looks nice.
+const DECORATIVE: &str = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
 const OBJECT: &str = "http://schemas.openxmlformats.org/presentationml/2006/ole";
 
 /// What a shape has beside its outline and its text.
@@ -37,8 +40,8 @@ pub enum ShapeContent {
         is_extended: bool,
         element: Arc<Element>,
     },
-    /// SmartArt: the element with the relationships of its parts.
-    Diagram(Arc<Element>),
+    /// SmartArt.
+    Diagram(Arc<DiagramFrame>),
     /// An embedded document, and the picture that is shown for it.
     Object {
         element: Arc<Element>,
@@ -349,7 +352,55 @@ impl Shape {
         Some(shape)
     }
 
-    /// The point of SmartArt that the shape stands for, in a stored drawing of it.
+    /// A frame for the diagram of some relationships (`dgm:relIds`).
+    pub(crate) fn diagram_frame(ids: Element, bounds: EmuRect) -> Self {
+        let content = ShapeContent::Diagram(Arc::new(DiagramFrame::new(ids)));
+        let mut shape = Self::empty(content, "cNvGraphicFramePr");
+        shape.set_transform(Some(Transform2D::new(bounds)));
+        shape
+    }
+
+    /// A shape that the layout of a diagram made for a point.
+    pub(super) fn of_diagram(content: ShapeContent, id: u32, point: &str) -> Self {
+        let drawing = if matches!(content, ShapeContent::Group(_)) { "cNvGrpSpPr" } else { "cNvSpPr" };
+        Self { id, attributes: vec![point_attribute(point)], ..Self::empty(content, drawing) }
+    }
+
+    /// The shape of a diagram as one of a sheet: with its own sizes of the text, and without the point.
+    pub(crate) fn out_of_diagram(&self) -> Self {
+        let mut shape = self.clone();
+        let (ns, name, _) = point_attribute("");
+        shape.attributes.retain(|known| (&known.0, &known.1) != (&ns, &name));
+        if let Some(text) = shape.text.as_mut().filter(|text| !text.is_empty()) {
+            let text = Arc::make_mut(text);
+            let styles = Arc::clone(&text.list_style);
+            for paragraph in &mut text.paragraphs {
+                let level = usize::from(paragraph.properties.level.unwrap_or(0)).min(8);
+                let size = styles.levels[level].as_ref().and_then(|level| level.characters.as_ref()?.size);
+                for run in &mut Arc::make_mut(paragraph).runs {
+                    let run = Arc::make_mut(&mut run.properties);
+                    run.size = run.size.or(size);
+                }
+            }
+        } else {
+            shape.text = None;
+        }
+        shape.text_transform = None;
+        shape
+    }
+
+    /// Whether the fill of the shape names a relationship.
+    pub(crate) fn has_relationship(&self, id: &str) -> bool {
+        let mut found = false;
+        if let Some(fill) = &self.properties.fill {
+            fill.write().visit(&mut |element| {
+                found |= element.attributes.iter().any(|attribute| attribute.ns == Ns::R && attribute.value == id);
+            });
+        }
+        found
+    }
+
+    /// The point of SmartArt that the shape stands for, when it is a shape of a diagram.
     pub fn diagram_point(&self) -> Option<&SmallStr> {
         self.attributes.iter().find(|(_, name, _)| name == "modelId").map(|(.., value)| value)
     }
@@ -435,7 +486,9 @@ impl Shape {
                 let uri = if *is_extended { EXTENDED_CHART } else { CHART };
                 element.push(self.write_graphic(uri, Element::clone(chart)));
             }
-            ShapeContent::Diagram(ids) => element.push(self.write_graphic(DIAGRAM, Element::clone(ids))),
+            ShapeContent::Diagram(frame) => {
+                element.push(self.write_graphic(DIAGRAM, Element::clone(&frame.ids)));
+            }
             ShapeContent::Object { element: object, .. } => {
                 element.push(self.write_graphic(OBJECT, Element::clone(object)));
             }
@@ -503,6 +556,22 @@ impl Shape {
         }
     }
 
+    /// The shapes in this one: those of a group, or those that the layout of a diagram makes.
+    pub fn parts(&self) -> &[Arc<Shape>] {
+        match &self.content {
+            ShapeContent::Diagram(frame) => &frame.shapes,
+            _ => self.children(),
+        }
+    }
+
+    pub fn parts_mut(&mut self) -> Option<&mut Vec<Arc<Shape>>> {
+        match &mut self.content {
+            ShapeContent::Diagram(frame) => Some(&mut Arc::make_mut(frame).shapes),
+            ShapeContent::Group(shapes) => Some(shapes),
+            _ => None,
+        }
+    }
+
     pub fn is_group(&self) -> bool {
         matches!(self.content, ShapeContent::Group(_))
     }
@@ -515,6 +584,27 @@ impl Shape {
     /// Whether the shape can have text.
     pub fn can_have_text(&self) -> bool {
         matches!(self.content, ShapeContent::Shape)
+    }
+
+    /// Whether the shape is only there to look nice, so that nobody has to be told about it.
+    pub fn is_decorative(&self) -> bool {
+        let extensions = self.identity_extensions.as_deref();
+        let mark = extensions.and_then(|list| ferroui_drawingml::xml::extension(list, DECORATIVE));
+        mark.and_then(|mark| mark.flag("val")).unwrap_or(false)
+    }
+
+    pub fn set_decorative(&mut self, is_decorative: bool) {
+        let mut list = self.identity_extensions.as_deref().cloned().unwrap_or_else(|| Element::new(Ns::A, "extLst"));
+        let is_mark = |node: &ferroui_openxml::xml::Node| match node {
+            ferroui_openxml::xml::Node::Element(element) => element.attr("uri") == Some(DECORATIVE),
+            ferroui_openxml::xml::Node::Text(_) => false,
+        };
+        list.children.retain(|node| !is_mark(node));
+        if is_decorative {
+            let mark = Element::new(Ns::ADEC, "decorative").with_declaration(Ns::ADEC).with_attr("val", "1");
+            list.push(Element::new(Ns::A, "ext").with_attr("uri", DECORATIVE).with_child(mark));
+        }
+        self.identity_extensions = (!list.children.is_empty()).then(|| Arc::new(list));
     }
 
     fn lock_element(&self) -> Option<&Element> {
@@ -613,7 +703,7 @@ impl Shape {
     /// Calls `visit` for the shape and all shapes in it.
     pub fn visit<'s>(self: &'s Arc<Self>, visit: &mut dyn FnMut(&'s Arc<Shape>)) {
         visit(self);
-        self.children().iter().for_each(|child| child.visit(visit));
+        self.parts().iter().for_each(|child| child.visit(visit));
     }
 
     /// Changes every relationship the shape uses, for a shape that gets to another part. `None`
@@ -657,7 +747,7 @@ fn read_graphic(frame: &Element) -> ShapeContent {
             is_extended: uri == EXTENDED_CHART,
             element: Arc::new(content.clone()),
         },
-        (_, "relIds") => ShapeContent::Diagram(Arc::new(content.clone())),
+        (_, "relIds") => ShapeContent::Diagram(Arc::new(DiagramFrame::new(content.clone()))),
         (OBJECT, _) => {
             let mut picture = None;
             content.visit(&mut |element| {

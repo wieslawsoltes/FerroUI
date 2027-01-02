@@ -3,7 +3,9 @@ use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::Table;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
+use ferroui_openxml::password::HashAlgorithm;
 use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
+use ferroui_openxml_encryption::{is_encrypted, EncryptionError};
 use std::sync::Arc;
 
 const SHAPES: &str = r#"<p:spTree xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
@@ -301,6 +303,65 @@ fn custom_shows_keep_their_slides() {
 }
 
 #[test]
+fn a_password_to_open_encrypts_the_file() {
+    let mut presentation = with_slides(2);
+    presentation.set_password(Some("Żółw 1"));
+    assert!(!format!("{presentation:?}").contains("Żółw"), "no log has it");
+    for file in [presentation.save().unwrap(), presentation.save_as(FileKind::Show, false).unwrap()] {
+        assert!(is_encrypted(&file));
+        assert!(Presentation::open(file.clone()).is_err());
+        assert_eq!(Presentation::open_with_password(&file, "żółw 1").unwrap_err(), EncryptionError::WrongPassword);
+        let mut opened = Presentation::open_with_password(&file, "Żółw 1").unwrap();
+        assert_eq!((opened.slide_count(), opened.password()), (2, Some("Żółw 1")));
+        opened.set_password(None);
+        assert_eq!(reopened(&opened).slide_count(), 2);
+    }
+}
+
+#[test]
+fn a_password_to_modify_is_kept() {
+    let mut presentation = with_slides(1);
+    assert!(!presentation.has_write_password() && presentation.accepts_write_password("any"));
+    presentation.set_write_password(Some("Żółw 1"));
+    let mut presentation = reopened(&presentation);
+    assert!(presentation.has_write_password());
+    assert!(presentation.accepts_write_password("Żółw 1"));
+    assert!(!presentation.accepts_write_password("żółw 1") && !presentation.accepts_write_password(""));
+    presentation.set_write_password(None);
+    assert!(!reopened(&presentation).has_write_password());
+}
+
+#[test]
+fn passwords_of_both_kinds_of_attributes_are_read() {
+    // The same hash in the attributes of Office and in the ones of ISO/IEC 29500.
+    let salt = ferroui_openxml::password::to_base64(b"0123456789abcdef");
+    let hash = ferroui_openxml::password::hash(HashAlgorithm::Sha256, "a", b"0123456789abcdef", 10);
+    let hash = ferroui_openxml::password::to_base64(&hash);
+    let older = [("cryptAlgorithmSid", "12"), ("spinCount", "10"), ("saltData", &salt), ("hashData", &hash)];
+    let newer = [("algorithmName", "SHA-256"), ("spinValue", "10"), ("saltValue", &salt), ("hashValue", &hash)];
+    for attributes in [older, newer] {
+        let mut presentation = with_slides(1);
+        let element = Element::new(Ns::P, "modifyVerifier");
+        let element = attributes.into_iter().fold(element, |element, (name, value)| element.with_attr(name, value));
+        presentation.set_root_child("modifyVerifier", Some(element));
+        assert!(presentation.accepts_write_password("a") && !presentation.accepts_write_password("b"));
+    }
+}
+
+#[test]
+fn a_final_presentation_stays_final() {
+    let mut presentation = with_slides(1);
+    assert!(!presentation.is_final());
+    presentation.set_final(true);
+    let mut presentation = reopened(&presentation);
+    assert!(presentation.is_final());
+    assert_eq!(presentation.properties.content_status.as_deref(), Some("Final"));
+    presentation.set_final(false);
+    let presentation = reopened(&presentation);
+    assert!(!presentation.is_final() && presentation.properties.content_status.is_none());
+}
+
+#[test]
 fn another_layout_takes_the_placeholders() {
     let mut presentation = with_slides(2);
     presentation.change_slide(1, |sheet| {
@@ -379,4 +440,143 @@ fn other_files_are_refused() {
     package.add_related("/", rel::OFFICE_DOCUMENT, "/word/document.xml", ct::WORD_DOCUMENT, data);
     assert!(Presentation::from_package(package).is_err());
     assert!(Presentation::open(&b"no archive"[..]).is_err());
+}
+
+#[test]
+fn the_style_of_a_placeholder_comes_before_what_it_inherits() {
+    use ferroui_drawingml::color::{DrawingColor, SchemeColor, SchemeSlot};
+    use ferroui_drawingml::fill::{Fill, GradientFill};
+    use ferroui_drawingml::properties::{FontIndex, ShapeStyle, StyleReference};
+    let mut presentation = with_slides(1);
+    let red = DrawingColor::rgb(0xFF_0000);
+    presentation.change_slide(0, |sheet| {
+        let id = sheet.title_shape().unwrap().id;
+        sheet.change_shape(id, |shape| {
+            let reference = |index| StyleReference { index, color: Some(DrawingColor::rgb(0xFF_0000)) };
+            let font_color = Some(DrawingColor::scheme(SchemeColor::Slot(SchemeSlot::Light1)));
+            let (line, fill, effect) = (reference(1), reference(1), reference(0));
+            shape.style = Some(Arc::new(ShapeStyle { line, fill, effect, font: FontIndex::Minor, font_color }));
+        });
+    });
+    for (layout, index) in [(Some(0), 0), (None, 0)] {
+        let at = layout.map_or(SheetRef::Master(0), |layout| SheetRef::Layout(0, layout));
+        presentation.change_sheet(at, |sheet| {
+            let id = sheet.shapes[index].id;
+            sheet.change_shape(id, |shape| {
+                let properties = shape.properties_mut();
+                properties.fill = Some(Fill::None);
+                properties.line =
+                    Some(Arc::new(ferroui_drawingml::line::Line { fill: Some(Fill::None), ..Default::default() }));
+            });
+        });
+    }
+    let slide = presentation.slide(0);
+    let (context, title) = (presentation.context(&slide), slide.title_shape().unwrap());
+    let look = context.appearance(title, None);
+    let (fill, line) = (look.fill.unwrap(), look.line.unwrap());
+    assert!(matches!(fill.value, Fill::Solid(_)), "{fill:?}");
+    assert_eq!(fill.placeholder, Some(context.theme_context().resolve(&red)));
+    assert!(line.value.fill.is_some_and(|fill| fill != Fill::None));
+    let styles = context.text_styles(title);
+    let first = styles.levels[0].as_ref().unwrap().characters.as_ref().unwrap();
+    assert!(matches!(&first.fill, Some(Fill::Solid(color)) if *color != red));
+    assert_eq!(first.latin.as_ref().unwrap().typeface, "+mj-lt", "the font of titles stays");
+    assert_eq!(first.size, Some(6_000));
+
+    // A gradient without colors says nothing.
+    let id = title.id;
+    presentation.change_slide(0, |sheet| {
+        sheet.change_shape(id, |shape| {
+            shape.properties_mut().fill = Some(Fill::Gradient(Box::new(GradientFill::linear(0.0, []))));
+        });
+    });
+    let slide = presentation.slide(0);
+    let look = presentation.context(&slide).appearance(slide.title_shape().unwrap(), None);
+    assert!(matches!(look.fill.unwrap().value, Fill::Solid(_)));
+}
+
+#[test]
+fn objects_and_controls_get_the_pictures_of_their_old_drawing() {
+    const OBJECT: &str = r#"<p:oleObj xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" spid="_x0000_s1026" name="Sheet" imgW="100" imgH="50" progId="Excel.Sheet.8"><p:embed/></p:oleObj>"#;
+    const DRAWING: &str = r##"<xml xmlns:v="urn:schemas-microsoft-com:vml"><v:shape id="_x0000_s1026" style='left:0;width:1in;height:1in'>
+        <![if gte mso 9]><v:imagedata o:relid="rId1" o:title=""/><![endif]></v:shape>
+        <v:shape id="Player" o:spid="_x0000_s2053" style='position:absolute;left:72pt;top:36pt;width:144pt;height:1in'><v:imagedata o:relid="rId1"/></v:shape></xml>"##;
+    let bounds = EmuRect::new(100, 200, 3_000, 4_000);
+    let mut presentation = with_slides(1);
+    let media = presentation.add_media(Arc::<[u8]>::from(b"picture".as_slice()), "wmf", ct::WMF);
+    let mut related = ferroui_openxml::Relationships::default();
+    related.add(rel::IMAGE, &media, false);
+    presentation.add_part("/ppt/drawings/vmlDrawing1.vml", ct::VML_DRAWING, DRAWING.as_bytes().to_vec(), Some(related));
+    presentation.change_slide(0, |sheet| {
+        sheet.relate(rel::VML_DRAWING, "/ppt/drawings/vmlDrawing1.vml");
+        let mut frame = Shape::table(Table::new(1, 1, 10, ""), 0, 0);
+        frame.content = ShapeContent::Object { element: Arc::new(Element::parse(OBJECT).unwrap()), picture: None };
+        frame.set_transform(Some(ferroui_drawingml::transform::Transform2D::new(bounds)));
+        sheet.add_shape(frame, "Object");
+    });
+    let mut package = presentation.to_package();
+    let uri = presentation.slide(0).uri.to_string();
+    let part = package.part(&uri).unwrap();
+    let content_type = part.content_type().to_owned();
+    let controls = r#"<p:controls><p:control spid="2053" name="Player" imgW="1" imgH="1"/></p:controls></p:cSld>"#;
+    let text = String::from_utf8(part.data().unwrap().to_vec()).unwrap().replace("</p:cSld>", controls);
+    package.add_part(&uri, &content_type, text.into_bytes());
+    let presentation = Presentation::open(package.save().unwrap()).unwrap();
+    let slide = presentation.slide(0);
+    let object = slide.shapes.last().unwrap();
+    let fill = object.picture_fill().expect("the picture of the object");
+    let image = slide.relationships.get(fill.blip.embed.as_deref().unwrap()).unwrap();
+    assert!(image.target.ends_with(".wmf"));
+    let ShapeContent::Object { element, picture } = &object.content else { panic!() };
+    assert!(element.attr("spid").is_none() && element.child_local("pic").is_some(), "saved with the object");
+    assert_eq!(picture.as_ref().unwrap().properties.transform.unwrap().bounds, bounds);
+    let [control] = &slide.controls[..] else { panic!("{} controls", slide.controls.len()) };
+    assert_eq!(control.transform().unwrap().bounds, EmuRect::new(914_400, 457_200, 1_828_800, 914_400));
+    assert!(control.picture_fill().is_some());
+    assert!(normal(&slide.write()).contains("<p:controls>"), "the control itself is kept");
+}
+
+/// Opens every presentation of a folder, writes all of its sheets again, and compares them with what
+/// was read: `FERROUI_PRESENTATIONS=FOLDER cargo test -p ferroui-presentation --lib -- --ignored folder`.
+#[test]
+#[ignore = "needs a folder with presentations"]
+fn the_presentations_of_a_folder_stay_as_they_are() {
+    let folder = std::env::var("FERROUI_PRESENTATIONS").expect("the folder");
+    let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()).collect();
+    files.sort();
+    let mut opened = 0;
+    for path in files {
+        let mut presentation = match Presentation::open(std::fs::read(&path).unwrap()) {
+            Ok(presentation) => presentation,
+            Err(error) => {
+                println!("{}: {error}", path.display());
+                continue;
+            }
+        };
+        let before = presentation.clone();
+        for index in 0..presentation.slide_count() {
+            presentation.change_slide(index, |_| ());
+        }
+        for master in 0..presentation.master_count() {
+            presentation.change_sheet(SheetRef::Master(master), |_| ());
+            for layout in 0..presentation.layout_count(master) {
+                presentation.change_sheet(SheetRef::Layout(master, layout), |_| ());
+            }
+        }
+        let after = Presentation::open(presentation.to_package().save().unwrap()).unwrap();
+        assert_eq!(after.slide_count(), before.slide_count(), "{}", path.display());
+        for index in 0..before.slide_count() {
+            assert!(after.slide(index) == before.slide(index), "slide {} of {}", index + 1, path.display());
+        }
+        for master in 0..before.master_count() {
+            assert!(after.master(master) == before.master(master), "master {master} of {}", path.display());
+            for layout in 0..before.layout_count(master) {
+                let same = after.layout(master, layout) == before.layout(master, layout);
+                assert!(same, "layout {layout} of master {master} of {}", path.display());
+            }
+        }
+        opened += 1;
+    }
+    println!("{opened} presentations are as they were");
+    assert!(opened > 0);
 }

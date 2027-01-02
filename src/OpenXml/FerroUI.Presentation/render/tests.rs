@@ -12,7 +12,8 @@ use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, ITextShaperImpl};
 use std::sync::Arc;
 
-fn renderer() -> (Renderer, SlideRenderer) {
+/// A renderer for the tests, which also is what the platform has.
+pub(crate) fn renderer() -> (Renderer, SlideRenderer) {
     let backend = Renderer::new().unwrap();
     let locator = FerroLocator::current_mutable();
     locator.bind::<dyn IFontManagerImpl>().to_constant(backend.font_manager().clone());
@@ -292,9 +293,10 @@ fn a_page_of_notes_has_places_without_a_master_and_with_one_that_has_none() {
         page.shapes.iter().map(|laid| laid.bounds()).collect::<Vec<_>>()
     };
     let without = places(&presentation);
-    assert_eq!(without.len(), 2);
-    assert!(without.iter().all(|place| place.width > 200.0 && place.height > 200.0), "{without:?}");
-    assert!(without[0].bottom() < without[1].y);
+    // The slide, the notes, and the number of the page in the corner.
+    assert_eq!(without.len(), 3);
+    assert!(without[..2].iter().all(|place| place.width > 200.0 && place.height > 200.0), "{without:?}");
+    assert!(without[0].bottom() < without[1].y && without[1].bottom() < without[2].y);
     presentation.ensure_notes_master();
     assert_eq!(places(&presentation), without);
     presentation.change_sheet(crate::model::SheetRef::NotesMaster, |sheet| {

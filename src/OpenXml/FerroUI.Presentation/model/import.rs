@@ -7,10 +7,11 @@ use super::{Presentation, Shape, ShapeContent, SheetContext, SheetRef};
 use crate::timing::Timing;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::properties::{ShapeProperties, Styled};
+use ferroui_drawingml::properties::Styled;
 use ferroui_drawingml::text::{ListStyle, TextBody};
 use ferroui_drawingml::xml::ElementExt;
 use ferroui_openxml::{rel, resolve_target, Element, Ns, Relationships, SmallStr};
+use ferroui_openxml_diagram::model::DataModel;
 use rustc_hash::FxHashMap;
 use std::ops::Range;
 use std::sync::Arc;
@@ -174,16 +175,19 @@ pub(super) fn baked(shape: &Shape, context: &SheetContext) -> Shape {
 /// and fonts are still those of a theme.
 pub(super) fn released(shape: &Shape, context: &SheetContext) -> Shape {
     let mut free = shape.clone();
-    let chain: Vec<&ShapeProperties> = std::iter::once(shape)
-        .chain(context.bases(shape).into_iter().flatten().map(|base| &**base))
-        .map(|shape| &*shape.properties)
-        .collect();
     let properties = free.properties_mut();
     properties.transform = context.transform(shape);
     properties.geometry = context.geometry(shape);
-    properties.fill = chain.iter().find_map(|properties| properties.fill.clone());
-    properties.line = chain.iter().find_map(|properties| properties.line.clone());
-    free.style = context.style(shape).cloned();
+    for base in context.bases(shape).into_iter().flatten() {
+        // A style comes before everything that is inherited.
+        if free.style.is_some() {
+            break;
+        }
+        free.style.clone_from(&base.style);
+        let properties = free.properties_mut();
+        properties.fill = properties.fill.take().or_else(|| base.properties.fill.clone());
+        properties.line = properties.line.take().or_else(|| base.properties.line.clone());
+    }
     if let Some(text) = &shape.text {
         let mut text = TextBody::clone(text);
         text.properties = Arc::new(context.body_properties(shape));
@@ -243,9 +247,12 @@ impl Presentation {
                     };
                 }
             }
+            let frames = shape.diagrams();
+            let drawings = frames.into_iter().map(|frame| frame.saved_drawing(&source.package, &from)).collect();
             if shape.has_relationships() {
                 shape.map_relationships(&mut |id| copier.relate(self, &from, &mut sheet, id));
             }
+            self.relate_drawings(&mut copier, &shape, drawings, &mut sheet);
             self.take_table_styles(&shape, source);
             let mut next = sheet.free_id();
             renumber(&mut shape, &mut next, &mut map);
@@ -256,6 +263,7 @@ impl Presentation {
         for id in &added {
             sheet.change_shape(*id, |shape| map_connections(shape, &map));
         }
+        super::diagram::reload(&mut sheet, &self.package);
         if let Some(timing) = &from.timing {
             let mut timing = Timing::read(timing);
             timing.retain_shapes(&|id| map.contains_key(&id));
@@ -289,6 +297,31 @@ impl Presentation {
 
     fn replace_sheet(&mut self, at: SheetRef, sheet: Sheet) {
         self.change_sheet(at, |known| *known = sheet);
+    }
+
+    /// Copies the saved shapes of the diagrams in a shape. Only the data of a diagram names them, by
+    /// a relationship of the sheet.
+    fn relate_drawings(
+        &mut self,
+        copier: &mut PartCopier<'_>,
+        shape: &Shape,
+        drawings: Vec<Option<String>>,
+        sheet: &mut Sheet,
+    ) {
+        let parts: Vec<_> = shape.diagrams().into_iter().map(|frame| frame.part(sheet, "dm")).collect();
+        for (data, drawing) in parts.into_iter().zip(drawings) {
+            let (Some(data), Some(drawing)) = (data, drawing) else { continue };
+            let Some(copy) = copier.copy(self, &drawing) else { continue };
+            let id = sheet.relate(rel::DIAGRAM_PERSIST_LAYOUT, &copy);
+            let model =
+                self.package.part(&data).and_then(|part| part.element().ok()).map(|part| DataModel::read(&part));
+            if let Some(Ok(mut model)) = model {
+                model.set_drawing_relationship(Some(&id));
+                if let Some(part) = Arc::make_mut(&mut self.package).part_mut(&data) {
+                    part.set_data(model.write().to_part());
+                }
+            }
+        }
     }
 
     /// The styles of the tables in a shape, which every document defines itself.
@@ -341,6 +374,7 @@ impl Presentation {
                 Some(self.layout(master, layout)?.uri.to_string())
             });
             self.copy_relationships(&mut copier, &from, &mut sheet);
+            super::diagram::reload(&mut sheet, &self.package);
             if let Some(layout) = layout {
                 sheet.relate(rel::SLIDE_LAYOUT, &layout);
                 let based_on = self.entries().find(|entry| entry.uri.eq_ignore_ascii_case(&layout)).cloned();
@@ -456,9 +490,15 @@ impl Presentation {
                 && sheet.text_styles == from.text_styles
                 && sheet.background == from.background
         });
-        if same.is_some() {
-            return same;
-        }
+        same.or_else(|| self.copy_design(copier, index))
+    }
+
+    /// Adds a master of the source, also when there is one like it.
+    fn copy_design(&mut self, copier: &mut PartCopier<'_>, index: usize) -> Option<usize> {
+        let source = copier.source;
+        let master = source.masters.get(index)?;
+        let from = master.entry.get(&source.package);
+        let theme = master.theme(&source.package);
         let uri = self.free_uri(SheetKind::Master);
         let mut sheet = Sheet::clone(&from);
         sheet.uri = uri.as_str().into();
@@ -497,6 +537,12 @@ impl Presentation {
             super::scale::scale_master(Arc::make_mut(&mut self.masters[at]), &self.package, from, to);
         }
         Some(at)
+    }
+
+    /// Adds a master of another presentation with its theme and its layouts. Returns its index.
+    pub fn add_design(&mut self, source: &Presentation, index: usize) -> Option<usize> {
+        let mut copier = PartCopier::new(source, self);
+        self.copy_design(&mut copier, index)
     }
 
     /// Gives slides the design of another presentation: its master, its layouts and its theme. A

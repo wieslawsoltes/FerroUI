@@ -8,7 +8,7 @@ use ferroui_geometry::Matrix;
 use ferroui_platform_core::FerroLocator;
 use ferroui_presentation::model::Presentation;
 use ferroui_presentation::render::{RenderOptions, SlideRenderer};
-use ferroui_presentation::transition::{Frame, TransitionKind};
+use ferroui_presentation::transition::TransitionKind;
 use ferroui_render::{Color, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use std::time::Instant;
@@ -36,10 +36,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (Some(one), Some(two)) = (slides.next(), slides.next()) else { return Err("two slides are needed".into()) };
     let (size, scale) = (one.size, WIDTH / one.size.width);
     let frames = [renderer.frame(&one), renderer.frame(&two)];
-    let flat = frames.clone().map(|frame| {
-        let flatten = |scene| renderer.flatten(scene, size, scale * 2.0);
-        Frame { background: flatten(&frame.background), content: flatten(&frame.content), whole: flatten(&frame.whole) }
-    });
     let kinds: Vec<TransitionKind> = TransitionKind::all().iter().map(|variants| variants[0]).collect();
     let height = size.height * scale;
     for (page, kinds) in kinds.chunks(ROWS).enumerate() {
@@ -49,8 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             canvas.clear(Color::from_rgb(0x40, 0x80, 0x40));
             let mut target = ImmediateTarget::new(canvas.raw_context());
             for (row, kind) in kinds.iter().enumerate() {
+                let flat = frames.clone().map(|frame| renderer.flatten_frame(&frame, *kind, size, scale * 2.0));
+                let [from, to] = if kind.is_of_pictures() { &flat } else { &frames };
                 let start = Instant::now();
-                let [from, to] = if kind.is_in_pieces() { &flat } else { &frames };
                 for (column, progress) in MOMENTS.into_iter().enumerate() {
                     let scene = kind.draw(&**backend.render_interface(), size, from, to, progress);
                     let (x, y) = (column as f64 * (WIDTH + 4.0), row as f64 * (height + 4.0));

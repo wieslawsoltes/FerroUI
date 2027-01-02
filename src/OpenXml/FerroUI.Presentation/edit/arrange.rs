@@ -2,6 +2,7 @@
 
 use super::shapes::{direction, ungrouped};
 use super::{Editor, Selection};
+use crate::model::diagram::is_part;
 use crate::model::{Shape, ShapeContent, ShapeLock, Sheet};
 use ferroui_drawingml::transform::Transform2D;
 use ferroui_geometry::Rect;
@@ -136,7 +137,13 @@ impl Editor {
                 let bounds = ferroui_drawingml::transform::EmuRect::from_pixels(bounds.unwrap_or_default());
                 let mut group = Shape::group(members, bounds);
                 let mut free = sheet.free_id();
-                group.children().iter().for_each(|child| child.visit(&mut |shape| free = free.max(shape.id + 1)));
+                group.children().iter().for_each(|child| {
+                    child.visit(&mut |shape| {
+                        if !is_part(shape.id) {
+                            free = free.max(shape.id + 1);
+                        }
+                    })
+                });
                 group.id = free;
                 group.name = format!("Group {}", free - 1).as_str().into();
                 sheet.shapes.insert(place, Arc::new(group));
@@ -149,6 +156,9 @@ impl Editor {
 
     /// Takes the selected groups apart.
     pub fn ungroup(&mut self) -> bool {
+        if self.diagram_id().is_some() {
+            return self.diagram_to_shapes();
+        }
         let groups: Vec<u32> =
             self.selected().iter().filter(|laid| laid.shape.is_group()).map(|laid| laid.shape.id).collect();
         self.run("Ungroup", None, |editor| {

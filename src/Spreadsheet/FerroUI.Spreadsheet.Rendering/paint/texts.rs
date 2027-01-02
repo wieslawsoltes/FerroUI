@@ -1,5 +1,6 @@
 //! What cells show, and where in the cell it is.
 
+use super::marks::{filter_button, EXPAND_ROOM};
 use super::{PaintOptions, SheetPainter, Slot, Tile, NONE};
 use crate::cache::Appearance;
 use crate::canvas::Canvas;
@@ -7,6 +8,8 @@ use crate::text::{reads_from_right, Glyphs, Side, TextOptions};
 use ferroui_geometry::{Matrix, Rect};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS};
 use ferroui_spreadsheet_core::number_format::{format_general, FormatColor};
+use ferroui_spreadsheet_core::page::PrintErrors;
+use ferroui_spreadsheet_core::pivot::PivotButton;
 use ferroui_spreadsheet_core::style::{HorizontalAlignment as Horizontal, ReadingOrder, VerticalAlignment as Vertical};
 use ferroui_spreadsheet_core::{CellView, Color, TextRun, ValueView};
 
@@ -106,6 +109,9 @@ impl SheetPainter<'_> {
     }
 
     fn format_color(&self, color: FormatColor) -> u32 {
+        if self.cache.is_black_and_white {
+            return self.cache.colors().ink;
+        }
         match color {
             FormatColor::Black => 0xFF00_0000,
             FormatColor::Blue => 0xFF00_00FF,
@@ -144,6 +150,14 @@ impl SheetPainter<'_> {
             ValueView::Text(_) => Kind::Text,
             ValueView::Boolean(_) | ValueView::Error(_) => Kind::Centered,
         };
+        if matches!(view.value, ValueView::Error(_)) && self.options.errors != PrintErrors::Displayed {
+            let text = match self.options.errors {
+                PrintErrors::Dash => "--",
+                PrintErrors::NotAvailable => "#N/A",
+                PrintErrors::Blank | PrintErrors::Displayed => return None,
+            };
+            return Some(plain(text.to_owned(), kind));
+        }
         let is_general = look.format.code() == "General";
         match view.value {
             ValueView::Text(text) if is_general => {
@@ -256,10 +270,28 @@ impl SheetPainter<'_> {
         }
     }
 
-    /// The room that the icon of a conditional format takes at the left of a cell, in device pixels.
+    /// The room that the icon of a conditional format and the button of an item of a pivot table take
+    /// at the left of a cell, in device pixels.
     pub(super) fn icon_room(&self, slot: &Slot) -> i64 {
         let has_icon = slot.conditional.as_ref().is_some_and(|look| look.icon.is_some());
-        if has_icon { i64::from(slot.look.font.line) } else { 0 }
+        let icon = if has_icon { i64::from(slot.look.font.line) } else { 0 };
+        let button = if slot.expand.is_some() { (EXPAND_ROOM * self.layout.scale.pixels()).round() as i64 } else { 0 };
+        icon + button
+    }
+
+    /// The room that the button of a filter takes at the right of a cell.
+    fn button_room(&self, cell: CellRef) -> i64 {
+        let is_header = |range: RangeRef| range.start.row == cell.row && range.contains(cell);
+        let is_pivot_button =
+            |button: Option<PivotButton>| matches!(button, Some(PivotButton::Filter { .. } | PivotButton::Page(_)));
+        let has_button = self.sheet.filters().any(|filter| is_header(filter.range))
+            || self.sheet.pivots.iter().any(|table| table.contains(cell) && is_pivot_button(table.button_at(cell)));
+        if has_button {
+            let [left, _, right, _] = filter_button(self.layout, cell);
+            (right - left).max((17.0 * self.layout.scale.pixels()).round() as i64)
+        } else {
+            0
+        }
     }
 
     /// The room that a cell needs for its text, in device pixels: the width with the margins and
@@ -285,7 +317,8 @@ impl SheetPainter<'_> {
         if angle > 0.0 && !look.alignment.is_stacked {
             (across, down) = (across * angle.cos() + down * angle.sin(), across * angle.sin() + down * angle.cos());
         }
-        let across = across + indent + (2 * margins.pad + margins.grid + self.icon_room(&slot)) as f64;
+        let rooms = self.icon_room(&slot) + self.button_room(cell);
+        let across = across + indent + (2 * margins.pad + margins.grid + rooms) as f64;
         Some((across.ceil() as i64, down.ceil() as i64))
     }
 
@@ -348,13 +381,15 @@ impl Tile<'_> {
                 }
             });
             // The texts of the nearest cells at both sides may reach into the tile.
-            let beside = [(CellRef::new(index, first), false, from == Some(first)), (CellRef::new(index, last), true, to == Some(last))];
+            let beside =
+                [(CellRef::new(index, first), false, from == Some(first)), (CellRef::new(index, last), true, to == Some(last))];
             for (edge, is_to_the_right, is_closed) in beside {
                 let Some(cell) = sheet.cells.next_in_row(edge, is_to_the_right) else { continue };
                 let view = sheet.cells.view(cell);
                 let style = self.painter.workbook.styles.get(sheet.style(cell));
                 let is_turned = style.alignment.rotation != 0;
-                let can_reach = matches!(view.value, ValueView::Text(_)) || style.alignment.horizontal == Horizontal::CenterAcrossSelection;
+                let can_reach =
+                    matches!(view.value, ValueView::Text(_)) || style.alignment.horizontal == Horizontal::CenterAcrossSelection;
                 if !can_reach || (is_closed && !is_turned) || sheet.merge_at(cell).is_some() {
                     continue;
                 }
@@ -409,7 +444,11 @@ impl Tile<'_> {
             }
             last += 1;
         }
-        if last == cell.column { end } else { self.painter.layout.columns.end_of(last) }
+        if last == cell.column {
+            end
+        } else {
+            self.painter.layout.columns.end_of(last)
+        }
     }
 
     fn add_text(&self, texts: &mut Texts, cell: CellRef, view: &CellView<'_>, slot: &Slot, room: Room) {
@@ -462,7 +501,11 @@ impl Tile<'_> {
             }
         }
         let width = text.width();
-        let factor = if alignment.shrink_to_fit && !SheetPainter::wraps(look) && width > inner && inner > 0.0 { inner / width } else { 1.0 };
+        let factor = if alignment.shrink_to_fit && !SheetPainter::wraps(look) && width > inner && inner > 0.0 {
+            inner / width
+        } else {
+            1.0
+        };
 
         // Up and down, in device pixels.
         let height = (f64::from(text.height()) * factor).round() as i64;
@@ -499,7 +542,11 @@ impl Tile<'_> {
                 if if is_left { start < cell_left } else { end > cell_right } {
                     let limit = self.flow_end(cell, is_to_the_right);
                     let edge = self.space.across(limit, limit).0;
-                    if is_left { from = edge } else { to = edge }
+                    if is_left {
+                        from = edge
+                    } else {
+                        to = edge
+                    }
                 }
             }
         }
@@ -588,8 +635,7 @@ impl Tile<'_> {
         let bounds = self.space.rect(self.space.bounds);
         let (cell_left, cell_right) = self.space.across(left, right - self.grid);
         // A slanted text leans over the cells beside it.
-        let (from, to) =
-            if is_upright || alignment.is_stacked { (cell_left, cell_right) } else { (bounds.x, bounds.right()) };
+        let (from, to) = if is_upright || alignment.is_stacked { (cell_left, cell_right) } else { (bounds.x, bounds.right()) };
         let clip = Rect::from_points(
             ferroui_geometry::Point::new(from.max(bounds.x), row_top.max(bounds.y)),
             ferroui_geometry::Point::new(to.min(bounds.right()), row_bottom.min(bounds.bottom())),

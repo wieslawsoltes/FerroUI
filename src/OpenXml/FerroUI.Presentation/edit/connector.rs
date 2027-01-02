@@ -246,6 +246,7 @@ impl Editor {
             let (geometry, transform) = route(kind, of(start), of(end));
             let mut shape = Shape::drawn_line(geometry, transform);
             shape.set_connections([start.connection, end.connection]);
+            editor.start_from_default(&mut shape);
             change(&mut shape);
             let label = if kind == ConnectorKind::Straight { "Straight Connector" } else { "Connector" };
             id = editor.change_sheet(|sheet| sheet.add_shape(shape, label));
@@ -347,6 +348,7 @@ impl Editor {
                     all(&laid.children, visit);
                     continue;
                 }
+                // The shapes of SmartArt are not among them: their numbers are not saved.
                 if laid.shape.content == ShapeContent::Connector {
                     continue;
                 }

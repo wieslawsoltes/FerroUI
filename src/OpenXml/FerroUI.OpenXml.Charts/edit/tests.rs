@@ -1,12 +1,14 @@
 use super::*;
-use crate::model::{ErrorAmount, ErrorBarKind, LabelPosition, LegendPosition};
-use crate::{sample_workbook, ChartSpace, Defaults, Part, ScatterLines, Stacking};
 use crate::data;
-use ferroui_spreadsheet_core::{CellValue, Environment, Workbook};
+use crate::model::{
+    BarShape, Crossing, ErrorAmount, ErrorBarKind, LabelPosition, LegendPosition, MarkerSymbol, TickLabels, TickMark,
+};
+use crate::{sample_workbook, ChartSpace, Defaults, Part, ScatterLines, Stacking};
+use ferroui_spreadsheet_core::{CalculationEnvironment, CellValue, Workbook};
 
 fn new_chart(kind: ChartKind) -> (Element, Vec<SeriesData>) {
     let (workbook, range) = sample_workbook(kind);
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let data = WorkbookData { workbook: &workbook, environment: &environment, sheet: workbook.sheet_at(0).unwrap().id };
     let series = series_of_table(data, range, kind, SeriesIn::Columns);
     (create(kind, &series, Place::Worksheet, DateSystem::Date1900), series)
@@ -107,7 +109,7 @@ fn follows_other_data() {
     let kind = ChartKind::Column(Stacking::None);
     let (mut workbook, _) = sample_workbook(kind);
     let id = workbook.sheet_at(0).unwrap().id;
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let (mut space, _) = new_chart(kind);
     let sheet = workbook.sheet_mut(id).unwrap();
     sheet.cells.set_value(CellRef::new(1, 1), &CellValue::Number(99.0));
@@ -146,7 +148,7 @@ fn follows_other_data() {
 fn finds_names_and_categories() {
     let mut workbook = Workbook::default();
     let id = workbook.sheet_at(0).unwrap().id;
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let rows: [[&str; 4]; 4] =
         [["", "", "2023", "2024"], ["North", "A", "1", "2"], ["", "B", "3", "4"], ["South", "A", "5", "6"]];
     let sheet = workbook.sheet_mut(id).unwrap();
@@ -170,9 +172,7 @@ fn finds_names_and_categories() {
     assert_eq!(series[1].name.as_ref().unwrap().formula, "Sheet1!$D$1");
     let space = create(kind, &series, Place::Slide, DateSystem::Date1900);
     let read = check(&space, "levels");
-    let Some(crate::model::Categories::Texts(texts)) = &read.series().next().unwrap().1.categories else {
-        panic!("no texts")
-    };
+    let Some(crate::model::Categories::Texts(texts)) = &read.series().next().unwrap().1.categories else { panic!("no texts") };
     assert_eq!(texts.levels.len(), 2);
     assert_eq!(texts.levels[0][1].as_deref(), Some("B"));
     assert_eq!(texts.levels[1], [Some("North".into()), None, Some("South".into())]);
@@ -266,7 +266,9 @@ fn shows_and_hides_elements() {
 
 #[test]
 fn colors_and_orders_series() {
-    for kind in [ChartKind::Column(Stacking::None), ChartKind::Pie, ChartKind::Line { stacking: Stacking::None, has_markers: true }] {
+    for kind in
+        [ChartKind::Column(Stacking::None), ChartKind::Pie, ChartKind::Line { stacking: Stacking::None, has_markers: true }]
+    {
         let (mut space, data) = new_chart(kind);
         for colors in ChartColors::ALL {
             let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
@@ -289,9 +291,8 @@ fn colors_and_orders_series() {
 #[test]
 fn keeps_what_it_does_not_know() {
     let (mut space, _) = new_chart(ChartKind::Column(Stacking::None));
-    let extension = Element::new(Ns::C, "extLst").with_child(
-        Element::new(Ns::C, "ext").with_attr("uri", "{test}").with_child(Element::new(Ns::A, "mystery")),
-    );
+    let extension = Element::new(Ns::C, "extLst")
+        .with_child(Element::new(Ns::C, "ext").with_attr("uri", "{test}").with_child(Element::new(Ns::A, "mystery")));
     let chart = space.child_mut(Ns::C, "chart").unwrap();
     let plot = chart.child_mut(Ns::C, "plotArea").unwrap();
     plot.elements_mut().find(|child| child.local == "barChart").unwrap().child_mut(Ns::C, "ser").unwrap().push(extension.clone());
@@ -302,4 +303,76 @@ fn keeps_what_it_does_not_know() {
     let mut found = 0;
     space.visit(&mut |element| found += usize::from(element.local == "mystery"));
     assert_eq!(found, 2);
+}
+
+#[test]
+fn sets_the_options_of_axes() {
+    let (mut space, _) = new_chart(ChartKind::Column(Stacking::None));
+    let read = check(&space, "new");
+    let (categories, values) = (read.chart.plot.axes[0].id, read.chart.plot.axes[1].id);
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    let marks = AxisMarks { major: TickMark::Cross, minor: TickMark::Inside, labels: TickLabels::High };
+    assert!(editor.set_marks(values, marks));
+    assert!(editor.set_display_unit(values, Some(AxisUnit::Named("thousands")), true));
+    assert!(!editor.set_display_unit(values, Some(AxisUnit::Named("dozens")), true));
+    assert!(!editor.set_display_unit(categories, Some(AxisUnit::Custom(10.0)), true));
+    assert!(editor.set_crossing(values, Crossing::At(2.5)) && editor.set_crossing(categories, Crossing::Maximum));
+    assert!(!editor.set_crossing(7, Crossing::Minimum));
+    assert!(editor.set_category_labels(categories, Some(2), 250.0));
+    assert!(!editor.set_category_labels(values, Some(2), 250.0));
+    let read = check(&space, "with options");
+    let (first, second) = (read.axis(categories).unwrap(), read.axis(values).unwrap());
+    assert_eq!((second.major_tick, second.minor_tick, second.tick_labels), (TickMark::Cross, TickMark::Inside, TickLabels::High));
+    let unit = second.display_unit.as_ref().unwrap();
+    assert!(unit.divisor == 1000.0 && unit.label.is_some());
+    assert_eq!((first.crossing, second.crossing), (Crossing::At(2.5), Crossing::Maximum));
+    assert_eq!((first.label_skip, first.label_offset), (Some(2), 250.0));
+
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    assert!(editor.set_display_unit(values, Some(AxisUnit::Custom(12.0)), false));
+    let read = check(&space, "with another unit");
+    let unit = read.axis(values).unwrap().display_unit.as_ref().unwrap();
+    assert!(unit.divisor == 12.0 && unit.label.is_none());
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    assert!(editor.set_display_unit(values, None, true) && editor.set_crossing(values, Crossing::Automatic));
+    let read = check(&space, "without a unit");
+    assert!(read.axis(values).unwrap().display_unit.is_none());
+    assert_eq!(read.axis(categories).unwrap().crossing, Crossing::Automatic);
+}
+
+#[test]
+fn sets_markers_and_shapes() {
+    let (mut space, _) = new_chart(ChartKind::Line { stacking: Stacking::None, has_markers: false });
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    let series = Part::Series { group: 0, series: 1 };
+    assert!(editor.set_marker(series, Some(MarkerSymbol::Diamond), Some(90.0)) && editor.set_smooth(1, true));
+    let point = Part::Point { group: 0, series: 1, point: 0 };
+    assert!(editor.set_marker(point, Some(MarkerSymbol::None), Some(5.0)));
+    assert!(!editor.set_marker(Part::Title, None, None) && !editor.set_bar_shape(None, BarShape::Cone));
+    assert!(!editor.format_labels(1, |_| {}));
+    editor.set_labels(Some(1), Some(LabelContent::default()), None);
+    assert!(editor.format_text(Part::Label { group: 0, series: 1, point: 2 }, |_| {}));
+    assert!(editor.format_labels(1, |run| run.set_attr(Ns::NONE, "sz", "1800")));
+    let read = check(&space, "with marks");
+    let all: Vec<_> = read.series().map(|(_, series)| series.clone()).collect();
+    let marker = all[1].marker.as_ref().unwrap();
+    assert_eq!((marker.symbol, marker.size, all[1].is_smooth), (Some(MarkerSymbol::Diamond), Some(72.0), true));
+    assert!(!all[0].is_smooth && all[0].marker.as_ref().unwrap().symbol == Some(MarkerSymbol::None));
+    let marker = all[1].point(0).unwrap().marker.as_ref().unwrap();
+    assert_eq!((marker.symbol, marker.size), (Some(MarkerSymbol::None), None));
+    for point in [1, 2] {
+        assert_eq!(read.characters_of(Part::Label { group: 0, series: 1, point }).size, Some(1800), "{point}");
+    }
+
+    let (mut space, _) = new_chart(ChartKind::Column3D(Stacking::None));
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    assert!(editor.set_bar_shape(None, BarShape::Cylinder) && editor.set_bar_shape(Some(1), BarShape::PyramidToMax));
+    let read = check(&space, "with shapes");
+    let shapes: Vec<_> = read.series().map(|(_, series)| series.shape).collect();
+    assert_eq!(shapes[..2], [Some(BarShape::Cylinder), Some(BarShape::PyramidToMax)]);
+
+    let (mut space, _) = new_chart(ChartKind::Bubble);
+    let mut editor = ChartEditor::new(&mut space, Place::Worksheet).unwrap();
+    assert!(editor.set_bubble_depth(0, true) && !editor.set_smooth(0, true));
+    check(&space, "with balls");
 }

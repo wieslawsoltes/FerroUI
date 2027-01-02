@@ -75,7 +75,9 @@ fn check(path: &str) -> Result<Vec<String>, Box<dyn std::error::Error>> {
         }
     }
     for part in before.parts() {
-        let is_dropped = ["calcChain", "vmlDrawing", "sharedStrings", "/drawings/", "/media/", "/charts/"].iter().any(|name| part.uri().contains(name));
+        let is_dropped = ["calcChain", "vmlDrawing", "sharedStrings", "/drawings/", "/media/", "/charts/"]
+            .iter()
+            .any(|name| part.uri().contains(name));
         if after.part(part.uri()).is_none() && !is_dropped {
             issues.push(format!("{} is lost", part.uri()));
         }
@@ -94,6 +96,14 @@ fn check(path: &str) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     }
     let (again, _) = read(written.clone())?;
     let before = issues.len();
+    // Tables of cubes need it: without it there are only their cells.
+    let mut workbook = workbook;
+    let ids: Vec<_> = workbook.sheets().map(|sheet| sheet.id).collect();
+    for id in ids {
+        if let Some(sheet) = workbook.sheet_mut(id) {
+            Arc::make_mut(&mut sheet.pivots).retain(|table| !table.is_fixed);
+        }
+    }
     compare(&workbook, &again, &mut issues);
     for (issue, count) in validate(&Package::open(written)?) {
         if count > old.get(&issue).copied().unwrap_or(0) {
@@ -185,9 +195,12 @@ fn compare(a: &Workbook, b: &Workbook, issues: &mut Vec<String>) {
                         _ => "other".to_owned(),
                     };
                     let mut drawing = drawing.clone();
-                    drawing.content = ferroui_spreadsheet_core::drawing::DrawingContent::Picture(
-                        ferroui_spreadsheet_core::drawing::Picture { data: Arc::from([]), content_type: content.into(), crop: [0; 4] },
-                    );
+                    drawing.content =
+                        ferroui_spreadsheet_core::drawing::DrawingContent::Picture(ferroui_spreadsheet_core::drawing::Picture {
+                            data: Arc::from([]),
+                            content_type: content.into(),
+                            crop: [0; 4],
+                        });
                     format!("{drawing:?}")
                 })
                 .collect();

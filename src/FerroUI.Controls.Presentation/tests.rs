@@ -527,6 +527,49 @@ fn the_wheel_zooms_at_the_pointer_and_goes_to_the_next_slide() {
 }
 
 #[test]
+fn two_fingers_zoom_and_one_moves_a_shape() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add(rectangle(), 200.0, 200.0, 400.0, 200.0);
+        stage.control.set_zoom_factor(2.0);
+        settle();
+        let (from, to) = (stage.at(300.0, 300.0), stage.at(350.0, 320.0));
+        let finger = stage.window.touch_begin(from, NONE);
+        for step in 1..=5 {
+            let part = f64::from(step) / 5.0;
+            let at = Point::new(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part);
+            stage.window.touch_move(&*finger, at, NONE);
+            settle();
+        }
+        stage.window.touch_end(&*finger, to, NONE);
+        settle();
+        let moved = stage.place(id);
+        assert!((moved[0] - 250.0).abs() < 12.0 && (moved[1] - 220.0).abs() < 12.0, "{moved:?}");
+
+        // Two fingers on the shape leave it where it is.
+        stage.control.set_zoom_factor(1.0);
+        settle();
+        let place = stage.place(id);
+        let middle = stage.at(450.0, 320.0);
+        let beside = |x: f64| Point::new(middle.x + x, middle.y);
+        let one = stage.window.touch_begin(beside(-50.0), NONE);
+        let two = stage.window.touch_begin(beside(50.0), NONE);
+        for step in 1..=5 {
+            let x = 50.0 + 10.0 * f64::from(step);
+            stage.window.touch_move(&*one, beside(-x), NONE);
+            stage.window.touch_move(&*two, beside(x), NONE);
+            settle();
+        }
+        stage.window.touch_end(&*one, beside(-100.0), NONE);
+        stage.window.touch_end(&*two, beside(100.0), NONE);
+        settle();
+        assert!((stage.control.zoom_factor() - 2.0).abs() < 0.05, "{}", stage.control.zoom_factor());
+        near(stage.place(id), place);
+        stage.close();
+    });
+}
+
+#[test]
 fn a_table_is_edited() {
     run(|| {
         let stage = stage();
@@ -817,6 +860,38 @@ fn a_section_is_closed_and_selected() {
         stage.control.collapse_sections(false);
         settle();
         assert!(stage.control.panel().place_of(4).is_some());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_list_lays_every_slide_out_once() {
+    run(|| {
+        let stage = list_stage(120, 1000.0);
+        stage.control.set_is_sorter(true);
+        stage.control.set_item_width(90.0);
+        settle();
+        let pictures = || -> Vec<_> {
+            stage.control.items().iter().map(|item| item.slide().sheet().expect("a picture")).collect()
+        };
+        // More than the editor keeps of slides that nothing shows.
+        let before = pictures();
+        assert!(before.len() > 40, "{}", before.len());
+        // Another layout of the list, as a scroll makes it.
+        stage.control.panel().invalidate_measure();
+        settle();
+        let after = pictures();
+        assert_eq!(before.len(), after.len());
+        assert!(before.iter().zip(&after).all(|(one, two)| Rc::ptr_eq(one, two)), "slides were laid out again");
+        // A slide fills the whole pixels it has.
+        let view = stage.control.items()[0].slide().clone();
+        let surface = view
+            .visual_children()
+            .to_vec()
+            .remove(0)
+            .downcast::<crate::surface::SlideSurface>()
+            .unwrap_or_else(|_| panic!());
+        assert_eq!(surface.scale() * surface.bounds().width, view.bounds().width);
         stage.close();
     });
 }

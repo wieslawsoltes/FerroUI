@@ -1,5 +1,6 @@
 use super::*;
-use crate::model::{Connection, Design, PasteLook, Shape, ShapeContent};
+use crate::model::{Connection, Design, PasteLook, PlaceholderKind, Shape, ShapeContent};
+use ferroui_drawingml::geometry::TextWarp;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::{BuiltInStyle, CellRange};
 use ferroui_drawingml::text::{Autofit, Bullet, TextBody, TextPosition, TextRange};
@@ -70,7 +71,7 @@ pub(super) fn check(editor: &Editor) -> Presentation {
             element.visit(&mut |element| {
                 for attribute in element.attributes.iter().filter(|attribute| attribute.ns == ferroui_openxml::Ns::R) {
                     let is_known = attribute.value.is_empty() || rels.get(&attribute.value).is_some();
-                    assert!(is_known, "{}: {} has no target", part.uri(), attribute.value);
+                    assert!(is_known, "{}: {} has no target\n{}", part.uri(), attribute.value, element.to_xml());
                 }
             });
         }
@@ -247,6 +248,28 @@ fn text_boxes_follow_their_text() {
     editor.leave_text();
     assert!(editor.sheet().shape(free).is_none());
     check(&editor);
+}
+
+#[test]
+fn a_text_is_bent_into_a_form() {
+    let mut editor = editor();
+    let id = editor
+        .insert_shape("Insert", Shape::text_box(TextBody::new("Bent"), place(100, 100, 400, 100)), "Text")
+        .unwrap();
+    let drawn = |editor: &Editor| {
+        let laid = editor.laid();
+        editor.renderer().scene(laid.shape(id).unwrap()).bounds()
+    };
+    let straight = drawn(&editor);
+    let wave = TextWarp::from_name("textWave1");
+    assert!(editor.bend_text(wave));
+    let bent = drawn(&editor);
+    assert!(bent.width > straight.width * 1.5 && bent.height > straight.height, "{straight:?} {bent:?}");
+    check(&editor);
+    assert!(editor.bend_text(None));
+    assert_eq!(drawn(&editor), straight);
+    let body = editor.sheet().shape(id).unwrap().text.as_ref().unwrap().properties.write().to_xml();
+    assert!(body.contains("textNoShape"), "{body}");
 }
 
 #[test]
@@ -784,7 +807,7 @@ fn text_is_found_and_replaced_everywhere() {
 #[test]
 fn comments_are_in_both_forms() {
     let mut editor = deck(&["a", "b"]);
-    editor.set_now(Some(crate::render::DateTime { year: 2027, month: 1, day: 2, hour: 3, minute: 4, second: 5 }));
+    editor.set_now(Some(crate::render::SlideTime { year: 2027, month: 1, day: 2, hour: 3, minute: 4, second: 5 }));
     let id = add(&mut editor, place(100, 100, 100, 100));
     editor.add_comment("Ann Lee", "AL", "What is this?");
     editor.select_slides(&[0], 0);
@@ -929,6 +952,73 @@ fn masters_are_edited_as_slides_are() {
     assert_eq!(editor.sheet().name, "Mine");
     assert!(editor.delete_layout());
     check(&editor);
+}
+
+#[test]
+fn new_layouts_get_placeholders_that_slides_have() {
+    const FOOTERS: [PlaceholderKind; 3] =
+        [PlaceholderKind::Date, PlaceholderKind::Footer, PlaceholderKind::SlideNumber];
+    let mut editor = deck(&["a"]);
+    assert!(!editor.insert_layout() && !editor.insert_master(), "slides are edited");
+    editor.show_masters(true);
+    let SheetRef::Layout(0, at) = editor.view() else { panic!() };
+    assert!(editor.insert_layout());
+    assert_eq!(editor.view(), SheetRef::Layout(0, at + 1));
+    assert_eq!(editor.sheet().name, "Custom Layout");
+    assert!(editor.has_placeholders(&[PlaceholderKind::Title]) && editor.has_placeholders(&FOOTERS));
+    assert!(editor.set_placeholders(&FOOTERS, false) && !editor.set_placeholders(&FOOTERS, false));
+    let place = EmuRect::new(EMU_PER_INCH, 2 * EMU_PER_INCH, 4 * EMU_PER_INCH, 3 * EMU_PER_INCH);
+    let placeholder = editor.insert_placeholder(PlaceholderKind::Picture, false, place).unwrap();
+    const PLACE: [i32; 4] = [100, 200, 400, 300];
+    assert_eq!(on_sheet(&editor, placeholder), PLACE);
+    let text = editor.insert_placeholder(PlaceholderKind::Body, true, place).unwrap();
+    assert_eq!(editor.sheet().shape(text).unwrap().placeholder.as_ref().unwrap().index, 14);
+    let back = check(&editor);
+    assert_eq!(back.layout(0, at + 1).unwrap().shapes.len(), 3);
+
+    // The slide with it has the title and the two others, where the layout has them.
+    editor.show_masters(false);
+    editor.new_slide(Some((0, at + 1)));
+    let kinds: Vec<_> = editor.sheet().shapes.iter().map(|shape| shape.placeholder.as_ref().unwrap().kind).collect();
+    assert_eq!(kinds, [PlaceholderKind::Title, PlaceholderKind::Picture, PlaceholderKind::Body]);
+    let own = editor.sheet().shapes[1].id;
+    assert_eq!(on_sheet(&editor, own), PLACE);
+    let picture = editor.insert_picture(&picture(), "p.png", None).unwrap();
+    assert_eq!(on_sheet(&editor, picture), PLACE, "the picture is in its placeholder");
+    check(&editor);
+
+    // A second one has another name, and the used one cannot go.
+    editor.show_masters(true);
+    assert!(!editor.can_delete_layout() && !editor.delete_layout());
+    editor.insert_layout();
+    assert_eq!(editor.layout_name().as_deref(), Some("1_Custom Layout"));
+    editor.duplicate_layout();
+    assert_eq!(editor.layout_name().as_deref(), Some("2_Custom Layout"));
+    assert!(editor.can_delete_layout() && editor.delete_layout());
+}
+
+#[test]
+fn a_new_master_stays_until_it_is_deleted() {
+    let mut editor = deck(&["a"]);
+    editor.show_masters(true);
+    editor.set_view(SheetRef::Master(0));
+    assert!(!editor.can_delete_layout(), "it is the only one");
+    assert!(editor.insert_master());
+    assert_eq!(editor.view(), SheetRef::Master(1));
+    assert_eq!(editor.layout_name().as_deref(), Some("Custom Design"));
+    assert!(editor.preserves_master() && editor.document().layout_count(1) == 11);
+    assert!(editor.set_placeholders(&[PlaceholderKind::Body], false));
+    assert!(!editor.has_placeholders(&[PlaceholderKind::Body]));
+    assert!(editor.set_placeholders(&[PlaceholderKind::Body], true));
+    editor.rename_layout("Mine");
+    let back = check(&editor);
+    assert_eq!((back.master_count(), back.theme(1).name()), (2, "Mine"));
+    assert!(editor.set_preserves_master(false) && !editor.preserves_master());
+    assert!(editor.can_delete_layout() && editor.delete_layout());
+    assert_eq!((editor.view(), editor.document().master_count()), (SheetRef::Master(0), 1));
+    assert_eq!(check(&editor).master_count(), 1);
+    editor.undo();
+    assert_eq!(editor.document().master_count(), 2);
 }
 
 #[test]
@@ -1154,7 +1244,7 @@ fn effects_of_the_gallery_replace_and_add() {
     editor.select(Selection::shape(one));
     let text = TextBody::new("One\nTwo\nThree");
     editor.change_shapes("Text", |shape, _| shape.text = Some(Arc::new(text.clone())));
-    assert!(editor.set_text_build(TextBuild::Paragraphs));
+    assert!(editor.set_effect_build(EffectBuild::Paragraphs));
     let parts: Vec<_> = editor.selected_effects().into_iter().map(|it| (it.target, it.trigger)).collect();
     let part = |index| Target::Paragraphs(one, index, index);
     let expected = [
@@ -1165,8 +1255,8 @@ fn effects_of_the_gallery_replace_and_add() {
     ];
     assert_eq!(parts, expected);
     check(&editor);
-    assert!(editor.set_text_build(TextBuild::AsOne));
-    assert_eq!(editor.text_build(), Some(TextBuild::AsOne));
+    assert!(editor.set_effect_build(EffectBuild::AsOne));
+    assert_eq!(editor.effect_build(), Some(EffectBuild::AsOne));
     assert_eq!(editor.selected_effects().len(), 1);
     // A click on the other shape starts it.
     assert!(editor.set_effect_trigger(Some(two)));
@@ -1209,4 +1299,43 @@ fn every_variant_of_a_transition_has_its_name() {
         assert_eq!(names.len(), variants.len(), "{}", variants[0].name());
         assert!(variants.len() == 1 || !names.contains(""), "{}", variants[0].name());
     }
+}
+
+#[test]
+fn headers_and_footers_of_paper_are_on_its_masters_and_pages() {
+    let mut editor = deck(&["One", "Two"]);
+    assert_eq!(editor.paper_footers(), PaperFooters { has_number: true, ..PaperFooters::default() });
+    editor.change_document("Notes", |document| {
+        document.set_notes(0, &TextBody::new("Say hello"));
+        true
+    });
+    let footers = PaperFooters {
+        header: Some("Course".into()),
+        date: Some(FooterDate::Fixed("May".into())),
+        footer: None,
+        has_number: true,
+    };
+    assert!(editor.set_paper_footers(&footers));
+    assert_eq!(editor.paper_footers(), footers);
+    let back = check(&editor);
+    let texts = |sheet: &Sheet| {
+        let corner = |shape: &&Arc<Shape>| shape.placeholder.as_ref().is_some_and(|place| place.kind.is_footer());
+        sheet.shapes.iter().filter(corner).map(|shape| shape.text.as_ref().unwrap().text()).collect::<Vec<_>>()
+    };
+    let shown = ["Course", "May", "‹#›"];
+    // The page that was there, and one that is made later.
+    for slide in 0..2 {
+        assert_eq!(texts(&back.sheet(SheetRef::Notes(slide)).unwrap()), shown);
+    }
+    let master = back.handout_master().unwrap();
+    assert_eq!(texts(&master), ["Course", "May", "", "‹#›"]);
+    assert_eq!(master.shows_in_corner(PlaceholderKind::Footer), Some(false));
+    let page = editor.handout_page(7).unwrap();
+    assert_eq!(page.shapes.len(), 3);
+    assert!(page.shapes.iter().all(|shape| !shape.is_left_out));
+    assert!(editor.set_paper_footers(&PaperFooters { footer: Some("End".into()), ..PaperFooters::default() }));
+    assert_eq!(texts(&editor.document().sheet(SheetRef::Notes(0)).unwrap()), ["End"]);
+    editor.set_view(SheetRef::HandoutMaster);
+    assert_eq!(editor.view(), SheetRef::HandoutMaster);
+    check(&editor);
 }

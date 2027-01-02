@@ -46,7 +46,12 @@ impl FerroObjectImpl for SlideView {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::is_cached_property().as_property() {
-            let mode = this.is_cached().then(|| BitmapCache::new().upcast::<CacheMode>());
+            let mode = this.is_cached().then(|| {
+                let cache = BitmapCache::new();
+                // While a list scrolls by parts of a pixel, its pictures stay sharp.
+                cache.set_snaps_to_device_pixels(true);
+                cache.upcast::<CacheMode>()
+            });
             // Of the view, not of the surface in it: the texture has the size the slide is seen in.
             this.set_cache_mode(mode);
         }
@@ -64,8 +69,12 @@ impl LayoutableImpl for SlideView {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         if let Some(sheet) = this.surface.sheet() {
             let scale = fit(sheet.size, final_size).unwrap_or(1.0);
-            this.surface.set_scale(scale);
-            let (width, height) = (sheet.size.width * scale, sheet.size.height * scale);
+            let (mut width, mut height) = (sheet.size.width * scale, sheet.size.height * scale);
+            if final_size.width - width < 1.0 && final_size.height - height < 1.0 {
+                // A picture that ends between two pixels would be smoothed each time it is drawn.
+                (width, height) = (final_size.width, final_size.height);
+            }
+            this.surface.set_scales((width / sheet.size.width.max(1.0), height / sheet.size.height.max(1.0)));
             let place = Rect::new(
                 ((final_size.width - width) / 2.0).max(0.0),
                 ((final_size.height - height) / 2.0).max(0.0),

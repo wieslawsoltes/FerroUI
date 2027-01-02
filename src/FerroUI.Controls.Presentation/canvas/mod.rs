@@ -31,12 +31,13 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::immutable::ImmutableTransform;
 use ferroui_base::media::{DrawingContext, IBrush};
-use ferroui_base::reactive::Subscription;
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, RelativePoint, Size,
     StyledElementImpl, Vector, Visual, VisualImpl,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::{ControlImpl, Panel, PanelImpl};
 use ferroui_presentation::edit::{Editor, TextPlace};
 use ferroui_presentation::render::LaidSheet;
@@ -80,6 +81,7 @@ pub struct SlideCanvas {
     is_read_only: Cell<bool>,
     cursor: Cell<Option<StandardCursorType>>,
     tool_handlers: Rc<HandlerList<dyn Fn()>>,
+    change_handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     /// What is asked for with the right button, and where.
     #[allow(clippy::type_complexity)]
     menu_handler: RefCell<Option<Rc<dyn Fn(Point)>>>,
@@ -100,7 +102,14 @@ ferroui_base::ferro_class_info!(SlideCanvas {
     new: SlideCanvas::new,
     markup: { namespace: "FerroUI.Controls" },
 });
-ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl, ControlImpl);
+ferro_impl_classes!(SlideCanvas: StyledElementImpl, InteractiveImpl, PanelImpl, FerroObjectImpl);
+
+#[ferroui_base::ferro_override]
+impl ControlImpl for SlideCanvas {
+    fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
+        crate::automation::canvas_peer(this)
+    }
+}
 
 impl VisualImpl for SlideCanvas {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -198,6 +207,7 @@ impl SlideCanvas {
             is_read_only: Cell::new(false),
             cursor: Cell::new(None),
             tool_handlers: Rc::new(HandlerList::new()),
+            change_handlers: Rc::new(HandlerList::new()),
             menu_handler: RefCell::default(),
             pointer_handler: RefCell::default(),
             open_handler: RefCell::default(),
@@ -263,6 +273,20 @@ impl SlideCanvas {
             self.notify_text_client(change);
         }
         self.update_cursor();
+        crate::automation::refresh(self);
+        for (_, handler) in self.change_handlers.snapshot().iter() {
+            handler(change);
+        }
+    }
+
+    /// Calls a handler when what the canvas shows is another, also after it got another session, until
+    /// the result is dropped.
+    pub(crate) fn changed(&self, handler: Rc<dyn Fn(SessionChange)>) -> Rc<dyn IDisposable> {
+        let handlers = Rc::clone(&self.change_handlers);
+        let token = handlers.add(handler);
+        Disposable::create(move || {
+            handlers.remove(token);
+        })
     }
 
     /// Shows the sheet as it is now.

@@ -275,6 +275,8 @@ pub struct SheetView {
     /// In percent, from 10 to 400.
     pub zoom: u32,
     pub mode: ViewMode,
+    /// The zoom that each [`ViewMode`] had when it was left, in their order.
+    pub zooms: [u32; 3],
     /// The rows at the top and the columns at the left that do not scroll.
     pub frozen: (u32, u32),
     /// The position in points of the lines that split the window, where nothing is frozen.
@@ -298,11 +300,23 @@ impl Default for SheetView {
             grid_color: None,
             zoom: 100,
             mode: ViewMode::Normal,
+            zooms: [100, 60, 100],
             frozen: (0, 0),
             split: None,
             top_left: CellRef::new(0, 0),
             active_cell: CellRef::new(0, 0),
             selection: vec![RangeRef::cell(CellRef::new(0, 0))],
+        }
+    }
+}
+
+impl SheetView {
+    /// Shows the worksheet in another way, with the zoom that it had there.
+    pub fn set_mode(&mut self, mode: ViewMode) {
+        if self.mode != mode {
+            self.zooms[self.mode as usize] = self.zoom;
+            self.zoom = self.zooms[mode as usize];
+            self.mode = mode;
         }
     }
 }
@@ -405,6 +419,7 @@ pub struct Worksheet {
     pub conditional_formats: Arc<Vec<ConditionalFormat>>,
     pub auto_filter: Option<Arc<AutoFilter>>,
     pub tables: Arc<Vec<Table>>,
+    pub pivots: Arc<Vec<crate::pivot::PivotTable>>,
     pub sparklines: Arc<Vec<Sparkline>>,
     /// From the back to the front.
     pub drawings: Arc<Vec<Drawing>>,
@@ -443,6 +458,7 @@ impl Worksheet {
             conditional_formats: Arc::default(),
             auto_filter: None,
             tables: Arc::default(),
+            pivots: Arc::default(),
             sparklines: Arc::default(),
             drawings: Arc::default(),
             scenarios: Arc::default(),
@@ -594,6 +610,7 @@ impl Worksheet {
         retain_with(&mut self.allowed_ranges, |item| change.apply_to_ranges(&mut item.ranges));
         retain_with(&mut self.sparklines, |item| moved(RangeRef::cell(item.cell)).map(|range| item.cell = range.start).is_some());
         retain_with(&mut self.tables, |table| table.change_structure(change));
+        retain_with(&mut self.pivots, |table| table.change_structure(change));
         retain_with(&mut self.drawings, |drawing| drawing.change_structure(change));
         if let Some(filter) = &mut self.auto_filter {
             match moved(filter.range) {

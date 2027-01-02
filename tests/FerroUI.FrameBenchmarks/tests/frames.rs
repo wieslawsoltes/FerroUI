@@ -1408,6 +1408,27 @@ macro_rules! scenes {
     )*};
 }
 
+/// The scenes of slides: a line for each that `GATE_SCENE` names, or for all of them.
+#[cfg(feature = "presentation")]
+#[test]
+#[ignore = "a frame benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn slides() {
+    let only = std::env::var("GATE_SCENE").unwrap_or_default();
+    for scene in ferroui_frame_benchmarks::scenes::presentation_scenes() {
+        if scene.name.contains(&only) {
+            measure(scene);
+        }
+    }
+}
+
+/// The way from the bytes of a presentation to its first slide on the screen.
+#[cfg(feature = "presentation")]
+#[test]
+#[ignore = "a start benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn open_slides() {
+    measure_start(ferroui_frame_benchmarks::scenes::opening_scene());
+}
+
 scenes! {
     text => "text",
     paragraph => "paragraph",

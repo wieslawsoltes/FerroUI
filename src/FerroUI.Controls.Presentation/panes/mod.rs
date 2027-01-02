@@ -1,12 +1,16 @@
 //! The panes at the side of the editor.
 
+mod accessibility;
 mod animation;
 mod comments;
+mod diagram;
 pub(crate) mod form;
 mod format;
 mod reuse;
 mod rows;
 mod selection;
+mod spelling;
+mod text;
 
 use crate::editor::{EditorPane, PresentationEditor};
 use ferroui_base::layout::VerticalAlignment;
@@ -22,6 +26,11 @@ pub(crate) trait Pane {
 
     /// Shows an editor, or nothing any more.
     fn set_editor(&self, editor: Option<&PresentationEditor>);
+
+    /// Opens a part of the pane by its heading. Returns whether it is there.
+    fn show_section(&self, _title: &str) -> bool {
+        false
+    }
 }
 
 pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
@@ -31,6 +40,9 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
         EditorPane::Comments => comments::CommentsPane::create(),
         EditorPane::Selection => selection::SelectionPane::create(),
         EditorPane::Reuse => reuse::ReusePane::create(),
+        EditorPane::Spelling => spelling::SpellingPane::create(),
+        EditorPane::Accessibility => accessibility::AccessibilityPane::create(),
+        EditorPane::DiagramText => diagram::DiagramPane::create(),
     }
 }
 
@@ -38,6 +50,7 @@ pub(crate) fn create(kind: EditorPane) -> Rc<dyn Pane> {
 pub(crate) fn flat_button(text: &str, name: &str) -> Ref<Button> {
     let button = Button::new();
     button.set_content(Some(Rc::new(text.to_owned())));
+    button.classes().add("flat");
     button.set_background(Some(crate::util::solid(Color::from_argb(0, 0, 0, 0))));
     button.set_border_thickness(Thickness::uniform(0.0));
     button.set_padding(Thickness::new(6.0, 2.0, 6.0, 2.0));

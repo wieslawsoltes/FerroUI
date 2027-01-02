@@ -1,9 +1,10 @@
 //! What is known about the presentation.
 
-use super::{heading, input, row, stack, text, Context, Page};
+use super::{action, heading, input, row, stack, text, Context, Page};
 use ferroui_base::layout::Orientation;
 use ferroui_base::Ref;
-use ferroui_controls::{Control, StackPanel, TextBlock, TextBox};
+use ferroui_controls::{Button, Control, StackPanel, TextBlock, TextBox};
+use ferroui_controls_presentation::EditorCommand;
 use ferroui_openxml::properties::CoreProperties;
 use ferroui_openxml::units::EMU_PER_INCH;
 use std::cell::RefCell;
@@ -20,11 +21,33 @@ const FIELDS: [(&str, Field); 6] = [
     ("Comments", |properties| &mut properties.description),
 ];
 
+/// What protects a presentation, and what it says about it.
+const PROTECTION: [(EditorCommand, &str, &str); 5] = [
+    (EditorCommand::EncryptWithPassword, "LockShape", "Only who knows the password can open the file."),
+    (
+        EditorCommand::ModifyPassword,
+        "LockShape",
+        "Everyone can read the presentation, and who knows the password can change it.",
+    ),
+    (EditorCommand::MarkAsFinal, "Info", "Says that the presentation is finished, and opens it for reading."),
+    (
+        EditorCommand::InspectDocument,
+        "InspectDocument",
+        "Removes comments, notes, hidden objects and the author before others get the file.",
+    ),
+    (
+        EditorCommand::CheckAccessibility,
+        "Accessibility",
+        "Finds what makes the presentation hard to use for people who do not see it, or not well.",
+    ),
+];
+
 pub(super) struct InfoPage {
     context: Context,
     name: Ref<TextBlock>,
     inputs: Vec<Ref<TextBox>>,
     facts: Ref<StackPanel>,
+    protection: Vec<(EditorCommand, Ref<Button>)>,
     /// The properties that the fields showed.
     shown: RefCell<CoreProperties>,
 }
@@ -41,6 +64,13 @@ impl InfoPage {
         let content = stack(Orientation::Vertical, 8.0);
         let name = heading("");
         content.children().add(name.clone());
+        content.children().add(heading("Protect and Inspect"));
+        let protection = PROTECTION.map(|(command, icon, about)| {
+            let run = context.clone();
+            let button = action(icon, command.label(), about, move || run.run(command));
+            content.children().add(button.clone());
+            (command, button)
+        });
         content.children().add(heading("Properties"));
         let mut inputs = Vec::new();
         for (field, _) in FIELDS {
@@ -51,7 +81,8 @@ impl InfoPage {
         let facts = stack(Orientation::Vertical, 6.0);
         content.children().add(facts.clone());
         let shown = RefCell::default();
-        (Rc::new(Self { context: context.clone(), name, inputs, facts, shown }), content.upcast())
+        let protection = protection.to_vec();
+        (Rc::new(Self { context: context.clone(), name, inputs, facts, protection, shown }), content.upcast())
     }
 
     fn fact(&self, name: &str, value: &str) {
@@ -69,6 +100,10 @@ impl Page for InfoPage {
         let mut properties = CoreProperties::clone(&document.properties);
         for ((_, field), input) in FIELDS.iter().zip(&self.inputs) {
             input.set_text(Some(field(&mut properties).as_deref().unwrap_or_default()));
+        }
+        let status = self.context.editor.status();
+        for (command, button) in &self.protection {
+            button.set_is_enabled(status.as_ref().is_some_and(|status| status.is_enabled(*command)));
         }
         self.facts.children().clear();
         self.facts.children().add(heading("Statistics"));

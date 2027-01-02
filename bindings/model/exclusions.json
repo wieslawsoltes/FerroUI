@@ -91,6 +91,22 @@
       "reason": "Opt-in spell checker for dictionaries in the Hunspell format, added after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_drawingml",
+      "reason": "Document model of the drawings of Office files, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_presentation",
+      "reason": "Document model of PowerPoint presentations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_office",
+      "reason": "Controls that the editors of Office documents share, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_controls_presentation",
+      "reason": "Editor and slide show of PowerPoint presentations, added in #2632 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_controls_map",
       "reason": "Tile-based MapControl crate added in #556 (#1635/#1641) after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },

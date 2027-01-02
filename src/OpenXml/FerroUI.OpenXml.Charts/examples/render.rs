@@ -19,12 +19,12 @@ use ferroui_openxml_charts::{draw, sample_workbook, ChartKind, ChartSpace, Defau
 use ferroui_platform_core::FerroLocator;
 use ferroui_render::{Color, Matrix, Renderer};
 use ferroui_rendering_contracts::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
-use ferroui_spreadsheet_core::Environment;
+use ferroui_spreadsheet_core::CalculationEnvironment;
 use std::path::Path;
 
 /// A new chart of each kind with its sample data.
 fn kinds() -> Vec<(String, ChartSpace)> {
-    let environment = Environment::default();
+    let environment = CalculationEnvironment::default();
     let new = |kind: &ChartKind| {
         let (workbook, range) = sample_workbook(*kind);
         let sheet = workbook.sheet_at(0)?.id;

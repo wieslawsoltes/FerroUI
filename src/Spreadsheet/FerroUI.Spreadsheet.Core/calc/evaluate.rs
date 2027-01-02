@@ -1,7 +1,7 @@
 //! Evaluates the tree of a formula.
 
 use super::functions::{self, Body};
-use super::value::{self, Array, AreaRef, Key, Value};
+use super::value::{self, AreaRef, Array, Key, Value};
 use crate::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use crate::date::DateSystem;
 use crate::filter::Table;
@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 /// What a formula can learn about the world outside of the workbook.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Environment {
+pub struct CalculationEnvironment {
     /// The local time as the number of a date: `NOW()`.
     pub now: f64,
     /// Where the random numbers of this calculation begin.
@@ -28,7 +28,7 @@ pub struct Environment {
     pub path: Option<(String, String)>,
 }
 
-impl Default for Environment {
+impl Default for CalculationEnvironment {
     fn default() -> Self {
         Self { now: 46_023.5, seed: 1, path: None }
     }
@@ -54,14 +54,14 @@ struct Place {
 }
 
 /// Tells which formulas have their value already.
-pub(super) trait Progress {
+pub(super) trait CalculationProgress {
     fn is_pending(&self, sheet: SheetId, cell: CellRef) -> bool;
 }
 
 /// Everything has its value.
 pub(super) struct Complete;
 
-impl Progress for Complete {
+impl CalculationProgress for Complete {
     fn is_pending(&self, _: SheetId, _: CellRef) -> bool {
         false
     }
@@ -106,9 +106,9 @@ const MAX_DEPTH: u32 = 400;
 /// Evaluates formulas for a cell.
 pub struct Evaluator<'a> {
     pub(super) workbook: &'a Workbook,
-    pub(super) environment: &'a Environment,
+    pub(super) environment: &'a CalculationEnvironment,
     pub(super) shared: &'a mut Shared,
-    progress: &'a dyn Progress,
+    progress: &'a dyn CalculationProgress,
     /// Cells that have no value yet although the formula reads them.
     pub(super) pending: Vec<(SheetId, CellRef)>,
     place: Place,
@@ -121,7 +121,7 @@ pub struct Evaluator<'a> {
 /// Evaluates a formula that is in no cell, as a condition of a format is.
 pub fn evaluate(
     workbook: &Workbook,
-    environment: &Environment,
+    environment: &CalculationEnvironment,
     expression: &Expression,
     sheet: SheetId,
     cell: CellRef,
@@ -137,7 +137,7 @@ pub fn evaluate(
 /// The cells a formula refers to, or else the values it results in.
 pub(crate) fn evaluate_area(
     workbook: &Workbook,
-    environment: &Environment,
+    environment: &CalculationEnvironment,
     expression: &Expression,
     sheet: SheetId,
     cell: CellRef,
@@ -154,7 +154,7 @@ pub(crate) fn evaluate_area(
 /// union. `None` where the formula does not refer to cells.
 pub fn areas_of(
     workbook: &Workbook,
-    environment: &Environment,
+    environment: &CalculationEnvironment,
     expression: &Expression,
     sheet: SheetId,
 ) -> Option<Vec<AreaRef>> {
@@ -258,15 +258,14 @@ pub(crate) fn table_area(
 impl<'a> Evaluator<'a> {
     pub(super) fn new(
         workbook: &'a Workbook,
-        environment: &'a Environment,
+        environment: &'a CalculationEnvironment,
         shared: &'a mut Shared,
-        progress: &'a dyn Progress,
+        progress: &'a dyn CalculationProgress,
         sheet: SheetId,
         cell: CellRef,
         origin: CellRef,
     ) -> Self {
-        let offset =
-            (i64::from(cell.row) - i64::from(origin.row), i64::from(cell.column) - i64::from(origin.column));
+        let offset = (i64::from(cell.row) - i64::from(origin.row), i64::from(cell.column) - i64::from(origin.column));
         Self {
             workbook,
             environment,
@@ -359,9 +358,7 @@ impl<'a> Evaluator<'a> {
             Expression::Unknown(_) => return Err(ErrorKind::Name),
             Expression::Reference(reference) => self.reference(reference)?,
             Expression::Name { sheet, name } => self.name(sheet.as_ref(), name)?,
-            Expression::Table(reference) => {
-                Value::Area(table_area(self.workbook, reference, self.place.sheet, self.place.cell)?)
-            }
+            Expression::Table(reference) => Value::Area(table_area(self.workbook, reference, self.place.sheet, self.place.cell)?),
             Expression::Spill(inner) => {
                 let Value::Area(anchor) = self.evaluate(inner) else { return Err(ErrorKind::Reference) };
                 let start = RangeRef::cell(anchor.range.start);
@@ -554,9 +551,8 @@ impl<'a> Evaluator<'a> {
         let mut at = |evaluator: &mut Self, row: u32, column: u32| -> CellValue {
             for (slot, array) in single.iter_mut().zip(&arrays) {
                 if let Some(array) = array {
-                    *slot = Value::Single(
-                        array.broadcast(row, column).cloned().unwrap_or(CellValue::Error(ErrorKind::NotAvailable)),
-                    );
+                    *slot =
+                        Value::Single(array.broadcast(row, column).cloned().unwrap_or(CellValue::Error(ErrorKind::NotAvailable)));
                 }
             }
             let value = evaluator.apply(function, &single).unwrap_or_else(Value::from);
@@ -764,7 +760,11 @@ impl<'a> Evaluator<'a> {
             is_lifted |= matches!(function.parameter(index), b's' | b'e') && matches!(value, Value::Array(_));
             prepared.push(value);
         }
-        if is_lifted { self.lift(function, &prepared) } else { self.apply(function, &prepared) }
+        if is_lifted {
+            self.lift(function, &prepared)
+        } else {
+            self.apply(function, &prepared)
+        }
     }
 
     /// Makes a function of an expression with what is known here.
@@ -773,11 +773,7 @@ impl<'a> Evaluator<'a> {
     }
 
     /// Evaluates with names that only the expression knows: the arguments of `LET`.
-    pub(super) fn with_names(
-        &mut self,
-        names: &[Expression],
-        body: &Expression,
-    ) -> Result<Value, ErrorKind> {
+    pub(super) fn with_names(&mut self, names: &[Expression], body: &Expression) -> Result<Value, ErrorKind> {
         let known = self.scope.len();
         for [name, value] in names.as_chunks::<2>().0 {
             let Some(name) = name.as_plain_name() else {
@@ -799,7 +795,11 @@ pub(super) const MAX_ARRAY: usize = 1 << 25;
 impl Array {
     /// An array that came from cells stays one, even with one value.
     fn into_value(self) -> Value {
-        if self.len() == 1 { Value::Single(self.get(0, 0).clone()) } else { Value::Array(Arc::new(self)) }
+        if self.len() == 1 {
+            Value::Single(self.get(0, 0).clone())
+        } else {
+            Value::Array(Arc::new(self))
+        }
     }
 }
 
@@ -816,7 +816,8 @@ impl Shape {
         let columns = arrays.clone().map(Array::columns).max().unwrap_or(1);
         // The rest of the rows is one value only if it is that in each of the arrays.
         let has_tail = arrays.clone().all(|array| array.len() == 1 || (array.rows() == rows && array.columns() == columns));
-        let stored = if has_tail { arrays.filter(|array| array.len() > 1).map(Array::stored_rows).max().unwrap_or(rows) } else { rows };
+        let stored =
+            if has_tail { arrays.filter(|array| array.len() > 1).map(Array::stored_rows).max().unwrap_or(rows) } else { rows };
         Self { rows, columns, stored }
     }
 }
@@ -880,5 +881,9 @@ fn calculate(operator: BinaryOperator, left: &CellValue, right: &CellValue, date
 /// A sum that is 0 where only the error of the last digits is left: `0.3-0.2-0.1`.
 fn add(left: f64, right: f64) -> f64 {
     let sum = left + right;
-    if sum != 0.0 && sum.abs() < left.abs() * 4.5e-16 { 0.0 } else { sum }
+    if sum != 0.0 && sum.abs() < left.abs() * 4.5e-16 {
+        0.0
+    } else {
+        sum
+    }
 }

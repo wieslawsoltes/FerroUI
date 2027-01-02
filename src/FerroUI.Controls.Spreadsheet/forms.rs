@@ -182,8 +182,9 @@ impl Picker {
         input.set_text(Some(&format!("{}{}", if states_sheet { "=" } else { "" }, text.join(","))));
     }
 
-    /// Lets what is selected now stay selected after the dialog.
+    /// Lets what is selected now, and until the dialog is closed, stay selected after it.
     pub fn forget(&self) {
+        *self.subscription.borrow_mut() = None;
         self.is_used.set(false);
     }
 
@@ -213,6 +214,13 @@ impl SpreadsheetSession {
                 reference.sheet = None;
             }
             reference.to_string()
+        })
+    }
+
+    /// The absolute reference of cells on a worksheet, with its name.
+    pub(crate) fn text_of_range(&self, sheet: SheetId, range: RangeRef) -> String {
+        self.read_workbook(|workbook| {
+            workbook.absolute_reference(sheet, range).map_or_else(|| range.to_string(), |reference| reference.to_string())
         })
     }
 
@@ -421,7 +429,7 @@ impl Form {
 
     /// Choices of which one is taken.
     pub fn radio(&self, names: &[&str], value: usize) -> Radio {
-        thread_local! {
+        ferroui_base::ferro_thread_local! {
             static NUMBER: Cell<u32> = const { Cell::new(0) };
         }
         let number = NUMBER.replace(NUMBER.get() + 1);

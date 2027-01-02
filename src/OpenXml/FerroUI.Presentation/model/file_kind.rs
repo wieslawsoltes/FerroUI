@@ -67,7 +67,7 @@ impl Presentation {
         if let Some(part) = package.part_mut(self.uri()) {
             part.set_content_type(kind.form(with_macros).1);
         }
-        package.save()
+        self.file_of(&package)
     }
 }
 

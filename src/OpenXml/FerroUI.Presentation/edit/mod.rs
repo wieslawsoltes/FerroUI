@@ -4,23 +4,31 @@
 //! [`Selection`], and turns keys and the pointer into its commands. Every command is one step of the
 //! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
 
+mod accessible;
 mod animate;
 mod arrange;
 mod chart;
 mod chart_part;
 mod clipboard;
+mod compress;
 mod connector;
 mod correct;
+mod defaults;
+mod diagram;
+#[cfg(test)]
+mod diagram_tests;
 mod equation;
 #[cfg(test)]
 mod equation_tests;
 mod find;
 mod fit;
 mod insert;
+mod inspect;
 mod lists;
 mod merge;
 mod outline;
 mod points;
+mod proof;
 mod review;
 mod selection;
 mod shapes;
@@ -31,22 +39,28 @@ mod table;
 mod tests;
 mod text;
 
-pub use animate::TextBuild;
+pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel};
+pub use animate::EffectBuild;
 pub use arrange::{Alignment, Order};
-pub use ferroui_openxml_charts::{ChartTable, ChartWorkbook};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
+pub use compress::CompressOptions;
 pub use connector::{ConnectorEnd, ConnectorKind};
 pub use correct::CorrectOptions;
+pub use defaults::DefaultKind;
+pub use diagram::DiagramFormat;
 pub use equation::{EquationForm, EquationMarks, EquationSelection};
+pub use ferroui_openxml_charts::{ChartTable, ChartWorkbook};
 pub use find::{FindOptions, Statistics};
 pub use insert::{image_type, MediaFile};
+pub use inspect::Personal;
 pub use lists::ListKind;
 pub use outline::OutlineText;
+pub use proof::ProofText;
 pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
-pub use slides::{BackgroundTone, FooterDate, Footers};
+pub use slides::{BackgroundTone, FooterDate, Footers, PaperFooters};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
-pub use text::{LetterCase, Motion, TextFormat, TextView};
+pub use text::{LetterCase, Motion, TextFormat, TextLook, TextView};
 
 use crate::model::{Presentation, Sheet, SheetRef};
 use crate::render::{FieldValues, LaidSheet, RenderOptions, SlideRenderer};
@@ -85,6 +99,8 @@ enum Merge {
     Outline(usize, u32),
     /// Changing the cells of a chart.
     ChartData(u32),
+    /// Writing in the text pane of SmartArt.
+    Diagram(u32),
 }
 
 /// A sheet that was laid out, with the state it is from.
@@ -109,19 +125,20 @@ pub struct Editor {
     next_version: u64,
     saved: u64,
     laid: RefCell<Vec<Laid>>,
-    now: Option<crate::render::DateTime>,
+    now: Option<crate::render::SlideTime>,
     /// The shapes that were duplicated last, and the copies.
     duplicated: Option<(Vec<u32>, Vec<u32>)>,
 }
 
 /// How many steps can be undone.
 const HISTORY: usize = 500;
-/// How many sheets are kept laid out: the one that is edited and those beside it in the list.
+/// How many sheets are kept laid out that nothing shows. Those that are shown, as in the list of
+/// slides, are kept however many they are.
 const LAID: usize = 24;
 
 impl Editor {
     pub fn new(renderer: Rc<SlideRenderer>, document: Presentation) -> Self {
-        Self {
+        let mut editor = Self {
             renderer,
             state: State {
                 document,
@@ -141,7 +158,9 @@ impl Editor {
             laid: RefCell::default(),
             now: None,
             duplicated: None,
-        }
+        };
+        editor.complete_diagrams();
+        editor
     }
 
     pub fn document(&self) -> &Presentation {
@@ -163,13 +182,18 @@ impl Editor {
         self.state.version != self.saved
     }
 
+    /// Says that the file is not as the document any more, when something changed that is not in it.
+    pub fn mark_changed(&mut self) {
+        self.saved = u64::MAX;
+    }
+
     /// Says that the document was saved as it is now.
     pub fn mark_saved(&mut self) {
         self.saved = self.state.version;
     }
 
     /// The time for fields with the date.
-    pub fn set_now(&mut self, now: Option<crate::render::DateTime>) {
+    pub fn set_now(&mut self, now: Option<crate::render::SlideTime>) {
         if self.now != now {
             self.now = now;
             self.laid.get_mut().clear();
@@ -183,13 +207,16 @@ impl Editor {
 
     /// Edits another sheet.
     pub fn set_view(&mut self, view: SheetRef) {
-        if let SheetRef::Notes(_) | SheetRef::NotesMaster = view {
-            self.state.document.ensure_notes_master();
+        match view {
+            SheetRef::Notes(_) | SheetRef::NotesMaster => self.state.document.ensure_notes_master(),
+            SheetRef::HandoutMaster => self.state.document.ensure_handout_master(),
+            _ => {}
         }
         if self.state.view == view || self.state.document.sheet(view).is_none() {
             return;
         }
         self.state.view = view;
+        self.complete_diagrams();
         if let SheetRef::Slide(index) | SheetRef::Notes(index) = view {
             if !self.state.slides.contains(&index) {
                 self.state.slides = vec![index];
@@ -253,11 +280,28 @@ impl Editor {
             laid = self.renderer.with_slide_image(laid, &slide);
         }
         let laid = Rc::new(laid);
-        if all.len() >= LAID {
-            all.remove(0);
+        let is_shown = |laid: &Laid| Rc::strong_count(&laid.sheet) > 1;
+        if all.iter().filter(|laid| !is_shown(laid)).count() >= LAID {
+            if let Some(oldest) = all.iter().position(|laid| !is_shown(laid)) {
+                all.remove(oldest);
+            }
         }
         all.push(Laid { view, version, sheet: Rc::clone(&laid) });
         Some(laid)
+    }
+
+    /// What a page of a handout has from its master, with the number of the page; `None` when the
+    /// document has no master for them.
+    pub fn handout_page(&self, number: i32) -> Option<LaidSheet> {
+        let document = &self.state.document;
+        let mut sheet = Sheet::clone(&*document.handout_master()?);
+        let hidden = |kind| sheet.shows_in_corner(kind) == Some(false);
+        let hidden: Vec<_> = crate::model::CORNERS.into_iter().filter(|kind| hidden(*kind)).collect();
+        sheet.shapes.retain(|shape| shape.placeholder.as_ref().is_none_or(|place| !hidden.contains(&place.kind)));
+        let options =
+            RenderOptions { fields: FieldValues { number: Some(number), now: self.now }, shows_prompts: false };
+        let context = document.context(&Arc::new(sheet));
+        Some(self.renderer.lay_out(context, document.notes_size(), options, None))
     }
 
     pub fn selection(&self) -> &Selection {
@@ -312,6 +356,9 @@ impl Editor {
             self.state = before;
             return false;
         }
+        self.depth += 1;
+        self.fold_diagrams(&before);
+        self.depth -= 1;
         self.state.version = self.next_version;
         self.next_version += 1;
         if self.gesture.is_some() {

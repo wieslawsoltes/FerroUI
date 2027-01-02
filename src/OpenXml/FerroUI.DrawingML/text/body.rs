@@ -60,9 +60,19 @@ impl Autofit {
 /// A form that text is bent into (`a:prstTxWarp`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct WarpReference {
-    pub warp: TextWarp,
+    /// `None` for a text that is not bent, whatever it would inherit.
+    pub warp: Option<TextWarp>,
     pub adjusts: Vec<(SmallStr, f64)>,
 }
+
+impl WarpReference {
+    pub fn new(warp: Option<TextWarp>) -> Self {
+        Self { warp, adjusts: Vec::new() }
+    }
+}
+
+/// The name of the form of a text that is not bent.
+const NOT_BENT: &str = "textNoShape";
 
 /// `a:bodyPr`. What is `None` is inherited.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -135,10 +145,11 @@ impl BodyProperties {
                         let value = guide.attr("fmla")?.trim().strip_prefix("val")?.trim().parse().ok()?;
                         Some((SmallStr::new(guide.attr("name")?), value))
                     });
-                    properties.warp = child
-                        .attr("prst")
-                        .and_then(TextWarp::from_name)
-                        .map(|warp| Arc::new(WarpReference { warp, adjusts: adjusts.collect() }));
+                    let name = child.attr("prst").unwrap_or_default();
+                    let warp = TextWarp::from_name(name);
+                    if warp.is_some() || name == NOT_BENT {
+                        properties.warp = Some(Arc::new(WarpReference { warp, adjusts: adjusts.collect() }));
+                    }
                 }
                 "noAutofit" => properties.autofit = Some(Autofit::None),
                 "normAutofit" => {
@@ -178,11 +189,11 @@ impl BodyProperties {
         element.put_flag("upright", self.upright);
         element.put_flag("compatLnSpc", self.compatible_spacing);
         element.push_some(self.warp.as_ref().map(|reference| {
-            a("prstTxWarp").with_attr("prst", reference.warp.name()).with_child(a("avLst").with_children(
-                reference.adjusts.iter().map(|(name, value)| {
+            a("prstTxWarp").with_attr("prst", reference.warp.map_or(NOT_BENT, TextWarp::name)).with_child(
+                a("avLst").with_children(reference.adjusts.iter().map(|(name, value)| {
                     a("gd").with_attr("name", name.clone()).with_attr("fmla", format!("val {}", value.round() as i64))
-                }),
-            ))
+                })),
+            )
         }));
         element.push_some(self.autofit.map(|autofit| match autofit {
             Autofit::None => a("noAutofit"),
@@ -206,6 +217,11 @@ impl BodyProperties {
             bottom, columns, column_spacing, right_to_left_columns, from_word_art, anchor, is_centered,
             force_antialiasing, upright, compatible_spacing, warp, autofit, scene, shape,
         );
+    }
+
+    /// The form that the text is bent into.
+    pub fn bent(&self) -> Option<&Arc<WarpReference>> {
+        self.warp.as_ref().filter(|reference| reference.warp.is_some())
     }
 
     pub fn vertical(&self) -> VerticalText {

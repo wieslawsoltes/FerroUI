@@ -20,6 +20,8 @@ ferroui-geometry.workspace = true
 ferroui-graphics-contracts.workspace = true
 ferroui-openxml.workspace = true
 ferroui-rendering-contracts.workspace = true
+# The strips of TIFF pictures.
+flate2.workspace = true
 # The outlines of merged shapes.
 kurbo.workspace = true
 linesweeper.workspace = true

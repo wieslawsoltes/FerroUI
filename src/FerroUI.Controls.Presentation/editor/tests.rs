@@ -1,31 +1,39 @@
 //! Tests of the whole editor: its commands, panes, menus and questions.
 
 use super::menus::Entry;
-use super::{EditorPane, EditorStatus, EditorView, PresentationEditor};
+use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEditor, Protection};
+use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
+use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_base::{ObjectType, Point, Ref, Visual};
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBox};
+use ferroui_controls::automation::AutomationProperties;
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
+use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
-use ferroui_drawingml::fill::Fill;
+use ferroui_drawingml::color::DrawingColor;
+use ferroui_drawingml::fill::{Fill, GradientFill};
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::BuiltInStyle;
-use ferroui_drawingml::text::TextBody;
-use ferroui_drawingml::transform::EmuRect;
+use ferroui_drawingml::text::{
+    Bullet, BulletSize, TabAlignment, TextBody, TextCaps, TextSpacing, UnderlineFill, UnderlineKind,
+};
+use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
-use ferroui_openxml_charts::model::AxisKind;
+use ferroui_openxml_charts::model::{AxisKind, Crossing, MarkerSymbol, TickLabels, TickMark};
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
+use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
-use ferroui_presentation::edit::{FooterDate, Selection, TextPlace};
-use ferroui_presentation::model::{Presentation, Shape, SheetRef};
+use ferroui_presentation::edit::{FooterDate, Selection, TextPlace, TextSelection};
+use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape, SheetRef};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings};
 use ferroui_presentation::timing::{Preset, Target, Trigger};
 use ferroui_spreadsheet_core::{CellRef, CellValue, RangeRef};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -92,6 +100,8 @@ impl Stage<PresentationEditor> {
                     .is_some_and(|content| content.as_any().downcast_ref::<String>().is_some_and(|own| own == text))
         };
         let button = buttons.iter().find(is_it).unwrap_or_else(|| panic!("there is no button {text}"));
+        button.bring_into_view();
+        settle();
         let at = button.translate_point(middle(button), &self.window).unwrap();
         self.click_window(at, NONE);
     }
@@ -141,6 +151,7 @@ fn commands_run_on_every_kind_of_shape() {
             C::SaveAs,
             C::ExportPdf,
             C::ExportPictures,
+            C::ExportSvg,
             C::ExportSelection,
             C::Print,
             C::InsertPicture,
@@ -236,6 +247,7 @@ fn views_show_their_parts() {
             (C::AnimationPane, EditorPane::Animation),
             (C::SelectionPane, EditorPane::Selection),
             (C::ReuseSlides, EditorPane::Reuse),
+            (C::CheckAccessibility, EditorPane::Accessibility),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -244,6 +256,49 @@ fn views_show_their_parts() {
         }
         stage.execute(C::CommentsPane);
         assert_eq!(control.pane(), None);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_layout_is_made_with_the_commands() {
+    run(|| {
+        let stage = stage();
+        let status = || stage.control.status().unwrap();
+        assert!(!status().is_enabled(C::InsertLayout) && !status().is_enabled(C::LayoutFooters));
+        stage.execute(C::MasterView);
+        stage.execute(C::InsertLayout);
+        assert!(status().is_checked(C::LayoutTitle) && status().is_checked(C::LayoutFooters));
+        stage.execute(C::LayoutFooters);
+        assert!(!status().is_checked(C::LayoutFooters) && !status().is_enabled(C::LayoutText));
+        let canvas = stage.control.canvas();
+        let tool = EditorTool::Placeholder { kind: PlaceholderKind::Picture, is_vertical: false };
+        canvas.set_tool(tool.clone());
+        assert_eq!(status().tool, tool);
+        canvas.finish_shape(Point::new(100.0, 200.0), Point::new(400.0, 500.0));
+        assert_eq!(canvas.tool(), EditorTool::Select);
+        let kinds = stage.session.read(|editor| {
+            let sheet = editor.sheet();
+            let kinds = sheet.shapes.iter().filter_map(|shape| shape.placeholder.as_ref());
+            kinds.map(|place| place.kind).collect::<Vec<_>>()
+        });
+        assert_eq!(kinds, [PlaceholderKind::Title, PlaceholderKind::Picture]);
+
+        stage.execute(C::RenameLayout);
+        let input =
+            stage.all::<TextBox>().into_iter().rfind(|input| input.text().as_deref() == Some("Custom Layout")).unwrap();
+        input.set_text(Some("Photo"));
+        stage.press("OK");
+        assert_eq!(stage.session.read(|editor| editor.layout_name()).as_deref(), Some("Photo"));
+        assert!(status().is_enabled(C::DeleteLayout));
+        stage.execute(C::DeleteLayout);
+
+        stage.execute(C::InsertMaster);
+        assert!(status().is_checked(C::PreserveMaster) && status().is_checked(C::LayoutText));
+        stage.execute(C::DeleteLayout);
+        assert!(!status().is_enabled(C::DeleteLayout), "the only master stays");
+        stage.execute(C::CloseMaster);
+        assert_eq!(stage.slide_count(), 1);
         stage.close();
     });
 }
@@ -409,7 +464,7 @@ fn the_format_pane_reads_and_writes() {
         stage.all::<Expander>().iter().for_each(|section| section.set_is_expanded(true));
         settle();
         let number = |name: &str| {
-            let label = stage.all::<ferroui_controls::TextBlock>();
+            let label = stage.all::<TextBlock>();
             let label =
                 label.iter().find(|label| label.text().as_deref() == Some(name) && label.is_effectively_visible());
             let row = label.unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap();
@@ -456,6 +511,125 @@ fn the_format_pane_reads_and_writes() {
         stage.select(&[]);
         let shown: Vec<_> = stage.all::<Expander>().into_iter().filter(|section| section.is_visible()).collect();
         assert_eq!(shown.len(), 1);
+        stage.close();
+    });
+}
+
+#[test]
+fn the_format_pane_has_fonts_bullets_and_paragraphs() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("First\nSecond");
+        stage.select(&[id]);
+        stage.execute(C::Numbering);
+        stage.execute(C::FormatPane);
+        stage.all::<Expander>().iter().for_each(|section| section.set_is_expanded(true));
+        settle();
+        let row = |name: &str| {
+            let labels = stage.all::<TextBlock>();
+            let label =
+                labels.iter().find(|label| label.text().as_deref() == Some(name) && label.is_effectively_visible());
+            label.unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
+        };
+        let number = |name: &str, value: f64| {
+            let mut found = Vec::new();
+            all::<NumericUpDown>(&row(name), &mut found);
+            found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(value)));
+            settle();
+        };
+        let choose = |name: &str, index: i32| {
+            let mut found = Vec::new();
+            all::<ComboBox>(&row(name), &mut found);
+            found[0].set_selected_index(index);
+            settle();
+        };
+        let format = || stage.session.read(|editor| editor.text_format());
+
+        number("Start at", 5.0);
+        number("Bullet size", 80.0);
+        let paragraph = format().paragraph;
+        assert!(matches!(paragraph.bullet, Some(Bullet::Auto { start: Some(5), .. })), "{:?}", paragraph.bullet);
+        assert_eq!(paragraph.bullet_size, Some(BulletSize::Percent(80_000)));
+
+        choose("Underline", 3);
+        choose("Capitals", 1);
+        number("Raised by", 30.0);
+        let characters = format().characters;
+        assert_eq!(characters.underline, Some(UnderlineKind::Double));
+        assert_eq!((characters.caps, characters.baseline), (Some(TextCaps::Small), Some(30_000)));
+        let mut color = Vec::new();
+        all::<ColorButton>(&row("Underline color"), &mut color);
+        color[0].palette().pick(PaletteColor::of_color(ferroui_base::media::Color::from_rgb(255, 0, 0)));
+        assert!(matches!(format().characters.underline_fill, Some(UnderlineFill::Own(Fill::Solid(_)))));
+
+        number("Before text", 1.0);
+        choose("Special", 1);
+        number("By", 0.25);
+        number("Spacing before", 12.0);
+        choose("Line spacing", 3);
+        number("Height of a line", 30.0);
+        let paragraph = format().paragraph;
+        assert_eq!((paragraph.margin_start, paragraph.indent), (Some(EMU_PER_INCH), Some(EMU_PER_INCH / 4)));
+        assert_eq!(paragraph.space_before, Some(TextSpacing::Points(1_200)));
+        assert_eq!(paragraph.line_spacing, Some(TextSpacing::Points(3_000)));
+
+        stage.press("Add Tab Stop");
+        stage.press("Add Tab Stop");
+        number("Tab stop 1", 2.5);
+        let tabs = || format().paragraph.tabs.map(|tabs| tabs.to_vec()).unwrap_or_default();
+        let places: Vec<_> = tabs().iter().map(|tab| tab.position).collect();
+        // They stay in their order.
+        assert_eq!(places, [2 * EMU_PER_INCH, 5 * EMU_PER_INCH / 2]);
+        choose("Text at it", 2);
+        assert_eq!(tabs()[0].alignment, TabAlignment::Right);
+        choose("Text at it", 4);
+        assert_eq!(tabs().len(), 1);
+
+        // All of it is one step each, and can be undone.
+        while stage.session.read(|editor| editor.undo_name().is_some()) {
+            stage.execute(C::Undo);
+        }
+        stage.close();
+    });
+}
+
+#[test]
+fn a_part_of_the_format_pane_is_opened() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("Text");
+        let open = |stage: &Stage<PresentationEditor>| -> Vec<String> {
+            let sections = stage.all::<Expander>().into_iter().filter(|part| part.is_visible() && part.is_expanded());
+            let title = |part: Ref<Expander>| part.header()?.as_any().downcast_ref::<String>().cloned();
+            sections.filter_map(title).collect()
+        };
+        stage.select(&[]);
+        assert!(!stage.control.status().unwrap().is_enabled(C::AltText), "nothing is selected");
+        stage.select(&[id]);
+        for (command, section) in [
+            (C::FontOptions, FormatSection::Font),
+            (C::ParagraphOptions, FormatSection::Paragraph),
+            (C::SizeOptions, FormatSection::Size),
+            (C::AltText, FormatSection::AltText),
+        ] {
+            stage.execute(command);
+            settle();
+            assert_eq!(stage.control.pane(), Some(EditorPane::Format));
+            assert_eq!(open(&stage), [section.title()]);
+        }
+        use FormatSection as Part;
+        for section in [Part::Fill, Part::Line, Part::TextFill, Part::Shadow, Part::Rotation, Part::TextBox] {
+            assert!(stage.control.show_format(section), "{section:?}");
+        }
+        // There are no bullets, and no picture.
+        assert!(!stage.control.status().unwrap().is_enabled(C::BulletOptions));
+        assert!(!stage.control.show_format(Part::Bullets));
+        assert!(!stage.control.show_format(Part::Picture));
+        stage.execute(C::Bullets);
+        stage.execute(C::BulletOptions);
+        assert_eq!(open(&stage), [Part::Bullets.title()]);
+        stage.select(&[]);
+        assert!(stage.control.show_format(Part::Background));
         stage.close();
     });
 }
@@ -562,6 +736,18 @@ fn questions_do_what_they_ask_for() {
         assert!(!stage.control.has_dialog());
         assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
 
+        // What the pointer does without a click is beside the link, and can be taken away.
+        stage.execute(C::HoverAction);
+        stage.window.key_text_input("www.example.com/other");
+        stage.key(Key::Enter, NONE);
+        let over = || stage.session.read(|editor| editor.hover_link()).map(|(action, _)| action);
+        assert_eq!(over(), Some(LinkAction::Open("https://www.example.com/other".into())));
+        assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
+        stage.execute(C::HoverAction);
+        stage.press("Remove");
+        assert_eq!(over(), None);
+        assert_eq!(stage.session.read(|editor| editor.link()).map(|(action, _)| action), link);
+
         stage.execute(C::HeaderFooter);
         stage
             .all::<CheckBox>()
@@ -624,10 +810,9 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
         select(Part::Axis(values));
         assert!(has("Axis Options") && !has("Chart Options") && !has("Size & Position"));
         let row = |name: &str| {
-            let labels = stage.all::<ferroui_controls::TextBlock>();
-            let is_it = |label: &&Ref<ferroui_controls::TextBlock>| {
-                label.text().as_deref() == Some(name) && label.is_effectively_visible()
-            };
+            let labels = stage.all::<TextBlock>();
+            let is_it =
+                |label: &&Ref<TextBlock>| label.text().as_deref() == Some(name) && label.is_effectively_visible();
             labels.iter().find(is_it).unwrap_or_else(|| panic!("no {name}")).visual_parent().unwrap()
         };
         let input = |name: &str| {
@@ -649,6 +834,27 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
         assert_eq!(axis().number_format.as_deref(), Some("0.0"));
         write("Maximum", "");
         assert_eq!(axis().maximum, None);
+        let choose = |name: &str, index: i32| {
+            // A section can have the name of its first row.
+            let mut found = Vec::new();
+            for label in stage.all::<TextBlock>() {
+                if label.text().as_deref() == Some(name) && label.is_effectively_visible() {
+                    all::<ComboBox>(&label.visual_parent().unwrap(), &mut found);
+                }
+            }
+            found[0].set_selected_index(index);
+            settle();
+        };
+        choose("Major tick marks", 3);
+        choose("Labels", 1);
+        choose("Display units", 2);
+        assert_eq!((axis().major_tick, axis().tick_labels), (TickMark::Cross, TickLabels::High));
+        assert!(axis().display_unit.is_some_and(|unit| unit.divisor == 1_000.0 && unit.label.is_some()));
+        choose("Display units", 0);
+        assert_eq!(axis().display_unit, None);
+        choose("Other axis crosses", 3);
+        write("Crosses at", "2.5");
+        assert_eq!(space().axis(axis().crosses_axis).unwrap().crossing, Crossing::At(2.5));
 
         select(Part::Series { group: 0, series: 1 });
         assert!(has("Series Options") && has("Fill") && !has("Label Options"));
@@ -663,6 +869,36 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
             stage.session.read(|editor| editor.chart_series_kind()).map(|(index, _, other)| (index, other)),
             Some((2, true))
         );
+
+        // A fill can be automatic, and "No fill" can be chosen after it.
+        let fill = || space().series().nth(1).unwrap().1.properties.fill.clone();
+        let check = |name: &str| {
+            let has_name = |check: &Ref<CheckBox>| {
+                check.content().and_then(|text| text.downcast_ref::<String>().cloned()).as_deref() == Some(name)
+            };
+            let mut found = stage.all::<CheckBox>().into_iter().filter(has_name);
+            found.find(|check| check.is_effectively_visible()).unwrap_or_else(|| panic!("no {name}"))
+        };
+        select(Part::Series { group: 0, series: 1 });
+        choose("Fill", 6);
+        assert_eq!(fill(), None);
+        choose("Fill", 0);
+        assert_eq!(fill(), Some(Fill::None));
+
+        // A line has marks, and can be a curve.
+        let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
+        stage.session.edit(|editor| editor.set_chart_series_kind(2, line, false));
+        settle();
+        let series = || space().series().nth(2).unwrap().1.clone();
+        select(Part::Series { group: 1, series: 0 });
+        choose("Marker", 4);
+        let mut found = Vec::new();
+        all::<NumericUpDown>(&row("Marker size"), &mut found);
+        found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(9.0)));
+        let marker = series().marker.unwrap();
+        assert_eq!((marker.symbol, marker.size), (Some(MarkerSymbol::Diamond), Some(9.0)));
+        check("Smoothed line").set_is_checked(Some(true));
+        assert!(series().is_smooth);
 
         // The data has as many categories as it had series before.
         let size = || space().series().map(|(_, series)| series.values.values.len()).collect::<Vec<_>>();
@@ -811,6 +1047,38 @@ fn slides_are_exported_as_pictures() {
         assert!((150..160).contains(&size(&shape)[0]), "{:?}", size(&shape));
         stage.select(&[]);
         assert!(stage.session.selection_png(options).is_none());
+
+        // An SVG picture of the slide looks as the slide does. It is put on another one to see it.
+        stage.session.edit(|editor| {
+            let sheet = editor.sheet();
+            let mut shape = Shape::clone(sheet.shape(id).unwrap());
+            shape.style = None;
+            let gradient = GradientFill::linear(45.0, [0xFF_0000, 0x00_80FF].map(DrawingColor::rgb));
+            shape.properties_mut().fill = Some(Fill::Gradient(Box::new(gradient)));
+            editor.insert_shape("Insert Shape", shape, "Gradient");
+            editor.move_shapes(3 * EMU_PER_INCH, EMU_PER_INCH);
+            editor.rotate_shapes(30.0);
+        });
+        let svg = stage.session.slide_svg(0, options).unwrap();
+        assert!(svg.contains("aria-label=\"Text\"") && svg.contains("<linearGradient"), "{svg}");
+        let pixels = |slide: usize| {
+            stage.session.edit(|editor| editor.set_view(SheetRef::Slide(slide)));
+            crate::export::pixels_of(&stage.session).unwrap().2
+        };
+        let before = pixels(0);
+        stage.session.edit(|editor| editor.new_slide(Some((0, 6))));
+        let picture = stage.session.edit(|editor| {
+            let picture = editor.insert_picture(&svg.as_bytes().into(), "slide.svg", Some(Point::new(640.0, 360.0)));
+            let whole = Transform2D::new(EmuRect::new(0, 0, 12_192_000, 6_858_000));
+            assert!(editor.set_transform("Size", picture.unwrap(), whole));
+            picture
+        });
+        assert!(picture.is_some());
+        let after = pixels(1);
+        assert!(before.iter().any(|value| *value != 255));
+        let differences = before.iter().zip(&after).map(|(one, two)| f64::from(one.abs_diff(*two)));
+        let mean = differences.sum::<f64>() / before.len() as f64;
+        assert!(mean < 0.2, "{mean}");
         for is_video in [true, false] {
             let (_, poster) = crate::export::poster(is_video).unwrap();
             assert!(stage.session.read(|editor| editor.image_size(&poster)).is_some());
@@ -832,6 +1100,619 @@ fn another_presentation_takes_the_place_of_one() {
         stage.control.set_session(None);
         settle();
         assert!(stage.control.status().is_none() && !stage.control.execute(C::NewSlide));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_screen_reader_reads_the_text_of_a_slide() {
+    use ferroui_controls::automation::peers::ControlAutomationPeer;
+    use ferroui_controls::automation::provider::{
+        ITextProvider, ITextProvider2, ITextRangeProvider, TextAttribute, TextAttributeValue, TextUnit,
+    };
+    fn read(range: &Rc<dyn ITextRangeProvider>) -> String {
+        range.get_text(None).unwrap()
+    }
+
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One two\nthree");
+        let (row, picture) = stage.session.edit(|editor| {
+            let row = editor.insert_table(1, 2, None, BuiltInStyle::DEFAULT).unwrap();
+            (row, editor.insert_picture(&Arc::from(PICTURE), "two", None).unwrap())
+        });
+        let cell = TextPlace { shape: row, cell: Some((0, 1)) };
+        stage.session.edit(|editor| {
+            editor.select(Selection::text(cell, TextSelection::default()));
+            editor.insert_text("cell")
+        });
+        settle();
+        let canvas = stage.control.slide_editor().canvas().clone();
+        let peer = ControlAutomationPeer::create_peer_for_element(&canvas);
+        let text = peer.get_provider::<dyn ITextProvider>().unwrap();
+        let all = text.document_range().unwrap();
+        let start = read(&all).find("One two").unwrap();
+        assert!(read(&all).ends_with("One two\nthree\n\ncell\n\u{FFFC}\n"), "{:?}", read(&all));
+        let caret = peer.get_provider::<dyn ITextProvider2>().unwrap().get_caret_range().unwrap().range.unwrap();
+        assert_eq!(caret.text_offsets().unwrap(), Some(start + 19..start + 19));
+        for (unit, wanted) in [
+            (TextUnit::Word, "two"),
+            (TextUnit::Line, "One two\n"),
+            (TextUnit::Paragraph, "One two\n"),
+            (TextUnit::Format, "One two\n"),
+        ] {
+            let range = text.range_from_offsets(start + 5..start + 5).unwrap().unwrap();
+            range.expand_to_enclosing_unit(unit).unwrap();
+            assert_eq!(read(&range), wanted, "{unit:?}");
+        }
+
+        // What is under a point, and where text is.
+        let found = all.find_text("THREE", false, true).unwrap().unwrap();
+        let place = found.get_bounding_rectangles().unwrap()[0];
+        let hit = text.range_from_point(place.center()).unwrap().text_offsets().unwrap().unwrap();
+        assert!((start + 9..start + 12).contains(&hit.start), "{hit:?}");
+        assert_eq!(text.get_visible_ranges().unwrap().len(), 1);
+
+        // The selection goes both ways.
+        let told = Rc::new(Cell::new(0));
+        let count = Rc::clone(&told);
+        let watch = text.text_selection_changed(Rc::new(move || count.set(count.get() + 1))).unwrap();
+        let word = all.find_text("two", false, false).unwrap().unwrap();
+        word.select().unwrap();
+        assert!(told.get() > 0);
+        watch.dispose();
+        stage.execute(C::Bold);
+        assert_eq!(read(&text.get_selection().unwrap()[0]), "two");
+        let bold = |range: &Rc<dyn ITextRangeProvider>| range.get_attribute_value(TextAttribute::FontWeight).unwrap();
+        assert_eq!((bold(&word), bold(&all)), (TextAttributeValue::Integer(700), TextAttributeValue::Mixed));
+        assert!(text.replace_text(start + 4..start + 7, "2").unwrap());
+        assert!(read(&text.document_range().unwrap()).contains("One 2\nthree\n"));
+        // A range over several shapes selects them.
+        text.range_from_offsets(start..start + 17).unwrap().unwrap().select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [one, row]);
+
+        // The shapes are in the text.
+        let all = text.document_range().unwrap();
+        let children = all.get_children().unwrap();
+        assert_eq!(children, peer.get_children().to_vec());
+        let table = children.iter().rev().nth(1).unwrap();
+        assert_eq!(read(&text.range_from_child(table).unwrap()), "\ncell\n");
+        let sign = text.range_from_child(children.last().unwrap()).unwrap();
+        assert_eq!(read(&sign), "\u{FFFC}\n");
+        sign.select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().single()), Some(picture));
+        stage.control.set_is_read_only(true);
+        assert!(!text.replace_text(start..start + 3, "x").unwrap_or(false));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_screen_reader_finds_and_changes_what_is_on_a_slide() {
+    use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
+    use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider, IValueProvider};
+
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One");
+        let table = stage.session.edit(|editor| editor.insert_table(2, 3, None, BuiltInStyle::DEFAULT)).unwrap();
+        stage.session.edit(|editor| editor.select(Selection::default()));
+        settle();
+        let canvas = stage.control.slide_editor().canvas().clone();
+        let peer = ControlAutomationPeer::create_peer_for_element(&canvas);
+        assert_eq!(peer.get_automation_control_type(), AutomationControlType::Document);
+        assert!(peer.get_name().starts_with("Slide 1"), "{}", peer.get_name());
+
+        let told = Rc::new(Cell::new(0));
+        let count = Rc::clone(&told);
+        let changed = peer.children_changed(move || count.set(count.get() + 1));
+        let find = |kind: AutomationControlType, name: &str| -> Ref<AutomationPeer> {
+            let all = peer.get_children();
+            let named = |child: &&Ref<AutomationPeer>| {
+                child.get_automation_control_type() == kind && child.get_name().starts_with(name)
+            };
+            all.iter().find(named).cloned().unwrap_or_else(|| panic!("there is no {name}"))
+        };
+        let shape = find(AutomationControlType::Edit, "Rectangle");
+        let value = shape.get_provider::<dyn IValueProvider>().unwrap();
+        assert_eq!((value.value().as_deref(), value.is_read_only()), (Some("One"), false));
+        value.set_value(Some("Another\nText")).unwrap();
+        assert_eq!(value.value().as_deref(), Some("Another\nText"));
+        value.set_value(Some("")).unwrap();
+        assert_eq!(value.value().as_deref(), Some(""));
+        stage.execute(C::Undo);
+        stage.execute(C::Undo);
+        assert_eq!(value.value().as_deref(), Some("One"));
+
+        stage.select(&[]);
+
+        // Where it is in the window, and that it can be selected.
+        let bounds = stage.session.read(|editor| editor.laid().shape(one).unwrap().bounds());
+        let corner = canvas.translate_point(canvas.to_canvas(bounds.position()), &stage.window).unwrap();
+        let place = shape.get_bounding_rectangle();
+        assert!((place.x - corner.x).abs() < 1.0 && (place.y - corner.y).abs() < 1.0, "{place:?} {corner:?}");
+        let item = shape.get_provider::<dyn ISelectionItemProvider>().unwrap();
+        assert!(!item.is_selected());
+        item.select().unwrap();
+        assert!(item.is_selected());
+        let grid = find(AutomationControlType::Table, "Table");
+        grid.get_provider::<dyn ISelectionItemProvider>().unwrap().add_to_selection().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [one, table]);
+        assert_eq!(
+            peer.get_provider::<dyn ISelectionProvider>().unwrap().get_selection(),
+            [shape.clone(), grid.clone()]
+        );
+
+        let cells = grid.get_children();
+        assert_eq!(cells.len(), 6);
+        assert_eq!(cells[4].get_name(), "Row 2, Column 2");
+        assert_eq!(cells[4].get_parent(), Some(grid));
+        cells[4].get_provider::<dyn IValueProvider>().unwrap().set_value(Some("42")).unwrap();
+        assert_eq!(cells[4].get_name(), "42");
+        cells[4].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        let selected = stage.session.read(|editor| editor.selection().cells).unwrap();
+        assert!(selected.contains(1, 1) && !selected.contains(0, 0));
+
+        // A shape that is gone has no more to say.
+        assert_eq!(told.get(), 0);
+        stage.select(&[one]);
+        stage.execute(C::Delete);
+        assert_eq!(told.get(), 1);
+        assert!(!shape.is_element_available());
+        assert_eq!(shape.get_provider::<dyn IValueProvider>().and_then(|value| value.value()), None);
+        drop(changed);
+
+        // The list has every slide.
+        stage.session.edit(|editor| editor.duplicate_slides());
+        settle();
+        let panel = stage.control.slide_list().panel().clone();
+        let slides = ControlAutomationPeer::create_peer_for_element(&panel).get_children();
+        assert_eq!(slides.len(), stage.session.read(|editor| editor.document().slide_count()));
+        assert!(slides[1].get_name().starts_with("Slide 2"));
+        slides[0].get_provider::<dyn ISelectionItemProvider>().unwrap().select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
+        stage.close();
+    });
+}
+
+#[test]
+fn smart_art_is_edited_on_the_slide_and_in_its_pane() {
+    run(|| {
+        let stage = stage();
+        let frame = stage
+            .session
+            .edit(|editor| editor.insert_diagram(LayoutKind::BasicBlockList, &[(0, "One"), (0, "Two"), (0, "Three")]));
+        let frame = frame.unwrap();
+        settle();
+        let texts = || {
+            let outline = stage.session.read(|editor| editor.diagram_outline()).unwrap_or_default();
+            outline.into_iter().map(|entry| entry.text).collect::<Vec<_>>()
+        };
+        let selected = || stage.session.read(|editor| editor.selection().shapes.clone());
+        let canvas = stage.control.slide_editor().canvas();
+        let at = |x: f64, y: f64| {
+            let bounds = stage.session.read(|editor| editor.laid().shape(frame).unwrap().bounds());
+            let point = Point::new(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+            canvas.translate_point(canvas.to_canvas(point), &stage.window).unwrap()
+        };
+        // A click takes a shape of the graphic at once, and its empty ground the whole.
+        let node = stage.session.read(|editor| {
+            let laid = editor.laid();
+            let shapes = &laid.shape(frame).unwrap().children;
+            let first = shapes.iter().find(|laid| laid.shape.text.is_some()).unwrap();
+            (first.shape.id, first.bounds())
+        });
+        let edge = Point::new(node.1.x + 6.0, node.1.y + 6.0);
+        let edge = canvas.translate_point(canvas.to_canvas(edge), &stage.window).unwrap();
+        stage.click_window(at(0.01, 0.01), NONE);
+        assert_eq!(selected(), [frame]);
+        stage.click_window(edge, NONE);
+        assert_eq!(selected(), [node.0]);
+        let status = stage.control.status().unwrap();
+        assert!(status.diagram.unwrap().has_node && status.is_enabled(C::AddNodeBelow));
+        assert!(!status.is_enabled(C::DiagramPicture) && !status.is_enabled(C::AddAssistant));
+        stage.execute(C::MoveNodeDown);
+        assert_eq!(texts(), ["Two", "One", "Three"]);
+        stage.execute(C::AddNodeAfter);
+        assert_eq!(texts(), ["Two", "One", "", "Three"]);
+        // What is typed goes into the new shape, and is seen in the pane.
+        stage.execute(C::DiagramTextPane);
+        let outline = stage.all::<DiagramOutline>().pop().unwrap();
+        assert_eq!(outline.inputs().len(), 4);
+        canvas.focus();
+        stage.window.key_text_input("New");
+        settle();
+        assert_eq!(texts(), ["Two", "One", "New", "Three"]);
+        assert_eq!(outline.inputs()[2].text().as_deref(), Some("New"));
+        // What is typed in the pane is one step, and seen on the slide.
+        outline.go_to(0, 3);
+        settle();
+        for letter in ["x", "y"] {
+            stage.window.key_text_input(letter);
+            settle();
+        }
+        assert_eq!(texts(), ["Twoxy", "One", "New", "Three"]);
+        stage.key(Key::Tab, NONE);
+        assert_eq!(texts().len(), 4);
+        stage.execute(C::Undo);
+        assert_eq!(outline.inputs()[0].text().as_deref(), Some("Two"));
+        assert!(stage.control.status().unwrap().is_checked(C::DiagramTextPane));
+        // Without a graphic the pane has no lines.
+        stage.session.edit(|editor| editor.select(Selection::shape(frame)));
+        stage.execute(C::ReverseDiagram);
+        assert!(stage.control.status().unwrap().is_checked(C::ReverseDiagram));
+        stage.execute(C::DiagramToShapes);
+        assert!(stage.control.status().unwrap().diagram.is_none() && outline.inputs().is_empty());
+        stage.close();
+    });
+}
+
+/// A checker to which every word with a `q` is wrong.
+#[derive(Default)]
+struct Words {
+    right: RefCell<Vec<String>>,
+}
+
+impl ISpellChecker for Words {
+    fn check_spelling(&self, text: Rc<[u16]>, _: Option<&str>, done: SpellCheckCompletion) {
+        let mut errors = Vec::new();
+        let mut start = 0;
+        for word in text.split(|unit| *unit == 0x20 || *unit == 0x2E) {
+            let known = String::from_utf16_lossy(word);
+            if known.contains('q') && !self.right.borrow().contains(&known) {
+                errors.push(SpellingError::new(start, word.len()));
+            }
+            start += word.len() + 1;
+        }
+        done(errors);
+    }
+
+    fn suggestions(&self, word: &str, _: Option<&str>) -> Vec<String> {
+        vec![word.replace('q', "k"), word.replace('q', "g")]
+    }
+
+    fn ignore_word(&self, word: &str) {
+        self.right.borrow_mut().push(word.to_owned());
+    }
+
+    fn add_to_dictionary(&self, word: &str) {
+        self.ignore_word(word);
+    }
+}
+
+#[test]
+fn wrong_words_are_marked_and_corrected() {
+    run(|| {
+        register_spell_checker(Rc::new(Words::default()));
+        let stage = stage();
+        assert!(stage.control.notes_box().is_spell_check_enabled());
+        let shape = stage.add("A qat and a doq on on the mat");
+        let (canvas, session) = (stage.control.slide_editor().canvas(), &stage.session);
+        let words = || {
+            let mut found = Vec::new();
+            session.read(|editor| {
+                session.visit_mistakes(editor, &mut |place, range| {
+                    found.push(editor.text_body(place).unwrap().text_in(range));
+                });
+            });
+            settle();
+            found
+        };
+        let text = || session.read(|editor| editor.text_body(TextPlace { shape, cell: None }).unwrap().text());
+        words();
+        assert_eq!(words(), ["qat", "doq", "on"]);
+        assert_eq!(canvas.mistakes(session).len(), 3);
+        // A word is wrong only when it is done.
+        session.edit(|editor| editor.edit_shape(TextPlace { shape, cell: None }, false));
+        canvas.focus();
+        for letter in [" ", "q", "u"] {
+            stage.window.key_text_input(letter);
+            settle();
+            words();
+            assert_eq!(words(), ["qat", "doq", "on"], "after {letter}");
+        }
+        stage.window.key_text_input(" ");
+        settle();
+        words();
+        assert_eq!(words(), ["qat", "doq", "on", "qu"]);
+        // The menu of a wrong word has what may have been meant.
+        let pick = |name: &str| {
+            let menu = stage.control.canvas_menu();
+            let entry = menu.iter().find_map(|entry| match entry {
+                Entry::Other(label, _, run) if label == name => Some(Rc::clone(run)),
+                _ => None,
+            });
+            entry.unwrap_or_else(|| panic!("no {name} in the menu"))(&stage.control);
+            settle();
+            words();
+        };
+        let find = |misspelled: &str| {
+            session.edit(|editor| {
+                let found = editor.text_body(TextPlace { shape, cell: None }).unwrap().find(misspelled, true, true);
+                editor.select(Selection::text(TextPlace { shape, cell: None }, TextSelection::range(found[0])));
+            });
+        };
+        find("doq");
+        pick("dog");
+        assert_eq!(text(), "A qat and a dog on on the mat qu ");
+        find("qu");
+        pick("Ignore");
+        assert_eq!(words(), ["qat", "on"]);
+        assert!(stage.control.status().unwrap().is_checked(C::SkipSpelling));
+        // The pane goes from word to word, also to those on other slides.
+        stage.execute(C::DuplicateSlide);
+        stage.execute(C::Spelling);
+        let sentence = || {
+            let shown = stage.all::<TextBlock>().into_iter().filter(|text| text.is_effectively_visible());
+            shown.filter_map(|text| text.text()).collect::<Vec<_>>()
+        };
+        let selected = || {
+            session.read(|editor| {
+                let (_, text, body) = editor.edited_text().unwrap();
+                (editor.slide().unwrap(), body.text_in(text.to_range()))
+            })
+        };
+        assert!(sentence().iter().any(|text| text == "Not in the dictionary"));
+        assert_eq!(selected(), (1, "qat".to_owned()));
+        stage.press("Change All");
+        assert_eq!(selected(), (1, "on".to_owned()));
+        stage.press("Delete");
+        assert_eq!(selected(), (0, "on".to_owned()));
+        assert_eq!(text(), "A kat and a dog on on the mat qu ");
+        stage.press("Ignore Once");
+        assert!(sentence().iter().any(|text| text.starts_with("The spelling check is complete")), "{:?}", sentence());
+        session.edit(|editor| editor.set_view(SheetRef::Slide(1)));
+        assert_eq!(text(), "A kat and a dog on the mat qu ");
+        stage.execute(C::CheckSpelling);
+        assert!(!stage.control.notes_box().is_spell_check_enabled());
+        assert!(!session.checks_spelling() && canvas.mistakes(session).is_empty());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_final_presentation_is_changed_only_when_the_user_wants_to() {
+    run(|| {
+        let stage = stage();
+        let shape = stage.add("One");
+        stage.select(&[shape]);
+        assert!(stage.control.status().unwrap().is_enabled(C::Delete));
+        stage.execute(C::MarkAsFinal);
+        assert_eq!(stage.control.protection(), Some(Protection::Final));
+        let status = stage.control.status().unwrap();
+        assert!(status.is_checked(C::MarkAsFinal) && !status.is_enabled(C::Delete) && !status.is_enabled(C::Undo));
+        assert!(stage.control.slide_editor().is_read_only() && stage.control.notes_box().is_read_only());
+        // Not even what the application allows helps.
+        stage.control.set_is_read_only(true);
+        assert!(!stage.control.status().unwrap().is_enabled(C::EditAnyway));
+        stage.control.set_is_read_only(false);
+        assert!(stage.control.slide_editor().is_read_only());
+        stage.press("Edit Anyway");
+        assert_eq!(stage.control.protection(), None);
+        assert!(stage.control.status().unwrap().is_enabled(C::Delete) && !stage.control.slide_editor().is_read_only());
+        assert!(!stage.session.read(|editor| editor.document().is_final()));
+    });
+}
+
+#[test]
+fn a_file_with_a_password_is_opened_with_it() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-password-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("secret.pptx");
+        let stage = stage();
+        std::fs::write(&path, stage.session.document().save().unwrap()).unwrap();
+        assert!(stage.control.open_path(&path) && !stage.control.has_dialog());
+        stage.execute(C::EncryptWithPassword);
+        for input in stage.all::<TextBox>().into_iter().filter(|input| input.password_char() != '\0') {
+            input.set_text(Some("one"));
+        }
+        stage.control.accept_dialog();
+        settle();
+        assert!(!stage.control.has_dialog() && stage.session.read(|editor| editor.is_modified()));
+        stage.execute(C::Save);
+        settle();
+        assert!(!stage.session.read(|editor| editor.is_modified()));
+        assert!(ferroui_openxml_encryption::is_encrypted(&std::fs::read(&path).unwrap()));
+
+        stage.execute(C::NewPresentation);
+        assert_eq!(stage.session.document().password(), None);
+        assert!(stage.control.open_path(&path) && stage.control.has_dialog());
+        stage.window.key_text_input("two");
+        stage.key(Key::Enter, NONE);
+        assert!(stage.control.has_dialog() && stage.session.path().is_none(), "another password does not open it");
+        stage.control.accept_dialog();
+        stage.key(Key::Escape, NONE);
+        assert!(!stage.control.has_dialog() && stage.session.path().is_none());
+        assert!(stage.control.open_path(&path));
+        stage.window.key_text_input("one");
+        stage.key(Key::Enter, NONE);
+        assert!(!stage.control.has_dialog());
+        assert_eq!(stage.session.path().as_deref(), Some(&*path));
+        assert_eq!(stage.session.document().password(), Some("one"));
+        std::fs::remove_dir_all(&folder).unwrap();
+    });
+}
+
+#[test]
+fn a_password_to_modify_is_asked_for() {
+    run(|| {
+        let stage = stage();
+        stage.add("One");
+        stage.execute(C::ModifyPassword);
+        let type_both = |first: &str, second: &str| {
+            let boxes: Vec<Ref<TextBox>> =
+                stage.all::<TextBox>().into_iter().filter(|input| input.password_char() != '\0').collect();
+            assert_eq!(boxes.len(), 2);
+            boxes[0].set_text(Some(first));
+            boxes[1].set_text(Some(second));
+            stage.control.accept_dialog();
+            settle();
+        };
+        type_both("one", "two");
+        assert!(stage.control.has_dialog(), "two different passwords are no password");
+        type_both("one", "one");
+        assert!(!stage.control.has_dialog());
+        // Who sets the password can go on.
+        assert_eq!(stage.control.protection(), None);
+        assert!(stage.session.read(|editor| editor.document().has_write_password()));
+
+        let saved = stage.session.document().save().unwrap();
+        stage.session.open(Presentation::open(saved).unwrap(), None);
+        settle();
+        assert_eq!(stage.control.protection(), Some(Protection::Password));
+        assert!(stage.control.has_dialog() && stage.control.slide_editor().is_read_only());
+        stage.window.key_text_input("two");
+        stage.key(Key::Enter, NONE);
+        assert!(stage.control.has_dialog() && stage.control.slide_editor().is_read_only());
+        stage.key(Key::Escape, NONE);
+        assert!(!stage.control.has_dialog() && !stage.control.status().unwrap().is_enabled(C::NewSlide));
+        stage.press("Enter Password…");
+        stage.window.key_text_input("one");
+        stage.key(Key::Enter, NONE);
+        assert!(!stage.control.has_dialog() && !stage.control.slide_editor().is_read_only());
+        stage.execute(C::NewSlide);
+        assert_eq!(stage.control.protection(), None);
+    });
+}
+
+#[test]
+fn issues_of_accessibility_are_fixed_in_their_pane() {
+    run(|| {
+        let stage = stage();
+        let session = Rc::clone(&stage.session);
+        session.edit(|editor| {
+            editor.insert_picture(&Arc::from(PICTURE), "one", None).unwrap();
+            editor.insert_picture(&Arc::from(PICTURE), "two", None).unwrap();
+            editor.insert_table(2, 2, None, "").unwrap();
+            editor.change_table_properties(|table| table.first_row = false);
+        });
+        let count = || session.read(|editor| editor.accessibility_issues().len());
+        stage.execute(C::CheckAccessibility);
+        // The two pictures, the table, and the slide without a title.
+        assert_eq!(count(), 4);
+        let lists = stage.all::<ListBox>();
+        let list = lists.iter().find(|list| list.items().count() == 4).unwrap();
+        list.set_selected_index(1);
+        settle();
+        assert_eq!(session.read(|editor| editor.selected()[0].shape.name.to_string()), "one");
+        let box_of = |name: &str| {
+            let boxes = stage.all::<TextBox>();
+            let name = Some(name.to_owned());
+            boxes.into_iter().find(|input| AutomationProperties::get_name(input) == name).unwrap()
+        };
+        box_of("Description").set_text(Some("A dot"));
+        stage.press("Save Description");
+        assert_eq!(count(), 3);
+        // The next one is chosen.
+        assert_eq!(session.read(|editor| editor.selected()[0].shape.name.to_string()), "two");
+        assert_eq!(box_of("Description").text().unwrap_or_default(), "");
+        stage.press("Mark as Decorative");
+        assert!(session.read(|editor| editor.document().slide(0).shapes.iter().any(|shape| shape.is_decorative())));
+        stage.press("Use First Row as Header");
+        list.set_selected_index(0);
+        settle();
+        stage.press("Add Slide Title");
+        stage.window.key_text_input("A title");
+        settle();
+        assert_eq!(count(), 0);
+        stage.close();
+    });
+}
+
+#[test]
+fn what_is_personal_is_removed_and_pictures_get_smaller() {
+    run(|| {
+        let stage = stage();
+        let session = Rc::clone(&stage.session);
+        stage.execute(C::InspectDocument);
+        stage.press("OK");
+        session.edit(|editor| {
+            editor.set_notes_text(0, "For me only");
+            editor.insert_picture(&Arc::from(PICTURE), "one", None).unwrap()
+        });
+        settle();
+        stage.execute(C::InspectDocument);
+        stage.press("Remove");
+        assert_eq!(session.read(|editor| editor.notes_text(0)), "");
+        assert_eq!(stage.session.read(|editor| editor.document().slide(0).shapes.len()), 1);
+
+        stage.execute(C::CompressPictures);
+        stage.press("OK");
+        assert!(stage.control.has_dialog(), "it says that the picture is small enough");
+        stage.press("OK");
+        stage.execute(C::SetTransparentColor);
+        assert!(session.is_picking_color());
+        session.finish_color(Some(ferroui_base::media::Color::from_rgb(1, 2, 3)));
+        let effects = session.read(|editor| editor.selected()[0].shape.picture_fill().unwrap().blip.effects.clone());
+        assert!(matches!(
+            &effects[..],
+            [ferroui_drawingml::picture::PictureEffect::ColorChange { from, .. }] if *from == DrawingColor::rgb(0x01_0203)
+        ));
+        stage.close();
+    });
+}
+
+#[test]
+fn new_shapes_look_like_the_default_one() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("");
+        let red = Fill::Solid(DrawingColor::rgb(0xFF_0000));
+        stage.select(&[id]);
+        stage.session.edit(|editor| editor.set_fill(&red));
+        stage.execute(C::SetAsDefault);
+        let canvas = stage.control.canvas();
+        canvas.set_tool(EditorTool::Shape(PresetShape::from_name("ellipse").unwrap()));
+        canvas.finish_shape(Point::new(300.0, 200.0), Point::new(400.0, 300.0));
+        settle();
+        let fill = stage.session.read(|editor| editor.selected()[0].shape.properties.fill.clone());
+        assert_eq!(fill, Some(red));
+        stage.close();
+    });
+}
+
+#[test]
+fn handouts_have_a_master_with_footers() {
+    run(|| {
+        let stage = stage();
+        let picture = || stage.control.slide_list().panel().place_of(0);
+        let before = picture();
+        stage.execute(C::HandoutMasterView);
+        assert_eq!(picture(), before, "the slides in the list keep their form");
+        let status = || stage.control.status().unwrap();
+        assert!(status().is_master() && status().is_checked(C::HandoutMasterView));
+        stage.execute(C::HeaderFooter);
+        let boxes = stage.all::<TextBox>();
+        let header = boxes.iter().find(|input| AutomationProperties::get_name(input).as_deref() == Some("Header"));
+        header.unwrap().set_text(Some("Course 7"));
+        stage.press("Apply to All");
+        let footers = stage.session.read(|editor| editor.paper_footers());
+        assert_eq!((footers.header.as_deref(), footers.has_number), (Some("Course 7"), true));
+        // From one master to the other, and back to the slide.
+        stage.execute(C::NotesMasterView);
+        stage.execute(C::CloseMaster);
+        assert_eq!(stage.session.read(|editor| editor.view()), SheetRef::Slide(0));
+        assert!(stage.session.read(|editor| editor.handout_page(1)).is_some());
+        stage.close();
+    });
+}
+
+#[test]
+fn a_shape_is_pasted_as_a_picture() {
+    run(|| {
+        let stage = stage();
+        let id = stage.add("Words");
+        stage.select(&[id]);
+        stage.execute(C::Copy);
+        stage.execute(C::PastePicture);
+        stage.session.read(|editor| {
+            let shape = &editor.selected()[0].shape;
+            let bounds = shape.transform().unwrap().bounds;
+            assert!(shape.picture_fill().is_some());
+            // As large as the shape, with its line.
+            assert!((pixels_to_emu(300.0)..pixels_to_emu(306.0)).contains(&bounds.width), "{bounds:?}");
+        });
         stage.close();
     });
 }

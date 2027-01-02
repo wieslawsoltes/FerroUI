@@ -4,7 +4,7 @@ use super::{
     BarAxis, BarDirection, ConditionKind, ConditionalFormat, DataBar, Icon, IconSet, TextCondition, Threshold, TimePeriod,
 };
 use crate::address::CellRef;
-use crate::calc::{compare, evaluate, Environment, Key, Pattern};
+use crate::calc::{compare, evaluate, CalculationEnvironment, Key, Pattern};
 use crate::formula::Expression;
 use crate::style::{Color, Fill, Palette, StyleChange};
 use crate::validation::ComparisonOperator;
@@ -76,22 +76,27 @@ pub struct Prepared(Vec<Facts>);
 #[derive(Clone, Debug)]
 pub struct Looks<'a> {
     workbook: &'a Workbook,
-    environment: Environment,
+    environment: CalculationEnvironment,
     sheet: &'a Worksheet,
     prepared: Arc<Prepared>,
 }
 
 impl<'a> Looks<'a> {
     /// Looks through the cells of all rules. A worksheet that does not exist has none.
-    pub fn new(workbook: &'a Workbook, environment: &Environment, sheet: SheetId) -> Looks<'a> {
-        let facts = workbook.sheet(sheet).map(|sheet| {
-            sheet.conditional_formats.iter().map(|rule| facts(workbook, environment, sheet, rule)).collect()
-        });
+    pub fn new(workbook: &'a Workbook, environment: &CalculationEnvironment, sheet: SheetId) -> Looks<'a> {
+        let facts = workbook
+            .sheet(sheet)
+            .map(|sheet| sheet.conditional_formats.iter().map(|rule| facts(workbook, environment, sheet, rule)).collect());
         Self::with(workbook, environment, sheet, Arc::new(Prepared(facts.unwrap_or_default())))
     }
 
     /// The same with facts that [`Looks::prepared`] gave for the same state of the workbook.
-    pub fn with(workbook: &'a Workbook, environment: &Environment, sheet: SheetId, prepared: Arc<Prepared>) -> Looks<'a> {
+    pub fn with(
+        workbook: &'a Workbook,
+        environment: &CalculationEnvironment,
+        sheet: SheetId,
+        prepared: Arc<Prepared>,
+    ) -> Looks<'a> {
         static EMPTY: std::sync::OnceLock<Worksheet> = std::sync::OnceLock::new();
         let sheet = workbook.sheet(sheet).unwrap_or_else(|| EMPTY.get_or_init(|| Worksheet::new(SheetId(0), "")));
         Self { workbook, environment: environment.clone(), sheet, prepared }
@@ -286,11 +291,7 @@ fn bar(number: f64, format: &DataBar, limits: &[Option<f64>], right_to_left: boo
         let share = if high > low { ((number - low) / (high - low)).clamp(0.0, 1.0) } else { 1.0 };
         (0.0, shortest + (longest - shortest) * share, None)
     };
-    let (start, end, axis) = if is_mirrored {
-        (1.0 - end, 1.0 - start, axis.map(|axis| 1.0 - axis))
-    } else {
-        (start, end, axis)
-    };
+    let (start, end, axis) = if is_mirrored { (1.0 - end, 1.0 - start, axis.map(|axis| 1.0 - axis)) } else { (start, end, axis) };
     let is_from_right = is_mirrored != (is_negative && has_axis);
     Some(Bar { start, end, axis, is_negative, is_from_right, format: format.clone() })
 }
@@ -321,7 +322,7 @@ fn percentile(sorted: &[f64], share: f64) -> Option<f64> {
     Some(low + (high - low) * place.fract())
 }
 
-fn facts(workbook: &Workbook, environment: &Environment, sheet: &Worksheet, rule: &ConditionalFormat) -> Facts {
+fn facts(workbook: &Workbook, environment: &CalculationEnvironment, sheet: &Worksheet, rule: &ConditionalFormat) -> Facts {
     let numbers = || {
         let mut numbers = Vec::new();
         for range in &rule.ranges {
@@ -350,7 +351,11 @@ fn facts(workbook: &Workbook, environment: &Environment, sheet: &Worksheet, rule
             Threshold::Percent(percent) => is_known.then_some(low + (high - low) * percent / 100.0),
             Threshold::Percentile(percent) => percentile(&numbers, percent / 100.0),
             Threshold::Formula(formula) => {
-                if let CellValue::Number(number) = at_origin(formula) { Some(number) } else { None }
+                if let CellValue::Number(number) = at_origin(formula) {
+                    Some(number)
+                } else {
+                    None
+                }
             }
         };
         Facts::Thresholds(list.iter().map(value).collect())
@@ -367,8 +372,7 @@ fn facts(workbook: &Workbook, environment: &Environment, sheet: &Worksheet, rule
             let at = rank.max(1).min(count) - 1;
             let at = if *is_bottom { at } else { last - at };
             let (_, limit, _) = numbers.select_nth_unstable_by(at, f64::total_cmp);
-            let operator =
-                if *is_bottom { ComparisonOperator::LessThanOrEqual } else { ComparisonOperator::GreaterThanOrEqual };
+            let operator = if *is_bottom { ComparisonOperator::LessThanOrEqual } else { ComparisonOperator::GreaterThanOrEqual };
             Facts::Limit(*limit, operator)
         }
         ConditionKind::Average { is_below, includes_equal, deviations } => {
@@ -485,7 +489,7 @@ mod tests {
         let entries = [("A1", "1"), ("A2", "2"), ("A3", "2"), ("A4", "text"), ("B2", "1"), ("B3", "5")];
         let document = with_rules(&entries, vec![rule("A1:A5", kind, bold())]);
         let workbook = document.workbook();
-        let looks = Looks::new(workbook, &Environment::default(), workbook.active_sheet);
+        let looks = Looks::new(workbook, &CalculationEnvironment::default(), workbook.active_sheet);
         (0..5).filter(|row| looks.at(CellRef::new(*row, 0)).style.bold == Some(true)).map(|row| row + 1).collect()
     }
 
@@ -518,7 +522,7 @@ mod tests {
         let look = |rules: Vec<ConditionalFormat>| {
             let document = with_rules(&[("A1", "1")], rules);
             let workbook = document.workbook();
-            Looks::new(workbook, &Environment::default(), workbook.active_sheet).at(cell("A1")).style
+            Looks::new(workbook, &CalculationEnvironment::default(), workbook.active_sheet).at(cell("A1")).style
         };
         let both = look(rules.clone());
         assert_eq!((both.font_color, both.italic), (Some(Color::rgb(0xFF0000)), Some(true)));
@@ -543,7 +547,7 @@ mod tests {
         ];
         let document = with_rules(&[("A1", "-5"), ("A2", "5"), ("A3", "15")], rules);
         let workbook = document.workbook();
-        let looks = Looks::new(workbook, &Environment::default(), workbook.active_sheet);
+        let looks = Looks::new(workbook, &CalculationEnvironment::default(), workbook.active_sheet);
         let looks: Vec<Look> = ["A1", "A2", "A3"].iter().map(|at| looks.at(cell(at))).collect();
         assert_eq!(looks.iter().map(|look| look.scale.unwrap()).collect::<Vec<_>>(), [0xFF00_0000, 0xFF80_8080, 0xFFFF_FFFF]);
         let bars: Vec<_> = looks.iter().map(|look| look.bar.as_ref().map(|bar| (bar.start, bar.end)).unwrap()).collect();

@@ -29,7 +29,14 @@ impl Tile<'_> {
         let color = self.painter.sheet.view.grid_color.map_or(colors.grid, |color| self.painter.cache.color(color, colors.grid));
         let brush = self.painter.cache.brush(color);
         let [left, top, right, bottom] = self.space.bounds;
-        let (left, top) = (left.max(0), top.max(0));
+        let (has_left, has_top) = self.painter.options.edges;
+        let (left, top) = (if has_left { left } else { left.max(0) }, if has_top { top } else { top.max(0) });
+        if has_top {
+            canvas.fill(&brush, self.space.rect([left, top, right, top + self.grid]));
+        }
+        if has_left {
+            canvas.fill(&brush, self.space.rect([left, top, left + self.grid, bottom]));
+        }
         // So small that there would be only lines.
         let is_too_small = |(start, end): (i64, i64)| end - start < 3 * self.grid;
         for row in self.own_rows().filter(|row| !is_too_small(self.row_pixels(*row))) {
@@ -98,7 +105,10 @@ impl Tile<'_> {
             }
             for run in std::mem::take(&mut open) {
                 let goes_on = row_runs.iter_mut().find(|next| {
-                    next.paint == run.paint && next.area[0] == run.area[0] && next.area[2] == run.area[2] && run.area[3] >= next.area[1]
+                    next.paint == run.paint
+                        && next.area[0] == run.area[0]
+                        && next.area[2] == run.area[2]
+                        && run.area[3] >= next.area[1]
                 });
                 match goes_on {
                     Some(next) => next.area[1] = run.area[1],

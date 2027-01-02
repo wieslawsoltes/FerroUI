@@ -1,20 +1,26 @@
 //! What the commands do.
 
-use super::{EditorPane, EditorView, PresentationEditor};
+use super::status::FOOTERS;
+use super::{EditorPane, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
+use crate::export::PictureFormat;
 use crate::session::{PresentationSession, ViewOptions};
+use ferroui_base::media::Color;
 use ferroui_base::Visual;
+use ferroui_drawingml::color::{DrawingColor, TransformKind};
 use ferroui_drawingml::geometry::Merge;
+use ferroui_drawingml::picture::PictureEffect;
 use ferroui_drawingml::table::{CellRange, TableProperties};
 use ferroui_drawingml::text::{
     Autofit, ParagraphProperties, TextAlignment, TextAnchor, TextSpacing, TextWrap, VerticalText,
 };
+use ferroui_openxml_diagram::NodePlace;
 use ferroui_presentation::edit::{
     Alignment, ConnectorKind, Editor, EquationForm, LetterCase, Order, Selection, SnapOptions,
 };
-use ferroui_presentation::model::{Guide, ShapeLock, SheetRef};
+use ferroui_presentation::model::{Guide, PlaceholderKind, ShapeLock, SheetRef};
 use std::rc::Rc;
 
 /// How far the zoom goes with a step.
@@ -46,6 +52,11 @@ fn select_table(editor: &mut Editor, rows: bool, columns: bool) -> bool {
     let (column, width) = if columns { (cells.column, cells.columns) } else { (all.column, all.columns) };
     editor.select_cells(id, CellRange { row, column, rows: count, columns: width });
     true
+}
+
+fn toggle_placeholders(editor: &mut Editor, kinds: &[PlaceholderKind]) -> bool {
+    let has = editor.has_placeholders(kinds);
+    editor.set_placeholders(kinds, !has)
 }
 
 fn add_guide(editor: &mut Editor, is_horizontal: bool) -> bool {
@@ -104,6 +115,15 @@ fn move_effects(editor: &mut Editor, later: bool) -> bool {
     })
 }
 
+/// Makes a color of the selected pictures transparent, beside the ones that are already.
+fn make_transparent(editor: &mut Editor, color: Color) -> bool {
+    let from = DrawingColor::rgb(u32::from_be_bytes([0, color.r, color.g, color.b]));
+    let to = from.clone().with(TransformKind::Alpha, 0);
+    editor.change_pictures("Set Transparent Color", |fill| {
+        fill.blip.effects.push(PictureEffect::ColorChange { from: from.clone(), to: to.clone(), uses_alpha: true });
+    })
+}
+
 fn reset_pictures(editor: &mut Editor, with_size: bool) -> bool {
     let pictures = editor.selection().shapes.clone();
     let is_reset = editor.change_shapes("Reset Picture", |shape, _| {
@@ -144,7 +164,7 @@ impl PresentationEditor {
         true
     }
 
-    fn take_tool(&self, tool: EditorTool) -> bool {
+    pub(crate) fn take_tool(&self, tool: EditorTool) -> bool {
         let canvas = self.canvas();
         // The same command again ends it.
         canvas.set_tool(if canvas.tool() == tool { EditorTool::Select } else { tool });
@@ -200,10 +220,16 @@ impl PresentationEditor {
             // File
             C::NewPresentation => self.new_presentation(),
             C::Open => self.open_file(),
-            C::Save => self.save_file(false),
+            // What could not be changed can only be copied.
+            C::Save => self.save_file(self.protection() == Some(Protection::Password)),
             C::SaveAs => self.save_file(true),
+            C::EncryptWithPassword => self.ask_for_open_password(),
+            C::ModifyPassword => self.ask_for_write_password(),
+            C::MarkAsFinal => self.mark_as_final(!session.read(|editor| editor.document().is_final())),
+            C::EditAnyway => self.edit_anyway(),
             C::ExportPdf => self.export_pdf(),
-            C::ExportPictures => self.export_pictures(),
+            C::ExportPictures => self.export_pictures(PictureFormat::Png),
+            C::ExportSvg => self.export_pictures(PictureFormat::Svg),
             C::ExportSelection => self.export_selection(),
             C::Print => self.print(None),
             // Steps and the clipboard
@@ -220,10 +246,11 @@ impl PresentationEditor {
                 };
                 keep(session, visual, clip)
             }
-            C::Paste | C::PasteSource | C::PasteText => {
+            C::Paste | C::PasteSource | C::PasteText | C::PastePicture => {
                 let option = match command {
                     C::Paste => PasteOption::Destination,
                     C::PasteSource => PasteOption::Source,
+                    C::PastePicture => PasteOption::Picture,
                     _ => PasteOption::Text,
                 };
                 paste(session, visual, option);
@@ -351,7 +378,8 @@ impl PresentationEditor {
             C::InsertAudio => self.insert_media_file(false),
             C::TextBox => self.take_tool(EditorTool::TextBox { is_vertical: false }),
             C::VerticalTextBox => self.take_tool(EditorTool::TextBox { is_vertical: true }),
-            C::InsertLink => self.ask_for_link(),
+            C::InsertLink => self.ask_for_link(false),
+            C::HoverAction => self.ask_for_link(true),
             C::RemoveLink => edit(&|editor| editor.set_link(None, None, false)),
             C::OpenLink => self.open_link(),
             C::InsertSlideNumber => edit(&|editor| editor.insert_field("slidenum", "‹#›")),
@@ -376,6 +404,32 @@ impl PresentationEditor {
             C::SwitchRowColumn => edit(&|editor| editor.switch_chart_rows()),
             C::EditChartData => self.toggle_chart_data(),
             C::EditChartTitle => self.ask_for_chart_title(),
+            // SmartArt
+            C::AddNodeAfter => edit(&|editor| editor.add_diagram_node(NodePlace::After)),
+            C::AddNodeBefore => edit(&|editor| editor.add_diagram_node(NodePlace::Before)),
+            C::AddNodeAbove => edit(&|editor| editor.add_diagram_node(NodePlace::Above)),
+            C::AddNodeBelow => edit(&|editor| editor.add_diagram_node(NodePlace::Below)),
+            C::AddAssistant => edit(&|editor| editor.add_diagram_node(NodePlace::Assistant)),
+            C::PromoteNode => edit(&|editor| editor.promote_diagram_node()),
+            C::DemoteNode => edit(&|editor| editor.demote_diagram_node()),
+            C::MoveNodeUp => edit(&|editor| editor.move_diagram_node(false)),
+            C::MoveNodeDown => edit(&|editor| editor.move_diagram_node(true)),
+            C::ReverseDiagram => edit(&|editor| {
+                editor.change_diagram("Right to Left", |diagram| {
+                    let is_reversed = diagram.is_reversed();
+                    diagram.set_reversed(!is_reversed)
+                })
+            }),
+            C::ResetDiagram => edit(&|editor| editor.reset_diagram()),
+            C::DiagramToText => edit(&|editor| editor.diagram_to_text()),
+            C::DiagramToShapes => edit(&|editor| editor.diagram_to_shapes()),
+            C::DiagramTextPane => self.toggle_pane(EditorPane::DiagramText),
+            C::Spelling => self.toggle_pane(EditorPane::Spelling),
+            C::CheckAccessibility => self.toggle_pane(EditorPane::Accessibility),
+            C::InspectDocument => self.ask_to_inspect(),
+            C::CheckSpelling => self.change_view(session, |view| view.checks_spelling = !view.checks_spelling),
+            C::SkipSpelling => edit(&|editor| editor.toggle_proof()),
+            C::DiagramPicture => self.ask_for_diagram_picture(),
             C::SlideSize => self.ask_for_slide_size(),
             C::ReplaceFonts => self.ask_for_fonts(),
             C::Freeform => self.take_tool(EditorTool::Freeform),
@@ -420,6 +474,7 @@ impl PresentationEditor {
             C::FlipHorizontal => edit(&|editor| editor.flip_shapes(false)),
             C::HideShape => edit(&|editor| editor.change_shapes("Hide", |shape, _| shape.is_hidden = !shape.is_hidden)),
             C::LockShape => edit(&|editor| lock(editor, ShapeLock::Move, "Lock")),
+            C::SetAsDefault => edit(&|editor| editor.set_as_default()),
             C::LockAspectRatio => edit(&|editor| lock(editor, ShapeLock::ChangeAspect, "Lock Aspect Ratio")),
             // Pictures
             C::Crop => {
@@ -429,6 +484,16 @@ impl PresentationEditor {
             C::ChangePicture => self.change_picture_file(),
             C::ResetPicture => edit(&|editor| reset_pictures(editor, false)),
             C::ResetPictureSize => edit(&|editor| reset_pictures(editor, true)),
+            C::CompressPictures => self.ask_to_compress(),
+            C::SetTransparentColor => {
+                let weak = Rc::downgrade(session);
+                session.pick_color(Rc::new(move |color| {
+                    if let Some((session, color)) = weak.upgrade().zip(color) {
+                        session.edit(|editor| make_transparent(editor, color));
+                    }
+                }));
+                canvas.focus()
+            }
             // Tables
             C::InsertRowAbove => edit(&|editor| editor.insert_rows(false)),
             C::InsertRowBelow => edit(&|editor| editor.insert_rows(true)),
@@ -491,12 +556,16 @@ impl PresentationEditor {
                     true
                 })
             }
-            C::MasterView | C::NotesMasterView => {
+            C::MasterView | C::NotesMasterView | C::HandoutMasterView => {
                 self.set_view(EditorView::Normal);
-                self.before_master.set(session.read(|editor| editor.view()));
+                // From one master to the other: closing them leads to the slide before both.
+                if !self.status().is_some_and(|status| status.is_master()) {
+                    self.before_master.set(session.read(|editor| editor.view()));
+                }
                 edit(&|editor| {
                     match command {
                         C::MasterView => editor.show_masters(true),
+                        C::HandoutMasterView => editor.set_view(SheetRef::HandoutMaster),
                         _ => editor.set_view(SheetRef::NotesMaster),
                     }
                     true
@@ -541,11 +610,25 @@ impl PresentationEditor {
                 true
             }
             C::FormatPane => self.toggle_pane(EditorPane::Format),
+            C::FontOptions => self.show_format(FormatSection::Font),
+            C::BulletOptions => self.show_format(FormatSection::Bullets),
+            C::ParagraphOptions => self.show_format(FormatSection::Paragraph),
+            C::SizeOptions => self.show_format(FormatSection::Size),
+            C::AltText => self.show_format(FormatSection::AltText),
             C::AnimationPane => self.toggle_pane(EditorPane::Animation),
             C::CommentsPane => self.toggle_pane(EditorPane::Comments),
             C::SelectionPane => self.toggle_pane(EditorPane::Selection),
             C::ReuseSlides => self.toggle_pane(EditorPane::Reuse),
             // Masters
+            C::InsertMaster => edit(&|editor| editor.insert_master()),
+            C::InsertLayout => edit(&|editor| editor.insert_layout()),
+            C::PreserveMaster => edit(&|editor| {
+                let preserves = editor.preserves_master();
+                editor.set_preserves_master(!preserves)
+            }),
+            C::LayoutTitle => edit(&|editor| toggle_placeholders(editor, &[PlaceholderKind::Title])),
+            C::LayoutText => edit(&|editor| toggle_placeholders(editor, &[PlaceholderKind::Body])),
+            C::LayoutFooters => edit(&|editor| toggle_placeholders(editor, &FOOTERS)),
             C::DuplicateLayout => edit(&|editor| editor.duplicate_layout()),
             C::DeleteLayout => edit(&|editor| editor.delete_layout()),
             C::RenameLayout => self.ask_for_layout_name(),

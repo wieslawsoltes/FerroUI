@@ -150,13 +150,9 @@ pub(crate) fn write_font(font: &Font, local: &str, name: &str) -> Element {
     let mut element = Element::x(local);
     let is_run = name == "rFont";
     let font_name = val(name, encode_text(&font.name).as_ref());
-    for (is_set, local) in [
-        (font.bold, "b"),
-        (font.italic, "i"),
-        (font.strikethrough, "strike"),
-        (font.outline, "outline"),
-        (font.shadow, "shadow"),
-    ] {
+    for (is_set, local) in
+        [(font.bold, "b"), (font.italic, "i"), (font.strikethrough, "strike"), (font.outline, "outline"), (font.shadow, "shadow")]
+    {
         if is_set {
             element.push(Element::x(local));
         }
@@ -211,7 +207,8 @@ fn read_fill(element: &Element) -> Fill {
 fn read_changed_fill(element: &Element) -> Option<Fill> {
     Some(match read_fill(element.child_local("fill")?) {
         Fill::Pattern { pattern: PatternType::None, foreground: Color::Automatic, background: Color::Automatic } => {
-            let is_explicit = element.path(Ns::X, &["fill", "patternFill"]).is_some_and(|fill| fill.attr("patternType").is_some());
+            let is_explicit =
+                element.path(Ns::X, &["fill", "patternFill"]).is_some_and(|fill| fill.attr("patternType").is_some());
             return is_explicit.then(Fill::default);
         }
         Fill::Pattern { pattern: PatternType::None | PatternType::Solid, foreground, background } => {
@@ -264,7 +261,10 @@ fn write_fill(fill: &Fill, is_change: bool) -> Element {
 
 fn read_border(element: &Element) -> Border {
     let style = element.attr("style").and_then(BorderStyle::from_name).unwrap_or_default();
-    Border::new(style, if style == BorderStyle::None { Color::Automatic } else { child_color(element, "color").unwrap_or_default() })
+    Border::new(
+        style,
+        if style == BorderStyle::None { Color::Automatic } else { child_color(element, "color").unwrap_or_default() },
+    )
 }
 
 fn read_borders(element: &Element) -> Borders {
@@ -513,10 +513,59 @@ pub(crate) fn write_dxf(change: &StyleChange) -> Element {
     element
 }
 
+/// The numbers that a file has for number formats. Parts other than the styles use them too.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct NumberFormats {
+    codes: Vec<(u32, Arc<str>)>,
+    /// The numbers of the codes above, and of those that are the same in all files.
+    numbers: FxHashMap<Arc<str>, u32>,
+}
+
+impl NumberFormats {
+    fn read(codes: impl Iterator<Item = (u32, Arc<str>)>) -> Self {
+        let codes: Vec<(u32, Arc<str>)> = codes.collect();
+        // Files can have another code for a number that is known.
+        let is_free = |number: u32| codes.iter().all(|(own, _)| *own != number);
+        let built_in =
+            (0..50).filter(|number| is_free(*number)).filter_map(|number| Some((built_in_format(number)?.into(), number)));
+        let mut numbers: FxHashMap<Arc<str>, u32> = FxHashMap::default();
+        for (code, number) in built_in.chain(codes.iter().map(|(number, code)| (code.clone(), *number))) {
+            numbers.entry(code).or_insert(number);
+        }
+        Self { codes, numbers }
+    }
+
+    /// The code of a number, and none for that of cells without a format.
+    pub fn code(&self, number: u32) -> Option<Arc<str>> {
+        let own = self.codes.iter().find(|(own, _)| *own == number).map(|(_, code)| code.clone());
+        own.or_else(|| built_in_format(number).map(Into::into)).filter(|code| &**code != "General")
+    }
+
+    /// The number of a code, which is added where it is new.
+    pub fn number(&mut self, code: &Arc<str>) -> u32 {
+        if let Some(number) = self.numbers.get(code) {
+            return *number;
+        }
+        if self.numbers.is_empty() {
+            *self = Self::read(std::iter::empty());
+            return self.number(code);
+        }
+        let number = self.codes.iter().map(|(number, _)| number + 1).max().unwrap_or(0).max(164);
+        self.codes.push((number, code.clone()));
+        self.numbers.insert(code.clone(), number);
+        number
+    }
+
+    pub fn len(&self) -> usize {
+        self.codes.len()
+    }
+}
+
 /// What the styles part has for the workbook, and what is kept to write it again.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct StyleSource {
     pub dxfs: Dxfs,
+    pub formats: NumberFormats,
     /// The parts this crate does not know: extensions and recently used colors.
     rest: Vec<Element>,
 }
@@ -524,9 +573,9 @@ pub(crate) struct StyleSource {
 /// Reads the styles into the workbook.
 pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSource {
     let list = |name: &str| root.child_local(name).into_iter().flat_map(Element::elements);
-    let codes: FxHashMap<u32, Arc<str>> = list("numFmts")
-        .filter_map(|format| Some((format.parsed("numFmtId")?, format.shared("formatCode")?)))
-        .collect();
+    let formats = NumberFormats::read(
+        list("numFmts").filter_map(|format| Some((format.parsed("numFmtId")?, format.shared("formatCode")?))),
+    );
     let fonts: Vec<Font> = list("fonts").map(read_font).collect();
     let fills: Vec<Fill> = list("fills").map(read_fill).collect();
     let borders: Vec<Borders> = list("borders").map(read_borders).collect();
@@ -535,11 +584,8 @@ pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSourc
     let mut read_xf = |xf: &Element| {
         let number = |name: &str| xf.parsed::<usize>(name).unwrap_or(0);
         let format = number("numFmtId") as u32;
-        let number_format = codes.get(&format).or_else(|| known.get(&format)).cloned().unwrap_or_else(|| {
-            let code: Arc<str> = built_in_format(format).map_or_else(|| general.clone(), Into::into);
-            known.insert(format, code.clone());
-            code
-        });
+        let number_format =
+            known.entry(format).or_insert_with(|| formats.code(format).unwrap_or_else(|| general.clone())).clone();
         let protection = xf.child_local("protection");
         CellStyle {
             font: fonts.get(number("fontId")).cloned().unwrap_or_default(),
@@ -591,7 +637,8 @@ pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSourc
     match normal {
         Some(position) => named[..=position].rotate_right(1),
         None => {
-            let (style, parts) = bases.first().cloned().unwrap_or_else(|| (styles.first().cloned().unwrap_or_default(), StyleParts::default()));
+            let (style, parts) =
+                bases.first().cloned().unwrap_or_else(|| (styles.first().cloned().unwrap_or_default(), StyleParts::default()));
             named.insert(0, (0, NamedStyle { name: "Normal".into(), style, parts, built_in: Some(0), is_hidden: false }));
         }
     }
@@ -604,10 +651,14 @@ pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSourc
     }
     let mut table = StyleTable::new(styles.first().cloned().unwrap_or_default());
     table.reset(styles);
-    table.named = named.into_iter().enumerate().map(|(place, (_, mut style))| {
-        style.style.named = place as u32;
-        style
-    }).collect();
+    table.named = named
+        .into_iter()
+        .enumerate()
+        .map(|(place, (_, mut style))| {
+            style.style.named = place as u32;
+            style
+        })
+        .collect();
     workbook.styles = Arc::new(table);
 
     let dxfs = root.child_local("dxfs").map(Dxfs::read).unwrap_or_default();
@@ -619,7 +670,8 @@ pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSourc
     }
     let indexed = root.path(Ns::X, &["colors", "indexedColors"]);
     if let Some(indexed) = indexed {
-        let colors: Vec<u32> = indexed.elements().filter_map(|color| hex_color(color.attr("rgb")?)).map(|argb| argb & 0xFF_FFFF).collect();
+        let colors: Vec<u32> =
+            indexed.elements().filter_map(|color| hex_color(color.attr("rgb")?)).map(|argb| argb & 0xFF_FFFF).collect();
         // The first eight repeat the ones from 8 on.
         let mut colors: Vec<u32> = colors.into_iter().skip(8).collect();
         colors.extend(INDEXED_COLORS.iter().skip(colors.len()).copied());
@@ -628,15 +680,13 @@ pub(crate) fn read_styles(root: &Element, workbook: &mut Workbook) -> StyleSourc
     }
     let mut rest: Vec<Element> = root.child_local("extLst").cloned().into_iter().collect();
     rest.extend(root.path(Ns::X, &["colors", "mruColors"]).cloned());
-    StyleSource { dxfs, rest }
+    StyleSource { dxfs, formats, rest }
 }
 
 fn read_table_style(element: &Element, dxfs: &Dxfs) -> TableStyle {
     let mut elements: Vec<_> = element
         .elements()
-        .filter_map(|part| {
-            Some((table_element(part.attr("type")?)?, part.parsed("size").unwrap_or(1), dxfs.get(part, "dxfId")))
-        })
+        .filter_map(|part| Some((table_element(part.attr("type")?)?, part.parsed("size").unwrap_or(1), dxfs.get(part, "dxfId"))))
         .collect();
     elements.sort_by_key(|(part, _, _)| *part);
     TableStyle {
@@ -678,29 +728,25 @@ impl<T: Clone + Eq + Hash> Pool<T> {
     fn write(&self, local: &str, write: impl Fn(usize, &T) -> Element) -> Element {
         let mut element = Element::x(local);
         element.set("count", self.list.len().to_string());
-        element.children.extend(
-            self.list.iter().enumerate().map(|(at, value)| ferroui_openxml::xml::Node::Element(write(at, value))),
-        );
+        element
+            .children
+            .extend(self.list.iter().enumerate().map(|(at, value)| ferroui_openxml::xml::Node::Element(write(at, value))));
         element
     }
 }
 
-struct Pools {
-    formats: Pool<Arc<str>>,
+struct Pools<'a> {
+    formats: &'a mut NumberFormats,
     fonts: Pool<Font>,
     fills: Pool<Fill>,
     borders: Pool<Borders>,
 }
 
-impl Pools {
-    fn format_number(&mut self, code: &Arc<str>) -> u32 {
-        built_in_number(code).unwrap_or_else(|| 164 + self.formats.add(code) as u32)
-    }
-
+impl Pools<'_> {
     /// `base` is the named style of the format; for a named style itself it is `None`.
     fn write_xf(&mut self, style: &CellStyle, base: Option<&CellStyle>, parts: StyleParts) -> Element {
         let mut xf = Element::x("xf");
-        xf.set("numFmtId", self.format_number(&style.number_format).to_string());
+        xf.set("numFmtId", self.formats.number(&style.number_format).to_string());
         xf.set("fontId", self.fonts.add(&style.font).to_string());
         xf.set("fillId", self.fills.add(&style.fill).to_string());
         xf.set("borderId", self.borders.add(&style.borders).to_string());
@@ -710,7 +756,8 @@ impl Pools {
         xf.set_flag("quotePrefix", style.quote_prefix, false);
         xf.set_flag("pivotButton", style.pivot_button, false);
         let default = CellStyle::default();
-        let differs = |is_set: fn(&CellStyle, &CellStyle) -> bool| base.is_some_and(|base| is_set(style, base) || is_set(style, &default));
+        let differs =
+            |is_set: fn(&CellStyle, &CellStyle) -> bool| base.is_some_and(|base| is_set(style, base) || is_set(style, &default));
         for (name, part, is_changed) in [
             ("applyNumberFormat", parts.number_format, differs(|a, b| a.number_format != b.number_format)),
             ("applyFont", parts.font, differs(|a, b| a.font != b.font)),
@@ -739,11 +786,11 @@ impl Pools {
 }
 
 /// Writes the styles part. The differential formats have to be complete by now.
-pub(crate) fn write_styles(workbook: &Workbook, source: &StyleSource, dxfs: &mut Dxfs) -> Element {
+pub(crate) fn write_styles(workbook: &Workbook, source: &StyleSource, dxfs: &mut Dxfs, formats: &mut NumberFormats) -> Element {
     let table = &workbook.styles;
     let pattern = |pattern| Fill::Pattern { pattern, foreground: Color::Automatic, background: Color::Automatic };
     let mut pools = Pools {
-        formats: Pool::new([]),
+        formats,
         fonts: Pool::new([table.get(StyleId(0)).font.clone()]),
         // Excel draws the first two fills this way, whatever a file says.
         fills: Pool::new([pattern(PatternType::None), pattern(PatternType::Gray125)]),
@@ -756,7 +803,7 @@ pub(crate) fn write_styles(workbook: &Workbook, source: &StyleSource, dxfs: &mut
     };
     let named = &table.named;
     let bases = named.iter().map(|named| pools.write_xf(&named.style, None, named.parts)).collect();
-    let formats = table
+    let cells = table
         .iter()
         .map(|style| {
             let base = named.get(style.named as usize).unwrap_or(&named[0]);
@@ -781,19 +828,20 @@ pub(crate) fn write_styles(workbook: &Workbook, source: &StyleSource, dxfs: &mut
 
     let mut root = Element::x("styleSheet");
     root.declarations.push((ferroui_openxml::SmallStr::EMPTY, Ns::X));
-    if !pools.formats.list.is_empty() {
-        root.push(pools.formats.write("numFmts", |at, code| {
+    if !pools.formats.codes.is_empty() {
+        let codes = pools.formats.codes.iter().map(|(number, code)| {
             let mut format = Element::x("numFmt");
-            format.set("numFmtId", (164 + at).to_string());
+            format.set("numFmtId", number.to_string());
             format.set("formatCode", encode_text(code).as_ref());
             format
-        }));
+        });
+        root.push(collect("numFmts", codes.collect()));
     }
     root.push(pools.fonts.write("fonts", |_, font| write_font(font, "font", "name")));
     root.push(pools.fills.write("fills", |_, fill| write_fill(fill, false)));
     root.push(pools.borders.write("borders", |_, borders| write_borders(borders)));
     root.push(collect("cellStyleXfs", bases));
-    root.push(collect("cellXfs", formats));
+    root.push(collect("cellXfs", cells));
     root.push(collect("cellStyles", names));
     root.push(collect("dxfs", dxfs.elements.clone()));
     let mut styles = collect("tableStyles", table_styles);
@@ -810,9 +858,8 @@ pub(crate) fn write_styles(workbook: &Workbook, source: &StyleSource, dxfs: &mut
         colors.children.extend(recent.cloned().map(ferroui_openxml::xml::Node::Element));
         root.push(colors);
     }
-    root.children.extend(
-        source.rest.iter().filter(|element| element.local == "extLst").cloned().map(ferroui_openxml::xml::Node::Element),
-    );
+    root.children
+        .extend(source.rest.iter().filter(|element| element.local == "extLst").cloned().map(ferroui_openxml::xml::Node::Element));
     root
 }
 

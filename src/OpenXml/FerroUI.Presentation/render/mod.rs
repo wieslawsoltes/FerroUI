@@ -15,13 +15,13 @@ mod lay_out;
 mod morph;
 mod paint;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use animated::{ShapeLook, States};
 pub use charts::SlideChart;
 pub use equation::LaidEquation;
 pub(crate) use equation::{equation_in, Equations};
-pub use fields::{DateTime, FieldValues};
+pub use fields::{FieldValues, SlideTime};
 pub use hit::{Hit, HitPart};
 pub use lay_out::{LaidShape, LaidSheet, LaidText};
 pub use paint::{GraphicInput, GraphicRenderer};

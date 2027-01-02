@@ -202,7 +202,10 @@ impl InputElementImpl for SlideShowView {
 
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
-        this.with(|session| session.set_laser(None));
+        this.with(|session| {
+            session.set_laser(None);
+            session.hover(None);
+        });
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -426,14 +429,19 @@ impl SlideShowView {
                 centered.clamp(area - length, 0.0)
             }
         };
-        let origin = Point::new(along(area.width, slide.width, seen.x), along(area.height, slide.height, seen.y));
+        // A show is as sharp as it can be when its pixels are those of the screen.
+        let pixels = ferroui_controls::TopLevel::get_top_level(Some(self)).map_or(1.0, |top| top.render_scaling());
+        let on_pixel = |place: f64| (place * pixels).round() / pixels;
+        let origin = Point::new(
+            on_pixel(along(area.width, slide.width, seen.x)),
+            on_pixel(along(area.height, slide.height, seen.y)),
+        );
         self.place.set((whole, origin));
         let matrix = Matrix::create_scale(whole, whole) * Matrix::create_translation(origin.x, origin.y);
         let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(matrix));
         self.stage.set_render_transform(Some(transform));
         if !self.is_companion.get() {
             // The pictures of transitions are as sharp as the screen.
-            let pixels = ferroui_controls::TopLevel::get_top_level(Some(self)).map_or(1.0, |top| top.render_scaling());
             self.with(|session| session.act_quietly(|show| show.set_scale(whole * pixels)));
         }
     }
@@ -520,6 +528,7 @@ impl SlideShowView {
                 session.set_zoom(factor, center);
                 self.press.set(Press::Pan { last: at });
             }
+            Press::None if session.tool() == ShowTool::Arrow => session.hover(Some(point)),
             Press::None => {}
         }
         if session.tool() == ShowTool::Laser {

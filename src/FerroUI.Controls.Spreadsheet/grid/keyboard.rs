@@ -212,6 +212,10 @@ impl SpreadsheetGrid {
         if self.cancel_drag() {
             return true;
         }
+        if self.is_placing() {
+            self.set_new_drawing(None);
+            return true;
+        }
         if !self.selected_drawings().is_empty() {
             self.select_drawings(&[]);
             return true;

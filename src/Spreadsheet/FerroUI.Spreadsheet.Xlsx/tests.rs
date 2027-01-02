@@ -3,18 +3,24 @@ use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
 use ferroui_spreadsheet_core::conditional::{
     ConditionKind, ConditionalFormat, Icon, IconSet, IconSetKind, TextCondition, Threshold,
 };
-use ferroui_spreadsheet_core::drawing::{Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind};
+use ferroui_spreadsheet_core::drawing::{
+    Anchor, Drawing, DrawingContent, Marker, Picture, Sparkline, SparklineGroup, SparklineKind,
+};
 use ferroui_spreadsheet_core::filter::{
     AutoFilter, FilterColumn, FilterCondition, FilterCriteria, SortBy, SortKey, SortState, Table, TableColumn, TableStyleInfo,
     TotalsFunction,
 };
 use ferroui_spreadsheet_core::formula::{parse_formula, FormulaKind};
+use ferroui_spreadsheet_core::pivot::{
+    AxisField, BaseItem, DateUnit, PivotCache, PivotCondition, PivotFunction, PivotSort, PivotSource, PivotTable, ShowAs,
+    Subtotals, TopUnit,
+};
 use ferroui_spreadsheet_core::style::{Fill, StyleChange};
 use ferroui_spreadsheet_core::validation::{ComparisonOperator, DataValidation, ValidationKind};
 use ferroui_spreadsheet_core::worksheet::{Comment, Hyperlink, RichText, TextRun, ThreadEntry};
 use ferroui_spreadsheet_core::{
-    Calculator, CellRef, CellValue, Color, DefinedName, Environment, Expression, Formula, RangeRef, SheetId, StructureChange,
-    StyleId, Workbook, Worksheet,
+    CalculationEnvironment, Calculator, CellRef, CellValue, Color, DefinedName, Expression, Formula, RangeRef, SheetId,
+    StructureChange, StyleId, Workbook, Worksheet,
 };
 use std::sync::Arc;
 
@@ -122,10 +128,8 @@ fn drawing(id: u32, content: DrawingContent) -> Drawing {
 fn chart(formula: &str) -> DrawingContent {
     let c = |local: &str| Element::new(Ns::C, local);
     let values = c("val").with_child(c("numRef").with_child(c("f").with_text(formula)));
-    let series = c("ser")
-        .with_child(c("idx").with_attr("val", "0"))
-        .with_child(c("order").with_attr("val", "0"))
-        .with_child(values);
+    let series =
+        c("ser").with_child(c("idx").with_attr("val", "0")).with_child(c("order").with_attr("val", "0")).with_child(values);
     let bars = c("barChart")
         .with_child(c("barDir").with_attr("val", "col"))
         .with_child(series)
@@ -153,7 +157,8 @@ fn chart(formula: &str) -> DrawingContent {
         content: PartContent::Markup(Arc::new(space)),
         related: Vec::new(),
     };
-    let related = vec![RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) }];
+    let related =
+        vec![RelatedPart { id: "rId1".into(), rel_type: rel::CHART.into(), target: RelatedTarget::Part(Arc::new(part)) }];
     let xdr = |local: &str| Element::new(Ns::XDR, local);
     let a = |local: &str| Element::new(Ns::A, local);
     let zero = |local: &str, x: &str, y: &str| a(local).with_attr(x, "0").with_attr(y, "0");
@@ -199,7 +204,9 @@ fn sample() -> Workbook {
         sheet.cells.set_value(CellRef::new(0, column as u32), &CellValue::text(name));
         sheet.cells.set_style(CellRef::new(0, column as u32), header);
     }
-    for (row, (name, count, price)) in [("Apples", "3", "1.25"), ("Pears", "5", "0.5"), ("Plums", "8", "0.1")].into_iter().enumerate() {
+    for (row, (name, count, price)) in
+        [("Apples", "3", "1.25"), ("Pears", "5", "0.5"), ("Plums", "8", "0.1")].into_iter().enumerate()
+    {
         for (column, text) in [("A", name), ("B", count), ("C", price)] {
             set(sheet, &format!("{column}{}", row + 2), text);
         }
@@ -237,7 +244,11 @@ fn sample() -> Workbook {
             TableColumn { totals_label: Some("Total".into()), ..column(1, "Name") },
             column(2, "Count"),
             column(3, "Price"),
-            TableColumn { totals_function: TotalsFunction::Sum, formula: Some(expression("Fruit[[#This Row],[Count]]*Fruit[[#This Row],[Price]]")), ..column(4, "Total") },
+            TableColumn {
+                totals_function: TotalsFunction::Sum,
+                formula: Some(expression("Fruit[[#This Row],[Count]]*Fruit[[#This Row],[Price]]")),
+                ..column(4, "Total")
+            },
         ],
         filter: Some(filter),
         style: TableStyleInfo { name: Some("TableStyleMedium2".into()), row_stripes: true, ..Default::default() },
@@ -268,6 +279,7 @@ fn sample() -> Workbook {
     sheet.view.frozen = (1, 1);
     sheet.view.top_left = cell("B2");
     sheet.view.zoom = 125;
+    sheet.view.zooms = [125, 80, 100];
     sheet.view.selection = vec![range("B3:C4")];
     sheet.view.active_cell = cell("B3");
     sheet.tab_color = Some(Color::theme(4, 0.4));
@@ -300,9 +312,21 @@ fn sample() -> Workbook {
     };
     sheet.conditional_formats = Arc::new(vec![
         format("B2:B4", ConditionKind::DataBar(Box::default()), Default::default()),
-        format("C2:C4", ConditionKind::ColorScale(vec![(Threshold::Minimum, Color::rgb(0xFF_FF_FF)), (Threshold::Percentile(50.0), Color::rgb(0xFF_EB_84)), (Threshold::Maximum, Color::rgb(0x63_BE_7B))]), Default::default()),
+        format(
+            "C2:C4",
+            ConditionKind::ColorScale(vec![
+                (Threshold::Minimum, Color::rgb(0xFF_FF_FF)),
+                (Threshold::Percentile(50.0), Color::rgb(0xFF_EB_84)),
+                (Threshold::Maximum, Color::rgb(0x63_BE_7B)),
+            ]),
+            Default::default(),
+        ),
         format("D2:D4", ConditionKind::IconSet(Box::new(custom)), Default::default()),
-        format("A2:A4", ConditionKind::Text { condition: TextCondition::BeginsWith, text: "P\"".into(), formula: None }, red.clone()),
+        format(
+            "A2:A4",
+            ConditionKind::Text { condition: TextCondition::BeginsWith, text: "P\"".into(), formula: None },
+            red.clone(),
+        ),
         format("A2:D4", ConditionKind::Formula(expression("$B2>'Other data'!$A$1")), red.clone()),
         format("A2:D4", ConditionKind::Top { rank: 10, is_percent: true, is_bottom: false }, red),
     ]);
@@ -332,7 +356,14 @@ fn sample() -> Workbook {
         time: "2026-03-01T10:00:00.00".into(),
         text: text.into(),
     };
-    let note = Comment { author: "Ann".into(), text: text("A note <1>"), is_visible: true, bounds: Some([60.0, 3.0, 120.0, 75.0]), thread: Vec::new(), is_resolved: false };
+    let note = Comment {
+        author: "Ann".into(),
+        text: text("A note <1>"),
+        is_visible: true,
+        bounds: Some([60.0, 3.0, 120.0, 75.0]),
+        thread: Vec::new(),
+        is_resolved: false,
+    };
     let thread = Comment {
         author: "Ann".into(),
         text: text("Is this right?"),
@@ -343,7 +374,8 @@ fn sample() -> Workbook {
     };
     sheet.comments = Arc::new([(cell("B2"), note), (cell("C3"), thread)].into());
     let picture = |id, data| drawing(id, DrawingContent::Picture(picture(data)));
-    sheet.drawings = Arc::new(vec![picture(2, b"one"), picture(3, b"two"), picture(4, b"one"), drawing(5, chart("Sheet1!$B$2:$B$4"))]);
+    sheet.drawings =
+        Arc::new(vec![picture(2, b"one"), picture(3, b"two"), picture(4, b"one"), drawing(5, chart("Sheet1!$B$2:$B$4"))]);
 
     let other = workbook.sheet_mut(second).unwrap();
     for (at, text) in [("A1", "4"), ("A2", "x"), ("A3", "=Sheet1!B2"), ("B1", "=Limit*2")] {
@@ -359,7 +391,7 @@ fn sample() -> Workbook {
     };
     workbook.set_name(name("Limit", None, "'Other data'!$A$1")).unwrap();
     workbook.set_name(name("_xlnm.Print_Area", Some(first), "Sheet1!$A$1:$H$20")).unwrap();
-    Calculator::new().calculate_all(&mut workbook, &Environment::default());
+    Calculator::new().calculate_all(&mut workbook, &CalculationEnvironment::default());
     workbook
 }
 
@@ -437,7 +469,10 @@ fn worksheets_come_go_and_get_other_names() {
     assert_valid(&file);
     let package = Package::open(file.clone()).unwrap();
     let left: Vec<&str> = package.parts().iter().map(|part| part.uri()).collect();
-    assert!(!left.iter().any(|uri| ["table", "media", "comments", "vml", "threaded"].iter().any(|part| uri.contains(part))), "{left:?}");
+    assert!(
+        !left.iter().any(|uri| ["table", "media", "comments", "vml", "threaded"].iter().any(|part| uri.contains(part))),
+        "{left:?}"
+    );
     assert_eq!(left.iter().filter(|uri| uri.contains("/charts/")).count(), 4);
     assert_same(&workbook, &read(file).unwrap().0);
 }
@@ -488,4 +523,114 @@ fn damaged_files_are_errors() {
         let _ = read(package.save().unwrap());
     }
     assert!(read(b"no file".to_vec()).is_err());
+}
+
+/// A report of sales with something of everything that a pivot table can have.
+fn sample_with_pivots() -> Workbook {
+    let environment = CalculationEnvironment::default();
+    let mut workbook = Workbook::default();
+    let data = workbook.active_sheet;
+    let day = |month, day| workbook.dates.day(2026, month, day).unwrap() as f64;
+    let days = [day(1, 5), day(1, 20), day(2, 3), day(5, 9)];
+    let sheet = workbook.sheet_mut(data).unwrap();
+    for (at, name) in [("A1", "Region"), ("B1", "Product"), ("C1", "Day"), ("D1", "Units"), ("E1", "Price"), ("F1", "Paid")] {
+        set(sheet, at, name);
+    }
+    for row in 1..40u32 {
+        let index = row as usize;
+        let mut add = |column: u32, value: CellValue| sheet.cells.set_value(CellRef::new(row, column), &value);
+        add(0, CellValue::text(["West", "East", "North"][index * 7 % 3]));
+        add(1, CellValue::text(["Pears", "Apples", "Plums", "Kiwis"][(index * index + index / 3) % 4]));
+        add(2, days[index % 4].into());
+        add(3, f64::from(row * 31 % 17).into());
+        add(4, (f64::from(row * 13 % 29) * 1.5).into());
+        add(5, if row % 5 == 0 { CellValue::Empty } else { CellValue::Boolean(row % 2 == 0) });
+    }
+    let source = PivotSource::Range { sheet: workbook.sheet(data).unwrap().name.clone(), range: range("A1:F40") };
+    let first = workbook.push_sheet("Report").unwrap();
+    let second = workbook.push_sheet("Another").unwrap();
+    let mut make = |sheet, at: &str, change: &dyn Fn(&mut PivotTable, &PivotCache)| {
+        let name = workbook.create_pivot(source.clone(), sheet, cell(at)).unwrap();
+        let change = |table: &mut PivotTable, cache: &PivotCache| {
+            change(table, cache);
+            Ok(())
+        };
+        workbook.change_pivot(sheet, &name, false, &environment, change).unwrap();
+        name
+    };
+    make(first, "A3", &|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(0), true, 0);
+        table.add_to_axis(cache, AxisField::Field(1), true, 1);
+        table.add_to_axis(cache, AxisField::Field(5), false, 0);
+        table.add_to_pages(cache, 2, 0);
+        table.add_value(cache, 3, 0);
+        table.add_value(cache, 4, 1);
+        table.set_function(cache, 1, PivotFunction::Average);
+        table.values[1].format = Some("#,##0.0".into());
+        table.fields[0].items[1].is_collapsed = true;
+        table.fields[1].items[0].is_hidden = true;
+        table.fields[1].sort = PivotSort::Descending;
+        table.fields[1].sort_by = Some(0);
+        table.style.row_stripes = true;
+    });
+    let tabular = make(second, "B2", &|table, cache| {
+        table.add_to_axis(cache, AxisField::Field(1), true, 0);
+        table.add_to_axis(cache, AxisField::Field(0), true, 1);
+        table.add_to_axis(cache, AxisField::Field(2), false, 0);
+        table.add_value(cache, 3, 0);
+        table.set_form(false, false);
+        table.set_show_as(0, ShowAs::Difference, (0, BaseItem::Previous));
+        table.fields[1].subtotals = Subtotals::Functions(vec![PivotFunction::Maximum, PivotFunction::Count]);
+        table.fields[1].repeats_labels = true;
+        table.fields[1].has_blank_rows = true;
+        table.fields[1].caption = Some("Fruit".into());
+        table.fields[1].items[2].caption = Some("Plum".into());
+        let condition = PivotCondition::Top { value: 0, count: 3.0, unit: TopUnit::Items, is_bottom: false };
+        table.set_filter(1, Some(condition));
+        table.options.empty_text = Some("-".into());
+        table.options.total_caption = Some("All of it".into());
+        table.style.name = Some("PivotStyleMedium9".into());
+    });
+    workbook
+        .group_pivot_dates(second, &tabular, 2, (&[DateUnit::Months, DateUnit::Quarters], 1.0), (None, None), &environment)
+        .unwrap();
+    workbook.group_pivot_items(second, &tabular, 1, &[0, 1], &environment).unwrap();
+    workbook.add_calculated_field(second, &tabular, ("Ratio", "=Price/Units"), false, &environment).unwrap();
+    workbook
+}
+
+#[test]
+fn pivot_tables_read_as_they_were_written() {
+    let workbook = sample_with_pivots();
+    assert_eq!(workbook.pivot_caches.len(), 1);
+    let file = write(&workbook, &Source::default()).unwrap();
+    if let Some(path) = std::env::var_os("XLSX_PIVOTS") {
+        std::fs::write(path, &file).unwrap();
+    }
+    assert_valid(&file);
+    let (again, source) = read(file.clone()).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(format!("{:?}", workbook.pivot_caches), format!("{:?}", again.pivot_caches));
+    // Nothing changes when the tables are written anew from what was read.
+    let mut refreshed = again.clone();
+    refreshed.refresh_pivots(false, &CalculationEnvironment::default()).unwrap();
+    assert_same(&again, &refreshed);
+
+    // A table and the records go with the last that needs them.
+    let mut workbook = again;
+    let report = workbook.sheet_named("Report").unwrap().id;
+    workbook.remove_pivot(report, "PivotTable1").unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let (again, source) = read(file).unwrap();
+    assert_same(&workbook, &again);
+    assert_eq!(again.pivot_caches.len(), 1);
+    let mut workbook = again;
+    let other = workbook.sheet_named("Another").unwrap().id;
+    workbook.remove_sheet(other).unwrap();
+    let file = write(&workbook, &source).unwrap();
+    assert_valid(&file);
+    let package = Package::open(file.clone()).unwrap();
+    assert!(!package.parts().iter().any(|part| part.uri().contains("pivot")));
+    assert!(read(file).unwrap().0.pivot_caches.is_empty());
 }

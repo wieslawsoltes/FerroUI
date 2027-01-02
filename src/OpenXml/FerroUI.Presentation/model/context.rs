@@ -4,9 +4,7 @@
 use super::{Background, Shape, Sheet, SheetKind, TextStyles};
 use ferroui_drawingml::color::ColorMap;
 use ferroui_drawingml::fill::Fill;
-use ferroui_drawingml::properties::{
-    Appearance, FontIndex, Geometry, ShapeProperties, ShapeStyle, Styled, ThemeContext,
-};
+use ferroui_drawingml::properties::{Appearance, FontIndex, Geometry, Level, ShapeStyle, Styled, ThemeContext};
 use ferroui_drawingml::table::TableStyleList;
 use ferroui_drawingml::text::{BodyProperties, CharacterProperties, ListStyle, ParagraphProperties, TextFont};
 use ferroui_drawingml::theme::Theme;
@@ -90,14 +88,11 @@ impl SheetContext {
         self.chain(shape).find_map(|shape| shape.properties.geometry.clone())
     }
 
-    pub fn style<'s>(&'s self, shape: &'s Shape) -> Option<&'s Arc<ShapeStyle>> {
-        self.chain(shape).find_map(|shape| shape.style.as_ref())
-    }
-
     /// How a shape is painted. `group` is the fill of the group it is in.
-    pub fn appearance(&self, shape: &Shape, group: Option<&Styled<Fill>>) -> Appearance {
-        let chain: Vec<&ShapeProperties> = self.chain(shape).map(|shape| &*shape.properties).collect();
-        Appearance::resolve(&chain, self.style(shape).map(|style| &**style), group, self.theme_context())
+    pub fn appearance<'s>(&'s self, shape: &'s Shape, group: Option<&Styled<Fill>>) -> Appearance {
+        let level = |shape: &'s Shape| Level { properties: &shape.properties, style: shape.style.as_deref() };
+        let levels: Vec<Level<'_>> = self.chain(shape).map(level).collect();
+        Appearance::inherited(&levels, group, self.theme_context())
     }
 
     /// The properties of the text body of a shape.
@@ -112,8 +107,19 @@ impl SheetContext {
     /// What the text of a shape inherits beside the styles of the shape itself.
     pub fn text_styles(&self, shape: &Shape) -> ListStyle {
         let mut styles = ListStyle::default();
-        for text in self.bases(shape).into_iter().flatten().filter_map(|base| base.text.as_ref()) {
-            styles.inherit(&text.list_style);
+        let is_placeholder = shape.placeholder.is_some();
+        // The color that a style gives to a placeholder comes before what its layout says. It keeps
+        // the font of titles and bodies.
+        let color_of = |shape: &Shape| {
+            let fill = shape.style.as_ref().filter(|_| is_placeholder)?.font_color.clone().map(Fill::Solid);
+            Some(font_style(CharacterProperties { fill, ..CharacterProperties::default() }))
+        };
+        styles.inherit(&color_of(shape).unwrap_or_default());
+        for base in self.bases(shape).into_iter().flatten() {
+            if let Some(text) = &base.text {
+                styles.inherit(&text.list_style);
+            }
+            styles.inherit(&color_of(base).unwrap_or_default());
         }
         let of_master = self.master.as_ref().unwrap_or(&self.sheet).text_styles.as_ref();
         match (&shape.placeholder, of_master) {
@@ -127,13 +133,17 @@ impl SheetContext {
                 });
             }
             (None, _) => {
-                if let Some(style) = self.style(shape) {
+                if let Some(style) = &shape.style {
                     styles.inherit(&font_of(style));
                 }
             }
             _ => {}
         }
-        styles.inherit(&self.default_text);
+        // The styles of a master say everything about its placeholders: what they leave out is not taken
+        // from the text of the presentation.
+        if !is_placeholder || of_master.is_none() {
+            styles.inherit(&self.default_text);
+        }
         if let (None, Some(master)) = (&shape.placeholder, of_master) {
             styles.inherit(&master.other);
         }
@@ -179,5 +189,9 @@ fn font_of(style: &ShapeStyle) -> ListStyle {
         complex: font(2),
         ..CharacterProperties::default()
     };
+    font_style(characters)
+}
+
+fn font_style(characters: CharacterProperties) -> ListStyle {
     ListStyle::uniform(ParagraphProperties { characters: Some(Arc::new(characters)), ..ParagraphProperties::default() })
 }

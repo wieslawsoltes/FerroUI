@@ -165,6 +165,13 @@ pub(super) fn register() {
 /// What a value that is typed changes in the workbook.
 type EntryChange = dyn Fn(&mut Workbook) -> Result<(), EditError>;
 
+/// The formula that gets what a pivot table shows in a cell.
+fn pivot_query(workbook: &Workbook, sheet: SheetId, cell: CellRef, prefix: Option<SheetPrefix>) -> Option<String> {
+    let table = workbook.pivot_at(sheet, cell)?;
+    let formula = table.formula_of(workbook.pivot_cache(table.cache)?, cell, workbook.dates, prefix)?;
+    Some(formula.to_string())
+}
+
 impl SpreadsheetGrid {
     pub(super) fn set_up_cell_box(&self) {
         let text_box = &self.cell_box;
@@ -266,7 +273,7 @@ impl SpreadsheetGrid {
             }
             return false;
         }
-        let (sheet, cell, zoom) = (session.active_sheet(), session.active_cell(), self.zoom());
+        let (sheet, cell, zoom) = (session.active_sheet(), session.active_cell(), self.cells_zoom());
         let Some((range, before, font)) = self.read(|workbook, worksheet| {
             let range = worksheet.merge_at(cell).unwrap_or(RangeRef::cell(cell));
             (range, workbook.input_text(sheet, cell), workbook.styles.get(worksheet.style(cell)).font.clone())
@@ -512,7 +519,7 @@ impl SpreadsheetGrid {
         let is_formula = self.editing.borrow().as_ref().is_some_and(|editing| editing.text.starts_with('='));
         Some(BoxPlace {
             cell,
-            pad: 2.0 * self.zoom() + 1.0,
+            pad: 2.0 * self.cells_zoom() + 1.0,
             is_wrapped: alignment.wrap || alignment.horizontal == HorizontalAlignment::Justify,
             horizontal: if is_formula { HorizontalAlignment::Left } else { alignment.horizontal },
             vertical: alignment.vertical,
@@ -555,7 +562,7 @@ impl SpreadsheetGrid {
         let text = self.cell_box.desired_size();
         // Some room for the caret and the next character.
         let own = (place.cell.width - 2.0 * place.pad).max(1.0);
-        let wide = if place.is_wrapped { own } else { (text.width + 4.0 * self.zoom()).clamp(own, width.max(own)) };
+        let wide = if place.is_wrapped { own } else { (text.width + 4.0 * self.cells_zoom()).clamp(own, width.max(own)) };
         let left = match place.horizontal {
             HorizontalAlignment::Right => place.cell.right() - place.pad - wide,
             HorizontalAlignment::Center | HorizontalAlignment::CenterAcrossSelection => place.cell.center().x - wide / 2.0,
@@ -582,7 +589,7 @@ impl SpreadsheetGrid {
             return;
         };
         let (cell, zoom) =
-            (self.editing.borrow().as_ref().map_or_else(|| session.active_cell(), |editing| editing.cell), self.zoom());
+            (self.editing.borrow().as_ref().map_or_else(|| session.active_cell(), |editing| editing.cell), self.cells_zoom());
         let sheet = self.editing.borrow().as_ref().map_or_else(|| session.active_sheet(), |editing| editing.sheet);
         let look = session.read_workbook(|workbook| {
             let style = workbook.styles.get(workbook.sheet(sheet)?.style(cell));
@@ -791,7 +798,11 @@ impl SpreadsheetGrid {
         };
         let name = session.read_workbook(|workbook| workbook.sheet(sheet).map(|sheet| sheet.name.clone()));
         let prefix = name.filter(|_| sheet != home).map(|first| SheetPrefix { workbook: None, first, last: None });
-        let written = typing::text_of_reference(Reference { sheet: prefix, area: Area::relative(range) });
+        let query = (start == end && self.writes_pivot_queries.get())
+            .then(|| session.read_workbook(|workbook| pivot_query(workbook, sheet, start, prefix.clone())))
+            .flatten();
+        let written =
+            query.unwrap_or_else(|| typing::text_of_reference(Reference { sheet: prefix, area: Area::relative(range) }));
         self.replace_typed(place.clone(), &written);
         if let Some(editing) = self.editing.borrow_mut().as_mut() {
             editing.pointed = Some(Pointed { range: place.start..place.start + written.len(), sheet, start, end });
@@ -994,6 +1005,8 @@ impl SpreadsheetGrid {
                 (Commit::Array, _) => workbook.enter_array(sheet, ranges[0], &text),
                 (_, Some(runs)) => {
                     let rich = RichText { text: Arc::from(text.as_str()), runs: Some(Arc::clone(runs)) };
+                    // A text with fonts goes into each cell after the normal text has shown that it may.
+                    workbook.enter(sheet, &ranges, cell, Entry { text: &text, now })?;
                     ranges.iter().flat_map(|range| range.cells()).try_for_each(|cell| workbook.enter_rich(sheet, cell, &rich))
                 }
                 _ => workbook.enter(sheet, &ranges, cell, Entry { text: &text, now }),
@@ -1103,13 +1116,7 @@ impl SpreadsheetGrid {
         *self.questions.borrow_mut() = Some(Rc::new(handler));
     }
 
-    fn ask(
-        &self,
-        (style, title, text): (ErrorStyle, String, String),
-        change: Rc<EntryChange>,
-        how: Commit,
-        typed: &str,
-    ) {
+    fn ask(&self, (style, title, text): (ErrorStyle, String, String), change: Rc<EntryChange>, how: Commit, typed: &str) {
         let weak = self.to_ref().downgrade();
         let typed = typed.to_owned();
         let is_answered = RefCell::new(false);

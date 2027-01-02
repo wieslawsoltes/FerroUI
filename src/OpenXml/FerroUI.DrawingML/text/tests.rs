@@ -1,6 +1,7 @@
 use super::*;
 use crate::color::ColorMap;
 use crate::drawing::{ImageCache, NoImages, Painter};
+use crate::geometry::TextWarp;
 use crate::properties::ThemeContext;
 use crate::theme::Theme;
 use crate::xml::parse;
@@ -57,6 +58,22 @@ fn bold() -> CharacterProperties {
 fn runs(body: &TextBody, paragraph: usize) -> Vec<String> {
     let run = |run: &Run| format!("{}{}", run.text, if run.properties.bold == Some(true) { "*" } else { "" });
     body.paragraphs[paragraph].runs.iter().map(run).collect()
+}
+
+#[test]
+fn text_is_not_bent_when_it_says_so() {
+    let layout = BodyProperties {
+        warp: Some(Arc::new(WarpReference::new(TextWarp::from_name("textWave1")))),
+        ..BodyProperties::default()
+    };
+    let source = parse(r#"<a:bodyPr><a:prstTxWarp prst="textNoShape"><a:avLst/></a:prstTxWarp></a:bodyPr>"#);
+    let mut own = BodyProperties::read(&source);
+    assert_eq!(own.write(), source);
+    own.inherit(&layout);
+    assert!(own.bent().is_none());
+    let mut silent = BodyProperties::default();
+    silent.inherit(&layout);
+    assert!(silent.bent().is_some());
 }
 
 #[test]

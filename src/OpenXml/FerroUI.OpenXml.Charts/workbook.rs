@@ -9,7 +9,7 @@ use crate::model::{Categories, ChartSpace};
 use crate::read::Defaults;
 use crate::sample::sample_workbook;
 use ferroui_openxml::Element;
-use ferroui_spreadsheet_core::calc::{areas_of, Environment};
+use ferroui_spreadsheet_core::calc::{areas_of, CalculationEnvironment};
 use ferroui_spreadsheet_core::{parse_formula, CellRef, CellValue, RangeRef, SheetId, Workbook};
 use ferroui_spreadsheet_xlsx::Source;
 use std::sync::Arc;
@@ -36,7 +36,7 @@ pub struct ChartWorkbook {
 impl ChartTable {
     /// Where the series of a chart are, when together they are one table.
     fn of_chart(space: &Element, kind: ChartKind, workbook: &Workbook) -> Option<Self> {
-        let environment = Environment::default();
+        let environment = CalculationEnvironment::default();
         let first = workbook.sheet_at(0)?.id;
         let formulas = data::formulas(space);
         let mut table: Option<(SheetId, RangeRef)> = None;
@@ -72,7 +72,7 @@ impl ChartTable {
 
     /// The series of the cells for a kind of chart.
     pub fn series(&self, workbook: &Workbook, kind: ChartKind) -> Vec<SeriesData> {
-        let data = WorkbookData { workbook, environment: &Environment::default(), sheet: self.sheet };
+        let data = WorkbookData { workbook, environment: &CalculationEnvironment::default(), sheet: self.sheet };
         series_of_table(data, self.range, kind, self.series_in)
     }
 }
@@ -207,7 +207,7 @@ impl ChartWorkbook {
         match series.filter(|series| !series.is_empty()) {
             Some(series) => chart.set_data(&series),
             None => {
-                let environment = Environment::default();
+                let environment = CalculationEnvironment::default();
                 let source = WorkbookData { workbook: &self.workbook, environment: &environment, sheet: first };
                 data::refresh(markup, &source);
             }

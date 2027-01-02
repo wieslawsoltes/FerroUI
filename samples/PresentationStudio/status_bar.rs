@@ -134,6 +134,8 @@ fn place_of(status: &EditorStatus) -> String {
             format!("Slide {} of {}", slide + 1, status.slide_count)
         }
         (SheetRef::Notes(_), Some(slide)) => format!("Notes {} of {}", slide + 1, status.slide_count),
+        (SheetRef::NotesMaster, _) => "Notes Master".to_owned(),
+        (SheetRef::HandoutMaster, _) => "Handout Master".to_owned(),
         _ if status.is_master() => "Slide Master".to_owned(),
         _ => match status.slide_count {
             0 => "No slides".to_owned(),

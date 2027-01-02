@@ -37,7 +37,13 @@ ferroui-document-text.workspace = true
 ferroui-drawingml.workspace = true
 # The runtime library of compiled markup. The crate does not link the run-time XAML loader.
 ferroui-markup-xaml.workspace = true
+# The markup of shapes and pictures is changed with it.
+ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
+ferroui-openxml-encryption.workspace = true
+ferroui-printing.workspace = true
+# The glyphs that the painter of cells gives to the galleries.
+ferroui-rendering-contracts.workspace = true
 ferroui-spreadsheet-core.workspace = true
 ferroui-spreadsheet-rendering.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true

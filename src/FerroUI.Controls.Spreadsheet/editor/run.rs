@@ -1,9 +1,9 @@
 //! What the commands do.
 
 use super::SpreadsheetEditor;
-use crate::charts::{chart_of, object_of};
+use crate::charts::{chart_of, free_drawing_name, object_of, with_chart_changed};
 use crate::commands::EditorCommand;
-use crate::grid::{rows_of, CellEditMode};
+use crate::grid::{rows_of, CellEditMode, NewDrawing};
 use crate::session::{now, CopiedFormat, SpreadsheetSession};
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml_charts::data::WorkbookData;
@@ -11,7 +11,7 @@ use ferroui_openxml_charts::edit::{create, series_of_table, ChartEditor, SeriesD
 use ferroui_openxml_charts::{ChartKind, Place};
 use ferroui_spreadsheet_core::address::{CellRef, RangeRef, MAX_COLUMNS, MAX_ROWS};
 use ferroui_spreadsheet_core::conditional::ConditionalFormat;
-use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent, Marker};
+use ferroui_spreadsheet_core::drawing::{Anchor, AnchorBehavior, Drawing, DrawingContent};
 use ferroui_spreadsheet_core::edit::{Arrange, CellKind, Clear, Merge, PasteOptions, PasteWhat, Shift, ValueKinds};
 use ferroui_spreadsheet_core::filter::{SortBy, SortKey, SortState, Table, TableStyleInfo};
 use ferroui_spreadsheet_core::page::PageSetup;
@@ -20,7 +20,7 @@ use ferroui_spreadsheet_core::style::{
     VerticalAlignment,
 };
 use ferroui_spreadsheet_core::workbook::{CalculationMode, PRINT_AREA};
-use ferroui_spreadsheet_core::worksheet::{AxisEntry, SheetId, SheetView, ViewMode, Worksheet};
+use ferroui_spreadsheet_core::worksheet::{AxisEntry, SheetId, SheetView, ViewMode};
 use ferroui_spreadsheet_core::{EditError, Visibility, Workbook};
 use ferroui_spreadsheet_rendering::{anchor_area, anchor_at};
 use ferroui_spreadsheet_xlsx::DrawingObject;
@@ -29,7 +29,7 @@ use std::sync::Arc;
 
 type Result<T = ()> = std::result::Result<T, EditError>;
 /// A change of cells that is shown before it is made.
-type Preview = dyn Fn(&mut Workbook, SheetId, &[RangeRef]) -> Result;
+pub(crate) type Preview = dyn Fn(&mut Workbook, SheetId, &[RangeRef]) -> Result;
 
 /// The number formats of the commands.
 pub(crate) mod formats {
@@ -120,22 +120,16 @@ pub(super) fn lines_of(ranges: &[RangeRef], is_rows: bool) -> Vec<(u32, u32)> {
     merged
 }
 
-/// A name that no drawing of the worksheet has, such as `Chart 2`.
-fn free_drawing_name(sheet: &Worksheet, stem: &str) -> Arc<str> {
-    let is_free = |name: &str| sheet.drawings.iter().all(|drawing| &*drawing.name != name);
-    (1..).map(|number| format!("{stem} {number}")).find(|name| is_free(name)).unwrap_or_default().into()
-}
-
 impl SpreadsheetEditor {
     /// The worksheet and the ranges that commands are for.
-    pub(super) fn target(&self) -> Option<(Rc<SpreadsheetSession>, SheetId, Vec<RangeRef>)> {
+    pub(crate) fn target(&self) -> Option<(Rc<SpreadsheetSession>, SheetId, Vec<RangeRef>)> {
         let session = self.session()?;
         let (sheet, ranges) = (session.active_sheet(), session.selection());
         Some((session, sheet, ranges))
     }
 
     /// Does something with the selected cells as one step. Says whether it was done.
-    pub(super) fn edit(
+    pub(crate) fn edit(
         &self,
         name: &'static str,
         fits_rows: bool,
@@ -150,7 +144,7 @@ impl SpreadsheetEditor {
 
     /// Shows a change of the selected cells without making it, such as while the pointer is over a
     /// gallery. `None` shows the workbook as it is.
-    pub(super) fn preview_with(&self, change: Option<Rc<Preview>>) {
+    pub(crate) fn preview_with(&self, change: Option<Rc<Preview>>) {
         let Some((session, sheet, ranges)) = self.target().filter(|_| !self.is_read_only()) else {
             return;
         };
@@ -637,7 +631,7 @@ impl SpreadsheetEditor {
         })
     }
 
-    pub(super) fn change_page(&self, name: &'static str, change: impl FnOnce(&mut PageSetup)) -> bool {
+    pub(crate) fn change_page(&self, name: &'static str, change: impl FnOnce(&mut PageSetup)) -> bool {
         self.edit(name, false, |workbook, sheet, _| workbook.change_page(sheet, change))
     }
 
@@ -706,7 +700,7 @@ impl SpreadsheetEditor {
         session.edit(name, Some(rows_of(&[table.range])), |workbook| change(workbook, sheet, &table)).is_some()
     }
 
-    fn change_table_style(&self, change: impl FnOnce(&mut TableStyleInfo)) -> bool {
+    pub(crate) fn change_table_style(&self, change: impl FnOnce(&mut TableStyleInfo)) -> bool {
         self.with_table("Table Style", |workbook, sheet, table| {
             let mut style = table.style.clone();
             change(&mut style);
@@ -809,7 +803,7 @@ impl SpreadsheetEditor {
         self.edit(name, false, |workbook, sheet, _| workbook.arrange_drawings(sheet, &ids, arrange))
     }
 
-    fn change_drawings(&self, name: &'static str, change: impl FnMut(&mut Drawing)) -> bool {
+    pub(crate) fn change_drawings(&self, name: &'static str, change: impl FnMut(&mut Drawing)) -> bool {
         let ids = self.grid().selected_drawings();
         self.edit(name, false, |workbook, sheet, _| workbook.change_drawings(sheet, &ids, change))
     }
@@ -827,8 +821,7 @@ impl SpreadsheetEditor {
         };
         self.change_drawings("Object Positioning", |drawing| {
             let area = anchor_area(&layout.sheet, &drawing.anchor);
-            let from = Marker { cell: CellRef::new(0, 0), column_offset: 0, row_offset: 0 };
-            let like = Anchor::TwoCells { from, to: from, behavior };
+            let like = Anchor::between_cells(behavior);
             drawing.anchor = anchor_at(&layout.sheet, &like, area);
         })
     }
@@ -890,32 +883,26 @@ impl SpreadsheetEditor {
         let (across, down) = (width as f64 * scale, height as f64 * scale);
         let left = (columns.origin as f64 + (columns.length as f64 - across) / 2.0).max(columns.origin as f64 + 8.0);
         let top = (rows.origin as f64 + (rows.length as f64 - down) / 2.0).max(rows.origin as f64 + 8.0);
-        let from = Marker { cell: CellRef::new(0, 0), column_offset: 0, row_offset: 0 };
-        let like = Anchor::TwoCells { from, to: from, behavior: AnchorBehavior::MoveAndSize };
+        let like = Anchor::between_cells(AnchorBehavior::MoveAndSize);
         Some(anchor_at(&layout.sheet, &like, [left, top, left + across, top + down]))
     }
 
     /// Puts an object in the middle of what is seen, and selects it.
-    fn insert_object(&self, name: &'static str, stem: &str, object: DrawingObject, (width, height): (i64, i64)) -> bool {
+    pub(crate) fn insert_object(
+        &self,
+        name: &'static str,
+        stem: &str,
+        object: DrawingObject,
+        (width, height): (i64, i64),
+    ) -> bool {
         let Some(session) = self.session().filter(|_| !self.is_read_only()) else {
             return false;
         };
         let Some(anchor) = self.middle_of_view(width, height) else {
             return false;
         };
-        let drawing = Drawing {
-            id: 0,
-            name: session.read_sheet(|_, sheet| free_drawing_name(sheet, stem)).unwrap_or_default(),
-            description: "".into(),
-            anchor,
-            rotation: 0,
-            flip_horizontal: false,
-            flip_vertical: false,
-            is_hidden: false,
-            is_locked: true,
-            is_printed: true,
-            content: DrawingContent::Other(Arc::new(object)),
-        };
+        let own = session.read_sheet(|_, sheet| free_drawing_name(sheet, stem)).unwrap_or_default();
+        let drawing = Drawing::new(own, anchor, DrawingContent::Other(Arc::new(object)));
         let is_done = self.grid().insert_drawing(name, drawing).is_some();
         if is_done {
             self.focus_cells();
@@ -923,13 +910,31 @@ impl SpreadsheetEditor {
         is_done
     }
 
-    /// Inserts a shape with one of the forms of Office, such as `rect`, `ellipse` or `rightArrow`;
-    /// `line` and the names of connectors give these.
+    /// Inserts a shape with one of the forms of Office, such as `rect`, `ellipse` or `rightArrow`,
+    /// in the middle of what is seen; `line` and the names of connectors give these.
     pub fn insert_shape(&self, form: &str) -> bool {
-        let is_line = form == "line" || form.contains("Connector");
-        let object =
-            if is_line { DrawingObject::connector(form, (false, form != "line")) } else { DrawingObject::of_shape(form, "") };
-        self.insert_object("Insert Shape", if is_line { "Connector" } else { "Shape" }, object, (1_828_800, 1_143_000))
+        let new = NewDrawing::shape(form);
+        self.insert_object(new.step, new.stem, new.object, (1_828_800, 1_143_000))
+    }
+
+    /// Lets the pointer draw a shape: where it is pressed is one corner, and where it is released the
+    /// other. A click gives the shape its usual size.
+    pub fn draw_shape(&self, form: &str) -> bool {
+        self.start_placing(NewDrawing::shape(form))
+    }
+
+    /// Lets the pointer draw a text box, whose text is asked for next.
+    pub fn draw_text_box(&self) -> bool {
+        self.start_placing(NewDrawing::text_box())
+    }
+
+    fn start_placing(&self, new: NewDrawing) -> bool {
+        let can_draw = self.session().is_some() && !self.is_read_only();
+        if can_draw {
+            self.focus_cells();
+            self.grid().set_new_drawing(Some(new));
+        }
+        can_draw
     }
 
     fn group_drawings(&self) -> bool {
@@ -957,21 +962,9 @@ impl SpreadsheetEditor {
         let members: Vec<(&Drawing, EmuRect)> = chosen.iter().zip(areas).collect();
         let object = DrawingObject::group(&members, around);
         let place = [around.x, around.y, around.x + around.width, around.y + around.height].map(|at| at as f64 / scale);
-        let from = Marker { cell: CellRef::new(0, 0), column_offset: 0, row_offset: 0 };
-        let like = Anchor::TwoCells { from, to: from, behavior: AnchorBehavior::MoveAndSize };
-        let group = Drawing {
-            id: 0,
-            name: session.read_sheet(|_, sheet| free_drawing_name(sheet, "Group")).unwrap_or_default(),
-            description: "".into(),
-            anchor: anchor_at(&layout.sheet, &like, place),
-            rotation: 0,
-            flip_horizontal: false,
-            flip_vertical: false,
-            is_hidden: false,
-            is_locked: true,
-            is_printed: true,
-            content: DrawingContent::Other(Arc::new(object)),
-        };
+        let like = Anchor::between_cells(AnchorBehavior::MoveAndSize);
+        let name = session.read_sheet(|_, sheet| free_drawing_name(sheet, "Group")).unwrap_or_default();
+        let group = Drawing::new(name, anchor_at(&layout.sheet, &like, place), DrawingContent::Other(Arc::new(object)));
         let made = session.edit("Group Objects", None, |workbook| workbook.replace_drawings(sheet, &ids, vec![group]));
         made.is_some_and(|made| {
             self.grid().select_drawings(&made);
@@ -1077,15 +1070,8 @@ impl SpreadsheetEditor {
         let object = session
             .read_sheet(|_, sheet| sheet.drawings.iter().find(|drawing| drawing.id == id).and_then(object_of).cloned())
             .flatten();
-        let Some(object) = object else { return false };
-        let Some(mut space) = object.chart().and_then(|part| part.markup()).map(|space| (**space).clone()) else {
-            return false;
-        };
-        match ChartEditor::new(&mut space, Place::Worksheet) {
-            Ok(mut editor) => change(&mut editor),
-            Err(_) => return false,
-        }
-        let object: Arc<DrawingObject> = Arc::new(object.with_chart(space));
+        let Some(object) = object.and_then(|object| with_chart_changed(&object, change)) else { return false };
+        let object: Arc<DrawingObject> = Arc::new(object);
         let done = session.edit(name, None, |workbook| {
             workbook.change_drawings(sheet, &[id], |drawing| drawing.content = DrawingContent::Other(object.clone()))
         });
@@ -1190,13 +1176,16 @@ impl SpreadsheetEditor {
             true
         };
         let chrome = self.chrome();
+        if let Some(is_done) = self.run_for_pivot(command) {
+            return is_done;
+        }
         match command {
             C::NewWorkbook => self.new_workbook(),
             C::Open => self.open_file(),
             C::Save => self.save_file(false),
             C::SaveAs => self.save_file(true),
-            // The application prints.
-            C::Print => false,
+            C::Print => self.print(None),
+            C::ExportPdf => self.export_pdf(),
 
             C::Undo => session.undo(),
             C::Redo => session.redo(),
@@ -1318,6 +1307,7 @@ impl SpreadsheetEditor {
             C::PreviousSheet => self.step_sheet(false),
             C::ProtectSheet => self.show_protect_sheet(),
             C::ProtectWorkbook => self.show_protect_workbook(),
+            C::EncryptWithPassword => self.show_encrypt(),
 
             C::AutoSum => self.auto_sum("SUM"),
             C::AutoAverage => self.auto_sum("AVERAGE"),
@@ -1396,10 +1386,7 @@ impl SpreadsheetEditor {
             C::InsertTable => self.show_insert_table(None),
             C::InsertPicture => self.insert_picture_files(),
             C::InsertChart => self.show_insert_chart(),
-            C::InsertTextBox => {
-                let is_done = self.insert_object("Insert Text Box", "TextBox", DrawingObject::text_box(""), (1_828_800, 914_400));
-                is_done && self.show_drawing_text()
-            }
+            C::InsertTextBox => self.draw_text_box(),
             C::InsertLink => self.show_link(),
             C::OpenLink => grid.follow_link(session.active_cell()),
             C::InsertSparklines => self.show_sparklines(),
@@ -1452,6 +1439,13 @@ impl SpreadsheetEditor {
             C::EditComment => self.show_note(),
             C::PreviousComment => self.step_comment(false),
             C::NextComment => self.step_comment(true),
+            C::ShowComment | C::ShowAllComments => {
+                let is_all = command == C::ShowAllComments;
+                let shown = |status: super::EditorStatus| if is_all { status.shows_comments } else { status.shows_comment };
+                let is_visible = !self.status().is_some_and(shown);
+                let cells = if is_all { RangeRef::ALL } else { RangeRef::cell(session.active_cell()) };
+                self.edit("Show Notes", false, |workbook, sheet, _| workbook.show_comments(sheet, &[cells], is_visible))
+            }
 
             C::PageSetup => self.show_page_setup(0),
             C::Portrait => self.change_page("Orientation", |page| page.is_landscape = false),
@@ -1471,9 +1465,9 @@ impl SpreadsheetEditor {
             C::PrintGridlines => self.change_page("Print Gridlines", |page| page.print_grid_lines = !page.print_grid_lines),
             C::PrintHeadings => self.change_page("Print Headings", |page| page.print_headings = !page.print_headings),
 
-            C::NormalView => self.change_view(|view| view.mode = ViewMode::Normal),
-            C::PageBreakView => self.change_view(|view| view.mode = ViewMode::PageBreakPreview),
-            C::PageLayoutView => self.change_view(|view| view.mode = ViewMode::PageLayout),
+            C::NormalView => self.change_view(|view| view.set_mode(ViewMode::Normal)),
+            C::PageBreakView => self.change_view(|view| view.set_mode(ViewMode::PageBreakPreview)),
+            C::PageLayoutView => self.change_view(|view| view.set_mode(ViewMode::PageLayout)),
             C::ShowGridlines => self.change_view(|view| view.show_grid_lines = !view.show_grid_lines),
             C::ShowHeadings => self.change_view(|view| view.show_headings = !view.show_headings),
             C::ShowFormulaBar => {
@@ -1545,6 +1539,46 @@ impl SpreadsheetEditor {
             C::UngroupDrawings => self.ungroup_drawings(),
             C::EditDrawingText => self.show_drawing_text(),
             C::DeleteDrawings => grid.remove_drawings(),
+            // The active cell is in no pivot table.
+            C::InsertPivotTable
+            | C::PivotFields
+            | C::PivotButtons
+            | C::PivotQueries
+            | C::PivotHeaders
+            | C::PivotFieldSettings
+            | C::ExpandItem
+            | C::CollapseItem
+            | C::ExpandField
+            | C::CollapseField
+            | C::RefreshPivot
+            | C::RefreshAll
+            | C::ChangePivotSource
+            | C::ClearPivot
+            | C::ClearPivotFilters
+            | C::SelectPivot
+            | C::MovePivot
+            | C::DeletePivot
+            | C::CalculatedField
+            | C::PivotOptions
+            | C::PivotDetails
+            | C::NoSubtotals
+            | C::SubtotalsAtBottom
+            | C::SubtotalsAtTop
+            | C::NoGrandTotals
+            | C::GrandTotals
+            | C::GrandTotalsOfRows
+            | C::GrandTotalsOfColumns
+            | C::CompactForm
+            | C::OutlineForm
+            | C::TabularForm
+            | C::RepeatItemLabels
+            | C::DoNotRepeatItemLabels
+            | C::InsertBlankRows
+            | C::RemoveBlankRows
+            | C::PivotRowHeaders
+            | C::PivotColumnHeaders
+            | C::PivotBandedRows
+            | C::PivotBandedColumns => false,
             C::MoveAndSizeWithCells => self.set_behavior(AnchorBehavior::MoveAndSize),
             C::MoveWithCells => self.set_behavior(AnchorBehavior::Move),
             C::KeepPlace => self.set_behavior(AnchorBehavior::Fixed),

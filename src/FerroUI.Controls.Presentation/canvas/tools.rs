@@ -11,7 +11,7 @@ use ferroui_drawingml::line::{ArrowKind, Line, LineCap, LineEnd, LineJoin};
 use ferroui_drawingml::properties::Geometry;
 use ferroui_openxml::units::pixels_to_emu;
 use ferroui_presentation::edit::{ConnectorEnd, ConnectorKind, TextPlace};
-use ferroui_presentation::model::Shape;
+use ferroui_presentation::model::{PlaceholderKind, Shape};
 use ferroui_presentation::show::LinkAction;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -47,6 +47,11 @@ pub enum EditorTool {
     /// Deletes ink that is clicked or passed over.
     Eraser,
     ActionButton(PresetShape, LinkAction),
+    /// A place on a layout, which the slides with it fill.
+    Placeholder {
+        kind: PlaceholderKind,
+        is_vertical: bool,
+    },
     /// Gives the copied format to what is clicked.
     FormatPainter {
         /// Whether it stays for more than one click.
@@ -206,7 +211,10 @@ impl SlideCanvas {
     pub(super) fn press_tool(&self, tool: &EditorTool, point: Point, clicks: i32, keys: Keys) -> bool {
         match tool {
             EditorTool::Select => return false,
-            EditorTool::Shape(_) | EditorTool::TextBox { .. } | EditorTool::ActionButton(..) => {
+            EditorTool::Shape(_)
+            | EditorTool::TextBox { .. }
+            | EditorTool::ActionButton(..)
+            | EditorTool::Placeholder { .. } => {
                 *self.drag.borrow_mut() = Drag::Draw { start: point, now: point };
             }
             EditorTool::Connector { .. } => {
@@ -267,7 +275,7 @@ impl SlideCanvas {
     }
 
     /// Makes the shape of the tool. A click without a drag gives it the size of an inch.
-    pub(super) fn finish_shape(&self, start: Point, end: Point) {
+    pub(crate) fn finish_shape(&self, start: Point, end: Point) {
         let tool = self.tool();
         let drawn = super::overlay::rect_of(start, end);
         let is_click = drawn.width.max(drawn.height) * self.zoom() < 4.0;
@@ -276,7 +284,8 @@ impl SlideCanvas {
         match tool {
             EditorTool::Shape(shape) => {
                 self.edit(|editor| {
-                    let drawn = Shape::drawn(Geometry::preset(shape), to_emu(area));
+                    let mut drawn = Shape::drawn(Geometry::preset(shape), to_emu(area));
+                    editor.start_from_default(&mut drawn);
                     editor.insert_shape("Insert Shape", drawn, shape.label())
                 });
             }
@@ -285,6 +294,7 @@ impl SlideCanvas {
                 let area = if is_click { Rect::new(start.x, start.y, 1.0, 1.0) } else { drawn };
                 self.edit(|editor| {
                     let mut shape = Shape::drawn_text_box(to_emu(area), !is_click);
+                    editor.start_from_default(&mut shape);
                     if is_vertical {
                         let properties = Arc::make_mut(&mut shape.text_mut().properties);
                         properties.vertical = Some(ferroui_drawingml::text::VerticalText::Rotated90);
@@ -296,6 +306,11 @@ impl SlideCanvas {
             }
             EditorTool::ActionButton(shape, action) => {
                 self.edit(|editor| editor.insert_action_button(shape, to_emu(area), &action));
+            }
+            EditorTool::Placeholder { kind, is_vertical } => {
+                // One of an inch has no room for anything.
+                let area = if is_click { Rect::new(start.x, start.y, 4.0 * width, 3.0 * height) } else { drawn };
+                self.edit(|editor| editor.insert_placeholder(kind, is_vertical, to_emu(area)));
             }
             _ => {}
         }
@@ -316,8 +331,8 @@ impl SlideCanvas {
             editor.insert_connector(kind, start, end, |shape| {
                 if start_arrow || end_arrow {
                     let arrow = |has: bool| has.then(|| LineEnd::new(ArrowKind::Triangle));
-                    let line = Line { head: arrow(start_arrow), tail: arrow(end_arrow), ..Line::default() };
-                    shape.properties_mut().line = Some(Arc::new(line));
+                    let line = Arc::make_mut(shape.properties_mut().line.get_or_insert_default());
+                    (line.head, line.tail) = (arrow(start_arrow), arrow(end_arrow));
                 }
             })
         });
@@ -344,8 +359,11 @@ impl SlideCanvas {
             if is_closed {
                 commands.push(PathCommand::Close);
             }
-            let Some(shape) = Shape::drawn_path(&commands) else { return };
-            self.edit(|editor| editor.insert_shape("Scribble", shape, "Freeform"));
+            let Some(mut shape) = Shape::drawn_path(&commands) else { return };
+            self.edit(|editor| {
+                editor.start_from_default(&mut shape);
+                editor.insert_shape("Scribble", shape, "Freeform")
+            });
         }
         self.end_tool();
     }
@@ -365,8 +383,11 @@ impl SlideCanvas {
         if is_closed {
             commands.push(PathCommand::Close);
         }
-        if let Some(shape) = Shape::drawn_path(&commands) {
-            self.edit(|editor| editor.insert_shape("Freeform", shape, "Freeform"));
+        if let Some(mut shape) = Shape::drawn_path(&commands) {
+            self.edit(|editor| {
+                editor.start_from_default(&mut shape);
+                editor.insert_shape("Freeform", shape, "Freeform")
+            });
         }
         *self.tool.borrow_mut() = EditorTool::Select;
         for (_, handler) in self.tool_handlers.snapshot().iter() {

@@ -1,5 +1,6 @@
 //! Copying and pasting: shapes, cells, text and slides, in one presentation and between two.
 
+use super::diagram::take_pictures;
 use super::{Editor, Selection, TextPlace, TextSelection};
 use crate::model::{PasteLook, Presentation, Shape, ShapeContent, SheetRef};
 use ferroui_drawingml::table::Table;
@@ -44,6 +45,18 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// A text from another program.
+    pub fn of_text(text: &str) -> Self {
+        let shape = Shape::text_box(TextBody::new(text), Default::default());
+        Self {
+            kind: ClipKind::Text,
+            document: Presentation::new(),
+            from: SheetRef::Slide(0),
+            shapes: vec![Arc::new(shape)],
+            slides: Vec::new(),
+        }
+    }
+
     pub fn kind(&self) -> ClipKind {
         self.kind
     }
@@ -82,6 +95,8 @@ impl Clip {
     /// The form of it for the clipboard of the system.
     pub fn save(&self) -> Result<Vec<u8>> {
         let mut document = self.document.clone();
+        // Whoever can copy has given the password already.
+        document.set_password(None);
         if self.kind == ClipKind::Slides {
             let others: Vec<usize> = (0..document.slide_count()).filter(|index| !self.slides.contains(index)).collect();
             document.delete_slides(&others);
@@ -131,9 +146,10 @@ impl Editor {
     /// What is selected, to paste it somewhere else.
     pub fn copy(&self) -> Option<Clip> {
         let sheet = self.sheet();
+        let document = std::cell::RefCell::new(self.document().clone());
         let clip = |kind, shapes| Clip {
             kind,
-            document: self.document().clone(),
+            document: document.borrow().clone(),
             from: self.view(),
             shapes,
             slides: Vec::new(),
@@ -183,9 +199,19 @@ impl Editor {
                 place.children = shape.transform().and_then(|own| own.children);
                 shape.set_transform(Some(place));
             }
+            if let (Some(_), Some(frame)) = (shape.diagram_point(), sheet.path(shape.id).iter().rev().nth(1)) {
+                // A shape of SmartArt is one of its own when it is copied.
+                let images = frame.diagram().and_then(|frame| frame.images.clone());
+                let package = self.document().package();
+                shape = shape.out_of_diagram();
+                document.borrow_mut().change_sheet(self.view(), |sheet| {
+                    take_pictures(&mut shape, package, images.as_deref(), sheet);
+                });
+            }
             Arc::new(shape)
         });
-        Some(clip(ClipKind::Shapes, shapes.collect()))
+        let shapes = shapes.collect();
+        Some(clip(ClipKind::Shapes, shapes))
     }
 
     /// The selected slides, to paste them somewhere else.
@@ -284,6 +310,9 @@ impl Editor {
     /// Copies the selected shapes next to them. When the last copy was moved, the next one is as far
     /// from it again.
     pub fn duplicate(&mut self) -> bool {
+        if self.diagram_node().is_some() {
+            return self.duplicate_diagram_node();
+        }
         let selected = self.state.selection.shapes.clone();
         if self.state.selection.text.is_some() && selected.len() == 1 {
             self.leave_text();

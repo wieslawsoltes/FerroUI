@@ -355,10 +355,7 @@ pub(super) fn palette(
 }
 
 /// Lets a palette take a color from the slide.
-fn connect_eyedropper(
-    palette: &Ref<ColorPalette>,
-    session: impl Fn() -> Option<Rc<PresentationSession>> + 'static,
-) {
+fn connect_eyedropper(palette: &Ref<ColorPalette>, session: impl Fn() -> Option<Rc<PresentationSession>> + 'static) {
     palette.set_has_eyedropper(true);
     let weak = palette.downgrade();
     palette

@@ -73,12 +73,24 @@ pub enum Context {
     Picture,
     Table,
     Chart,
+    Diagram,
     Equation,
     Master,
+    /// The masters of notes and handouts.
+    Paper,
 }
 
 impl Context {
-    pub const ALL: [Self; 6] = [Self::Master, Self::Shape, Self::Picture, Self::Table, Self::Chart, Self::Equation];
+    pub const ALL: [Self; 8] = [
+        Self::Master,
+        Self::Paper,
+        Self::Diagram,
+        Self::Shape,
+        Self::Picture,
+        Self::Table,
+        Self::Chart,
+        Self::Equation,
+    ];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -86,8 +98,10 @@ impl Context {
             Self::Picture => "picture",
             Self::Table => "table",
             Self::Chart => "chart",
+            Self::Diagram => "diagram",
             Self::Equation => "equation",
             Self::Master => "master",
+            Self::Paper => "paper",
         }
     }
 
@@ -97,8 +111,10 @@ impl Context {
             Self::Picture => "Picture Tools",
             Self::Table => "Table Tools",
             Self::Chart => "Chart Tools",
+            Self::Diagram => "SmartArt Tools",
             Self::Equation => "Equation Tools",
             Self::Master => "Slide Master",
+            Self::Paper => "Page Master",
         }
     }
 }
@@ -146,6 +162,7 @@ const PARAGRAPH_LINES: &[Item] = &[
         ]),
         Flyout(F::TextColumns, Small),
         Flyout(F::AlignText, Small),
+        Flyout(F::TextToDiagram, Small),
     ]),
 ];
 
@@ -157,6 +174,8 @@ const ARRANGE: &[Item] = &[
     Flyout(F::GroupShapes, Medium),
     Flyout(F::RotateShapes, Medium),
 ];
+
+const ALT_TEXT: &[Item] = &[Command(C::AltText, Large)];
 
 const SIZE: &[Item] = &[Item::Number(Number::Height), Item::Number(Number::Width), Check(C::LockAspectRatio)];
 
@@ -214,8 +233,8 @@ pub const TABS: &[Tab] = &[
                     ]),
                 ],
             )
-            .more(C::FormatPane),
-            lines("Paragraph", "AlignTextLeft", 80, PARAGRAPH_LINES).more(C::FormatPane),
+            .more(C::FontOptions),
+            lines("Paragraph", "AlignTextLeft", 80, PARAGRAPH_LINES).more(C::ParagraphOptions),
             group(
                 "Drawing",
                 "Shapes",
@@ -246,8 +265,13 @@ pub const TABS: &[Tab] = &[
             group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
             group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
-            group("Illustrations", "Shapes", 90, &[Flyout(F::Shapes, Large), Flyout(F::InsertChart, Large)]),
-            group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large)]),
+            group(
+                "Illustrations",
+                "Shapes",
+                90,
+                &[Flyout(F::Shapes, Large), Flyout(F::InsertDiagram, Large), Flyout(F::InsertChart, Large)],
+            ),
+            group("Links", "InsertLink", 50, &[Command(C::InsertLink, Large), Command(C::HoverAction, Large)]),
             group("Comments", "NewComment", 40, &[Command(C::NewComment, Large)]),
             group(
                 "Text",
@@ -405,6 +429,13 @@ pub const TABS: &[Tab] = &[
         "R",
         &[
             group(
+                "Proofing",
+                "Spelling",
+                70,
+                &[Command(C::Spelling, Large), Flyout(F::Languages, Large), Check(C::CheckSpelling)],
+            ),
+            group("Accessibility", "Accessibility", 50, &[Command(C::CheckAccessibility, Large)]),
+            group(
                 "Comments",
                 "NewComment",
                 90,
@@ -440,7 +471,11 @@ pub const TABS: &[Tab] = &[
                 "Master Views",
                 "MasterView",
                 60,
-                &[Command(C::MasterView, Large), Command(C::NotesMasterView, Large)],
+                &[
+                    Command(C::MasterView, Large),
+                    Command(C::HandoutMasterView, Large),
+                    Command(C::NotesMasterView, Large),
+                ],
             ),
             group(
                 "Show",
@@ -476,9 +511,23 @@ pub const TABS: &[Tab] = &[
                 "MasterView",
                 80,
                 &[
-                    Command(C::DuplicateLayout, Large),
+                    Command(C::InsertMaster, Large),
+                    Command(C::InsertLayout, Large),
+                    Command(C::DuplicateLayout, Medium),
                     Command(C::DeleteLayout, Medium),
                     Command(C::RenameLayout, Medium),
+                    Command(C::PreserveMaster, Medium),
+                ],
+            ),
+            group(
+                "Master Layout",
+                "Layout",
+                75,
+                &[
+                    Flyout(F::InsertPlaceholder, Large),
+                    Check(C::LayoutTitle),
+                    Check(C::LayoutText),
+                    Check(C::LayoutFooters),
                 ],
             ),
             group(
@@ -493,6 +542,26 @@ pub const TABS: &[Tab] = &[
                 ],
             ),
             group("Size", "SlideSize", 50, &[Flyout(F::SlideSize, Large)]),
+            group("Close", "CloseMaster", 90, &[Command(C::CloseMaster, Large)]),
+        ],
+    ),
+    context(
+        Context::Paper,
+        "paper",
+        "Page Master",
+        "M",
+        &[
+            group(
+                "Master Views",
+                "MasterView",
+                60,
+                &[
+                    Command(C::MasterView, Large),
+                    Command(C::HandoutMasterView, Large),
+                    Command(C::NotesMasterView, Large),
+                ],
+            ),
+            group("Placeholders", "HeaderFooter", 80, &[Command(C::HeaderFooter, Large)]),
             group("Close", "CloseMaster", 90, &[Command(C::CloseMaster, Large)]),
         ],
     ),
@@ -535,10 +604,12 @@ pub const TABS: &[Tab] = &[
                     Color(F::FontColor, Medium),
                     Color(F::TextOutline, Medium),
                     Flyout(F::TextEffects, Medium),
+                    Flyout(F::TextTransform, Medium),
                 ],
             ),
+            group("Accessibility", "Accessibility", 5, ALT_TEXT),
             group("Arrange", "Arrange", 60, ARRANGE),
-            group("Size", "SlideSize", 80, SIZE).more(C::FormatPane),
+            group("Size", "SlideSize", 80, SIZE).more(C::SizeOptions),
         ],
     ),
     context(
@@ -555,6 +626,8 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::PictureCorrections, Large),
                     Flyout(F::PictureColor, Large),
                     Flyout(F::PictureTransparency, Large),
+                    Command(C::SetTransparentColor, Medium),
+                    Command(C::CompressPictures, Medium),
                     Command(C::ChangePicture, Medium),
                     Split(C::ResetPicture, F::ResetPicture, Medium),
                 ],
@@ -566,6 +639,7 @@ pub const TABS: &[Tab] = &[
                 &[Gallery(F::PictureStyles), Color(F::ShapeOutline, Medium), Flyout(F::ShapeEffects, Medium)],
             )
             .more(C::FormatPane),
+            group("Accessibility", "Accessibility", 5, ALT_TEXT),
             group("Arrange", "Arrange", 50, ARRANGE),
             group(
                 "Size",
@@ -578,7 +652,7 @@ pub const TABS: &[Tab] = &[
                     Check(C::LockAspectRatio),
                 ],
             )
-            .more(C::FormatPane),
+            .more(C::SizeOptions),
         ],
     ),
     context(
@@ -620,6 +694,7 @@ pub const TABS: &[Tab] = &[
                     Color(F::FontColor, Medium),
                     Color(F::TextOutline, Medium),
                     Flyout(F::TextEffects, Medium),
+                    Flyout(F::TextTransform, Medium),
                 ],
             ),
         ],
@@ -719,10 +794,38 @@ pub const TABS: &[Tab] = &[
                     Color(F::FontColor, Medium),
                     Color(F::TextOutline, Medium),
                     Flyout(F::TextEffects, Medium),
+                    Flyout(F::TextTransform, Medium),
                 ],
             ),
             group("Arrange", "Arrange", 50, ARRANGE),
             group("Size", "SlideSize", 80, SIZE),
+        ],
+    ),
+    context(
+        Context::Diagram,
+        "diagramDesign",
+        "SmartArt Design",
+        "JS",
+        &[
+            group(
+                "Create Graphic",
+                "SmartArt",
+                80,
+                &[
+                    Split(C::AddNodeAfter, F::AddNode, Large),
+                    Command(C::DiagramTextPane, Large),
+                    Command(C::PromoteNode, Medium),
+                    Command(C::DemoteNode, Medium),
+                    Command(C::ReverseDiagram, Medium),
+                    Command(C::MoveNodeUp, Medium),
+                    Command(C::MoveNodeDown, Medium),
+                    Command(C::DiagramPicture, Medium),
+                    Flyout(F::DiagramBranch, Medium),
+                ],
+            ),
+            group("Layouts", "Layout", 20, &[Gallery(F::DiagramLayouts)]),
+            group("SmartArt Styles", "QuickStyles", 10, &[Flyout(F::DiagramColors, Large), Gallery(F::DiagramStyles)]),
+            group("Reset", "ResetSlide", 50, &[Command(C::ResetDiagram, Large), Flyout(F::ConvertDiagram, Large)]),
         ],
     ),
     context(

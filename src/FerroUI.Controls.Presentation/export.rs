@@ -6,9 +6,31 @@ use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions
 use ferroui_base::media::Color;
 use ferroui_base::platform::PixelFormats;
 use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
-use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget};
+use ferroui_drawingml::drawing::{DrawTarget, ImmediateTarget, SceneRecorder};
+use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::emu_to_pixels;
-use ferroui_presentation::model::SheetRef;
+use ferroui_presentation::edit::{Clip, ClipKind, Editor};
+use ferroui_presentation::model::{Presentation, Shape, SheetRef};
+use ferroui_presentation::render::{LaidShape, SlideRenderer};
+use std::rc::Rc;
+
+/// The kind of the pictures that slides become.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PictureFormat {
+    #[default]
+    Png,
+    /// Shapes that stay sharp at every size, with the outlines of the letters.
+    Svg,
+}
+
+impl PictureFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            PictureFormat::Png => "png",
+            PictureFormat::Svg => "svg",
+        }
+    }
+}
 
 /// How slides are exported.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,22 +112,85 @@ impl PresentationSession {
         png_of(Rect::from_size(sheet.size), options.scale, white, |target| renderer.draw_final(&sheet, target))
     }
 
+    /// A slide as an SVG file; `None` without such a slide. Parts that SVG cannot have are pictures with
+    /// the scale of the options.
+    pub fn slide_svg(&self, slide: usize, options: ExportOptions) -> Option<String> {
+        let sheet = self.laid_at(SheetRef::Slide(slide))?;
+        let mut recorder = SceneRecorder::new();
+        self.renderer().draw_final(&sheet, &mut recorder);
+        let render = ferroui_base::platform::render_interface();
+        Some(recorder.finish().to_svg(sheet.size, Some(Color::from_rgb(255, 255, 255)), options.scale, &*render))
+    }
+
+    /// A slide as a picture of a format.
+    pub fn slide_picture(
+        &self,
+        slide: usize,
+        format: PictureFormat,
+        options: ExportOptions,
+    ) -> std::io::Result<Vec<u8>> {
+        match format {
+            PictureFormat::Png => self.slide_png(slide, options),
+            PictureFormat::Svg => match self.slide_svg(slide, options) {
+                Some(picture) => Ok(picture.into_bytes()),
+                None => Err(std::io::Error::other("there is no such slide")),
+            },
+        }
+    }
+
     /// The selected shapes as a PNG file with a transparent background; `None` without any.
     pub fn selection_png(&self, options: ExportOptions) -> Option<std::io::Result<Vec<u8>>> {
-        let renderer = self.renderer();
         let shapes = self.read(|editor| editor.selected());
-        let area = shapes.iter().map(|laid| {
-            let scene = renderer.scene(laid);
-            let size = laid.transform.bounds;
-            let bounds = Rect::new(0.0, 0.0, emu_to_pixels(size.width), emu_to_pixels(size.height));
-            bounds.union(scene.bounds()).transform_to_aabb(laid.to_sheet())
-        });
-        let area = area.reduce(|one, two| one.union(two))?.inflate(1.0);
-        let clear = Color::from_argb(0, 255, 255, 255);
-        Some(png_of(area, options.scale, clear, |target| {
-            shapes.iter().for_each(|laid| renderer.draw_laid(laid, target));
-        }))
+        shapes_png(&self.renderer(), &shapes, options.scale).map(|drawn| drawn.map(|(data, _)| data))
     }
+}
+
+/// Some shapes of a sheet as a PNG file with a transparent background, and their size in units.
+fn shapes_png(
+    renderer: &SlideRenderer,
+    shapes: &[Rc<LaidShape>],
+    scale: f64,
+) -> Option<std::io::Result<(Vec<u8>, Size)>> {
+    let area = shapes.iter().map(|laid| {
+        let scene = renderer.scene(laid);
+        let size = laid.transform.bounds;
+        let bounds = Rect::new(0.0, 0.0, emu_to_pixels(size.width), emu_to_pixels(size.height));
+        bounds.union(scene.bounds()).transform_to_aabb(laid.to_sheet())
+    });
+    let area = area.reduce(|one, two| one.union(two))?.inflate(1.0);
+    let clear = Color::from_argb(0, 255, 255, 255);
+    let data = png_of(area, scale, clear, |target| {
+        shapes.iter().for_each(|laid| renderer.draw_laid(laid, target));
+    });
+    Some(data.map(|data| (data, area.size())))
+}
+
+/// What was copied as a picture: a PNG file, and its size in units.
+pub(crate) fn clip_png(renderer: &Rc<SlideRenderer>, clip: &Clip) -> Option<(std::sync::Arc<[u8]>, Size)> {
+    const SCALE: f64 = 3.0;
+    let mut document = Presentation::open(clip.save().ok()?).ok()?;
+    if clip.kind() == ClipKind::Text {
+        // A text has no place of its own: its lines are as long as they are.
+        document.change_slide(0, |sheet| {
+            for shape in &mut sheet.shapes {
+                let mut text = Shape::drawn_text_box(EmuRect::new(0, 0, 9_525, 9_525), false);
+                text.text_mut().paragraphs =
+                    shape.text.as_ref().map(|text| text.paragraphs.clone()).unwrap_or_default();
+                text.id = shape.id;
+                *shape = std::sync::Arc::new(text);
+            }
+        });
+    }
+    let mut editor = Editor::new(Rc::clone(renderer), document);
+    if clip.kind() == ClipKind::Slides {
+        let slide = editor.laid_at(SheetRef::Slide(0))?;
+        let white = Color::from_rgb(255, 255, 255);
+        let data = png_of(Rect::from_size(slide.size), 2.0, white, |target| renderer.draw_final(&slide, target));
+        return Some((data.ok()?.into(), slide.size));
+    }
+    editor.select_all();
+    let (data, size) = shapes_png(renderer, &editor.selected(), SCALE)?.ok()?;
+    Some((data.into(), size))
 }
 
 /// What is seen of a sound or a video until it plays: its size in units and a PNG file.

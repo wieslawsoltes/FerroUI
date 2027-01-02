@@ -103,13 +103,17 @@ pub struct Presentation {
     pub(super) slides: Vec<Arc<SheetEntry>>,
     pub(super) masters: Vec<Arc<Master>>,
     notes_master: Option<Arc<Master>>,
-    handout_master: Option<Arc<Master>>,
+    pub(super) handout_master: Option<Arc<Master>>,
     pub(super) table_styles: Arc<TableStyleList>,
     pub(super) are_table_styles_changed: bool,
     default_text: Arc<ListStyle>,
     /// The properties of the document: the title, the author and so on.
     pub properties: Arc<CoreProperties>,
     are_properties_changed: bool,
+    /// Whether its author said that it is finished.
+    pub(super) is_final: bool,
+    /// What the file is encrypted with.
+    pub(super) password: Option<super::protection::Password>,
     /// The parts that were added since the file was opened.
     added: Vec<Arc<str>>,
 }
@@ -205,6 +209,8 @@ impl Presentation {
             default_text: Arc::new(default_text),
             properties: Arc::new(CoreProperties::read(&package).unwrap_or_default()),
             are_properties_changed: false,
+            is_final: super::protection::is_final(&package),
+            password: None,
             added: Vec::new(),
             root: Arc::new(root),
             is_root_changed: false,
@@ -243,6 +249,15 @@ impl Presentation {
     fn root_mut(&mut self) -> &mut Element {
         self.is_root_changed = true;
         Arc::make_mut(&mut self.root)
+    }
+
+    pub(super) fn root(&self) -> &Element {
+        &self.root
+    }
+
+    /// Puts an element of the presentation itself in its place, or takes it away.
+    pub(super) fn set_root_child(&mut self, name: &str, element: Option<Element>) {
+        set_child(self.root_mut(), &ORDER, &[name], element);
     }
 
     /// Sets the size of the slides. What is on them stays where it is; see
@@ -350,6 +365,12 @@ impl Presentation {
         self.slides.iter().chain(masters.flat_map(|master| std::iter::once(&master.entry).chain(&master.layouts)))
     }
 
+    /// The slides that are others than those at the same places of another state of the document.
+    pub(crate) fn changed_slides(&self, before: &Self) -> Vec<SheetRef> {
+        let both = self.slides.iter().zip(&before.slides).enumerate();
+        both.filter(|(_, (own, other))| !Arc::ptr_eq(own, other)).map(|(index, _)| SheetRef::Slide(index)).collect()
+    }
+
     /// Inserts a slide with the placeholders of a layout. Returns whether the layout is there.
     pub fn insert_slide(&mut self, index: usize, master: usize, layout: usize) -> bool {
         let Some(based_on) = self.layout(master, layout) else { return false };
@@ -373,7 +394,7 @@ impl Presentation {
 
     /// Inserts a slide that has its part and its relationships already.
     pub(super) fn insert_sheet(&mut self, index: usize, sheet: Sheet) -> u32 {
-        let id = self.slides.iter().map(|entry| entry.id + 1).max().unwrap_or(0).max(FIRST_SLIDE_ID);
+        let id = free_id(self.slides.iter().map(|entry| entry.id), FIRST_SLIDE_ID..FIRST_MASTER_ID);
         let index = index.min(self.slides.len());
         self.slides.insert(index, SheetEntry::changed(id, Arc::new(sheet)));
         id
@@ -494,11 +515,41 @@ impl Presentation {
     pub fn duplicate_layout(&mut self, master: usize, index: usize) -> Option<usize> {
         let mut sheet = Sheet::clone(&*self.layout(master, index)?);
         rebase(&mut sheet, &self.free_uri(SheetKind::Layout));
-        sheet.name = format!("1_{}", sheet.name);
+        sheet.name = free_name(&sheet.name, &self.layout_names(master));
+        self.add_layout(master, index + 1, sheet).then_some(index + 1)
+    }
+
+    /// Puts a layout among those of a master, which its relationships name already.
+    pub(super) fn add_layout(&mut self, master: usize, index: usize, sheet: Sheet) -> bool {
         let id = self.free_master_id();
-        let layouts = &mut Arc::make_mut(self.masters.get_mut(master)?).layouts;
-        layouts.insert(index + 1, SheetEntry::changed(id, Arc::new(sheet)));
-        Some(index + 1)
+        let Some(master) = self.masters.get_mut(master) else { return false };
+        let layouts = &mut Arc::make_mut(master).layouts;
+        layouts.insert(index.min(layouts.len()), SheetEntry::changed(id, Arc::new(sheet)));
+        true
+    }
+
+    pub(super) fn layout_names(&self, master: usize) -> Vec<String> {
+        (0..self.layout_count(master)).filter_map(|index| Some(self.layout(master, index)?.name.clone())).collect()
+    }
+
+    /// Removes a master with its layouts that no slide uses. The last one stays. Returns whether it
+    /// was removed.
+    pub fn delete_master(&mut self, index: usize) -> bool {
+        let is_used = || self.slides().any(|slide| self.layout_of(&slide).is_some_and(|(master, _)| master == index));
+        if self.masters.len() < 2 || index >= self.masters.len() || is_used() {
+            return false;
+        }
+        self.masters.remove(index);
+        true
+    }
+
+    /// Whether the slides of a presentation use a master or a layout.
+    pub fn is_used(&self, view: SheetRef) -> bool {
+        self.slides().any(|slide| match (self.layout_of(&slide), view) {
+            (Some((master, _)), SheetRef::Master(index)) => master == index,
+            (Some(used), SheetRef::Layout(master, layout)) => used == (master, layout),
+            _ => false,
+        })
     }
 
     /// Removes a layout that no slide uses. Returns whether it was removed.
@@ -517,8 +568,7 @@ impl Presentation {
     }
 
     pub(super) fn free_master_id(&self) -> u32 {
-        let masters = self.entries().filter(|entry| entry.id >= FIRST_MASTER_ID);
-        masters.map(|entry| entry.id + 1).max().unwrap_or(FIRST_MASTER_ID)
+        free_id(self.entries().map(|entry| entry.id), FIRST_MASTER_ID..u32::MAX)
     }
 
     /// The master and the layout of a slide.
@@ -571,8 +621,8 @@ impl Presentation {
         }
         let master = master
             .filter(|_| !matches!(sheet.kind, SheetKind::Master | SheetKind::NotesMaster | SheetKind::HandoutMaster));
-        let usual = || Arc::new(super::template::notes_master("", self.notes_size(), self.slide_size()));
-        let master = master.map(|master| master.entry.get(&self.package)).or_else(|| without.then(usual));
+        let master = master.map(|master| master.entry.get(&self.package));
+        let master = master.or_else(|| without.then(|| self.usual_notes_master()));
         let colors = sheet
             .colors
             .clone()
@@ -647,6 +697,11 @@ impl Presentation {
         self.notes_master.as_ref().map(|master| master.entry.get(&self.package))
     }
 
+    /// The master that pages of notes get in a document without one.
+    fn usual_notes_master(&self) -> Arc<Sheet> {
+        Arc::new(super::template::notes_master("", self.notes_size(), self.slide_size()))
+    }
+
     /// The notes of a slide.
     pub fn notes(&self, index: usize) -> Option<ferroui_drawingml::text::TextBody> {
         let sheet = self.notes_sheet(index)?;
@@ -660,6 +715,7 @@ impl Presentation {
         if let Some(master) = &self.notes_master {
             sheet.relate(rel::NOTES_MASTER, &master.entry.uri);
         }
+        sheet.take_corners(&self.notes_master().unwrap_or_else(|| self.usual_notes_master()));
         sheet
     }
 
@@ -702,10 +758,7 @@ impl Presentation {
             return;
         }
         let uri = self.free_uri(SheetKind::NotesMaster);
-        let theme_uri = self.package.free_uri("/ppt/theme/theme", "xml");
-        let theme = self.theme(0);
-        let data = theme.element().to_part();
-        Arc::make_mut(&mut self.package).add_part(&theme_uri, ct::THEME, data);
+        let (theme_uri, theme) = self.add_theme();
         let mut sheet = super::template::notes_master(&uri, self.notes_size(), self.slide_size());
         sheet.relate(rel::THEME, &theme_uri);
         self.notes_master = Some(Arc::new(Master::new(0, sheet, &theme_uri, theme)));
@@ -939,7 +992,7 @@ impl Presentation {
                     relationships.add(kind, &ferroui_openxml::relative_target(&self.uri, &entry.uri), false)
                 });
                 let mut child = Element::new(Ns::P, item);
-                child.put("id", has_id.then_some(entry.id));
+                child.put("id", (has_id && entry.id != 0).then_some(entry.id));
                 element.push(child.with_attr_ns(Ns::R, "id", id));
             }
             let is_empty = element.elements().next().is_none();
@@ -963,9 +1016,9 @@ impl Presentation {
         }
     }
 
-    /// The file.
+    /// The file, encrypted when it has a [password](Self::password).
     pub fn save(&self) -> Result<Vec<u8>> {
-        self.to_package().save()
+        self.file_of(&self.to_package())
     }
 
     /// The custom properties of the document.
@@ -1038,9 +1091,28 @@ fn write_sheet(package: &mut Package, sheet: &Sheet) {
     });
     let mut relationships = Relationships::clone(&sheet.relationships);
     // What was deleted does not stay in the file. Other relationships say something on their own.
-    relationships.retain(|known| used.contains(&known.id) || !NAMED.contains(&&*known.rel_type));
+    let mut drawings = Vec::new();
+    sheet.visit(&mut |shape| drawings.extend(shape.diagram().and_then(|frame| frame.images.clone())));
+    relationships.retain(|known| match &*known.rel_type {
+        // The data of a diagram names its drawing, and not the sheet.
+        rel::DIAGRAM_PERSIST_LAYOUT => {
+            let uri = resolve_target(&sheet.uri, &known.target);
+            drawings.iter().any(|drawing| drawing.eq_ignore_ascii_case(&uri))
+        }
+        kind => used.contains(&known.id) || !NAMED.contains(&kind),
+    });
     package.add_part(&sheet.uri, sheet.kind.content_type(), element.to_part());
     *package.rels_mut(&sheet.uri) = relationships;
+}
+
+/// A number of a range that no sheet has: the one after the highest, when there is one.
+fn free_id(used: impl Iterator<Item = u32>, range: std::ops::Range<u32>) -> u32 {
+    let used: FxHashSet<u32> = used.filter(|id| range.contains(id)).collect();
+    let next = used.iter().max().map_or(range.start, |id| id + 1);
+    if range.contains(&next) {
+        return next;
+    }
+    range.into_iter().find(|id| !used.contains(id)).unwrap_or(next)
 }
 
 /// Writes the list of the layouts to a master, when it is not the same as in the file.
@@ -1049,7 +1121,10 @@ fn write_layout_list(package: &mut Package, master: &Master) {
     let mut list = Element::new(Ns::P, "sldLayoutIdLst");
     for layout in &master.layouts {
         let id = sheet.relate(rel::SLIDE_LAYOUT, &layout.uri);
-        let item = Element::new(Ns::P, "sldLayoutId").with_attr("id", layout.id.to_string());
+        let mut item = Element::new(Ns::P, "sldLayoutId");
+        if layout.id != 0 {
+            item = item.with_attr("id", layout.id.to_string());
+        }
         list.push(item.with_attr_ns(Ns::R, "id", id));
     }
     let ids = |list: &Element| -> Vec<(String, String)> {
@@ -1065,6 +1140,20 @@ fn write_layout_list(package: &mut Package, master: &Master) {
     });
     sheet.set_child("sldLayoutIdLst", Some(list));
     write_sheet(package, &sheet);
+}
+
+/// A name that is not known yet: the name itself, or with a number before it.
+pub(super) fn free_name(name: &str, known: &[String]) -> String {
+    let is_free = |name: &str| known.iter().all(|other| other != name);
+    if is_free(name) {
+        return name.to_owned();
+    }
+    // The copy of a copy has one number, and not two.
+    let stem = match name.split_once('_') {
+        Some((number, stem)) if !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit()) => stem,
+        _ => name,
+    };
+    (1u32..).map(|number| format!("{number}_{stem}")).find(|name| is_free(name)).unwrap_or_default()
 }
 
 /// The parts that the package leads to, in lower case.

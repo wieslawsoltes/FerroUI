@@ -14,7 +14,7 @@ use ferroui_presentation::edit::{
     Alignment, ConnectorEnd, ConnectorKind, CorrectOptions, Editor, FooterDate, Footers, Selection, TextPlace,
 };
 use ferroui_presentation::model::{Connection, PlaceholderKind, Presentation, Shape};
-use ferroui_presentation::render::{DateTime, SlideRenderer};
+use ferroui_presentation::render::{SlideRenderer, SlideTime};
 use ferroui_presentation::show::LinkAction;
 use ferroui_presentation::transition::TransitionKind;
 use ferroui_render::Renderer;
@@ -50,7 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     locator.bind::<dyn IPlatformRenderInterface>().to_constant(backend.render_interface().clone());
     let renderer = Rc::new(SlideRenderer::new(backend.render_interface().clone(), TextContext::new()));
     let mut editor = Editor::new(renderer, Presentation::new());
-    editor.set_now(Some(DateTime { year: 2027, month: 1, day: 2, hour: 10, minute: 30, second: 0 }));
+    editor.set_now(Some(SlideTime { year: 2027, month: 1, day: 2, hour: 10, minute: 30, second: 0 }));
 
     fill(&mut editor, PlaceholderKind::is_title, "Made with commands");
     fill(&mut editor, |kind| kind == PlaceholderKind::Subtitle, "No file was harmed");

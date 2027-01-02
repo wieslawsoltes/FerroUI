@@ -1,6 +1,6 @@
 //! Typing into cells, clearing and merging them.
 
-use super::{EditError, Result};
+use super::{check_count, EditError, Result, MOST_CELLS};
 use crate::address::{CellRef, RangeRef};
 use crate::date::DateSystem;
 use crate::formula::{Formula, FormulaKind};
@@ -46,9 +46,6 @@ pub enum Merge {
     None,
 }
 
-/// The most cells that one text is typed into.
-const MOST_CELLS: u64 = 4_000_000;
-
 impl Workbook {
     /// The year of a time.
     pub(crate) fn year_of(&self, now: f64) -> i32 {
@@ -60,11 +57,15 @@ impl Workbook {
     /// or a text. With several cells it goes into all of them, and a formula is for the cell `active`.
     pub fn enter(&mut self, sheet: SheetId, ranges: &[RangeRef], active: CellRef, entry: Entry<'_>) -> Result {
         let count: u64 = ranges.iter().map(RangeRef::cell_count).sum();
-        if count > MOST_CELLS {
-            return Err(EditError::OutOfSpace);
+        check_count(count)?;
+        if let [range] = ranges {
+            if range.is_single_cell() && self.enter_in_pivot(sheet, range.start, entry.text)? {
+                return Ok(());
+            }
         }
         for range in ranges {
             self.editable(sheet, *range)?;
+            self.drop_pivots(sheet, *range);
         }
         let is_formula = self.put(sheet, ranges, active, entry)?;
         self.complete_tables(sheet, RangeRef::cell(active), is_formula)
@@ -130,13 +131,10 @@ impl Workbook {
         }
         if let (Some(target), [range]) = (link, ranges) {
             if range.is_single_cell() {
-                self.set_hyperlink(sheet, Hyperlink {
-                    range: *range,
-                    target: Some(target.into()),
-                    location: None,
-                    tooltip: None,
-                    display: None,
-                })?;
+                self.set_hyperlink(
+                    sheet,
+                    Hyperlink { range: *range, target: Some(target.into()), location: None, tooltip: None, display: None },
+                )?;
             }
         }
         Ok(false)
@@ -185,8 +183,8 @@ impl Workbook {
                     Some("$#,##0.00_);[Red]($#,##0.00)".into())
                 }
                 "IRR" | "MIRR" | "RATE" => Some("0%".into()),
-                "SUM" | "AVERAGE" | "MIN" | "MAX" | "ROUND" | "ROUNDUP" | "ROUNDDOWN" | "ABS" | "MEDIAN" | "MODE"
-                | "SUMIF" | "LARGE" | "SMALL" | "PRODUCT" => arguments.first().and_then(of),
+                "SUM" | "AVERAGE" | "MIN" | "MAX" | "ROUND" | "ROUNDUP" | "ROUNDDOWN" | "ABS" | "MEDIAN" | "MODE" | "SUMIF"
+                | "LARGE" | "SMALL" | "PRODUCT" => arguments.first().and_then(of),
                 "IF" | "SUBTOTAL" => arguments.get(1).and_then(of),
                 _ => None,
             },
@@ -214,9 +212,7 @@ impl Workbook {
 
     /// Puts one formula for an array into a range: Ctrl+Shift+Enter.
     pub fn enter_array(&mut self, sheet: SheetId, range: RangeRef, text: &str) -> Result {
-        if range.cell_count() > MOST_CELLS {
-            return Err(EditError::OutOfSpace);
-        }
+        check_count(range.cell_count())?;
         let mut formula = Formula::parse(text, range.start)?;
         formula.kind = FormulaKind::Array(range);
         let sheet = self.editable(sheet, range)?;
@@ -284,7 +280,9 @@ impl Workbook {
                 self.allowed(sheet, |protection| protection.format_cells)?;
             }
             let sheet = if what.contents {
-                self.editable(sheet, *range)?
+                self.editable(sheet, *range)?;
+                self.drop_pivots(sheet, *range);
+                self.sheet_mut(sheet).ok_or(crate::WorkbookError::UnknownSheet)?
             } else {
                 self.sheet_mut(sheet).ok_or(crate::WorkbookError::UnknownSheet)?
             };
@@ -297,8 +295,7 @@ impl Workbook {
             }
             if what.formats {
                 if range.is_whole_columns() {
-                    Arc::make_mut(&mut sheet.columns)
-                        .change(range.start.column, range.end.column, |entry| entry.style = None);
+                    Arc::make_mut(&mut sheet.columns).change(range.start.column, range.end.column, |entry| entry.style = None);
                 }
                 if range.is_whole_rows() {
                     Arc::make_mut(&mut sheet.rows).change(range.start.row, range.end.row, |entry| entry.style = None);
@@ -336,9 +333,7 @@ impl Workbook {
         let parts: Vec<RangeRef> = if merge == Merge::Across {
             let used = worksheet.cells.used_range().map_or(0, |used| used.end.row);
             let last = range.end.row.min(used.max(range.start.row + 10_000));
-            let row = |row| {
-                RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, range.end.column))
-            };
+            let row = |row| RangeRef::new(CellRef::new(row, range.start.column), CellRef::new(row, range.end.column));
             (range.start.row..=last).map(row).collect()
         } else {
             vec![range]
@@ -356,9 +351,8 @@ impl Workbook {
             worksheet.cells.clear_contents(*part);
             if let Some((from, mut content)) = content {
                 if from != part.start {
-                    content.formula = content.formula.map(|formula| {
-                        Arc::new(Formula::new(formula.at(from), part.start, formula.kind))
-                    });
+                    content.formula =
+                        content.formula.map(|formula| Arc::new(Formula::new(formula.at(from), part.start, formula.kind)));
                 }
                 content.style = style;
                 worksheet.cells.set_cell(part.start, content);
@@ -366,10 +360,8 @@ impl Workbook {
             Arc::make_mut(&mut worksheet.merges).push(*part);
         }
         // All cells of a merged one look like the first. The borders at its edges stay.
-        let change = StyleChange {
-            horizontal: (merge == Merge::Center).then_some(HorizontalAlignment::Center),
-            ..Default::default()
-        };
+        let change =
+            StyleChange { horizontal: (merge == Merge::Center).then_some(HorizontalAlignment::Center), ..Default::default() };
         for part in parts {
             let style = self.style_id(sheet, part.start);
             let style = Arc::make_mut(&mut self.styles).changed(style, &change);
@@ -422,11 +414,7 @@ impl Workbook {
         let is_in = |link: &Hyperlink| ranges.iter().any(|range| range.intersection(&link.range).is_some());
         let removed: Vec<RangeRef> = worksheet.hyperlinks.iter().filter(|link| is_in(link)).map(|link| link.range).collect();
         Arc::make_mut(&mut worksheet.hyperlinks).retain(|link| !is_in(link));
-        let look = StyleChange {
-            font_color: Some(Color::theme(1, 0.0)),
-            underline: Some(Underline::None),
-            ..Default::default()
-        };
+        let look = StyleChange { font_color: Some(Color::theme(1, 0.0)), underline: Some(Underline::None), ..Default::default() };
         self.format_cells(sheet, &removed, &look)
     }
 }
@@ -449,9 +437,9 @@ fn formula_in(text: &str, cell: CellRef) -> Result<Option<Formula>> {
     }
     let text = if trimmed.starts_with('-') { trimmed } else { rest };
     // Where it is no formula, it is a text such as `- item`.
-    Ok(Formula::parse(&format!("={text}"), cell).ok().filter(|formula| {
-        !matches!(formula.expression, crate::Expression::Name { .. }) && !trimmed.starts_with("- ")
-    }))
+    Ok(Formula::parse(&format!("={text}"), cell)
+        .ok()
+        .filter(|formula| !matches!(formula.expression, crate::Expression::Name { .. }) && !trimmed.starts_with("- ")))
 }
 
 /// The address in a typed text that is one.
@@ -471,9 +459,8 @@ fn link_in(text: &str) -> Option<String> {
         return Some(format!("http://{text}"));
     }
     let (name, host) = text.split_once('@')?;
-    let is_plain = |text: &str| {
-        !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'))
-    };
+    let is_plain =
+        |text: &str| !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'));
     let has_dot = host.contains('.') && !host.starts_with('.') && !host.ends_with('.');
     (is_plain(name) && is_plain(host) && has_dot).then(|| format!("mailto:{text}"))
 }
@@ -506,8 +493,15 @@ mod tests {
     #[test]
     fn a_formula_looks_like_what_it_reads() {
         let document = document(&[
-            ("A1", "50%"), ("A2", "$2.50"), ("A3", "1/5/2026"), ("B1", "=A1*2"), ("B2", "=A1*A2"), ("B3", "=A3+1"), ("B4", "=A3-A3"),
-            ("B5", "=SUM(A2:A2)"), ("B6", "=LEN(A2)"),
+            ("A1", "50%"),
+            ("A2", "$2.50"),
+            ("A3", "1/5/2026"),
+            ("B1", "=A1*2"),
+            ("B2", "=A1*A2"),
+            ("B3", "=A3+1"),
+            ("B4", "=A3-A3"),
+            ("B5", "=SUM(A2:A2)"),
+            ("B6", "=LEN(A2)"),
         ]);
         assert_eq!(shown_all(&document, "B1:B6"), ["100%", "$1.25 ", "1/6/2026", "0", "$2.50 ", "3"]);
     }
@@ -543,7 +537,10 @@ mod tests {
         let mut document = document(&[("B1", "=C5"), ("B2", "x"), ("C5", "9")]);
         let sheet = document.workbook().active_sheet;
         document.edit("", |workbook| workbook.merge(sheet, range("A1:B2"), Merge::Center)).unwrap();
-        assert_eq!((typed(&document, "A1"), shown(&document, "A1"), shown(&document, "B2")), ("=C5".into(), "9".into(), String::new()));
+        assert_eq!(
+            (typed(&document, "A1"), shown(&document, "A1"), shown(&document, "B2")),
+            ("=C5".into(), "9".into(), String::new())
+        );
         let style = document.workbook().style_id(sheet, cell("B2"));
         assert_eq!(document.workbook().styles.get(style).alignment.horizontal, HorizontalAlignment::Center);
         document.edit("", |workbook| workbook.merge(sheet, range("A1"), Merge::None)).unwrap();

@@ -53,7 +53,10 @@ impl Band {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
     /// A cell, and whether the place is really on it or beside the last row or column.
-    Cell { cell: CellRef, is_inside: bool },
+    Cell {
+        cell: CellRef,
+        is_inside: bool,
+    },
     ColumnHeading(u32),
     RowHeading(u32),
     /// The line behind a column, where it gets another width.
@@ -129,7 +132,8 @@ impl ViewLayout {
             (options.size.height * scale.density).round().max(0.0) as i64,
         );
         // The brackets are as large at every zoom.
-        let outline = |levels: u32| if levels == 0 { 0 } else { (f64::from(levels + 1) * OUTLINE_STEP * scale.density).round() as i64 };
+        let outline =
+            |levels: u32| if levels == 0 { 0 } else { (f64::from(levels + 1) * OUTLINE_STEP * scale.density).round() as i64 };
         let outline = (outline(options.outline_levels.0), outline(options.outline_levels.1));
         let top = outline.1 + if options.show_headings { options.heading_height } else { 0 };
         let rows = bands(&sheet.rows, (top, size.1), frozen.0, split.0, options.scroll.1, options.second_scroll.1);
@@ -211,12 +215,20 @@ impl ViewLayout {
         place - band.at + band.origin
     }
 
+    /// The position in the worksheet of a point over the cells.
+    pub fn cells_at(&self, point: Point) -> Option<(i64, i64)> {
+        let (x, y) = self.to_pixels(point);
+        (x >= self.headings.0 && y >= self.headings.1).then(|| (Self::position(&self.columns, x), Self::position(&self.rows, y)))
+    }
+
     /// The row or column whose line behind the heading is near to a position.
     fn edge(&self, track: &Track, position: i64) -> Option<u32> {
         let near = (EDGE * self.sheet.scale.density).round() as i64;
         let index = track.at(position);
-        if track.end_of(index) - position <= near.min(i64::from(track.size(index)) / 3) {
-            return Some(index);
+        let behind = position - track.end_of(index);
+        if -behind <= near.min(i64::from(track.size(index)) / 3) {
+            // Between two pages there is nothing.
+            return (behind <= near).then_some(index);
         }
         // Behind the line: the column before, or a hidden one that gets its width back.
         (index > 0 && position - track.start(index) < near.min(i64::from(track.size(index)) / 3)).then(|| index - 1)
@@ -245,10 +257,12 @@ impl ViewLayout {
                 Some(column) => Hit::ColumnEdge(column),
                 None => Hit::ColumnHeading(columns.at(position_x)),
             },
-            (false, false) => Hit::Cell {
-                cell: self.sheet.cell_at(position_x, position_y),
-                is_inside: position_x < columns.end() && position_y < rows.end(),
-            },
+            (false, false) => {
+                let cell = self.sheet.cell_at(position_x, position_y);
+                let is_in = |track: &Track, index: u32, at: i64| track.start(index) <= at && at < track.end_of(index);
+                let is_inside = is_in(columns, cell.column, position_x) && is_in(rows, cell.row, position_y);
+                Hit::Cell { cell, is_inside }
+            }
         }
     }
 
@@ -261,7 +275,14 @@ impl ViewLayout {
                 return band.origin;
             }
             if start < band.origin {
-                start
+                // With the margin of the page that begins here.
+                let index = track.at(start);
+                let is_first = track.has_gaps() && track.without_gap(index).start == index;
+                if is_first {
+                    track.previous_visible(index).map_or(0, |before| track.end_of(before))
+                } else {
+                    start
+                }
             } else if end > band.origin + band.length {
                 // Begins with a whole row or column.
                 let first = track.at((end - band.length).min(start).max(0));
@@ -281,7 +302,11 @@ impl ViewLayout {
     pub fn page(&self, from: CellRef, across: i32, down: i32) -> CellRef {
         let step = |bands: &[Band], track: &Track, index: u32, pages: i32| {
             let length = bands[bands.len() - 1].length.max(1);
-            if pages == 0 { index } else { track.at(track.start(index) + i64::from(pages) * length) }
+            if pages == 0 {
+                index
+            } else {
+                track.at(track.start(index) + i64::from(pages) * length)
+            }
         };
         let row = step(&self.rows, &self.sheet.rows, from.row, down);
         let column = step(&self.columns, &self.sheet.columns, from.column, across);
