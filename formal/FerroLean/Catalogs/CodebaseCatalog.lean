@@ -102,7 +102,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Controls.OpenGL", .controlsAndThemes, 17, "FerroLean.Src.FerroUIControlsOpenGL.ModuleFiles.build_module_contract"⟩,
   ⟨"src/FerroUI.Controls.PasswordBox", .controlsAndThemes, 7, "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"⟩,
   ⟨"src/FerroUI.Controls.Pdf", .controlsAndThemes, 19, "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"⟩,
-  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 87, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
+  ⟨"src/FerroUI.Controls.Presentation", .controlsAndThemes, 89, "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"⟩,
   ⟨"src/FerroUI.Controls.Repeater", .controlsAndThemes, 79, "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"⟩
 ]
 
@@ -266,7 +266,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/OpenXml/FerroUI.OpenXml.Diagram", .textAndEdit, 33, "FerroLean.Src.OpenXml.FerroUIOpenXmlDiagram.Looks.diagram_colors_go_there_and_back"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Encryption", .textAndEdit, 8, "FerroLean.Src.OpenXml.FerroUIOpenXmlEncryption.CipherChain.encryption_chain_round_trip"⟩,
   ⟨"src/OpenXml/FerroUI.OpenXml.Math", .textAndEdit, 41, "FerroLean.Src.OpenXml.FerroUIOpenXmlMath.Alphabets.math_letters_are_in_one_alphabet"⟩,
-  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 90, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
+  ⟨"src/OpenXml/FerroUI.Presentation", .textAndEdit, 91, "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"⟩,
   ⟨"src/Pretext/FerroUI.Pretext", .textAndEdit, 20, "FerroLean.Src.Pretext.FerroUIPretext.Root.pretext_slice_preserves_first_x_offset"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .textAndEdit, 7, "FerroLean.Src.Pretext.FerroUIPretextLayout.Root.pretext_layout_carved_slots_meet_min_width"⟩,

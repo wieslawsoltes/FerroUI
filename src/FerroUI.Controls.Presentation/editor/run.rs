@@ -7,6 +7,7 @@ use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
 use crate::export::PictureFormat;
+use crate::film::FilmFormat;
 use crate::session::{PresentationSession, ViewOptions};
 use ferroui_base::media::Color;
 use ferroui_base::Visual;
@@ -237,6 +238,9 @@ impl PresentationEditor {
             C::EditAnyway => self.edit_anyway(),
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(PictureFormat::Png),
+            C::SaveTheme => self.save_theme(),
+            C::ExportGif => self.ask_for_film(FilmFormat::Gif),
+            C::ExportVideo => self.ask_for_film(FilmFormat::Avi),
             C::ExportSvg => self.export_pictures(PictureFormat::Svg),
             C::ExportSelection => self.export_selection(),
             C::Print => self.print(None),

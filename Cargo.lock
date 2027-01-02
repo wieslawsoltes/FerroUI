@@ -2719,6 +2719,8 @@ dependencies = [
  "ferroui-printing",
  "ferroui-spreadsheet-core",
  "ferroui-themes-fluent",
+ "gif",
+ "jpeg-encoder",
  "rustc-hash 2.1.3",
 ]
 

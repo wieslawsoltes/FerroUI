@@ -70,10 +70,11 @@ theorem model_equation_public_items : ([
     "Equations", "Equations::choice", "Equations::of", "Shape::has_equation", "Shape::write_equations"] : List String).Nodup := by
   decide
 
-/-- `model/file_kind.rs`: its 8 public items have different names. -/
+/-- `model/file_kind.rs`: its 9 public items have different names. -/
 theorem model_file_kind_public_items : ([
     "FileKind", "FileKind::of_extension", "FileKind::extension", "Presentation::file_kind",
-    "Presentation::has_macros", "Presentation::save_as", "ThemeFile", "ThemeFile::open"] : List String).Nodup := by
+    "Presentation::has_macros", "Presentation::save_as", "Presentation::save_theme", "ThemeFile",
+    "ThemeFile::open"] : List String).Nodup := by
   decide
 
 /-- `model/import.rs`: its 19 public items have different names. -/
@@ -219,6 +220,11 @@ theorem show_action_public_items : ([
     "LinkAction", "LinkAction::of", "LinkAction::action"] : List String).Nodup := by
   decide
 
+/-- `show/film.rs`: its 7 public items have different names. -/
+theorem show_film_public_items : ([
+    "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::progress", "Film::next_frame"] : List String).Nodup := by
+  decide
+
 set_option maxRecDepth 4000 in
 /-- `show/mod.rs`: its 52 public items have different names. -/
 theorem show_mod_public_items : ([
@@ -246,15 +252,6 @@ theorem timing_animate_public_items : ([
     "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",
     "Moment", "Base", "Change", "Change::apply", "State", "State::is_plain", "State::is_gone",
     "State::is_recolored"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `timing/behavior.rs`: its 25 public items have different names. -/
-theorem timing_behavior_public_items : ([
-    "Value", "KeyFrame", "ColorTarget", "BehaviorKind", "ColorChange", "Behavior", "Behavior::read",
-    "Behavior::write", "Behavior::with_target", "Behavior::length", "Behavior::scaled", "Behavior::progress",
-    "Behavior::changed", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold",
-    "Build::after", "Build::names", "Build::additive", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

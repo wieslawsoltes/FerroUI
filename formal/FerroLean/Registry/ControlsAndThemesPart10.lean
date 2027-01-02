@@ -4,6 +4,7 @@ namespace FerroLean.Registry.ControlsAndThemesPart10
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUIControlsWord.PublicItemsPart02.dialogs_form_public_items" "controlsAndThemes" "src/FerroUI.Controls.Word/dialogs/form.rs" "L29-L1116" "Inventory: the public items of the file have different names (View, Form, Form::new and 97 more).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsWord.PublicItemsPart02.dialogs_insert_public_items" "controlsAndThemes" "src/FerroUI.Controls.Word/dialogs/insert.rs" "L41-L843" "Inventory: the public items of the file have different names (open_link, open_bookmark, open_reference and 5 more).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsWord.PublicItemsPart02.dialogs_list_public_items" "controlsAndThemes" "src/FerroUI.Controls.Word/dialogs/list.rs" "L86-L397" "Inventory: the public items of the file have different names (open_bullet, open_levels, open_start).",
   LawEntry.mk "FerroLean.Src.FerroUIControlsWord.PublicItemsPart02.dialogs_measure_public_items" "controlsAndThemes" "src/FerroUI.Controls.Word/dialogs/measure.rs" "L5-L118" "Inventory: the public items of the file have different names (Unit, Unit::count, Unit::percent and 6 more).",

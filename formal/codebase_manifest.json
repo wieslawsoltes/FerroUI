@@ -470,7 +470,7 @@
     {
       "path": "src/FerroUI.Controls.Presentation",
       "domain": "controlsAndThemes",
-      "fileCount": 87,
+      "fileCount": 89,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
     },
     {
@@ -1292,7 +1292,7 @@
     {
       "path": "src/OpenXml/FerroUI.Presentation",
       "domain": "textAndEdit",
-      "fileCount": 90,
+      "fileCount": 91,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIPresentation.History.editor_undo_takes_a_command_back"
     },
     {

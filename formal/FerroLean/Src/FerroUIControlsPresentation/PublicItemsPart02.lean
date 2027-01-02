@@ -8,6 +8,13 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02
 
+/-- `editor/chart_data.rs`: its 7 public items have different names. -/
+theorem editor_chart_data_public_items : ([
+    "ChartData", "PresentationEditor::chart_data_editor", "PresentationEditor::chart_data_control",
+    "PresentationEditor::toggle_chart_data", "PresentationEditor::open_chart_data",
+    "PresentationEditor::close_chart_data", "PresentationEditor::follow_chart_data"] : List String).Nodup := by
+  decide
+
 /-- `editor/cleaning.rs`: its 2 public items have different names. -/
 theorem editor_cleaning_public_items : ([
     "PresentationEditor::ask_to_inspect", "PresentationEditor::ask_to_compress"] : List String).Nodup := by
@@ -23,26 +30,28 @@ theorem editor_comments_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `editor/dialogs.rs`: its 26 public items have different names. -/
+/-- `editor/dialogs.rs`: its 32 public items have different names. -/
 theorem editor_dialogs_public_items : ([
-    "Dialog", "Questions", "Questions::new", "Questions::add", "Questions::text", "Questions::check",
-    "Questions::choice", "ZoomKind", "PresentationEditor::ask", "PresentationEditor::accept_dialog",
-    "PresentationEditor::has_dialog", "PresentationEditor::close_dialog", "PresentationEditor::leave",
-    "PresentationEditor::tell", "PresentationEditor::ask_for_section",
+    "Dialog", "ProgressCard", "ProgressCard::set", "Questions", "Questions::new", "Questions::add",
+    "Questions::text", "Questions::check", "Questions::choice", "ZoomKind", "PresentationEditor::ask",
+    "PresentationEditor::accept_dialog", "PresentationEditor::has_dialog", "PresentationEditor::close_dialog",
+    "PresentationEditor::leave", "PresentationEditor::tell", "PresentationEditor::ask_for_section",
     "PresentationEditor::ask_for_chart_title", "PresentationEditor::ask_for_layout_name",
     "PresentationEditor::ask_for_split", "PresentationEditor::ask_for_link",
     "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
     "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_zooms",
-    "PresentationEditor::ask_for_album", "PresentationEditor::ask_for_custom_shows",
-    "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
+    "PresentationEditor::ask_for_album", "PresentationEditor::ask_for_film",
+    "PresentationEditor::show_progress", "PresentationEditor::is_wanted", "PresentationEditor::end_progress",
+    "PresentationEditor::ask_for_custom_shows", "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
   decide
 
-/-- `editor/files.rs`: its 21 public items have different names. -/
+/-- `editor/files.rs`: its 24 public items have different names. -/
 theorem editor_files_public_items : ([
     "PresentationEditor::new_presentation", "PresentationEditor::open_path", "PresentationEditor::open_file",
-    "PresentationEditor::browse_for_theme", "PresentationEditor::browse_for_slides",
-    "PresentationEditor::browse_for_version", "PresentationEditor::save_file", "PresentationEditor::save_then",
-    "PresentationEditor::export_pdf", "PresentationEditor::export_selection",
+    "PresentationEditor::browse_for_theme", "PresentationEditor::save_theme",
+    "PresentationEditor::browse_for_slides", "PresentationEditor::browse_for_version",
+    "PresentationEditor::save_file", "PresentationEditor::save_then", "PresentationEditor::export_film",
+    "PresentationEditor::make_film", "PresentationEditor::export_pdf", "PresentationEditor::export_selection",
     "PresentationEditor::print_options", "PresentationEditor::set_print_options", "PresentationEditor::print",
     "PresentationEditor::export_pictures", "PresentationEditor::insert_picture_files",
     "PresentationEditor::choose_album_pictures", "PresentationEditor::ask_for_diagram_picture",
@@ -244,16 +253,6 @@ theorem panes_rows_public_items : ([
 /-- `panes/selection.rs`: its 2 public items have different names. -/
 theorem panes_selection_public_items : ([
     "SelectionPane", "SelectionPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/spelling.rs`: its 2 public items have different names. -/
-theorem panes_spelling_public_items : ([
-    "SpellingPane", "SpellingPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/text.rs`: its 3 public items have different names. -/
-theorem panes_text_public_items : ([
-    "add_characters", "add_bullets", "add_paragraph"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

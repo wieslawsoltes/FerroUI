@@ -32,10 +32,12 @@ impl ExportPage {
         let pictures = [
             ("Pictures", "A PNG picture of each slide, in a folder.", EditorCommand::ExportPictures),
             ("SVG Pictures", "Pictures that stay sharp at every size, in a folder.", EditorCommand::ExportSvg),
+            ("Animated GIF", "The show with its transitions and animations, as a picture.", EditorCommand::ExportGif),
+            ("Video", "The show as an AVI video without sound.", EditorCommand::ExportVideo),
         ];
         for (name, about, command) in pictures {
             let context = context.clone();
-            content.children().add(action("ExportPictures", name, about, move || {
+            content.children().add(action(command.icon().unwrap_or("Export"), name, about, move || {
                 context.run(command);
             }));
         }

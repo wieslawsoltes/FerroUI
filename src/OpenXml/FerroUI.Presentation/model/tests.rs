@@ -595,6 +595,14 @@ fn the_presentations_of_a_folder_stay_as_they_are() {
         }
         let none: Vec<crate::model::Difference> = Vec::new();
         assert_eq!(before.differences(&after), none, "{}", path.display());
+        // Each theme goes into a file of its own, with its layouts.
+        for master in 0..before.master_count() {
+            let theme = before.save_theme(master).expect("a theme");
+            let Ok(ThemeFile::Design(theme)) = ThemeFile::open(theme) else { panic!("{}", path.display()) };
+            assert_eq!(theme.master_count(), 1, "{}", path.display());
+            assert_eq!(theme.layout_names(0), before.layout_names(master), "{}", path.display());
+            assert_eq!(theme.theme(0), before.theme(master), "{}", path.display());
+        }
         take_everything_of_an_empty_version(&after, &path);
         opened += 1;
     }

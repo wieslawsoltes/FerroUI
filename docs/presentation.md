@@ -100,9 +100,10 @@ history until it is taken.
 ### 3.2 What can be edited
 
 - **Slides:** layouts, masters, sections, sizes, backgrounds, themes with their colors and fonts,
-  slides from other presentations, and themes from other files (`.thmx` too). New masters and layouts
-  are made in the view of the masters, with placeholders for text, pictures, charts and all else. Notes
-  and handouts have a master each, with their own headers and footers.
+  slides from other presentations, and themes from other files (`.thmx` too), which the theme of a
+  presentation can be saved to. New masters and layouts are made in the view of the masters, with
+  placeholders for text, pictures, charts and all else. Notes and handouts have a master each, with
+  their own headers and footers.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
   and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
   eyedropper takes a color from the slide. A shape, a line or a text box can be what new ones look like.
@@ -201,6 +202,11 @@ quarter of its code.
 `PresentationSession::pdf` writes PDF, `slide_png` pictures of any size, and `slide_svg` SVG pictures
 with the outlines of the letters, which need no fonts. `PresentationEditor::print` prints slides,
 notes, handouts with one to nine slides, and the outline through `ferroui-printing`.
+
+`FilmWriter` makes an animated GIF or a video of a show, with its transitions and animations, frame by
+frame: the editor shows how far it is, and it can be stopped. Slides are seen as long as their own
+times say, or as long as one asks for; what waits for a click comes by itself. The video is an AVI file
+whose frames are JPEG pictures, which needs no codec of the platform. It has no sound.
 
 ## 6. Limits
 

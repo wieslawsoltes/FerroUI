@@ -8,6 +8,15 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart03
 
+set_option maxRecDepth 4000 in
+/-- `timing/behavior.rs`: its 25 public items have different names. -/
+theorem timing_behavior_public_items : ([
+    "Value", "KeyFrame", "ColorTarget", "BehaviorKind", "ColorChange", "Behavior", "Behavior::read",
+    "Behavior::write", "Behavior::with_target", "Behavior::length", "Behavior::scaled", "Behavior::progress",
+    "Behavior::changed", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold",
+    "Build::after", "Build::names", "Build::additive", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
+  decide
+
 /-- `timing/formula.rs`: its 2 public items have different names. -/
 theorem timing_formula_public_items : ([
     "Variables", "evaluate"] : List String).Nodup := by

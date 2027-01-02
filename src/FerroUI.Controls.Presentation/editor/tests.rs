@@ -4,14 +4,16 @@ use super::menus::Entry;
 use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
+use crate::film::{FilmExport, FilmFormat};
 use crate::slide_list::ListTarget;
 use crate::tests::{all, run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
 use ferroui_base::input::{Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Ref, Visual};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, TextBlock, TextBox};
+use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, ProgressBar, TextBlock, TextBox};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
@@ -135,6 +137,9 @@ fn commands_run_on_every_kind_of_shape() {
             C::SaveAs,
             C::ExportPdf,
             C::ExportPictures,
+            C::ExportGif,
+            C::SaveTheme,
+            C::ExportVideo,
             C::ExportSvg,
             C::ExportSelection,
             C::Print,
@@ -1888,6 +1893,42 @@ fn changes_of_another_version_are_accepted_and_ignored() {
         stage.press("Accept All");
         assert_eq!((count(), list.item_count()), (1, 0));
         assert!(stage.session.read(|editor| editor.sheet().is_hidden()));
+        stage.close();
+    });
+}
+
+#[test]
+fn a_film_is_made_while_the_editor_goes_on() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::NewSlide);
+        stage.execute(C::ExportGif);
+        let times = stage.all::<NumericUpDown>();
+        assert_eq!(times.len(), 3, "from, to, and the time for a slide");
+        stage.control.close_dialog();
+        let made = Rc::new(RefCell::new(None));
+        let begin = |rate: f64| {
+            let (control, session, made) = (stage.control.clone(), Rc::clone(&stage.session), Rc::clone(&made));
+            let mut options = FilmExport::new(FilmFormat::Gif);
+            (options.height, options.film.slide_time, options.film.frame_rate) = (90, 400.0, rate);
+            made.replace(None);
+            Dispatcher::ui_thread().spawn_local(async move {
+                let film = control.make_film("Film", &session, options).await.unwrap();
+                made.replace(Some(film.map(|film| film.len())));
+            });
+        };
+        begin(10.0);
+        settle();
+        assert!(!stage.control.has_dialog());
+        assert!(made.borrow().flatten().is_some_and(|length| length > 100));
+        // It ends when the card goes away.
+        begin(10.0);
+        Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::INPUT));
+        assert!(stage.control.has_dialog() && made.borrow().is_none());
+        assert!(!stage.all::<ProgressBar>().is_empty());
+        stage.control.close_dialog();
+        settle();
+        assert_eq!(*made.borrow(), Some(None));
         stage.close();
     });
 }

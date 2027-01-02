@@ -2,6 +2,7 @@
 
 use super::PresentationEditor;
 use crate::export::{exported_slides, ExportOptions, PictureFormat};
+use crate::film::{FilmExport, FilmFormat, FilmWriter};
 use crate::print::PresentationPrintOptions;
 use crate::session::PresentationSession;
 use crate::util::open_address;
@@ -196,6 +197,15 @@ impl PresentationEditor {
         })
     }
 
+    /// Writes the theme of the slide with its master and its layouts into a file.
+    pub(super) fn save_theme(&self) -> bool {
+        let kind = kind("Office Theme", &["*.thmx"], &["application/vnd.ms-officetheme"]);
+        self.export("Theme", kind, "thmx", |session| {
+            let (document, master) = session.read(|editor| (editor.document().clone(), editor.master()));
+            document.save_theme(master).map_err(|error| error.to_string())
+        })
+    }
+
     /// Asks for a presentation and shows its slides, to take some of them.
     pub(crate) fn browse_for_slides(&self) -> bool {
         self.with_presentation("Reuse Slides", |this, name, document| this.reuse_slides(name, document))
@@ -267,6 +277,51 @@ impl PresentationEditor {
         })
     }
 
+    /// Asks for a file, and makes an animated picture or a video of the show while the editor shows how
+    /// far it is.
+    pub(super) fn export_film(&self, title: &'static str, options: FilmExport) -> bool {
+        let kind = match options.format {
+            FilmFormat::Gif => kind("Animated GIF Picture", &["*.gif"], &["image/gif"]),
+            FilmFormat::Avi => kind("AVI Video", &["*.avi"], &["video/x-msvideo"]),
+        };
+        self.run_files(title, move |this, session, storage| async move {
+            let options_of_file = save_options(&session, "Presentation", kind, options.format.extension());
+            let file = storage.save_file_picker_async(options_of_file).await.map_err(|error| error.to_string())?;
+            let Some(file) = file else { return Ok(()) };
+            let Some(data) = this.make_film(title, &session, options).await? else { return Ok(()) };
+            write(&file, data).await
+        })
+    }
+
+    /// Makes a film frame by frame. `None` when the user does not want it any more.
+    pub(super) async fn make_film(
+        &self,
+        title: &str,
+        session: &Rc<PresentationSession>,
+        options: FilmExport,
+    ) -> Result<Option<Vec<u8>>, String> {
+        let mut writer = FilmWriter::new(session, options).map_err(|error| error.to_string())?;
+        let progress = self.show_progress(title);
+        loop {
+            progress.set(writer.progress());
+            // What the user does comes first, so that the work can be stopped.
+            Dispatcher::yield_now().await;
+            if !self.is_wanted(&progress) {
+                return Ok(None);
+            }
+            match writer.step() {
+                Ok(true) => {}
+                Ok(false) => break,
+                Err(error) => {
+                    self.end_progress(&progress);
+                    return Err(error.to_string());
+                }
+            }
+        }
+        self.end_progress(&progress);
+        writer.finish().map(Some).map_err(|error| error.to_string())
+    }
+
     /// Asks for a file and writes what `make` gives into it.
     fn export(
         &self,
@@ -276,11 +331,7 @@ impl PresentationEditor {
         make: impl FnOnce(&Rc<PresentationSession>) -> Result<Vec<u8>, String> + 'static,
     ) -> bool {
         self.run_files("Export", move |_, session, storage| async move {
-            let path = session.path();
-            let stem = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
-            let mut options =
-                FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
-            options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
+            let options = save_options(&session, name, kind, extension);
             let file = storage.save_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = file else { return Ok(()) };
             let data = make(&session)?;
@@ -488,6 +539,20 @@ async fn write(file: &Rc<dyn IStorageFile>, data: Vec<u8>) -> Result<(), String>
         target.flush()
     });
     file.write_with_async(write).await.map_err(|error| error.to_string())
+}
+
+/// How a file of a kind is asked for that is made from the presentation, whose name is offered.
+fn save_options(
+    session: &PresentationSession,
+    name: &str,
+    kind: Rc<FilePickerFileType>,
+    extension: &str,
+) -> FilePickerSaveOptions {
+    let path = session.path();
+    let stem = path.as_ref().and_then(|path| path.file_stem()).map(|name| name.to_string_lossy().into_owned());
+    let mut options = FilePickerSaveOptions::new().with_default_extension(extension).with_file_type_choices(vec![kind]);
+    options.set_suggested_file_name(Some(format!("{}.{extension}", stem.unwrap_or_else(|| name.to_owned()))));
+    options
 }
 
 /// A title as the name of a file.

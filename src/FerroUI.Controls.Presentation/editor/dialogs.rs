@@ -2,6 +2,7 @@
 //! the same in a window, on a phone and in a browser.
 
 use super::PresentationEditor;
+use crate::film::{FilmExport, FilmFormat};
 use crate::flyouts::slide_tile;
 use crate::panes::form::{button, label, Number};
 use crate::session::PresentationSession;
@@ -12,8 +13,8 @@ use ferroui_base::utilities::Decimal;
 use ferroui_base::{IntoRef, Ref, WeakRef};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
-    CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ScrollViewer, SelectionMode, StackPanel,
-    TextBox,
+    CheckBox, ComboBox, Control, Dock, DockPanel, ListBox, NumericUpDown, ProgressBar, ScrollViewer, SelectionMode,
+    StackPanel, TextBox,
 };
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
@@ -31,6 +32,21 @@ pub(super) struct Dialog {
     number: u32,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
+}
+
+/// The card of something that takes its time.
+pub(super) struct ProgressCard {
+    text: Ref<ferroui_controls::TextBlock>,
+    bar: Ref<ProgressBar>,
+    number: u32,
+}
+
+impl ProgressCard {
+    /// Says how far it is: the slide that is made, and how many there are.
+    pub fn set(&self, (done, count): (usize, usize)) {
+        self.text.set_text(Some(&format!("Slide {done} of {count}")));
+        self.bar.set_range_value(done.saturating_sub(1) as f64 / count.max(1) as f64);
+    }
 }
 
 /// The rows of a question.
@@ -140,6 +156,7 @@ impl DateQuestion {
     }
 }
 
+const FILM_TIME: Number = Number { minimum: 0.1, maximum: 600.0, step: 0.5, format: "0.0#" };
 const COUNT: Number = Number { minimum: 1.0, maximum: 9_999.0, step: 1.0, format: "0" };
 
 fn value_of(number: &NumericUpDown, usual: f64) -> f64 {
@@ -859,6 +876,67 @@ impl PresentationEditor {
             };
             album.pictures.is_empty() || session.edit(|editor| editor.insert_album(&album))
         })
+    }
+
+    /// Asks how a show becomes an animated picture or a video, and makes it.
+    pub(super) fn ask_for_film(&self, format: FilmFormat) -> bool {
+        let Some(session) = self.session() else { return false };
+        let count = session.read(|editor| editor.document().slide_count());
+        let usual = FilmExport::new(format);
+        let questions = Questions::new();
+        const HEIGHTS: [u32; 5] = [240, 360, 480, 720, 1_080];
+        let sizes = HEIGHTS.map(|height| format!("{height} pixels high"));
+        let size = questions.choice("Size", &sizes, HEIGHTS.iter().position(|it| *it == usual.height).unwrap_or(2));
+        let first = questions.number("From slide", COUNT, 1.0);
+        let last = questions.number("To slide", COUNT, count as f64);
+        let time = questions.number("Seconds for a slide", FILM_TIME, usual.film.slide_time / 1_000.0);
+        let timings = questions.check("Use the times that are saved in the slides", usual.film.uses_timings);
+        let title = match format {
+            FilmFormat::Gif => "Create an Animated GIF",
+            FilmFormat::Avi => "Create a Video",
+        };
+        if format == FilmFormat::Avi {
+            let note = label("The video has no sound.");
+            note.set_opacity(0.75);
+            questions.add(note);
+        }
+        self.ask(title, &questions, &[("Create", false)], None, move |this, _| {
+            let mut options = usual;
+            options.height = HEIGHTS[index_of(&size).min(HEIGHTS.len() - 1)];
+            let slide = |number: &NumericUpDown, usual: usize| value_of(number, usual as f64) as u32;
+            options.film.slides = match (slide(&first, 1), slide(&last, count)) {
+                (first, last) if first <= 1 && last as usize >= count => ShowSlides::All,
+                (first, last) => ShowSlides::Range(first.min(last), last.max(first)),
+            };
+            options.film.slide_time = value_of(&time, 1.0) * 1_000.0;
+            options.film.uses_timings = is_on(&timings);
+            this.close_dialog();
+            this.export_film(title, options);
+            true
+        })
+    }
+
+    /// Shows how far something is that takes its time. Returns the text and the bar of it, and whether
+    /// it is still wanted.
+    pub(super) fn show_progress(&self, title: &str) -> ProgressCard {
+        let questions = Questions::new();
+        let text = label("");
+        let bar = ProgressBar::new();
+        bar.set_min_width(300.0);
+        bar.set_maximum(1.0);
+        AutomationProperties::set_name(&bar, Some(title));
+        questions.add(text.clone());
+        questions.add(bar.clone());
+        self.ask(title, &questions, &[], None, |_, _| false);
+        ProgressCard { text, bar, number: self.dialogs.get() - 1 }
+    }
+
+    pub(super) fn is_wanted(&self, progress: &ProgressCard) -> bool {
+        self.dialog.borrow().as_ref().is_some_and(|dialog| dialog.number == progress.number)
+    }
+
+    pub(super) fn end_progress(&self, progress: &ProgressCard) {
+        self.close_dialog_of(progress.number);
     }
 
     /// Asks for a custom show: a new one, or the changes of one that is there.

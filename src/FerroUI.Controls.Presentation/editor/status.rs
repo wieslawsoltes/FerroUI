@@ -296,7 +296,10 @@ impl EditorStatus {
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
             C::EditAnyway => return self.is_protected,
             C::MarkAsFinal if self.is_final => return self.is_protected,
-            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::Print => return slides > 0,
+            C::SaveTheme => return true,
+            C::ExportPdf | C::ExportPictures | C::ExportSvg | C::ExportGif | C::ExportVideo | C::Print => {
+                return slides > 0
+            }
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
             C::CopySlide => return has_slide,

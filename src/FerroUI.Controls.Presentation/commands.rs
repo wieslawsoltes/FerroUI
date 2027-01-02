@@ -49,6 +49,9 @@ commands! {
     SaveAs, "Save As…", "Ctrl+Shift+S|F12";
     ExportPdf, "Export to PDF…", "";
     ExportPictures, "Export Slides as Pictures…", "";
+    ExportGif, "Create an Animated GIF…", "";
+    ExportVideo, "Create a Video…", "";
+    SaveTheme, "Save Current Theme…", "";
     ExportSvg, "Export Slides as SVG…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
@@ -424,7 +427,9 @@ impl EditorCommand {
         let name = match self {
             C::NewPresentation => "New",
             C::ExportPdf => "Export",
-            C::ExportSelection | C::ExportSvg => "ExportPictures",
+            C::ExportSelection | C::ExportSvg | C::ExportGif => "ExportPictures",
+            C::ExportVideo => "InsertVideo",
+            C::SaveTheme => "SaveAs",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
             C::AnimationPainterLocked => "AnimationPainter",
             C::Regroup => "Group",

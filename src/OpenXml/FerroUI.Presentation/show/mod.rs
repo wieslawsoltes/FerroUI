@@ -4,11 +4,13 @@
 //! the user does, draws the [`Scene`] it gives for each frame, and carries out its [`ShowEvent`]s.
 
 mod action;
+mod film;
 mod settings;
 #[cfg(test)]
 mod tests;
 
 pub use action::LinkAction;
+pub use film::{Film, FilmFrame, FilmOptions};
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 
 use crate::model::{Presentation, Sheet, Zoom};

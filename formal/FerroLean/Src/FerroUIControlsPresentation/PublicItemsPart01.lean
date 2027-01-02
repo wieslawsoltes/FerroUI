@@ -29,19 +29,25 @@ theorem clipboard_public_items : ([
     "SlideCanvas::accepts", "SlideCanvas::drop_data"] : List String).Nodup := by
   decide
 
-/-- `export.rs`: its 12 public items have different names. -/
+/-- `export.rs`: its 13 public items have different names. -/
 theorem export_public_items : ([
-    "PictureFormat", "PictureFormat::extension", "ExportOptions", "png_of", "pixels_of", "exported_slides",
-    "PresentationSession::slide_png", "PresentationSession::slide_svg", "PresentationSession::slide_picture",
-    "PresentationSession::selection_png", "clip_png", "poster"] : List String).Nodup := by
+    "PictureFormat", "PictureFormat::extension", "ExportOptions", "png_of", "pixels_of", "slide_pixels",
+    "exported_slides", "PresentationSession::slide_png", "PresentationSession::slide_svg",
+    "PresentationSession::slide_picture", "PresentationSession::selection_png", "clip_png", "poster"] : List String).Nodup := by
+  decide
+
+/-- `film.rs`: its 9 public items have different names. -/
+theorem film_public_items : ([
+    "FilmFormat", "FilmFormat::extension", "FilmExport", "FilmExport::new", "FilmWriter", "FilmWriter::new",
+    "FilmWriter::progress", "FilmWriter::step", "FilmWriter::finish"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
-/-- `lib.rs`: its 26 items have different names. -/
+/-- `lib.rs`: its 27 items have different names. -/
 theorem lib_items : ([
-    "generated", "assets", "automation", "canvas", "clipboard", "commands", "editor", "export", "flyouts",
-    "outline", "panes", "print", "register_types", "ruler", "rust_paths", "search", "session", "show",
-    "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests", "themes", "util"] : List String).Nodup := by
+    "generated", "assets", "automation", "canvas", "clipboard", "commands", "editor", "export", "film",
+    "flyouts", "outline", "panes", "print", "register_types", "ruler", "rust_paths", "search", "session",
+    "show", "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests", "themes", "util"] : List String).Nodup := by
   decide
 
 /-- `outline.rs`: its 6 public items have different names. -/
@@ -247,13 +253,6 @@ theorem canvas_tools_public_items : ([
     "SlideCanvas::connector_end_from", "SlideCanvas::drawn_corner", "SlideCanvas::press_tool",
     "SlideCanvas::finish_shape", "SlideCanvas::finish_connector", "SlideCanvas::finish_stroke",
     "SlideCanvas::finish_path"] : List String).Nodup := by
-  decide
-
-/-- `editor/chart_data.rs`: its 7 public items have different names. -/
-theorem editor_chart_data_public_items : ([
-    "ChartData", "PresentationEditor::chart_data_editor", "PresentationEditor::chart_data_control",
-    "PresentationEditor::toggle_chart_data", "PresentationEditor::open_chart_data",
-    "PresentationEditor::close_chart_data", "PresentationEditor::follow_chart_data"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart01

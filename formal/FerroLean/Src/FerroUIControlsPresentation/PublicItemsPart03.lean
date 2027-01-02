@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `panes/spelling.rs`: its 2 public items have different names. -/
+theorem panes_spelling_public_items : ([
+    "SpellingPane", "SpellingPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/text.rs`: its 3 public items have different names. -/
+theorem panes_text_public_items : ([
+    "add_characters", "add_bullets", "add_paragraph"] : List String).Nodup := by
+  decide
+
 /-- `show/host.rs`: its 4 public items have different names. -/
 theorem show_host_public_items : ([
     "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views"] : List String).Nodup := by

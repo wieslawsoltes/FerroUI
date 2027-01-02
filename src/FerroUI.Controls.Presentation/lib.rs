@@ -48,6 +48,7 @@ mod clipboard;
 mod commands;
 mod editor;
 mod export;
+mod film;
 mod flyouts;
 mod outline;
 mod panes;
@@ -77,6 +78,7 @@ pub use editor::{
 };
 pub use export::{ExportOptions, PictureFormat};
 pub use ferroui_controls_office::{GradientBar, StopChange};
+pub use film::{FilmExport, FilmFormat, FilmWriter};
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
 pub use outline::OutlineView;
 pub use print::{PresentationPrintOptions, PrintLayout};
