@@ -28,6 +28,7 @@ use crate::metal::MetalPlatformGraphics;
 use crate::native_platform_settings::NativePlatformSettings;
 use crate::screen_impl::ScreenImpl;
 use crate::storage_provider_api::StorageProviderApi;
+use crate::top_level_impl::TopLevelServices;
 use crate::tray_icon_impl::TrayIconImpl;
 use crate::window_impl::WindowImpl;
 use ferroui_graphics_contracts::IPlatformGraphics;
@@ -80,6 +81,12 @@ pub struct FerroNativePlatform {
     options: RefCell<Option<FerroNativePlatformOptions>>,
     platform_graphics: RefCell<Option<Arc<dyn IPlatformGraphics>>>,
     render_loop: RefCell<Option<Arc<dyn IRenderLoop>>>,
+    clipboard: RefCell<Option<Rc<dyn IClipboard>>>,
+    screens: RefCell<Option<Rc<dyn IScreenImpl>>>,
+    cursor_factory: RefCell<Option<Rc<dyn ICursorFactory>>>,
+    platform_settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
+    drag_source: RefCell<Option<Rc<dyn IPlatformDragSource>>>,
+    icon_loader: RefCell<Option<Rc<dyn IPlatformIconLoader>>>,
     is_disposed: Cell<bool>,
     /// The exporters of the application menu and of the dock menu.
     application_menu_exporter: RefCell<Option<Rc<FerroNativeMenuExporter>>>,
@@ -104,6 +111,12 @@ impl FerroNativePlatform {
             options: RefCell::new(None),
             platform_graphics: RefCell::new(None),
             render_loop: RefCell::new(None),
+            clipboard: RefCell::new(None),
+            screens: RefCell::new(None),
+            cursor_factory: RefCell::new(None),
+            platform_settings: RefCell::new(None),
+            drag_source: RefCell::new(None),
+            icon_loader: RefCell::new(None),
             is_disposed: Cell::new(false),
             application_menu_exporter: RefCell::new(None),
             application_dock_menu_exporter: RefCell::new(None),
@@ -155,6 +168,44 @@ impl FerroNativePlatform {
     /// The initialized render loop.
     pub fn render_loop(&self) -> Option<Arc<dyn IRenderLoop>> {
         self.render_loop.borrow().clone()
+    }
+
+    /// Returns the clipboard owned by this macOS platform instance.
+    pub fn clipboard(&self) -> Option<Rc<dyn IClipboard>> {
+        self.clipboard.borrow().clone()
+    }
+
+    /// Returns the screens service owned by this macOS platform instance.
+    pub fn screens(&self) -> Option<Rc<dyn IScreenImpl>> {
+        self.screens.borrow().clone()
+    }
+
+    /// Returns the cursor factory owned by this macOS platform instance.
+    pub fn cursor_factory(&self) -> Option<Rc<dyn ICursorFactory>> {
+        self.cursor_factory.borrow().clone()
+    }
+
+    /// Returns the platform settings owned by this macOS platform instance.
+    pub fn platform_settings(&self) -> Option<Rc<dyn IPlatformSettings>> {
+        self.platform_settings.borrow().clone()
+    }
+
+    /// Returns the drag source owned by this macOS platform instance.
+    pub fn drag_source(&self) -> Option<Rc<dyn IPlatformDragSource>> {
+        self.drag_source.borrow().clone()
+    }
+
+    /// Returns the icon loader owned by this macOS platform instance.
+    pub fn icon_loader(&self) -> Option<Rc<dyn IPlatformIconLoader>> {
+        self.icon_loader.borrow().clone()
+    }
+
+    fn top_level_services(&self) -> TopLevelServices {
+        TopLevelServices {
+            clipboard: self.clipboard(),
+            screens: self.screens(),
+            cursor_factory: self.cursor_factory(),
+        }
     }
 
     /// Returns the application menu exporter, if initialized.
@@ -274,6 +325,14 @@ impl FerroNativePlatform {
         ));
 
         let activatable_lifetime = Rc::new(MacOSActivatableLifetime::new());
+        let drag_source: Rc<dyn IPlatformDragSource> = Rc::new(FerroNativeDragSource::new());
+        let icon_loader: Rc<dyn IPlatformIconLoader> = Rc::new(IconLoader::new());
+        *self.clipboard.borrow_mut() = Some(clipboard.clone());
+        *self.screens.borrow_mut() = Some(screens.clone());
+        *self.cursor_factory.borrow_mut() = Some(cursor_factory.clone());
+        *self.platform_settings.borrow_mut() = Some(platform_settings.clone());
+        *self.drag_source.borrow_mut() = Some(drag_source.clone());
+        *self.icon_loader.borrow_mut() = Some(icon_loader.clone());
 
         locator
             .bind::<dyn ICursorFactory>()
@@ -281,7 +340,7 @@ impl FerroNativePlatform {
             .bind::<dyn IScreenImpl>()
             .to_constant(screens)
             .bind::<dyn IPlatformIconLoader>()
-            .to_singleton::<IconLoader>(|loader| loader)
+            .to_constant(icon_loader)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings)
             .bind::<dyn IWindowingPlatform>()
@@ -295,7 +354,7 @@ impl FerroNativePlatform {
             .bind::<dyn IMountedVolumeInfoProvider>()
             .to_constant(Rc::new(MacOSMountedVolumeInfoProvider))
             .bind::<dyn IPlatformDragSource>()
-            .to_constant(Rc::new(FerroNativeDragSource::new()))
+            .to_constant(drag_source)
             .bind::<dyn IPlatformLifetimeEventsImpl>()
             .to_constant(lifetime_events)
             .bind::<dyn INativeApplicationCommands>()
@@ -413,11 +472,11 @@ impl FerroNativePlatform {
 
 impl IWindowingPlatform for FerroNativePlatform {
     fn create_window(&self) -> Rc<dyn IWindowImpl> {
-        WindowImpl::new(self.factory(), self.options())
+        WindowImpl::new(self.factory(), self.options(), self.top_level_services())
     }
 
     fn create_embeddable_top_level(&self) -> Rc<dyn ITopLevelImpl> {
-        EmbeddableTopLevelImpl::new(self.factory())
+        EmbeddableTopLevelImpl::new(self.factory(), self.top_level_services())
     }
 
     fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {

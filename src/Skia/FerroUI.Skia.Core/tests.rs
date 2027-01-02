@@ -26,7 +26,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::{
-    CornerRadius, FerroLocator, Matrix, PixelSize, Point, Rect, RelativePoint, RelativeUnit,
+    CornerRadius, Matrix, PixelSize, Point, Rect, RelativePoint, RelativeUnit,
     RoundedRect, Size, Vector,
 };
 use std::any::{Any, TypeId};
@@ -998,21 +998,20 @@ fn lease_gives_access_to_the_surface_and_blocks_the_context() {
 }
 
 #[test]
-fn opacity_save_layer_option_is_read_from_the_locator() {
-    let scope = FerroLocator::enter_scope();
-    FerroLocator::current_mutable()
-        .bind_to_self(Rc::new(SkiaOptions { use_opacity_save_layer: true, ..SkiaOptions::default() }));
-
-    let target = Target::new();
-    target.draw(|context| {
-        context.push_opacity(0.5, None);
-        context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(0.0, 0.0, 60.0, 100.0), &no_shadows());
-        context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(40.0, 0.0, 60.0, 100.0), &no_shadows());
-        context.pop_opacity();
+fn opacity_save_layer_option_is_read_from_skia_options() {
+    let ri = PlatformRenderInterface::from_options(SkiaOptions {
+        use_opacity_save_layer: true,
+        ..SkiaOptions::default()
     });
-    scope.dispose();
+    let bitmap = ri.create_render_target_bitmap(PixelSize::new(100, 100), DPI);
+    let mut context = bitmap.create_drawing_context();
+    context.push_opacity(0.5, None);
+    context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(0.0, 0.0, 60.0, 100.0), &no_shadows());
+    context.draw_rectangle(Some(&solid(Colors::RED)), None, rect(40.0, 0.0, 60.0, 100.0), &no_shadows());
+    context.pop_opacity();
+    context.dispose();
 
-    assert!((target.pixel(50, 50).3 as i32 - 127).abs() <= 1);
+    assert!((read_pixel(&*bitmap, 50, 50).3 as i32 - 127).abs() <= 1);
 }
 
 #[test]
