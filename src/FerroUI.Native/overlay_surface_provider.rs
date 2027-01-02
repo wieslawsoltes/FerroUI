@@ -9,8 +9,6 @@
 //!
 //! [`set_native_regions`]: INativeOverlaySurfaceProvider::set_native_regions
 
-use crate::interop::{FrnRect, IFrnNativeControlHost};
-use ferroui_microcom::ComPtr;
 use ferroui_rendering_contracts::platform::IDrawingContextImpl;
 use ferroui_rendering_contracts::rendering::composition::{
     INativeOverlaySurface, INativeOverlaySurfaceProvider, OverlayTilePlan,
@@ -19,6 +17,9 @@ use ferroui_rendering_contracts::{PixelPoint, PixelRect, PixelRegion, Rect};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+/// Takes the places where the pointer belongs to the native views, in points of the view.
+pub type InputRegion = Rc<dyn Fn(&[Rect])>;
 
 /// Backing Core Animation layer type selected for macOS overlay tiles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,24 +192,24 @@ pub struct MacOverlaySurfaceProvider {
     active_count: Cell<usize>,
     catransaction_commits: Cell<u64>,
     render_scaling: Cell<f64>,
-    /// The native views of the top-level.
-    native_host: RefCell<Option<ComPtr<IFrnNativeControlHost>>>,
+    /// The host of the native views of the top-level.
+    native_host: RefCell<Option<InputRegion>>,
 }
 
 /// The rectangles of `region` in points of the view.
-fn point_rectangles(region: &PixelRegion, render_scaling: f64) -> Vec<FrnRect> {
+fn point_rectangles(region: &PixelRegion, render_scaling: f64) -> Vec<Rect> {
     let scale = if render_scaling.is_finite() && render_scaling > 0.0 { render_scaling } else { 1.0 };
     let points = |pixels: i32| f64::from(pixels) / scale;
     region
         .rects()
-        .map(|rect| FrnRect { x: points(rect.x), y: points(rect.y), width: points(rect.width), height: points(rect.height) })
+        .map(|rect| Rect::new(points(rect.x), points(rect.y), points(rect.width), points(rect.height)))
         .collect()
 }
 
 impl MacOverlaySurfaceProvider {
     /// Gives the provider the host of the native views of the top-level. They lie below its view
     /// from then on.
-    pub(crate) fn set_native_host(&self, host: Option<ComPtr<IFrnNativeControlHost>>) {
+    pub fn set_native_host(&self, host: Option<InputRegion>) {
         *self.native_host.borrow_mut() = host;
     }
 
@@ -319,9 +320,7 @@ impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider {
     fn set_native_regions(&self, _shown: &PixelRegion, interactive: &PixelRegion, render_scaling: f64) {
         let host = self.native_host.borrow().clone();
         if let Some(host) = host {
-            let mut rects = point_rectangles(interactive, render_scaling);
-            // SAFETY: the native side copies `count` rectangles before it returns.
-            unsafe { host.set_input_region(rects.as_mut_ptr(), rects.len() as i32) };
+            host(&point_rectangles(interactive, render_scaling));
         }
     }
 }

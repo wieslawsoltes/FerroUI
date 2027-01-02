@@ -35,9 +35,16 @@ impl NativeControlHostImpl {
         self.this.upgrade().expect("the native control host is alive while it is used")
     }
 
-    /// The native host, until it is released.
-    pub(crate) fn native(&self) -> Option<ComPtr<IFrnNativeControlHost>> {
-        self.host.borrow().clone()
+    /// Gives the native host the places where the pointer belongs to its views, until it is
+    /// released.
+    pub(crate) fn input_region(&self) -> Option<crate::overlay_surface_provider::InputRegion> {
+        let host = self.host.borrow().clone()?;
+        Some(Rc::new(move |places: &[Rect]| {
+            let place = |place: &Rect| FrnRect { x: place.x, y: place.y, width: place.width, height: place.height };
+            let mut places: Vec<FrnRect> = places.iter().map(place).collect();
+            // SAFETY: the native side copies `count` rectangles before it returns.
+            unsafe { host.set_input_region(places.as_mut_ptr(), places.len() as i32) };
+        }))
     }
 
     /// Releases the native host.
@@ -303,7 +310,7 @@ mod tests {
 
         let log = Log::default();
         let host = NativeControlHostImpl::new(Some(IFrnNativeControlHost::from_impl(FakeNativeHost { log: log.clone() })));
-        provider.set_native_host(host.native());
+        provider.set_native_host(host.input_region());
         assert!(provider.draws_over_native_hosts());
 
         // A menu covers the upper part of the native view.

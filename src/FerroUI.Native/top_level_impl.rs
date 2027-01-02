@@ -1014,7 +1014,7 @@ impl TopLevelImpl {
                     )
                 })
                 .clone();
-            provider.set_native_host(self.native_control_host.borrow().as_ref().and_then(|host| host.native()));
+            provider.set_native_host(self.native_control_host.borrow().as_ref().and_then(|host| host.input_region()));
             let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> =
                 provider;
             return Some(Rc::new(provider));
