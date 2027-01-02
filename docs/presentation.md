@@ -33,6 +33,7 @@ these crates and FerroRibbon.
 | `ferroui-openxml-charts`, `ferroui-openxml-math`, `ferroui-openxml-diagram`, `ferroui-metafile` | Charts, equations, SmartArt, and WMF and EMF pictures. |
 | `ferroui-document-text` | The lines of texts: shaping, line breaks, and both directions. |
 | `ferroui-presentation` (`src/OpenXml/FerroUI.Presentation`) | `model` (the presentation), `render` (slides through the rendering contracts), `edit` (every change, with undo), `timing`, `transition` and `show` (the slide show). |
+| `ferroui-presentation-automation` (`src/OpenXml/FerroUI.Presentation.Automation`) | The objects of PowerPoint for the macros of presentations (section 6). |
 | `ferroui-controls-office` (`src/FerroUI.Controls.Office`) | What editors of Office documents share: icons, galleries, color palettes, the rows of format panes, and the choices for charts, equations and SmartArt. |
 | `ferroui-controls-presentation` (`src/FerroUI.Controls.Presentation`) | The controls of section 3. |
 
@@ -63,16 +64,16 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not, and their bookmarks. |
 | Zooms | Zooms of slides, of sections and of summaries, with their time, their background and the way back. Programs that do not know them get pictures with a link. |
 | Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. Those of workbooks and presentations are edited (section 3.2). |
-| What is kept only | Macros, and ActiveX controls and 3-D models, whose picture is shown. |
+| Macros | Read, run and written (section 6). Forms are kept. |
+| What is kept only | ActiveX controls and 3-D models, whose picture is shown. |
 
 ### 2.1 Presentations of PowerPoint 97 to 2003
 
 `Presentation::open` also reads `.ppt`, `.pot` and `.pps`, and `open_with_password` those with a
 password. Such a file becomes a presentation of today when it is opened: its masters get the layouts
 that its slides use, and text, shapes, pictures, tables, WordArt, sounds, videos, embedded files,
-comments, notes, transitions and animations become what PowerPoint makes of them. It is saved in the
-new format, so the editor asks for a place and never writes the old file. What does not come along
-are macros, and pictures in the PICT format of the old Macintosh are not drawn. Files of PowerPoint
+comments, notes, transitions, animations and macros become what PowerPoint makes of them. It is saved in the
+new format, so the editor asks for a place and never writes the old file. Pictures in the PICT format of the old Macintosh are not drawn. Files of PowerPoint
 95 and before are refused with an error that says so.
 
 This test opens and saves every old file in a folder:
@@ -150,7 +151,7 @@ history until it is taken.
   *Insert > Table > Spreadsheet* adds an empty workbook. The slide follows each change, and what is changed until
   the part is closed is one step for undo. *Show Selected Cells* chooses what the slide shows of a
   workbook. An `.xlsx`, `.xlsm`, `.pptx`, `.pptm` or `.sldx` file stays one, and a `.ppt` file becomes a
-  `.pptx` file. The editor never runs the programs or the macros of a file.
+  `.pptx` file. Macros of a file in a slide never run, and neither do other programs.
 - **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
   that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
   Numbering…* and *Paragraph…* open all of their properties in the format pane.
@@ -181,8 +182,8 @@ history until it is taken.
   other version already calls `PresentationEditor::compare_with`.
 - **Accessibility:** a pane lists what makes the presentation hard to use for someone, such as pictures
   without a description, slides without a title and text with too little contrast, and helps to fix it.
-- **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when
-  the pointer comes over a shape.
+- **Actions:** links of text and shapes to pages, files, slides, custom shows and macros, on a click or
+  when the pointer comes over a shape.
 - **Shows:** on the whole screen, with a view for who presents, or in a window to read the slides
   (*Reading View*). Timings are rehearsed, and custom shows have some of the slides.
 - **Zooms:** pictures of slides or of sections that the show goes into, and a summary slide with a
@@ -216,6 +217,7 @@ Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 
 | Feature | What it adds |
 |---------|--------------|
+| `macros` | `PresentationMacros`: the macros of presentations run (section 6). |
 | `mp3` | Sounds in MP3 files are heard in an exported video. Those in WAV files always are, and an application can read others with `PresentationEditor::set_sound_decoder`. |
 | `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`, and `ShowMediaFile` says how each one plays. |
 
@@ -296,7 +298,58 @@ fades and their bookmarks. A slide without a time of its own stays until its sou
 video on a slide shows and says is not in it: the slide shows its first picture. `Film` of
 `ferroui-presentation` has the pictures and the samples of a show for files of another kind.
 
-## 6. Limits
+## 6. Macros
+
+With the feature `macros`, the editor runs the Visual Basic macros of `.pptm`, `.potm`, `.ppsm` and
+`.ppt` files. An application makes one `PresentationMacros` for all its editors, because macros see every
+presentation that is open:
+
+```rust
+struct Application;
+
+impl PresentationApplication for Application {
+    /// A macro makes or opens a presentation.
+    fn create(&self) -> Option<Ref<PresentationEditor>> {
+        Some(open_window())
+    }
+}
+
+let environment = NativeEnvironment::new(|line| println!("{line}"));
+let macros = PresentationMacros::new(Rc::new(Application), Rc::new(environment));
+macros.add(&editor);
+```
+
+- **Security:** the macros of a file are off until the user presses *Enable Content* in the bar above
+  the slide. *Macro Security…* turns them off or on for all files, and an application can trust files by
+  their paths (`is_trusted`). PowerPoint runs no macro when a file is opened, and neither does this.
+- **The rest of the computer:** macros only reach what the `Environment` of the application gives them.
+  `NoEnvironment` has no files and no programs; `NativeEnvironment` has those of the computer.
+- **What starts one:** *Macros…* (`Alt+F8`), `PresentationMacros::run`, a click on a shape or the pointer
+  over it in a show, the events of `Application`, and the macros `OnSlideShowPageChange` and
+  `OnSlideShowTerminate`, which PowerPoint calls during a show.
+- **What they see:** presentations, slides, layouts and masters, shapes with their text, fills, lines and
+  effects, tables, charts with their data, SmartArt, animations and transitions, the selection and the
+  window, the slide show, file dialogs, and saving and exporting to all formats of section 5. What the
+  editor does not have raises an error that the macro can handle.
+- **Undo:** all that a macro does is one step. The slide shows its changes when it ends or asks something.
+- **Questions:** message boxes, input boxes and the message of an error are in the window of the editor,
+  or of the show that is running. The application goes on meanwhile.
+- **Saving:** macros that nobody changed are written byte for byte as they were.
+
+Two events let macros have a say: `PresentationBeforeSave` and `PresentationBeforeClose` can cancel what
+the user wants to do.
+
+The language is in `ferroui-visualbasic-compiler` and the crates beside it, which workbooks use too. This
+test reads, compiles and writes the macros of all presentations in a folder:
+
+```bash
+PRESENTATIONS=FOLDER cargo test -p ferroui-presentation-automation --lib -- --ignored --nocapture macros_of_a_folder
+```
+
+## 7. Limits
+
+- Macros cannot be written in the editor yet: they come from the file, or from the application through
+  `Macros::change_project`. Their forms (`UserForm`) are kept, but not shown.
 
 - The older format `.ppt` is read, but not written (section 2.1).
 - Embedded Word files and workbooks in the older formats `.xls` and `.xlsb` are saved and replaced, but

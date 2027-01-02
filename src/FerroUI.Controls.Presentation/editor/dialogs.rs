@@ -194,7 +194,7 @@ const DATES: [&str; 13] = [
 ];
 
 /// What a link leads to, in the order of the list.
-const PLACES: [&str; 9] = [
+const PLACES: [&str; 10] = [
     "Web page or file",
     "E-mail address",
     "Slide in this presentation",
@@ -204,7 +204,11 @@ const PLACES: [&str; 9] = [
     "Last slide",
     "End of the show",
     "Custom show",
+    "Run a macro",
 ];
+/// The places of them that are not always there.
+const SHOW_PLACE: usize = 8;
+const MACRO_PLACE: usize = 9;
 
 /// The sizes of slides with their names, in inches.
 const SIZES: [(&str, f64, f64); 9] = [
@@ -297,6 +301,8 @@ impl PresentationEditor {
         buttons.set_orientation(Orientation::Horizontal);
         buttons.set_horizontal_alignment(HorizontalAlignment::Right);
         buttons.set_spacing(8.0);
+        // Without something to write or to choose, the keys go to the usual answer.
+        let mut first = first;
         for (name, answer) in answers {
             let (weak, accept, answer) = (self.to_ref().downgrade(), Rc::clone(&accept), *answer);
             let button = button(name, move || {
@@ -306,6 +312,7 @@ impl PresentationEditor {
             });
             if !answer || answers.len() == 1 {
                 button.classes().add("accent");
+                first.get_or_insert_with(|| button.clone().upcast());
             }
             buttons.children().add(button);
         }
@@ -349,10 +356,11 @@ impl PresentationEditor {
                 })
                 .detach();
         }
-        place.set_child(Some(panel.clone().upcast::<Control>()));
+        // What is hidden cannot have the focus.
         if let Some(host) = &parts.dialog_host {
             host.set_is_visible(true);
         }
+        place.set_child(Some(panel.clone().upcast::<Control>()));
         true
     }
 
@@ -399,6 +407,18 @@ impl PresentationEditor {
     /// changes, the editor asks first whether they are saved.
     pub fn leave(&self, then: impl FnOnce() + 'static) {
         self.write_object();
+        self.ask_macros("PresentationBeforeClose", |this| {
+            let weak = this.to_ref().downgrade();
+            this.ask_to_leave(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.tell_macros("PresentationClose");
+                }
+                then();
+            });
+        });
+    }
+
+    fn ask_to_leave(&self, then: impl FnOnce() + 'static) {
         let Some(session) = self.session().filter(|session| session.read(|editor| editor.is_modified())) else {
             return then();
         };
@@ -543,6 +563,7 @@ impl PresentationEditor {
         });
         let (action, tooltip) = known.clone().unzip();
         let (mut place, mut address, mut slide, mut show) = (0, String::new(), 0, 0);
+        let mut macros = self.macro_names();
         match &action {
             Some(LinkAction::Open(open)) => match open.strip_prefix("mailto:") {
                 Some(mail) => (place, address) = (1, mail.to_owned()),
@@ -555,23 +576,41 @@ impl PresentationEditor {
             Some(LinkAction::Last) => place = 6,
             Some(LinkAction::End) => place = 7,
             Some(LinkAction::CustomShow { id, .. }) => {
-                place = 8;
+                place = SHOW_PLACE;
                 show = shows.iter().position(|known| known.id == *id).unwrap_or(0);
+            }
+            Some(LinkAction::Macro(name)) => {
+                place = MACRO_PLACE;
+                // One that is not there now stays as it is.
+                let names = macros.get_or_insert_default();
+                names.retain(|known| !known.eq_ignore_ascii_case(name));
+                names.insert(0, name.clone());
             }
             _ => {}
         }
         let questions = Questions::new();
-        let count = if shows.is_empty() { PLACES.len() - 1 } else { PLACES.len() };
-        let place = questions.choice("Link to", &PLACES[..count], place);
+        let macros = macros.unwrap_or_default();
+        let is_there = |place: usize| match place {
+            SHOW_PLACE => !shows.is_empty(),
+            MACRO_PLACE => !macros.is_empty(),
+            _ => true,
+        };
+        let places: Rc<[usize]> = (0..PLACES.len()).filter(|place| is_there(*place)).collect();
+        let names: Vec<&str> = places.iter().map(|place| PLACES[*place]).collect();
+        let at = places.iter().position(|known| *known == place).unwrap_or(0);
+        let place = questions.choice("Link to", &names, at);
         let address = questions.text("Address", &address);
         let slide = questions.choice("Slide", &slides, slide);
         let names: Vec<&str> = shows.iter().map(|show| &*show.name).collect();
         let show = questions.choice("Custom show", &names, show);
+        let macro_name = questions.choice("Macro", &macros, 0);
         let tooltip = questions.text("ScreenTip", &tooltip.flatten().unwrap_or_default());
         let arrange = {
-            let rows = questions.0.clone();
-            move |place: usize| {
-                for (row, is_shown) in [(1, place < 2), (2, place == 2), (3, place == 8)] {
+            let (rows, places) = (questions.0.clone(), places.clone());
+            move |at: usize| {
+                let place = places.get(at).copied().unwrap_or(0);
+                let is_shown = [place < 2, place == 2, place == SHOW_PLACE, place == MACRO_PLACE];
+                for (row, is_shown) in (1..).zip(is_shown) {
                     rows.children().get(row).set_is_visible(is_shown);
                 }
             }
@@ -596,7 +635,7 @@ impl PresentationEditor {
                 return true;
             }
             let text = text_of(&address).trim().to_owned();
-            let action = match index_of(&place) {
+            let action = match places.get(index_of(&place)).copied().unwrap_or(0) {
                 0 | 1 if text.is_empty() => return false,
                 // An address without a scheme is one on the web, unless it looks like a file.
                 0 if text.contains(':') || text.contains(['/', '\\']) && !text.starts_with("www.") => {
@@ -611,6 +650,10 @@ impl PresentationEditor {
                 5 => LinkAction::First,
                 6 => LinkAction::Last,
                 7 => LinkAction::End,
+                MACRO_PLACE => match macros.get(index_of(&macro_name)) {
+                    Some(name) => LinkAction::Macro(name.clone()),
+                    None => return false,
+                },
                 _ => match shows.get(index_of(&show)) {
                     Some(show) => LinkAction::CustomShow { id: show.id, returns: true },
                     None => return false,

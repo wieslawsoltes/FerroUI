@@ -102,11 +102,11 @@ theorem binary_sheets_public_items : ([
     "open"] : List String).Nodup := by
   decide
 
-/-- `binary/source.rs`: its 15 public items have different names. -/
+/-- `binary/source.rs`: its 16 public items have different names. -/
 theorem binary_source_public_items : ([
-    "SlidePlace", "Source", "Source::new", "Source::slide", "Source::font", "OldColors", "OldColors::of_sheet",
-    "Parts", "Parts::next_layout", "Parts::add", "SheetWriter", "SheetWriter::sound", "SheetWriter::action",
-    "SheetWriter::object", "plain_background"] : List String).Nodup := by
+    "SlidePlace", "Source", "Source::new", "Source::macros", "Source::slide", "Source::font", "OldColors",
+    "OldColors::of_sheet", "Parts", "Parts::next_layout", "Parts::add", "SheetWriter", "SheetWriter::sound",
+    "SheetWriter::action", "SheetWriter::object", "plain_background"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in

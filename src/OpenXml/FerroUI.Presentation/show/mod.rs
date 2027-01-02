@@ -332,6 +332,11 @@ impl SlideShow {
         &self.order
     }
 
+    /// Where the show is in its [`order`](Self::order); the length of it after the last slide.
+    pub fn position(&self) -> usize {
+        self.position
+    }
+
     /// The slide that is seen; `None` before the start and at the end.
     pub fn slide(&self) -> Option<usize> {
         self.stage.as_ref().map(|stage| stage.index)
@@ -644,6 +649,27 @@ impl SlideShow {
         }
     }
 
+    /// How many clicks the effects of the slide wait for, and how many of them there were.
+    pub fn clicks(&self) -> (usize, usize) {
+        let Some(stage) = &self.stage else { return (0, 0) };
+        let (all, done, own) = (stage.main.timeline.steps.len(), stage.main.started.len(), stage.main.automatic());
+        (all - own, done.saturating_sub(own))
+    }
+
+    /// Goes to a click of the slide, forward or back. What comes before it is over, and its own effects
+    /// start.
+    pub fn go_to_click(&mut self, click: usize) {
+        self.passing = None;
+        self.commands.clear();
+        if let Some(stage) = &mut self.stage {
+            let wanted = (stage.main.automatic() + click).min(stage.main.timeline.steps.len());
+            stage.main.started = vec![f64::NEG_INFINITY; wanted.saturating_sub(usize::from(click > 0))];
+            if click > 0 && wanted > 0 {
+                self.step();
+            }
+        }
+    }
+
     /// The next slide, whatever effects this one still has.
     pub fn go_on(&mut self, renderer: &SlideRenderer) {
         let next = self.position + 1;
@@ -690,6 +716,15 @@ impl SlideShow {
         }
         let position = self.place_of(slide);
         self.show(renderer, position, Entry::Forward);
+    }
+
+    /// Goes to a slide as it was left: one that was seen already comes with all its effects done.
+    pub fn go_back_to(&mut self, renderer: &SlideRenderer, slide: usize) {
+        if slide < self.presentation.slide_count() {
+            let entry = if self.viewed.contains(&slide) { Entry::Backward } else { Entry::Forward };
+            let position = self.place_of(slide);
+            self.show(renderer, position, entry);
+        }
     }
 
     /// Goes into a zoom of the slide.

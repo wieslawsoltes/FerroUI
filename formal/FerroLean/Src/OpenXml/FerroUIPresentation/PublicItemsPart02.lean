@@ -211,11 +211,11 @@ theorem model_equation_public_items : ([
     "Equations", "Equations::choice", "Equations::of", "Shape::has_equation", "Shape::write_equations"] : List String).Nodup := by
   decide
 
-/-- `model/file_kind.rs`: its 9 public items have different names. -/
+/-- `model/file_kind.rs`: its 11 public items have different names. -/
 theorem model_file_kind_public_items : ([
     "FileKind", "FileKind::of_extension", "FileKind::extension", "Presentation::file_kind",
-    "Presentation::has_macros", "Presentation::save_as", "Presentation::save_theme", "ThemeFile",
-    "ThemeFile::open"] : List String).Nodup := by
+    "Presentation::has_macros", "Presentation::macros", "Presentation::set_macros", "Presentation::save_as",
+    "Presentation::save_theme", "ThemeFile", "ThemeFile::open"] : List String).Nodup := by
   decide
 
 /-- `model/import.rs`: its 19 public items have different names. -/

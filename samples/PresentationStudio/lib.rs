@@ -7,6 +7,7 @@
 //! [commands](ferroui_controls_presentation::EditorCommand).
 
 mod backstage;
+mod macros;
 mod ribbon;
 mod status_bar;
 mod studio;

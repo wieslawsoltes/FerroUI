@@ -13,6 +13,8 @@ pub(super) mod kind {
     pub const SLIDE_PERSIST: u16 = 0x03F3;
     pub const MAIN_MASTER: u16 = 0x03F8;
     pub const SHOW_SLIDE_INFO: u16 = 0x03F9;
+    pub const MACROS: u16 = 0x03FF;
+    pub const MACROS_ATOM: u16 = 0x0400;
     pub const SHOW_DOCUMENT_INFO: u16 = 0x0401;
     pub const OBJECT_LIST: u16 = 0x0409;
     pub const DRAWING_GROUP: u16 = 0x040B;

@@ -72,6 +72,40 @@ fn save_flyouts(studio: &Studio, folder: &Path, flyouts: &[EditorFlyout]) {
     }
 }
 
+/// The bar above a file with macros, their list, and what they ask and say.
+fn save_macros(studio: &Studio, folder: &Path) {
+    let own = || studio.macros().macros_of(studio.editor()).expect("the presentation is open");
+    own().change_project(|project| {
+        project.modules.clear();
+        project.add_macro_text(
+            "Sub Agenda()\nMsgBox \"Add a slide with the agenda?\", vbYesNo + vbQuestion, \"Agenda\"\nEnd Sub",
+        );
+        project.add_macro_text("Sub Tidy()\nActivePresentation.Slides(99).Delete\nEnd Sub");
+    });
+    let document = studio.session().document();
+    studio.session().open(document, Some(Path::new("Results.pptm")));
+    let (window, ribbon) = (studio.window(), studio.ribbon().ribbon());
+    ribbon.select_tab_id("developer");
+    run(200);
+    save(window, &folder.join("macros-bar.png"));
+    studio.editor().execute(EditorCommand::EnableMacros);
+    studio.editor().execute(EditorCommand::ShowMacros);
+    run(200);
+    save(window, &folder.join("macros-list.png"));
+    press(window, Key::Escape);
+    studio.editor().execute(EditorCommand::MacroSecurity);
+    run(200);
+    save(window, &folder.join("macros-security.png"));
+    press(window, Key::Escape);
+    for (name, key) in [("Agenda", Key::Enter), ("Tidy", Key::Escape)] {
+        studio.macros().run(name);
+        run(200);
+        save(window, &folder.join(format!("macros-{}.png", name.to_lowercase())));
+        press(window, key);
+        run(50);
+    }
+}
+
 fn main() {
     let mut arguments = std::env::args_os().skip(1);
     let folder = PathBuf::from(arguments.next().expect("a folder for the pictures"));
@@ -393,6 +427,7 @@ fn main() {
                 save(&window, &folder.join(format!("file-{}.png", page.to_lowercase())));
             }
             ribbon.set_is_backstage_open(false);
+            save_macros(&studio, &folder);
             window.close();
         },
         CancellationToken::none(),

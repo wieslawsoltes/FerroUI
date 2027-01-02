@@ -8,6 +8,16 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02
 
+/-- `canvas/tools.rs`: its 18 public items have different names. -/
+theorem canvas_tools_public_items : ([
+    "EditorTool", "EditorTool::cursor", "ink_shape", "SlideCanvas::tool", "SlideCanvas::set_tool",
+    "SlideCanvas::notify_mode", "SlideCanvas::tool_changed", "SlideCanvas::stroke_look",
+    "SlideCanvas::shows_sites", "SlideCanvas::visible_sites", "SlideCanvas::connector_end",
+    "SlideCanvas::connector_end_from", "SlideCanvas::drawn_corner", "SlideCanvas::press_tool",
+    "SlideCanvas::finish_shape", "SlideCanvas::finish_connector", "SlideCanvas::finish_stroke",
+    "SlideCanvas::finish_path"] : List String).Nodup := by
+  decide
+
 /-- `editor/chart_data.rs`: its 7 public items have different names. -/
 theorem editor_chart_data_public_items : ([
     "ChartData", "PresentationEditor::chart_data_editor", "PresentationEditor::chart_data_control",
@@ -73,6 +83,15 @@ theorem editor_files_public_items : ([
     "PresentationEditor::open_link"] : List String).Nodup := by
   decide
 
+/-- `editor/macros.rs`: its 12 public items have different names. -/
+theorem editor_macros_public_items : ([
+    "PresentationEditor::macros", "PresentationEditor::set_macros", "PresentationEditor::add_bar",
+    "PresentationEditor::remove_bar", "PresentationEditor::start_show_from",
+    "PresentationEditor::follow_macros", "PresentationEditor::run_macro", "PresentationEditor::macro_names",
+    "PresentationEditor::run_for_macros", "PresentationEditor::macro_status", "PresentationEditor::ask_macros",
+    "PresentationEditor::tell_macros"] : List String).Nodup := by
+  decide
+
 /-- `editor/menus.rs`: its 9 public items have different names. -/
 theorem editor_menus_public_items : ([
     "Entry", "commands", "merge_menu", "paste_menu", "PresentationEditor::items",
@@ -98,15 +117,15 @@ theorem editor_mod_public_items : ([
     "PresentationEditor::command_requested", "PresentationEditor::execute"] : List String).Nodup := by
   decide
 
-/-- `editor/preview.rs`: its 17 public items have different names. -/
+/-- `editor/preview.rs`: its 19 public items have different names. -/
 theorem editor_preview_public_items : ([
     "Preview", "ShowWay", "PresentationEditor::preview_transition", "PresentationEditor::preview_animations",
     "PresentationEditor::can_play_media", "PresentationEditor::is_playing_media",
     "PresentationEditor::position_of_media", "PresentationEditor::play_media", "PresentationEditor::play",
     "PresentationEditor::is_playing", "PresentationEditor::stop_preview", "PresentationEditor::show",
-    "PresentationEditor::show_host", "PresentationEditor::set_show_media",
+    "PresentationEditor::show_started", "PresentationEditor::show_host", "PresentationEditor::set_show_media",
     "PresentationEditor::set_sound_decoder", "PresentationEditor::sound_decoder",
-    "PresentationEditor::start_show"] : List String).Nodup := by
+    "PresentationEditor::start_show", "PresentationEditor::start_show_at"] : List String).Nodup := by
   decide
 
 /-- `editor/protection.rs`: its 16 public items have different names. -/
@@ -212,50 +231,23 @@ theorem flyouts_text_public_items : ([
     "symbol_gallery", "language_gallery"] : List String).Nodup := by
   decide
 
-/-- `objects/cells.rs`: its 3 public items have different names. -/
-theorem objects_cells_public_items : ([
-    "empty_workbook", "Cells", "Cells::open_file"] : List String).Nodup := by
+/-- `macros/deck.rs`: its 7 public items have different names. -/
+theorem macros_deck_public_items : ([
+    "OpenDeck", "OpenDeck::new", "OpenDeck::admit", "OpenDeck::show_bar", "OpenDeck::note_project",
+    "OpenDeck::new_slides", "OpenDeck::editor"] : List String).Nodup := by
   decide
 
-/-- `objects/mod.rs`: its 9 public items have different names. -/
-theorem objects_mod_public_items : ([
-    "ObjectEditor", "ObjectEditorFactory", "ObjectHost", "ObjectHost::new", "ObjectHost::changed",
-    "ObjectHost::execute", "ObjectHost::renderer", "built_in", "empty_workbook"] : List String).Nodup := by
+/-- `macros/events.rs`: its 9 public items have different names. -/
+theorem macros_events_public_items : ([
+    "ShowPlace", "PresentationMacros::tell_later", "PresentationMacros::tell_opened",
+    "PresentationMacros::tell_activated", "PresentationMacros::session_changed",
+    "PresentationMacros::ask_before", "PresentationMacros::tell_of", "PresentationMacros::follow_show",
+    "PresentationMacros::is_shown"] : List String).Nodup := by
   decide
 
-/-- `objects/slides.rs`: its 2 public items have different names. -/
-theorem objects_slides_public_items : ([
-    "Slides", "Slides::open_file"] : List String).Nodup := by
-  decide
-
-/-- `panes/accessibility.rs`: its 2 public items have different names. -/
-theorem panes_accessibility_public_items : ([
-    "AccessibilityPane", "AccessibilityPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/animation.rs`: its 2 public items have different names. -/
-theorem panes_animation_public_items : ([
-    "AnimationPane", "AnimationPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/comments.rs`: its 2 public items have different names. -/
-theorem panes_comments_public_items : ([
-    "CommentsPane", "CommentsPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/compare.rs`: its 2 public items have different names. -/
-theorem panes_compare_public_items : ([
-    "ComparePane", "ComparePane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/diagram.rs`: its 2 public items have different names. -/
-theorem panes_diagram_public_items : ([
-    "DiagramPane", "DiagramPane::create"] : List String).Nodup := by
-  decide
-
-/-- `panes/form.rs`: its 2 public items have different names. -/
-theorem panes_form_public_items : ([
-    "Form", "first"] : List String).Nodup := by
+/-- `macros/host.rs`: its 2 public items have different names. -/
+theorem macros_host_public_items : ([
+    "text_of", "Link"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

@@ -470,7 +470,7 @@
     {
       "path": "src/FerroUI.Controls.Presentation",
       "domain": "controlsAndThemes",
-      "fileCount": 93,
+      "fileCount": 101,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
     },
     {
@@ -502,6 +502,12 @@
       "domain": "controlsAndThemes",
       "fileCount": 18,
       "primaryLaw": "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"
+    },
+    {
+      "path": "src/FerroUI.Controls.VisualBasic",
+      "domain": "controlsAndThemes",
+      "fileCount": 13,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"
     },
     {
       "path": "src/FerroUI.Controls.WebView",
@@ -1268,7 +1274,7 @@
     {
       "path": "src/OpenXml/FerroUI.OpenXml.Charts",
       "domain": "textAndEdit",
-      "fileCount": 45,
+      "fileCount": 46,
       "primaryLaw": "FerroLean.Src.OpenXml.FerroUIOpenXmlCharts.Scale.chart_axis_has_all_values"
     },
     {
@@ -1478,13 +1484,13 @@
     {
       "path": "src/VisualBasic/FerroUI.VisualBasic.Host",
       "domain": "textAndEdit",
-      "fileCount": 26,
+      "fileCount": 27,
       "primaryLaw": "FerroLean.Src.VisualBasic.FerroUIVisualBasicHost.Colors.basic_color_comes_back"
     },
     {
       "path": "src/VisualBasic/FerroUI.VisualBasic.Project",
       "domain": "textAndEdit",
-      "fileCount": 16,
+      "fileCount": 17,
       "primaryLaw": "FerroLean.Src.VisualBasic.FerroUIVisualBasicProject.Compression.basic_copy_distance_has_room"
     },
     {
@@ -1584,9 +1590,9 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 248,
-  "unitCount": 244,
-  "totalSourceFiles": 15040,
-  "totalFiles": 15040,
-  "totalCodeFiles": 15093
+  "totalUnits": 249,
+  "unitCount": 245,
+  "totalSourceFiles": 16164,
+  "totalFiles": 16164,
+  "totalCodeFiles": 16217
 }

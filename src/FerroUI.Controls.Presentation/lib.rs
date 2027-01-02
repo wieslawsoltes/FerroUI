@@ -10,6 +10,8 @@
 //! - [`ShowSession`], [`SlideShowView`] and [`PresenterView`]: the slide show with its animations and
 //!   transitions, and the view of the speaker.
 //! - [`SlideView`]: a slide as a picture that is only shown.
+//! - `PresentationMacros`, with the feature `macros`: runs the macros of the presentations, which see
+//!   them as those of PowerPoint do.
 //! - [`ExportOptions`] and [`PresentationPrintOptions`]: PDF files and pictures, and what is printed.
 //!
 //! ```no_run
@@ -50,6 +52,8 @@ mod editor;
 mod export;
 mod film;
 mod flyouts;
+#[cfg(feature = "macros")]
+mod macros;
 mod objects;
 mod outline;
 mod panes;
@@ -81,6 +85,8 @@ pub use export::{ExportOptions, PictureFormat};
 pub use ferroui_controls_office::{GradientBar, StopChange};
 pub use film::{FilmExport, FilmFormat, FilmWriter};
 pub use flyouts::{slide_tile, EditorFlyout, FlyoutChoices, FlyoutRow};
+#[cfg(feature = "macros")]
+pub use macros::{PresentationApplication, PresentationMacros};
 pub use objects::{ObjectEditor, ObjectFile, ObjectHost, ObjectPicture};
 pub use outline::OutlineView;
 pub use print::{PresentationPrintOptions, PrintLayout};

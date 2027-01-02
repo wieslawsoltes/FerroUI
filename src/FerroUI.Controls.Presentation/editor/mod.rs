@@ -6,6 +6,7 @@ mod comments;
 mod dialogs;
 mod embedded;
 mod files;
+mod macros;
 pub(crate) mod menus;
 mod preview;
 mod protection;
@@ -24,7 +25,7 @@ use crate::panes::Pane;
 use crate::print::PresentationPrintOptions;
 use crate::search::PresentationSearchBar;
 use crate::session::{PresentationSession, SessionChange};
-use crate::show::{ShowHost, ShowMedia};
+use crate::show::{ShowHost, ShowMedia, ShowSession};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
 use chart_data::ChartData;
@@ -206,7 +207,11 @@ pub struct PresentationEditor {
     dialogs: Cell<u32>,
     preview: RefCell<Option<preview::Preview>>,
     show: RefCell<Option<Rc<ShowHost>>>,
+    #[allow(clippy::type_complexity)]
+    show_handlers: Rc<HandlerList<dyn Fn(&Rc<ShowSession>)>>,
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
+    #[cfg(feature = "macros")]
+    macros: RefCell<std::rc::Weak<crate::PresentationMacros>>,
     /// Reads the sounds of an exported video that are in no file this crate can read.
     sound_decoder: RefCell<Option<SoundDecoder>>,
     protection: Cell<Option<Protection>>,
@@ -348,7 +353,10 @@ impl PresentationEditor {
             dialogs: Cell::default(),
             preview: RefCell::default(),
             show: RefCell::default(),
+            show_handlers: Rc::new(HandlerList::new()),
             show_media: RefCell::default(),
+            #[cfg(feature = "macros")]
+            macros: RefCell::default(),
             sound_decoder: RefCell::default(),
             protection: Cell::default(),
             is_unlocked: Cell::default(),
@@ -500,6 +508,7 @@ impl PresentationEditor {
         self.follow_protection();
         self.show_notes_text();
         self.follow_spelling();
+        self.follow_macros();
         self.post_status();
     }
 

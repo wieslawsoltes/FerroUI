@@ -47,7 +47,7 @@ media = [
     "dep:ferroui-media-video-windows",
     "dep:ferroui-media-windows",
 ]
-desktop = ["dep:ferroui-desktop"]
+desktop = ["dep:ferroui-desktop", "ferroui-visualbasic-runtime/native"]
 skia = ["desktop", "ferroui-desktop/skia"]
 direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders"]
 quartz-metal = ["desktop", "ferroui-desktop/quartz-runtime-shaders"]
@@ -59,7 +59,7 @@ ferroribbon-core.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-controls-office.workspace = true
-ferroui-controls-presentation = { workspace = true, features = ["mp3"] }
+ferroui-controls-presentation = { workspace = true, features = ["macros", "mp3"] }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-drawingml.workspace = true
 ferroui-headless = { workspace = true, optional = true }
@@ -68,12 +68,16 @@ ferroui-platform-integration = { workspace = true, optional = true, features = [
 ferroui-media = { workspace = true, optional = true }
 ferroui-media-controls = { workspace = true, optional = true }
 ferroui-media-video = { workspace = true, optional = true }
+ferroui-controls-visualbasic.workspace = true
 ferroui-openxml.workspace = true
 ferroui-openxml-charts.workspace = true
 ferroui-openxml-diagram.workspace = true
 ferroui-presentation.workspace = true
+ferroui-presentation-automation.workspace = true
 ferroui-printing.workspace = true
 ferroui-themes-winui.workspace = true
+# What macros can use of the computer.
+ferroui-visualbasic-runtime.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-media-apple = { workspace = true, optional = true, features = ["controls"] }

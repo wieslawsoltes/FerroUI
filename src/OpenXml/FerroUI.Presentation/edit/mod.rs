@@ -220,6 +220,14 @@ impl Editor {
         self.saved = u64::MAX;
     }
 
+    /// Gives the presentation the macros that it is saved with. They are kept beside the history: undo
+    /// takes none of them back.
+    pub fn set_macros(&mut self, data: Option<std::sync::Arc<[u8]>>) {
+        if self.state.document.macros() != data {
+            self.state.document.set_macros(data);
+        }
+    }
+
     /// Says that the document was saved as it is now.
     pub fn mark_saved(&mut self) {
         self.saved = self.state.version;

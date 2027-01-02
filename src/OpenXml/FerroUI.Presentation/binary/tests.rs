@@ -356,6 +356,31 @@ fn a_file_with_a_password_is_opened_with_it() {
 }
 
 #[test]
+fn the_macros_come_along() {
+    let mut project = CompoundWriter::new();
+    project.add("PROJECT", b"Name=\"VBAProject\"".to_vec());
+    let project = project.finish().unwrap();
+    let mut packed = (project.len() as u32).to_le_bytes().to_vec();
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    std::io::Write::write_all(&mut encoder, &project).unwrap();
+    packed.extend(encoder.finish().unwrap());
+
+    let with = |has_macros: u32| {
+        let info = container(kind::MACROS, 1, &[atom(kind::MACROS_ATOM, 0, &longs(&[4, has_macros, 2]))]);
+        let document = document();
+        let inner = [&document[8..], &container(kind::LIST, 0, &[info])].concat();
+        let document = record(kind::DOCUMENT, 0, true, &inner);
+        let parts = [document, master(), slide(), atom(kind::OLE_STORAGE, 1, &packed)];
+        Presentation::open(file(&parts, None)).unwrap()
+    };
+    let presentation = with(1);
+    assert_eq!(presentation.macros().as_deref(), Some(&*project));
+    let saved = Presentation::open(presentation.save().unwrap()).unwrap();
+    assert!(saved.has_macros() && saved.file_kind() == crate::model::FileKind::Presentation);
+    assert!(!with(0).has_macros());
+}
+
+#[test]
 fn damaged_files_are_errors_and_never_more() {
     let whole = sample();
     // The streams are in the last part of the file, which is cut and changed at many places.

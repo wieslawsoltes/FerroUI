@@ -103,6 +103,20 @@ impl<'a> Source<'a> {
         }
     }
 
+    /// The macros of the file, as a presentation of today has them.
+    pub fn macros(&self) -> Option<Vec<u8>> {
+        let inside_list = || self.document.child(kind::LIST)?.child(kind::MACROS);
+        let atom = self.document.child(kind::MACROS).or_else(inside_list)?.child(kind::MACROS_ATOM)?;
+        let part = u32_at(atom.data, 0);
+        let data = self.object_file(part).filter(|_| part != 0 && u32_at(atom.data, 4) != 0)?;
+        ferroui_openxml_encryption::compound::CompoundFile::is_compound(&data).then_some(data)
+    }
+
+    /// The file of an object that is a part.
+    fn object_file(&self, part: u32) -> Option<Vec<u8>> {
+        storage(super::file::part_record(&self.file.part(part)?)?)
+    }
+
     pub fn slide(&self, id: u32) -> Option<usize> {
         self.slides.iter().position(|slide| slide.id == id)
     }
@@ -355,7 +369,7 @@ impl SheetWriter<'_, '_> {
         let uri = match self.parts.objects.get(&number) {
             Some(known) => known.clone(),
             None => {
-                let data = self.source.file.part(part).and_then(|bytes| storage(super::file::part_record(&bytes)?));
+                let data = self.source.object_file(part);
                 let uri = data.map(|data| {
                     let [stem, extension, content_type] = storage_part(&data);
                     self.parts.add(&format!("/ppt/embeddings/{stem}"), extension, content_type, data)

@@ -1,0 +1,632 @@
+//! Runs macros a little at a time between the other work of the application, and shows what they ask
+//! the user.
+
+use crate::boxes::MessageOptions;
+use crate::desk::Desk;
+use ferroui_base::platform::storage::{
+    FilePickerFileType, FilePickerOpenOptions, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile, IStorageItem,
+    IStorageProvider,
+};
+use ferroui_base::reactive::Subscription;
+use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
+use ferroui_base::utilities::DateTime;
+use ferroui_base::{Ref, WeakRef};
+use ferroui_controls::{TextBox, TopLevel};
+use ferroui_visualbasic_host::{FileFilter, FileRequest, FileRequestKind, MacroError, Macros, Prompt, Question};
+use ferroui_visualbasic_runtime::{ErrorInfo, Fault, Object, Outcome, Progress, Request, Value};
+use std::any::Any;
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+use std::time::Duration;
+
+/// How long macros run until the application does something else, in ticks of 100 ns.
+const SLICE: i64 = 12 * 10_000;
+/// How long the application has between two turns at least. Without it, who waits until the
+/// dispatcher has nothing more to do would wait for the end of the macro.
+const PAUSE: Duration = Duration::from_millis(1);
+/// How many calls and loops run between two looks at the clock.
+const BUDGET: u32 = 20_000;
+/// The longest time until a waiting macro looks at the clock again.
+const LONGEST_WAIT: f64 = 60.0;
+const SECONDS_OF_DAY: f64 = 86_400.0;
+
+/// What an application does for its macros. Each function has a usual answer.
+pub trait MacroSurface {
+    /// The name of the application, which message boxes have as their title.
+    fn title(&self) -> String {
+        "Visual Basic".to_owned()
+    }
+
+    /// Macros begin to run.
+    fn began(&self) {}
+
+    /// Macros ran for a while, or wait for something: what they changed is shown.
+    fn paused(&self, _macros: &Rc<Macros>) {}
+
+    /// Everything that was started is done.
+    fn finished(&self) {}
+
+    /// Something that only the application knows is asked for. Says whether the answer comes with
+    /// [`MacroRunner::answer`].
+    fn ask(&self, _runner: &Rc<MacroRunner>, _macros: &Rc<Macros>, _request: &Rc<dyn Any>) -> bool {
+        false
+    }
+
+    /// The user can select a place of the document for a text box. The names of the places go to
+    /// the box as long as the value is kept.
+    fn pick_place(&self, _input: &Ref<TextBox>) -> Option<Box<dyn Any>> {
+        None
+    }
+}
+
+/// What a debugger does when macros stop on their way.
+pub trait MacroDebugger {
+    /// The program stands at a breakpoint, after a step or at `Stop`.
+    fn paused(&self, macros: &Rc<Macros>);
+
+    /// The user wants to see where an error is. What ran is still there.
+    fn failed(&self, macros: &Rc<Macros>, error: &ErrorInfo);
+
+    /// A module has a mistake.
+    fn has_problem(&self, _macros: &Rc<Macros>, _error: &MacroError) {}
+
+    /// The program goes on, or is over.
+    fn resumed(&self, _macros: &Rc<Macros>) {}
+
+    /// The output of `Debug.Print`.
+    fn print(&self, _macros: &Rc<Macros>, _text: &str) {}
+}
+
+/// What is done with the value of a macro, or with its error.
+type Done = Box<dyn FnOnce(Result<Value, ErrorInfo>)>;
+
+/// A project whose macros run.
+struct Running {
+    macros: Rc<Macros>,
+    done: Option<Done>,
+}
+
+/// Runs the macros of an application and of its documents.
+pub struct MacroRunner {
+    desk: WeakRef<Desk>,
+    surface: Rc<dyn MacroSurface>,
+    own: Weak<MacroRunner>,
+    debugger: RefCell<Option<Rc<dyn MacroDebugger>>>,
+    /// The projects with running macros; the last one runs, and the others wait for it.
+    running: RefCell<Vec<Running>>,
+    /// Whether the steps of a macro are running right now.
+    is_stepping: Cell<bool>,
+    /// What the running macro waits for.
+    waits: RefCell<Waits>,
+    /// The next turn of the macros.
+    next: RefCell<Option<Subscription>>,
+    /// When the application had its last turn, in ticks.
+    last: Cell<i64>,
+    picking: RefCell<Option<Box<dyn Any>>>,
+}
+
+#[derive(Default)]
+enum Waits {
+    /// Nothing: the macro runs.
+    #[default]
+    Nothing,
+    /// The user has to answer.
+    User,
+    /// A time has to come.
+    Time(f64),
+    /// The debugger says how it goes on.
+    Debugger,
+}
+
+/// The time as Visual Basic has it.
+pub(crate) fn now() -> f64 {
+    const TICKS_OF_DAY: f64 = 864_000_000_000.0;
+    /// The 30th of December 1899 in days since the first of January of the year 1.
+    const FIRST_DAY: f64 = 693_593.0;
+    DateTime::now().ticks() as f64 / TICKS_OF_DAY - FIRST_DAY
+}
+
+fn text_of(error: &ErrorInfo) -> String {
+    format!("Run-time error '{}':\n\n{}", error.number, error.description)
+}
+
+impl MacroRunner {
+    /// A runner that shows what macros ask for on a desk.
+    pub fn new(desk: &Ref<Desk>, surface: Rc<dyn MacroSurface>) -> Rc<Self> {
+        Rc::new_cyclic(|own| Self {
+            desk: desk.downgrade(),
+            surface,
+            own: own.clone(),
+            debugger: RefCell::default(),
+            running: RefCell::default(),
+            is_stepping: Cell::new(false),
+            waits: RefCell::default(),
+            next: RefCell::default(),
+            last: Cell::new(0),
+            picking: RefCell::default(),
+        })
+    }
+
+    pub fn desk(&self) -> Option<Ref<Desk>> {
+        self.desk.upgrade()
+    }
+
+    pub fn surface(&self) -> &Rc<dyn MacroSurface> {
+        &self.surface
+    }
+
+    /// Lets a debugger take the program when it stops.
+    pub fn set_debugger(&self, debugger: Option<Rc<dyn MacroDebugger>>) {
+        *self.debugger.borrow_mut() = debugger;
+    }
+
+    fn debugger(&self) -> Option<Rc<dyn MacroDebugger>> {
+        self.debugger.borrow().clone()
+    }
+
+    /// Whether macros run or wait.
+    pub fn is_running(&self) -> bool {
+        !self.running.borrow().is_empty()
+    }
+
+    /// The project whose macros run.
+    pub fn current(&self) -> Option<Rc<Macros>> {
+        self.running.borrow().last().map(|own| own.macros.clone())
+    }
+
+    /// Runs a macro, and says why it cannot run.
+    pub fn run(&self, macros: &Rc<Macros>, name: &str, arguments: Vec<Value>) -> bool {
+        self.run_then(macros, name, arguments, |_| {})
+    }
+
+    /// Runs a macro and does something with its value.
+    pub fn run_then(
+        &self,
+        macros: &Rc<Macros>,
+        name: &str,
+        arguments: Vec<Value>,
+        done: impl FnOnce(Result<Value, ErrorInfo>) + 'static,
+    ) -> bool {
+        if let Err(error) = macros.start(name, arguments) {
+            self.tell_start(macros, &error);
+            return false;
+        }
+        self.follow(macros, Some(Box::new(done)));
+        true
+    }
+
+    /// Runs what was started in a project otherwise: procedures for events, or a line of the window
+    /// for immediate results.
+    pub fn go_on(&self, macros: &Rc<Macros>) {
+        self.follow(macros, None);
+    }
+
+    /// The same, and does something with the value of what was started last.
+    pub fn go_on_then(&self, macros: &Rc<Macros>, done: impl FnOnce(Result<Value, ErrorInfo>) + 'static) {
+        self.follow(macros, Some(Box::new(done)));
+    }
+
+    /// Gives a line of `Debug.Print` to the debugger.
+    pub(crate) fn print(&self, line: &str) {
+        if let (Some(debugger), Some(macros)) = (self.debugger(), self.current()) {
+            debugger.print(&macros, line);
+        }
+    }
+
+    /// Says why a macro did not start.
+    pub fn tell_start(&self, macros: &Rc<Macros>, error: &MacroError) {
+        match (error, self.debugger()) {
+            (MacroError::Problem(_), Some(debugger)) => debugger.has_problem(macros, error),
+            _ => self.tell(&error.to_string()),
+        }
+    }
+
+    /// Shows a message.
+    pub fn tell(&self, text: &str) {
+        if let Some(desk) = self.desk() {
+            desk.message(&self.surface.title(), text, &MessageOptions::of(48), |_| {});
+        }
+    }
+
+    fn follow(&self, macros: &Rc<Macros>, done: Option<Done>) {
+        let is_first = {
+            let mut running = self.running.borrow_mut();
+            let is_first = running.is_empty();
+            let is_there = running.last().is_some_and(|own| Rc::ptr_eq(&own.macros, macros));
+            if !is_there || done.is_some() {
+                running.push(Running { macros: macros.clone(), done });
+            }
+            is_first
+        };
+        if is_first {
+            self.surface.began();
+        }
+        // What waited for the user or for time still does, behind what was started now.
+        self.waits.take();
+        if !self.is_stepping.get() {
+            self.turn();
+        }
+    }
+
+    /// Lets the macro that runs go on with an answer.
+    pub fn answer(&self, answer: Outcome) {
+        if let Some(macros) = self.current() {
+            self.answer_to(&macros, answer);
+        }
+    }
+
+    fn answer_to(&self, macros: &Rc<Macros>, answer: Outcome) {
+        macros.answer(answer);
+        self.resume();
+    }
+
+    /// Lets the macros go on after a stop, as the debugger wants it.
+    pub fn resume(&self) {
+        self.waits.take();
+        if let (Some(debugger), Some(macros)) = (self.debugger(), self.current()) {
+            debugger.resumed(&macros);
+        }
+        if !self.is_stepping.get() {
+            self.turn();
+        }
+    }
+
+    /// Ends the macros that run.
+    pub fn stop(&self) {
+        let running = self.running.take();
+        self.next.take();
+        self.waits.take();
+        self.picking.take();
+        for own in running.iter().rev() {
+            own.macros.stop();
+            if let Some(debugger) = self.debugger() {
+                debugger.resumed(&own.macros);
+            }
+        }
+        if !running.is_empty() {
+            self.show_running(false);
+            self.surface.finished();
+        }
+    }
+
+    /// Stops the macros where they are, and asks what to do with them.
+    pub fn interrupt(&self) {
+        let (Some(macros), Some(desk)) = (self.current(), self.desk()) else { return };
+        if !matches!(*self.waits.borrow(), Waits::Nothing | Waits::Time(_)) {
+            return;
+        }
+        let time = match self.waits.replace(Waits::User) {
+            Waits::Time(time) => Some(time),
+            _ => None,
+        };
+        self.next.take();
+        self.show_running(false);
+        self.surface.paused(&macros);
+        let has_debugger = self.debugger.borrow().is_some();
+        let names: &[&str] = if has_debugger { &["Continue", "End", "Debug"] } else { &["Continue", "End"] };
+        let own = self.own.clone();
+        desk.choose(&self.surface.title(), "Code execution has been interrupted", None, (names, 0, Some(0)), move |button| {
+            let Some(this) = own.upgrade() else { return };
+            match button {
+                0 => match time {
+                    Some(time) => this.wait_until(time),
+                    None => this.resume(),
+                },
+                1 => this.stop(),
+                _ => this.stand(&macros),
+            }
+        });
+    }
+
+    /// Gives the program to the debugger.
+    fn stand(&self, macros: &Rc<Macros>) {
+        *self.waits.borrow_mut() = Waits::Debugger;
+        self.show_running(false);
+        if let Some(debugger) = self.debugger() {
+            debugger.paused(macros);
+        }
+    }
+
+    /// While macros run the user cannot change the document below them; Escape stops them.
+    fn show_running(&self, is_running: bool) {
+        if let Some(desk) = self.desk() {
+            let own = self.own.clone();
+            desk.set_shield(is_running.then(|| {
+                let interrupt: Rc<dyn Fn()> = Rc::new(move || {
+                    if let Some(this) = own.upgrade() {
+                        this.interrupt();
+                    }
+                });
+                interrupt
+            }));
+        }
+    }
+
+    /// Runs the macros later, after what the user did and what has to be drawn.
+    fn schedule(&self, wait: Duration) {
+        let own = self.own.clone();
+        let turn = move || {
+            if let Some(this) = own.upgrade() {
+                this.next.take();
+                let left = match *this.waits.borrow() {
+                    Waits::Time(time) => this.time_left(time),
+                    _ => Duration::ZERO,
+                };
+                if left.is_zero() {
+                    this.come();
+                } else {
+                    this.schedule(left);
+                }
+            }
+        };
+        *self.next.borrow_mut() = Some(DispatcherTimer::run_once(turn, wait, DispatcherPriority::BACKGROUND));
+    }
+
+    fn come(&self) {
+        let waited = matches!(*self.waits.borrow(), Waits::Time(_));
+        if waited {
+            self.waits.take();
+            if let Some(macros) = self.current() {
+                macros.answer(Ok(Value::TRUE));
+            }
+        }
+        if matches!(*self.waits.borrow(), Waits::Nothing) {
+            self.turn();
+        }
+    }
+
+    fn time_left(&self, time: f64) -> Duration {
+        Duration::from_secs_f64(((time - now()) * SECONDS_OF_DAY).clamp(0.0, LONGEST_WAIT))
+    }
+
+    fn wait_until(&self, time: f64) {
+        *self.waits.borrow_mut() = Waits::Time(time);
+        self.show_running(true);
+        self.schedule(self.time_left(time));
+    }
+
+    /// Runs the macros for a while.
+    fn turn(&self) {
+        if self.is_stepping.replace(true) {
+            return;
+        }
+        self.last.set(DateTime::utc_now().ticks());
+        while let Some(macros) = self.current() {
+            let progress = macros.step(BUDGET);
+            if matches!(progress, Progress::Yielded) && !self.is_time_for_others() {
+                continue;
+            }
+            // Loops that do nothing but `DoEvents` are not made slower than others.
+            if matches!(progress, Progress::Waiting(Request::Events)) {
+                macros.answer(Ok(Value::Integer(0)));
+                if !self.is_time_for_others() {
+                    continue;
+                }
+                self.goes_on(&macros, Progress::Yielded);
+                break;
+            }
+            if !self.goes_on(&macros, progress) {
+                break;
+            }
+        }
+        self.is_stepping.set(false);
+        if !self.is_running() {
+            self.show_running(false);
+            self.surface.finished();
+        }
+    }
+
+    /// Whether the macros had their part of the time.
+    fn is_time_for_others(&self) -> bool {
+        DateTime::utc_now().ticks() - self.last.get() >= SLICE
+    }
+
+    /// Does what a stop of the program needs. Says whether the steps go on at once.
+    fn goes_on(&self, macros: &Rc<Macros>, progress: Progress) -> bool {
+        match progress {
+            Progress::Yielded => {
+                self.surface.paused(macros);
+                self.show_running(true);
+                self.schedule(PAUSE);
+                false
+            }
+            Progress::Finished(value) => {
+                self.done(macros, Ok(value));
+                true
+            }
+            Progress::Idle => {
+                self.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, macros));
+                true
+            }
+            Progress::Ended => {
+                macros.reset();
+                self.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, macros));
+                true
+            }
+            Progress::Paused if self.debugger.borrow().is_none() => true,
+            Progress::Paused => {
+                self.surface.paused(macros);
+                self.stand(macros);
+                false
+            }
+            Progress::Failed(error) => {
+                self.surface.paused(macros);
+                self.fail(macros, error);
+                false
+            }
+            Progress::Waiting(request) => {
+                self.surface.paused(macros);
+                self.show_running(false);
+                self.ask(macros, request);
+                false
+            }
+        }
+    }
+
+    /// The last macro that somebody waits for is done.
+    fn done(&self, macros: &Rc<Macros>, result: Result<Value, ErrorInfo>) {
+        let mut running = self.running.borrow_mut();
+        let own = running.last_mut().filter(|own| Rc::ptr_eq(&own.macros, macros));
+        let done = own.and_then(|own| own.done.take());
+        // One entry for each macro: what is below it in the same project goes on.
+        if running.len() > 1 && Rc::ptr_eq(&running[running.len() - 2].macros, macros) {
+            running.pop();
+        }
+        drop(running);
+        if let Some(done) = done {
+            done(result);
+        }
+    }
+
+    /// An error that no procedure handled.
+    fn fail(&self, macros: &Rc<Macros>, error: ErrorInfo) {
+        *self.waits.borrow_mut() = Waits::User;
+        self.show_running(false);
+        let Some(desk) = self.desk() else { return self.stop() };
+        let has_debugger = self.debugger.borrow().is_some();
+        let names: &[&str] = if has_debugger { &["End", "Debug"] } else { &["End"] };
+        let (own, macros) = (self.own.clone(), macros.clone());
+        desk.choose(&self.surface.title(), &text_of(&error), None, (names, names.len() - 1, Some(0)), move |button| {
+            let Some(this) = own.upgrade() else { return };
+            if button == 0 {
+                macros.reset();
+                this.done(&macros, Err(error));
+                this.running.borrow_mut().retain(|own| !Rc::ptr_eq(&own.macros, &macros));
+                this.resume();
+            } else {
+                *this.waits.borrow_mut() = Waits::Debugger;
+                if let Some(debugger) = this.debugger() {
+                    debugger.failed(&macros, &error);
+                }
+            }
+        });
+    }
+
+    fn ask(&self, macros: &Rc<Macros>, request: Request) {
+        *self.waits.borrow_mut() = Waits::User;
+        let Some(desk) = self.desk() else { return self.stop() };
+        let (own, asking) = (self.own.clone(), macros.clone());
+        let answer = move |value: Outcome| {
+            if let Some(this) = own.upgrade() {
+                this.answer_to(&asking, value);
+            }
+        };
+        let title_of = |title: Option<String>| title.filter(|title| !title.is_empty()).unwrap_or_else(|| self.surface.title());
+        match request {
+            Request::Message { text, buttons, title } => {
+                let title = title_of(title.map(|title| title.to_str()));
+                desk.message(&title, &text.to_str(), &MessageOptions::of(buttons), move |button| {
+                    answer(Ok(Value::Long(button.number())));
+                });
+            }
+            Request::Input { text, title, usual } => {
+                let title = title_of(title.map(|title| title.to_str()));
+                desk.input(&title, &text.to_str(), &usual.to_str(), move |text| {
+                    answer(Ok(Value::text(text.unwrap_or_default())));
+                });
+            }
+            Request::Events => answer(Ok(Value::Integer(0))),
+            Request::Wait(time) => self.wait_until(time),
+            Request::Form(form) => self.ask_form(&form, answer),
+            Request::Host(request) => self.ask_host(macros, &request, answer),
+        }
+    }
+
+    fn ask_form(&self, _form: &Object, answer: impl Fn(Outcome) + 'static) {
+        answer(Err(Fault::described(373, "This form cannot be shown.")));
+    }
+
+    fn ask_host(&self, macros: &Rc<Macros>, request: &Rc<dyn Any>, answer: impl Fn(Outcome) + Clone + 'static) {
+        let (Some(desk), Some(own)) = (self.desk(), self.own.upgrade()) else { return };
+        if let Ok(question) = request.clone().downcast::<Question>() {
+            let options = MessageOptions::of(question.buttons);
+            desk.message(&question.title.clone(), &question.text.clone(), &options, move |button| {
+                answer(question.finish(button.number()));
+            });
+        } else if let Ok(prompt) = request.clone().downcast::<Prompt>() {
+            let (title, text, usual) = (prompt.title.clone(), prompt.text.clone(), prompt.usual.clone());
+            let takes_places = prompt.takes_places;
+            let (window, input) = desk.input(&title, &text, &usual, move |text| {
+                own.picking.take();
+                answer(prompt.finish(text.as_deref()));
+            });
+            if takes_places {
+                window.let_through();
+                *self.picking.borrow_mut() = self.surface.pick_place(&input);
+            }
+        } else if let Ok(files) = request.clone().downcast::<FileRequest>() {
+            self.ask_files(files, answer);
+        } else if !self.surface.ask(&own, macros, request) {
+            answer(Err(Fault::error(445)));
+        }
+    }
+
+    /// Lets the user choose files with the dialogs of the system.
+    fn ask_files(&self, request: Rc<FileRequest>, answer: impl Fn(Outcome) + 'static) {
+        let storage = self.desk().and_then(|desk| TopLevel::get_top_level(Some(&desk))).map(|top| top.storage_provider());
+        let Some(storage) = storage else { return answer(request.finish(None)) };
+        Dispatcher::ui_thread().spawn_local(async move {
+            let chosen = choose_files(&*storage, &request).await;
+            answer(request.finish(chosen));
+        });
+    }
+}
+
+/// The path of a file. In a browser a file has only its name.
+fn path_of(item: &dyn IStorageItem) -> String {
+    item.try_get_local_path().unwrap_or_else(|| item.name())
+}
+
+fn kinds_of(filters: &[FileFilter]) -> Vec<Rc<FilePickerFileType>> {
+    let kind = |filter: &FileFilter| {
+        let kind = FilePickerFileType::new(Some(&filter.name));
+        kind.set_patterns(Some(filter.patterns.split(';').map(|pattern| pattern.trim().replace("*.*", "*")).collect()));
+        kind
+    };
+    filters.iter().map(kind).collect()
+}
+
+async fn choose_files(storage: &dyn IStorageProvider, request: &FileRequest) -> Option<Vec<String>> {
+    let title = Some(request.title.as_str()).filter(|title| !title.is_empty());
+    let mut filters = request.filters.clone();
+    if request.filter < filters.len() {
+        filters.rotate_left(request.filter);
+    }
+    let name = request.name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let paths = match request.kind {
+        FileRequestKind::Open | FileRequestKind::OpenSeveral => {
+            let mut options = FilePickerOpenOptions::new().with_allow_multiple(request.kind == FileRequestKind::OpenSeveral);
+            if !filters.is_empty() {
+                options = options.with_file_type_filter(kinds_of(&filters));
+            }
+            if let Some(title) = title {
+                options.set_title(Some(title.to_owned()));
+            }
+            let files = storage.open_file_picker_async(options).await.ok()?;
+            files.iter().map(|file: &Rc<dyn IStorageFile>| path_of(&**file)).collect::<Vec<_>>()
+        }
+        FileRequestKind::Save => {
+            let mut options = FilePickerSaveOptions::new();
+            if !filters.is_empty() {
+                options = options.with_file_type_choices(kinds_of(&filters));
+            }
+            if let Some(title) = title {
+                options.set_title(Some(title.to_owned()));
+            }
+            if !name.is_empty() {
+                options.set_suggested_file_name(Some(name.to_owned()));
+            }
+            let file = storage.save_file_picker_async(options).await.ok()?;
+            file.iter().map(|file| path_of(&**file)).collect()
+        }
+        FileRequestKind::Folder => {
+            let mut options = FolderPickerOpenOptions::new();
+            if let Some(title) = title {
+                options.set_title(Some(title.to_owned()));
+            }
+            let folders = storage.open_folder_picker_async(options).await.ok()?;
+            folders.iter().map(|folder| path_of(&**folder)).collect()
+        }
+    };
+    Some(paths).filter(|paths| !paths.is_empty())
+}

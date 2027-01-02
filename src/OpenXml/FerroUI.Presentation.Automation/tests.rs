@@ -319,3 +319,42 @@ fn questions_wait_for_an_answer() {
     assert_eq!(stage.run("Main").to_str().unwrap(), "Ann");
     assert_eq!(stage.deck.take_questions(), ["Go on?", "Name"]);
 }
+
+/// Reads the macros of every presentation in a folder, writes them again, and says what the compiler
+/// has against them: `PRESENTATIONS=FOLDER cargo test -p ferroui-presentation-automation --lib --
+/// --ignored --nocapture macros_of_a_folder`.
+#[test]
+#[ignore = "it needs a folder with files"]
+fn macros_of_a_folder_are_read() {
+    let folder = std::env::var("PRESENTATIONS").expect("a folder");
+    let mut paths: Vec<_> = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()).collect();
+    paths.sort();
+    let app = PowerPoint::new(Rc::new(MemoryHost::new(renderer())));
+    for (path, id) in paths.iter().zip(1..) {
+        let Some(data) = std::fs::read(path).ok().and_then(|data| Presentation::open(data).ok()) else { continue };
+        let Some(data) = data.macros() else { continue };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let project = match VisualBasicProject::from_binary(&data) {
+            Ok(project) => project,
+            Err(error) => {
+                println!("{name}: {error}");
+                continue;
+            }
+        };
+        let again = VisualBasicProject::from_binary(&project.to_binary().unwrap()).unwrap();
+        let codes = |project: &VisualBasicProject| -> Vec<(String, String)> {
+            project.modules.iter().map(|module| (module.name.clone(), module.code.clone())).collect()
+        };
+        assert_eq!(codes(&again), codes(&project), "{name}");
+        let lines: usize = project.modules.iter().map(|module| module.code.lines().count()).sum();
+        let macros = app.macros_of(id);
+        macros.set_project(Some(project));
+        let compilation = macros.compilation();
+        let problem = compilation.first_error().map(|problem| problem.message.clone());
+        println!(
+            "{name}: {} modules, {lines} lines, {}",
+            codes(&again).len(),
+            problem.as_deref().unwrap_or("compiled")
+        );
+    }
+}

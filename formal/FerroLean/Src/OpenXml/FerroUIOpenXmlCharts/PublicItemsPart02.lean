@@ -19,9 +19,14 @@ theorem edit_series_public_items : ([
     "ChartEditor::set_style"] : List String).Nodup := by
   decide
 
-/-- `extended/lower.rs`: its 2 public items have different names. -/
+/-- `extended/hidden.rs`: its 1 public item has a name. -/
+theorem extended_hidden_public_items : ([
+    "with_all_series"] : List String).Nodup := by
+  decide
+
+/-- `extended/lower.rs`: its 4 public items have different names. -/
 theorem extended_lower_public_items : ([
-    "lower", "open"] : List String).Nodup := by
+    "lower", "open", "is_on", "series_in"] : List String).Nodup := by
   decide
 
 /-- `extended/mod.rs`: its 5 public items have different names. -/

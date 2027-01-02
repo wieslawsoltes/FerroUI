@@ -8,6 +8,74 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `macros/mod.rs`: its 17 public items have different names. -/
+theorem macros_mod_public_items : ([
+    "PresentationApplication", "PresentationMacros", "PresentationMacros::new",
+    "PresentationMacros::powerpoint", "PresentationMacros::changed", "PresentationMacros::security",
+    "PresentationMacros::set_security", "PresentationMacros::add", "PresentationMacros::remove",
+    "PresentationMacros::follow", "PresentationMacros::macros_of", "PresentationMacros::is_blocked",
+    "PresentationMacros::enable_content", "PresentationMacros::name_of", "PresentationMacros::documents",
+    "PresentationMacros::names_of", "PresentationMacros::is_running"] : List String).Nodup := by
+  decide
+
+/-- `macros/runner.rs`: its 10 public items have different names. -/
+theorem macros_runner_public_items : ([
+    "Running", "Running::new", "PresentationMacros::runner", "PresentationMacros::run",
+    "PresentationMacros::run_of", "PresentationMacros::run_in", "PresentationMacros::run_for_shape",
+    "PresentationMacros::show_list", "PresentationMacros::show_list_with", "PresentationMacros::show_security"] : List String).Nodup := by
+  decide
+
+/-- `macros/show.rs`: its 1 public item has a name. -/
+theorem macros_show_public_items : ([
+    "RunningShow"] : List String).Nodup := by
+  decide
+
+/-- `objects/cells.rs`: its 3 public items have different names. -/
+theorem objects_cells_public_items : ([
+    "empty_workbook", "Cells", "Cells::open_file"] : List String).Nodup := by
+  decide
+
+/-- `objects/mod.rs`: its 9 public items have different names. -/
+theorem objects_mod_public_items : ([
+    "ObjectEditor", "ObjectEditorFactory", "ObjectHost", "ObjectHost::new", "ObjectHost::changed",
+    "ObjectHost::execute", "ObjectHost::renderer", "built_in", "empty_workbook"] : List String).Nodup := by
+  decide
+
+/-- `objects/slides.rs`: its 2 public items have different names. -/
+theorem objects_slides_public_items : ([
+    "Slides", "Slides::open_file"] : List String).Nodup := by
+  decide
+
+/-- `panes/accessibility.rs`: its 2 public items have different names. -/
+theorem panes_accessibility_public_items : ([
+    "AccessibilityPane", "AccessibilityPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/animation.rs`: its 2 public items have different names. -/
+theorem panes_animation_public_items : ([
+    "AnimationPane", "AnimationPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/comments.rs`: its 2 public items have different names. -/
+theorem panes_comments_public_items : ([
+    "CommentsPane", "CommentsPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/compare.rs`: its 2 public items have different names. -/
+theorem panes_compare_public_items : ([
+    "ComparePane", "ComparePane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/diagram.rs`: its 2 public items have different names. -/
+theorem panes_diagram_public_items : ([
+    "DiagramPane", "DiagramPane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/form.rs`: its 2 public items have different names. -/
+theorem panes_form_public_items : ([
+    "Form", "first"] : List String).Nodup := by
+  decide
+
 /-- `panes/format.rs`: its 4 public items have different names. -/
 theorem panes_format_public_items : ([
     "FormatPane", "FormatPane::create", "inches", "from_inches"] : List String).Nodup := by
@@ -48,9 +116,9 @@ theorem panes_text_public_items : ([
     "add_characters", "add_bullets", "add_paragraph"] : List String).Nodup := by
   decide
 
-/-- `show/host.rs`: its 4 public items have different names. -/
+/-- `show/host.rs`: its 5 public items have different names. -/
 theorem show_host_public_items : ([
-    "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views"] : List String).Nodup := by
+    "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views", "ShowHost::view"] : List String).Nodup := by
   decide
 
 /-- `show/ink.rs`: its 10 public items have different names. -/
@@ -77,7 +145,7 @@ theorem show_presenter_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `show/session.rs`: its 71 public items have different names. -/
+/-- `show/session.rs`: its 73 public items have different names. -/
 theorem show_session_public_items : ([
     "ShowTool", "ShowChange", "ShowPreview", "OpenPlayer", "ShowSession", "ShowSession::new",
     "ShowSession::with_settings", "ShowSession::preview", "ShowSession::start", "ShowSession::begin_rehearsal",
@@ -88,11 +156,11 @@ theorem show_session_public_items : ([
     "ShowSession::is_over", "ShowSession::next", "ShowSession::previous", "ShowSession::go_to",
     "ShowSession::go_to_following", "ShowSession::go_to_first", "ShowSession::go_to_last", "ShowSession::end",
     "ShowSession::click", "ShowSession::hover", "ShowSession::link_at", "ShowSession::toggle_curtain",
-    "ShowSession::toggle_paused", "ShowSession::elapsed", "ShowSession::is_timer_running",
-    "ShowSession::set_is_timer_running", "ShowSession::restart_timer", "ShowSession::tool",
-    "ShowSession::set_tool", "ShowSession::pen_color", "ShowSession::set_pen_color",
-    "ShowSession::highlighter_color", "ShowSession::set_highlighter_color", "ShowSession::laser",
-    "ShowSession::set_laser", "ShowSession::focused_link", "ShowSession::focus_link",
+    "ShowSession::toggle_paused", "ShowSession::elapsed", "ShowSession::slide_time",
+    "ShowSession::restart_slide_time", "ShowSession::is_timer_running", "ShowSession::set_is_timer_running",
+    "ShowSession::restart_timer", "ShowSession::tool", "ShowSession::set_tool", "ShowSession::pen_color",
+    "ShowSession::set_pen_color", "ShowSession::highlighter_color", "ShowSession::set_highlighter_color",
+    "ShowSession::laser", "ShowSession::set_laser", "ShowSession::focused_link", "ShowSession::focus_link",
     "ShowSession::activate_link", "ShowSession::strokes", "ShowSession::all_strokes",
     "ShowSession::with_current_stroke", "ShowSession::shows_ink", "ShowSession::set_shows_ink",
     "ShowSession::begin_stroke", "ShowSession::extend_stroke", "ShowSession::end_stroke", "ShowSession::erase",

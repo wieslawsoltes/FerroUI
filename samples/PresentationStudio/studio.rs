@@ -1,6 +1,7 @@
 //! The window: the ribbon, the editor and the bar at the bottom.
 
 use crate::backstage::Backstage;
+use crate::macros::{self, Windows};
 use crate::ribbon::StudioRibbon;
 use crate::status_bar::StatusBar;
 use ferroribbon::controls::RibbonTitleBar;
@@ -8,18 +9,20 @@ use ferroui_base::input::{InputElement, KeyEventArgs};
 use ferroui_base::Ref;
 use ferroui_controls::{Control, Grid, RowDefinitions, TextBox, Window};
 use ferroui_controls_office::icon_text;
-use ferroui_controls_presentation::{EditorCommand, PresentationEditor, PresentationSession};
+use ferroui_controls_presentation::{EditorCommand, PresentationEditor, PresentationMacros, PresentationSession};
 use ferroui_presentation::model::Presentation;
+use ferroui_visualbasic_runtime::{Environment, NoEnvironment};
 use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
 
-/// The application: one window with one presentation.
+/// A window with one presentation. The application has one, and macros can open others.
 pub struct Studio {
     window: Ref<Window>,
     title_bar: Ref<RibbonTitleBar>,
     editor: Ref<PresentationEditor>,
     session: Rc<PresentationSession>,
+    windows: Rc<Windows>,
     ribbon: StudioRibbon,
     status_bar: StatusBar,
     backstage: Backstage,
@@ -28,11 +31,23 @@ pub struct Studio {
 }
 
 impl Studio {
-    /// Makes the window with an empty presentation. It lives until the window is closed.
+    /// Makes the window with an empty presentation. It lives until the window is closed. Macros find
+    /// no files.
     pub fn new() -> Rc<Self> {
+        Self::with_macros(Rc::new(NoEnvironment), |_| {})
+    }
+
+    /// The same with what macros can use of the computer. `prepare` is called with this window and with
+    /// each that a macro opens.
+    pub fn with_macros(environment: Rc<dyn Environment>, prepare: impl Fn(&Studio) + 'static) -> Rc<Self> {
+        Self::within(&Windows::new(environment, prepare))
+    }
+
+    pub(crate) fn within(windows: &Rc<Windows>) -> Rc<Self> {
         let session = PresentationSession::new(Presentation::new());
         let editor = PresentationEditor::new();
         editor.set_session(Some(&session));
+        windows.macros().add(&editor);
         let ribbon = StudioRibbon::new(&editor);
         let status_bar = StatusBar::new(&editor);
         let title_bar = RibbonTitleBar::new();
@@ -61,8 +76,11 @@ impl Studio {
 
         let backstage = Backstage::new(&ribbon, &editor, &window);
         let is_leaving = Cell::new(false);
-        let this = Rc::new(Self { window, title_bar, editor, session, ribbon, status_bar, backstage, is_leaving });
+        let windows = Rc::clone(windows);
+        let this =
+            Rc::new(Self { window, title_bar, editor, session, windows, ribbon, status_bar, backstage, is_leaving });
         this.connect();
+        this.windows.take(&this);
         this.show_title();
         this
     }
@@ -91,16 +109,17 @@ impl Studio {
         self.window
             .closing(move |closing| {
                 let Some(this) = weak.upgrade().filter(|this| !this.is_leaving.get()) else { return };
-                this.editor.write_object();
-                if !this.session.read(|editor| editor.is_modified()) {
-                    return;
-                }
-                closing.set_cancel(true);
-                let window = Rc::clone(&this);
+                // The window goes on to close when nobody is asked for anything.
+                let is_asking = Rc::new(Cell::new(false));
+                let (window, was_asked) = (Rc::clone(&this), Rc::clone(&is_asking));
                 this.editor.leave(move || {
                     window.is_leaving.set(true);
-                    window.window.close();
+                    if was_asked.get() {
+                        window.window.close();
+                    }
                 });
+                is_asking.set(true);
+                closing.set_cancel(!this.is_leaving.get());
             })
             .detach();
         // The keys of the editor also work while the ribbon has the focus.
@@ -116,16 +135,29 @@ impl Studio {
         });
         // The window holds the application.
         let this = Cell::new(Some(Rc::clone(self)));
-        self.window.closed(move || drop(this.take())).detach();
+        self.window
+            .closed(move || {
+                if let Some(this) = this.take() {
+                    this.windows.forget(&this);
+                }
+            })
+            .detach();
     }
 
-    fn show_title(&self) {
+    /// Closes the window without a question.
+    pub(crate) fn close(&self) {
+        self.is_leaving.set(true);
+        self.window.close();
+    }
+
+    pub(crate) fn show_title(&self) {
         let path = self.session.path();
         if let Some(path) = path.clone() {
             self.backstage.remember(path);
         }
         let name = path.as_deref().and_then(Path::file_stem).map(|name| name.to_string_lossy().into_owned());
-        let name = name.unwrap_or_else(|| "Presentation1".to_owned());
+        let without_file = || self.windows.macros().name_of(&self.editor);
+        let name = name.or_else(without_file).unwrap_or_else(|| "Presentation1".to_owned());
         let is_modified = self.session.read(|editor| editor.is_modified());
         let state = match (is_modified, path.is_some()) {
             (true, _) => "Not saved",
@@ -138,7 +170,7 @@ impl Studio {
         if self.title_bar.subtitle().unwrap_or_default() != state {
             self.title_bar.set_subtitle(Some(state.to_owned()));
         }
-        let title = format!("{name} - Presentation Studio");
+        let title = format!("{name} - {}", self.windows.caption());
         if self.window.title().as_deref() != Some(&title) {
             self.window.set_title(Some(title));
         }
@@ -154,6 +186,16 @@ impl Studio {
 
     pub fn session(&self) -> &Rc<PresentationSession> {
         &self.session
+    }
+
+    /// The macros of the presentations in all windows of the application.
+    pub fn macros(&self) -> &Rc<PresentationMacros> {
+        self.windows.macros()
+    }
+
+    /// Keeps in a file what the user chose for the macros of files that are opened.
+    pub fn keep_macro_security(&self, path: &Path) {
+        macros::keep_security(self.macros(), path);
     }
 
     pub fn ribbon(&self) -> &StudioRibbon {

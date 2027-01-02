@@ -17,6 +17,7 @@ This application adds what belongs to an application:
 | `ribbon/gallery.rs` | The galleries in the ribbon: themes, transitions, animations and styles. |
 | `backstage/` | The File page: new presentations, files, properties, printing and export. |
 | `status_bar.rs` | The bar at the bottom: the slide, the view and the zoom. |
+| `macros.rs` | What the application does for macros: other windows, the security setting, and its end. |
 | `studio.rs` | The window: its title, its keys, and the question before it closes. |
 | `media.rs` | The players of the system for the sounds and the videos of a show. |
 

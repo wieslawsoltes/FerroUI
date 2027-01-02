@@ -28,6 +28,14 @@ document-assets = []
 # Plays the sounds and the videos of a show with the media players of FerroUI. The application adds
 # the crate of its platform (`ferroui-media-video-*`).
 media = ["dep:ferroui-media", "dep:ferroui-media-video", "dep:ferroui-media-video-controls"]
+# The macros of presentations run in the editor: Visual Basic with the objects of PowerPoint.
+macros = [
+    "dep:ferroui-controls-visualbasic",
+    "dep:ferroui-presentation-automation",
+    "dep:ferroui-visualbasic-host",
+    "dep:ferroui-visualbasic-project",
+    "dep:ferroui-visualbasic-runtime",
+]
 # Sounds in MP3 files are heard in an exported video, as those in WAV files always are.
 mp3 = ["dep:nanomp3"]
 
@@ -37,6 +45,8 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls.workspace = true
 # The palette of colors, the font boxes and the galleries that it shares with the other editors.
 ferroui-controls-office.workspace = true
+# Runs the macros of presentations and shows their windows.
+ferroui-controls-visualbasic = { workspace = true, optional = true }
 # The animated pictures and the videos that a show is exported to.
 gif.workspace = true
 jpeg-encoder.workspace = true
@@ -58,12 +68,16 @@ ferroui-openxml-charts.workspace = true
 ferroui-openxml-diagram.workspace = true
 ferroui-openxml-encryption.workspace = true
 ferroui-presentation.workspace = true
+ferroui-presentation-automation = { workspace = true, optional = true }
 ferroui-spreadsheet-core.workspace = true
 # What a slide shows of an embedded workbook, and its file.
 ferroui-spreadsheet-rendering.workspace = true
 ferroui-spreadsheet-xlsx.workspace = true
 # Pages for a printer, and PDF documents.
 ferroui-printing.workspace = true
+ferroui-visualbasic-host = { workspace = true, optional = true }
+ferroui-visualbasic-project = { workspace = true, optional = true }
+ferroui-visualbasic-runtime = { workspace = true, optional = true }
 rustc-hash.workspace = true
 
 [build-dependencies]

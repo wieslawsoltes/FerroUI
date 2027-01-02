@@ -1,0 +1,44 @@
+[package]
+name = "ferroui-controls-visualbasic"
+description = "Visual Basic in applications made with FerroUI: runs macros with their message boxes and forms, lists them, and edits and debugs them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+links = "ferroui_controls_visualbasic_xaml"
+# Unit tests live next to the code, not as integration test targets.
+autotests = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-visualbasic-compiler.workspace = true
+ferroui-visualbasic-host.workspace = true
+ferroui-visualbasic-project.workspace = true
+ferroui-visualbasic-runtime.workspace = true
+ferroui-visualbasic-syntax.workspace = true
+
+[build-dependencies]
+ferroui-build-scan.workspace = true
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-headless.workspace = true
+# The tests draw with the processor, so they need neither a GPU nor Skia.
+ferroui-platform-integration = { workspace = true, features = ["headless-harfbuzz", "vello"] }
+ferroui-themes-fluent.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

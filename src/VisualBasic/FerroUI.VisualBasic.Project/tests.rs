@@ -257,3 +257,23 @@ fn properties_change() {
     assert_eq!(node.to_text(), "Begin VB.Label Label1 \r\n   Visible         =   0   'False\r\nEnd\r\n");
     assert_eq!(node.property("Visible").and_then(V::number), Some(0.0));
 }
+
+#[test]
+fn macros_are_added_and_removed() {
+    let mut project = VisualBasicProject::new("VBAProject");
+    assert_eq!(project.add_macro("Alpha"), "Module1");
+    assert_eq!(project.add_macro_text("'Of beta\nSub Beta()\n    MsgBox 1\nEnd Sub\n"), "Module1");
+    assert_eq!(project.free_macro_name(), "Macro1");
+    project.add_macro("macro1");
+    assert_eq!(project.free_macro_name(), "Macro2");
+    let module = project.module_mut("Module1").unwrap();
+    module.set_macro_options("Beta", "Says one", Some('K'));
+    assert_eq!(module.code, "Sub Alpha()\n\nEnd Sub\n\n'Of beta\nSub Beta()\n    MsgBox 1\nEnd Sub\n\nSub macro1()\n\nEnd Sub\n");
+    assert!(module.source().contains("Attribute Beta.VB_ProcData.VB_Invoke_Func = \"K\\n14\""), "{}", module.source());
+    assert_eq!(project.shortcuts(), [("Module1.Beta".to_owned(), 'K')]);
+    let module = project.module_mut("Module1").unwrap();
+    assert!(module.remove_procedure("BETA") && !module.remove_procedure("Beta"));
+    assert!(module.attributes.iter().all(|own| own.of.is_none()));
+    assert!(module.remove_procedure("Alpha"));
+    assert_eq!(module.code, "Sub macro1()\n\nEnd Sub\n");
+}

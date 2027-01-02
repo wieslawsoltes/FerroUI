@@ -28,25 +28,32 @@ theorem files_public_items : ([
     "FileRequest::finish"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 10 items have different names. -/
+/-- `lib.rs`: its 11 items have different names. -/
 theorem lib_items : ([
-    "bars", "charts", "drawing", "enumerations", "files", "macros", "office", "properties", "questions", "tests"] : List String).Nodup := by
+    "bars", "charts", "drawing", "enumerations", "files", "macros", "office", "package_properties",
+    "properties", "questions", "tests"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
-/-- `macros.rs`: its 31 public items have different names. -/
+/-- `macros.rs`: its 32 public items have different names. -/
 theorem macros_public_items : ([
     "MacroApplication", "MacroError", "MacroInfo", "MacroInfo::full_name", "MacroName", "parse_macro_name",
     "Macros", "Macros::new", "Macros::set_project", "Macros::project", "Macros::change_project",
-    "Macros::change_settings", "Macros::has_code", "Macros::is_enabled", "Macros::set_enabled",
-    "Macros::libraries", "Macros::compilation", "Macros::with_machine", "Macros::lend", "Macros::is_running",
-    "Macros::list", "Macros::functions", "Macros::call_function", "Macros::start", "Macros::start_statements",
-    "Macros::raise", "Macros::handle", "Macros::step", "Macros::answer", "Macros::stop", "Macros::reset"] : List String).Nodup := by
+    "Macros::revision", "Macros::change_settings", "Macros::has_code", "Macros::is_enabled",
+    "Macros::set_enabled", "Macros::libraries", "Macros::compilation", "Macros::with_machine", "Macros::lend",
+    "Macros::is_running", "Macros::list", "Macros::functions", "Macros::call_function", "Macros::start",
+    "Macros::start_statements", "Macros::raise", "Macros::handle", "Macros::step", "Macros::answer",
+    "Macros::stop", "Macros::reset"] : List String).Nodup := by
   decide
 
 /-- `office.rs`: its 3 public items have different names. -/
 theorem office_public_items : ([
     "FileDialog", "FileDialog::object", "office_library"] : List String).Nodup := by
+  decide
+
+/-- `package_properties.rs`: its 3 public items have different names. -/
+theorem package_properties_public_items : ([
+    "PackageOwner", "PackageProperties", "PackageProperties::new"] : List String).Nodup := by
   decide
 
 /-- `properties.rs`: its 4 public items have different names. -/

@@ -417,6 +417,12 @@ commands! {
     RehearseTimings, "Rehearse Timings", "";
     CustomShows, "Custom Shows…", "";
     ShowSettings, "Set Up Slide Show…", "";
+
+    // Macros
+    ShowMacros, "Macros…", "Alt+F8";
+    MacroSecurity, "Macro Security…", "";
+    /// Lets the macros of the presentation run.
+    EnableMacros, "Enable Content", "";
 }
 
 /// A gesture of the table for this platform: where commands have another key, it is in the place of
@@ -508,6 +514,7 @@ impl EditorCommand {
             C::CheckSpelling => "Spelling",
             C::EncryptWithPassword | C::ModifyPassword | C::EditAnyway => "LockShape",
             C::MarkAsFinal => "Info",
+            C::ShowMacros | C::EnableMacros => "Macros",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)
@@ -561,6 +568,7 @@ impl EditorCommand {
                 | C::ShowFromStart
                 | C::ShowFromCurrent
                 | C::PresenterView
+                | C::ShowMacros
         )
     }
 }

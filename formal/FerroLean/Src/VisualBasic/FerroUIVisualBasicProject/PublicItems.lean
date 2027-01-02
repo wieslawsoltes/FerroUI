@@ -18,6 +18,14 @@ theorem binary_public_items : ([
     "VisualBasicProject::from_binary", "VisualBasicProject::to_binary"] : List String).Nodup := by
   decide
 
+/-- `change.rs`: its 10 public items have different names. -/
+theorem change_public_items : ([
+    "ProjectModule::remove_procedure", "ProjectModule::add_procedure", "ProjectModule::set_macro_options",
+    "VisualBasicProject::module_with", "VisualBasicProject::free_macro_name", "VisualBasicProject::add_macro",
+    "VisualBasicProject::add_macro_text", "VisualBasicProject::add_document",
+    "VisualBasicProject::insert_document", "VisualBasicProject::add_references"] : List String).Nodup := by
+  decide
+
 /-- `codepage.rs`: its 7 public items have different names. -/
 theorem codepage_public_items : ([
     "CodePage", "CodePage::for_text", "CodePage::fits", "CodePage::decode", "CodePage::encode", "decode",

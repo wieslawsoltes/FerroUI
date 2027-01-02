@@ -2701,6 +2701,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-office",
  "ferroui-controls-spreadsheet",
+ "ferroui-controls-visualbasic",
  "ferroui-document-text",
  "ferroui-drawingml",
  "ferroui-headless",
@@ -2716,11 +2717,15 @@ dependencies = [
  "ferroui-openxml-math",
  "ferroui-platform-integration",
  "ferroui-presentation",
+ "ferroui-presentation-automation",
  "ferroui-printing",
  "ferroui-spreadsheet-core",
  "ferroui-spreadsheet-rendering",
  "ferroui-spreadsheet-xlsx",
  "ferroui-themes-fluent",
+ "ferroui-visualbasic-host",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
  "gif",
  "jpeg-encoder",
  "nanomp3",
@@ -2818,6 +2823,23 @@ dependencies = [
  "ureq",
  "url",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "ferroui-controls-visualbasic"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-headless",
+ "ferroui-platform-integration",
+ "ferroui-themes-fluent",
+ "ferroui-visualbasic-compiler",
+ "ferroui-visualbasic-host",
+ "ferroui-visualbasic-project",
+ "ferroui-visualbasic-runtime",
+ "ferroui-visualbasic-syntax",
 ]
 
 [[package]]
@@ -8421,6 +8443,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-office",
  "ferroui-controls-presentation",
+ "ferroui-controls-visualbasic",
  "ferroui-desktop",
  "ferroui-drawingml",
  "ferroui-headless",
@@ -8438,9 +8461,11 @@ dependencies = [
  "ferroui-openxml-diagram",
  "ferroui-platform-integration",
  "ferroui-presentation",
+ "ferroui-presentation-automation",
  "ferroui-printing",
  "ferroui-spelling",
  "ferroui-themes-winui",
+ "ferroui-visualbasic-runtime",
 ]
 
 [[package]]

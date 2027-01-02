@@ -5,8 +5,10 @@ use super::PresentationEditor;
 use crate::canvas::{ink_shape, INK};
 use crate::panes::form::label;
 use crate::show::{ShowHost, ShowPreview, ShowSession, ShowSurface};
+use crate::util::subscribe;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_presentation::edit::Editor;
 use ferroui_presentation::model::SheetRef;
 use ferroui_presentation::show::{ShowKind, ShowSettings, SoundDecoder};
 use ferroui_presentation::transition::Transition;
@@ -145,7 +147,12 @@ impl PresentationEditor {
         self.show.borrow().as_ref().map(|host| Rc::clone(host.session()))
     }
 
-    #[cfg(test)]
+    /// Calls a handler with every show that starts, until the subscription is dropped.
+    pub fn show_started(&self, handler: impl Fn(&Rc<ShowSession>) + 'static) -> Subscription {
+        subscribe(&self.show_handlers, Rc::new(handler))
+    }
+
+    #[cfg(any(test, feature = "macros"))]
     pub(crate) fn show_host(&self) -> Option<Rc<ShowHost>> {
         self.show.borrow().clone()
     }
@@ -166,6 +173,12 @@ impl PresentationEditor {
     }
 
     pub(super) fn start_show(&self, from_start: bool, way: ShowWay) -> bool {
+        let current = || self.session().and_then(|session| session.read(Editor::slide));
+        self.start_show_at(if from_start { None } else { Some(current().unwrap_or(0)) }, way)
+    }
+
+    /// Starts a show at a slide, or at the first one that it has.
+    pub(super) fn start_show_at(&self, slide: Option<usize>, way: ShowWay) -> bool {
         let Some(session) = self.session().filter(|_| self.show.borrow().is_none()) else { return false };
         self.stop_preview();
         session.preview(None);
@@ -181,7 +194,6 @@ impl PresentationEditor {
         let show = ShowSession::with_settings(session.renderer(), document, settings);
         show.set_media(self.show_media.borrow().clone());
         let first = show.read(|show| show.order().first().copied()).unwrap_or(0);
-        let current = session.read(|editor| editor.slide()).unwrap_or(0);
         if way == ShowWay::Rehearsal {
             show.begin_rehearsal();
         }
@@ -192,9 +204,12 @@ impl PresentationEditor {
             }
         };
         let has_presenter = way == ShowWay::Presenter;
-        let host = ShowHost::start(self, &show, if from_start { first } else { current }, has_presenter, done);
+        let host = ShowHost::start(self, &show, slide.unwrap_or(first), has_presenter, done);
         let has_started = host.is_some();
         *self.show.borrow_mut() = host;
+        if has_started {
+            self.show_handlers.snapshot().iter().for_each(|(_, handler)| handler(&show));
+        }
         has_started
     }
 

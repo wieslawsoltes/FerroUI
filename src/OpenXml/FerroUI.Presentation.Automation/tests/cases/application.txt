@@ -84,6 +84,10 @@ Main = T.AutoShapeType & " " & T.Type & " " & S.Shapes(1).Type & " " & S.Shapes(
 = 1 1 14 3 -1 0 0 -1 3 4 
 Application.ActivePresentation.Slides(1).Shapes(3).Visible = False: Main = T.Visible
 = 0
+Application.Visible = msoTrue: Main = Application.Visible
+= -1
+Application.Visible = msoFalse
+= ! -2147188160 Hiding the application window is not allowed.
 Main = ActivePresentation.Slides.Count & ActivePresentation.LayoutDirection & ActivePresentation.HasTitleMaster & ActivePresentation.HasNotesMaster & ActivePresentation.DefaultLanguageID & " " & ActivePresentation.VBASigned & " " & ActivePresentation.HasVBProject & " " & ActivePresentation.Final
 = 110False1033 0 True False
 T.ActionSettings(ppMouseClick).Action = ppActionRunMacro: T.ActionSettings(ppMouseClick).Run = "Hello": Main = T.ActionSettings(1).Action & " " & T.ActionSettings(1).Run

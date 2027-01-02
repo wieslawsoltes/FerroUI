@@ -67,7 +67,7 @@ pub use host::{
     ShowRequest, ShowState, VideoRequest, VideoStatus,
 };
 pub use memory::{MemoryDeck, MemoryHost};
-pub use powerpoint::PowerPoint;
+pub use powerpoint::{Asked, PowerPoint};
 
 use ferroui_visualbasic_host::enumerations;
 use ferroui_visualbasic_runtime::{

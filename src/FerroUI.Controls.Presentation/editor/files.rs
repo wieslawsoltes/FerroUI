@@ -12,7 +12,7 @@ use ferroui_base::platform::storage::{
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::TopLevel;
-use ferroui_presentation::edit::{Editor, MediaFile, SoundChoice, SoundFile};
+use ferroui_presentation::edit::{Editor, SoundChoice, SoundFile};
 use ferroui_presentation::model::{FileKind, ObjectFile, Outline, Presentation, ThemeFile};
 use ferroui_presentation::show::LinkAction;
 use ferroui_printing::{
@@ -71,27 +71,6 @@ fn pictures() -> Rc<FilePickerFileType> {
     let patterns =
         ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.svg", "*.webp", "*.tif", "*.tiff", "*.emf", "*.wmf"];
     kind("Pictures", &patterns, &["image/*"])
-}
-
-/// The type of a sound or a video by the extension of its file.
-fn media_type(extension: &str) -> Option<(&'static str, bool)> {
-    Some(match extension {
-        "mp4" | "m4v" => ("video/mp4", true),
-        "mov" => ("video/quicktime", true),
-        "avi" => ("video/x-msvideo", true),
-        "wmv" => ("video/x-ms-wmv", true),
-        "mpg" | "mpeg" => ("video/mpeg", true),
-        "webm" => ("video/webm", true),
-        "mkv" => ("video/x-matroska", true),
-        "mp3" => ("audio/mpeg", false),
-        "m4a" => ("audio/mp4", false),
-        "wav" => ("audio/x-wav", false),
-        "wma" => ("audio/x-ms-wma", false),
-        "aac" => ("audio/aac", false),
-        "ogg" => ("audio/ogg", false),
-        "flac" => ("audio/flac", false),
-        _ => return None,
-    })
 }
 
 async fn read(file: &Rc<dyn IStorageFile>) -> std::io::Result<Vec<u8>> {
@@ -277,7 +256,17 @@ impl PresentationEditor {
 
     /// Saves, and does something when it is saved.
     pub(super) fn save_then(&self, elsewhere: bool, then: impl FnOnce() + 'static) -> bool {
-        self.run_files("Save", move |_, session, storage| async move {
+        if self.storage().is_none() {
+            return false;
+        }
+        self.ask_macros("PresentationBeforeSave", move |this| {
+            this.save_now(elsewhere, then);
+        });
+        true
+    }
+
+    fn save_now(&self, elsewhere: bool, then: impl FnOnce() + 'static) -> bool {
+        self.run_files("Save", move |this, session, storage| async move {
             let document = session.document();
             let save = |kind, has_macros| document.save_as(kind, has_macros).map_err(|error| error.to_string());
             // A template stays one: what was made from it is saved as a presentation.
@@ -289,6 +278,7 @@ impl PresentationEditor {
             if let Some((path, kind, has_macros)) = own {
                 write_path(&path, &save(kind, has_macros)?).map_err(|error| error.to_string())?;
                 session.saved_to(Some(&path));
+                this.tell_macros("PresentationSave");
                 then();
                 return Ok(());
             }
@@ -311,6 +301,7 @@ impl PresentationEditor {
             let (kind, has_macros) = FileKind::of_extension(&extension_of(&file.name())).unwrap_or_default();
             write(&file, save(kind, has_macros)?).await?;
             session.saved_to(path_of(&file).as_deref());
+            this.tell_macros("PresentationSave");
             then();
             Ok(())
         })
@@ -333,7 +324,7 @@ impl PresentationEditor {
     }
 
     /// Makes a film frame by frame. `None` when the user does not want it any more.
-    pub(super) async fn make_film(
+    pub(crate) async fn make_film(
         &self,
         title: &str,
         session: &Rc<PresentationSession>,
@@ -538,13 +529,10 @@ impl PresentationEditor {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![filter]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
-            let extension = extension_of(&file.name());
-            let Some((content_type, is_video)) = media_type(&extension) else {
-                return Err(format!("{} is not a file of a known kind.", file.name()));
-            };
             let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
-            let (size, poster) = crate::export::poster(is_video).map_err(|error| error.to_string())?;
-            let media = MediaFile { data, extension, content_type: content_type.to_owned(), is_video, size, poster };
+            let media = crate::export::media_file(data, &extension_of(&file.name()));
+            let media = media.ok_or_else(|| format!("{} is not a file of a known kind.", file.name()))?;
+            let media = media.map_err(|error| error.to_string())?;
             session.edit(|editor| editor.insert_media(&media, &stem_of(file), None));
             Ok(())
         })
@@ -617,6 +605,8 @@ impl PresentationEditor {
             LinkAction::Previous => current.saturating_sub(1),
             LinkAction::First => 0,
             LinkAction::Last => count.saturating_sub(1),
+            #[cfg(feature = "macros")]
+            LinkAction::Macro(name) => return self.run_macro(&name),
             _ => return false,
         };
         if slide >= count {

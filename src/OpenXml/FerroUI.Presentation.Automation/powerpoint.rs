@@ -5,7 +5,9 @@ use crate::{Appearance, Deck, Host};
 use ferroui_drawingml::properties::{ShapeProperties, ShapeStyle};
 use ferroui_presentation::edit::{Clip, CopiedEffects, Editor};
 use ferroui_visualbasic_host::CommandBars;
-use ferroui_visualbasic_runtime::{Connections, Fault, Finished, Library, Machine, Object, Outcome, Value};
+use ferroui_visualbasic_runtime::{
+    Connections, Continuation, Fault, Finished, Library, Machine, Object, Outcome, Value,
+};
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
@@ -74,6 +76,16 @@ pub(crate) fn only_for(what: &str) -> Fault {
 /// Whether a procedure for an event set its last argument, `Cancel`.
 fn cancels(finished: &[Finished]) -> bool {
     finished.iter().any(|own| own.arguments.last().is_some_and(|cancel| cancel.to_bool().unwrap_or(false)))
+}
+
+/// What macros say to something that the user wants to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// Whether a macro cancels it.
+    Done(bool),
+    /// The procedures of this presentation run with the next
+    /// [`Macros::step`](ferroui_visualbasic_host::Macros::step), and the value that they give says it.
+    Waits(u64),
 }
 
 impl PowerPoint {
@@ -212,6 +224,42 @@ impl PowerPoint {
         let decks = self.0.host.decks().into_iter();
         let listens = |deck: &Rc<dyn Deck>| deck.macros().is_some_and(|own| own.raise(&connections, event, arguments));
         decks.filter(listens).map(|deck| deck.id()).collect()
+    }
+
+    /// Asks the macros whether the user may do something, such as `PresentationBeforeSave`. The last
+    /// argument of these events, `Cancel`, is added here. The answer says whether a macro cancels it;
+    /// it can take until the macros of a presentation ran, which may ask the user themselves.
+    pub fn ask_listeners(&self, event: &str, arguments: &[Value]) -> Asked {
+        let connections = self.0.connections.clone();
+        if connections.is_empty() {
+            return Asked::Done(false);
+        }
+        let mut arguments = arguments.to_vec();
+        arguments.push(Value::FALSE);
+        let is_cancelled = Rc::new(Cell::new(false));
+        let mut waits = None;
+        for deck in self.0.host.decks() {
+            let Some(macros) = deck.macros().filter(|macros| macros.is_enabled() && macros.has_code()) else {
+                continue;
+            };
+            if waits.is_some() {
+                let handled = macros.handle(&connections, event, &arguments);
+                is_cancelled.set(is_cancelled.get() || cancels(&handled));
+                continue;
+            }
+            let others = is_cancelled.clone();
+            let is_started = macros.with_machine(|machine| {
+                let calls = machine.handlers(&connections, event, &arguments);
+                let then = move |_: &mut Machine, finished: Vec<Finished>| {
+                    Ok(Value::Boolean(others.get() || cancels(&finished)))
+                };
+                !calls.is_empty() && machine.start(Continuation { calls, then: Some(Box::new(then)) }).is_ok()
+            });
+            if is_started == Some(true) {
+                waits = Some(deck.id());
+            }
+        }
+        waits.map_or_else(|| Asked::Done(is_cancelled.get()), Asked::Waits)
     }
 
     /// Whether any macro listens to events, so that [`Self::notify`] has something to do.

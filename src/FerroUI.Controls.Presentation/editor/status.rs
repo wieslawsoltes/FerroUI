@@ -76,6 +76,10 @@ pub struct EditorStatus {
     pub is_final: bool,
     /// Whether the presentation can be changed once the user wants to, or has given a password.
     pub is_protected: bool,
+    /// Whether macros can run here.
+    pub can_run_macros: bool,
+    /// Whether the macros of the presentation wait until the user enables them.
+    pub are_macros_blocked: bool,
     /// What the selected text has in common.
     pub text: TextFormat,
     pub text_color: Option<Color>,
@@ -179,6 +183,7 @@ impl EditorStatus {
         let is_editing_chart_data = owner.chart_data_editor().is_some();
         let has_format = session.copied_format().is_some();
         let (options, snap) = (session.view_options(), session.snap_options());
+        let (can_run_macros, are_macros_blocked) = owner.macro_status();
         Some(session.read(|editor: &Editor| {
             let (document, sheet) = (editor.document(), editor.sheet());
             let selection = editor.selection();
@@ -194,6 +199,8 @@ impl EditorStatus {
                 is_read_only: owner.is_locked(),
                 is_final: document.is_final(),
                 is_protected: owner.protection().is_some() && !owner.is_read_only(),
+                can_run_macros,
+                are_macros_blocked,
                 text: editor.text_format(),
                 text_color: editor.text_color(),
                 is_in_text: selection.text.is_some(),
@@ -338,6 +345,8 @@ impl EditorStatus {
                 return self.is_sheet_shown()
             }
             C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
+            C::ShowMacros | C::MacroSecurity => return self.can_run_macros,
+            C::EnableMacros => return self.are_macros_blocked,
             C::Notes => return has_slide && self.is_sheet_shown(),
             C::CloseMaster => return self.is_master(),
             C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::ReadingView | C::RehearseTimings => {

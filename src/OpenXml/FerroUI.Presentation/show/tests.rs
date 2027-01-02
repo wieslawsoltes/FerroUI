@@ -91,6 +91,53 @@ fn clicks_start_effects_and_then_the_next_slide() {
 }
 
 #[test]
+fn a_show_goes_to_a_click() {
+    let (_backend, renderer) = renderer();
+    let (mut presentation, id) = slides(3);
+    let mut timing = Timing::default();
+    // The first effect starts by itself, the others wait for a click.
+    for (class, trigger) in [
+        (EffectClass::Entrance, Trigger::After),
+        (EffectClass::Emphasis, Trigger::Click),
+        (EffectClass::Exit, Trigger::Click),
+    ] {
+        let name = if class == EffectClass::Emphasis { "Spin" } else { "Fade" };
+        timing.effects.push(effect(class, name, id, trigger));
+    }
+    set_timing(&mut presentation, 0, &timing);
+    let mut show = show(presentation);
+    assert_eq!((show.position(), show.clicks()), (0, (0, 0)), "nothing is seen yet");
+    show.start(&renderer, 0, 0.0);
+    show.advance(&renderer, 100.0);
+    assert_eq!((show.clicks(), show.is_moving()), ((2, 0), true));
+    show.next(&renderer);
+    assert_eq!(show.clicks(), (2, 1));
+    // What comes before the click is over, its own effect runs.
+    show.go_to_click(2);
+    assert_eq!((show.clicks(), show.is_moving(), show.steps_left()), ((2, 2), true, 0));
+    show.advance(&renderer, 10_000.0);
+    assert_eq!((show.link_at(&renderer, IN_SQUARE), show.is_moving()), (None, false));
+    // Before all clicks, with the effects that start by themselves done.
+    show.go_to_click(0);
+    assert_eq!((show.clicks(), show.is_moving()), ((2, 0), false));
+    show.go_to_click(9);
+    assert_eq!(show.clicks(), (2, 2), "there are no more");
+
+    // A slide that was seen comes back with all its effects done, another one with none.
+    show.go_to_click(0);
+    show.go_to(&renderer, 1);
+    assert_eq!((show.position(), show.slide(), show.clicks()), (1, Some(1), (0, 0)));
+    show.go_back_to(&renderer, 0);
+    assert_eq!((show.position(), show.slide(), show.clicks()), (0, Some(0), (2, 2)));
+    show.go_back_to(&renderer, 2);
+    assert_eq!((show.position(), show.slide()), (2, Some(2)));
+    show.go_back_to(&renderer, 7);
+    assert_eq!(show.slide(), Some(2), "there is no such slide");
+    show.next(&renderer);
+    assert_eq!((show.is_over(), show.position(), show.clicks()), (true, 3, (0, 0)));
+}
+
+#[test]
 fn slides_come_by_themselves() {
     let (_backend, renderer) = renderer();
     let (mut presentation, _) = slides(3);

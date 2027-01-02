@@ -65,18 +65,11 @@ pub trait Host {
 }
 
 /// How a macro wants the application to be.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[non_exhaustive]
 pub struct Appearance {
     /// The title of the window, where it is not that of the application.
     pub caption: Option<String>,
-    pub is_visible: bool,
-}
-
-impl Default for Appearance {
-    fn default() -> Self {
-        Self { caption: None, is_visible: true }
-    }
 }
 
 /// `Presentations.Open`

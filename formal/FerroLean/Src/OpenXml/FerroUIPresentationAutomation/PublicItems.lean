@@ -93,15 +93,15 @@ theorem place_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `powerpoint.rs`: its 27 public items have different names. -/
+/-- `powerpoint.rs`: its 29 public items have different names. -/
 theorem powerpoint_public_items : ([
-    "PowerPoint", "State", "failed", "out_of_range", "not_found", "only_for", "PowerPoint::new",
+    "PowerPoint", "State", "failed", "out_of_range", "not_found", "only_for", "Asked", "PowerPoint::new",
     "PowerPoint::host", "PowerPoint::command_bars", "PowerPoint::appearance", "PowerPoint::change_appearance",
     "PowerPoint::finish", "PowerPoint::end_steps", "PowerPoint::deck", "PowerPoint::active_deck",
     "PowerPoint::open_step", "PowerPoint::forget", "PowerPoint::raise", "PowerPoint::ask", "PowerPoint::notify",
-    "PowerPoint::has_listeners", "PowerPoint::presentation_object", "PowerPoint::slide_object",
-    "PowerPoint::window_object", "PowerPoint::selection_object", "PowerPoint::show_object",
-    "PowerPoint::shape_object"] : List String).Nodup := by
+    "PowerPoint::ask_listeners", "PowerPoint::has_listeners", "PowerPoint::presentation_object",
+    "PowerPoint::slide_object", "PowerPoint::window_object", "PowerPoint::selection_object",
+    "PowerPoint::show_object", "PowerPoint::shape_object"] : List String).Nodup := by
   decide
 
 /-- `presentations.rs`: its 7 public items have different names. -/

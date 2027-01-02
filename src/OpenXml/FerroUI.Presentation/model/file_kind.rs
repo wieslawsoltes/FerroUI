@@ -56,6 +56,35 @@ impl Presentation {
         self.package().rels(self.uri()).of_type(rel::VBA_PROJECT).is_some()
     }
 
+    /// The macros of the file, `vbaProject.bin`.
+    pub fn macros(&self) -> Option<Arc<[u8]>> {
+        let uri = self.package().related(self.uri(), rel::VBA_PROJECT)?;
+        self.package().part(&uri)?.data().ok()
+    }
+
+    /// Gives the file other macros, or takes them out of it. A signature of the old ones goes.
+    pub fn set_macros(&mut self, data: Option<Arc<[u8]>>) {
+        const PROJECT: &str = "/ppt/vbaProject.bin";
+        let source = self.uri().to_owned();
+        let content_type = self.file_kind().form(data.is_some()).1;
+        let package = Arc::make_mut(&mut self.package);
+        if let Some(part) = package.part_mut(&source) {
+            part.set_content_type(content_type);
+        }
+        let uri = package.related(&source, rel::VBA_PROJECT);
+        match data {
+            Some(data) => {
+                let uri = uri.unwrap_or_else(|| PROJECT.to_owned());
+                package.rels_mut(&uri).retain(|_| false);
+                package.add_related(&source, rel::VBA_PROJECT, &uri, ct::VBA_PROJECT, data);
+            }
+            None => {
+                package.rels_mut(&source).retain(|relationship| &*relationship.rel_type != rel::VBA_PROJECT);
+                uri.and_then(|uri| package.remove_part(&uri));
+            }
+        }
+    }
+
     /// The file, as one of another kind. Macros go when the kind has none.
     pub fn save_as(&self, kind: FileKind, with_macros: bool) -> Result<Vec<u8>> {
         let mut package = self.to_package();
@@ -223,6 +252,15 @@ mod tests {
         assert!(kept.has_macros() && kept.file_kind() == FileKind::Show);
         let gone = Presentation::open(document.save_as(FileKind::Presentation, false).unwrap()).unwrap();
         assert!(!gone.has_macros() && gone.package().part("/ppt/vbaProject.bin").is_none());
+        // Others take their place.
+        let mut other = Presentation::new();
+        assert!(other.macros().is_none());
+        other.set_macros(Some(b"own".as_slice().into()));
+        let other = Presentation::open(other.save_as(FileKind::Presentation, true).unwrap()).unwrap();
+        assert_eq!(other.macros().as_deref(), Some(b"own".as_slice()));
+        let mut none = other.clone();
+        none.set_macros(None);
+        assert!(!none.has_macros() && none.to_package().part("/ppt/vbaProject.bin").is_none());
     }
 
     /// A theme file as Office writes one: a part that leads to the theme, and a presentation.

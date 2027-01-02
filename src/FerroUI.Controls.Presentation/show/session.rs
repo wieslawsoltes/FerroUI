@@ -161,6 +161,8 @@ pub struct ShowSession {
     rehearsal: RefCell<Option<Vec<Option<f64>>>>,
     /// The slide whose time is measured, and since when.
     timed: Cell<(Option<usize>, f64)>,
+    /// Since when the slide is seen.
+    seen_since: Cell<f64>,
 }
 
 impl ShowSession {
@@ -212,6 +214,7 @@ impl ShowSession {
             sound: RefCell::default(),
             rehearsal: RefCell::default(),
             timed: Cell::new((None, 0.0)),
+            seen_since: Cell::new(0.0),
         })
     }
 
@@ -603,6 +606,15 @@ impl ShowSession {
         before + since.map_or(0.0, |since| self.time() - since)
     }
 
+    /// How long the slide was seen until now, in milliseconds.
+    pub fn slide_time(&self) -> f64 {
+        self.time() - self.seen_since.get()
+    }
+
+    pub fn restart_slide_time(&self) {
+        self.seen_since.set(self.time());
+    }
+
     pub fn is_timer_running(&self) -> bool {
         self.elapsed.get().1.is_some()
     }
@@ -623,6 +635,7 @@ impl ShowSession {
 
     fn note_time(&self) {
         let now = self.now.get();
+        self.seen_since.set(now);
         let (before, since) = self.timed.replace((self.slide(), now));
         if let Some(times) = &mut *self.rehearsal.borrow_mut() {
             if let Some(time) = before.and_then(|before| times.get_mut(before)) {

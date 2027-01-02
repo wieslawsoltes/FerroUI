@@ -263,7 +263,7 @@ impl GifWriter {
 
 /// The part of a picture that is not as in the one before; `None` when all of it is. Pixels are
 /// blue, green, red and alpha.
-fn frame_of(pixels: &[u8], before: Option<&[u8]>, width: usize) -> Option<Frame<'static>> {
+pub(crate) fn frame_of(pixels: &[u8], before: Option<&[u8]>, width: usize) -> Option<Frame<'static>> {
     let (pixels, before) = (pixels.as_chunks::<4>().0, before.map(|before| before.as_chunks::<4>().0));
     let is_new = |at: usize| before.is_none_or(|before| before[at] != pixels[at]);
     let (mut left, mut top, mut right, mut bottom) = (width, usize::MAX, 0, 0);

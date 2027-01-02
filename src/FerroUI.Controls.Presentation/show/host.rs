@@ -97,6 +97,12 @@ impl ShowHost {
         (self.audience.as_ref(), self.presenter.as_ref())
     }
 
+    /// What the one at the computer looks at.
+    #[cfg(feature = "macros")]
+    pub fn view(&self) -> Option<Ref<Control>> {
+        self.contents().into_iter().next()
+    }
+
     /// The speaker first: that is the window with the keys.
     fn contents(&self) -> Vec<Ref<Control>> {
         let presenter = self.presenter.clone().map(|view| view.upcast());

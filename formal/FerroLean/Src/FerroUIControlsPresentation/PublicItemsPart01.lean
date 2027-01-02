@@ -29,26 +29,27 @@ theorem clipboard_public_items : ([
     "SlideCanvas::accepts", "SlideCanvas::drop_data"] : List String).Nodup := by
   decide
 
-/-- `export.rs`: its 13 public items have different names. -/
+/-- `export.rs`: its 16 public items have different names. -/
 theorem export_public_items : ([
-    "PictureFormat", "PictureFormat::extension", "ExportOptions", "png_of", "pixels_of", "slide_pixels",
-    "exported_slides", "PresentationSession::slide_png", "PresentationSession::slide_svg",
-    "PresentationSession::slide_picture", "PresentationSession::selection_png", "clip_png", "poster"] : List String).Nodup := by
+    "PictureFormat", "PictureFormat::extension", "PictureFormat::of_extension", "ExportOptions", "png_of",
+    "pixels_of", "slide_pixels", "exported_slides", "PresentationSession::slide_png",
+    "PresentationSession::slide_svg", "PresentationSession::slide_picture",
+    "PresentationSession::selection_png", "shapes_picture", "clip_png", "media_file", "poster"] : List String).Nodup := by
   decide
 
-/-- `film.rs`: its 10 public items have different names. -/
+/-- `film.rs`: its 11 public items have different names. -/
 theorem film_public_items : ([
     "FilmFormat", "FilmFormat::extension", "FilmExport", "FilmExport::new", "FilmWriter", "FilmWriter::new",
-    "FilmWriter::with_decoder", "FilmWriter::progress", "FilmWriter::step", "FilmWriter::finish"] : List String).Nodup := by
+    "FilmWriter::with_decoder", "FilmWriter::progress", "FilmWriter::step", "FilmWriter::finish", "frame_of"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
-/-- `lib.rs`: its 28 items have different names. -/
+/-- `lib.rs`: its 29 items have different names. -/
 theorem lib_items : ([
     "generated", "assets", "automation", "canvas", "clipboard", "commands", "editor", "export", "film",
-    "flyouts", "objects", "outline", "panes", "print", "register_types", "ruler", "rust_paths", "search",
-    "session", "show", "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests", "themes",
-    "util"] : List String).Nodup := by
+    "flyouts", "macros", "objects", "outline", "panes", "print", "register_types", "ruler", "rust_paths",
+    "search", "session", "show", "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests",
+    "themes", "util"] : List String).Nodup := by
   decide
 
 /-- `outline.rs`: its 6 public items have different names. -/
@@ -84,14 +85,15 @@ theorem search_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `session.rs`: its 37 public items have different names. -/
+/-- `session.rs`: its 40 public items have different names. -/
 theorem session_public_items : ([
     "SessionChange", "SessionChange::is_any", "ViewOptions", "PresentationSession", "PresentationSession::new",
     "PresentationSession::with_renderer", "PresentationSession::read", "PresentationSession::edit",
-    "PresentationSession::preview", "PresentationSession::changed", "PresentationSession::spelling",
-    "PresentationSession::downgrade", "PresentationSession::raise", "PresentationSession::color_picker",
-    "PresentationSession::raise_options", "PresentationSession::open", "PresentationSession::path",
-    "PresentationSession::saved_to", "PresentationSession::document", "PresentationSession::renderer",
+    "PresentationSession::preview", "PresentationSession::edit_held", "PresentationSession::tell_held",
+    "PresentationSession::changed", "PresentationSession::spelling", "PresentationSession::downgrade",
+    "PresentationSession::raise", "PresentationSession::color_picker", "PresentationSession::raise_options",
+    "PresentationSession::open", "PresentationSession::path", "PresentationSession::saved_to",
+    "PresentationSession::document", "PresentationSession::set_completion", "PresentationSession::renderer",
     "PresentationSession::laid_at", "PresentationSession::laid_in", "PresentationSession::clip",
     "PresentationSession::set_clip", "PresentationSession::copied_format",
     "PresentationSession::set_copied_format", "PresentationSession::copied_effects",
@@ -245,16 +247,6 @@ theorem canvas_target_public_items : ([
 theorem canvas_text_client_public_items : ([
     "SlideTextClient", "SlideTextClient::new", "SlideCanvas::text_client", "SlideCanvas::composed_range",
     "SlideCanvas::end_composition", "SlideCanvas::notify_text_client"] : List String).Nodup := by
-  decide
-
-/-- `canvas/tools.rs`: its 18 public items have different names. -/
-theorem canvas_tools_public_items : ([
-    "EditorTool", "EditorTool::cursor", "ink_shape", "SlideCanvas::tool", "SlideCanvas::set_tool",
-    "SlideCanvas::notify_mode", "SlideCanvas::tool_changed", "SlideCanvas::stroke_look",
-    "SlideCanvas::shows_sites", "SlideCanvas::visible_sites", "SlideCanvas::connector_end",
-    "SlideCanvas::connector_end_from", "SlideCanvas::drawn_corner", "SlideCanvas::press_tool",
-    "SlideCanvas::finish_shape", "SlideCanvas::finish_connector", "SlideCanvas::finish_stroke",
-    "SlideCanvas::finish_path"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart01

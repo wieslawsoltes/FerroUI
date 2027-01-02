@@ -8,6 +8,7 @@ use ferroui_base::{Point, Ref};
 use ferroui_controls::primitives::ToggleButton;
 use ferroui_controls::{AppBuilder, Application, Control, TextBox};
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorView};
+use ferroui_controls_visualbasic::MacroSecurity;
 use ferroui_drawingml::geometry::PresetShape;
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_openxml_charts::ChartKind;
@@ -18,6 +19,8 @@ use ferroui_platform_integration::headless::{
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
 use ferroui_presentation::edit::{MediaFile, Selection};
 use ferroui_presentation::model::Presentation;
+use ferroui_visualbasic_runtime::NoEnvironment;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
@@ -312,6 +315,90 @@ fn every_command_can_be_found() {
         let missing: Vec<&str> = EditorCommand::ALL.iter().filter(is_missing).map(|command| command.name()).collect();
         assert!(missing.is_empty(), "{missing:?}");
         stage.close();
+    });
+}
+
+/// Gives the presentation a module that may run.
+fn write_macros(stage: &Stage, code: &str) {
+    let macros = stage.macros().macros_of(stage.editor()).unwrap();
+    macros.change_project(|project| {
+        let name = project.add_macro_text(code);
+        assert_eq!(name, "Module1");
+    });
+    macros.set_enabled(true);
+    settle();
+}
+
+#[test]
+fn macros_open_and_close_windows() {
+    run(|| {
+        let count = Rc::new(Cell::new(0));
+        let prepared = Rc::clone(&count);
+        let studio = Studio::with_macros(Rc::new(NoEnvironment), move |_| prepared.set(prepared.get() + 1));
+        studio.window().show();
+        settle();
+        let stage = Stage(studio);
+        let title = || stage.window().title().unwrap();
+        assert_eq!(title(), "Presentation1 - Presentation Studio");
+        write_macros(
+            &stage,
+            "Sub Main()
+                Dim Pres As Presentation
+                Set Pres = Presentations.Add
+                Pres.Slides.AddSlide 1, Pres.SlideMaster.CustomLayouts(1)
+                Application.Caption = \"Ours\"
+            End Sub
+            Sub Finish()
+                Presentations(2).Close
+                Presentations(1).Saved = msoTrue
+                Application.Quit
+            End Sub",
+        );
+        assert!(stage.macros().run("Main"));
+        settle();
+        let names = || stage.macros().documents().0.into_iter().map(|(name, _)| name).collect::<Vec<_>>();
+        assert_eq!((count.get(), names()), (2, vec!["Presentation1".to_owned(), "Presentation2".to_owned()]));
+        assert_eq!(title(), "Presentation1 - Ours");
+        // The second window closes without a question, and the application too.
+        assert!(stage.macros().run("Finish"));
+        settle();
+        assert!(names().is_empty() && !stage.window().is_visible());
+    });
+}
+
+#[test]
+fn a_window_asks_before_it_closes() {
+    run(|| {
+        let stage = Stage::new();
+        stage.add_shape();
+        stage.window().close();
+        settle();
+        assert!(stage.window().is_visible() && stage.editor().has_dialog());
+        stage.key(Key::Escape, NONE);
+        assert!(stage.window().is_visible() && !stage.editor().has_dialog());
+        stage.session().edit(|editor| editor.mark_saved());
+        stage.window().close();
+        settle();
+        assert!(!stage.window().is_visible());
+    });
+}
+
+#[test]
+fn the_setting_for_macros_is_kept() {
+    run(|| {
+        let folder = std::env::temp_dir().join(format!("presentation-studio-{}", std::process::id()));
+        let path = folder.join("macro-security.txt");
+        let first = Stage::new();
+        first.keep_macro_security(&path);
+        assert!(!path.exists());
+        first.macros().set_security(MacroSecurity::Disabled);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "disabled");
+        first.close();
+        let second = Stage::new();
+        second.keep_macro_security(&path);
+        assert_eq!(second.macros().security(), MacroSecurity::Disabled);
+        second.close();
+        std::fs::remove_dir_all(&folder).unwrap();
     });
 }
 

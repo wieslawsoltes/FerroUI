@@ -126,16 +126,17 @@ theorem show_film_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `show/mod.rs`: its 55 public items have different names. -/
+/-- `show/mod.rs`: its 59 public items have different names. -/
 theorem show_mod_public_items : ([
     "ShowEvent", "MediaRequest", "Curtain", "ShowLook", "SlideShow", "SlideShow::new",
-    "SlideShow::presentation", "SlideShow::settings", "SlideShow::order", "SlideShow::slide",
-    "SlideShow::next_slide", "SlideShow::is_over", "SlideShow::steps_left", "SlideShow::sheet",
-    "SlideShow::transition", "SlideShow::set_scale", "SlideShow::set_fields", "SlideShow::curtain",
-    "SlideShow::set_curtain", "SlideShow::is_paused", "SlideShow::set_paused", "SlideShow::take_events",
-    "SlideShow::start", "SlideShow::start_without_transition", "SlideShow::advance", "SlideShow::is_moving",
-    "SlideShow::is_passing", "SlideShow::is_busy", "SlideShow::time_to_next", "SlideShow::next",
-    "SlideShow::go_on", "SlideShow::previous", "SlideShow::go_to", "SlideShow::end", "SlideShow::link_at",
+    "SlideShow::presentation", "SlideShow::settings", "SlideShow::order", "SlideShow::position",
+    "SlideShow::slide", "SlideShow::next_slide", "SlideShow::is_over", "SlideShow::steps_left",
+    "SlideShow::sheet", "SlideShow::transition", "SlideShow::set_scale", "SlideShow::set_fields",
+    "SlideShow::curtain", "SlideShow::set_curtain", "SlideShow::is_paused", "SlideShow::set_paused",
+    "SlideShow::take_events", "SlideShow::start", "SlideShow::start_without_transition", "SlideShow::advance",
+    "SlideShow::is_moving", "SlideShow::is_passing", "SlideShow::is_busy", "SlideShow::time_to_next",
+    "SlideShow::next", "SlideShow::clicks", "SlideShow::go_to_click", "SlideShow::go_on", "SlideShow::previous",
+    "SlideShow::go_to", "SlideShow::go_back_to", "SlideShow::end", "SlideShow::link_at",
     "SlideShow::is_hover_new", "SlideShow::hover", "SlideShow::shapes_with_links", "SlideShow::activate",
     "SlideShow::play", "SlideShow::viewed", "SlideShow::go_to_last_viewed", "SlideShow::go_to_custom_show",
     "SlideShow::click", "SlideShow::media_starts", "SlideShow::media_is_at", "SlideShow::time_to_bookmark",

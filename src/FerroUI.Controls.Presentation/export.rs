@@ -9,18 +9,22 @@ use ferroui_base::{Matrix, PixelRect, PixelSize, Rect, Size};
 use ferroui_drawingml::drawing::{with_smooth_pictures, DrawTarget, ImmediateTarget, SceneRecorder};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::emu_to_pixels;
-use ferroui_presentation::edit::{Clip, ClipKind, Editor};
+use ferroui_presentation::edit::{Clip, ClipKind, Editor, MediaFile};
 use ferroui_presentation::model::{Presentation, Shape, SheetRef};
 use ferroui_presentation::render::{LaidShape, SlideRenderer};
 use std::rc::Rc;
 
 /// The kind of the pictures that slides become.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PictureFormat {
     #[default]
     Png,
     /// Shapes that stay sharp at every size, with the outlines of the letters.
     Svg,
+    Jpeg,
+    Gif,
+    Bmp,
 }
 
 impl PictureFormat {
@@ -28,7 +32,81 @@ impl PictureFormat {
         match self {
             PictureFormat::Png => "png",
             PictureFormat::Svg => "svg",
+            PictureFormat::Jpeg => "jpg",
+            PictureFormat::Gif => "gif",
+            PictureFormat::Bmp => "bmp",
         }
+    }
+
+    /// The one with an extension, such as `jpg` or `JPEG`.
+    pub fn of_extension(extension: &str) -> Option<Self> {
+        Some(match extension.to_ascii_lowercase().as_str() {
+            "png" => PictureFormat::Png,
+            "svg" => PictureFormat::Svg,
+            "jpg" | "jpeg" | "jpe" | "jfif" => PictureFormat::Jpeg,
+            "gif" => PictureFormat::Gif,
+            "bmp" | "dib" => PictureFormat::Bmp,
+            _ => return None,
+        })
+    }
+
+    /// Whether a picture can have a transparent background.
+    fn has_alpha(self) -> bool {
+        matches!(self, PictureFormat::Png | PictureFormat::Svg)
+    }
+}
+
+/// Writes a bitmap as a file of a format that has pixels.
+fn encode(bitmap: &RenderTargetBitmap, format: PictureFormat) -> std::io::Result<Vec<u8>> {
+    use std::io::Error;
+    let mut data = Vec::new();
+    if format == PictureFormat::Png {
+        bitmap.save(&mut data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default()))?;
+        return Ok(data);
+    }
+    let size = bitmap.pixel_size();
+    let pixels = bitmap_pixels(bitmap).ok_or_else(|| Error::other("the picture cannot be read"))?;
+    let (width, height) = match (u16::try_from(size.width), u16::try_from(size.height)) {
+        (Ok(width), Ok(height)) => (width, height),
+        _ => return Err(Error::other("the picture is too large")),
+    };
+    match format {
+        PictureFormat::Jpeg => {
+            const QUALITY: u8 = 92;
+            let encoder = jpeg_encoder::Encoder::new(&mut data, QUALITY);
+            encoder.encode(&pixels, width, height, jpeg_encoder::ColorType::Bgra).map_err(Error::other)?;
+        }
+        PictureFormat::Gif => {
+            let mut encoder = gif::Encoder::new(&mut data, width, height, &[]).map_err(Error::other)?;
+            if let Some(frame) = crate::film::frame_of(&pixels, None, usize::from(width)) {
+                encoder.write_frame(&frame).map_err(Error::other)?;
+            }
+        }
+        _ => write_bmp(&mut data, usize::from(width), &pixels),
+    }
+    Ok(data)
+}
+
+/// Writes pixels with their blue, green, red and alpha as a bitmap of Windows, which has the last line
+/// first and no transparency.
+fn write_bmp(data: &mut Vec<u8>, width: usize, pixels: &[u8]) {
+    const HEADERS: usize = 14 + 40;
+    let lines = pixels.chunks_exact(width * 4);
+    let length = (width * 3).next_multiple_of(4);
+    let (height, size) = (lines.len(), length * lines.len());
+    data.extend(b"BM");
+    for number in [HEADERS + size, 0, HEADERS, 40, width, height] {
+        data.extend((number as u32).to_le_bytes());
+    }
+    // One plane of 24 bits that is not compressed, for 96 pixels in each inch.
+    data.extend([1, 0, 24, 0]);
+    for number in [0, size as u32, 3_780, 3_780, 0, 0] {
+        data.extend(number.to_le_bytes());
+    }
+    for line in lines.rev() {
+        let start = data.len();
+        data.extend(line.as_chunks::<4>().0.iter().flat_map(|[blue, green, red, _]| [*blue, *green, *red]));
+        data.resize(start + length, 0);
     }
 }
 
@@ -54,10 +132,7 @@ pub(crate) fn png_of(
     back: Color,
     draw: impl FnOnce(&mut dyn DrawTarget),
 ) -> std::io::Result<Vec<u8>> {
-    let mut data = Vec::new();
-    let options = BitmapEncoderOptions::Png(PngBitmapEncoderOptions::default());
-    bitmap_of(area, scale, back, draw).save(&mut data, &options)?;
-    Ok(data)
+    encode(&bitmap_of(area, scale, back, draw), PictureFormat::Png)
 }
 
 fn bitmap_of(area: Rect, scale: f64, back: Color, draw: impl FnOnce(&mut dyn DrawTarget)) -> RenderTargetBitmap {
@@ -115,12 +190,7 @@ pub(crate) fn exported_slides(session: &PresentationSession, options: ExportOpti
 impl PresentationSession {
     /// A slide as a PNG file, as a show has it.
     pub fn slide_png(&self, slide: usize, options: ExportOptions) -> std::io::Result<Vec<u8>> {
-        let Some(sheet) = self.laid_at(SheetRef::Slide(slide)) else {
-            return Err(std::io::Error::other("there is no such slide"));
-        };
-        let renderer = self.renderer();
-        let white = Color::from_rgb(255, 255, 255);
-        png_of(Rect::from_size(sheet.size), options.scale, white, |target| renderer.draw_final(&sheet, target))
+        self.slide_picture(slide, PictureFormat::Png, options)
     }
 
     /// A slide as an SVG file; `None` without such a slide. Parts that SVG cannot have are pictures with
@@ -140,27 +210,31 @@ impl PresentationSession {
         format: PictureFormat,
         options: ExportOptions,
     ) -> std::io::Result<Vec<u8>> {
-        match format {
-            PictureFormat::Png => self.slide_png(slide, options),
-            PictureFormat::Svg => match self.slide_svg(slide, options) {
-                Some(picture) => Ok(picture.into_bytes()),
-                None => Err(std::io::Error::other("there is no such slide")),
-            },
+        let missing = || std::io::Error::other("there is no such slide");
+        if format == PictureFormat::Svg {
+            return Ok(self.slide_svg(slide, options).ok_or_else(missing)?.into_bytes());
         }
+        let sheet = self.laid_at(SheetRef::Slide(slide)).ok_or_else(missing)?;
+        let (renderer, white) = (self.renderer(), Color::from_rgb(255, 255, 255));
+        let draw = |target: &mut dyn DrawTarget| renderer.draw_final(&sheet, target);
+        encode(&bitmap_of(Rect::from_size(sheet.size), options.scale, white, draw), format)
     }
 
     /// The selected shapes as a PNG file with a transparent background; `None` without any.
     pub fn selection_png(&self, options: ExportOptions) -> Option<std::io::Result<Vec<u8>>> {
         let shapes = self.read(|editor| editor.selected());
-        shapes_png(&self.renderer(), &shapes, options.scale).map(|drawn| drawn.map(|(data, _)| data))
+        shapes_picture(&self.renderer(), &shapes, PictureFormat::Png, |_| options.scale)
+            .map(|drawn| drawn.map(|(data, _)| data))
     }
 }
 
-/// Some shapes of a sheet as a PNG file with a transparent background, and their size in units.
-fn shapes_png(
+/// Some shapes of a sheet as a picture, and their size in units. The background is transparent where
+/// the format can have that. `scale` gets the width in units.
+pub(crate) fn shapes_picture(
     renderer: &SlideRenderer,
     shapes: &[Rc<LaidShape>],
-    scale: f64,
+    format: PictureFormat,
+    scale: impl FnOnce(f64) -> f64,
 ) -> Option<std::io::Result<(Vec<u8>, Size)>> {
     let area = shapes.iter().map(|laid| {
         let scene = renderer.scene(laid);
@@ -169,11 +243,19 @@ fn shapes_png(
         bounds.union(scene.bounds()).transform_to_aabb(laid.to_sheet())
     });
     let area = area.reduce(|one, two| one.union(two))?.inflate(1.0);
-    let clear = Color::from_argb(0, 255, 255, 255);
-    let data = png_of(area, scale, clear, |target| {
-        shapes.iter().for_each(|laid| renderer.draw_laid(laid, target));
-    });
-    Some(data.map(|data| (data, area.size())))
+    let scale = scale(area.width);
+    let draw = |target: &mut dyn DrawTarget| shapes.iter().for_each(|laid| renderer.draw_laid(laid, target));
+    if format == PictureFormat::Svg {
+        let mut recorder = SceneRecorder::new();
+        recorder.push_transform(Matrix::create_translation(-area.x, -area.y));
+        draw(&mut recorder);
+        recorder.pop();
+        let render = ferroui_base::platform::render_interface();
+        let picture = recorder.finish().to_svg(area.size(), None, scale, &*render);
+        return Some(Ok((picture.into_bytes(), area.size())));
+    }
+    let back = Color::from_argb(if format.has_alpha() { 0 } else { 255 }, 255, 255, 255);
+    Some(encode(&bitmap_of(area, scale, back, draw), format).map(|data| (data, area.size())))
 }
 
 /// What was copied as a picture: a PNG file, and its size in units.
@@ -200,8 +282,38 @@ pub(crate) fn clip_png(renderer: &Rc<SlideRenderer>, clip: &Clip) -> Option<(std
         return Some((data.ok()?.into(), slide.size));
     }
     editor.select_all();
-    let (data, size) = shapes_png(renderer, &editor.selected(), SCALE)?.ok()?;
+    let (data, size) = shapes_picture(renderer, &editor.selected(), PictureFormat::Png, |_| SCALE)?.ok()?;
     Some((data.into(), size))
+}
+
+/// The type of a sound or a video by the extension of its file, and whether it is a video.
+fn media_type(extension: &str) -> Option<(&'static str, bool)> {
+    Some(match extension {
+        "mp4" | "m4v" => ("video/mp4", true),
+        "mov" => ("video/quicktime", true),
+        "avi" => ("video/x-msvideo", true),
+        "wmv" => ("video/x-ms-wmv", true),
+        "mpg" | "mpeg" => ("video/mpeg", true),
+        "webm" => ("video/webm", true),
+        "mkv" => ("video/x-matroska", true),
+        "mp3" => ("audio/mpeg", false),
+        "m4a" => ("audio/mp4", false),
+        "wav" => ("audio/x-wav", false),
+        "wma" => ("audio/x-ms-wma", false),
+        "aac" => ("audio/aac", false),
+        "ogg" => ("audio/ogg", false),
+        "flac" => ("audio/flac", false),
+        _ => return None,
+    })
+}
+
+/// A sound or a video for a slide, from a file with this extension; `None` for one of another kind.
+pub(crate) fn media_file(data: std::sync::Arc<[u8]>, extension: &str) -> Option<std::io::Result<MediaFile>> {
+    let extension = extension.to_lowercase();
+    let (content_type, is_video) = media_type(&extension)?;
+    let content_type = content_type.to_owned();
+    let media = |(size, poster)| MediaFile { data, extension, content_type, is_video, size, poster };
+    Some(poster(is_video).map(media))
 }
 
 /// What is seen of a sound or a video until it plays: its size in units and a PNG file.

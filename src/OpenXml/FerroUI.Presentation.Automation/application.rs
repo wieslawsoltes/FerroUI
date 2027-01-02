@@ -136,11 +136,13 @@ pub(crate) fn add(library: &mut Library) {
                 this.0.change_appearance(|own| own.caption = Some(text).filter(|text| !text.is_empty()));
                 Ok(())
             })
-            .get("Visible As MsoTriState", |_, this| Ok(state(this.0.appearance().is_visible)))
-            .set("Visible(Value As MsoTriState)", |call, this| {
-                let is_visible = flag(call, 0, || Ok(this.0.appearance().is_visible))?;
-                this.0.change_appearance(|own| own.is_visible = is_visible);
-                Ok(())
+            .get("Visible As MsoTriState", |_, _| Ok(state(true)))
+            .set("Visible(Value As MsoTriState)", |call, _| {
+                // PowerPoint shows its window and refuses to hide it.
+                match flag(call, 0, || Ok(true))? {
+                    true => Ok(()),
+                    false => Err(failed("Hiding the application window is not allowed.")),
+                }
             })
             .get("DisplayAlerts As PpAlertLevel", |_, this| {
                 Ok(Value::Long(if this.0 .0.shows_alerts.get() { 2 } else { 1 }))

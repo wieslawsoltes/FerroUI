@@ -8,8 +8,10 @@
 mod media;
 
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_base::utilities::DateTime;
 use ferroui_controls::{AppBuilder, Application};
 use ferroui_desktop::AppBuilderDesktopExtensions;
+use ferroui_visualbasic_runtime::NativeEnvironment;
 use presentation_studio::{theme, Studio};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -39,6 +41,32 @@ fn register_spell_checker() {
     ferroui_base::platform::register_spell_checker(Rc::new(checker));
 }
 
+/// How far the clock of the computer is from UTC, in minutes.
+fn minutes_from_utc() -> i32 {
+    let ticks = DateTime::now().ticks() - DateTime::utc_now().ticks();
+    // The two are read one after the other.
+    (ticks as f64 / 600_000_000.0).round() as i32
+}
+
+/// What macros can use of the computer: its files, its programs, and settings of their own. Those of a
+/// file run only when the user enables them.
+fn environment() -> NativeEnvironment {
+    let environment = NativeEnvironment::new(|line| println!("{line}")).with_offset(minutes_from_utc());
+    match settings_folder() {
+        Some(folder) => environment.with_settings(folder.join("macros")),
+        None => environment,
+    }
+}
+
+/// What each window gets that is the application's.
+fn prepare(studio: &Studio) {
+    #[cfg(feature = "media")]
+    studio.editor().set_show_media(Some(media::players()));
+    if let Some(folder) = settings_folder() {
+        studio.backstage().keep_recent_files(&folder.join("recent-files.txt"));
+    }
+}
+
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let path = arguments.first().map(PathBuf::from);
@@ -48,11 +76,9 @@ fn main() {
             theme::install(application);
             #[cfg(target_os = "linux")]
             register_spell_checker();
-            let studio = Studio::new();
-            #[cfg(feature = "media")]
-            studio.editor().set_show_media(Some(media::players()));
+            let studio = Studio::with_macros(Rc::new(environment()), prepare);
             if let Some(folder) = settings_folder() {
-                studio.backstage().keep_recent_files(&folder.join("recent-files.txt"));
+                studio.keep_macro_security(&folder.join("macro-security.txt"));
             }
             if let Some(path) = &path {
                 studio.editor().open_path(path);

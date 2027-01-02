@@ -67756,6 +67756,18 @@
       "file": "src/OpenXml/FerroUI.Presentation.Automation/animation/numbers.rs",
       "pattern": "Some\\(\\(EffectClass::Path,\\ number\\ \\-\\ FIRST_PATH\\ \\+\\ 1\\)\\)",
       "law": "FerroLean.Src.OpenXml.FerroUIPresentationAutomation.Effects.effect_paths_come_back"
+    },
+    {
+      "id": "src.ferro_ui_controls_visual_basic.basic_message_has_its_usual_button",
+      "file": "src/FerroUI.Controls.VisualBasic/boxes.rs",
+      "pattern": "\\(\\(number\\ >>\\ 8\\ \\&\\ 3\\)\\ as\\ usize\\)\\.min\\(buttons\\.len\\(\\)\\ \\-\\ 1\\)",
+      "law": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_has_its_usual_button"
+    },
+    {
+      "id": "src.ferro_ui_controls_visual_basic.basic_message_parts_are_apart",
+      "file": "src/FerroUI.Controls.VisualBasic/boxes.rs",
+      "pattern": "match\\ number\\ \\&\\ 0xF0\\ \\{",
+      "law": "FerroLean.Src.FerroUIControlsVisualBasic.Messages.basic_message_parts_are_apart"
     }
   ]
 }

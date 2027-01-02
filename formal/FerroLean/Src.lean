@@ -43,6 +43,7 @@ import FerroLean.Src.FerroUIControlsSplitMenu
 import FerroLean.Src.FerroUIControlsSpreadsheet
 import FerroLean.Src.FerroUIControlsTeachingTip
 import FerroLean.Src.FerroUIControlsVirtualImage
+import FerroLean.Src.FerroUIControlsVisualBasic
 import FerroLean.Src.FerroUIControlsWebView
 import FerroLean.Src.FerroUIControlsWizard
 import FerroLean.Src.FerroUIControlsWord

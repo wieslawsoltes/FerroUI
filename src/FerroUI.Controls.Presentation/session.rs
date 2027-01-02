@@ -3,9 +3,10 @@
 use crate::canvas::TakeColor;
 use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
+use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
-use ferroui_presentation::edit::{Clip, CopiedEffects, CopiedFormat, CorrectOptions, Editor, SnapOptions};
+use ferroui_presentation::edit::{Clip, CopiedEffects, CopiedFormat, CorrectOptions, Editor, Selection, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
 use ferroui_presentation::render::{LaidSheet, SheetColors, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
@@ -65,6 +66,44 @@ impl Default for ViewOptions {
     }
 }
 
+/// The state before some edits that nothing was told of yet.
+struct Before {
+    version: u64,
+    zooms: u64,
+    view: SheetRef,
+    is_modified: bool,
+    selection: Selection,
+    slides: Vec<usize>,
+}
+
+impl Before {
+    fn of(editor: &Editor) -> Self {
+        Self {
+            version: editor.version(),
+            zooms: editor.zooms_version(),
+            view: editor.view(),
+            is_modified: editor.is_modified(),
+            selection: editor.selection().clone(),
+            slides: editor.selected_slides().to_vec(),
+        }
+    }
+
+    fn change_to(&self, editor: &Editor) -> SessionChange {
+        SessionChange {
+            document: editor.version() != self.version || editor.zooms_version() != self.zooms,
+            view: editor.view() != self.view,
+            selection: *editor.selection() != self.selection,
+            slides: editor.selected_slides() != self.slides,
+            options: editor.is_modified() != self.is_modified,
+            reset: false,
+            spelling: false,
+        }
+    }
+}
+
+/// Puts what is kept beside a presentation into it.
+type Completion = Rc<dyn Fn(&mut Editor)>;
+
 /// An editor of a presentation with what its controls share: the clipboard, the copied format and
 /// the options. All controls of one window hold the same session.
 pub struct PresentationSession {
@@ -82,6 +121,9 @@ pub struct PresentationSession {
     is_previewing: Cell<bool>,
     color_picker: RefCell<Option<TakeColor>>,
     spelling: Spelling,
+    /// What was there before the edits that are told of together.
+    held: RefCell<Option<Before>>,
+    completion: RefCell<Option<Completion>>,
     weak: Weak<Self>,
 }
 
@@ -112,6 +154,8 @@ impl PresentationSession {
             is_previewing: Cell::new(false),
             color_picker: RefCell::default(),
             spelling: Spelling::default(),
+            held: RefCell::default(),
+            completion: RefCell::default(),
             weak: Weak::clone(weak),
         })
     }
@@ -155,25 +199,39 @@ impl PresentationSession {
     fn change<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
         let (result, change) = {
             let mut editor = self.editor.borrow_mut();
-            let (version, view, modified) = (editor.version(), editor.view(), editor.is_modified());
-            let zooms = editor.zooms_version();
-            let (selection, slides) = (editor.selection().clone(), editor.selected_slides().to_vec());
+            let before = self.held.take().unwrap_or_else(|| Before::of(&editor));
             let result = edit(&mut editor);
-            let change = SessionChange {
-                document: editor.version() != version || editor.zooms_version() != zooms,
-                view: editor.view() != view,
-                selection: *editor.selection() != selection,
-                slides: editor.selected_slides() != slides,
-                options: editor.is_modified() != modified,
-                reset: false,
-                spelling: false,
-            };
-            (result, change)
+            (result, before.change_to(&editor))
         };
         if change.is_any() {
             self.raise(change);
         }
         result
+    }
+
+    /// Changes something, and tells of it with the next edits together: soon, or when
+    /// [`tell_held`](Self::tell_held) is called. A program that makes many small edits is fast with it.
+    pub fn edit_held<T>(&self, edit: impl FnOnce(&mut Editor) -> T) -> T {
+        self.preview(None);
+        let mut editor = self.editor.borrow_mut();
+        if self.held.borrow().is_none() {
+            *self.held.borrow_mut() = Some(Before::of(&editor));
+            let weak = self.downgrade();
+            let tell = move || {
+                if let Some(this) = weak.upgrade() {
+                    this.tell_held();
+                }
+            };
+            Dispatcher::ui_thread().post_local(tell, DispatcherPriority::RENDER);
+        }
+        edit(&mut editor)
+    }
+
+    /// Tells every control of the edits that were held.
+    pub fn tell_held(&self) {
+        if self.held.borrow().is_some() {
+            self.change(|_| {});
+        }
     }
 
     /// Calls a handler after every change, until the subscription is dropped.
@@ -217,6 +275,8 @@ impl PresentationSession {
             *editor = Editor::new(renderer, document);
             editor.set_now(Some(now()));
             *self.path.borrow_mut() = path.map(Path::to_owned);
+            self.held.take();
+            self.completion.take();
         }
         self.raise(SessionChange {
             document: true,
@@ -246,8 +306,20 @@ impl PresentationSession {
     /// The presentation as it is now, to save it, to show it and so on. The pictures of its zooms are
     /// those of their slides as they are now.
     pub fn document(&self) -> Presentation {
-        self.change(Editor::update_zooms);
+        let completion = self.completion.borrow().clone();
+        self.change(|editor| {
+            editor.update_zooms();
+            if let Some(complete) = completion {
+                complete(editor);
+            }
+        });
         self.read(|editor| editor.document().clone())
+    }
+
+    /// Lets something that is kept beside the presentation get into it when it is saved, such as its
+    /// macros, until another document is opened.
+    pub fn set_completion(&self, completion: Option<Completion>) {
+        *self.completion.borrow_mut() = completion;
     }
 
     pub fn renderer(&self) -> Rc<SlideRenderer> {

@@ -28,6 +28,7 @@
 
 mod app;
 mod binary;
+mod change;
 mod codepage;
 mod compress;
 mod designer;

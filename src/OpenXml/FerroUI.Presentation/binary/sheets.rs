@@ -490,6 +490,9 @@ pub(crate) fn open(bytes: &[u8], password: Option<&str>) -> Result<Presentation,
     let mut presentation = presentation.map_err(|_| OpenError::Damaged("its slides cannot be read"))?;
     super::properties::show(&mut presentation, &source);
     super::comments::add(&mut presentation, comments);
+    if let Some(macros) = source.macros() {
+        presentation.set_macros(Some(macros.into()));
+    }
     Ok(presentation)
 }
 
