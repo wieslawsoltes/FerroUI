@@ -42,6 +42,17 @@ pub trait IVelloGpu {
         rendering_modes: &[VelloRenderingMode],
     ) -> Option<Rc<dyn IRenderTarget>>;
 
+    /// Variant of [`Self::try_create_render_target`] that threads an explicit
+    /// `use_opacity_save_layer` setting into created window render targets.
+    fn try_create_render_target_with_opacity_save_layer(
+        self: Rc<Self>,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        rendering_modes: &[VelloRenderingMode],
+        _use_opacity_save_layer: Option<bool>,
+    ) -> Option<Rc<dyn IRenderTarget>> {
+        self.try_create_render_target(surfaces, rendering_modes)
+    }
+
     /// Whether a render target can be created for one of the surfaces now.
     fn is_ready_to_create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> bool;
 

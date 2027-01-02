@@ -131,6 +131,7 @@ impl WindowFrame {
 pub(crate) struct WindowFrames {
     device: Arc<VelloWgpuDevice>,
     rendering_modes: Vec<VelloRenderingMode>,
+    use_opacity_save_layer: Option<bool>,
     /// The frame of the window, once a frame was drawn: of the size and
     /// the scaling of the last frame.
     frame: RefCell<Option<Rc<WindowFrame>>>,
@@ -138,7 +139,12 @@ pub(crate) struct WindowFrames {
 
 impl WindowFrames {
     pub(crate) fn new(device: Arc<VelloWgpuDevice>, rendering_modes: Vec<VelloRenderingMode>) -> Self {
-        Self { device, rendering_modes, frame: RefCell::new(None) }
+        Self { device, rendering_modes, use_opacity_save_layer: None, frame: RefCell::new(None) }
+    }
+
+    pub(crate) fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: Option<bool>) -> Self {
+        self.use_opacity_save_layer = use_opacity_save_layer;
+        self
     }
 
     /// The frame of the window for a texture of `pixel_size` at `dpi`: the
@@ -158,24 +164,33 @@ impl WindowFrames {
             let device = &self.device;
             let mode = window_rendering_mode(device, &self.rendering_modes);
             *frame = Some(Rc::new(match DeviceSurfaceRenderTarget::is_available(mode, device) {
-                true => WindowFrame::Device(DeviceSurfaceRenderTarget::new(
-                    device.clone(),
-                    mode,
-                    pixel_size,
-                    dpi,
-                    self.rendering_modes.clone(),
-                    false,
-                )),
-                false => WindowFrame::Memory(
-                    SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+                true => {
+                    let mut target = DeviceSurfaceRenderTarget::new(
+                        device.clone(),
+                        mode,
+                        pixel_size,
+                        dpi,
+                        self.rendering_modes.clone(),
+                        false,
+                    );
+                    if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                        target = target.with_use_opacity_save_layer(use_opacity_save_layer);
+                    }
+                    WindowFrame::Device(target)
+                }
+                false => {
+                    let mut target = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
                         width: pixel_size.width,
                         height: pixel_size.height,
                         dpi,
                         rendering_modes: vec![VelloRenderingMode::Cpu],
                         use_scaled_drawing: false,
-                    }),
-                    RefCell::new(None),
-                ),
+                    });
+                    if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+                        target = target.with_use_opacity_save_layer(use_opacity_save_layer);
+                    }
+                    WindowFrame::Memory(target, RefCell::new(None))
+                }
             }));
         }
 

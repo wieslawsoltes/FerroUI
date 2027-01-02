@@ -2,6 +2,7 @@ use crate::helpers::ComResultExt;
 use crate::interop::*;
 use crate::top_level_impl::{
     top_level_of, impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent,
+    TopLevelServices,
 };
 use crate::window_impl::WindowImpl;
 use crate::window_impl_base::{impl_window_base_contract, WindowBaseImpl, WindowBaseParent, WindowEventsParent};
@@ -38,10 +39,14 @@ fn root_parent(mut parent: Rc<dyn ITopLevelImpl>) -> Rc<dyn ITopLevelImpl> {
 }
 
 impl PopupImpl {
-    pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, parent: Rc<dyn ITopLevelImpl>) -> Rc<PopupImpl> {
+    pub(crate) fn new(
+        factory: ComPtr<IFerroNativeFactory>,
+        parent: Rc<dyn ITopLevelImpl>,
+        services: TopLevelServices,
+    ) -> Rc<PopupImpl> {
         let this = Rc::new_cyclic(|weak_self| PopupImpl {
             weak_self: weak_self.clone(),
-            base: WindowBaseImpl::new(factory.clone()),
+            base: WindowBaseImpl::new(factory.clone(), services),
             parent: parent.clone(),
             native: RefCell::new(None),
             popup_positioner: RefCell::new(None),
@@ -111,7 +116,7 @@ impl TopLevelParent for PopupImpl {
 
     fn create_popup_core(&self) -> Option<Rc<dyn IPopupImpl>> {
         let this: Rc<dyn ITopLevelImpl> = self.weak_self.upgrade()?;
-        Some(PopupImpl::new(self.top_level().factory().clone(), this))
+        Some(PopupImpl::new(self.top_level().factory().clone(), this, self.top_level().services()))
     }
 
     fn set_frame_theme_variant_core(&self, theme_variant: Option<PlatformThemeVariant>) {

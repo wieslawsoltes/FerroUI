@@ -499,3 +499,7 @@
 498	method ferroui_browser::BrowserWindowImpl::top_level_impl
 499	static_method ferroui_browser::BrowserPlatform::new
 500	constructor ferroui_browser::BrowserWindowingPlatform::with_options
+501	method ferroui_browser::BrowserWindowingPlatform::screens
+502	method ferroui_browser::BrowserWindowingPlatform::cursor_factory
+503	method ferroui_browser::BrowserWindowingPlatform::platform_settings
+504	method ferroui_browser::BrowserWindowingPlatform::icon_loader

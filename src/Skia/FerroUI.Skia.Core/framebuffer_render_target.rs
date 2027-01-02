@@ -31,6 +31,7 @@ ferroui_rendering_contracts::ferro_thread_local! {
 /// acceleration available.
 pub struct FramebufferRenderTarget {
     use_scaled_drawing: bool,
+    use_opacity_save_layer: Option<bool>,
     state: RefCell<SurfaceState>,
     render_target: RefCell<Option<Rc<dyn IFramebufferRenderTarget>>>,
     had_conversion_shim: Cell<bool>,
@@ -50,6 +51,7 @@ impl FramebufferRenderTarget {
     pub fn from_render_target(render_target: Rc<dyn IFramebufferRenderTarget>, use_scaled_drawing: bool) -> Self {
         Self {
             use_scaled_drawing,
+            use_opacity_save_layer: None,
             state: RefCell::new(SurfaceState {
                 current_image_info: None,
                 current_props: None,
@@ -69,6 +71,12 @@ impl FramebufferRenderTarget {
     /// greyscale text; docs/porting/text-rendering.md).
     pub fn with_text_rendering(mut self, text_rendering: TextRenderingSource) -> Self {
         self.text_rendering = text_rendering;
+        self
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this target.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
         self
     }
 
@@ -213,7 +221,15 @@ impl IRenderTarget for FramebufferRenderTarget {
         }
         disposables.push(Box::new(move || framebuffer.dispose()));
 
-        (Box::new(DrawingContextImpl::new(create_info, disposables)), properties)
+        (
+            Box::new(DrawingContextImpl::with_frame_end_and_opacity_save_layer(
+                create_info,
+                disposables,
+                None,
+                self.use_opacity_save_layer,
+            )),
+            properties,
+        )
     }
 
     #[cfg(test)]
