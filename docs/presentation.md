@@ -106,6 +106,8 @@ history until it is taken.
 - **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
   preview on the slide.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
+- **Protection:** a password to modify, and the mark that a presentation is final. Such a presentation
+  is open for reading, and a bar above the slide says how to change it.
 
 Screen readers find the slide with its shapes, texts and tables, and can select and read them.
 

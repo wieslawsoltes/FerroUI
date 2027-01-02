@@ -19,7 +19,9 @@ use ferroui_drawingml::looks::{bevel_presets, EffectGroup, EffectPreset, Picture
 use ferroui_drawingml::picture::{Blip, PictureEffect, PictureFill};
 use ferroui_drawingml::properties::{Geometry, ShapeProperties, ShapeStyle, StyleEffect};
 use ferroui_drawingml::table::{BuiltInStyle, Table};
-use ferroui_drawingml::text::{BodyProperties, CharacterProperties, TextBody};
+use ferroui_drawingml::text::{
+    BodyProperties, CharacterProperties, ParagraphProperties, TextAlignment, TextAnchor, TextBody,
+};
 use ferroui_drawingml::three_d::{Scene3D, Shape3D};
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_drawingml::xml::Named as _;
@@ -439,10 +441,13 @@ const TABLE: Size = Size { width: 132.0, height: 96.0 };
 
 fn sample_table(style: &str) -> Shape {
     let mut table = Table::new(5, 5, pixels_to_emu(TABLE.width - 8.0), style);
-    let mut text = TextBody::new("");
+    // A dash in every cell: a style can be without lines and colors.
+    let mut text = TextBody::new("\u{2014}");
+    let small = CharacterProperties { size: Some(600), ..CharacterProperties::default() };
+    text.format_characters(text.all(), &small);
     for paragraph in &mut text.paragraphs {
-        let small = CharacterProperties { size: Some(100), ..CharacterProperties::default() };
-        Arc::make_mut(paragraph).end = Some(Arc::new(small));
+        let centered = ParagraphProperties { alignment: Some(TextAlignment::Center), ..Default::default() };
+        Arc::make_mut(paragraph).properties = Arc::new(centered);
     }
     let text = Arc::new(text);
     for row in &mut table.rows {
@@ -453,6 +458,7 @@ fn sample_table(style: &str) -> Shape {
             cell.text = Some(Arc::clone(&text));
             let mut properties = cell.properties.as_deref().cloned().unwrap_or_default();
             (properties.top, properties.bottom) = (Some(0), Some(0));
+            properties.anchor = Some(TextAnchor::Center);
             cell.properties = Some(Arc::new(properties));
         }
     }

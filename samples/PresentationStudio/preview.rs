@@ -12,6 +12,7 @@ use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
 #[cfg(target_os = "linux")]
+use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml_charts::{ChartKind, Part, Stacking};
@@ -194,7 +195,37 @@ fn main() {
                     fill="#fff"/></g></svg>"##;
                 editor.insert_picture(&image.to_vec().into(), "Two circles", Some(Point::new(700.0, 420.0)));
             });
+            run(1_500);
+            assert!(ribbon.select_tab_id("picture"), "the picture has a tab");
             save(&window, &folder.join("merged.png"));
+            studio.session().edit(|editor| {
+                editor.new_slide(None);
+                editor.insert_table(4, 5, None, BuiltInStyle::DEFAULT);
+            });
+            run(1_500);
+            for tab in ["tableDesign", "tableLayout"] {
+                assert!(ribbon.select_tab_id(tab), "the table has tabs");
+                save(&window, &folder.join(format!("{tab}.png")));
+            }
+            for flyout in [F::Languages] {
+                let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("there are choices");
+                let menu = Window::new();
+                menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
+                menu.set_content(Some(Rc::new(content)));
+                menu.show();
+                run(200);
+                save(&menu, &folder.join(format!("flyout-{}.png", flyout.name())));
+                menu.close();
+            }
+            studio.editor().execute(EditorCommand::MasterView);
+            run(1_500);
+            assert!(ribbon.select_tab_id("master"), "the masters have a tab");
+            save(&window, &folder.join("master.png"));
+            studio.editor().execute(EditorCommand::CloseMaster);
+            studio.editor().execute(EditorCommand::MarkAsFinal);
+            run(1_500);
+            save(&window, &folder.join("final.png"));
+            studio.editor().execute(EditorCommand::EditAnyway);
             ribbon.set_is_backstage_open(true);
             run(200);
             for page in ["New", "Open", "Info", "Print", "Export"] {

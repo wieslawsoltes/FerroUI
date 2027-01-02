@@ -1,7 +1,7 @@
 //! Tests of the whole editor: its commands, panes, menus and questions.
 
 use super::menus::Entry;
-use super::{EditorPane, EditorStatus, EditorView, PresentationEditor};
+use super::{EditorPane, EditorStatus, EditorView, PresentationEditor, Protection};
 use crate::commands::EditorCommand as C;
 use crate::slide_list::ListTarget;
 use crate::tests::{run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
@@ -1119,5 +1119,71 @@ fn wrong_words_are_marked_and_corrected() {
         assert!(!stage.control.notes_box().is_spell_check_enabled());
         assert!(!session.checks_spelling() && canvas.mistakes(session).is_empty());
         stage.close();
+    });
+}
+
+#[test]
+fn a_final_presentation_is_changed_only_when_the_user_wants_to() {
+    run(|| {
+        let stage = stage();
+        let shape = stage.add("One");
+        stage.select(&[shape]);
+        assert!(stage.control.status().unwrap().is_enabled(C::Delete));
+        stage.execute(C::MarkAsFinal);
+        assert_eq!(stage.control.protection(), Some(Protection::Final));
+        let status = stage.control.status().unwrap();
+        assert!(status.is_checked(C::MarkAsFinal) && !status.is_enabled(C::Delete) && !status.is_enabled(C::Undo));
+        assert!(stage.control.slide_editor().is_read_only() && stage.control.notes_box().is_read_only());
+        // Not even what the application allows helps.
+        stage.control.set_is_read_only(true);
+        assert!(!stage.control.status().unwrap().is_enabled(C::EditAnyway));
+        stage.control.set_is_read_only(false);
+        assert!(stage.control.slide_editor().is_read_only());
+        stage.press("Edit Anyway");
+        assert_eq!(stage.control.protection(), None);
+        assert!(stage.control.status().unwrap().is_enabled(C::Delete) && !stage.control.slide_editor().is_read_only());
+        assert!(!stage.session.read(|editor| editor.document().is_final()));
+    });
+}
+
+#[test]
+fn a_password_to_modify_is_asked_for() {
+    run(|| {
+        let stage = stage();
+        stage.add("One");
+        stage.execute(C::ModifyPassword);
+        let type_both = |first: &str, second: &str| {
+            let boxes: Vec<Ref<TextBox>> =
+                stage.all::<TextBox>().into_iter().filter(|input| input.password_char() != '\0').collect();
+            assert_eq!(boxes.len(), 2);
+            boxes[0].set_text(Some(first));
+            boxes[1].set_text(Some(second));
+            stage.control.accept_dialog();
+            settle();
+        };
+        type_both("one", "two");
+        assert!(stage.control.has_dialog(), "two different passwords are no password");
+        type_both("one", "one");
+        assert!(!stage.control.has_dialog());
+        // Who sets the password can go on.
+        assert_eq!(stage.control.protection(), None);
+        assert!(stage.session.read(|editor| editor.document().has_write_password()));
+
+        let saved = stage.session.document().save().unwrap();
+        stage.session.open(Presentation::open(saved).unwrap(), None);
+        settle();
+        assert_eq!(stage.control.protection(), Some(Protection::Password));
+        assert!(stage.control.has_dialog() && stage.control.slide_editor().is_read_only());
+        stage.window.key_text_input("two");
+        stage.key(Key::Enter, NONE);
+        assert!(stage.control.has_dialog() && stage.control.slide_editor().is_read_only());
+        stage.key(Key::Escape, NONE);
+        assert!(!stage.control.has_dialog() && !stage.control.status().unwrap().is_enabled(C::NewSlide));
+        stage.press("Enter Password…");
+        stage.window.key_text_input("one");
+        stage.key(Key::Enter, NONE);
+        assert!(!stage.control.has_dialog() && !stage.control.slide_editor().is_read_only());
+        stage.execute(C::NewSlide);
+        assert_eq!(stage.control.protection(), None);
     });
 }

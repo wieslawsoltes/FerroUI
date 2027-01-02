@@ -300,7 +300,7 @@ impl Pane for SpellingPane {
                 }
             })
         });
-        self.control.set_is_enabled(editor.is_some_and(|editor| !editor.is_read_only()));
+        self.control.set_is_enabled(editor.is_some_and(|editor| !editor.is_locked()));
         *self.session.borrow_mut() = session;
         self.look(true);
     }

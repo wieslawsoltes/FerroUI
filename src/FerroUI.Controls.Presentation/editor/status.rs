@@ -55,7 +55,12 @@ pub struct EditorStatus {
     pub undo: Option<&'static str>,
     pub redo: Option<&'static str>,
     pub is_modified: bool,
+    /// Whether nothing can be changed.
     pub is_read_only: bool,
+    /// Whether the author said that the presentation is finished.
+    pub is_final: bool,
+    /// Whether the presentation can be changed once the user wants to, or has given a password.
+    pub is_protected: bool,
     /// What the selected text has in common.
     pub text: TextFormat,
     pub text_color: Option<Color>,
@@ -138,7 +143,9 @@ impl EditorStatus {
                 undo: editor.undo_name(),
                 redo: editor.redo_name(),
                 is_modified: editor.is_modified(),
-                is_read_only: owner.is_read_only(),
+                is_read_only: owner.is_locked(),
+                is_final: document.is_final(),
+                is_protected: owner.protection().is_some() && !owner.is_read_only(),
                 text: editor.text_format(),
                 text_color: editor.text_color(),
                 is_in_text: selection.text.is_some(),
@@ -227,6 +234,8 @@ impl EditorStatus {
         let is_open = match command {
             // What changes nothing.
             C::NewPresentation | C::Open | C::Save | C::SaveAs | C::Find => return true,
+            C::EditAnyway => return self.is_protected,
+            C::MarkAsFinal if self.is_final => return self.is_protected,
             C::ExportPdf | C::ExportPictures | C::Print => return slides > 0,
             C::ExportSelection => return has_shapes,
             C::Copy => return has_shapes || has_slide,
@@ -249,7 +258,8 @@ impl EditorStatus {
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
-            C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 | C::Notes => return true,
+            C::ZoomIn | C::ZoomOut | C::ZoomToFit | C::ZoomTo100 => return true,
+            C::Notes => return has_slide && self.is_sheet_shown(),
             C::CloseMaster => return self.is_master(),
             C::ShowFromStart | C::ShowFromCurrent | C::PresenterView | C::RehearseTimings => return slides > 0,
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
@@ -257,6 +267,7 @@ impl EditorStatus {
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
+            C::ModifyPassword | C::MarkAsFinal => true,
             C::Undo => self.undo.is_some(),
             C::Redo => self.redo.is_some(),
             C::Cut | C::Delete | C::Duplicate => has_shapes || has_slide,
@@ -429,6 +440,7 @@ impl EditorStatus {
             C::ShowComments => self.options.shows_comments,
             C::Spelling => self.pane == Some(EditorPane::Spelling),
             C::CheckSpelling => self.options.checks_spelling,
+            C::MarkAsFinal => self.is_final,
             C::SkipSpelling => characters.no_proof == Some(true),
             C::SnapToGrid => self.snap.grid.is_some(),
             C::SmartGuides => self.snap.to_shapes,
@@ -514,6 +526,7 @@ impl EditorStatus {
                 | C::ShowComments
                 | C::Spelling
                 | C::CheckSpelling
+                | C::MarkAsFinal
                 | C::SkipSpelling
                 | C::SnapToGrid
                 | C::SmartGuides

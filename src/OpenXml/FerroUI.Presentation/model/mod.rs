@@ -10,6 +10,7 @@ mod import;
 mod lists;
 mod placeholder;
 mod presentation;
+mod protection;
 mod scale;
 mod shape;
 mod sheet;

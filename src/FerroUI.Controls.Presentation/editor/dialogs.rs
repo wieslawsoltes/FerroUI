@@ -24,6 +24,7 @@ use std::rc::Rc;
 /// The question that is open.
 pub(super) struct Dialog {
     accept: Rc<dyn Fn(&PresentationEditor) -> bool>,
+    number: u32,
     /// What had the focus before.
     focused: Option<WeakRef<InputElement>>,
 }
@@ -52,7 +53,7 @@ impl Questions {
         self.add(row);
     }
 
-    fn text(&self, name: &str, value: &str) -> Ref<TextBox> {
+    pub(super) fn text(&self, name: &str, value: &str) -> Ref<TextBox> {
         let input = TextBox::new();
         input.set_text(Some(value));
         self.row(name, input.clone());
@@ -162,6 +163,8 @@ impl PresentationEditor {
         accept: impl Fn(&Self, bool) -> bool + 'static,
     ) -> bool {
         self.close_dialog();
+        let number = self.dialogs.get();
+        self.dialogs.set(number + 1);
         #[allow(clippy::type_complexity)]
         let accept: Rc<dyn Fn(&Self, bool) -> bool> = Rc::new(accept);
         let panel = StackPanel::new();
@@ -183,7 +186,7 @@ impl PresentationEditor {
             let (weak, accept, answer) = (self.to_ref().downgrade(), Rc::clone(&accept), *answer);
             let button = button(name, move || {
                 if let Some(this) = weak.upgrade().filter(|this| accept(this, answer)) {
-                    this.close_dialog();
+                    this.close_dialog_of(number);
                 }
             });
             if !answer || answers.len() == 1 {
@@ -215,6 +218,7 @@ impl PresentationEditor {
         let focused = top_level.and_then(|top_level| top_level.focus_manager().get_focused_element());
         *self.dialog.borrow_mut() = Some(Dialog {
             accept: Rc::new(move |this| accept(this, false)),
+            number,
             focused: focused.map(|focused| focused.downgrade()),
         });
         // The questions are in the window only when the place for them is measured.
@@ -239,8 +243,16 @@ impl PresentationEditor {
 
     /// Does what the open question asks for, as its button does.
     pub fn accept_dialog(&self) {
-        let accept = self.dialog.borrow().as_ref().map(|dialog| Rc::clone(&dialog.accept));
-        if accept.is_some_and(|accept| accept(self)) {
+        let open = self.dialog.borrow().as_ref().map(|dialog| (Rc::clone(&dialog.accept), dialog.number));
+        let Some((accept, number)) = open else { return };
+        if accept(self) {
+            self.close_dialog_of(number);
+        }
+    }
+
+    /// Closes a question that was answered, and not another one that the answer led to.
+    fn close_dialog_of(&self, number: u32) {
+        if self.dialog.borrow().as_ref().is_some_and(|dialog| dialog.number == number) {
             self.close_dialog();
         }
     }

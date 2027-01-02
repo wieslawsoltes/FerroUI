@@ -173,6 +173,11 @@ impl Editor {
         self.state.version != self.saved
     }
 
+    /// Says that the file is not as the document any more, when something changed that is not in it.
+    pub fn mark_changed(&mut self) {
+        self.saved = u64::MAX;
+    }
+
     /// Says that the document was saved as it is now.
     pub fn mark_saved(&mut self) {
         self.saved = self.state.version;

@@ -72,7 +72,8 @@ pub use canvas::{EditorTool, NodeCommand, SlideCanvas, SlideOverlay};
 pub use clipboard::PasteOption;
 pub use commands::EditorCommand;
 pub use editor::{
-    ChartStatus, DiagramStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus, PresentationEditor,
+    ChartStatus, DiagramStatus, EditorPane, EditorRequest, EditorStatus, EditorView, EquationStatus,
+    PresentationEditor, Protection,
 };
 pub use export::ExportOptions;
 pub use ferroui_controls_office::{GradientBar, StopChange};

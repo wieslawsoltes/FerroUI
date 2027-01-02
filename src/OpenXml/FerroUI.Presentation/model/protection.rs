@@ -1,0 +1,101 @@
+//! What keeps a presentation from being changed by mistake: the password to modify it, and the mark
+//! that it is final. Neither encrypts anything; a program that does not ask can change the file.
+
+use super::Presentation;
+use ferroui_openxml::password::{self, HashAlgorithm};
+use ferroui_openxml::properties::{CustomProperties, CustomValue};
+use ferroui_openxml::{Element, Ns, Package};
+use std::sync::Arc;
+
+/// The custom property of a presentation that is final, and what its status says then.
+const FINAL: &str = "_MarkAsFinal";
+const FINAL_STATUS: &str = "Final";
+/// How often the hash of a new password is made again.
+const ROUNDS: u32 = 100_000;
+/// More rounds than any program asks for would only keep the user waiting.
+const MOST_ROUNDS: u32 = 10_000_000;
+
+/// The hash of a password, in the attributes of Office or in the ones of ISO/IEC 29500.
+struct Verifier {
+    algorithm: HashAlgorithm,
+    salt: Vec<u8>,
+    hash: Vec<u8>,
+    rounds: u32,
+}
+
+impl Verifier {
+    fn read(element: &Element) -> Option<Self> {
+        let either = |names: [&str; 2]| names.into_iter().find_map(|name| element.attr(name));
+        Some(Self {
+            algorithm: HashAlgorithm::parse(either(["cryptAlgorithmSid", "algorithmName"])?.trim())?,
+            salt: password::from_base64(either(["saltData", "saltValue"])?)?,
+            hash: password::from_base64(either(["hashData", "hashValue"])?)?,
+            rounds: either(["spinCount", "spinValue"])?.trim().parse().ok()?,
+        })
+    }
+
+    fn accepts(&self, password: &str) -> bool {
+        password::hash(self.algorithm, password, &self.salt, self.rounds.min(MOST_ROUNDS)) == self.hash
+    }
+}
+
+/// Whether the properties of a file say that it is final.
+pub(super) fn is_final(package: &Package) -> bool {
+    let properties = CustomProperties::read(package).unwrap_or_default();
+    matches!(properties.get(FINAL), Some(CustomValue::Boolean(true)))
+}
+
+impl Presentation {
+    /// Whether a password is needed to change the presentation. Without it, it can be looked at.
+    pub fn has_write_password(&self) -> bool {
+        self.root().child_local("modifyVerifier").is_some()
+    }
+
+    /// Whether a password is the one to change the presentation with. Every one is when none was set.
+    pub fn accepts_write_password(&self, password: &str) -> bool {
+        let Some(element) = self.root().child_local("modifyVerifier") else { return true };
+        Verifier::read(element).is_some_and(|verifier| verifier.accepts(password))
+    }
+
+    /// Sets the password to change the presentation with, or takes it away.
+    pub fn set_write_password(&mut self, password: Option<&str>) {
+        let verifier = password.filter(|password| !password.is_empty()).map(|password| {
+            let algorithm = HashAlgorithm::Sha512;
+            let salt = password::salt();
+            let hash = password::hash(algorithm, password, &salt, ROUNDS);
+            Element::new(Ns::P, "modifyVerifier")
+                .with_attr("cryptProviderType", "rsaAES")
+                .with_attr("cryptAlgorithmClass", "hash")
+                .with_attr("cryptAlgorithmType", "typeAny")
+                .with_attr("cryptAlgorithmSid", "14")
+                .with_attr("spinCount", ROUNDS.to_string())
+                .with_attr("saltData", password::to_base64(&salt))
+                .with_attr("hashData", password::to_base64(&hash))
+        });
+        self.set_root_child("modifyVerifier", verifier);
+    }
+
+    /// Whether the author said that the presentation is finished.
+    pub fn is_final(&self) -> bool {
+        self.is_final
+    }
+
+    /// Says that the presentation is finished, or that it is not.
+    pub fn set_final(&mut self, value: bool) {
+        if self.is_final == value {
+            return;
+        }
+        self.is_final = value;
+        let mut custom = self.custom_properties();
+        custom.items.retain(|(name, _)| !name.eq_ignore_ascii_case(FINAL));
+        let mut properties = (*self.properties).clone();
+        if value {
+            custom.items.push((FINAL.into(), CustomValue::Boolean(true)));
+            properties.content_status = Some(FINAL_STATUS.into());
+        } else if properties.content_status.as_deref() == Some(FINAL_STATUS) {
+            properties.content_status = None;
+        }
+        custom.write(Arc::make_mut(&mut self.package));
+        self.set_properties(properties);
+    }
+}

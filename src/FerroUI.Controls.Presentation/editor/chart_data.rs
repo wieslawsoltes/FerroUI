@@ -205,7 +205,7 @@ impl PresentationEditor {
     /// Opens the data of the selected chart under the slide.
     pub(crate) fn open_chart_data(&self) -> bool {
         let Some(session) = self.session() else { return false };
-        let Some(chart) = session.read(|editor| editor.selected_chart()).filter(|_| !self.is_read_only()) else {
+        let Some(chart) = session.read(|editor| editor.selected_chart()).filter(|_| !self.is_locked()) else {
             return false;
         };
         let Some(data) = ChartData::open(self, &session, chart) else {

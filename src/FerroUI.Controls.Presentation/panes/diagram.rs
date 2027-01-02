@@ -77,7 +77,7 @@ impl Pane for DiagramPane {
             session.changed(move |_| show(&outline, &hint))
         });
         self.outline.set_source(session.map(|session| Rc::new(Selected(session)) as Rc<dyn DiagramSource>));
-        self.outline.set_is_enabled(editor.is_some_and(|editor| !editor.is_read_only()));
+        self.outline.set_is_enabled(editor.is_some_and(|editor| !editor.is_locked()));
         show(&self.outline, &self.hint);
     }
 }

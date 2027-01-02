@@ -3,6 +3,7 @@ use ferroui_drawingml::properties::Geometry;
 use ferroui_drawingml::table::Table;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
+use ferroui_openxml::password::HashAlgorithm;
 use ferroui_openxml::{ct, rel, schema, Element, Ns, Package};
 use std::sync::Arc;
 
@@ -298,6 +299,49 @@ fn custom_shows_keep_their_slides() {
     let shows = reopened(&presentation).custom_shows();
     assert_eq!(shows.len(), 1);
     assert_eq!(shows[0].slides, [Arc::clone(&show.slides[0]), Arc::clone(&show.slides[2])]);
+}
+
+#[test]
+fn a_password_to_modify_is_kept() {
+    let mut presentation = with_slides(1);
+    assert!(!presentation.has_write_password() && presentation.accepts_write_password("any"));
+    presentation.set_write_password(Some("Żółw 1"));
+    let mut presentation = reopened(&presentation);
+    assert!(presentation.has_write_password());
+    assert!(presentation.accepts_write_password("Żółw 1"));
+    assert!(!presentation.accepts_write_password("żółw 1") && !presentation.accepts_write_password(""));
+    presentation.set_write_password(None);
+    assert!(!reopened(&presentation).has_write_password());
+}
+
+#[test]
+fn passwords_of_both_kinds_of_attributes_are_read() {
+    // The same hash in the attributes of Office and in the ones of ISO/IEC 29500.
+    let salt = ferroui_openxml::password::to_base64(b"0123456789abcdef");
+    let hash = ferroui_openxml::password::hash(HashAlgorithm::Sha256, "a", b"0123456789abcdef", 10);
+    let hash = ferroui_openxml::password::to_base64(&hash);
+    let older = [("cryptAlgorithmSid", "12"), ("spinCount", "10"), ("saltData", &salt), ("hashData", &hash)];
+    let newer = [("algorithmName", "SHA-256"), ("spinValue", "10"), ("saltValue", &salt), ("hashValue", &hash)];
+    for attributes in [older, newer] {
+        let mut presentation = with_slides(1);
+        let element = Element::new(Ns::P, "modifyVerifier");
+        let element = attributes.into_iter().fold(element, |element, (name, value)| element.with_attr(name, value));
+        presentation.set_root_child("modifyVerifier", Some(element));
+        assert!(presentation.accepts_write_password("a") && !presentation.accepts_write_password("b"));
+    }
+}
+
+#[test]
+fn a_final_presentation_stays_final() {
+    let mut presentation = with_slides(1);
+    assert!(!presentation.is_final());
+    presentation.set_final(true);
+    let mut presentation = reopened(&presentation);
+    assert!(presentation.is_final());
+    assert_eq!(presentation.properties.content_status.as_deref(), Some("Final"));
+    presentation.set_final(false);
+    let presentation = reopened(&presentation);
+    assert!(!presentation.is_final() && presentation.properties.content_status.is_none());
 }
 
 #[test]

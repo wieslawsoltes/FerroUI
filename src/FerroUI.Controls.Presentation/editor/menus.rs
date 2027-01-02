@@ -210,7 +210,7 @@ impl PresentationEditor {
 
     /// What can be done with a wrong word at the caret.
     fn spelling_menu(&self) -> Vec<Entry> {
-        let found = self.session().filter(|_| !self.is_read_only()).and_then(|session| {
+        let found = self.session().filter(|_| !self.is_locked()).and_then(|session| {
             let found = session.misspelling_at_caret()?;
             Some((session, found))
         });

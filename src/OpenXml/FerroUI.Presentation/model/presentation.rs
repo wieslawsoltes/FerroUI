@@ -110,6 +110,8 @@ pub struct Presentation {
     /// The properties of the document: the title, the author and so on.
     pub properties: Arc<CoreProperties>,
     are_properties_changed: bool,
+    /// Whether its author said that it is finished.
+    pub(super) is_final: bool,
     /// The parts that were added since the file was opened.
     added: Vec<Arc<str>>,
 }
@@ -205,6 +207,7 @@ impl Presentation {
             default_text: Arc::new(default_text),
             properties: Arc::new(CoreProperties::read(&package).unwrap_or_default()),
             are_properties_changed: false,
+            is_final: super::protection::is_final(&package),
             added: Vec::new(),
             root: Arc::new(root),
             is_root_changed: false,
@@ -243,6 +246,15 @@ impl Presentation {
     fn root_mut(&mut self) -> &mut Element {
         self.is_root_changed = true;
         Arc::make_mut(&mut self.root)
+    }
+
+    pub(super) fn root(&self) -> &Element {
+        &self.root
+    }
+
+    /// Puts an element of the presentation itself in its place, or takes it away.
+    pub(super) fn set_root_child(&mut self, name: &str, element: Option<Element>) {
+        set_child(self.root_mut(), &ORDER, &[name], element);
     }
 
     /// Sets the size of the slides. What is on them stays where it is; see

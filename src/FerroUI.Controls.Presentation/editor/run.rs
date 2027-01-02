@@ -1,6 +1,6 @@
 //! What the commands do.
 
-use super::{EditorPane, EditorView, PresentationEditor};
+use super::{EditorPane, EditorView, PresentationEditor, Protection};
 use crate::canvas::EditorTool;
 use crate::clipboard::{keep, paste, PasteOption};
 use crate::commands::EditorCommand;
@@ -201,8 +201,12 @@ impl PresentationEditor {
             // File
             C::NewPresentation => self.new_presentation(),
             C::Open => self.open_file(),
-            C::Save => self.save_file(false),
+            // What could not be changed can only be copied.
+            C::Save => self.save_file(self.protection() == Some(Protection::Password)),
             C::SaveAs => self.save_file(true),
+            C::ModifyPassword => self.ask_for_write_password(),
+            C::MarkAsFinal => self.mark_as_final(!session.read(|editor| editor.document().is_final())),
+            C::EditAnyway => self.edit_anyway(),
             C::ExportPdf => self.export_pdf(),
             C::ExportPictures => self.export_pictures(),
             C::ExportSelection => self.export_selection(),

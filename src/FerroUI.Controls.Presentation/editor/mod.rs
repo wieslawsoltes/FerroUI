@@ -6,6 +6,7 @@ mod dialogs;
 mod files;
 pub(crate) mod menus;
 mod preview;
+mod protection;
 mod reuse;
 mod run;
 mod status;
@@ -37,9 +38,11 @@ use ferroui_base::{
 use ferroui_controls::primitives::{
     TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
 };
-use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, TextBox};
+use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, StackPanel, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
+use protection::Notice;
+pub use protection::Protection;
 pub(crate) use reuse::SlideSource;
 pub use status::{ChartStatus, DiagramStatus, EditorStatus, EquationStatus};
 use std::cell::{Cell, RefCell};
@@ -141,9 +144,17 @@ pub struct PresentationEditor {
     source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
+    /// How many there were.
+    dialogs: Cell<u32>,
     preview: RefCell<Option<preview::Preview>>,
     show: RefCell<Option<Rc<ShowHost>>>,
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
+    protection: Cell<Option<Protection>>,
+    /// Whether the password to modify the presentation was given.
+    is_unlocked: Cell<bool>,
+    notice: RefCell<Option<Notice>>,
+    /// The notice and the bar for finding, above the slide.
+    bars: Ref<StackPanel>,
     /// The colors that were chosen last, by the flyout they are from.
     last_colors: RefCell<Vec<(EditorFlyout, PaletteColor)>>,
 }
@@ -181,9 +192,7 @@ impl FerroObjectImpl for PresentationEditor {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::is_read_only_property().as_property() {
-            this.editor.set_is_read_only(this.is_read_only());
-            this.notes.set_is_read_only(this.is_read_only());
-            this.post_status();
+            this.follow_lock();
         }
     }
 }
@@ -209,7 +218,7 @@ impl TemplatedControlImpl for PresentationEditor {
             dialog_host: scope.find_as("PART_DialogHost"),
         };
         if let Some(search) = &parts.search {
-            search.set_child(Some(this.search.clone().upcast::<Control>()));
+            search.set_child(Some(this.bars.clone().upcast::<Control>()));
         }
         *this.parts.borrow_mut() = parts;
         this.arrange_parts();
@@ -269,9 +278,14 @@ impl PresentationEditor {
             chart_data: RefCell::default(),
             source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
+            dialogs: Cell::default(),
             preview: RefCell::default(),
             show: RefCell::default(),
             show_media: RefCell::default(),
+            protection: Cell::default(),
+            is_unlocked: Cell::default(),
+            notice: RefCell::default(),
+            bars: StackPanel::new(),
             last_colors: RefCell::default(),
         }
     }
@@ -280,6 +294,15 @@ impl PresentationEditor {
         let this = instantiate!(Self::construct());
         this.sorter.set_is_sorter(true);
         this.search.set_is_visible(false);
+        let weak = this.downgrade();
+        let notice = Notice::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.execute(EditorCommand::EditAnyway);
+            }
+        });
+        notice.add_to(&this.bars);
+        *this.notice.borrow_mut() = Some(notice);
+        this.bars.children().add(this.search.clone());
         this.notes.set_accepts_return(true);
         this.notes.set_text_wrapping(ferroui_base::media::TextWrapping::Wrap);
         this.notes.set_placeholder_text(Some("Click to add notes"));
@@ -403,6 +426,8 @@ impl PresentationEditor {
                 }
             }));
         }
+        self.is_unlocked.set(false);
+        self.follow_protection();
         self.show_notes_text();
         self.follow_spelling();
         self.post_status();
@@ -462,6 +487,13 @@ impl PresentationEditor {
             self.before_master.set(SheetRef::Slide(0));
             self.close_dialog();
             (*self.comment.borrow_mut(), *self.written_comment.borrow_mut()) = (None, None);
+            self.is_unlocked.set(false);
+        }
+        if change.document {
+            self.follow_protection();
+        }
+        if change.reset && self.protection() == Some(Protection::Password) {
+            self.ask_to_unlock();
         }
         if change.document || change.view {
             self.show_notes_text();
@@ -632,7 +664,7 @@ impl PresentationEditor {
     }
 
     fn write_notes(&self) {
-        if self.is_writing_notes.get() || self.is_read_only() {
+        if self.is_writing_notes.get() || self.is_locked() {
             return;
         }
         let Some(session) = self.session() else { return };

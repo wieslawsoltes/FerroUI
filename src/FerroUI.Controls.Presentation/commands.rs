@@ -51,6 +51,9 @@ commands! {
     ExportPictures, "Export Slides as Pictures…", "";
     ExportSelection, "Save as Picture…", "";
     Print, "Print…", "Ctrl+P";
+    ModifyPassword, "Password to Modify…", "";
+    MarkAsFinal, "Mark as Final", "";
+    EditAnyway, "Edit Anyway", "";
 
     // Steps and the clipboard
     Undo, "Undo", "Ctrl+Z";
@@ -395,6 +398,8 @@ impl EditorCommand {
             C::DiagramTextPane => "OutlineView",
             C::DiagramPicture => "InsertPicture",
             C::CheckSpelling => "Spelling",
+            C::ModifyPassword | C::EditAnyway => "LockShape",
+            C::MarkAsFinal => "Info",
             _ => self.name(),
         };
         ferroui_controls_office::icon_names().find(|icon| *icon == name)
