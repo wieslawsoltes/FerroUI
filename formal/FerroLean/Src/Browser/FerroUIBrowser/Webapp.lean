@@ -66,6 +66,40 @@ theorem browser_focus_preserves_document_scroll
       ⟨target, state.scrollX, state.scrollY⟩ := by
   rfl
 
+/-- Where a touch of a view ends (`input.ts::subscribePointerEvents`): on the view itself (its
+    element, its canvas or its hidden input), or on something that takes its own taps. -/
+inductive TouchPlace where
+  | view
+  | nativeControl
+  | bridgedElement
+  | accessibilityMirror
+  deriving DecidableEq
+
+/-- `touchEndHandler`: whether the view takes the end of a touch, so that the browser makes no tap. -/
+def takesTouchEnd (cancelable : Bool) : TouchPlace → Bool
+  | .view => cancelable
+  | _ => false
+
+/-- What has the focus after a touch: the tap a browser makes of it focuses the element of the view. -/
+def focusAfterTouch (taken : Bool) (viewElement focused : Nat) : Nat :=
+  if taken then focused else viewElement
+
+/-- A touch of the view leaves the focus with the hidden input that got it in the release, which
+    keeps the on-screen keyboard; with the tap of the browser the input would lose it. What is not
+    the view keeps its taps, and a touch the browser has taken for itself is not canceled. -/
+theorem browser_touch_end_keeps_text_input_focus
+    (viewElement input : Nat) (place : TouchPlace) (cancelable : Bool) :
+    focusAfterTouch (takesTouchEnd true .view) viewElement input = input ∧
+    (input ≠ viewElement → focusAfterTouch false viewElement input ≠ input) ∧
+    (place ≠ .view → takesTouchEnd cancelable place = false) ∧
+    takesTouchEnd false place = false := by
+  refine ⟨rfl, ?_, ?_, ?_⟩
+  · intro other same
+    exact other (by simpa [focusAfterTouch] using same.symm)
+  · intro other
+    cases place <;> simp_all [takesTouchEnd]
+  · cases place <;> rfl
+
 /-- Browser accessibility mirror stacking order and click deduplication (#2219):
     `dom.ts` assigns strict z-order `ime(-1) < canvas(0) < a11yHost(1) < nativeHost(2)`,
     and `accessibility.ts` dispatches `OnAction("click")` iff a click did not originate
