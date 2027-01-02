@@ -81,6 +81,46 @@ impl DesignerSession {
         Self::with_source(source.into(), preview_host, uri, options, fixture, false)
     }
 
+    /// Construct a preview session from an already-parsed `Document` so the session
+    /// retains the caller's exact `NodeId` table without re-parsing source text.
+    #[doc(hidden)]
+    pub fn with_document_preview_fixture(
+        document: Document,
+        preview_host: Ref<ContentControl>,
+        uri: String,
+        options: crate::PreviewHostOptions,
+        fixture: Option<String>,
+    ) -> Result<Self, String> {
+        if let Some(name) = &fixture {
+            ferroui_designer_core::design_fixtures::validate_name(name)?;
+        }
+        ferroui_xaml_interactivity::register_types();
+        ferroui_xaml_interactions::register_types();
+        ferroui_xaml_interactions_custom::register_types();
+        let preview =
+            RuntimePreview::new_with_fixture(preview_host, uri, &document, options, fixture)?;
+        let mut result = Self {
+            instance_id: NEXT_SESSION.fetch_add(1, Ordering::Relaxed),
+            document,
+            rust: None,
+            preview,
+            selection: Vec::new(),
+            animation: AnimationSession::new()?,
+            animation_markers: Default::default(),
+            interactions: crate::interaction_session::InteractionSession::default(),
+            generation: 0,
+            definition_scope_epoch: 0,
+            layers: crate::layer_state::LayerView::default(),
+            collaboration: None,
+            read_only: false,
+            layout_tools: crate::definition_manipulation::layout_registry(),
+            property_tools: ferroui_designer_tools::PropertyRegistry::built_in(),
+            presence_started: std::time::Instant::now(),
+        };
+        result.import_animations();
+        Ok(result)
+    }
+
     /// Open authored Rust and render the first supported RSX invocation.
     pub fn with_rust_source(
         source: impl Into<String>, preview_host: Ref<ContentControl>, uri: String,
@@ -342,6 +382,50 @@ impl DesignerSession {
     #[doc(hidden)]
     pub fn last_reload_patched_in_place(&self) -> bool {
         self.preview.last_patched_in_place()
+    }
+    /// Clears transient studio/canvas preview overlays (selection, layers,
+    /// interaction states, animation targets/playback) before reusing a live session.
+    #[doc(hidden)]
+    pub fn reset_preview_overlays(&mut self) {
+        self.animation.player.stop();
+        self.animation.native.clear();
+        self.animation.clear_program_state();
+        self.animation.preview_targets.clear();
+        self.forget_interaction_preview();
+        self.preview.clear_animation();
+        self.selection.clear();
+        self.layers.reset();
+    }
+    /// Adopts a freshly parsed `Document` (preserving its exact `NodeId` table)
+    /// into an existing live preview session, patching controls in place when
+    /// source changed and re-anchoring the visual map without rebuilding the host.
+    #[doc(hidden)]
+    pub fn adopt_document_preserving_preview(&mut self, document: Document) {
+        let source_changed = self.document.source() != document.source();
+        self.reset_preview_overlays();
+        self.document = document;
+        if source_changed {
+            self.changed(true);
+        } else {
+            if matches!(self.preview.status, PreviewStatus::Ready { .. }) {
+                self.preview.status = PreviewStatus::Ready {
+                    revision: self.document.revision(),
+                };
+                self.preview.rebuild_map(&self.document);
+                self.preview.state_triggers =
+                    ferroui_designer_animation::native::NativeStateTriggers::bind(
+                        &self.document,
+                        |id| {
+                            self.preview
+                                .visual(id)?
+                                .cast::<ferroui_base::StyledElement>()
+                        },
+                    );
+            }
+            self.import_animations();
+            self.refresh_layer_visuals();
+            self.generation += 1;
+        }
     }
     pub fn select(&mut self, ids: impl IntoIterator<Item = NodeId>) {
         let mut seen = BTreeSet::new();

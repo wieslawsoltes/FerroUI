@@ -273,6 +273,9 @@ pub struct ServerCompositor {
     /// is created so normal XAML trees with 0 opaque occluder candidates pay
     /// zero front-to-back traversal overhead (#2497).
     has_opaque_occluder_visuals: Cell<bool>,
+    /// Last observed global WGSL shader hot-reload generation; when bumped, cached
+    /// subtree/kept surfaces are invalidated and every target redraws immediately.
+    last_shader_generation: Cell<u64>,
 }
 
 impl ServerCompositor {
@@ -355,6 +358,9 @@ impl ServerCompositor {
             context_change_handler: RefCell::new(None),
             subtree_cache: RefCell::new(super::SubtreeSurfaceCache::default()),
             has_opaque_occluder_visuals: Cell::new(false),
+            last_shader_generation: Cell::new(
+                ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::generation(),
+            ),
         });
         let weak = Rc::downgrade(&compositor);
         let disposed = compositor.render_interface.context_disposed(move || {
@@ -1192,6 +1198,16 @@ impl ServerCompositor {
         self.execute_server_jobs(&self.received_job_queue);
 
         let targets: smallvec::SmallVec<[_; 2]> = self.active_targets.borrow().iter().cloned().collect();
+        let shader_gen =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::generation();
+        if shader_gen != self.last_shader_generation.get() {
+            self.last_shader_generation.set(shader_gen);
+            self.subtree_cache.borrow_mut().clear();
+            for target in &targets {
+                target.kept_surfaces().clear();
+                target.request_full_redraw();
+            }
+        }
         let mut drew_scene = false;
         let mut presented_held_frame = false;
         for target in &targets {

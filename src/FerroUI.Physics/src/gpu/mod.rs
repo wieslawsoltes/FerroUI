@@ -227,14 +227,20 @@ fn fnv1a_wgsl(source: &str) -> u64 {
     hash
 }
 
+const MAX_CACHED_PHYSICS_PIPELINES: usize = 8;
+
 fn with_wgpu_validation_scope<R>(device: &wgpu::Device, f: impl FnOnce() -> R) -> Result<R, String> {
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let value = f();
     #[cfg(not(target_arch = "wasm32"))]
-    let error = block_on(scope.pop());
+    let error = {
+        let _ = device.poll(wgpu::PollType::Poll);
+        block_on(scope.pop())
+    };
     #[cfg(target_arch = "wasm32")]
     let error: Option<wgpu::Error> = {
-        let _ = scope;
+        // Always pop the scope on WebGPU so unbalanced scopes never leak on the device.
+        drop(scope.pop());
         None
     };
     match error {
@@ -250,6 +256,13 @@ pub struct GpuParticleSolver {
     clear_pipeline: wgpu::ComputePipeline,
     integrate_pipeline: wgpu::ComputePipeline,
     resolve_pipeline: wgpu::ComputePipeline,
+    cached_pipelines: Vec<(
+        u64,
+        wgpu::ComputePipeline,
+        wgpu::ComputePipeline,
+        wgpu::ComputePipeline,
+    )>,
+    #[cfg(feature = "ferroui")]
     shader_revision: u64,
     shader_hash: u64,
     bind_group_layout: wgpu::BindGroupLayout,
@@ -298,6 +311,37 @@ impl GpuParticleSolver {
             .expect("device limits or initial capacity do not support the GPU particle solver")
     }
 
+    fn build_particle_pipelines(
+        device: &wgpu::Device,
+        pipeline_layout: &wgpu::PipelineLayout,
+        wgsl: &str,
+        label: &str,
+    ) -> (
+        wgpu::ComputePipeline,
+        wgpu::ComputePipeline,
+        wgpu::ComputePipeline,
+    ) {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some(label),
+            source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+        });
+        let make = |entry: &str| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: Some(pipeline_layout),
+                module: &shader,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+        };
+        (
+            make("clear_grid"),
+            make("integrate_and_hash"),
+            make("resolve_collisions"),
+        )
+    }
+
     /// Rejects unsupported device limits or capacities before GPU allocation.
     pub fn try_with_context(ctx: GpuPhysicsContext, initial_capacity: usize) -> Option<Self> {
         let limits = ctx.device.limits();
@@ -317,32 +361,6 @@ impl GpuParticleSolver {
         }
         let cap = initial_capacity.max(256).min(max_particles);
         let obstacle_capacity = INITIAL_GPU_OBSTACLES.min(max_obstacles);
-        #[cfg(feature = "ferroui")]
-        let (shader_revision, initial_wgsl_override) = {
-            use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
-                ShaderHotReloadRegistry, ShaderTargetId,
-            };
-            let ov = ShaderHotReloadRegistry::current(&ShaderTargetId::PhysicsParticles);
-            let rev = ov
-                .as_ref()
-                .map_or_else(|| ShaderHotReloadRegistry::revision(&ShaderTargetId::PhysicsParticles), |o| o.revision);
-            (rev, ov)
-        };
-        #[cfg(not(feature = "ferroui"))]
-        let shader_revision = 0u64;
-        #[cfg(feature = "ferroui")]
-        let initial_wgsl = initial_wgsl_override
-            .as_ref()
-            .map_or(PARTICLE_PHYSICS_WGSL, |o| o.source.as_ref());
-        #[cfg(not(feature = "ferroui"))]
-        let initial_wgsl = PARTICLE_PHYSICS_WGSL;
-        let shader_hash = fnv1a_wgsl(initial_wgsl);
-        let shader = ctx
-            .device
-            .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("ferroui-physics particle compute shader"),
-                source: wgpu::ShaderSource::Wgsl(initial_wgsl.into()),
-            });
 
         let bind_group_layout =
             ctx.device
@@ -366,21 +384,56 @@ impl GpuParticleSolver {
                 immediate_size: 0,
             });
 
-        let make_pipeline = |entry: &str| {
-            ctx.device
-                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                    label: Some(entry),
-                    layout: Some(&pipeline_layout),
-                    module: &shader,
-                    entry_point: Some(entry),
-                    compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    cache: None,
-                })
+        #[cfg(feature = "ferroui")]
+        let (shader_revision, (clear_pipeline, integrate_pipeline, resolve_pipeline), shader_hash) = {
+            use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+                ShaderHotReloadRegistry, ShaderTargetId,
+            };
+            let (rev, ov) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::PhysicsParticles);
+            if let Some(entry) = ov {
+                match with_wgpu_validation_scope(&ctx.device, || {
+                    Self::build_particle_pipelines(
+                        &ctx.device,
+                        &pipeline_layout,
+                        entry.source.as_ref(),
+                        "ferroui-physics particle compute shader",
+                    )
+                }) {
+                    Ok(pipelines) => (rev, pipelines, fnv1a_wgsl(entry.source.as_ref())),
+                    Err(_) => (
+                        rev,
+                        Self::build_particle_pipelines(
+                            &ctx.device,
+                            &pipeline_layout,
+                            PARTICLE_PHYSICS_WGSL,
+                            "ferroui-physics particle compute shader",
+                        ),
+                        fnv1a_wgsl(PARTICLE_PHYSICS_WGSL),
+                    ),
+                }
+            } else {
+                (
+                    rev,
+                    Self::build_particle_pipelines(
+                        &ctx.device,
+                        &pipeline_layout,
+                        PARTICLE_PHYSICS_WGSL,
+                        "ferroui-physics particle compute shader",
+                    ),
+                    fnv1a_wgsl(PARTICLE_PHYSICS_WGSL),
+                )
+            }
         };
-
-        let clear_pipeline = make_pipeline("clear_grid");
-        let integrate_pipeline = make_pipeline("integrate_and_hash");
-        let resolve_pipeline = make_pipeline("resolve_collisions");
+        #[cfg(not(feature = "ferroui"))]
+        let ((clear_pipeline, integrate_pipeline, resolve_pipeline), shader_hash) = (
+            Self::build_particle_pipelines(
+                &ctx.device,
+                &pipeline_layout,
+                PARTICLE_PHYSICS_WGSL,
+                "ferroui-physics particle compute shader",
+            ),
+            fnv1a_wgsl(PARTICLE_PHYSICS_WGSL),
+        );
 
         let uniform_buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("physics uniforms"),
@@ -441,6 +494,8 @@ impl GpuParticleSolver {
             clear_pipeline,
             integrate_pipeline,
             resolve_pipeline,
+            cached_pipelines: Vec::new(),
+            #[cfg(feature = "ferroui")]
             shader_revision,
             shader_hash,
             bind_group_layout,
@@ -478,35 +533,37 @@ impl GpuParticleSolver {
         if new_hash == self.shader_hash {
             return Ok(());
         }
+        if let Some(pos) = self.cached_pipelines.iter().position(|(h, _, _, _)| *h == new_hash) {
+            let (_, clear, integrate, resolve) = self.cached_pipelines.remove(pos);
+            let prev_hash = self.shader_hash;
+            let prev_clear = std::mem::replace(&mut self.clear_pipeline, clear);
+            let prev_integrate = std::mem::replace(&mut self.integrate_pipeline, integrate);
+            let prev_resolve = std::mem::replace(&mut self.resolve_pipeline, resolve);
+            if self.cached_pipelines.len() >= MAX_CACHED_PHYSICS_PIPELINES {
+                self.cached_pipelines.remove(0);
+            }
+            self.cached_pipelines
+                .push((prev_hash, prev_clear, prev_integrate, prev_resolve));
+            self.shader_hash = new_hash;
+            return Ok(());
+        }
         let (clear, integrate, resolve) = with_wgpu_validation_scope(&self.ctx.device, || {
-            let shader = self
-                .ctx
-                .device
-                .create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("ferroui-physics particle compute shader (hot reload)"),
-                    source: wgpu::ShaderSource::Wgsl(wgsl.into()),
-                });
-            let make = |entry: &str| {
-                self.ctx
-                    .device
-                    .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                        label: Some(entry),
-                        layout: Some(&self.pipeline_layout),
-                        module: &shader,
-                        entry_point: Some(entry),
-                        compilation_options: wgpu::PipelineCompilationOptions::default(),
-                        cache: None,
-                    })
-            };
-            (
-                make("clear_grid"),
-                make("integrate_and_hash"),
-                make("resolve_collisions"),
+            Self::build_particle_pipelines(
+                &self.ctx.device,
+                &self.pipeline_layout,
+                wgsl,
+                "ferroui-physics particle compute shader (hot reload)",
             )
         })?;
-        self.clear_pipeline = clear;
-        self.integrate_pipeline = integrate;
-        self.resolve_pipeline = resolve;
+        let prev_hash = self.shader_hash;
+        let prev_clear = std::mem::replace(&mut self.clear_pipeline, clear);
+        let prev_integrate = std::mem::replace(&mut self.integrate_pipeline, integrate);
+        let prev_resolve = std::mem::replace(&mut self.resolve_pipeline, resolve);
+        if self.cached_pipelines.len() >= MAX_CACHED_PHYSICS_PIPELINES {
+            self.cached_pipelines.remove(0);
+        }
+        self.cached_pipelines
+            .push((prev_hash, prev_clear, prev_integrate, prev_resolve));
         self.shader_hash = new_hash;
         Ok(())
     }
@@ -517,11 +574,10 @@ impl GpuParticleSolver {
         use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
             ShaderHotReloadRegistry, ShaderTargetId,
         };
-        let rev = ShaderHotReloadRegistry::revision(&ShaderTargetId::PhysicsParticles);
+        let (rev, ov) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::PhysicsParticles);
         if rev == self.shader_revision {
             return false;
         }
-        let ov = ShaderHotReloadRegistry::current(&ShaderTargetId::PhysicsParticles);
         let wgsl = ov.as_ref().map_or(PARTICLE_PHYSICS_WGSL, |o| o.source.as_ref());
         let swapped = self.reload_shader(wgsl).is_ok();
         self.shader_revision = rev;
@@ -1153,6 +1209,8 @@ pub struct GpuRigidBatchIntegrator {
     ctx: GpuPhysicsContext,
     pipeline_layout: wgpu::PipelineLayout,
     pipeline: wgpu::ComputePipeline,
+    cached_pipelines: Vec<(u64, wgpu::ComputePipeline)>,
+    #[cfg(feature = "ferroui")]
     shader_revision: u64,
     shader_hash: u64,
     bgl: wgpu::BindGroupLayout,
@@ -1193,6 +1251,26 @@ impl GpuRigidBatchIntegrator {
             .expect("device limits do not support the GPU rigid batch integrator")
     }
 
+    fn build_rigid_pipeline(
+        device: &wgpu::Device,
+        pipeline_layout: &wgpu::PipelineLayout,
+        wgsl: &str,
+        label: &str,
+    ) -> wgpu::ComputePipeline {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some(label),
+            source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+        });
+        device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("integrate_bodies"),
+            layout: Some(pipeline_layout),
+            module: &shader,
+            entry_point: Some("integrate_bodies"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            cache: None,
+        })
+    }
+
     /// Rejects unsupported device limits before constructing GPU resources.
     pub fn try_with_context(ctx: GpuPhysicsContext) -> Option<Self> {
         let limits = ctx.device.limits();
@@ -1201,33 +1279,6 @@ impl GpuRigidBatchIntegrator {
         if !supports_compute(&limits, 3, std::mem::size_of::<RigidUniforms>()) || max_bodies == 0 {
             return None;
         }
-        #[cfg(feature = "ferroui")]
-        let (shader_revision, initial_wgsl_override) = {
-            use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
-                ShaderHotReloadRegistry, ShaderTargetId,
-            };
-            let ov = ShaderHotReloadRegistry::current(&ShaderTargetId::PhysicsRigidBodies);
-            let rev = ov.as_ref().map_or_else(
-                || ShaderHotReloadRegistry::revision(&ShaderTargetId::PhysicsRigidBodies),
-                |o| o.revision,
-            );
-            (rev, ov)
-        };
-        #[cfg(not(feature = "ferroui"))]
-        let shader_revision = 0u64;
-        #[cfg(feature = "ferroui")]
-        let initial_wgsl = initial_wgsl_override
-            .as_ref()
-            .map_or(RIGID_INTEGRATE_WGSL, |o| o.source.as_ref());
-        #[cfg(not(feature = "ferroui"))]
-        let initial_wgsl = RIGID_INTEGRATE_WGSL;
-        let shader_hash = fnv1a_wgsl(initial_wgsl);
-        let shader = ctx
-            .device
-            .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("ferroui-physics rigid integrate shader"),
-                source: wgpu::ShaderSource::Wgsl(initial_wgsl.into()),
-            });
         let bgl = ctx
             .device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -1246,16 +1297,56 @@ impl GpuRigidBatchIntegrator {
                 bind_group_layouts: &[Some(&bgl)],
                 immediate_size: 0,
             });
-        let pipeline = ctx
-            .device
-            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some("integrate_bodies"),
-                layout: Some(&pipeline_layout),
-                module: &shader,
-                entry_point: Some("integrate_bodies"),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                cache: None,
-            });
+        #[cfg(feature = "ferroui")]
+        let (shader_revision, pipeline, shader_hash) = {
+            use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+                ShaderHotReloadRegistry, ShaderTargetId,
+            };
+            let (rev, ov) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::PhysicsRigidBodies);
+            if let Some(entry) = ov {
+                match with_wgpu_validation_scope(&ctx.device, || {
+                    Self::build_rigid_pipeline(
+                        &ctx.device,
+                        &pipeline_layout,
+                        entry.source.as_ref(),
+                        "ferroui-physics rigid integrate shader",
+                    )
+                }) {
+                    Ok(pipeline) => (rev, pipeline, fnv1a_wgsl(entry.source.as_ref())),
+                    Err(_) => (
+                        rev,
+                        Self::build_rigid_pipeline(
+                            &ctx.device,
+                            &pipeline_layout,
+                            RIGID_INTEGRATE_WGSL,
+                            "ferroui-physics rigid integrate shader",
+                        ),
+                        fnv1a_wgsl(RIGID_INTEGRATE_WGSL),
+                    ),
+                }
+            } else {
+                (
+                    rev,
+                    Self::build_rigid_pipeline(
+                        &ctx.device,
+                        &pipeline_layout,
+                        RIGID_INTEGRATE_WGSL,
+                        "ferroui-physics rigid integrate shader",
+                    ),
+                    fnv1a_wgsl(RIGID_INTEGRATE_WGSL),
+                )
+            }
+        };
+        #[cfg(not(feature = "ferroui"))]
+        let (pipeline, shader_hash) = (
+            Self::build_rigid_pipeline(
+                &ctx.device,
+                &pipeline_layout,
+                RIGID_INTEGRATE_WGSL,
+                "ferroui-physics rigid integrate shader",
+            ),
+            fnv1a_wgsl(RIGID_INTEGRATE_WGSL),
+        );
         let uniform_buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("rigid uniforms"),
             size: std::mem::size_of::<RigidUniforms>() as u64,
@@ -1269,6 +1360,8 @@ impl GpuRigidBatchIntegrator {
             ctx,
             pipeline_layout,
             pipeline,
+            cached_pipelines: Vec::new(),
+            #[cfg(feature = "ferroui")]
             shader_revision,
             shader_hash,
             bgl,
@@ -1298,26 +1391,31 @@ impl GpuRigidBatchIntegrator {
         if new_hash == self.shader_hash {
             return Ok(());
         }
+        if let Some(pos) = self.cached_pipelines.iter().position(|(h, _)| *h == new_hash) {
+            let (_, cached) = self.cached_pipelines.remove(pos);
+            let prev_hash = self.shader_hash;
+            let prev_pipeline = std::mem::replace(&mut self.pipeline, cached);
+            if self.cached_pipelines.len() >= MAX_CACHED_PHYSICS_PIPELINES {
+                self.cached_pipelines.remove(0);
+            }
+            self.cached_pipelines.push((prev_hash, prev_pipeline));
+            self.shader_hash = new_hash;
+            return Ok(());
+        }
         let pipeline = with_wgpu_validation_scope(&self.ctx.device, || {
-            let shader = self
-                .ctx
-                .device
-                .create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("ferroui-physics rigid integrate shader (hot reload)"),
-                    source: wgpu::ShaderSource::Wgsl(wgsl.into()),
-                });
-            self.ctx
-                .device
-                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                    label: Some("integrate_bodies"),
-                    layout: Some(&self.pipeline_layout),
-                    module: &shader,
-                    entry_point: Some("integrate_bodies"),
-                    compilation_options: wgpu::PipelineCompilationOptions::default(),
-                    cache: None,
-                })
+            Self::build_rigid_pipeline(
+                &self.ctx.device,
+                &self.pipeline_layout,
+                wgsl,
+                "ferroui-physics rigid integrate shader (hot reload)",
+            )
         })?;
-        self.pipeline = pipeline;
+        let prev_hash = self.shader_hash;
+        let prev_pipeline = std::mem::replace(&mut self.pipeline, pipeline);
+        if self.cached_pipelines.len() >= MAX_CACHED_PHYSICS_PIPELINES {
+            self.cached_pipelines.remove(0);
+        }
+        self.cached_pipelines.push((prev_hash, prev_pipeline));
         self.shader_hash = new_hash;
         Ok(())
     }
@@ -1328,11 +1426,10 @@ impl GpuRigidBatchIntegrator {
         use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
             ShaderHotReloadRegistry, ShaderTargetId,
         };
-        let rev = ShaderHotReloadRegistry::revision(&ShaderTargetId::PhysicsRigidBodies);
+        let (rev, ov) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::PhysicsRigidBodies);
         if rev == self.shader_revision {
             return false;
         }
-        let ov = ShaderHotReloadRegistry::current(&ShaderTargetId::PhysicsRigidBodies);
         let wgsl = ov.as_ref().map_or(RIGID_INTEGRATE_WGSL, |o| o.source.as_ref());
         let swapped = self.reload_shader(wgsl).is_ok();
         self.shader_revision = rev;

@@ -434,20 +434,14 @@ impl ResourceDictionaryChange {
         })
     }
     fn providers_have_implicit_theme(providers: &[Rc<dyn IResourceProvider>]) -> bool {
-        providers.iter().any(|provider| {
-            provider
-                .as_object()
-                .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
-                .is_some_and(ResourceDictionary::contains_implicit_theme)
-        })
+        providers
+            .iter()
+            .any(|provider| ResourceDictionary::provider_contains_implicit_theme(&**provider))
     }
     fn themes_have_implicit_theme(themes: &Themes) -> bool {
-        themes.iter().any(|(_, provider)| {
-            provider
-                .as_object()
-                .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
-                .is_some_and(ResourceDictionary::contains_implicit_theme)
-        })
+        themes
+            .iter()
+            .any(|(_, provider)| ResourceDictionary::provider_contains_implicit_theme(&**provider))
     }
     pub fn rollback(&mut self) {
         if !self.started {

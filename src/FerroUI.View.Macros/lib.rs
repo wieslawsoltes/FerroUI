@@ -158,7 +158,12 @@ fn element_builder(
         match attribute {
             Attribute::Value { owner, name, value, hot } => {
                 let value = match hot {
-                    Some(lit_index) => hot_literal(*lit_index, &value.to_token_stream()),
+                    Some(lit_index) => ferroui_view_syntax::rewrite_hot_value_expr(
+                        value,
+                        *lit_index,
+                        &|idx, lit_tokens| hot_literal(idx, lit_tokens),
+                    )
+                    .unwrap_or_else(|| hot_literal(*lit_index, &value.to_token_stream())),
                     None => {
                         if let Some(&(_, _, base)) = style_bases
                             .iter()

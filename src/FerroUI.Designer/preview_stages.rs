@@ -777,24 +777,36 @@ impl PreviewStageBoard {
                 matches!(stage.status, PreviewStageStatus::Ready { .. })
                     && stage.rendered.as_ref().is_some_and(|rendered| {
                         let uri = &stage.spec.configuration.source_uri;
+                        let theme_changed = rendered.spec.configuration.environment.theme
+                            != stage.spec.configuration.environment.theme;
                         rendered.options_epoch == self.options_epoch
+                            && rendered.spec.same_tree_rendering(&stage.spec)
+                            && self.consumer_is_current(&stage.spec, rendered.consumer.as_ref())
                             && self.sources.get(uri).is_some_and(|source| {
                                 !source.pending
                                     && source.document.is_valid()
                                     && source.document.revision() == rendered.document.revision()
                                     && source.document.source() == rendered.document.source()
+                                    && Arc::ptr_eq(
+                                        &source.document.ast_snapshot(),
+                                        &rendered.document.ast_snapshot(),
+                                    )
                             })
                             && rendered_dependencies_current(
                                 rendered,
                                 self.includes.for_document(uri),
                             )
+                            && (!theme_changed || !rendered_uses_static_resource(rendered))
                     })
             };
+            let mut flow_changed = false;
             let env_applied = if can_patch_env {
                 let stage = &mut self.stages[index];
                 let config = &stage.spec.configuration;
                 let overlay = stage.prototype_overlay.get();
                 if let Some(rendered) = &mut stage.rendered {
+                    flow_changed = rendered.spec.configuration.environment.flow_direction
+                        != config.environment.flow_direction;
                     if apply_environment(&rendered.scope, config.environment).is_ok() {
                         apply_stage_backing(&rendered.scope, &rendered.backing, overlay);
                         rendered.spec.configuration.environment.theme = config.environment.theme;
@@ -817,6 +829,11 @@ impl PreviewStageBoard {
                     return Ok(());
                 }
                 self.stages[index].control.update_layout();
+                if flow_changed {
+                    if let Some(rendered) = &mut self.stages[index].rendered {
+                        rendered.preview.rebuild_map(&rendered.document);
+                    }
+                }
                 if !self.stages[index].spec.configuration.auto_update {
                     self.stages[index].status = PreviewStageStatus::Paused {
                         revision: self.stages[index]
@@ -1620,19 +1637,29 @@ impl PreviewStageBoard {
                     if config.states.is_empty()
                         && matches!(config.target, PreviewStageTarget::Document)
                     {
-                        let patched = rendered.source_snapshot.run(|| {
-                            with_runtime_errors("update", || {
-                                rendered.preview.try_reload_in_place(&source.document)
+                        let text_env = config.text.environment().ok().flatten();
+                        let patched = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            rendered.source_snapshot.run(|| {
+                                let _clock_scope = rendered
+                                    .preview
+                                    .host
+                                    .clock()
+                                    .is_some_and(|clock| !clock.runs_animations())
+                                    .then(ferroui_designer_animation::native::FrozenPreviewClock::enter_scope);
+                                DesignTextEnvironment::run(text_env.as_ref(), || {
+                                    with_runtime_errors("update", || {
+                                        rendered.preview.try_reload_in_place(&source.document)
+                                    })
+                                })
                             })
-                        });
-                        if matches!(patched, Ok(true)) {
+                        }));
+                        if matches!(patched, Ok(Ok(true))) {
                             rendered.document = source.document;
                             stage.observed_assets = rendered.assets.clone();
                             stage.status = PreviewStageStatus::Ready {
                                 revision: rendered.document.revision(),
                             };
                             stage.control.update_layout();
-                            rendered.preview.rebuild_map(&rendered.document);
                             self.touch(index);
                             self.apply_mode(index);
                             return Ok(());
@@ -1655,8 +1682,16 @@ impl PreviewStageBoard {
         match candidate {
             Ok(candidate) => {
                 let stage = &mut self.stages[index];
-                let saved_state = stage.rendered.as_ref().map(|previous| {
-                    crate::runtime_patch::ArtboardStateSnapshot::capture(&previous.preview.host)
+                let saved_state = stage.rendered.as_ref().and_then(|previous| {
+                    let same_scope = previous.spec.configuration.source_uri == config.source_uri
+                        && previous.spec.configuration.target == config.target
+                        && previous.spec.configuration.states == config.states;
+                    same_scope.then(|| {
+                        crate::runtime_patch::ArtboardStateSnapshot::capture(
+                            &previous.preview.host,
+                            previous.preview.accepted_projected_source(),
+                        )
+                    })
                 });
                 if let Some(previous) = stage.rendered.take() {
                     stage
@@ -1682,7 +1717,10 @@ impl PreviewStageBoard {
                 self.stages[index].control.update_layout();
                 if let Some(rendered) = &mut self.stages[index].rendered {
                     if let Some(saved) = saved_state {
-                        saved.restore(&rendered.preview.host);
+                        saved.restore(
+                            &rendered.preview.host,
+                            rendered.preview.accepted_projected_source(),
+                        );
                     }
                     rendered.preview.rebuild_map(&rendered.document);
                 }
@@ -2004,6 +2042,21 @@ fn rendered_dependencies_current(
         .requested_uris()
         .iter()
         .all(|uri| same_dependency(rendered.source_catalog.get(uri), current.get(uri)))
+}
+
+fn rendered_uses_static_resource(rendered: &RenderedStage) -> bool {
+    if rendered.document.source().contains("StaticResource") {
+        return true;
+    }
+    rendered
+        .source_snapshot
+        .requested_uris()
+        .iter()
+        .any(|uri| match rendered.source_catalog.get(uri) {
+            Some(IncludeSource::Open(stamp)) => stamp.source.contains("StaticResource"),
+            Some(IncludeSource::Local(text)) => text.contains("StaticResource"),
+            Some(IncludeSource::Unavailable(_)) | None => true,
+        })
 }
 
 fn observed_dependency_keys(stage: &Stage) -> BTreeSet<String> {

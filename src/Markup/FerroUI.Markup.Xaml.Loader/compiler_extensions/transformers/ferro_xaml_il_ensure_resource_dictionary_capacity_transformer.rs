@@ -43,6 +43,11 @@ impl FerroXamlIlEnsureResourceDictionaryCapacityTransformer {
         Self::default()
     }
 
+    #[cfg(feature = "runtime")]
+    pub(crate) fn clear(&self) {
+        self.processed_groups.borrow_mut().clear();
+    }
+
     pub fn apply(
         &self,
         context: &AstTransformationContext,

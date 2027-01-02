@@ -10,19 +10,34 @@ struct Module {
     offsets: Vec<u32>,
     size: usize,
 }
+const MAX_CACHED_SHADER_MODULES: usize = 8;
+
+struct CachedModuleEntry {
+    revision: u64,
+    active_hash: Option<u64>,
+    current: Result<Rc<Module>, String>,
+    history: Vec<(u64, Rc<Module>)>,
+}
+
 ferroui_rendering_contracts::ferro_thread_local! {
-    static MODULES: RefCell<HashMap<TypeId, (u64, Result<Rc<Module>, String>)>> = RefCell::new(HashMap::new());
+    static MODULES: RefCell<HashMap<TypeId, CachedModuleEntry>> = RefCell::new(HashMap::new());
 }
 fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     effect.check_shader_children()?;
-    let source = effect.shader().ok_or("No WGSL shader")?.wgsl_module();
-    let module = naga::front::wgsl::parse_str(&source).map_err(|e| e.emit_to_string(&source))?;
+    let description = effect.shader().ok_or("No WGSL shader")?;
+    let source = description.wgsl_module();
+    let child_count = description.children.len() as u32;
+    compile_source(effect, &source, child_count)
+}
+
+fn compile_source(effect: &ImmutableCustomEffect, source: &str, child_count: u32) -> Result<Rc<Module>, String> {
+    let module = naga::front::wgsl::parse_str(source).map_err(|e| e.emit_to_string(source))?;
     let info = naga::valid::Validator::new(
         naga::valid::ValidationFlags::all(),
         naga::valid::Capabilities::empty(),
     )
     .validate(&module)
-    .map_err(|e| e.emit_to_string(&source))?;
+    .map_err(|e| e.emit_to_string(source))?;
     let variable = module
         .global_variables
         .iter()
@@ -71,7 +86,7 @@ fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
         ..Default::default()
     };
     let mut resources = naga::back::msl::EntryPointResources::default();
-    for binding in 0..3 + effect.shader().unwrap().children.len() as u32 {
+    for binding in 0..3 + child_count {
         resources.resources.insert(
             naga::ResourceBinding { group: 0, binding },
             naga::back::msl::BindTarget {
@@ -130,34 +145,89 @@ fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     }))
 }
 pub(crate) fn apply(surface: ffi::Ptr, effect: &ImmutableCustomEffect, area: Rect, scale: f32) {
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
+
     let type_id = effect.value_type_id();
-    let revision = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::custom_effect_revision(type_id);
+    let (revision, _) = ShaderHotReloadRegistry::custom_effect_snapshot(type_id);
     let module = MODULES.with(|m| {
         let mut cache = m.borrow_mut();
-        if let Some((cached_rev, existing)) = cache.get(&type_id) {
-            if *cached_rev == revision {
-                return existing.clone();
+        if let Some(entry) = cache.get(&type_id) {
+            if entry.revision == revision {
+                return entry.current.clone();
             }
         }
-        let result = compile(effect);
-        match &result {
-            Ok(_) => {
-                cache.insert(type_id, (revision, result.clone()));
-                result
+        let Some(description) = effect.shader() else {
+            return Err("No WGSL shader".to_owned());
+        };
+        let source = description.wgsl_module();
+        let hash = ShaderHotReloadRegistry::source_hash(&source);
+        if let Some(entry) = cache.get_mut(&type_id) {
+            if entry.active_hash == Some(hash) && entry.current.is_ok() {
+                entry.revision = revision;
+                return entry.current.clone();
+            }
+            if let Some(pos) = entry.history.iter().position(|(h, _)| *h == hash) {
+                let (_, cached) = entry.history.remove(pos);
+                if let (Some(prev_hash), Ok(prev_mod)) = (entry.active_hash, &entry.current) {
+                    entry.history.push((prev_hash, prev_mod.clone()));
+                }
+                entry.revision = revision;
+                entry.active_hash = Some(hash);
+                entry.current = Ok(cached.clone());
+                return Ok(cached);
+            }
+        }
+        let result = effect
+            .check_shader_children()
+            .and_then(|()| compile_source(effect, &source, description.children.len() as u32));
+        match result {
+            Ok(compiled) => {
+                let entry = cache.entry(type_id).or_insert_with(|| CachedModuleEntry {
+                    revision,
+                    active_hash: None,
+                    current: Ok(compiled.clone()),
+                    history: Vec::new(),
+                });
+                if let (Some(prev_hash), Ok(prev_mod)) = (entry.active_hash, &entry.current) {
+                    if prev_hash != hash {
+                        entry.history.retain(|(h, _)| *h != prev_hash);
+                        if entry.history.len() >= MAX_CACHED_SHADER_MODULES {
+                            entry.history.remove(0);
+                        }
+                        entry.history.push((prev_hash, prev_mod.clone()));
+                    }
+                }
+                entry.revision = revision;
+                entry.active_hash = Some(hash);
+                entry.current = Ok(compiled.clone());
+                Ok(compiled)
             }
             Err(e) => {
+                if let Some(entry) = cache.get_mut(&type_id) {
+                    entry.revision = revision;
+                    if entry.current.is_ok() {
+                        eprintln!(
+                            "Quartz Metal: shader {} hot reload failed ({e}); preserving prior working shader",
+                            effect.name()
+                        );
+                        return entry.current.clone();
+                    }
+                }
                 eprintln!(
                     "Quartz Metal: shader {} failed ({e}); drawing content unchanged",
                     effect.name()
                 );
-                if let Some((cached_rev, previous)) = cache.get_mut(&type_id) {
-                    *cached_rev = revision;
-                    if previous.is_ok() {
-                        return previous.clone();
-                    }
-                }
-                cache.insert(type_id, (revision, result.clone()));
-                result
+                let err_res = Err(e);
+                cache.insert(
+                    type_id,
+                    CachedModuleEntry {
+                        revision,
+                        active_hash: None,
+                        current: err_res.clone(),
+                        history: Vec::new(),
+                    },
+                );
+                err_res
             }
         }
     });

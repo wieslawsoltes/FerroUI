@@ -371,6 +371,8 @@ pub struct Scene3DWgpuExecutor {
     targets: Vec<Targets>,
     /// The renders so far: the clock of the pools.
     renders: u64,
+    /// Maximum hot-reloaded shader modules/pipeline sets kept in LRU cache for instant undo/redo.
+    cached_shaders: Vec<(u64, wgpu::ShaderModule, HashMap<DrawPipelineKey, wgpu::RenderPipeline>, Option<wgpu::RenderPipeline>)>,
     /// Active WGSL shader hot-reload revision and content hash.
     shader_revision: u64,
     shader_hash: u64,
@@ -438,10 +440,14 @@ fn scoped<R>(device: &wgpu::Device, f: impl FnOnce() -> R) -> (R, Option<wgpu::E
     let memory = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let result = f();
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = device.poll(wgpu::PollType::Poll);
     let validation_error = ready(validation.pop()).flatten();
     let memory_error = ready(memory.pop()).flatten();
     (result, validation_error.or(memory_error))
 }
+
+const MAX_CACHED_SCENE3D_SHADERS: usize = 8;
 
 static MULTISAMPLE_REPORTED: AtomicBool = AtomicBool::new(false);
 
@@ -455,6 +461,16 @@ fn report_single_sample(reason: &str) {
         logger.log_with_values(
             None,
             "3D scenes (Viewport3D) are drawn without 4x MSAA on this device: {Reason} (docs/porting/media3d.md, section 3.15).",
+            &[&reason],
+        );
+    }
+}
+
+fn log_shader_reload_error(reason: &str) {
+    if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::VISUAL) {
+        logger.log_with_values(
+            None,
+            "Scene3D WGSL hot reload kept prior working shader: {Reason}",
             &[&reason],
         );
     }
@@ -484,15 +500,32 @@ impl Scene3DWgpuExecutor {
             ShaderHotReloadRegistry, ShaderTargetId,
         };
         let label = Some("FerroUI 3D scene");
-        let active_override = ShaderHotReloadRegistry::current(&ShaderTargetId::Scene3D);
-        let (shader_revision, shader_hash, wgsl_source): (u64, u64, &str) = match &active_override {
-            Some(entry) => (entry.revision, entry.source_hash, &entry.source),
-            None => (0, ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL), SCENE3D_WGSL),
+        let built_in_hash = ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL);
+        let (shader_revision, active_override) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::Scene3D);
+        let (module, shader_hash) = if let Some(entry) = active_override {
+            let (candidate, err) = scoped(device, || {
+                device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label,
+                    source: wgpu::ShaderSource::Wgsl(entry.source.as_ref().into()),
+                })
+            });
+            if let Some(error) = err {
+                log_shader_reload_error(&error.to_string());
+                let fallback = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label,
+                    source: wgpu::ShaderSource::Wgsl(SCENE3D_WGSL.into()),
+                });
+                (fallback, built_in_hash)
+            } else {
+                (candidate, entry.source_hash)
+            }
+        } else {
+            let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label,
+                source: wgpu::ShaderSource::Wgsl(SCENE3D_WGSL.into()),
+            });
+            (module, built_in_hash)
         };
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label,
-            source: wgpu::ShaderSource::Wgsl(wgsl_source.into()),
-        });
         let uniform_entry = |binding: u32, dynamic: bool, size: usize| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
@@ -600,6 +633,7 @@ impl Scene3DWgpuExecutor {
             empty_texture: None,
             targets: Vec::new(),
             renders: 0,
+            cached_shaders: Vec::new(),
             shader_revision,
             shader_hash,
             vertex_scratch: Vec::new(),
@@ -614,12 +648,40 @@ impl Scene3DWgpuExecutor {
         self.shader_revision
     }
 
+    fn cache_current_shader(&mut self) {
+        if let Some(pos) = self.cached_shaders.iter().position(|(h, _, _, _)| *h == self.shader_hash) {
+            self.cached_shaders.remove(pos);
+        }
+        if self.cached_shaders.len() >= MAX_CACHED_SCENE3D_SHADERS {
+            self.cached_shaders.remove(0);
+        }
+    }
+
     /// Hot-reloads the Scene3D WGSL shader module and rebuilds active render pipelines
     /// against the existing pipeline layouts and cache while keeping 100% of GPU mesh
     /// vertex/index buffers, brush textures, render targets, and viewport uniform buffers
     /// intact. On any validation or compilation error, previous pipelines remain active.
     #[doc(hidden)]
     pub fn reload_shader(&mut self, device: &wgpu::Device, wgsl: &str) -> Result<(), Scene3DWgpuError> {
+        let new_hash =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::source_hash(wgsl);
+        if new_hash == self.shader_hash {
+            return Ok(());
+        }
+        if let Some(pos) = self.cached_shaders.iter().position(|(h, _, _, _)| *h == new_hash) {
+            let (_, cached_mod, cached_pipes, cached_resolve) = self.cached_shaders.remove(pos);
+            let prev_hash = self.shader_hash;
+            let prev_module = std::mem::replace(&mut self.module, cached_mod);
+            let prev_pipelines = std::mem::replace(&mut self.pipelines, cached_pipes);
+            let prev_resolve = std::mem::replace(&mut self.resolve_pipeline, cached_resolve);
+            self.shader_hash = new_hash;
+            if self.cached_shaders.len() >= MAX_CACHED_SCENE3D_SHADERS {
+                self.cached_shaders.remove(0);
+            }
+            self.cached_shaders.push((prev_hash, prev_module, prev_pipelines, prev_resolve));
+            return Ok(());
+        }
+
         let (new_module, error) = scoped(device, || {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("FerroUI 3D scene"),
@@ -635,6 +697,7 @@ impl Scene3DWgpuExecutor {
         let previous_module = std::mem::replace(&mut self.module, new_module);
         let previous_pipelines = std::mem::take(&mut self.pipelines);
         let previous_resolve = self.resolve_pipeline.take();
+        let previous_hash = self.shader_hash;
 
         let mut report = Scene3DRenderReport::default();
         let mut rebuild_result: Result<(), Scene3DWgpuError> = Ok(());
@@ -655,8 +718,10 @@ impl Scene3DWgpuExecutor {
             return Err(err);
         }
 
-        self.shader_hash =
-            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::source_hash(wgsl);
+        self.shader_hash = new_hash;
+        self.cache_current_shader();
+        self.cached_shaders
+            .push((previous_hash, previous_module, previous_pipelines, previous_resolve));
         Ok(())
     }
 
@@ -667,11 +732,10 @@ impl Scene3DWgpuExecutor {
         use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
             ShaderHotReloadRegistry, ShaderTargetId,
         };
-        let rev = ShaderHotReloadRegistry::revision(&ShaderTargetId::Scene3D);
+        let (rev, active) = ShaderHotReloadRegistry::snapshot(&ShaderTargetId::Scene3D);
         if rev == self.shader_revision {
             return false;
         }
-        let active = ShaderHotReloadRegistry::current(&ShaderTargetId::Scene3D);
         let (hash, source): (u64, &str) = match &active {
             Some(entry) => (entry.source_hash, &entry.source),
             None => (ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL), SCENE3D_WGSL),
@@ -680,7 +744,13 @@ impl Scene3DWgpuExecutor {
             self.shader_revision = rev;
             return false;
         }
-        let swapped = self.reload_shader(device, source).is_ok();
+        let swapped = match self.reload_shader(device, source) {
+            Ok(()) => true,
+            Err(err) => {
+                log_shader_reload_error(&err.reason);
+                false
+            }
+        };
         self.shader_revision = rev;
         swapped
     }
@@ -811,12 +881,31 @@ impl Scene3DWgpuExecutor {
         let additive = viewport.draws.iter().any(|draw| draw.blend == Scene3DBlend::Additive);
 
         // The pipelines, before anything is encoded: a failure leaves the target as it was.
-        for index in 0..viewport.draws.len() {
-            let draw = viewport.draws[index];
-            self.pipeline(device, draw_key(&draw, sample_count), report)?;
-        }
-        if additive {
-            self.resolve_pipeline(device, report)?;
+        // If a hot-reloaded WGSL override is missing a lazily-requested entry point
+        // (e.g. fs_gradient/fs_image/fs_resolve), fall back to built-in SCENE3D_WGSL so
+        // the GPU executor is never permanently poisoned.
+        let prepare_pipelines = |this: &mut Self, report: &mut Scene3DRenderReport| -> Result<(), Scene3DWgpuError> {
+            for index in 0..viewport.draws.len() {
+                let draw = viewport.draws[index];
+                this.pipeline(device, draw_key(&draw, sample_count), report)?;
+            }
+            if additive {
+                this.resolve_pipeline(device, report)?;
+            }
+            Ok(())
+        };
+        if let Err(err) = prepare_pipelines(self, report) {
+            let built_in_hash =
+                ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::source_hash(
+                    SCENE3D_WGSL,
+                );
+            if self.shader_hash != built_in_hash {
+                log_shader_reload_error(&err.reason);
+                self.reload_shader(device, SCENE3D_WGSL)?;
+                prepare_pipelines(self, report)?;
+            } else {
+                return Err(err);
+            }
         }
 
         // The uniforms that changed.

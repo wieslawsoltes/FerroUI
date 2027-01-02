@@ -35,11 +35,19 @@ pub(crate) fn try_build_fast_resource_dictionary(source: &str) -> Option<Ref<Res
     Some(dict)
 }
 
+fn has_non_whitespace_text(node: roxmltree::Node<'_, '_>) -> bool {
+    node.children()
+        .any(|c| c.is_text() && c.text().is_some_and(|t| !t.trim().is_empty()))
+}
+
 fn populate_literal_dictionary(
     parent: roxmltree::Node<'_, '_>,
     dict: &Ref<ResourceDictionary>,
     allow_theme_dictionaries: bool,
 ) -> Option<()> {
+    if has_non_whitespace_text(parent) {
+        return None;
+    }
     let mut seen_keys: HashSet<String> = HashSet::new();
     let mut seen_variants: HashSet<ThemeVariant> = HashSet::new();
 
@@ -50,7 +58,7 @@ fn populate_literal_dictionary(
             && ns == Some(FERROUI_NS)
             && tag == "ResourceDictionary.ThemeDictionaries"
         {
-            if child.attributes().len() != 0 {
+            if child.attributes().len() != 0 || has_non_whitespace_text(child) {
                 return None;
             }
             for theme_node in child.children().filter(|n| n.is_element()) {
@@ -100,7 +108,11 @@ fn is_markup_extension(value: &str) -> bool {
 }
 
 fn unescape(value: &str) -> &str {
-    value.strip_prefix("{}").unwrap_or(value)
+    if let Some(rest) = value.trim_start().strip_prefix("{}") {
+        rest
+    } else {
+        value
+    }
 }
 
 fn leaf_text(node: roxmltree::Node<'_, '_>) -> Option<String> {
@@ -169,7 +181,12 @@ fn parse_literal_resource_node(node: roxmltree::Node<'_, '_>) -> Option<(String,
                 }
             }
             let color = match color {
-                Some(c) => c,
+                Some(c) => {
+                    if has_non_whitespace_text(node) {
+                        return None;
+                    }
+                    c
+                }
                 None => {
                     let text = leaf_text(node)?;
                     Color::parse(text.trim()).ok()?
@@ -267,7 +284,7 @@ fn parse_literal_resource_node(node: roxmltree::Node<'_, '_>) -> Option<(String,
 pub(crate) fn try_build_fast_styles(source: &str) -> Option<Rc<dyn IStyle>> {
     let doc = roxmltree::Document::parse(source).ok()?;
     let root = doc.root_element();
-    if root.tag_name().namespace() != Some(FERROUI_NS) {
+    if root.tag_name().namespace() != Some(FERROUI_NS) || has_non_whitespace_text(root) {
         return None;
     }
     match root.tag_name().name() {
@@ -309,6 +326,9 @@ fn populate_style_resources(
     resources_prop_node: roxmltree::Node<'_, '_>,
     target: &Ref<ResourceDictionary>,
 ) -> Option<()> {
+    if has_non_whitespace_text(resources_prop_node) {
+        return None;
+    }
     let children: Vec<_> = resources_prop_node
         .children()
         .filter(|n| n.is_element())
@@ -328,7 +348,10 @@ fn build_fast_style(
     node: roxmltree::Node<'_, '_>,
     parent_target: Option<&'static TypeInfo>,
 ) -> Option<Ref<Style>> {
-    if node.tag_name().name() != "Style" || node.tag_name().namespace() != Some(FERROUI_NS) {
+    if node.tag_name().name() != "Style"
+        || node.tag_name().namespace() != Some(FERROUI_NS)
+        || has_non_whitespace_text(node)
+    {
         return None;
     }
     let mut selector_text: Option<&str> = None;
@@ -371,7 +394,7 @@ fn build_fast_style(
                 populate_style_resources(child, &style.resources())?;
             }
             "Setter" => {
-                if child.children().any(|c| c.is_element()) {
+                if child.children().any(|c| c.is_element()) || has_non_whitespace_text(child) {
                     return None;
                 }
                 let mut prop_name: Option<&str> = None;
@@ -398,10 +421,13 @@ fn build_fast_style(
                     let owner_type = target_type?;
                     resolve_property_for_type(owner_type, prop_name)?
                 };
-                if !seen_props.insert(prop.id()) {
+                if prop.is_read_only() || !seen_props.insert(prop.id()) {
                     return None;
                 }
                 let boxed = convert_xaml_literal(prop, unescape(val_raw))?;
+                if !prop.is_valid_value((&*boxed).as_any()) {
+                    return None;
+                }
                 style.setters().add(Setter::new_untyped(prop, boxed));
             }
             "Style" => {
@@ -435,13 +461,19 @@ fn parse_fast_selector(
     let branches: Vec<&str> = trimmed.split(',').collect();
     if branches.len() > 1 {
         let mut parsed_branches = Vec::with_capacity(branches.len());
+        let mut first = true;
         let mut common_target: Option<&'static TypeInfo> = None;
         for branch in branches {
             let (sel, ty) = parse_fast_selector_chain(branch.trim(), parent_target)?;
-            match (common_target, ty) {
-                (None, t) => common_target = t,
-                (Some(a), Some(b)) if std::ptr::eq(a, b) => {}
-                _ => common_target = None,
+            if first {
+                common_target = ty;
+                first = false;
+            } else if let (Some(a), Some(b)) = (common_target, ty) {
+                if !std::ptr::eq(a, b) {
+                    common_target = None;
+                }
+            } else {
+                common_target = None;
             }
             parsed_branches.push(sel);
         }
@@ -577,8 +609,9 @@ fn parse_fast_selector_segment(
 /// two `<ResourceDictionary>` documents.
 ///
 /// Returns `None` if either document contains includes, `ControlTheme`s,
-/// type-keyed resources, non-keyed entries, or a non-`ResourceDictionary` root,
-/// signaling the caller to conservatively reload all dependent consumers.
+/// type-keyed resources, non-keyed entries, duplicate keys/variants, or a
+/// non-`ResourceDictionary` root, signaling the caller to conservatively reload
+/// all dependent consumers.
 pub(crate) fn diff_literal_resource_keys(before: &str, after: &str) -> Option<BTreeSet<String>> {
     let before_map = collect_resource_key_slices(before)?;
     let after_map = collect_resource_key_slices(after)?;
@@ -596,12 +629,132 @@ pub(crate) fn diff_literal_resource_keys(before: &str, after: &str) -> Option<BT
     Some(changed)
 }
 
+/// Expands `changed_keys` to its transitive closure across all resource dictionaries
+/// in `sources`: if key `B` depends on key `A` via `StaticResource` and `A` changed,
+/// then `B` also changes for any downstream `StaticResource` consumer.
+///
+/// Returns `false` if any dictionary contains an unanalyzable resource entry (in
+/// which case callers must conservatively reload dependent consumers).
+pub(crate) fn expand_transitive_resource_keys(
+    changed_keys: &mut BTreeSet<String>,
+    sources: &ferroui_markup_xaml::source_overlay::Sources,
+) -> bool {
+    if changed_keys.is_empty() {
+        return true;
+    }
+    // Each entry is `(defined_key, referenced_static_keys)` where `None` means the
+    // entry contains an unanalyzable/dynamic StaticResource reference.
+    let mut keyed_refs: Vec<(String, Option<BTreeSet<String>>)> = Vec::new();
+    for (uri, src) in sources {
+        if crate::is_wgsl_document(uri) {
+            continue;
+        }
+        let Ok(doc) = roxmltree::Document::parse(src) else {
+            continue;
+        };
+        let root = doc.root_element();
+        if root.tag_name().namespace() != Some(FERROUI_NS)
+            || root.tag_name().name() != "ResourceDictionary"
+        {
+            continue;
+        }
+        for node in doc.descendants().filter(|n| n.is_element()) {
+            if let Some(key) = node.attribute((XAML_NS, "Key")) {
+                if node.tag_name().name() == "ResourceDictionary" {
+                    continue;
+                }
+                if is_markup_extension(key) {
+                    return false;
+                }
+                keyed_refs.push((unescape(key).to_owned(), collect_static_resource_refs(node)));
+            }
+        }
+    }
+    loop {
+        let mut grew = false;
+        for (key, refs) in &keyed_refs {
+            if changed_keys.contains(key) {
+                continue;
+            }
+            let depends_on_changed = match refs {
+                Some(keys) => !keys.is_disjoint(changed_keys),
+                None => true,
+            };
+            if depends_on_changed {
+                changed_keys.insert(key.clone());
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    true
+}
+
+fn collect_static_resource_refs(root: roxmltree::Node<'_, '_>) -> Option<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    for node in root.descendants().filter(|n| n.is_element()) {
+        let tag = node.tag_name().name();
+        if matches!(tag, "StaticResource" | "StaticResourceExtension") {
+            let key = node
+                .attribute("ResourceKey")
+                .or_else(|| node.attribute("Key"))?;
+            if is_markup_extension(key) {
+                return None;
+            }
+            out.insert(unescape(key).to_owned());
+        }
+        for attr in node.attributes() {
+            collect_value_static_resource_refs(attr.value(), &mut out)?;
+        }
+    }
+    Some(out)
+}
+
+fn collect_value_static_resource_refs(value: &str, out: &mut BTreeSet<String>) -> Option<()> {
+    if !value.contains("StaticResource") {
+        return Some(());
+    }
+    let mut rest = value;
+    while let Some(idx) = rest.find("StaticResource") {
+        let after = &rest[idx + "StaticResource".len()..];
+        let after = after.strip_prefix("Extension").unwrap_or(after);
+        let trimmed = after.trim_start();
+        if trimmed.is_empty() {
+            return None;
+        }
+        let arg_start = trimmed
+            .strip_prefix("ResourceKey")
+            .or_else(|| trimmed.strip_prefix("Key"))
+            .and_then(|s| s.trim_start().strip_prefix('='))
+            .map(str::trim_start)
+            .unwrap_or(trimmed);
+        let (key, consumed) =
+            if let Some(quote) = arg_start.chars().next().filter(|&c| c == '\'' || c == '"') {
+                let body = &arg_start[quote.len_utf8()..];
+                let close = body.find(quote)?;
+                (&body[..close], quote.len_utf8() + close + quote.len_utf8())
+            } else {
+                let end = arg_start.find(['}', ',']).unwrap_or(arg_start.len());
+                (arg_start[..end].trim(), end)
+            };
+        if key.is_empty() || key.contains('{') {
+            return None;
+        }
+        out.insert(key.to_owned());
+        rest = &arg_start[consumed..];
+    }
+    Some(())
+}
+
 fn collect_resource_key_slices(source: &str) -> Option<BTreeMap<(String, String), String>> {
     let doc = roxmltree::Document::parse(source).ok()?;
     let root = doc.root_element();
     if root.tag_name().name() != "ResourceDictionary"
         || root.tag_name().namespace() != Some(FERROUI_NS)
         || root.attributes().len() != 0
+        || has_non_whitespace_text(root)
     {
         return None;
     }
@@ -617,10 +770,17 @@ fn collect_dict_entries(
     allow_themes: bool,
     entries: &mut BTreeMap<(String, String), String>,
 ) -> Option<()> {
+    if has_non_whitespace_text(parent) {
+        return None;
+    }
+    let mut seen_variants: HashSet<String> = HashSet::new();
     for child in parent.children().filter(|n| n.is_element()) {
         let tag = child.tag_name().name();
         let ns = child.tag_name().namespace();
         if allow_themes && ns == Some(FERROUI_NS) && tag == "ResourceDictionary.ThemeDictionaries" {
+            if has_non_whitespace_text(child) {
+                return None;
+            }
             for theme_node in child.children().filter(|n| n.is_element()) {
                 if theme_node.tag_name().name() != "ResourceDictionary"
                     || theme_node.tag_name().namespace() != Some(FERROUI_NS)
@@ -628,6 +788,9 @@ fn collect_dict_entries(
                     return None;
                 }
                 let variant = theme_node.attribute((XAML_NS, "Key"))?;
+                if !seen_variants.insert(variant.to_owned()) {
+                    return None;
+                }
                 collect_dict_entries(theme_node, source, variant, false, entries)?;
             }
             continue;
@@ -645,10 +808,15 @@ fn collect_dict_entries(
         if is_markup_extension(key) {
             return None;
         }
-        entries.insert(
-            (scope.to_owned(), unescape(key).to_owned()),
-            source[child.range()].to_owned(),
-        );
+        if entries
+            .insert(
+                (scope.to_owned(), unescape(key).to_owned()),
+                source[child.range()].to_owned(),
+            )
+            .is_some()
+        {
+            return None;
+        }
     }
     Some(())
 }
@@ -698,19 +866,27 @@ fn value_references_any_static_resource(value: &str, changed_keys: &BTreeSet<Str
         if trimmed.is_empty() {
             return true;
         }
-        // Extract up to closing `}` or `,`.
-        let end = trimmed.find(['}', ',']).unwrap_or(trimmed.len());
-        let arg = trimmed[..end].trim();
-        let arg = arg
+        // Strip optional `ResourceKey=` or `Key=` named argument prefix before extracting value.
+        let arg_start = trimmed
             .strip_prefix("ResourceKey")
+            .or_else(|| trimmed.strip_prefix("Key"))
             .and_then(|s| s.trim_start().strip_prefix('='))
-            .map(str::trim)
-            .unwrap_or(arg);
-        let key = arg.trim_matches(|c| c == '\'' || c == '"');
+            .map(str::trim_start)
+            .unwrap_or(trimmed);
+        let (key, consumed) = if let Some(quote) = arg_start.chars().next().filter(|&c| c == '\'' || c == '"') {
+            let body = &arg_start[quote.len_utf8()..];
+            let Some(close) = body.find(quote) else {
+                return true;
+            };
+            (&body[..close], quote.len_utf8() + close + quote.len_utf8())
+        } else {
+            let end = arg_start.find(['}', ',']).unwrap_or(arg_start.len());
+            (arg_start[..end].trim(), end)
+        };
         if key.is_empty() || key.contains('{') || changed_keys.contains(key) {
             return true;
         }
-        rest = &trimmed[end..];
+        rest = &arg_start[consumed..];
     }
     false
 }

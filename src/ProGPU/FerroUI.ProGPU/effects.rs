@@ -640,72 +640,98 @@ impl LayerEffects {
     }
 
     /// The program of the shader effect type of `effect`, made at its first use; `None` (logged
-    /// once) for a type whose module the engine refuses.
+    /// once per hot-reload revision) for a type whose module the engine refuses.
     fn program(&self, effect: &ImmutableCustomEffect) -> Option<Rc<Program>> {
+        self.program_with_compiled_flag(effect).0
+    }
+
+    fn program_with_compiled_flag(&self, effect: &ImmutableCustomEffect) -> (Option<Rc<Program>>, bool) {
         use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
 
         let key = effect.value_type_id();
-        let revision = ShaderHotReloadRegistry::custom_effect_revision(key);
+        let (revision, _) = ShaderHotReloadRegistry::custom_effect_snapshot(key);
         if let Some(entry) = self.programs.borrow().get(&key) {
             if entry.revision == revision {
-                return entry.program.clone();
+                return (entry.program.clone(), false);
             }
         }
-        let description = effect.shader()?;
+        let Some(description) = effect.shader() else {
+            return (None, false);
+        };
         let source = description.wgsl_module();
         let hash = ShaderHotReloadRegistry::source_hash(&source);
-        if let Some(entry) = self.programs.borrow_mut().get_mut(&key) {
-            if let Some((_, cached)) = entry.history.iter().find(|(h, _)| *h == hash) {
-                let cached = cached.clone();
-                entry.revision = revision;
-                entry.program = Some(cached.clone());
-                return Some(cached);
-            }
-        }
-        let compiled = self.make_program(effect, &description, &source).map(Rc::new);
-        let mut programs = self.programs.borrow_mut();
-        match compiled {
-            Some(prog) => {
-                let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
-                    revision,
-                    program: None,
-                    history: Vec::new(),
-                });
-                entry.revision = revision;
-                entry.program = Some(prog.clone());
-                entry.history.retain(|(h, _)| *h != hash);
-                if entry.history.len() >= 8 {
-                    entry.history.remove(0);
+        let mut evicted: Vec<Rc<Program>> = Vec::new();
+        {
+            let mut programs = self.programs.borrow_mut();
+            if let Some(entry) = programs.get_mut(&key) {
+                if let Some((_, cached)) = entry.history.iter().find(|(h, _)| *h == hash) {
+                    let cached = cached.clone();
+                    entry.revision = revision;
+                    if let Some(prev) = entry.program.replace(cached.clone()) {
+                        evicted.push(prev);
+                    }
+                    drop(programs);
+                    if !evicted.is_empty() {
+                        let _ = self.enter();
+                        drop(evicted);
+                    }
+                    return (Some(cached), false);
                 }
-                entry.history.push((hash, prog.clone()));
-                Some(prog)
-            }
-            None => {
-                let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
-                    revision,
-                    program: None,
-                    history: Vec::new(),
-                });
-                entry.revision = revision;
-                // Keep the previous working GPU program on hot-reload compile failure.
-                entry.program.clone()
             }
         }
+        let compiled = self
+            .make_program(effect, &description, &source, revision)
+            .map(Rc::new);
+        let result = {
+            let mut programs = self.programs.borrow_mut();
+            match compiled {
+                Some(prog) => {
+                    let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
+                        revision,
+                        program: None,
+                        history: Vec::new(),
+                    });
+                    entry.revision = revision;
+                    if let Some(prev) = entry.program.replace(prog.clone()) {
+                        evicted.push(prev);
+                    }
+                    entry.history.retain(|(h, old)| {
+                        if *h == hash {
+                            evicted.push(old.clone());
+                            false
+                        } else {
+                            true
+                        }
+                    });
+                    if entry.history.len() >= 8 {
+                        evicted.push(entry.history.remove(0).1);
+                    }
+                    entry.history.push((hash, prog.clone()));
+                    (Some(prog), true)
+                }
+                None => {
+                    let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
+                        revision,
+                        program: None,
+                        history: Vec::new(),
+                    });
+                    entry.revision = revision;
+                    // Keep the previous working GPU program on hot-reload compile failure.
+                    (entry.program.clone(), false)
+                }
+            }
+        };
+        if !evicted.is_empty() {
+            let _ = self.enter();
+            drop(evicted);
+        }
+        result
     }
 
     /// Compiles and caches the GPU program of `effect` without issuing any draw calls.
-    /// Returns `true` when the program was newly compiled, `false` when already cached or unsupported.
+    /// Returns `true` when a new GPU program was compiled, `false` when already cached or unsupported.
     pub(crate) fn prewarm_custom_effect(&self, effect: &ImmutableCustomEffect) -> bool {
-        use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
-
-        let key = effect.value_type_id();
-        let revision = ShaderHotReloadRegistry::custom_effect_revision(key);
-        if let Some(entry) = self.programs.borrow().get(&key) {
-            if entry.revision == revision {
-                return false;
-            }
-        }
-        self.program(effect).is_some()
+        self.program_with_compiled_flag(effect).1
     }
 
     fn make_program(
@@ -713,16 +739,18 @@ impl LayerEffects {
         effect: &ImmutableCustomEffect,
         description: &ferroui_rendering_contracts::media::effects::ShaderEffectDescription,
         source: &str,
+        revision: u64,
     ) -> Option<Program> {
+        let note_key = format!("shader-{}-{revision}", effect.name());
         if let Err(reason) = effect.check_shader_children() {
-            notes::note_once(&format!("shader-{}", effect.name()), &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()));
+            notes::note_once(&note_key, &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()));
             return None;
         }
         let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
         let children = description.children.len();
         let mut raw = std::ptr::null_mut();
         // SAFETY: the source is borrowed for the call, which compiles it; `raw` is written by it.
-        let status = unsafe {
+        let (status, scope_error) = with_error_scope(self.engine.device(), || unsafe {
             progpu_native_layer_effects_create_program(
                 self.enter(),
                 source.as_ptr() as *const std::ffi::c_char,
@@ -731,11 +759,17 @@ impl LayerEffects {
                 children as u32,
                 &mut raw,
             )
-        };
-        if status != PROGPU_NATIVE_STATUS_SUCCESS || raw.is_null() {
+        });
+        if status != PROGPU_NATIVE_STATUS_SUCCESS || raw.is_null() || scope_error.is_some() {
+            if !raw.is_null() {
+                let _ = self.enter();
+                // SAFETY: destroy partially validated native program before discarding.
+                unsafe { progpu_native_layer_effect_program_destroy(raw) };
+            }
+            let detail = scope_error.unwrap_or_else(|| self.engine.last_error());
             notes::note_once(
-                &format!("shader-{}", effect.name()),
-                &format!("the shader effect {} is drawn unchanged: the engine refused its program ({})", effect.name(), self.engine.last_error()),
+                &note_key,
+                &format!("the shader effect {} is drawn unchanged: the engine refused its program ({detail})", effect.name()),
             );
             return None;
         }

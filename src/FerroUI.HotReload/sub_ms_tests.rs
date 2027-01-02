@@ -563,3 +563,290 @@ fn structural_reload_preserves_unnamed_scroll_tree_slider_toggle_and_expander_st
 
     window.close();
 }
+
+#[test]
+fn tab_control_and_nested_tree_view_selection_survive_structural_reload_without_stamping_untouched_controls() {
+    use ferroui_controls::TabControl;
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    ferroui_controls::register_types();
+    ferroui_markup_xaml::register_types();
+    ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
+
+    let uri = "ferres://subms/TabTreeState.xaml";
+    let source = |extra: &str| {
+        format!(
+            r#"<StackPanel xmlns="https://github.com/ferroui">
+                <StackPanel.Styles>
+                    <Style Selector="CheckBox.styled">
+                        <Setter Property="IsChecked" Value="True"/>
+                    </Style>
+                </StackPanel.Styles>
+                <TabControl Name="Tabs">
+                    <TabItem Header="Overview"><TextBlock Text="One"/></TabItem>
+                    <TabItem Header="Shaders"><TextBlock Text="Two"/></TabItem>
+                    <TabItem Header="Metrics"><TextBlock Text="Three"/></TabItem>
+                </TabControl>
+                <TreeView Name="Tree">
+                    <TreeViewItem Name="ParentNode" Header="Root">
+                        <TreeViewItem Name="ChildNode" Header="NestedLeaf"/>
+                    </TreeViewItem>
+                </TreeView>
+                <CheckBox Name="UntouchedStyled" Classes="styled"/>
+                {extra}
+            </StackPanel>"#
+        )
+    };
+
+    let v1 = source("");
+    let window = Window::new();
+    let host = ContentControl::new();
+    window.set_content(Some(Control::boxed(&host.clone().upcast::<Control>())));
+
+    let loaded = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::new(&v1),
+        None,
+    )
+    .unwrap();
+    host.set_content(Some(loaded.clone()));
+    window.show();
+    Dispatcher::ui_thread().run_jobs(None);
+    window.update_layout();
+
+    let panel = Ref::<StackPanel>::from_xaml_object(&loaded).unwrap();
+    let tabs = panel.children().get(0).cast::<TabControl>().unwrap();
+    let tree = panel.children().get(1).cast::<TreeView>().unwrap();
+    let untouched = panel.children().get(2).cast::<CheckBox>().unwrap();
+
+    // TabControl defaults to ALWAYS_SELECTED (index 0); select tab 2 ("Metrics").
+    tabs.set_selected_index(2);
+    assert_eq!(tabs.selected_index(), 2);
+
+    // Expand ParentNode and select nested ChildNode.
+    let parent_node = tree
+        .items()
+        .get_at(0)
+        .and_then(|v| Ref::<TreeViewItem>::from_xaml_object(&v))
+        .unwrap();
+    parent_node.set_is_expanded(true);
+    let child_boxed = parent_node.items().get_at(0).unwrap();
+    tree.set_selected_item(Some(child_boxed));
+
+    // Untouched styled CheckBox is checked via Style (not LocalValue).
+    assert_eq!(untouched.is_checked(), Some(true));
+    assert!(untouched
+        .get_local_value(ferroui_controls::primitives::ToggleButton::is_checked_property())
+        .is_none());
+
+    let mut session = HotReloadSession::for_runtime_documents().with_in_place_patching(true);
+    session.register_document(uri.into(), v1).unwrap();
+    let target: Rc<dyn ReloadTarget> = Rc::new(ContentReloadTarget::new(
+        &host,
+        uri.into(),
+        vec![],
+        RuntimeXamlLoaderConfiguration::default(),
+    ));
+    session.register_target(&target);
+
+    // Structural edit forces rebuild + ViewState restoration.
+    session.submit(uri.into(), source(r#"<TextBlock Text="Extra"/>"#));
+    let outcome = session.apply_pending().unwrap();
+    assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+    assert!(!outcome.patched_in_place);
+    Dispatcher::ui_thread().run_jobs(None);
+
+    let new_panel = Ref::<StackPanel>::from_xaml_object(&host.content().unwrap()).unwrap();
+    let new_tabs = new_panel.children().get(0).cast::<TabControl>().unwrap();
+    let new_tree = new_panel.children().get(1).cast::<TreeView>().unwrap();
+    let new_untouched = new_panel.children().get(2).cast::<CheckBox>().unwrap();
+
+    // TabControl restored tab index 2 even though ALWAYS_SELECTED initialized index 0!
+    assert_eq!(new_tabs.selected_index(), 2);
+
+    // Nested TreeViewItem expansion and selection survived!
+    let new_parent = new_tree
+        .items()
+        .get_at(0)
+        .and_then(|v| Ref::<TreeViewItem>::from_xaml_object(&v))
+        .unwrap();
+    let new_child = new_parent
+        .items()
+        .get_at(0)
+        .and_then(|v| Ref::<TreeViewItem>::from_xaml_object(&v))
+        .unwrap();
+    assert!(new_parent.is_expanded());
+    let selected = new_tree
+        .selected_item()
+        .and_then(|v| Ref::<TreeViewItem>::from_xaml_object(&v))
+        .expect("nested TreeViewItem selection must be restored");
+    assert!(selected.ptr_eq(&new_child));
+
+    // Untouched styled CheckBox must NOT have LocalValue stamped over its Style!
+    assert_eq!(new_untouched.is_checked(), Some(true));
+    assert!(new_untouched
+        .get_local_value(ferroui_controls::primitives::ToggleButton::is_checked_property())
+        .is_none());
+
+    window.close();
+}
+
+#[test]
+fn transitive_static_resource_dependency_rebuilds_affected_consumer_and_preserves_app_keys_in_preview() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    ferroui_controls::register_types();
+    ferroui_markup_xaml::register_types();
+    ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
+
+    let base_uri = "ferres://subms/BaseTokens.xaml";
+    let derived_uri = "ferres://subms/DerivedTokens.xaml";
+    let view_uri = "ferres://subms/ConsumerView.xaml";
+
+    let base_v1 = r##"<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        <Color x:Key="BrandColor">#FF112233</Color>
+    </ResourceDictionary>"##;
+    let derived_v1 = r##"<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource BrandColor}"/>
+    </ResourceDictionary>"##;
+    let view_src = r#"<Border xmlns="https://github.com/ferroui" Background="{StaticResource BrandBrush}" Width="{StaticResource AppWidth}"/>"#;
+
+    let app_resources = ferroui_controls::Application::current().unwrap().resources();
+    let base_val = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::with_base_uri(
+            Some(ferroui_base::utilities::UriRef::parse_absolute(base_uri).unwrap()),
+            base_v1,
+        ),
+        None,
+    )
+    .unwrap();
+    let base_dict = Ref::<ResourceDictionary>::from_xaml_object(&base_val).unwrap();
+    app_resources.add_merged_dictionary(base_dict.clone());
+    // App-owned key on the in-place dictionary must be visible during StaticResource consumer preview!
+    let base_target: Rc<dyn ReloadTarget> = Rc::new(ResourceReloadTarget::in_place(
+        &base_dict,
+        base_uri.into(),
+        RuntimeXamlLoaderConfiguration::default(),
+    ));
+    base_dict.add_value("AppWidth", 180.0f64);
+
+    let derived_val = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::with_base_uri(
+            Some(ferroui_base::utilities::UriRef::parse_absolute(derived_uri).unwrap()),
+            derived_v1,
+        ),
+        None,
+    )
+    .unwrap();
+    let derived_dict = Ref::<ResourceDictionary>::from_xaml_object(&derived_val).unwrap();
+    app_resources.add_merged_dictionary(derived_dict.clone());
+    let derived_target: Rc<dyn ReloadTarget> = Rc::new(ResourceReloadTarget::in_place(
+        &derived_dict,
+        derived_uri.into(),
+        RuntimeXamlLoaderConfiguration::default(),
+    ));
+
+    let host = ContentControl::new();
+    let view_val = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::new(view_src),
+        None,
+    )
+    .unwrap();
+    host.set_content(Some(view_val));
+
+    let mut session = HotReloadSession::for_runtime_documents().with_in_place_patching(true);
+    session.register_document(base_uri.into(), base_v1.into()).unwrap();
+    session.register_document(derived_uri.into(), derived_v1.into()).unwrap();
+    session.register_document(view_uri.into(), view_src.into()).unwrap();
+    session.register_target(&base_target);
+    session.register_target(&derived_target);
+    let view_target: Rc<dyn ReloadTarget> = Rc::new(ContentReloadTarget::new(
+        &host,
+        view_uri.into(),
+        vec![base_uri.into(), derived_uri.into()],
+        RuntimeXamlLoaderConfiguration::default(),
+    ));
+    session.register_target(&view_target);
+
+    // Edit BrandColor -> transitively affects BrandBrush -> view_target MUST rebuild (not be skipped!)
+    // AND ComposedPreviewNode MUST expose base_dict's app-owned `AppWidth` key during rebuild!
+    session.submit(base_uri.into(), base_v1.replace("#FF112233", "#FFCC4411"));
+    let outcome = session.apply_pending().unwrap();
+    assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+    assert!(!outcome.patched_in_place, "mixed resource + rebuilt view must report patched_in_place=false");
+    let rebuilt = Ref::<Border>::from_xaml_object(&host.content().unwrap()).unwrap();
+    assert_eq!(rebuilt.width(), 180.0);
+}
+
+#[test]
+fn styles_resources_implicit_control_theme_updates_live_attached_controls() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    ferroui_controls::register_types();
+    ferroui_markup_xaml::register_types();
+    ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::register();
+
+    let style_uri = "ferres://subms/StyleThemes.xaml";
+    let make_style = |width: f64| {
+        format!(
+            r#"<Styles xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <Styles.Resources>
+                    <ControlTheme x:Key="{{x:Type Border}}" TargetType="Border">
+                        <Setter Property="Width" Value="{width}"/>
+                    </ControlTheme>
+                </Styles.Resources>
+            </Styles>"#
+        )
+    };
+    let v1 = make_style(64.0);
+    let loaded = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(
+        RuntimeXamlLoaderDocument::with_base_uri(
+            Some(ferroui_base::utilities::UriRef::parse_absolute(style_uri).unwrap()),
+            &v1,
+        ),
+        None,
+    )
+    .unwrap();
+    let initial = Rc::<dyn ferroui_base::styling::IStyle>::from_xaml_object(&loaded).unwrap();
+
+    let window = Window::new();
+    window.styles().add(initial);
+    let border = Border::new();
+    window.set_content(Some(Control::boxed(&border.clone().upcast::<Control>())));
+    window.show();
+    Dispatcher::ui_thread().run_jobs(None);
+    assert_eq!(border.width(), 64.0);
+
+    let target: Rc<dyn ReloadTarget> = Rc::new(
+        StyleReloadTarget::contribution(
+            &window.styles(),
+            0,
+            style_uri.into(),
+            RuntimeXamlLoaderConfiguration::default(),
+        )
+        .unwrap(),
+    );
+    let mut session = HotReloadSession::new();
+    session.register_document(style_uri.into(), v1).unwrap();
+    session.register_target(&target);
+
+    session.submit(style_uri.into(), make_style(128.0));
+    let outcome = session.apply_pending().unwrap();
+    assert_eq!(outcome.status, ReloadStatus::Applied, "{outcome:?}");
+    assert_eq!(border.width(), 128.0);
+    window.close();
+}
+
+#[test]
+fn is_wgsl_document_requires_extension_and_register_document_file_works() {
+    assert!(crate::is_wgsl_document("ferres://app/Effect.wgsl"));
+    assert!(crate::is_wgsl_document("file:///tmp/shader.WGSL"));
+    assert!(!crate::is_wgsl_document("ferres://app/wgsl"));
+    assert!(!crate::is_wgsl_document("ferres://app/dir.wgsl/Main.xaml"));
+
+    let mut session = HotReloadSession::new();
+    session
+        .register_document_file(
+            "ferres://app/Custom.wgsl".into(),
+            std::path::PathBuf::from("/tmp/Custom.wgsl"),
+            "@compute @workgroup_size(1) fn main() {}".into(),
+        )
+        .unwrap();
+    assert!(session.sources().contains_key("ferres://app/Custom.wgsl"));
+}

@@ -60,6 +60,7 @@ pub(crate) struct Stage {
     pub(crate) authored_rsx: Option<AuthoredRsxFrame>,
     pub(crate) rsx_spacing: Option<crate::spacing::RsxOwners>,
     pub(crate) project_assets: Vec<ferroui_designer::DesignerAsset>,
+    pub(crate) assets: ferroui_designer::PreviewAssets,
     pub(crate) sources: SourceSnapshot,
     pub(crate) canvas_snap: RefCell<Option<crate::canvas_snap::PreparedSnap>>,
     _window: PreviewWindow,
@@ -232,8 +233,13 @@ impl Renderer {
     }
 
     pub(crate) fn render(
-        &mut self, input: &Render, source: &str, sources: SourceSnapshot,
-        includes: ferroui_designer_project::PreviewIncludes, layers: Option<&LayerViewState>,
+        &mut self,
+        input: &Render,
+        xaml: &ferroui_designer_core::Document,
+        sources: SourceSnapshot,
+        includes: ferroui_designer_project::PreviewIncludes,
+        assets: ferroui_designer::PreviewAssets,
+        layers: Option<&LayerViewState>,
     ) -> Result<Frame, String> {
         if !(64..=1536).contains(&input.width) || !(64..=1536).contains(&input.height) {
             return Err("Preview width and height must be between 64 and 1536".into());
@@ -253,22 +259,27 @@ impl Renderer {
             .and_then(|data| data.fixture.clone());
 
         // Fast stateful path: reuse the live Stage, DesignerSession, and PreviewWindow
-        // when editing the same document/project/options without changing external includes,
-        // patching live controls in place and preserving GPU buffers/surfaces.
+        // when editing the same document/project/options with unchanged external includes
+        // and packaged assets, patching live controls in place and preserving GPU surfaces.
         let can_reuse = self.item_template_scope.is_none()
-            && layers.is_none_or(|l| l.is_empty())
-            && input.timeline_targets.is_none()
-            && input.timeline_pose.is_none()
             && self.stage.as_ref().is_some_and(|stage| {
-                stage.project == input.document.project
+                let theme_changed = stage.theme != theme;
+                let static_theme_risk = theme_changed
+                    && (xaml.source().contains("StaticResource")
+                        || !stage.sources.requested_uris().is_empty());
+                !static_theme_risk
+                    && stage.project == input.document.project
                     && stage.language == input.document.language
                     && stage.design_time_data == design_time_data
                     && stage.fixture == fixture
-                    && stage.sources.requested_uris().is_empty()
+                    && stage.sources.requested_sources_match(&sources)
+                    && !stage.assets.has_changed(includes.packaged_assets())
                     && {
                         let session = stage.session.borrow();
                         session.document_uri() == input.document.uri
                             && session.definition_scope().is_none()
+                            && session.design_time_enabled() == design_time_data
+                            && session.design_fixture() == fixture.as_deref()
                     }
             });
         if can_reuse {
@@ -281,28 +292,45 @@ impl Renderer {
                     stage.width = input.width;
                     stage.height = input.height;
                 }
+                sources.preserve_requested_from(&stage.sources);
+                assets.preserve_inputs_from(&stage.assets);
                 stage.theme = theme;
                 stage.token = input.frame;
                 stage.sources = sources.clone();
+                stage.assets = assets.clone();
                 stage.canvas_snap.replace(None);
                 stage.studio.invalidate_spacing();
-                let reused = {
-                    let mut session = stage.session.borrow_mut();
-                    session.set_accepted_preview_includes(includes.clone());
-                    session.sync_shader_reloads();
-                    if session.document().source() != source {
-                        session.update_source(source.to_owned());
+                let mut session = stage.session.borrow_mut();
+                session.set_accepted_preview_includes(includes);
+                session.sync_shader_reloads();
+                session.adopt_document_preserving_preview(xaml.clone());
+                match session.preview_status() {
+                    PreviewStatus::Ready { .. } => (),
+                    PreviewStatus::InvalidSource { .. } => {
+                        return Err("Repair the source syntax to resume preview".into());
                     }
-                    if matches!(session.preview_status(), PreviewStatus::Ready { .. }) {
-                        capture(&mut session).ok()
-                    } else {
-                        None
+                    PreviewStatus::Failed { message, .. } => {
+                        return Err(message.clone());
                     }
-                };
-                if let Some(frame) = reused {
-                    self.source_only = None;
-                    return Ok(frame);
                 }
+                if let Some(layers) = layers.filter(|layers| !layers.is_empty()) {
+                    session.restore_persisted_layer_view(layers);
+                }
+                if let Some(targets) = &input.timeline_targets {
+                    session.restore_timeline_targets(targets);
+                }
+                let pose = input
+                    .timeline_pose
+                    .as_ref()
+                    .map(|pose| session.restore_timeline_preview_pose(pose));
+                let mut frame = capture(&mut session)?;
+                match pose {
+                    Some(Ok(pose)) => frame.timeline_pose = pose,
+                    Some(Err(error)) => frame.notices.push(format!("Animation preview: {error}")),
+                    None => {}
+                }
+                self.source_only = None;
+                return Ok(frame);
             }
         }
 
@@ -315,8 +343,12 @@ impl Renderer {
             design_time_data,
             ..Default::default()
         };
-        let mut session = DesignerSession::with_preview_fixture(
-            source, host.clone(), input.document.uri.clone(), options, fixture.clone(),
+        let mut session = DesignerSession::with_document_preview_fixture(
+            xaml.clone(),
+            host.clone(),
+            input.document.uri.clone(),
+            options,
+            fixture.clone(),
         )?;
         match session.preview_status() {
             PreviewStatus::Ready { .. } => (),
@@ -368,6 +400,7 @@ impl Renderer {
             authored_rsx: None,
             rsx_spacing: None,
             project_assets: Vec::new(),
+            assets,
             sources,
             canvas_snap: RefCell::new(None),
             _window: window,

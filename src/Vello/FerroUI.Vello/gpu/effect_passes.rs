@@ -1768,19 +1768,19 @@ pub(crate) fn check_shader_module(effect: &ImmutableCustomEffect) -> Result<Shad
     Ok(ShaderModule { source, offsets, size, children: description.children.len() })
 }
 
-/// The names of the shader effects whose module failed, each reported once.
-static SHADER_REPORTED: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+/// The `(name, revision)` pairs of shader effects whose module failed, each reported once per revision.
+static SHADER_REPORTED: std::sync::Mutex<Vec<(&'static str, u64)>> = std::sync::Mutex::new(Vec::new());
 
 /// Reports that the shader effect `name` is not drawn by its WGSL (`reason`)
 /// and that its content is drawn unchanged: logged the first time for a
-/// name (an error in the log area `Vello`), when it returns `true`.
-pub(crate) fn report_shader_failure(name: &'static str, reason: &str) -> bool {
+/// name at a given hot-reload revision (an error in the log area `Vello`), when it returns `true`.
+pub(crate) fn report_shader_failure_at_revision(name: &'static str, revision: u64, reason: &str) -> bool {
     {
         let mut reported = SHADER_REPORTED.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        if reported.contains(&name) {
+        if reported.contains(&(name, revision)) {
             return false;
         }
-        reported.push(name);
+        reported.push((name, revision));
     }
     if let Some(logger) = Logger::try_get(LogEventLevel::Error, "Vello") {
         logger.log(
@@ -1791,15 +1791,21 @@ pub(crate) fn report_shader_failure(name: &'static str, reason: &str) -> bool {
     true
 }
 
-/// How many times the failure of the shader effect `name` was reported (0
-/// or 1).
+/// Reports that the shader effect `name` is not drawn by its WGSL (`reason`)
+/// and that its content is drawn unchanged: logged the first time for a
+/// name (an error in the log area `Vello`), when it returns `true`.
+pub(crate) fn report_shader_failure(name: &'static str, reason: &str) -> bool {
+    report_shader_failure_at_revision(name, 0, reason)
+}
+
+/// How many times the failure of the shader effect `name` was reported.
 #[cfg(test)]
 pub(crate) fn shader_failure_reports(name: &str) -> usize {
     SHADER_REPORTED
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .iter()
-        .filter(|reported| **reported == name)
+        .filter(|(reported, _)| *reported == name)
         .count()
 }
 
@@ -1811,9 +1817,9 @@ const MAX_CACHED_SHADER_PIPELINES: usize = 8;
 /// for each pass (every pass is submitted on its own, as the layer passes
 /// are).
 ///
-/// Hot-reloading the WGSL shader swaps ONLY `pipeline` (reusing `layout`,
-/// `pipeline_layout`, `uniforms`, `pass`, `bind_groups`, and `block`) so GPU
-/// buffers and uploaded child textures are never dropped.
+/// Hot-reloading the WGSL shader swaps ONLY `pipeline` and `active_offsets`
+/// (reusing `layout`, `pipeline_layout`, `uniforms`, `pass`, `bind_groups`,
+/// and `block`) so GPU buffers and uploaded child textures are never dropped.
 struct ShaderPipeline {
     device: Weak<VelloWgpuDevice>,
     type_id: TypeId,
@@ -1821,7 +1827,8 @@ struct ShaderPipeline {
     source_hash: u64,
     pipeline: wgpu::RenderPipeline,
     pipeline_layout: wgpu::PipelineLayout,
-    cached_pipelines: Vec<(u64, wgpu::RenderPipeline)>,
+    active_offsets: Vec<u32>,
+    cached_pipelines: Vec<(u64, wgpu::RenderPipeline, Vec<u32>)>,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
     uniforms_size: usize,
@@ -1872,7 +1879,7 @@ fn compile_shader_render_pipeline(
     label: Option<&str>,
     pipeline_layout: &wgpu::PipelineLayout,
     source: &str,
-) -> Result<wgpu::RenderPipeline, wgpu::Error> {
+) -> Result<wgpu::RenderPipeline, String> {
     use std::future::Future as _;
     let scope = wgpu_device.push_error_scope(wgpu::ErrorFilter::Validation);
     let module = wgpu_device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -1904,6 +1911,8 @@ fn compile_shader_render_pipeline(
         multiview_mask: None,
         cache,
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = wgpu_device.poll(wgpu::PollType::Poll);
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
     let mut pop = std::pin::pin!(scope.pop());
     let err = match pop.as_mut().poll(&mut cx) {
@@ -1911,49 +1920,54 @@ fn compile_shader_render_pipeline(
         std::task::Poll::Pending => None,
     };
     match err {
-        Some(error) => Err(error),
+        Some(error) => Err(error.to_string()),
         None => Ok(pipeline),
     }
 }
 
-/// The checked module of the shader of `effect`, checked on the first call
-/// of this thread for its type and re-checked on live WGSL hot reload;
+/// The checked module and revision of the shader of `effect`, checked on the
+/// first call of this thread for its type and re-checked on live WGSL hot reload;
 /// retains the previous working module when a hot-reloaded edit is invalid.
-pub(crate) fn shader_module(effect: &ImmutableCustomEffect) -> Option<Rc<ShaderModule>> {
+pub(crate) fn shader_module(effect: &ImmutableCustomEffect) -> Option<(u64, Rc<ShaderModule>)> {
     let type_id = effect.value_type_id();
-    let revision = ShaderHotReloadRegistry::custom_effect_revision(type_id);
+    let (revision, _) = ShaderHotReloadRegistry::custom_effect_snapshot(type_id);
     let previous = SHADER_MODULES.with(|modules| {
         let map = modules.borrow();
         map.get(&type_id).cloned()
     });
     if let Some((cached_rev, cached_mod)) = &previous {
         if *cached_rev == revision {
-            return cached_mod.clone();
+            return cached_mod.clone().map(|m| (revision, m));
         }
     }
     let module = match check_shader_module(effect) {
         Ok(module) => Some(Rc::new(module)),
         Err(reason) => {
-            report_shader_failure(effect.name(), &reason);
+            report_shader_failure_at_revision(effect.name(), revision, &reason);
             // Keep the last working module alive during hot reload instead of poisoning the slot.
             previous.and_then(|(_, prior)| prior)
         }
     };
-    SHADER_MODULES.with(|modules| {
-        modules
-            .borrow_mut()
-            .insert(type_id, (revision, module.clone()));
-    });
-    module
+    // Only cache when no concurrent install raced with `check_shader_module`.
+    let (rev_after, _) = ShaderHotReloadRegistry::custom_effect_snapshot(type_id);
+    if rev_after == revision {
+        SHADER_MODULES.with(|modules| {
+            modules
+                .borrow_mut()
+                .insert(type_id, (revision, module.clone()));
+        });
+    }
+    module.map(|m| (revision, m))
 }
 
 fn with_shader_pipeline<R>(
     device: &Arc<VelloWgpuDevice>,
+    effect_name: &'static str,
     type_id: TypeId,
+    revision: u64,
     module: &ShaderModule,
     f: impl FnOnce(&mut ShaderPipeline) -> R,
 ) -> R {
-    let revision = ShaderHotReloadRegistry::custom_effect_revision(type_id);
     let source_hash = ShaderHotReloadRegistry::source_hash(&module.source);
     SHADER_PIPELINES.with(|pipelines| {
         let mut pipelines = pipelines.borrow_mut();
@@ -1964,40 +1978,56 @@ fn with_shader_pipeline<R>(
         let index = match found {
             Some(index) => {
                 let entry = &mut pipelines[index];
-                if entry.revision != revision {
+                if entry.revision != revision || entry.source_hash != source_hash {
                     if entry.source_hash == source_hash {
                         entry.revision = revision;
                     } else if let Some(pos) = entry
                         .cached_pipelines
                         .iter()
-                        .position(|(h, _)| *h == source_hash)
+                        .position(|(h, _, _)| *h == source_hash)
                     {
-                        let (_, cached) = entry.cached_pipelines.remove(pos);
+                        let (_, cached, cached_offsets) = entry.cached_pipelines.remove(pos);
                         let prev_hash = entry.source_hash;
                         let prev_pipe = std::mem::replace(&mut entry.pipeline, cached);
-                        entry.cached_pipelines.push((prev_hash, prev_pipe));
+                        let prev_offsets = std::mem::replace(&mut entry.active_offsets, cached_offsets);
+                        entry.cached_pipelines.push((prev_hash, prev_pipe, prev_offsets));
                         entry.source_hash = source_hash;
                         entry.revision = revision;
                     } else if entry.uniforms_size == module.size {
                         let label = Some("FerroUI shader effect");
-                        if let Ok(new_pipeline) = compile_shader_render_pipeline(
+                        match compile_shader_render_pipeline(
                             device.device(),
                             device.pipeline_cache(),
                             label,
                             &entry.pipeline_layout,
                             &module.source,
                         ) {
-                            SHADER_PIPELINES_CREATED.with(|count| count.set(count.get() + 1));
-                            let prev_hash = entry.source_hash;
-                            let prev_pipe = std::mem::replace(&mut entry.pipeline, new_pipeline);
-                            if entry.cached_pipelines.len() >= MAX_CACHED_SHADER_PIPELINES {
-                                entry.cached_pipelines.remove(0);
+                            Ok(new_pipeline) => {
+                                SHADER_PIPELINES_CREATED.with(|count| count.set(count.get() + 1));
+                                let prev_hash = entry.source_hash;
+                                let prev_pipe = std::mem::replace(&mut entry.pipeline, new_pipeline);
+                                let prev_offsets =
+                                    std::mem::replace(&mut entry.active_offsets, module.offsets.clone());
+                                if entry.cached_pipelines.len() >= MAX_CACHED_SHADER_PIPELINES {
+                                    entry.cached_pipelines.remove(0);
+                                }
+                                entry.cached_pipelines.push((prev_hash, prev_pipe, prev_offsets));
+                                entry.source_hash = source_hash;
                             }
-                            entry.cached_pipelines.push((prev_hash, prev_pipe));
-                            entry.source_hash = source_hash;
+                            Err(reason) => {
+                                report_shader_failure_at_revision(effect_name, revision, &reason);
+                            }
                         }
                         entry.revision = revision;
                     } else {
+                        report_shader_failure_at_revision(
+                            effect_name,
+                            revision,
+                            &format!(
+                                "hot-reloaded uniform block size ({}) does not match active GPU buffer size ({})",
+                                module.size, entry.uniforms_size
+                            ),
+                        );
                         entry.revision = revision;
                     }
                 }
@@ -2070,6 +2100,7 @@ fn with_shader_pipeline<R>(
                     source_hash,
                     pipeline,
                     pipeline_layout,
+                    active_offsets: module.offsets.clone(),
                     cached_pipelines: Vec::new(),
                     layout,
                     uniforms,
@@ -2111,7 +2142,7 @@ pub(crate) fn shader_effect_texture(
     effect: &ImmutableCustomEffect,
     shader: ShaderArea,
 ) -> Option<Arc<VelloDeviceTexture>> {
-    let module = shader_module(effect)?;
+    let (revision, module) = shader_module(effect)?;
     release_dropped_effect_images();
     // The textures of the images, in the order of the children; no
     // allocation.
@@ -2125,7 +2156,7 @@ pub(crate) fn shader_effect_texture(
         child_count += 1;
     });
     if child_count != module.children {
-        report_shader_failure(effect.name(), "its images do not match its module");
+        report_shader_failure_at_revision(effect.name(), revision, "its images do not match its module");
         return None;
     }
     let mut key: BindGroupKey = [0; 1 + MAX_SHADER_CHILDREN];
@@ -2139,18 +2170,21 @@ pub(crate) fn shader_effect_texture(
         slot.copy_from_slice(&value.to_ne_bytes());
     }
     let output = pooled_texture(device, content.width(), content.height());
-    let drawn = with_shader_pipeline(device, effect.value_type_id(), &module, |pipeline| {
+    let drawn = with_shader_pipeline(device, effect.name(), effect.value_type_id(), revision, &module, |pipeline| {
         let mut block = std::mem::take(&mut pipeline.block);
         block.clear();
-        block.resize(module.size, 0);
+        // Always encode against the active pipeline's buffer size & offsets so a
+        // rejected/incompatible hot-reload edit can never overrun `pipeline.uniforms`.
+        block.resize(pipeline.uniforms_size, 0);
         let (size, scale) = (shader.size, shader.scale);
-        let complete = crate::effect_uniforms::fill_shader_uniforms(&mut block, &module.offsets, effect, size, scale);
+        let complete =
+            crate::effect_uniforms::fill_shader_uniforms(&mut block, &pipeline.active_offsets, effect, size, scale);
         if complete {
             device.queue().write_buffer(&pipeline.uniforms, 0, &block);
         }
         pipeline.block = block;
         if !complete {
-            report_shader_failure(effect.name(), "its uniforms do not match its module");
+            report_shader_failure_at_revision(effect.name(), revision, "its uniforms do not match its module");
             return false;
         }
         device.queue().write_buffer(&pipeline.pass, 0, &pass_bytes);

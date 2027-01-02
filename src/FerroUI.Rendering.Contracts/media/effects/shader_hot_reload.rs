@@ -120,7 +120,32 @@ impl ShaderHotReloadRegistry {
     /// Current global shader reload generation (`0` before any shader hot reload).
     #[inline]
     pub fn generation() -> u64 {
-        SHADER_RELOAD_GENERATION.load(Ordering::Relaxed)
+        SHADER_RELOAD_GENERATION.load(Ordering::Acquire)
+    }
+
+    /// Atomically snapshots the active revision and WGSL override for `target`.
+    /// Returns `(0, None)` with a single atomic load before any shader override is installed.
+    #[inline]
+    pub fn snapshot(target: &ShaderTargetId) -> (u64, Option<ShaderOverride>) {
+        if Self::generation() == 0 {
+            return (0, None);
+        }
+        let overrides = SHADER_OVERRIDES
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match overrides.iter().find(|(id, _)| id == target) {
+            Some((_, entry)) => (entry.revision, Some(entry.clone())),
+            None => (0, None),
+        }
+    }
+
+    /// Atomically snapshots the active revision and WGSL override for a custom effect type.
+    #[inline]
+    pub fn custom_effect_snapshot(type_id: TypeId) -> (u64, Option<ShaderOverride>) {
+        if Self::generation() == 0 {
+            return (0, None);
+        }
+        Self::snapshot(&ShaderTargetId::CustomEffect(type_id))
     }
 
     /// Revision of `target`, or `0` if no override is active.
@@ -141,16 +166,7 @@ impl ShaderHotReloadRegistry {
     /// Active WGSL override for `target`, or `None` if no override is installed.
     #[inline]
     pub fn current(target: &ShaderTargetId) -> Option<ShaderOverride> {
-        if Self::generation() == 0 {
-            return None;
-        }
-        let overrides = SHADER_OVERRIDES
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        overrides
-            .iter()
-            .find(|(id, _)| id == target)
-            .map(|(_, entry)| entry.clone())
+        Self::snapshot(target).1
     }
 
     /// Active revision for a custom effect type (`0` when no override is installed).
@@ -172,7 +188,7 @@ impl ShaderHotReloadRegistry {
     }
 
     /// Resolves `base` with any active live WGSL override for `type_id`.
-    /// When no override exists, returns `base` unchanged with a single relaxed atomic check.
+    /// When no override exists, returns `base` unchanged with a single atomic check.
     #[inline]
     pub fn apply_custom_effect_override(
         type_id: TypeId,
@@ -192,27 +208,28 @@ impl ShaderHotReloadRegistry {
         Some(Arc::new(updated))
     }
 
-    /// Installs a new live WGSL source for `target`, bumps the monotonic revision,
-    /// and notifies all active renderer/artboard listeners.
+    /// Installs a new live WGSL source for `target`, bumps the monotonic revision
+    /// under the registry write lock, and notifies all active renderer/artboard listeners.
     pub fn install(target: ShaderTargetId, wgsl: impl Into<Arc<str>>) -> ShaderReloadReceipt {
         let source: Arc<str> = wgsl.into();
         let source_hash = Self::source_hash(&source);
-        let revision = SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
-        let current = ShaderOverride {
-            revision,
-            source_hash,
-            source,
-        };
-        let previous = {
+        let (revision, current, previous) = {
             let mut overrides = SHADER_OVERRIDES
                 .write()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if let Some((_, slot)) = overrides.iter_mut().find(|(id, _)| *id == target) {
+            let revision = SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+            let current = ShaderOverride {
+                revision,
+                source_hash,
+                source,
+            };
+            let previous = if let Some((_, slot)) = overrides.iter_mut().find(|(id, _)| *id == target) {
                 Some(std::mem::replace(slot, current.clone()))
             } else {
                 overrides.push((target.clone(), current.clone()));
                 None
-            }
+            };
+            (revision, current, previous)
         };
         notify_listeners(&target, revision);
         ShaderReloadReceipt {
@@ -224,13 +241,13 @@ impl ShaderHotReloadRegistry {
     }
 
     /// Restores `target` to `previous` (or removes the override if `None`), bumping
-    /// the revision so GPU backends cleanly roll back to the prior shader source.
+    /// the revision under the registry write lock so GPU backends cleanly roll back.
     pub fn restore(target: ShaderTargetId, previous: Option<ShaderOverride>) -> u64 {
-        let revision = SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
-        {
+        let revision = {
             let mut overrides = SHADER_OVERRIDES
                 .write()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let revision = SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
             match previous {
                 Some(mut restored) => {
                     restored.revision = revision;
@@ -244,7 +261,8 @@ impl ShaderHotReloadRegistry {
                     overrides.retain(|(id, _)| *id != target);
                 }
             }
-        }
+            revision
+        };
         notify_listeners(&target, revision);
         revision
     }
@@ -254,17 +272,22 @@ impl ShaderHotReloadRegistry {
         if Self::generation() == 0 {
             return None;
         }
-        let removed = {
+        let (removed, revision) = {
             let mut overrides = SHADER_OVERRIDES
                 .write()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            overrides
+            let removed = overrides
                 .iter()
                 .position(|(id, _)| id == target)
-                .map(|index| overrides.remove(index).1)
+                .map(|index| overrides.remove(index).1);
+            let revision = if removed.is_some() {
+                Some(SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1)
+            } else {
+                None
+            };
+            (removed, revision)
         };
-        if removed.is_some() {
-            let revision = SHADER_RELOAD_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+        if let Some(revision) = revision {
             notify_listeners(target, revision);
         }
         removed
@@ -345,11 +368,31 @@ pub fn validate_custom_effect_wgsl(
         }
     }
 
+    let max_binding = super::SHADER_WGSL_CHILDREN_BINDING + base.children.len() as u32;
+    for (_, var) in module.global_variables.iter() {
+        if let Some(binding) = var.binding {
+            if binding.group != 0 || binding.binding >= max_binding {
+                return Err(ShaderValidationError {
+                    message: format!(
+                        "Unexpected custom-effect resource binding `@group({}) @binding({})`",
+                        binding.group, binding.binding
+                    ),
+                });
+            }
+        }
+    }
+
     let (_, variable) = module
         .global_variables
         .iter()
         .find(|(_, v)| {
-            v.name.as_deref() == Some("uniforms") && v.space == naga::AddressSpace::Uniform
+            v.name.as_deref() == Some("uniforms")
+                && v.space == naga::AddressSpace::Uniform
+                && v.binding
+                    == Some(naga::ResourceBinding {
+                        group: 0,
+                        binding: super::SHADER_WGSL_UNIFORMS_BINDING,
+                    })
         })
         .ok_or_else(|| ShaderValidationError {
             message: "Missing `@group(0) @binding(0) var<uniform> uniforms: Uniforms`".into(),
@@ -372,7 +415,10 @@ pub fn validate_custom_effect_wgsl(
         });
     }
 
-    for (member, (expected_name, expected_type)) in members.iter().zip(&layout) {
+    let (expected_offsets, expected_size) = expected_uniform_block_layout(&layout);
+    for ((member, (expected_name, expected_type)), expected_offset) in
+        members.iter().zip(&layout).zip(&expected_offsets)
+    {
         use naga::{Scalar as S, TypeInner as T, VectorSize as V};
         let type_ok = match (&module.types[member.ty].inner, expected_type) {
             (T::Scalar(s), ShaderUniformType::Float) => *s == S::F32,
@@ -389,10 +435,17 @@ pub fn validate_custom_effect_wgsl(
                 ),
             });
         }
+        if member.offset != *expected_offset {
+            return Err(ShaderValidationError {
+                message: format!(
+                    "Shader `Uniforms` field `{expected_name}` offset ({}) differs from existing GPU layout ({expected_offset})",
+                    member.offset
+                ),
+            });
+        }
     }
 
     // Verify padded uniform buffer size matches the original layout so GPU buffers need not reallocate.
-    let expected_size = expected_uniform_block_size(&layout);
     let actual_size = (*span as usize).max(16).div_ceil(16) * 16;
     if actual_size != expected_size {
         return Err(ShaderValidationError {
@@ -406,7 +459,8 @@ pub fn validate_custom_effect_wgsl(
 }
 
 #[cfg(feature = "shader-effects")]
-fn expected_uniform_block_size(layout: &[(String, ShaderUniformType)]) -> usize {
+fn expected_uniform_block_layout(layout: &[(String, ShaderUniformType)]) -> (Vec<u32>, usize) {
+    let mut offsets = Vec::with_capacity(layout.len());
     let mut at = 0usize;
     for (_, ty) in layout {
         let (size, align) = match ty {
@@ -415,16 +469,21 @@ fn expected_uniform_block_size(layout: &[(String, ShaderUniformType)]) -> usize 
             ShaderUniformType::Float4 => (16, 16),
         };
         at = at.div_ceil(align) * align;
+        offsets.push(at as u32);
         at += size;
     }
-    at.max(16).div_ceil(16) * 16
+    (offsets, at.max(16).div_ceil(16) * 16)
 }
 
 /// Validates a `Scene3D` (`Viewport3D`) WGSL module against all required vertex,
-/// fragment, and resolve entry points and uniform/texture resource bindings so
+/// fragment, and resolve entry points and uniform/texture/sampler resource bindings so
 /// mesh vertex/index buffers, viewport uniform buffers, and textures stay intact.
 #[cfg(feature = "shader-effects")]
 pub fn validate_scene3d_wgsl(wgsl: &str) -> Result<(), ShaderValidationError> {
+    const SCENE3D_FRAME_UNIFORMS_BYTES: u32 = 1376;
+    const SCENE3D_DRAW_UNIFORMS_BYTES: u32 = 176;
+    const SCENE3D_BRUSH_UNIFORMS_BYTES: u32 = 256;
+
     let module = validate_wgsl_module(wgsl)?;
     let required_entries = [
         ("vs_main", naga::ShaderStage::Vertex),
@@ -446,26 +505,95 @@ pub fn validate_scene3d_wgsl(wgsl: &str) -> Result<(), ShaderValidationError> {
             });
         }
     }
-    for (group, binding) in [(0, 0), (1, 0), (1, 1)] {
-        let found = module.global_variables.iter().any(|(_, var)| {
+    let allowed_bindings = [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)];
+    for (_, var) in module.global_variables.iter() {
+        if let Some(b) = var.binding {
+            if !allowed_bindings.contains(&(b.group, b.binding)) {
+                return Err(ShaderValidationError {
+                    message: format!(
+                        "Unexpected Scene3D resource binding `@group({}) @binding({})`",
+                        b.group, b.binding
+                    ),
+                });
+            }
+        }
+    }
+    for (group, binding, expected_bytes) in [
+        (0, 0, SCENE3D_FRAME_UNIFORMS_BYTES),
+        (1, 0, SCENE3D_DRAW_UNIFORMS_BYTES),
+        (1, 1, SCENE3D_BRUSH_UNIFORMS_BYTES),
+    ] {
+        let Some((_, var)) = module.global_variables.iter().find(|(_, var)| {
             var.binding
                 .is_some_and(|b| b.group == group && b.binding == binding)
                 && var.space == naga::AddressSpace::Uniform
-        });
-        if !found {
+        }) else {
             return Err(ShaderValidationError {
                 message: format!(
                     "Missing required Scene3D uniform binding `@group({group}) @binding({binding})`"
                 ),
             });
+        };
+        let naga::TypeInner::Struct { span, .. } = module.types[var.ty].inner else {
+            return Err(ShaderValidationError {
+                message: format!(
+                    "Scene3D uniform `@group({group}) @binding({binding})` must be a WGSL struct"
+                ),
+            });
+        };
+        if span != expected_bytes {
+            return Err(ShaderValidationError {
+                message: format!(
+                    "Scene3D uniform `@group({group}) @binding({binding})` byte size ({span}) differs from GPU buffer layout ({expected_bytes})"
+                ),
+            });
         }
+    }
+    for (group, binding) in [(0, 1), (2, 0)] {
+        let found = module.global_variables.iter().any(|(_, var)| {
+            var.binding
+                .is_some_and(|b| b.group == group && b.binding == binding)
+                && var.space == naga::AddressSpace::Handle
+                && matches!(
+                    module.types[var.ty].inner,
+                    naga::TypeInner::Image {
+                        dim: naga::ImageDimension::D2,
+                        arrayed: false,
+                        class: naga::ImageClass::Sampled {
+                            kind: naga::ScalarKind::Float,
+                            multi: false,
+                        },
+                    }
+                )
+        });
+        if !found {
+            return Err(ShaderValidationError {
+                message: format!(
+                    "Missing required Scene3D 2D float texture binding `@group({group}) @binding({binding})`"
+                ),
+            });
+        }
+    }
+    let has_sampler = module.global_variables.iter().any(|(_, var)| {
+        var.binding
+            .is_some_and(|b| b.group == 2 && b.binding == 1)
+            && var.space == naga::AddressSpace::Handle
+            && matches!(
+                module.types[var.ty].inner,
+                naga::TypeInner::Sampler { comparison: false }
+            )
+    });
+    if !has_sampler {
+        return Err(ShaderValidationError {
+            message: "Missing required Scene3D sampler binding `@group(2) @binding(1)`".into(),
+        });
     }
     Ok(())
 }
 
-/// Validates a GPU physics compute WGSL module against required compute entry points
-/// and `@group`/`@binding` storage/uniform slots so resident particle/rigid buffers
-/// and pre-built bind groups survive shader hot reload untouched.
+/// Validates a GPU physics compute WGSL module against required compute entry points,
+/// `@workgroup_size(64, 1, 1)`, and `@group`/`@binding` storage/uniform slots + access
+/// modes so resident particle/rigid buffers and pre-built bind groups survive shader hot reload.
 #[cfg(feature = "shader-effects")]
 pub fn validate_physics_wgsl(
     wgsl: &str,
@@ -474,27 +602,81 @@ pub fn validate_physics_wgsl(
 ) -> Result<(), ShaderValidationError> {
     let module = validate_wgsl_module(wgsl)?;
     for name in required_entries {
-        if !module
+        let Some(ep) = module
             .entry_points
             .iter()
-            .any(|ep| ep.name == *name && ep.stage == naga::ShaderStage::Compute)
-        {
+            .find(|ep| ep.name == *name && ep.stage == naga::ShaderStage::Compute)
+        else {
             return Err(ShaderValidationError {
                 message: format!("Missing required compute entry point `{name}`"),
             });
+        };
+        if ep.workgroup_size != [64, 1, 1] {
+            return Err(ShaderValidationError {
+                message: format!(
+                    "Compute entry point `{name}` must declare `@workgroup_size(64)` (found {:?})",
+                    ep.workgroup_size
+                ),
+            });
         }
     }
+    for (_, var) in module.global_variables.iter() {
+        if let Some(b) = var.binding {
+            if !required_bindings.contains(&(b.group, b.binding)) {
+                return Err(ShaderValidationError {
+                    message: format!(
+                        "Unexpected compute resource binding `@group({}) @binding({})`",
+                        b.group, b.binding
+                    ),
+                });
+            }
+        }
+    }
+    let is_particles = required_bindings == PHYSICS_PARTICLE_BINDINGS;
+    let is_rigid = required_bindings == PHYSICS_RIGID_BINDINGS;
     for &(group, binding) in required_bindings {
-        let found = module.global_variables.iter().any(|(_, var)| {
+        let Some((_, var)) = module.global_variables.iter().find(|(_, var)| {
             var.binding
                 .is_some_and(|b| b.group == group && b.binding == binding)
-        });
-        if !found {
+        }) else {
             return Err(ShaderValidationError {
                 message: format!(
                     "Missing required compute resource binding `@group({group}) @binding({binding})`"
                 ),
             });
+        };
+        if group == 0 && binding == 0 {
+            if var.space != naga::AddressSpace::Uniform {
+                return Err(ShaderValidationError {
+                    message: "Compute binding `@group(0) @binding(0)` must be `var<uniform>`".into(),
+                });
+            }
+        } else {
+            let naga::AddressSpace::Storage { access } = var.space else {
+                return Err(ShaderValidationError {
+                    message: format!(
+                        "Compute binding `@group({group}) @binding({binding})` must be `var<storage, ...>`"
+                    ),
+                });
+            };
+            let expect_read_only = (is_particles && binding == 5) || (is_rigid && binding == 2);
+            if expect_read_only {
+                if access.contains(naga::StorageAccess::STORE) {
+                    return Err(ShaderValidationError {
+                        message: format!(
+                            "Compute binding `@group({group}) @binding({binding})` must be `var<storage, read>`"
+                        ),
+                    });
+                }
+            } else if (is_particles || is_rigid)
+                && !access.contains(naga::StorageAccess::LOAD | naga::StorageAccess::STORE)
+            {
+                return Err(ShaderValidationError {
+                    message: format!(
+                        "Compute binding `@group({group}) @binding({binding})` must be `var<storage, read_write>`"
+                    ),
+                });
+            }
         }
     }
     Ok(())

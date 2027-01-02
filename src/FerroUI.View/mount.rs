@@ -1057,7 +1057,12 @@ fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInst
         }
         #[cfg(feature = "hot-reload")]
         if let Some(hot_source) = element.hot_source {
-            crate::hot::register_mounted_control(&control, hot_source);
+            crate::hot::register_mounted_control(
+                &control,
+                hot_source,
+                &element.classes,
+                styles.as_deref().map(Vec::as_slice),
+            );
         }
         let kept_styles = if patched || cfg!(feature = "hot-reload") { styles } else { None };
         let slot = Slot::single(host, Placed::Control(control.clone()));
@@ -1584,6 +1589,8 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
             }
         }
         state.classes = element.classes;
+        #[cfg(feature = "hot-reload")]
+        crate::hot::sync_mounted_classes(control, &state.classes);
     }
 
     // Properties: the old values by property; what is equal stays.
@@ -1651,7 +1658,8 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
         state.attached = element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect();
     }
 
-    // Styles: reconcile owned styles in place without recreating the control.
+    // Styles: reconcile owned styles in place without recreating the control,
+    // preserving their original cascade position inside `control.styles()`.
     if state.styles.is_some() || element.styles.is_some() {
         let same = match (&state.styles, &element.styles) {
             (Some(old), Some(new)) => styles_equivalent(old, new),
@@ -1660,17 +1668,16 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
         };
         if !same {
             let target = control.styles();
-            if let Some(old) = state.styles.take() {
-                for style in old.iter() {
-                    target.remove(style.clone());
-                }
-            }
-            if let Some(new) = element.styles.take() {
-                for style in new.iter() {
-                    target.add(style.clone());
-                }
-                state.styles = Some(new);
-            }
+            let old = state.styles.take().unwrap_or_default();
+            let new = element.styles.take();
+            replace_styles_preserving_order(
+                &target,
+                &old,
+                new.as_deref().map_or(&[], Vec::as_slice),
+            );
+            state.styles = new;
+            #[cfg(feature = "hot-reload")]
+            crate::hot::sync_mounted_styles(control, state.styles.as_deref().map(Vec::as_slice));
         }
     }
 
@@ -1681,6 +1688,27 @@ fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
         None if children.is_empty() => {}
         None => state.children = Some(Children::mount(Host::of_control(control), children)),
     });
+}
+
+/// Replaces `old` styles in `target` with `new` styles while preserving the
+/// cascade insertion index of the first replaced style.
+pub(crate) fn replace_styles_preserving_order(
+    target: &ferroui_base::styling::Styles,
+    old: &[Ref<ferroui_base::styling::Style>],
+    new: &[Ref<ferroui_base::styling::Style>],
+) {
+    let insert_at = old
+        .iter()
+        .filter_map(|style| target.index_of(style.clone()))
+        .min()
+        .unwrap_or_else(|| target.count());
+    for style in old {
+        target.remove(style.clone());
+    }
+    let base = insert_at.min(target.count());
+    for (offset, style) in new.iter().enumerate() {
+        target.insert(base + offset, style.clone());
+    }
 }
 
 fn styles_equivalent(
@@ -1701,10 +1729,10 @@ fn style_equivalent(
     if a.to_display_string() != b.to_display_string() {
         return false;
     }
-    if a.resources().has_resources() || b.resources().has_resources() {
+    if a.has_resources() || b.has_resources() {
         return false;
     }
-    if !a.animations().is_empty() || !b.animations().is_empty() {
+    if a.has_animations() || b.has_animations() {
         return false;
     }
     let setters_a = a.setters().to_vec();
@@ -1732,6 +1760,14 @@ fn style_equivalent(
             (None, None) => {}
             _ => return false,
         }
+    }
+    let has_children_a = a.has_children();
+    let has_children_b = b.has_children();
+    if has_children_a != has_children_b {
+        return false;
+    }
+    if !has_children_a {
+        return true;
     }
     let children_a = a.children().snapshot();
     let children_b = b.children().snapshot();

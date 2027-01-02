@@ -70,6 +70,24 @@ impl PreviewAssets {
             .collect()
     }
 
+    #[doc(hidden)]
+    pub fn has_changed(&self, catalog: &Arc<PackagedAssets>) -> bool {
+        self.changed(catalog)
+    }
+
+    #[doc(hidden)]
+    pub fn preserve_inputs_from(&self, previous: &Self) {
+        let mut inputs = self.inputs.borrow_mut();
+        for (uri, prev) in previous.inputs.borrow().iter() {
+            inputs
+                .entry(uri.clone())
+                .or_insert_with(|| AssetInput {
+                    path: prev.path.clone(),
+                    version: prev.version,
+                });
+        }
+    }
+
     pub(crate) fn changed(&self, catalog: &Arc<PackagedAssets>) -> bool {
         (!Arc::ptr_eq(&self.catalog, catalog) && self.catalog != *catalog)
             || self.inputs.borrow().iter().any(|(uri, previous)| {

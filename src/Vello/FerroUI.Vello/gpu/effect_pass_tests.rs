@@ -1797,7 +1797,6 @@ fn nv12_chroma_is_sited_on_the_left_luma_column_and_read_bilinearly() {
 
 #[test]
 fn custom_shader_hot_reload_swaps_pipeline_without_recreating_gpu_buffers() {
-    use ferroui_base::media::effects::library::PixelateEffect;
     use ferroui_base::media::effects::ImmutableCustomEffect;
     use ferroui_base::media::immutable::ImmutableSolidColorBrush;
     use ferroui_base::media::{BoxShadows, Colors, EdgeMode, RenderOptions};
@@ -1806,11 +1805,24 @@ fn custom_shader_hot_reload_swaps_pipeline_without_recreating_gpu_buffers() {
         ShaderHotReloadRegistry, ShaderTargetId,
     };
 
+    test_shader_effect!(
+        HotReloadTestEffect,
+        "vello-test-hot-reload-shader",
+        ShaderEffectDescription::content_sampling(
+            "",
+            "struct Uniforms { layer_size: vec2<f32>, layer_scale: f32, amount: f32, on: i32, }\n\
+             fn effect(coord: vec2<f32>) -> vec4<f32> {\n\
+                 let _u = uniforms.amount + f32(uniforms.on);\n\
+                 return sample_content(coord);\n\
+             }"
+        )
+    );
+
     let Ok(device) = VelloWgpuDevice::headless() else {
         eprintln!("skipped: no graphics adapter");
         return;
     };
-    let target = ShaderTargetId::custom_effect::<PixelateEffect>();
+    let target = ShaderTargetId::custom_effect::<HotReloadTestEffect>();
     struct ClearGuard(ShaderTargetId);
     impl Drop for ClearGuard {
         fn drop(&mut self) {
@@ -1848,7 +1860,7 @@ fn custom_shader_hot_reload_swaps_pipeline_without_recreating_gpu_buffers() {
     };
 
     // Warm pass: creates GPU uniform/pass buffers and compiles baseline pipeline.
-    let base_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let base_effect = ImmutableCustomEffect::new(HotReloadTestEffect::default());
     let before_pixels = render(&base_effect);
     let center = (40 * usize::from(SIZE) + 40) * 4;
     assert!(before_pixels[center] > 200 && before_pixels[center + 1] < 20, "baseline draws red");
@@ -1861,17 +1873,18 @@ fn custom_shader_hot_reload_swaps_pipeline_without_recreating_gpu_buffers() {
 struct Uniforms {
     layer_size: vec2<f32>,
     layer_scale: f32,
-    cell_size: f32,
+    amount: f32,
+    on: i32,
 }
 
 fn effect(coord: vec2<f32>) -> vec4<f32> {
-    let _u = uniforms.cell_size;
+    let _u = uniforms.amount + f32(uniforms.on);
     let _s = sample_content(coord);
     return vec4<f32>(0.0, 1.0, 0.0, 1.0);
 }
 "#;
     let receipt = ShaderHotReloadRegistry::install(target.clone(), green_wgsl);
-    let green_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let green_effect = ImmutableCustomEffect::new(HotReloadTestEffect::default());
     let green_pixels = render(&green_effect);
     assert!(
         green_pixels[center] < 20 && green_pixels[center + 1] > 200,
@@ -1891,7 +1904,7 @@ fn effect(coord: vec2<f32>) -> vec4<f32> {
 
     // Invalid WGSL keeps the previous working green pipeline active without dropping buffers.
     let _bad = ShaderHotReloadRegistry::install(target.clone(), "invalid wgsl {{{");
-    let bad_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let bad_effect = ImmutableCustomEffect::new(HotReloadTestEffect::default());
     let after_bad_pixels = render(&bad_effect);
     assert!(
         after_bad_pixels[center] < 20 && after_bad_pixels[center + 1] > 200,
@@ -1899,10 +1912,35 @@ fn effect(coord: vec2<f32>) -> vec4<f32> {
     );
     assert_eq!(super::effect_passes::shader_buffers_created(), buffers_after_warm);
 
+    // Valid WGSL whose Uniforms struct grew via @align(64) must NOT overrun the existing
+    // uniform buffer and must cleanly preserve the prior working green pipeline.
+    let oversized_wgsl = r#"
+struct Uniforms {
+    layer_size: vec2<f32>,
+    layer_scale: f32,
+    amount: f32,
+    @align(64) on: i32,
+}
+
+fn effect(coord: vec2<f32>) -> vec4<f32> {
+    let _u = uniforms.amount + f32(uniforms.on);
+    let _s = sample_content(coord);
+    return vec4<f32>(0.0, 0.0, 1.0, 1.0);
+}
+"#;
+    let _oversized = ShaderHotReloadRegistry::install(target.clone(), oversized_wgsl);
+    let oversized_effect = ImmutableCustomEffect::new(HotReloadTestEffect::default());
+    let after_oversized_pixels = render(&oversized_effect);
+    assert!(
+        after_oversized_pixels[center] < 20 && after_oversized_pixels[center + 1] > 200,
+        "uniform-size-mismatch edit must preserve active GPU pipeline without buffer OOB"
+    );
+    assert_eq!(super::effect_passes::shader_buffers_created(), buffers_after_warm);
+
     // Restoring baseline hits the content-hash LRU pipeline cache with ZERO new pipelines or buffers!
     let pipelines_before_undo = super::effect_passes::shader_pipelines_created();
     ShaderHotReloadRegistry::restore(target.clone(), receipt.previous);
-    let restored_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let restored_effect = ImmutableCustomEffect::new(HotReloadTestEffect::default());
     let restored_pixels = render(&restored_effect);
     assert!(restored_pixels[center] > 200 && restored_pixels[center + 1] < 20, "restored baseline draws red");
     assert_eq!(

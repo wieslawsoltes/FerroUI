@@ -429,30 +429,6 @@ impl ReloadTarget for ComponentReloadTarget {
             .iter()
             .map(|property| property.name())
             .collect();
-        if self.refresh.is_none()
-            && crate::can_patch_document_in_place(
-                &self.uri,
-                &self.dependencies,
-                self.in_place_patching,
-                &before,
-                source,
-            )
-        {
-            let context = crate::xaml_patch::PatchContext {
-                owned_root_properties: Some(&owned_props),
-                panel_child_slice: None,
-                allow_root_subclass: true,
-            };
-            if let Some(change) = crate::xaml_patch::try_prepare_in_place(
-                &root.element(),
-                &before,
-                source,
-                self.baseline.clone(),
-                &context,
-            )? {
-                return Ok(change);
-            }
-        }
         let prepared = shadow_source(
             source,
             &before,
@@ -467,6 +443,31 @@ impl ReloadTarget for ComponentReloadTarget {
             },
             self.handlers.is_some(),
         )?;
+        if self.refresh.is_none()
+            && crate::can_patch_document_in_place(
+                &self.uri,
+                &self.dependencies,
+                self.in_place_patching,
+                &before,
+                source,
+            )
+        {
+            let context = crate::xaml_patch::PatchContext {
+                document_uri: &self.uri,
+                owned_root_properties: Some(&self.properties),
+                panel_child_slice: None,
+                allow_root_subclass: true,
+            };
+            if let Some(change) = crate::xaml_patch::try_prepare_in_place(
+                &root.element(),
+                &before,
+                source,
+                self.baseline.clone(),
+                &context,
+            )? {
+                return Ok(change);
+            }
+        }
         let uri = crate::document_url(&self.uri)
         .ok_or_else(|| ReloadError::Failed("Invalid component URI".into()))?;
         let bindings = ferroui_markup_xaml_loader::binding_capture::BindingCaptureScope::new(

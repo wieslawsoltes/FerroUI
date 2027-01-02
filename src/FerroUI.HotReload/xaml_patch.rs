@@ -7,12 +7,14 @@
 //! Live controls, signals, scroll offsets, text selection, caret positions,
 //! item selection, DataContext, NameScopes, and GPU resources survive untouched.
 
+use crate::root_properties::OwnedRootProperty;
 use crate::{PreparedReload, ReloadError};
 use ferroui_base::data::core::{TargetTypeConverter, ValueType};
 use ferroui_base::data::BindingPriority;
+use ferroui_base::diagnostics::FerroObjectDiagnosticExtensions;
 use ferroui_base::media::effects::{Effect, IEffect};
 use ferroui_base::media::transformation::TransformOperations;
-use ferroui_base::media::{Brush, Color, IBrush, ITransform};
+use ferroui_base::media::{Brush, Color, IBrush, IImage, ITransform};
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::{
     BoxedValue, CornerRadius, FerroObject, FerroProperty, FerroPropertyRegistry, Ref,
@@ -28,12 +30,15 @@ use std::rc::Rc;
 
 const FERROUI_NS: &str = "https://github.com/ferroui";
 const XAML_NS: &str = "http://schemas.microsoft.com/winfx/2006/xaml";
+const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// Configuration for planning an in-place patch against a live root element.
 pub(crate) struct PatchContext<'a> {
-    /// Allowed root attribute names for component/panel roots, or `None` when
+    /// Canonical document URI for verifying `XamlSourceInfo` ownership.
+    pub document_uri: &'a str,
+    /// Explicit owned root property adapters for component/panel roots, or `None` when
     /// the whole root element is owned (e.g. `ContentReloadTarget`).
-    pub owned_root_properties: Option<&'a [&'a str]>,
+    pub owned_root_properties: Option<&'a [Box<dyn OwnedRootProperty>]>,
     /// Owned child slice `(start, len)` on a `Panel` root so application sibling
     /// children outside the XAML-owned range remain untouched.
     pub panel_child_slice: Option<(usize, usize)>,
@@ -64,6 +69,9 @@ struct SourceInfoOp {
 }
 
 pub(crate) struct InPlaceXamlChange {
+    root: Ref<FerroObject>,
+    root_property_changes: Vec<Box<dyn PreparedReload>>,
+    root_committed: usize,
     ops: Vec<PropertyOp>,
     source_infos: Vec<SourceInfoOp>,
     source_slot: Rc<RefCell<String>>,
@@ -72,6 +80,16 @@ pub(crate) struct InPlaceXamlChange {
 
 impl PreparedReload for InPlaceXamlChange {
     fn commit(&mut self) -> Result<(), ReloadError> {
+        for index in 0..self.root_property_changes.len() {
+            if let Err(err) = self.root_property_changes[index].commit() {
+                for prev in self.root_property_changes[..=index].iter_mut().rev() {
+                    prev.rollback();
+                }
+                self.root_committed = 0;
+                return Err(err);
+            }
+            self.root_committed = index + 1;
+        }
         for op in &mut self.ops {
             let had_local =
                 op.property.is_direct() || op.target.value_priority(op.property) == BindingPriority::LocalValue;
@@ -91,6 +109,9 @@ impl PreparedReload for InPlaceXamlChange {
         for info in &mut self.source_infos {
             XamlSourceInfo::set_xaml_source_info(&info.target, Some(info.after.clone()));
             info.committed = true;
+        }
+        if !self.root_property_changes.is_empty() {
+            crate::x_bind::refresh(&self.root);
         }
         crate::note_in_place_patch();
         Ok(())
@@ -120,9 +141,20 @@ impl PreparedReload for InPlaceXamlChange {
             }
             op.committed = false;
         }
+        let had_root = self.root_committed > 0;
+        for change in self.root_property_changes[..self.root_committed].iter_mut().rev() {
+            change.rollback();
+        }
+        self.root_committed = 0;
+        if had_root {
+            crate::x_bind::refresh(&self.root);
+        }
     }
 
     fn finish(&mut self) {
+        for change in &mut self.root_property_changes {
+            change.finish();
+        }
         *self.source_slot.borrow_mut() = self.new_source.clone();
     }
 }
@@ -143,7 +175,7 @@ pub(crate) fn try_prepare_in_place(
     source_slot: Rc<RefCell<String>>,
     context: &PatchContext<'_>,
 ) -> Result<Option<Box<dyn PreparedReload>>, ReloadError> {
-    if before_source.is_empty() {
+    if before_source.is_empty() || before_source == after_source {
         return Ok(None);
     }
     let after_doc = roxmltree::Document::parse(after_source)
@@ -158,18 +190,22 @@ pub(crate) fn try_prepare_in_place(
         return Ok(None);
     }
 
+    let mut root_property_changes = Vec::new();
     let mut ops = Vec::new();
     let mut source_infos = Vec::new();
     let after_stripped = after_source.strip_prefix('\u{feff}').unwrap_or(after_source);
     let bom_offset = after_source.len() - after_stripped.len();
     let revision = ferroui_reload_protocol::fingerprint(after_stripped.as_bytes());
+    let doc_key = crate::document_key(context.document_uri);
     let mut planner = Planner {
         before_source,
         after_source,
         after_stripped,
         bom_offset,
         revision,
+        doc_key: &doc_key,
         context,
+        root_property_changes: &mut root_property_changes,
         ops: &mut ops,
         source_infos: &mut source_infos,
     };
@@ -181,6 +217,9 @@ pub(crate) fn try_prepare_in_place(
     }
 
     Ok(Some(Box::new(InPlaceXamlChange {
+        root: live_root.clone().upcast(),
+        root_property_changes,
+        root_committed: 0,
         ops,
         source_infos,
         source_slot,
@@ -194,7 +233,9 @@ struct Planner<'a> {
     after_stripped: &'a str,
     bom_offset: usize,
     revision: u64,
+    doc_key: &'a str,
     context: &'a PatchContext<'a>,
+    root_property_changes: &'a mut Vec<Box<dyn PreparedReload>>,
     ops: &'a mut Vec<PropertyOp>,
     source_infos: &'a mut Vec<SourceInfoOp>,
 }
@@ -210,10 +251,17 @@ impl<'a> Planner<'a> {
         if old_node.tag_name() != new_node.tag_name() {
             return Ok(false);
         }
+        if !namespaces_match(old_node, new_node) {
+            return Ok(false);
+        }
 
         let tag_name = old_node.tag_name().name();
         if is_non_patchable_element(tag_name) {
-            return Ok(self.before_source[old_node.range()] == self.after_source[new_node.range()]);
+            // If lines shifted before a non-patchable element, fall back if source info would drift.
+            return Ok(
+                self.before_source[old_node.range()] == self.after_source[new_node.range()]
+                    && old_node.range().start == new_node.range().start,
+            );
         }
 
         // Verify that the live control matches the XML element's type and declared Name.
@@ -233,19 +281,74 @@ impl<'a> Planner<'a> {
         let live_obj: Ref<FerroObject> = live.clone().upcast();
 
         if let Some(existing_info) = XamlSourceInfo::for_object(&live_obj) {
-            let offset = new_node.range().start.saturating_sub(self.bom_offset);
-            let (line, col) = xml_line_col_after_lt(self.after_stripped, offset);
-            let updated = existing_info
-                .clone()
-                .with_location_and_revision(line, col, self.revision);
-            if updated != existing_info {
-                self.source_infos.push(SourceInfoOp {
-                    target: Rc::new(live_obj.clone()),
-                    before: Some(existing_info),
-                    after: updated,
-                    committed: false,
-                });
+            let matches_document = existing_info
+                .loader_uri()
+                .is_none_or(|uri| crate::document_key(uri) == self.doc_key);
+            if matches_document {
+                let offset = new_node.range().start.saturating_sub(self.bom_offset);
+                let (line, col) = xml_line_col_after_lt(self.after_stripped, offset);
+                let updated = existing_info
+                    .clone()
+                    .with_location_and_revision(line, col, self.revision);
+                if updated != existing_info {
+                    self.source_infos.push(SourceInfoOp {
+                        target: Rc::new(live_obj.clone()),
+                        before: Some(existing_info),
+                        after: updated,
+                        committed: false,
+                    });
+                }
             }
+        }
+
+        // Removed attributes first (so clear precedes set if an aliased property changes).
+        for ((ns, name), old_val) in &old_attrs {
+            if new_attrs.contains_key(&(*ns, *name)) {
+                continue;
+            }
+            if ns.is_some() {
+                return Ok(false);
+            }
+            if is_root {
+                if let Some(owned) = self.context.owned_root_properties {
+                    let Some(owner) = owned.iter().find(|p| p.name() == *name) else {
+                        return Err(ReloadError::RestartRequired(
+                            "Root assignment changes require an ownership-aware adapter".into(),
+                        ));
+                    };
+                    if is_structural_attribute(name) || is_markup_extension(old_val) {
+                        return Ok(false);
+                    }
+                    let Some(change) = owner.prepare_in_place_literal(&live_obj, Some(*old_val), None)?
+                    else {
+                        return Ok(false);
+                    };
+                    self.root_property_changes.push(change);
+                    continue;
+                }
+            }
+            if is_structural_attribute(name) || is_markup_extension(old_val) {
+                return Ok(false);
+            }
+            let Some(property) = resolve_property(&live_obj, name) else {
+                return Ok(false);
+            };
+            if property.is_read_only()
+                || is_asset_image_property(property)
+                || live_obj.has_local_value_binding(property)
+                || live_obj.value_priority(property) == BindingPriority::Animation
+                || live_obj.get_diagnostic(property).is_overridden_current_value()
+            {
+                return Ok(false);
+            }
+            self.ops.push(PropertyOp {
+                target: live_obj.clone(),
+                property,
+                next: PatchValue::Clear,
+                had_local: false,
+                previous: None,
+                committed: false,
+            });
         }
 
         // Modified and added attributes.
@@ -255,16 +358,45 @@ impl<'a> Planner<'a> {
                 continue;
             }
             if ns.is_some() {
-                // Namespace-qualified directives (x:Class, x:Name, x:DataType, hr:Key, d:*, etc.).
+                // Namespace-qualified directives (x:Class, x:Name, x:DataType, hr:Key, d:*, xml:space, etc.).
                 return Ok(false);
             }
             if is_root {
                 if let Some(owned) = self.context.owned_root_properties {
-                    if !owned.contains(name) {
+                    let Some(owner) = owned.iter().find(|p| p.name() == *name) else {
                         return Err(ReloadError::RestartRequired(
                             "Root assignment changes require an ownership-aware adapter".into(),
                         ));
+                    };
+                    if is_structural_attribute(name)
+                        || is_markup_extension(new_val)
+                        || old_val.is_some_and(|v| is_markup_extension(v))
+                    {
+                        return Ok(false);
                     }
+                    let Some(property) = resolve_property(&live_obj, name) else {
+                        return Ok(false);
+                    };
+                    if property.is_read_only() || is_asset_image_property(property) {
+                        return Ok(false);
+                    }
+                    let literal = unescape_xaml_literal(new_val);
+                    let Some(converted) = convert_xaml_literal(property, literal) else {
+                        return Ok(false);
+                    };
+                    if !property.is_valid_value((&*converted).as_any()) {
+                        return Ok(false);
+                    }
+                    let Some(change) = owner.prepare_in_place_literal(
+                        &live_obj,
+                        old_val.copied(),
+                        Some(converted),
+                    )?
+                    else {
+                        return Ok(false);
+                    };
+                    self.root_property_changes.push(change);
+                    continue;
                 }
             }
             if is_structural_attribute(name) {
@@ -276,79 +408,26 @@ impl<'a> Planner<'a> {
             let Some(property) = resolve_property(&live_obj, name) else {
                 return Ok(false);
             };
-            if live_obj.has_local_value_binding(property)
+            if property.is_read_only()
+                || is_asset_image_property(property)
+                || live_obj.has_local_value_binding(property)
                 || live_obj.value_priority(property) == BindingPriority::Animation
+                || live_obj.get_diagnostic(property).is_overridden_current_value()
             {
                 return Ok(false);
-            }
-            if is_root && self.context.owned_root_properties.is_some() {
-                let matches_baseline = match old_val {
-                    Some(old) => {
-                        live_obj.is_set(property)
-                            && convert_xaml_literal(property, unescape_xaml_literal(old))
-                                .is_some_and(|expected| expected == live_obj.get_value_untyped(property))
-                    }
-                    None => !live_obj.is_set(property),
-                };
-                if !matches_baseline {
-                    return Ok(false);
-                }
             }
             let literal = unescape_xaml_literal(new_val);
             let Some(converted) = convert_xaml_literal(property, literal) else {
                 // Fall back to the full XAML compiler so invalid literals produce canonical diagnostics.
                 return Ok(false);
             };
+            if !property.is_valid_value((&*converted).as_any()) {
+                return Ok(false);
+            }
             self.ops.push(PropertyOp {
                 target: live_obj.clone(),
                 property,
                 next: PatchValue::Set(converted),
-                had_local: false,
-                previous: None,
-                committed: false,
-            });
-        }
-
-        // Removed attributes.
-        for ((ns, name), old_val) in &old_attrs {
-            if new_attrs.contains_key(&(*ns, *name)) {
-                continue;
-            }
-            if ns.is_some() {
-                return Ok(false);
-            }
-            if is_root {
-                if let Some(owned) = self.context.owned_root_properties {
-                    if !owned.contains(name) {
-                        return Err(ReloadError::RestartRequired(
-                            "Root assignment changes require an ownership-aware adapter".into(),
-                        ));
-                    }
-                }
-            }
-            if is_structural_attribute(name) || is_markup_extension(old_val) {
-                return Ok(false);
-            }
-            let Some(property) = resolve_property(&live_obj, name) else {
-                return Ok(false);
-            };
-            if live_obj.has_local_value_binding(property)
-                || live_obj.value_priority(property) == BindingPriority::Animation
-            {
-                return Ok(false);
-            }
-            if is_root && self.context.owned_root_properties.is_some() {
-                let matches_baseline = live_obj.is_set(property)
-                    && convert_xaml_literal(property, unescape_xaml_literal(old_val))
-                        .is_some_and(|expected| expected == live_obj.get_value_untyped(property));
-                if !matches_baseline {
-                    return Ok(false);
-                }
-            }
-            self.ops.push(PropertyOp {
-                target: live_obj.clone(),
-                property,
-                next: PatchValue::Clear,
                 had_local: false,
                 previous: None,
                 committed: false,
@@ -431,6 +510,18 @@ impl<'a> Planner<'a> {
     }
 }
 
+fn namespaces_match(old_node: roxmltree::Node<'_, '_>, new_node: roxmltree::Node<'_, '_>) -> bool {
+    let mut old_ns = BTreeMap::new();
+    for ns in old_node.namespaces() {
+        old_ns.insert(ns.name(), ns.uri());
+    }
+    let mut new_ns = BTreeMap::new();
+    for ns in new_node.namespaces() {
+        new_ns.insert(ns.name(), ns.uri());
+    }
+    old_ns == new_ns
+}
+
 /// Computes 1-based XML line and UTF-16 column immediately after `<` for an element start byte offset.
 fn xml_line_col_after_lt(source: &str, element_start: usize) -> (i32, i32) {
     let target = (element_start + 1).min(source.len());
@@ -497,13 +588,26 @@ fn is_structural_attribute(name: &str) -> bool {
     ) || name.starts_with("Classes.")
 }
 
+fn is_asset_image_property(property: &'static FerroProperty) -> bool {
+    let ty = property.property_type();
+    ty == TypeId::of::<Option<Rc<dyn IImage>>>()
+        || ty == TypeId::of::<Rc<dyn IImage>>()
+        || property.property_type_name().contains("IImage")
+        || property.property_type_name().contains("Bitmap")
+        || property.property_type_name().contains("WindowIcon")
+}
+
 fn is_markup_extension(value: &str) -> bool {
     let trimmed = value.trim_start();
     trimmed.starts_with('{') && !trimmed.starts_with("{}")
 }
 
 fn unescape_xaml_literal(value: &str) -> &str {
-    value.strip_prefix("{}").unwrap_or(value)
+    if let Some(rest) = value.trim_start().strip_prefix("{}") {
+        rest
+    } else {
+        value
+    }
 }
 
 fn declared_name<'a, 'input>(node: roxmltree::Node<'a, 'input>) -> Option<&'a str> {
@@ -540,7 +644,7 @@ fn matches_live_type(live: &Ref<StyledElement>, xml_tag: &str, allow_subclass: b
 
 /// Splits element children into non-content property elements vs content child elements.
 /// Explicit `*.Content`, `*.Child`, and `*.Children` property elements with no attributes
-/// are unwrapped directly into the content child stream.
+/// and pure element children (no non-whitespace text) are unwrapped into the content child stream.
 fn partition_children<'a, 'input>(
     node: roxmltree::Node<'a, 'input>,
     owner_tag: &str,
@@ -550,9 +654,15 @@ fn partition_children<'a, 'input>(
     for child in node.children().filter(|n| n.is_element()) {
         let name = child.tag_name().name();
         if let Some((owner, member)) = name.split_once('.') {
+            let has_text = child
+                .children()
+                .any(|n| n.is_text() && n.text().is_some_and(|t| !t.trim().is_empty()));
+            let has_elements = child.children().any(|n| n.is_element());
             let is_content_wrapper = matches!(member, "Content" | "Child" | "Children")
                 && child.attributes().len() == 0
                 && child.tag_name().namespace() == Some(FERROUI_NS)
+                && !has_text
+                && has_elements
                 && (owner == owner_tag
                     || matches!(
                         owner,
@@ -572,6 +682,17 @@ fn partition_children<'a, 'input>(
     (property_elements, content_children)
 }
 
+fn preserves_xml_space(node: roxmltree::Node<'_, '_>) -> bool {
+    let mut current = Some(node);
+    while let Some(el) = current {
+        if let Some(space) = el.attribute((XML_NS, "space")) {
+            return space == "preserve";
+        }
+        current = el.parent_element();
+    }
+    false
+}
+
 fn direct_text_content(node: roxmltree::Node<'_, '_>) -> Option<String> {
     let mut combined = String::new();
     for child in node.children() {
@@ -581,11 +702,29 @@ fn direct_text_content(node: roxmltree::Node<'_, '_>) -> Option<String> {
             }
         }
     }
-    let trimmed = combined.trim();
-    if trimmed.is_empty() {
+    if preserves_xml_space(node) {
+        return (!combined.is_empty()).then_some(combined);
+    }
+    // Standard XAML whitespace normalization: collapse runs of whitespace to single spaces and trim.
+    let mut normalized = String::with_capacity(combined.len());
+    let mut in_ws = false;
+    for ch in combined.chars() {
+        if ch.is_whitespace() {
+            if !normalized.is_empty() {
+                in_ws = true;
+            }
+        } else {
+            if in_ws {
+                normalized.push(' ');
+                in_ws = false;
+            }
+            normalized.push(ch);
+        }
+    }
+    if normalized.is_empty() {
         None
     } else {
-        Some(trimmed.to_owned())
+        Some(normalized)
     }
 }
 
@@ -597,7 +736,10 @@ fn plan_leaf_text_op(
 ) -> bool {
     if live.cast::<TextBlock>().is_some() {
         let prop = TextBlock::text_property().as_property();
-        if live_obj.has_local_value_binding(prop) {
+        if live_obj.has_local_value_binding(prop)
+            || live_obj.value_priority(prop) == BindingPriority::Animation
+            || live_obj.get_diagnostic(prop).is_overridden_current_value()
+        {
             return false;
         }
         let next = match new_text {
@@ -616,7 +758,10 @@ fn plan_leaf_text_op(
     }
     if live.cast::<ContentControl>().is_some() {
         let prop = ContentControl::content_property().as_property();
-        if live_obj.has_local_value_binding(prop) {
+        if live_obj.has_local_value_binding(prop)
+            || live_obj.value_priority(prop) == BindingPriority::Animation
+            || live_obj.get_diagnostic(prop).is_overridden_current_value()
+        {
             return false;
         }
         let next = match new_text {
@@ -675,15 +820,16 @@ fn resolve_live_children(
         return (list.len() == expected_count).then_some(list);
     }
     if let Some(items_control) = live.cast::<ItemsControl>() {
-        let items: Vec<Ref<StyledElement>> = items_control
-            .items()
-            .to_vec()
+        let raw_items = items_control.items().to_vec();
+        if raw_items.len() != expected_count {
+            return None;
+        }
+        let items: Vec<Ref<StyledElement>> = raw_items
             .into_iter()
             .filter_map(|item| item.and_then(|value| Ref::<StyledElement>::from_xaml_object(&value)))
             .collect();
-        if items.len() == expected_count {
-            return Some(items);
-        }
+        // Never fall through to logical_children() for an ItemsControl containing non-element items.
+        return (items.len() == expected_count).then_some(items);
     }
     let logical = live.logical_children().to_vec();
     (logical.len() == expected_count).then_some(logical)
@@ -694,32 +840,7 @@ pub(crate) fn resolve_property(
     target: &FerroObject,
     attr_name: &str,
 ) -> Option<&'static FerroProperty> {
-    let registry = FerroPropertyRegistry::instance();
-    if let Some((owner_name, prop_name)) = attr_name.split_once('.') {
-        let owner_type = TypeInfo::find_by_name(owner_name)?;
-        let mut current = Some(owner_type);
-        while let Some(ty) = current {
-            if let Some(prop) = registry
-                .get_registered_attached(ty)
-                .iter()
-                .copied()
-                .find(|p| p.name() == prop_name)
-            {
-                return Some(prop);
-            }
-            if let Some(prop) = registry
-                .get_registered(ty)
-                .iter()
-                .copied()
-                .find(|p| p.name() == prop_name)
-            {
-                return Some(prop);
-            }
-            current = ty.base_type();
-        }
-        return None;
-    }
-    registry.find_registered_for(target, attr_name)
+    resolve_property_for_type(target.get_type(), attr_name)
 }
 
 /// Resolves a property on a known `TypeInfo` (supports attached `Owner.Property`).
@@ -740,13 +861,15 @@ pub(crate) fn resolve_property_for_type(
             {
                 return Some(prop);
             }
-            if let Some(prop) = registry
-                .get_registered(ty)
-                .iter()
-                .copied()
-                .find(|p| p.name() == prop_name)
-            {
-                return Some(prop);
+            if ty.is_assignable_from(target_type) {
+                if let Some(prop) = registry
+                    .get_registered(ty)
+                    .iter()
+                    .copied()
+                    .find(|p| p.name() == prop_name)
+                {
+                    return Some(prop);
+                }
             }
             current = ty.base_type();
         }
@@ -755,34 +878,47 @@ pub(crate) fn resolve_property_for_type(
     registry.find_registered(target_type, attr_name)
 }
 
+fn parse_xaml_f64(trimmed: &str) -> Option<f64> {
+    if trimmed.eq_ignore_ascii_case("NaN") {
+        return Some(f64::NAN);
+    }
+    let (sign, body) = match trimmed.as_bytes().first() {
+        Some(b'-') => (-1.0, &trimmed[1..]),
+        Some(b'+') => (1.0, &trimmed[1..]),
+        _ => (1.0, trimmed),
+    };
+    if body.eq_ignore_ascii_case("Infinity") || body == "\u{221E}" {
+        return Some(sign * f64::INFINITY);
+    }
+    if body.is_empty()
+        || !body
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-'))
+    {
+        return None;
+    }
+    trimmed.parse::<f64>().ok()
+}
+
 /// Converts a XAML literal string into the exact `BoxedValue` storage type of `property`.
 pub(crate) fn convert_xaml_literal(
     property: &'static FerroProperty,
     raw: &str,
 ) -> Option<BoxedValue> {
+    if is_asset_image_property(property) {
+        return None;
+    }
     let ty = property.property_type();
     let trimmed = raw.trim();
 
     if ty == TypeId::of::<f64>() {
-        if trimmed.eq_ignore_ascii_case("auto") {
-            return Some(Rc::new(f64::NAN));
-        }
-        return trimmed.parse::<f64>().ok().map(|v| Rc::new(v) as BoxedValue);
+        return parse_xaml_f64(trimmed).map(|v| Rc::new(v) as BoxedValue);
     }
     if ty == TypeId::of::<f32>() {
-        if trimmed.eq_ignore_ascii_case("auto") {
-            return Some(Rc::new(f32::NAN));
-        }
-        return trimmed.parse::<f32>().ok().map(|v| Rc::new(v) as BoxedValue);
+        return parse_xaml_f64(trimmed).map(|v| Rc::new(v as f32) as BoxedValue);
     }
     if ty == TypeId::of::<Option<f64>>() {
-        if trimmed.eq_ignore_ascii_case("auto") {
-            return Some(Rc::new(Some(f64::NAN)));
-        }
-        return trimmed
-            .parse::<f64>()
-            .ok()
-            .map(|v| Rc::new(Some(v)) as BoxedValue);
+        return parse_xaml_f64(trimmed).map(|v| Rc::new(Some(v)) as BoxedValue);
     }
     if ty == TypeId::of::<i32>() {
         return trimmed.parse::<i32>().ok().map(|v| Rc::new(v) as BoxedValue);

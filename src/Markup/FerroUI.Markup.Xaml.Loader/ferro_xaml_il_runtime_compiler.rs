@@ -143,7 +143,11 @@ impl CompilerPoolGuard {
 impl Drop for CompilerPoolGuard {
     fn drop(&mut self) {
         if let Some(entry) = self.entry.take() {
+            entry.compiler.reset_per_compile_state();
             entry.diagnostics.borrow_mut().clear();
+            if std::thread::panicking() {
+                return;
+            }
             if let Some(key) = self.key.take() {
                 FRAMEWORK_COMPILERS.with(|pool| {
                     let mut pool = pool.borrow_mut();
@@ -157,14 +161,20 @@ impl Drop for CompilerPoolGuard {
     }
 }
 
-fn assemblies_fingerprint(type_system: &Rc<dyn IXamlTypeSystem>) -> u64 {
+fn assemblies_fingerprint(
+    type_system: &Rc<dyn IXamlTypeSystem>,
+    runtime_type_system: &Rc<RuntimeTypeSystem>,
+) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     let assemblies = type_system.assemblies();
     assemblies.len().hash(&mut hasher);
     for assembly in &assemblies {
         assembly.name().hash(&mut hasher);
+        assembly.custom_attributes().len().hash(&mut hasher);
+        assembly.xmlns_type_aliases().len().hash(&mut hasher);
     }
+    runtime_type_system.registration_counts().hash(&mut hasher);
     hasher.finish()
 }
 
@@ -407,7 +417,7 @@ impl FerroXamlIlRuntimeCompiler {
 
         let cache_key = (back_end.is_framework() && configuration.diagnostic_handler.is_none()).then(|| {
             CompilerCacheKey {
-                assemblies_fingerprint: assemblies_fingerprint(&type_system),
+                assemblies_fingerprint: assemblies_fingerprint(&type_system, &runtime_type_system),
                 local_assembly: local_assembly.map(str::to_owned),
                 compile_bindings: configuration.use_compiled_bindings_by_default,
                 design_mode: configuration.design_mode,

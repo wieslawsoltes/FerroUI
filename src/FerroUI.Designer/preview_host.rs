@@ -257,6 +257,7 @@ pub(crate) struct FactoryReloadTarget {
     pub host: WeakRef<ContentControl>,
     pub uri: String,
     pub use_factory: Rc<std::cell::Cell<bool>>,
+    last_source: Rc<std::cell::RefCell<String>>,
     configuration: std::cell::RefCell<FactoryTargetConfiguration>,
 }
 #[cfg(debug_assertions)]
@@ -281,6 +282,7 @@ impl FactoryReloadTarget {
             host: host.downgrade(),
             uri,
             use_factory,
+            last_source: std::rc::Rc::new(std::cell::RefCell::new(String::new())),
             configuration: std::cell::RefCell::new(configuration),
         })
     }
@@ -348,11 +350,15 @@ impl ferroui_hot_reload::ReloadTarget for FactoryReloadTarget {
         let candidate = options
             .control(source, &self.uri, fixture.as_deref())
             .map_err(ReloadError::Failed)?;
-        let saved_state = crate::runtime_patch::ArtboardStateSnapshot::capture(&host);
+        let before_source = self.last_source.borrow().clone();
+        let saved_state =
+            crate::runtime_patch::ArtboardStateSnapshot::capture(&host, &before_source);
         Ok(Box::new(FactoryChange {
             before: host.content(),
             host,
             after: Control::boxed(candidate),
+            after_source: source.clone(),
+            last_source: self.last_source.clone(),
             saved_state,
         }))
     }
@@ -362,6 +368,8 @@ struct FactoryChange {
     host: Ref<ContentControl>,
     before: Option<BoxedValue>,
     after: BoxedValue,
+    after_source: String,
+    last_source: Rc<std::cell::RefCell<String>>,
     saved_state: crate::runtime_patch::ArtboardStateSnapshot,
 }
 #[cfg(debug_assertions)]
@@ -375,6 +383,7 @@ impl ferroui_hot_reload::PreparedReload for FactoryChange {
     }
     fn finish(&mut self) {
         self.host.update_layout();
-        self.saved_state.restore(&self.host);
+        self.saved_state.restore(&self.host, &self.after_source);
+        *self.last_source.borrow_mut() = self.after_source.clone();
     }
 }

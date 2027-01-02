@@ -619,3 +619,54 @@ fn wgsl_hot_reload_swaps_compute_pipelines_without_dropping_gpu_buffers() {
     assert!(integrator.readback_bodies(&mut bodies, &mut aabbs));
     assert!((bodies[0].pos[0] - 2.8).abs() < 1e-4);
 }
+
+#[cfg(feature = "ferroui")]
+#[test]
+fn wgsl_hot_reload_registry_drives_physics_step_and_guards_invalid_initial_override() {
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+        ShaderHotReloadRegistry, ShaderTargetId,
+    };
+
+    let _gpu = test_gpu_lock();
+    struct ResetGuard;
+    impl Drop for ResetGuard {
+        fn drop(&mut self) {
+            ShaderHotReloadRegistry::clear(&ShaderTargetId::PhysicsParticles);
+            ShaderHotReloadRegistry::clear(&ShaderTargetId::PhysicsRigidBodies);
+        }
+    }
+    let _reset = ResetGuard;
+
+    // An active invalid override at solver construction time must fall back cleanly to built-in WGSL.
+    let _bad_init = ShaderHotReloadRegistry::install(ShaderTargetId::PhysicsParticles, "not valid wgsl {{{");
+    let Some(mut solver) = test_particle_solver(4) else {
+        eprintln!("GPU shader hot-reload registry test skipped: no compatible adapter");
+        return;
+    };
+    assert!(solver.try_upload_particles(&[GpuParticle {
+        pos: [0.0, 0.0],
+        vel: [1.0, 0.0],
+        ..Default::default()
+    }]));
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    let mut out = Vec::new();
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.1).abs() < 1e-4, "fallback pos={:?}", out[0].pos);
+
+    // Installing a live override in ShaderHotReloadRegistry is picked up automatically by step_gpu().
+    let fast_wgsl = PARTICLE_PHYSICS_WGSL.replace(
+        "p.pos = p.pos + p.vel * params.dt;",
+        "p.pos = p.pos + p.vel * params.dt * 5.0;",
+    );
+    let receipt = ShaderHotReloadRegistry::install(ShaderTargetId::PhysicsParticles, fast_wgsl);
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.6).abs() < 1e-4, "registry boosted pos={:?}", out[0].pos);
+
+    // Clearing the registry restores built-in WGSL from the LRU cache cleanly without dropping buffers.
+    ShaderHotReloadRegistry::restore(ShaderTargetId::PhysicsParticles, None);
+    let _ = receipt;
+    assert!(solver.step_gpu(&config(), &[], 0.1).is_gpu);
+    assert!(solver.readback_particles(&mut out));
+    assert!((out[0].pos[0] - 0.7).abs() < 1e-4, "restored built-in pos={:?}", out[0].pos);
+}

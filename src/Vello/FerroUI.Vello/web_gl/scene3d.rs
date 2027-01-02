@@ -53,6 +53,7 @@ struct Slot {
     antialiased: bool,
     /// The textures of the image brushes of the scene.
     inputs: u64,
+    shader_revision: u64,
     /// The device pixel of the top left of the viewport.
     origin: (i32, i32),
     texture: Scene3DGlTexture,
@@ -243,6 +244,10 @@ impl WebGlScenes {
         let scale_bits = scale.to_bits();
         let generations = scene.generations();
         let inputs = scene_texture_inputs(scene);
+        let shader_revision =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::revision(
+                &ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderTargetId::Scene3D,
+            );
 
         // 1. A kept output of this scene.
         let same_scene = |slot: &Slot| std::ptr::eq(slot.scene.as_ptr(), Arc::as_ptr(scene));
@@ -254,6 +259,7 @@ impl WebGlScenes {
                 && slot.scale_bits == scale_bits
                 && slot.antialiased == antialiased
                 && slot.inputs == inputs
+                && slot.shader_revision == shader_revision
                 && slot.copy.is_some()
         }) {
             slot.last_used = clock;
@@ -285,6 +291,7 @@ impl WebGlScenes {
                     scale_bits: 0,
                     antialiased: false,
                     inputs: 0,
+                    shader_revision: 0,
                     origin,
                     texture,
                     viewport: Scene3DGlViewport::new(),
@@ -343,6 +350,7 @@ impl WebGlScenes {
                 slot.scale_bits = scale_bits;
                 slot.antialiased = antialiased;
                 slot.inputs = inputs;
+                slot.shader_revision = shader_revision;
                 slot.origin = origin;
                 slot.last_used = clock;
                 slot.copy = Some(copy.clone());

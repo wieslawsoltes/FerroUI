@@ -4,8 +4,10 @@
 //! for sub-millisecond save wakeups and instant shutdown, while keeping
 //! metadata-gated fallback polling so atomic-save renames, moved directories,
 //! and all non-Linux platforms remain 100% reliable.
+#[cfg(target_os = "linux")]
+use std::collections::BTreeSet;
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -61,6 +63,17 @@ struct FileStamp {
     ctime_nsec: i64,
 }
 
+impl FileStamp {
+    #[cfg(not(target_os = "linux"))]
+    fn is_safe_to_trust_without_os_events(&self) -> bool {
+        // Guard against coarse filesystem mtime ticks (e.g. 1s/10ms) where a
+        // same-length write in the same tick could keep identical metadata.
+        self.modified
+            .and_then(|mtime| SystemTime::now().duration_since(mtime).ok())
+            .is_some_and(|age| age >= Duration::from_secs(2))
+    }
+}
+
 fn file_stamp(path: &Path) -> Option<FileStamp> {
     let meta = std::fs::metadata(path).ok()?;
     #[cfg(unix)]
@@ -85,30 +98,29 @@ fn file_stamp(path: &Path) -> Option<FileStamp> {
 
 #[cfg(target_os = "linux")]
 struct NativeWaiter {
-    inotify_fd: i32,
-    wake_fd: i32,
+    inotify_fd: std::os::fd::OwnedFd,
+    wake_fd: Arc<std::os::fd::OwnedFd>,
     watches: BTreeMap<PathBuf, i32>,
 }
 
 #[cfg(target_os = "linux")]
 struct WakeHandle {
-    wake_fd: i32,
+    wake_fd: Arc<std::os::fd::OwnedFd>,
 }
 
 #[cfg(target_os = "linux")]
 impl WakeHandle {
     fn wake(&self) {
-        if self.wake_fd >= 0 {
-            let value: u64 = 1;
-            // SAFETY: wake_fd is a valid eventfd created with EFD_NONBLOCK | EFD_CLOEXEC
-            // and lives until after the worker thread is joined in FileWatcher::drop.
-            unsafe {
-                let _ = libc::write(
-                    self.wake_fd,
-                    (&value as *const u64).cast::<libc::c_void>(),
-                    std::mem::size_of::<u64>(),
-                );
-            }
+        use std::os::fd::AsRawFd;
+        let value: u64 = 1;
+        // SAFETY: wake_fd is owned by Arc<OwnedFd> so it stays open and valid
+        // for as long as either WakeHandle or NativeWaiter is alive.
+        unsafe {
+            let _ = libc::write(
+                self.wake_fd.as_raw_fd(),
+                (&value as *const u64).cast::<libc::c_void>(),
+                std::mem::size_of::<u64>(),
+            );
         }
     }
 }
@@ -116,21 +128,23 @@ impl WakeHandle {
 #[cfg(target_os = "linux")]
 impl NativeWaiter {
     fn new() -> Option<(Self, WakeHandle)> {
+        use std::os::fd::{FromRawFd, OwnedFd};
         // SAFETY: standard Linux syscalls returning owned FDs or -1 on failure.
-        let inotify_fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
-        if inotify_fd < 0 {
+        let inotify_raw = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+        if inotify_raw < 0 {
             return None;
         }
-        let wake_fd = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
-        if wake_fd < 0 {
-            unsafe {
-                libc::close(inotify_fd);
-            }
+        // SAFETY: `inotify_raw >= 0` is a freshly created, unshared FD.
+        let inotify_fd = unsafe { OwnedFd::from_raw_fd(inotify_raw) };
+        let wake_raw = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
+        if wake_raw < 0 {
             return None;
         }
+        // SAFETY: `wake_raw >= 0` is a freshly created, unshared FD.
+        let wake_fd = Arc::new(unsafe { OwnedFd::from_raw_fd(wake_raw) });
         let waiter = Self {
             inotify_fd,
-            wake_fd,
+            wake_fd: wake_fd.clone(),
             watches: BTreeMap::new(),
         };
         Some((waiter, WakeHandle { wake_fd }))
@@ -138,7 +152,9 @@ impl NativeWaiter {
 
     fn sync_directories(&mut self, dirs: &BTreeSet<PathBuf>) {
         use std::ffi::CString;
+        use std::os::fd::AsRawFd;
         use std::os::unix::ffi::OsStrExt;
+        let inotify_raw = self.inotify_fd.as_raw_fd();
         // Remove watches for paths no longer tracked.
         let stale: Vec<PathBuf> = self
             .watches
@@ -149,7 +165,7 @@ impl NativeWaiter {
         for dir in stale {
             if let Some(wd) = self.watches.remove(&dir) {
                 unsafe {
-                    libc::inotify_rm_watch(self.inotify_fd, wd);
+                    libc::inotify_rm_watch(inotify_raw, wd);
                 }
             }
         }
@@ -169,7 +185,7 @@ impl NativeWaiter {
             let Ok(cpath) = CString::new(dir.as_os_str().as_bytes()) else {
                 continue;
             };
-            let wd = unsafe { libc::inotify_add_watch(self.inotify_fd, cpath.as_ptr(), mask) };
+            let wd = unsafe { libc::inotify_add_watch(inotify_raw, cpath.as_ptr(), mask) };
             if wd >= 0 {
                 self.watches.insert(dir.clone(), wd);
             }
@@ -179,22 +195,52 @@ impl NativeWaiter {
     /// Waits up to `timeout` for either an inotify event or a shutdown wakeup.
     /// Returns `true` if one or more filesystem events were drained.
     fn wait(&mut self, timeout: Duration) -> bool {
-        let timeout_ms = i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX);
+        use std::os::fd::AsRawFd;
+        let deadline = std::time::Instant::now() + timeout;
+        let inotify_raw = self.inotify_fd.as_raw_fd();
+        let wake_raw = self.wake_fd.as_raw_fd();
         let mut fds = [
             libc::pollfd {
-                fd: self.inotify_fd,
+                fd: inotify_raw,
                 events: libc::POLLIN,
                 revents: 0,
             },
             libc::pollfd {
-                fd: self.wake_fd,
+                fd: wake_raw,
                 events: libc::POLLIN,
                 revents: 0,
             },
         ];
-        let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout_ms) };
+        let ready = loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            let timeout_ms = i32::try_from(remaining.as_millis()).unwrap_or(i32::MAX);
+            fds[0].revents = 0;
+            fds[1].revents = 0;
+            let rc =
+                unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout_ms) };
+            if rc < 0 && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted
+            {
+                continue;
+            }
+            break rc;
+        };
         if ready <= 0 {
             return false;
+        }
+        let err_mask = libc::POLLERR | libc::POLLHUP | libc::POLLNVAL;
+        if (fds[0].revents & err_mask) != 0 || (fds[1].revents & err_mask) != 0 {
+            thread::park_timeout(timeout.min(Duration::from_millis(10)));
+            return false;
+        }
+        if (fds[1].revents & libc::POLLIN) != 0 {
+            let mut val: u64 = 0;
+            unsafe {
+                let _ = libc::read(
+                    wake_raw,
+                    (&mut val as *mut u64).cast::<libc::c_void>(),
+                    std::mem::size_of::<u64>(),
+                );
+            }
         }
         let mut saw_fs_event = false;
         if (fds[0].revents & libc::POLLIN) != 0 {
@@ -202,46 +248,51 @@ impl NativeWaiter {
             loop {
                 let n = unsafe {
                     libc::read(
-                        self.inotify_fd,
+                        inotify_raw,
                         buf.as_mut_ptr().cast::<libc::c_void>(),
                         buf.len(),
                     )
                 };
-                if n <= 0 {
+                if n < 0 {
+                    if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                        continue;
+                    }
+                    break;
+                }
+                if n == 0 {
                     break;
                 }
                 saw_fs_event = true;
-                // Check if any watch was invalidated (IN_IGNORED / IN_DELETE_SELF / IN_MOVE_SELF).
                 let n = n as usize;
-                let mut offset = 0;
+                let mut offset: usize = 0;
                 let header_size = std::mem::size_of::<libc::inotify_event>();
-                while offset + header_size <= n {
+                while offset.checked_add(header_size).is_some_and(|end| end <= n) {
                     // SAFETY: buf is properly read from inotify; read_unaligned handles alignment.
                     let event = unsafe {
                         std::ptr::read_unaligned(
                             buf.as_ptr().add(offset).cast::<libc::inotify_event>(),
                         )
                     };
-                    if (event.mask & (libc::IN_IGNORED | libc::IN_DELETE_SELF | libc::IN_MOVE_SELF))
+                    if (event.mask & libc::IN_Q_OVERFLOW) != 0 {
+                        // Queue overflowed; refresh every directory watch on the next cycle.
+                        self.watches.clear();
+                    } else if (event.mask
+                        & (libc::IN_IGNORED | libc::IN_DELETE_SELF | libc::IN_MOVE_SELF))
                         != 0
                     {
                         self.watches.retain(|_, wd| *wd != event.wd);
                     }
-                    offset += header_size + (event.len as usize);
+                    let Some(next_offset) = offset
+                        .checked_add(header_size)
+                        .and_then(|o| o.checked_add(event.len as usize))
+                    else {
+                        break;
+                    };
+                    offset = next_offset;
                 }
             }
         }
         saw_fs_event
-    }
-}
-
-#[cfg(target_os = "linux")]
-impl Drop for NativeWaiter {
-    fn drop(&mut self) {
-        unsafe {
-            libc::close(self.inotify_fd);
-            libc::close(self.wake_fd);
-        }
     }
 }
 
@@ -266,7 +317,7 @@ impl FileWatcher {
     ) -> Self {
         Self::start(files, interval, Some(baseline), Vec::new())
     }
-    /// Discover XAML files recursively as well as watching the original manifest
+    /// Discover XAML and WGSL files recursively as well as watching the original manifest
     /// paths. New documents still require session admission; discovery never
     /// silently establishes a new compiled compatibility baseline.
     pub fn with_directories(
@@ -325,7 +376,9 @@ impl FileWatcher {
                     let mut set = BTreeSet::new();
                     for path in files.values() {
                         if let Some(parent) = path.parent() {
-                            if !parent.as_os_str().is_empty() {
+                            if parent.as_os_str().is_empty() {
+                                set.insert(PathBuf::from("."));
+                            } else {
                                 set.insert(parent.to_path_buf());
                             }
                         }
@@ -348,17 +401,17 @@ impl FileWatcher {
                     base_interval
                 };
                 #[cfg(target_os = "linux")]
-                let woke_by_event = match native_waiter.as_mut() {
-                    Some(waiter) => waiter.wait(wait_dur),
+                let (woke_by_event, has_os_events) = match native_waiter.as_mut() {
+                    Some(waiter) => (waiter.wait(wait_dur), true),
                     None => {
                         thread::park_timeout(wait_dur);
-                        false
+                        (false, false)
                     }
                 };
                 #[cfg(not(target_os = "linux"))]
-                let woke_by_event = {
+                let (woke_by_event, has_os_events) = {
                     thread::park_timeout(wait_dur);
-                    false
+                    (false, false)
                 };
                 if worker_stop.load(Ordering::Acquire) {
                     break;
@@ -381,7 +434,18 @@ impl FileWatcher {
                 let mut next: BTreeMap<String, Result<String, String>> = BTreeMap::new();
                 for (uri, path) in &files {
                     let current_stamp = file_stamp(path);
+                    #[cfg(target_os = "linux")]
+                    let stamp_trusted = has_os_events
+                        || current_stamp
+                            .and_then(|s| s.modified)
+                            .and_then(|m| SystemTime::now().duration_since(m).ok())
+                            .is_some_and(|age| age >= Duration::from_secs(2));
+                    #[cfg(not(target_os = "linux"))]
+                    let stamp_trusted = has_os_events
+                        || current_stamp
+                            .is_some_and(|s| s.is_safe_to_trust_without_os_events());
                     let cached_unchanged = !woke_by_event
+                        && stamp_trusted
                         && current_stamp.is_some()
                         && stamps.get(uri).copied().flatten() == current_stamp
                         && previous.get(uri).is_some_and(Result::is_ok);
@@ -499,10 +563,10 @@ fn discover(
                 .path()
                 .extension()
                 .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("xaml"))
+                .is_some_and(|e| e.eq_ignore_ascii_case("xaml") || e.eq_ignore_ascii_case("wgsl"))
             {
                 if !kind.is_file() {
-                    return Err("Discovered XAML must be a regular file".into());
+                    return Err("Discovered document must be a regular file".into());
                 }
                 let path = entry.path();
                 let relative = path

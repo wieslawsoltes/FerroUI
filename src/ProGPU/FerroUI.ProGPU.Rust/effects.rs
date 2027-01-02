@@ -364,7 +364,7 @@ impl LayerEffects {
         use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
 
         let key = effect.value_type_id();
-        let revision = ShaderHotReloadRegistry::custom_effect_revision(key);
+        let (revision, _) = ShaderHotReloadRegistry::custom_effect_snapshot(key);
         if let Some(entry) = self.programs.borrow().get(&key) {
             if entry.revision == revision {
                 return entry.program.clone();
@@ -381,7 +381,9 @@ impl LayerEffects {
                 return Some(cached);
             }
         }
-        let compiled = self.make_program(effect, &description, &source).map(Rc::new);
+        let compiled = self
+            .make_program(effect, &description, &source, revision)
+            .map(Rc::new);
         let mut programs = self.programs.borrow_mut();
         match compiled {
             Some(prog) => {
@@ -417,10 +419,12 @@ impl LayerEffects {
         effect: &ImmutableCustomEffect,
         description: &ferroui_rendering_contracts::media::effects::ShaderEffectDescription,
         source: &str,
+        revision: u64,
     ) -> Option<Program> {
+        let note_key = format!("shader-{}-{revision}", effect.name());
         if let Err(reason) = effect.check_shader_children() {
             notes::note_once(
-                &format!("shader-{}", effect.name()),
+                &note_key,
                 &format!("the shader effect {} is drawn unchanged: {reason}", effect.name()),
             );
             return None;
@@ -435,7 +439,7 @@ impl LayerEffects {
             Ok(p) => p,
             Err(error) => {
                 notes::note_once(
-                    &format!("shader-{}", effect.name()),
+                    &note_key,
                     &format!("the shader effect {} is drawn unchanged: {error:?}", effect.name()),
                 );
                 return None;

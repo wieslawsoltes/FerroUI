@@ -17,9 +17,13 @@ pub struct ResourcesChangedEventArgs {
     pub sequence_number: i32,
 }
 
+const IMPLICIT_THEME_RING_LEN: usize = 32;
+
 crate::ferro_thread_local! {
     static LAST_SEQUENCE_NUMBER: Cell<i32> = const { Cell::new(0) };
-    static IMPLICIT_THEME_SEQUENCE: Cell<i32> = const { Cell::new(0) };
+    static IMPLICIT_THEME_RING: Cell<[i32; IMPLICIT_THEME_RING_LEN]> =
+        const { Cell::new([0; IMPLICIT_THEME_RING_LEN]) };
+    static IMPLICIT_THEME_RING_HEAD: Cell<usize> = const { Cell::new(0) };
 }
 
 impl ResourcesChangedEventArgs {
@@ -32,7 +36,10 @@ impl ResourcesChangedEventArgs {
     pub fn create() -> Self {
         // One access of the thread-local: this runs for every child added to a parent.
         let next = LAST_SEQUENCE_NUMBER.with(|last| {
-            let next = last.get().wrapping_add(1);
+            let mut next = last.get().wrapping_add(1);
+            if next == 0 {
+                next = 1;
+            }
             last.set(next);
             next
         });
@@ -46,7 +53,11 @@ impl ResourcesChangedEventArgs {
     #[inline]
     pub fn create_with_implicit_themes() -> Self {
         let args = Self::create();
-        IMPLICIT_THEME_SEQUENCE.set(args.sequence_number);
+        let mut ring = IMPLICIT_THEME_RING.get();
+        let head = IMPLICIT_THEME_RING_HEAD.get();
+        ring[head] = args.sequence_number;
+        IMPLICIT_THEME_RING.set(ring);
+        IMPLICIT_THEME_RING_HEAD.set((head + 1) % IMPLICIT_THEME_RING_LEN);
         args
     }
 
@@ -55,8 +66,10 @@ impl ResourcesChangedEventArgs {
     #[doc(hidden)]
     #[inline]
     pub fn includes_implicit_themes(self) -> bool {
-        let seq = IMPLICIT_THEME_SEQUENCE.get();
-        seq != 0 && self.sequence_number == seq
+        if self.sequence_number == 0 {
+            return false;
+        }
+        IMPLICIT_THEME_RING.get().contains(&self.sequence_number)
     }
 
     /// The sequence number of the last arguments [`create`](Self::create)

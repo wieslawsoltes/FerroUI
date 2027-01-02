@@ -371,3 +371,271 @@ fn the_inspector_describes_the_mounted_trees() {
     assert!(list.items().count() > 4, "the inspector lists the instances of the trees ({})", list.items().count());
     owner.dispose();
 }
+
+#[cfg(feature = "hot-reload")]
+#[test]
+fn hot_reload_patches_nested_rsx_in_for_each_classes_tuples_negatives_enums_and_attached_props() {
+    use crate::for_each;
+    use ferroui_base::layout::HorizontalAlignment;
+    use ferroui_base::Thickness;
+    use ferroui_controls::Grid;
+
+    let _seen = collect();
+    let owner = Owner::new_root();
+    let items = owner.with(|| signal(vec![1i32, 2i32]));
+    let root = owner.with(|| {
+        let items = items;
+        let element: crate::Element = rsx! {
+            Grid {
+                TextBlock {
+                    classes: "tag-a tag-b",
+                    margin: (8.0, 4.0),
+                    horizontal_alignment: HorizontalAlignment::Left,
+                    grid_row: 0,
+                    text: "RICH_A",
+                }
+                StackPanel {
+                    {for_each(
+                        move || items.get(),
+                        |id| *id,
+                        |_id| rsx! { TextBlock { text: "ITEM_A", opacity: 0.9 } },
+                    )}
+                }
+            }
+        };
+        element.mount()
+    });
+
+    let grid = root.cast::<Grid>().unwrap();
+    let grid_kids = grid.children().to_vec();
+    let label = grid_kids[0].cast::<TextBlock>().unwrap();
+    let list_panel = grid_kids[1].cast::<StackPanel>().unwrap();
+    let item_0 = list_panel.children().to_vec()[0].cast::<TextBlock>().unwrap();
+    let item_1 = list_panel.children().to_vec()[1].cast::<TextBlock>().unwrap();
+
+    // Add a runtime-only class that hot reload must never strip.
+    label.classes().add("runtime-keep");
+    assert!(label.classes().contains("tag-a"));
+    assert!(label.classes().contains("tag-b"));
+    assert_eq!(label.margin(), Thickness::symmetric(8.0, 4.0));
+    assert_eq!(label.horizontal_alignment(), HorizontalAlignment::Left);
+    assert_eq!(Grid::get_row(&label), 0);
+
+    let source = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tools_tests.rs")).expect("source");
+    let edited = source
+        .replacen(&format!("classes: \"tag-{}\"", "a tag-b"), "classes: \"tag-b tag-c\"", 1)
+        .replacen("margin: (8.0, 4.0),", "margin: (12.0, 6.0, 2.0, 1.0),", 1)
+        .replacen(
+            &format!("horizontal_alignment: HorizontalAlignment::{},", "Left"),
+            "horizontal_alignment: HorizontalAlignment::Center,",
+            1,
+        )
+        .replacen(&format!("grid_row: {},", 0), "grid_row: 2,", 1)
+        .replacen(&format!("\"RICH_{}\"", "A"), "\"RICH_B\"", 1)
+        .replacen(&format!("\"ITEM_{}\"", "A"), "\"ITEM_B\"", 1)
+        .replacen("opacity: 0.9 }", "opacity: 0.5, width: 75.0 }", 1);
+
+    let outcome = crate::hot::apply_source_with_outcome(file!(), &edited);
+    assert!(!outcome.needs_rebuild, "{outcome:?}");
+    assert!(outcome.error.is_none(), "{outcome:?}");
+
+    assert!(!label.classes().contains("tag-a"));
+    assert!(label.classes().contains("tag-b"));
+    assert!(label.classes().contains("tag-c"));
+    assert!(label.classes().contains("runtime-keep"), "runtime classes must survive hot reload");
+    assert_eq!(label.margin(), Thickness::new(12.0, 6.0, 2.0, 1.0));
+    assert_eq!(label.horizontal_alignment(), HorizontalAlignment::Center);
+    assert_eq!(Grid::get_row(&label), 2);
+    assert_eq!(label.text().as_deref(), Some("RICH_B"));
+
+    // Both mounted `for_each` item TextBlocks kept identity and patched in place!
+    let after_items = list_panel.children().to_vec();
+    assert!(item_0.ptr_eq(&after_items[0].cast::<TextBlock>().unwrap()));
+    assert!(item_1.ptr_eq(&after_items[1].cast::<TextBlock>().unwrap()));
+    assert_eq!(item_0.text().as_deref(), Some("ITEM_B"));
+    assert_eq!(item_1.text().as_deref(), Some("ITEM_B"));
+    assert!((item_0.opacity() - 0.5).abs() < 1e-6);
+    assert_eq!(item_0.width(), 75.0);
+    assert_eq!(item_1.width(), 75.0);
+
+    // Negative scalar literal on Thickness also patches cleanly in place.
+    let neg_edited = source.replacen("margin: (8.0, 4.0),", "margin: -4.0,", 1);
+    let neg_outcome = crate::hot::apply_source_with_outcome(file!(), &neg_edited);
+    assert!(!neg_outcome.needs_rebuild, "{neg_outcome:?}");
+    assert_eq!(label.margin(), Thickness::uniform(-4.0));
+
+    crate::hot::apply_source(file!(), &source);
+    assert!(label.classes().contains("tag-a"));
+    assert!(!label.classes().contains("tag-c"));
+    assert!(label.classes().contains("runtime-keep"));
+    assert_eq!(label.margin(), Thickness::symmetric(8.0, 4.0));
+    assert_eq!(item_0.text().as_deref(), Some("ITEM_A"));
+    clear_diagnostics_handler();
+    owner.dispose();
+}
+
+#[cfg(feature = "hot-reload")]
+#[test]
+fn hot_reload_patches_one_shot_styles_preserving_cascade_order_and_prevalidates_errors() {
+    use crate::style;
+    use ferroui_base::styling::{Setter, SetterValue, Style};
+
+    let _seen = collect();
+    let owner = Owner::new_root();
+    let root = owner.with(|| {
+        let element: crate::Element = rsx! {
+            StackPanel {
+                styles: [
+                    style("TextBlock.os-accent")
+                        .set(TextBlock::font_size_property(), 13.0)
+                ],
+                TextBlock { class: "os-accent", text: "OS_STYLE_A" }
+            }
+        };
+        element.mount()
+    });
+    let panel = root.cast::<StackPanel>().unwrap();
+    let label = panel.children().to_vec()[0].cast::<TextBlock>().unwrap();
+
+    // Surround the RSX style with caller-owned styles to verify cascade order preservation.
+    let before_style = style("TextBlock.before").build();
+    let after_style = style("TextBlock.after").build();
+    panel.styles().insert(0, before_style.clone());
+    panel.styles().add(after_style.clone());
+    assert_eq!(panel.styles().count(), 3);
+
+    let source = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tools_tests.rs")).expect("source");
+
+    // 1. One-shot `styles: [...]` literal edit patches in place at index 1 (preserving cascade order).
+    let style_edited = source.replacen(
+        ".set(TextBlock::font_size_property(), 13.0)",
+        ".set(TextBlock::font_size_property(), 21.0)",
+        1,
+    );
+    let outcome = crate::hot::apply_source_with_outcome(file!(), &style_edited);
+    assert!(!outcome.needs_rebuild, "{outcome:?}");
+    assert!(outcome.error.is_none(), "{outcome:?}");
+    let snap = panel.styles().snapshot();
+    assert_eq!(snap.len(), 3);
+    assert_eq!(
+        snap[0].as_object().and_then(|o| o.downcast_ref::<Style>()).unwrap().to_display_string(),
+        before_style.to_display_string()
+    );
+    assert_eq!(
+        snap[2].as_object().and_then(|o| o.downcast_ref::<Style>()).unwrap().to_display_string(),
+        after_style.to_display_string()
+    );
+    let mid = snap[1].as_object().and_then(|o| o.downcast_ref::<Style>()).unwrap();
+    let setters = mid.setters().to_vec();
+    let setter = setters[0].as_any().and_then(|v| v.downcast_ref::<Setter>()).unwrap();
+    match setter.value() {
+        Some(SetterValue::Value(v)) => assert_eq!(v.downcast_ref::<f64>(), Some(&21.0)),
+        _ => panic!("expected updated one-shot font size setter value"),
+    }
+
+    // 2. Invalid selector is rejected cleanly before mutating styles (no panic).
+    let bad_selector = source.replacen(
+        &format!("style(\"TextBlock.{}\")", "os-accent"),
+        "style(\":::invalid[[[\")",
+        1,
+    );
+    let bad_sel_outcome = crate::hot::apply_source_with_outcome(file!(), &bad_selector);
+    assert!(bad_sel_outcome.error.is_some(), "invalid selector must report error: {bad_sel_outcome:?}");
+    assert_eq!(panel.styles().count(), 3);
+
+    // 3. Pseudo-class in `class:` is rejected cleanly before mutating `Classes` (no panic).
+    let bad_class = source.replacen(
+        &format!("class: \"os-{}\"", "accent"),
+        "class: \":pointerover\"",
+        1,
+    );
+    let bad_cls_outcome = crate::hot::apply_source_with_outcome(file!(), &bad_class);
+    assert!(bad_cls_outcome.error.is_some(), "pseudo-class must be rejected: {bad_cls_outcome:?}");
+    assert!(label.classes().contains("os-accent"));
+
+    // 4. Invalid brush string is rejected cleanly (no panic).
+    let bad_brush = source.replacen(
+        &format!("text: \"OS_STYLE_{}\"", "A"),
+        "text: \"OS_STYLE_A\", background: \"#not-a-color\"",
+        1,
+    );
+    let bad_brush_outcome = crate::hot::apply_source_with_outcome(file!(), &bad_brush);
+    assert!(bad_brush_outcome.error.is_some(), "invalid brush must be rejected: {bad_brush_outcome:?}");
+
+    crate::hot::apply_source(file!(), &source);
+    clear_diagnostics_handler();
+    owner.dispose();
+}
+
+#[cfg(feature = "hot-reload")]
+#[test]
+fn hot_reload_preserves_branch1_literals_across_branch2_and_enforces_multi_invocation_atomicity() {
+    let _seen = collect();
+    let owner = Owner::new_root();
+    let root = owner.with(|| {
+        stack_panel()
+            .child(rerender(|| {
+                let element: crate::Element = rsx! {
+                    StackPanel {
+                        spacing: 3.0,
+                        TextBlock { text: "ATOM_A" }
+                    }
+                };
+                element
+            }))
+            .child(rerender(|| {
+                let element: crate::Element = rsx! {
+                    TextBlock { text: "ATOM_B" }
+                };
+                element
+            }))
+            .into_element()
+            .mount()
+    });
+
+    let outer = root.cast::<StackPanel>().unwrap();
+    let panel_a = outer.children().to_vec()[0].cast::<StackPanel>().unwrap();
+    let label_a = panel_a.children().to_vec()[0].cast::<TextBlock>().unwrap();
+    let label_b = outer.children().to_vec()[1].cast::<TextBlock>().unwrap();
+    assert_eq!(label_a.text().as_deref(), Some("ATOM_A"));
+    assert_eq!(label_b.text().as_deref(), Some("ATOM_B"));
+
+    let source = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/tools_tests.rs")).expect("source");
+
+    // Step 1 (Branch 1): edit ATOM_A -> ATOM_A_EDITED.
+    let step1 = source.replacen(&format!("\"ATOM_{}\"", "A"), "\"ATOM_A_EDITED\"", 1);
+    let out1 = crate::hot::apply_source_with_outcome(file!(), &step1);
+    assert!(!out1.needs_rebuild, "{out1:?}");
+    assert_eq!(label_a.text().as_deref(), Some("ATOM_A_EDITED"));
+
+    // Step 2 (Branch 2): add `margin: 5.0` while keeping `ATOM_A_EDITED` -> must NOT snap back to `ATOM_A`!
+    let step2 = step1.replacen("spacing: 3.0,", "spacing: 3.0, margin: 5.0,", 1);
+    let out2 = crate::hot::apply_source_with_outcome(file!(), &step2);
+    assert!(!out2.needs_rebuild, "{out2:?}");
+    assert_eq!(label_a.text().as_deref(), Some("ATOM_A_EDITED"));
+    assert_eq!(panel_a.margin(), ferroui_base::Thickness::uniform(5.0));
+
+    // Step 3 (Multi-invocation atomicity): edit first invocation AND structurally break second ->
+    // whole file apply must abort without partially mutating the first invocation!
+    let step3 = step2
+        .replacen("\"ATOM_A_EDITED\"", "\"ATOM_A_PARTIAL\"", 1)
+        .replacen(
+            &format!("TextBlock {{ text: \"ATOM_{}\" }}", "B"),
+            "Button { text: \"ATOM_B\" }",
+            1,
+        );
+    let out3 = crate::hot::apply_source_with_outcome(file!(), &step3);
+    assert!(out3.needs_rebuild, "{out3:?}");
+    assert_eq!(
+        label_a.text().as_deref(),
+        Some("ATOM_A_EDITED"),
+        "partial invocation apply must not happen when another invocation needs rebuild"
+    );
+
+    crate::hot::apply_source(file!(), &source);
+    assert_eq!(label_a.text().as_deref(), Some("ATOM_A"));
+    assert_eq!(panel_a.margin(), ferroui_base::Thickness::uniform(0.0));
+    clear_diagnostics_handler();
+    owner.dispose();
+}
+

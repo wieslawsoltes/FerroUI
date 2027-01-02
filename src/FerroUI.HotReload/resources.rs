@@ -152,10 +152,48 @@ impl ResourceReloadTarget {
 }
 
 fn provider_has_implicit_theme(provider: &Rc<dyn IResourceProvider>) -> bool {
-    provider
+    if let Some(dict) = provider
         .as_object()
         .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
-        .is_some_and(ResourceDictionary::contains_implicit_theme)
+    {
+        return dict.contains_implicit_theme();
+    }
+    if let Some(dict) = provider.resource_dictionary() {
+        if let Some(rd) = dict
+            .as_object()
+            .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+        {
+            return rd.contains_implicit_theme();
+        }
+    }
+    false
+}
+
+/// Composed preview node for `ResourceTargetKind::InPlace` so StaticResource
+/// consumers observe candidate entries + preserved application keys/themes/merged
+/// dictionaries with exact post-commit precedence.
+struct ComposedPreviewNode {
+    candidate: Ref<ResourceDictionary>,
+    ownership: ResourceDictionaryOwnership,
+}
+
+impl ferroui_base::controls::IResourceNode for ComposedPreviewNode {
+    fn has_resources(&self) -> bool {
+        true
+    }
+
+    fn try_get_resource(
+        &self,
+        key: &ferroui_base::controls::ResourceKey,
+        theme: Option<&ferroui_base::styling::ThemeVariant>,
+    ) -> Option<ferroui_base::controls::ResourceValue> {
+        self.ownership
+            .preview_resource(&self.candidate, key, theme)
+            .unwrap_or_else(|error| {
+                crate::raise_reload_error(ReloadError::RestartRequired(error));
+                None
+            })
+    }
 }
 
 struct MergedChange {
@@ -164,6 +202,7 @@ struct MergedChange {
     old: Rc<dyn IResourceProvider>,
     new: Rc<dyn IResourceProvider>,
     current: Rc<RefCell<Weak<dyn IResourceProvider>>>,
+    fast_built: bool,
     started: bool,
 }
 impl PreparedReload for MergedChange {
@@ -187,6 +226,9 @@ impl PreparedReload for MergedChange {
             .set(self.index, self.new.clone());
         if implicit_theme {
             self.container.raise_implicit_theme_resources_changed();
+        }
+        if self.fast_built {
+            crate::note_in_place_patch();
         }
         Ok(())
     }
@@ -261,7 +303,10 @@ impl ReloadTarget for ResourceReloadTarget {
 }
 
 impl ResourceReloadTarget {
-    fn build_candidate(&self, sources: &Sources) -> Result<Ref<ResourceDictionary>, ReloadError> {
+    fn build_candidate(
+        &self,
+        sources: &Sources,
+    ) -> Result<(Ref<ResourceDictionary>, bool), ReloadError> {
         let source = sources
             .get(&self.uri)
             .ok_or_else(|| ReloadError::Failed("Missing resource source".into()))?;
@@ -276,9 +321,11 @@ impl ResourceReloadTarget {
                 "Custom resource roots require an explicit adapter".into(),
             ));
         }
-        if !self.configuration.create_source_info() {
+        if !self.configuration.create_source_info()
+            && self.configuration.diagnostic_handler.is_none()
+        {
             if let Some(fast) = crate::theme_patch::try_build_fast_resource_dictionary(source) {
-                return Ok(fast);
+                return Ok((fast, true));
             }
         }
         let uri = crate::document_url(&self.uri)
@@ -288,8 +335,9 @@ impl ResourceReloadTarget {
             Some(self.configuration.clone()),
         )
         .map_err(|error| ReloadError::Failed(error.to_string()))?;
-        Ref::<ResourceDictionary>::from_xaml_object(&candidate)
-            .ok_or_else(|| ReloadError::Failed("Expected resource dictionary".into()))
+        let dict = Ref::<ResourceDictionary>::from_xaml_object(&candidate)
+            .ok_or_else(|| ReloadError::Failed("Expected resource dictionary".into()))?;
+        Ok((dict, false))
     }
 
     fn prepare_any(
@@ -317,7 +365,7 @@ impl ResourceReloadTarget {
                         "Ambiguous resource contribution ownership".into(),
                     ));
                 }
-                let dictionary = self.build_candidate(&sources)?;
+                let (dictionary, fast_built) = self.build_candidate(&sources)?;
                 let new: Rc<dyn IResourceProvider> = dictionary.into();
                 let preview: Rc<dyn ferroui_base::controls::IResourceNode> = new.clone();
                 Ok((
@@ -328,6 +376,7 @@ impl ResourceReloadTarget {
                         old,
                         new,
                         current: current.clone(),
+                        fast_built,
                         started: false,
                     }),
                 ))
@@ -344,12 +393,15 @@ impl ResourceReloadTarget {
                         "Owned resource dictionary identity changed".into(),
                     ));
                 }
-                let candidate = self.build_candidate(&sources)?;
+                let (candidate, _fast_built) = self.build_candidate(&sources)?;
                 let change = ownership
                     .prepare_with_preview(&candidate)
                     .map_err(ReloadError::RestartRequired)?;
-                let preview: Rc<dyn IResourceProvider> = candidate.into();
-                let preview_node: Rc<dyn ferroui_base::controls::IResourceNode> = preview;
+                let preview_node: Rc<dyn ferroui_base::controls::IResourceNode> =
+                    Rc::new(ComposedPreviewNode {
+                        candidate,
+                        ownership: ownership.clone(),
+                    });
                 Ok((preview_node, Box::new(InPlaceResourceChange { change })))
             }
         }

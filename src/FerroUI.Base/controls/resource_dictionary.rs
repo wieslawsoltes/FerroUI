@@ -184,6 +184,15 @@ impl ResourceProviderImpl for ResourceDictionary {
         if !this.inner.borrow().is_empty() {
             return true;
         }
+        if this.theme_dictionaries.get().is_some() {
+            if this
+                .theme_dictionaries_snapshot()
+                .iter()
+                .any(|(_, provider)| provider.has_resources())
+            {
+                return true;
+            }
+        }
         if let Some(merged) = this.merged_dictionaries.get() {
             if !merged.is_empty() {
                 return merged.snapshot().iter().any(|i| i.has_resources());
@@ -329,6 +338,24 @@ impl ResourceDictionary {
         self.try_get_value(key).flatten()
     }
 
+    pub(crate) fn provider_contains_implicit_theme(provider: &dyn IResourceProvider) -> bool {
+        if let Some(dict) = provider
+            .as_object()
+            .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+        {
+            return dict.contains_implicit_theme();
+        }
+        if let Some(dict) = provider.resource_dictionary() {
+            if let Some(rd) = dict
+                .as_object()
+                .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+            {
+                return rd.contains_implicit_theme();
+            }
+        }
+        false
+    }
+
     /// Whether this dictionary (or its theme/merged dictionaries) holds a `ControlTheme`
     /// or type-keyed implicit theme entry.
     #[doc(hidden)]
@@ -346,25 +373,15 @@ impl ResourceDictionary {
         }
         if self.theme_dictionaries.get().is_some() {
             for (_, provider) in self.theme_dictionaries_snapshot() {
-                if let Some(dict) = provider
-                    .as_object()
-                    .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
-                {
-                    if dict.contains_implicit_theme() {
-                        return true;
-                    }
+                if Self::provider_contains_implicit_theme(&*provider) {
+                    return true;
                 }
             }
         }
         if let Some(merged) = self.merged_dictionaries.get() {
             for provider in merged.snapshot().iter() {
-                if let Some(dict) = provider
-                    .as_object()
-                    .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
-                {
-                    if dict.contains_implicit_theme() {
-                        return true;
-                    }
+                if Self::provider_contains_implicit_theme(&**provider) {
+                    return true;
                 }
             }
         }

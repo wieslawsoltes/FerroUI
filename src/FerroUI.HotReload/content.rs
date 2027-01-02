@@ -143,6 +143,7 @@ impl ReloadTarget for ContentReloadTarget {
                 .and_then(ferroui_markup_xaml::FromXamlObject::from_xaml_object)
             {
                 let context = crate::xaml_patch::PatchContext {
+                    document_uri: &self.uri,
                     owned_root_properties: None,
                     panel_child_slice: None,
                     allow_root_subclass: false,

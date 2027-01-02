@@ -23,6 +23,16 @@ pub(crate) trait OwnedRootProperty {
         after: &str,
         bindings: &BindingCaptureScope,
     ) -> Result<Option<Box<dyn PreparedReload>>, ReloadError>;
+    /// Prepares a transactional in-place literal update (`Some(boxed)` to set, `None` to clear)
+    /// while validating `local_write_version`, `expected`, and current-value overrides, and
+    /// updating ownership state atomically on commit/finish/rollback.
+    /// Returns `Ok(None)` when the property requires full reload (e.g. binding-owned properties).
+    fn prepare_in_place_literal(
+        &self,
+        root: &Ref<FerroObject>,
+        old_attr: Option<&str>,
+        new_value: Option<ferroui_base::BoxedValue>,
+    ) -> Result<Option<Box<dyn PreparedReload>>, ReloadError>;
 }
 struct Property<T: StyledValue> {
     property: &'static StyledProperty<T>,
@@ -156,6 +166,53 @@ impl<T: StyledValue> OwnedRootProperty for Property<T> {
             property: self.property,
             before: current,
             after: value,
+            expected: self.expected.clone(),
+            version: self.version.clone(),
+            committed_version: 0,
+            started: false,
+        })))
+    }
+    fn prepare_in_place_literal(
+        &self,
+        root: &Ref<FerroObject>,
+        old_attr: Option<&str>,
+        new_value: Option<ferroui_base::BoxedValue>,
+    ) -> Result<Option<Box<dyn PreparedReload>>, ReloadError> {
+        if matches!(
+            self.name(),
+            "Content" | "DataContext" | "Name" | "Resources" | "Styles"
+        ) || (!self.static_resources && matches!(self.name(), "Theme" | "Template"))
+        {
+            return Err(ReloadError::RestartRequired(format!(
+                "Root {} requires its lifecycle adapter",
+                self.name()
+            )));
+        }
+        let current = snapshot(root, self.property)?;
+        let expected = self.expected.borrow().clone()?;
+        if root.local_write_version(self.property) != self.version.get()
+            || !equal(&current, &expected)
+            || (old_attr.is_none() && current.is_some())
+        {
+            return Err(ReloadError::RestartRequired(format!(
+                "Application changed owned root {}",
+                self.name()
+            )));
+        }
+        let after = match new_value {
+            Some(boxed) => {
+                let Some(typed) = boxed.as_any().downcast_ref::<T>() else {
+                    return Ok(None);
+                };
+                Some(typed.clone())
+            }
+            None => None,
+        };
+        Ok(Some(Box::new(Change {
+            root: root.clone(),
+            property: self.property,
+            before: current,
+            after,
             expected: self.expected.clone(),
             version: self.version.clone(),
             committed_version: 0,
@@ -470,6 +527,64 @@ impl<T: StyledValue> OwnedRootProperty for BindingProperty<T> {
             }
         }
         .map_err(ReloadError::RestartRequired)?;
+        Ok(Some(Box::new(BindingChange {
+            change,
+            root: root.clone(),
+            property: self.property,
+            owner: self.owner.clone(),
+            committed: None,
+            entered: false,
+        })))
+    }
+    fn prepare_in_place_literal(
+        &self,
+        root: &Ref<FerroObject>,
+        old_attr: Option<&str>,
+        new_value: Option<ferroui_base::BoxedValue>,
+    ) -> Result<Option<Box<dyn PreparedReload>>, ReloadError> {
+        use ferroui_base::data::LocalBindingReload;
+        if matches!(
+            self.name(),
+            "Content"
+                | "Children"
+                | "DataContext"
+                | "Name"
+                | "Resources"
+                | "Styles"
+                | "Theme"
+                | "Template"
+        ) {
+            return Err(ReloadError::RestartRequired(format!(
+                "Root {} requires its lifecycle adapter",
+                self.name()
+            )));
+        }
+        let owner = self.owner.borrow().clone()?;
+        if !same_owner(&owner, &binding_owner(root, self.property)?) {
+            return Err(ReloadError::RestartRequired(format!(
+                "Application changed owned root {}",
+                self.name()
+            )));
+        }
+        if old_attr.is_none()
+            && (owner.expression.is_some() || snapshot(root, self.property)?.is_some())
+        {
+            return Err(ReloadError::RestartRequired(format!(
+                "Root {} was not XAML-owned",
+                self.name()
+            )));
+        }
+        let value = match new_value {
+            Some(boxed) => {
+                let Some(typed) = boxed.as_any().downcast_ref::<T>() else {
+                    return Ok(None);
+                };
+                Some(typed.clone())
+            }
+            None => None,
+        };
+        let change = LocalBindingReload::prepare_value(root, self.property, value)
+            .map_err(ReloadError::RestartRequired)?;
         Ok(Some(Box::new(BindingChange {
             change,
             root: root.clone(),
