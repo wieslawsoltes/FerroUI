@@ -1,12 +1,13 @@
 //! Conservative state transfer for named, unambiguous controls in one reload boundary.
-use ferroui_base::{BoxedValue, StyledElement, Vector};
-#[cfg(test)]
-use ferroui_base::Ref;
-use ferroui_controls::{primitives::SelectingItemsControl, SelectionMode};
-use ferroui_controls::{ScrollViewer, TextBox};
+use ferroui_base::{BoxedValue, FerroObject, Ref, StyledElement, Vector, Visual};
+use ferroui_controls::{
+    primitives::{RangeBase, SelectingItemsControl, ToggleButton},
+    ComboBox, Expander, NumericUpDown, ScrollViewer, SelectionMode, Slider, SplitView, TextBox,
+    TreeView, TreeViewItem,
+};
 #[cfg(test)]
 use ferroui_markup_xaml::FromXamlObject;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 #[derive(Default)]
 pub(crate) struct ViewState(BTreeMap<Vec<String>, Option<Entry>>, Option<String>);
 struct Entry {
@@ -17,7 +18,16 @@ struct Entry {
     focused: bool,
     text: Option<TextState>,
     scroll: Option<Vector>,
+    template_scroll: Option<Vector>,
     selection: Option<SelectionState>,
+    tree_selection: Option<TreeSelectionState>,
+    tree_expanded: Option<bool>,
+    is_checked: Option<Option<bool>>,
+    slider_value: Option<f64>,
+    numeric_value: Option<Option<ferroui_base::utilities::Decimal>>,
+    expander_expanded: Option<bool>,
+    split_pane_open: Option<bool>,
+    combo_drop_down_open: Option<bool>,
     custom: Vec<Box<dyn crate::CapturedControlState>>,
 }
 struct TextState {
@@ -31,6 +41,10 @@ struct SelectionState {
     anchor: Option<Option<BoxedValue>>,
     mode: SelectionMode,
 }
+struct TreeSelectionState {
+    selected_item: Option<BoxedValue>,
+    selected_items: Vec<Option<BoxedValue>>,
+}
 fn unique_index(items: &[Option<BoxedValue>], value: &Option<BoxedValue>) -> Option<i32> {
     let mut matches = items.iter().enumerate().filter(|(_, item)| *item == value);
     let index = matches.next()?.0;
@@ -39,6 +53,37 @@ fn unique_index(items: &[Option<BoxedValue>], value: &Option<BoxedValue>) -> Opt
     } else {
         i32::try_from(index).ok()
     }
+}
+/// Finds the primary internal template `ScrollViewer` owned by `element` (for
+/// controls such as `ListBox`, `TreeView`, `TextBox`, and `ComboBox` that host
+/// a `ScrollViewer` inside their library `ControlTemplate`).
+fn find_template_scroll_viewer(element: &Ref<StyledElement>) -> Option<Ref<ScrollViewer>> {
+    if element.cast::<ScrollViewer>().is_some() {
+        return None;
+    }
+    let visual = element.cast::<Visual>()?;
+    let owner: Ref<FerroObject> = element.clone().upcast();
+    let mut queue = VecDeque::new();
+    for child in visual.visual_children().to_vec() {
+        queue.push_back(child);
+    }
+    while let Some(node) = queue.pop_front() {
+        if let Some(styled) = node.cast::<StyledElement>() {
+            let belongs_to_owner = styled
+                .templated_parent()
+                .is_some_and(|parent| parent.ptr_eq(&owner));
+            if !belongs_to_owner {
+                continue;
+            }
+            if let Some(scroll) = styled.cast::<ScrollViewer>() {
+                return Some(scroll);
+            }
+        }
+        for child in node.visual_children().to_vec() {
+            queue.push_back(child);
+        }
+    }
+    None
 }
 impl SelectionState {
     fn capture(control: &SelectingItemsControl) -> Option<Self> {
@@ -116,6 +161,50 @@ impl SelectionState {
         }
     }
 }
+impl TreeSelectionState {
+    fn capture(tree: &TreeView) -> Option<Self> {
+        let selected_item = tree.selected_item();
+        let selected_items: Vec<Option<BoxedValue>> = tree.selected_items().to_vec();
+        if selected_item.is_none() && selected_items.is_empty() {
+            return None;
+        }
+        Some(Self {
+            selected_item,
+            selected_items,
+        })
+    }
+    fn restore(&self, tree: &TreeView, before: &str, after: &str, old_name: &str, name: &str) {
+        let properties = [
+            TreeView::selected_item_property().as_property(),
+            TreeView::selected_items_property().as_property(),
+        ];
+        for property in properties {
+            if tree.has_local_value_binding(property)
+                || authored(after, name, property.name()).is_some()
+                || !unchanged_unbound(before, after, old_name, name, property.name())
+            {
+                return;
+            }
+        }
+        if tree.selected_item().is_some() || !tree.selected_items().is_empty() {
+            return;
+        }
+        let items: Vec<_> = tree.items_view().iter().collect();
+        if !self.selected_items.is_empty() {
+            let list = tree.selected_items();
+            for item in &self.selected_items {
+                if unique_index(&items, item).is_some() {
+                    list.add(item.clone());
+                }
+            }
+        }
+        if let Some(item) = &self.selected_item {
+            if unique_index(&items, &Some(item.clone())).is_some() {
+                tree.set_selected_item(Some(item.clone()));
+            }
+        }
+    }
+}
 use crate::identity::authored;
 pub(crate) fn unchanged_unbound(before: &str, after: &str, old_name: &str, name: &str, property: &str) -> bool {
     let old = authored(before, old_name, property);
@@ -141,27 +230,77 @@ impl ViewState {
     ) -> Self {
         let mut state = Self(BTreeMap::new(), uri.map(str::to_owned));
         for crate::state_scope::Control { identity, name, element, source } in root.map(|root| crate::state_scope::controls(root, uri, source)).unwrap_or_default() {
+            let is_named = !name.is_empty();
             let entry = Entry {
                 source,
                 original: element.downgrade(),
                 name,
                 kind: element.get_type(),
-                focused: element
-                    .cast::<ferroui_base::input::InputElement>()
-                    .is_some_and(|input| input.is_focused()),
-                text: element
-                    .cast::<TextBox>()
-                    .map(|text| TextState {
-                        value: text.text(),
-                        start: text.selection_start(),
-                        end: text.selection_end(),
-                        caret: text.caret_index(),
-                    }),
+                focused: is_named
+                    && element
+                        .cast::<ferroui_base::input::InputElement>()
+                        .is_some_and(|input| input.is_focused()),
+                text: is_named
+                    .then(|| {
+                        element.cast::<TextBox>().map(|text| TextState {
+                            value: text.text(),
+                            start: text.selection_start(),
+                            end: text.selection_end(),
+                            caret: text.caret_index(),
+                        })
+                    })
+                    .flatten(),
                 scroll: element.cast::<ScrollViewer>().map(|scroll| scroll.offset()),
-                selection: element
-                    .cast::<SelectingItemsControl>()
-                    .and_then(|control| SelectionState::capture(&control)),
-                custom: adapters.iter().filter_map(|adapter| adapter.capture(&element)).collect(),
+                template_scroll: is_named
+                    .then(|| find_template_scroll_viewer(&element).map(|sv| sv.offset()))
+                    .flatten(),
+                selection: is_named
+                    .then(|| {
+                        element
+                            .cast::<SelectingItemsControl>()
+                            .and_then(|control| SelectionState::capture(&control))
+                    })
+                    .flatten(),
+                tree_selection: is_named
+                    .then(|| {
+                        element
+                            .cast::<TreeView>()
+                            .and_then(|tree| TreeSelectionState::capture(&tree))
+                    })
+                    .flatten(),
+                tree_expanded: is_named
+                    .then(|| element.cast::<TreeViewItem>().map(|item| item.is_expanded()))
+                    .flatten(),
+                is_checked: is_named
+                    .then(|| element.cast::<ToggleButton>().map(|btn| btn.is_checked()))
+                    .flatten(),
+                slider_value: is_named
+                    .then(|| element.cast::<Slider>().map(|slider| slider.value()))
+                    .flatten(),
+                numeric_value: is_named
+                    .then(|| element.cast::<NumericUpDown>().map(|nud| nud.value()))
+                    .flatten(),
+                expander_expanded: is_named
+                    .then(|| element.cast::<Expander>().map(|exp| exp.is_expanded()))
+                    .flatten(),
+                split_pane_open: is_named
+                    .then(|| element.cast::<SplitView>().map(|sv| sv.is_pane_open()))
+                    .flatten(),
+                combo_drop_down_open: is_named
+                    .then(|| {
+                        element
+                            .cast::<ComboBox>()
+                            .map(|cb| cb.is_drop_down_open())
+                    })
+                    .flatten(),
+                custom: if is_named {
+                    adapters
+                        .iter()
+                        .filter_map(|adapter| adapter.capture(&element))
+                        .collect()
+                } else {
+                    Vec::new()
+                },
             };
             state
                 .0
@@ -223,11 +362,95 @@ impl ViewState {
                 }
             }
             if let (Some(scroll), Some(offset)) = (element.cast::<ScrollViewer>(), entry.scroll) {
+                let authored_ok = name.is_empty()
+                    || unchanged_unbound(before, after, &entry.name, &name, "Offset");
                 if !scroll.is_set(ScrollViewer::offset_property())
                     && !scroll.has_local_value_binding(ScrollViewer::offset_property())
-                    && unchanged_unbound(before, after, &entry.name, &name, "Offset")
+                    && authored_ok
                 {
                     scroll.set_offset(offset);
+                }
+            }
+            if let Some(offset) = entry.template_scroll {
+                if offset != Vector::ZERO {
+                    if let Some(scroll) = find_template_scroll_viewer(&element) {
+                        if !scroll.is_set(ScrollViewer::offset_property())
+                            && !scroll.has_local_value_binding(ScrollViewer::offset_property())
+                        {
+                            scroll.set_offset(offset);
+                        }
+                    }
+                }
+            }
+            if let (Some(toggle), Some(checked)) = (element.cast::<ToggleButton>(), entry.is_checked)
+            {
+                let prop = ToggleButton::is_checked_property();
+                if !toggle.is_set(prop)
+                    && !toggle.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "IsChecked")
+                {
+                    toggle.set_is_checked(checked);
+                }
+            }
+            if let (Some(slider), Some(value)) = (element.cast::<Slider>(), entry.slider_value) {
+                let prop = RangeBase::value_property();
+                if !slider.is_set(prop)
+                    && !slider.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "Value")
+                {
+                    slider.set_value(prop, value);
+                }
+            }
+            if let (Some(nud), Some(value)) = (element.cast::<NumericUpDown>(), entry.numeric_value)
+            {
+                let prop = NumericUpDown::value_property();
+                if !nud.is_set(prop)
+                    && !nud.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "Value")
+                {
+                    nud.set_value(prop, value);
+                }
+            }
+            if let (Some(exp), Some(expanded)) =
+                (element.cast::<Expander>(), entry.expander_expanded)
+            {
+                let prop = Expander::is_expanded_property();
+                if !exp.is_set(prop)
+                    && !exp.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "IsExpanded")
+                {
+                    exp.set_is_expanded(expanded);
+                }
+            }
+            if let (Some(sv), Some(open)) = (element.cast::<SplitView>(), entry.split_pane_open) {
+                let prop = SplitView::is_pane_open_property();
+                if !sv.is_set(prop)
+                    && !sv.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "IsPaneOpen")
+                {
+                    sv.set_is_pane_open(open);
+                }
+            }
+            if let (Some(cb), Some(open)) =
+                (element.cast::<ComboBox>(), entry.combo_drop_down_open)
+            {
+                let prop = ComboBox::is_drop_down_open_property();
+                if !cb.is_set(prop)
+                    && !cb.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "IsDropDownOpen")
+                {
+                    cb.set_is_drop_down_open(open);
+                }
+            }
+            if let (Some(item), Some(expanded)) =
+                (element.cast::<TreeViewItem>(), entry.tree_expanded)
+            {
+                let prop = TreeViewItem::is_expanded_property();
+                if !item.is_set(prop)
+                    && !item.has_local_value_binding(prop)
+                    && unchanged_unbound(before, after, &entry.name, &name, "IsExpanded")
+                {
+                    item.set_is_expanded(expanded);
                 }
             }
             if entry.focused && !has_new_focus {
@@ -240,16 +463,23 @@ impl ViewState {
             {
                 selection.restore(&control, before, after, &entry.name, &name);
             }
-            let context = crate::ControlStateRestoreContext {
-                control: &element,
-                identity: &identity,
-                before,
-                after,
-                before_name: &entry.name,
-                name: &name,
-            };
-            for custom in &entry.custom {
-                custom.restore(&element, &context);
+            if let (Some(tree), Some(selection)) =
+                (element.cast::<TreeView>(), &entry.tree_selection)
+            {
+                selection.restore(&tree, before, after, &entry.name, &name);
+            }
+            if !name.is_empty() {
+                let context = crate::ControlStateRestoreContext {
+                    control: &element,
+                    identity: &identity,
+                    before,
+                    after,
+                    before_name: &entry.name,
+                    name: &name,
+                };
+                for custom in &entry.custom {
+                    custom.restore(&element, &context);
+                }
             }
         }
     }

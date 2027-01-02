@@ -67,6 +67,9 @@ pub(crate) struct TransformedGroup {
 /// What the language takes from the back end of its run time: the one of the framework, or of the types of
 /// another runtime (`runtime::foreign`).
 pub(crate) trait RuntimeBackEnd {
+    fn is_framework(&self) -> bool {
+        false
+    }
     fn adapt_type_mappings(&self, mappings: &mut XamlLanguageTypeMappings);
     fn configure(&self, configuration: &TransformerConfiguration);
     fn interpreter(
@@ -80,6 +83,9 @@ pub(crate) trait RuntimeBackEnd {
 struct FrameworkBackEnd;
 
 impl RuntimeBackEnd for FrameworkBackEnd {
+    fn is_framework(&self) -> bool {
+        true
+    }
     fn adapt_type_mappings(&self, mappings: &mut XamlLanguageTypeMappings) {
         framework::adapt_type_mappings(mappings);
     }
@@ -104,6 +110,63 @@ const TIMINGS_VARIABLE: &str = "FERROUI_XAML_TIMINGS";
 /// are an admission budget, not a measurement of the transformed AST's heap size.
 const MAX_CACHED_GROUPS: usize = 64;
 const MAX_CACHED_SOURCE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_CACHED_COMPILERS: usize = 8;
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct CompilerCacheKey {
+    assemblies_fingerprint: u64,
+    local_assembly: Option<String>,
+    compile_bindings: bool,
+    design_mode: bool,
+    create_source_info: bool,
+}
+
+struct CachedFrameworkCompiler {
+    compiler: FerroXamlIlCompiler,
+    interpreter: Rc<Interpreter>,
+    diagnostics: Rc<RefCell<Vec<XamlDiagnostic>>>,
+    service_provider_type: Rc<dyn IXamlType>,
+    void: Rc<dyn IXamlType>,
+}
+
+struct CompilerPoolGuard {
+    key: Option<CompilerCacheKey>,
+    entry: Option<CachedFrameworkCompiler>,
+}
+
+impl CompilerPoolGuard {
+    fn get(&self) -> &CachedFrameworkCompiler {
+        self.entry.as_ref().expect("compiler pool guard holds entry")
+    }
+}
+
+impl Drop for CompilerPoolGuard {
+    fn drop(&mut self) {
+        if let Some(entry) = self.entry.take() {
+            entry.diagnostics.borrow_mut().clear();
+            if let Some(key) = self.key.take() {
+                FRAMEWORK_COMPILERS.with(|pool| {
+                    let mut pool = pool.borrow_mut();
+                    if pool.len() >= MAX_CACHED_COMPILERS {
+                        pool.pop_front();
+                    }
+                    pool.push_back((key, entry));
+                });
+            }
+        }
+    }
+}
+
+fn assemblies_fingerprint(type_system: &Rc<dyn IXamlTypeSystem>) -> u64 {
+    use std::hash::{Hash as _, Hasher as _};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let assemblies = type_system.assemblies();
+    assemblies.len().hash(&mut hasher);
+    for assembly in &assemblies {
+        assembly.name().hash(&mut hasher);
+    }
+    hasher.finish()
+}
 
 #[derive(Default)]
 struct GroupCache {
@@ -140,6 +203,9 @@ impl GroupCache {
 ferroui_base::ferro_thread_local! {
     /// The transformed groups of this thread by [`group_key`].
     static GROUPS: RefCell<GroupCache> = RefCell::new(GroupCache::default());
+    /// Configured framework compilers cached across edits on this thread.
+    static FRAMEWORK_COMPILERS: RefCell<std::collections::VecDeque<(CompilerCacheKey, CachedFrameworkCompiler)>> =
+        const { RefCell::new(std::collections::VecDeque::new()) };
 }
 
 /// Identifies the result of transforming a group: the parts of the configuration the
@@ -317,6 +383,7 @@ impl FerroXamlIlRuntimeCompiler {
     /// Removes the transformed documents this thread keeps (see [`Self::load_group`]).
     pub fn clear_cache() {
         GROUPS.with(|groups| *groups.borrow_mut() = GroupCache::default());
+        FRAMEWORK_COMPILERS.with(|pool| pool.borrow_mut().clear());
     }
 
     /// Parses and transforms the documents of a group and prepares their build and
@@ -338,78 +405,130 @@ impl FerroXamlIlRuntimeCompiler {
         let runtime_type_system = runtime_type_system.clone();
         let prepare_start = std::time::Instant::now();
 
-        let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
-        back_end.adapt_type_mappings(&mut mappings);
-        // The crate to add for an unknown built-in type, only for the tools that ask for it: the
-        // table is not linked otherwise (#1285).
-        #[cfg(feature = "built-in-type-hints")]
-        {
-            mappings.unresolved_type_hint = Some(Rc::new(crate::built_in_types::unresolved_type_hint));
-        }
+        let cache_key = (back_end.is_framework() && configuration.diagnostic_handler.is_none()).then(|| {
+            CompilerCacheKey {
+                assemblies_fingerprint: assemblies_fingerprint(&type_system),
+                local_assembly: local_assembly.map(str::to_owned),
+                compile_bindings: configuration.use_compiled_bindings_by_default,
+                design_mode: configuration.design_mode,
+                create_source_info: configuration.create_source_info(),
+            }
+        });
 
-        let assembly: Option<Rc<dyn IXamlAssembly>> = match local_assembly {
-            Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == local),
-            None => None,
-        };
+        let cached_entry = cache_key.as_ref().and_then(|key| {
+            FRAMEWORK_COMPILERS.with(|pool| {
+                let mut pool = pool.borrow_mut();
+                let index = pool.iter().position(|(k, _)| k == key)?;
+                pool.remove(index).map(|(_, entry)| entry)
+            })
+        });
 
-        let diagnostics: Rc<RefCell<Vec<XamlDiagnostic>>> = Rc::new(RefCell::new(Vec::new()));
-        let diagnostics_handler = {
-            let diagnostics = diagnostics.clone();
-            let handler = configuration.diagnostic_handler.clone();
-            XamlDiagnosticsHandler {
-                handle_diagnostic: Some(Box::new(move |diagnostic: &XamlDiagnostic| {
-                    let mut runtime_diagnostic = RuntimeXamlDiagnostic::new(
-                        diagnostic.code.clone(),
-                        match diagnostic.severity {
-                            XamlDiagnosticSeverity::None => RuntimeXamlDiagnosticSeverity::Info,
-                            XamlDiagnosticSeverity::Warning => RuntimeXamlDiagnosticSeverity::Warning,
-                            XamlDiagnosticSeverity::Error => RuntimeXamlDiagnosticSeverity::Error,
-                            XamlDiagnosticSeverity::Fatal => RuntimeXamlDiagnosticSeverity::Fatal,
-                        },
-                        diagnostic.title.clone(),
-                        diagnostic.line_number,
-                        diagnostic.line_position,
-                    );
-                    runtime_diagnostic.document = diagnostic.document.clone();
-                    let new_severity = match handler.as_ref().map(|handler| handler(&runtime_diagnostic)) {
-                        Some(RuntimeXamlDiagnosticSeverity::Info) => XamlDiagnosticSeverity::None,
-                        Some(RuntimeXamlDiagnosticSeverity::Warning) => XamlDiagnosticSeverity::Warning,
-                        Some(RuntimeXamlDiagnosticSeverity::Error) => XamlDiagnosticSeverity::Error,
-                        Some(RuntimeXamlDiagnosticSeverity::Fatal) => XamlDiagnosticSeverity::Fatal,
-                        None => diagnostic.severity,
-                    };
-                    let mut diagnostic = diagnostic.clone();
-                    diagnostic.severity = new_severity;
-                    diagnostics.borrow_mut().push(diagnostic);
-                    new_severity
-                })),
-                code_mappings: Box::new(FerroXamlDiagnosticCodes::xaml_x_diagnostic_code_to_ferro),
-                ..XamlDiagnosticsHandler::default()
+        let compiler_guard = match cached_entry {
+            Some(entry) => {
+                entry.diagnostics.borrow_mut().clear();
+                CompilerPoolGuard {
+                    key: cache_key,
+                    entry: Some(entry),
+                }
+            }
+            None => {
+                let (mut mappings, emit_mappings) = FerroXamlIlLanguage::configure(&type_system)?;
+                back_end.adapt_type_mappings(&mut mappings);
+                // The crate to add for an unknown built-in type, only for the tools that ask for it: the
+                // table is not linked otherwise (#1285).
+                #[cfg(feature = "built-in-type-hints")]
+                {
+                    mappings.unresolved_type_hint = Some(Rc::new(crate::built_in_types::unresolved_type_hint));
+                }
+
+                let assembly: Option<Rc<dyn IXamlAssembly>> = match local_assembly {
+                    Some(local) => type_system.assemblies().into_iter().find(|a| a.name() == local),
+                    None => None,
+                };
+                // Only cache if a requested local assembly was actually present in the type system.
+                let cache_key = cache_key.filter(|_| local_assembly.is_none() || assembly.is_some());
+
+                let diagnostics: Rc<RefCell<Vec<XamlDiagnostic>>> = Rc::new(RefCell::new(Vec::new()));
+                let diagnostics_handler = {
+                    let diagnostics = diagnostics.clone();
+                    let handler = configuration.diagnostic_handler.clone();
+                    XamlDiagnosticsHandler {
+                        handle_diagnostic: Some(Box::new(move |diagnostic: &XamlDiagnostic| {
+                            let mut runtime_diagnostic = RuntimeXamlDiagnostic::new(
+                                diagnostic.code.clone(),
+                                match diagnostic.severity {
+                                    XamlDiagnosticSeverity::None => RuntimeXamlDiagnosticSeverity::Info,
+                                    XamlDiagnosticSeverity::Warning => RuntimeXamlDiagnosticSeverity::Warning,
+                                    XamlDiagnosticSeverity::Error => RuntimeXamlDiagnosticSeverity::Error,
+                                    XamlDiagnosticSeverity::Fatal => RuntimeXamlDiagnosticSeverity::Fatal,
+                                },
+                                diagnostic.title.clone(),
+                                diagnostic.line_number,
+                                diagnostic.line_position,
+                            );
+                            runtime_diagnostic.document = diagnostic.document.clone();
+                            let new_severity = match handler.as_ref().map(|handler| handler(&runtime_diagnostic)) {
+                                Some(RuntimeXamlDiagnosticSeverity::Info) => XamlDiagnosticSeverity::None,
+                                Some(RuntimeXamlDiagnosticSeverity::Warning) => XamlDiagnosticSeverity::Warning,
+                                Some(RuntimeXamlDiagnosticSeverity::Error) => XamlDiagnosticSeverity::Error,
+                                Some(RuntimeXamlDiagnosticSeverity::Fatal) => XamlDiagnosticSeverity::Fatal,
+                                None => diagnostic.severity,
+                            };
+                            let mut diagnostic = diagnostic.clone();
+                            diagnostic.severity = new_severity;
+                            diagnostics.borrow_mut().push(diagnostic);
+                            new_severity
+                        })),
+                        code_mappings: Box::new(FerroXamlDiagnosticCodes::xaml_x_diagnostic_code_to_ferro),
+                        ..XamlDiagnosticsHandler::default()
+                    }
+                };
+
+                let compiler_configuration = FerroXamlIlCompilerConfiguration::new(
+                    type_system.clone(),
+                    assembly,
+                    mappings,
+                    None,
+                    Some(FerroXamlIlLanguage::value_converter()),
+                    None,
+                    Some(diagnostics_handler),
+                )?;
+                let transformer_configuration = compiler_configuration.as_transformer_configuration().clone();
+                back_end.configure(&transformer_configuration);
+
+                let compiler = FerroXamlIlCompiler::new(transformer_configuration.clone())?;
+                compiler.set_default_compile_bindings(configuration.use_compiled_bindings_by_default);
+                compiler.set_is_design_mode(configuration.design_mode);
+                compiler.set_create_source_info(configuration.create_source_info());
+                compiler.set_custom_conditions(CustomConditions::Evaluate(ferroui_markup_xaml::evaluate_xaml_condition));
+
+                let interpreter = back_end.interpreter(
+                    transformer_configuration.clone(),
+                    runtime_type_system.clone(),
+                    &emit_mappings,
+                )?;
+                let service_provider_type = transformer_configuration.type_mappings.service_provider()?;
+                let void = transformer_configuration.well_known_types().void.clone();
+
+                CompilerPoolGuard {
+                    key: cache_key,
+                    entry: Some(CachedFrameworkCompiler {
+                        compiler,
+                        interpreter,
+                        diagnostics,
+                        service_provider_type,
+                        void,
+                    }),
+                }
             }
         };
 
-        let compiler_configuration = FerroXamlIlCompilerConfiguration::new(
-            type_system.clone(),
-            assembly,
-            mappings,
-            None,
-            Some(FerroXamlIlLanguage::value_converter()),
-            None,
-            Some(diagnostics_handler),
-        )?;
-        let transformer_configuration = compiler_configuration.as_transformer_configuration().clone();
-        back_end.configure(&transformer_configuration);
-
-        let compiler = FerroXamlIlCompiler::new(transformer_configuration.clone())?;
-        compiler.set_default_compile_bindings(configuration.use_compiled_bindings_by_default);
-        compiler.set_is_design_mode(configuration.design_mode);
-        compiler.set_create_source_info(configuration.create_source_info());
-        compiler.set_custom_conditions(CustomConditions::Evaluate(ferroui_markup_xaml::evaluate_xaml_condition));
-
-        let interpreter =
-            back_end.interpreter(transformer_configuration.clone(), runtime_type_system.clone(), &emit_mappings)?;
-        let service_provider_type = transformer_configuration.type_mappings.service_provider()?;
-        let void = transformer_configuration.well_known_types().void.clone();
+        let cached = compiler_guard.get();
+        let compiler = &cached.compiler;
+        let interpreter = &cached.interpreter;
+        let diagnostics = &cached.diagnostics;
+        let service_provider_type = &cached.service_provider_type;
+        let void = &cached.void;
 
         let mut parsed_documents: Vec<Rc<dyn IXamlDocumentResource>> = Vec::with_capacity(sources.len());
         let mut providers: Vec<Rc<RuntimeDocumentTypeBuilderProvider>> = Vec::with_capacity(sources.len());

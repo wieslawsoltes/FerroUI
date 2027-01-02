@@ -11,7 +11,7 @@ struct Module {
     size: usize,
 }
 ferroui_rendering_contracts::ferro_thread_local! {
-    static MODULES: RefCell<HashMap<(TypeId,u64), Result<Rc<Module>, String>>> = RefCell::new(HashMap::new());
+    static MODULES: RefCell<HashMap<(TypeId, u64), (u64, Result<Rc<Module>, String>)>> = RefCell::new(HashMap::new());
 }
 fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     effect.check_shader_children()?;
@@ -137,23 +137,39 @@ fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     }))
 }
 pub(crate) fn apply(surface: ffi::Ptr, effect: &ImmutableCustomEffect, area: Rect, scale: f32) {
+    let type_id = effect.value_type_id();
+    let revision = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::custom_effect_revision(type_id);
     let module = MODULES.with(|m| {
         let generation = crate::device_generation();
         let mut cache = m.borrow_mut();
         cache.retain(|(_, g), _| *g == generation);
-        cache
-            .entry((effect.value_type_id(), generation))
-            .or_insert_with(|| {
-                let result = compile(effect);
-                if let Err(e) = &result {
-                    eprintln!(
-                        "Direct2D: shader {} failed ({e}); drawing content unchanged",
-                        effect.name()
-                    );
-                }
+        let key = (type_id, generation);
+        if let Some((cached_rev, existing)) = cache.get(&key) {
+            if *cached_rev == revision {
+                return existing.clone();
+            }
+        }
+        let result = compile(effect);
+        match &result {
+            Ok(_) => {
+                cache.insert(key, (revision, result.clone()));
                 result
-            })
-            .clone()
+            }
+            Err(e) => {
+                eprintln!(
+                    "Direct2D: shader {} failed ({e}); drawing content unchanged",
+                    effect.name()
+                );
+                if let Some((cached_rev, previous)) = cache.get_mut(&key) {
+                    *cached_rev = revision;
+                    if previous.is_ok() {
+                        return previous.clone();
+                    }
+                }
+                cache.insert(key, (revision, result.clone()));
+                result
+            }
+        }
     });
     let Ok(module) = module else { return };
     let mut bytes = vec![0u8; module.size];

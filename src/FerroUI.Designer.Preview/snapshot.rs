@@ -7,7 +7,6 @@ use ferroui_designer_project::local_preview_sources_with_resources;
 use ferroui_markup_xaml::source_overlay::SourceSnapshot;
 
 pub(crate) fn render(renderer: &mut Renderer, input: &Render, project: Option<&Project>) -> Result<Snapshot, String> {
-    renderer.retire_frame(input);
     let rust = match (input.document.language, &input.workspace_root, &input.rust_project) {
         (Language::Rust, Some(root), Some(rust)) => rust.capture(root, &input.document.uri, &input.document.source, &input.local_sources),
         _ => None,
@@ -15,9 +14,16 @@ pub(crate) fn render(renderer: &mut Renderer, input: &Render, project: Option<&P
     if rust.is_none() && input.rust_project.is_some()
         && renderer.accepted_rust_module_document.as_deref() == Some(input.document.uri.as_str())
     {
+        renderer.retire_frame(input);
         return Err("Repair the Rust module sources to update Design".into());
     }
-    let design = DesignDocument::parse_with_rust_modules(&input.document, project, rust.as_ref())?;
+    let design = match DesignDocument::parse_with_rust_modules(&input.document, project, rust.as_ref()) {
+        Ok(design) => design,
+        Err(error) => {
+            renderer.retire_frame(input);
+            return Err(error);
+        }
+    };
     let counterpart = design.counterpart();
     let mut notices = Vec::new();
     let (blocks, active_block) = if let Some(rsx) = &design.rsx {
@@ -54,7 +60,10 @@ pub(crate) fn render(renderer: &mut Renderer, input: &Render, project: Option<&P
             notices.extend(frame.notices);
             (Some(frame.image), frame.bounds, None, frame.timeline_pose)
         }
-        Err(error) => (None, Default::default(), Some(error), None),
+        Err(error) => {
+            renderer.retire_frame(input);
+            (None, Default::default(), Some(error), None)
+        }
     };
     dependencies.extend(assets.dependencies());
     let mut assets = project.map_or_else(Vec::new, |project| project.assets.clone());

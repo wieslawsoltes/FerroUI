@@ -19,6 +19,7 @@ pub struct ResourcesChangedEventArgs {
 
 crate::ferro_thread_local! {
     static LAST_SEQUENCE_NUMBER: Cell<i32> = const { Cell::new(0) };
+    static IMPLICIT_THEME_SEQUENCE: Cell<i32> = const { Cell::new(0) };
 }
 
 impl ResourcesChangedEventArgs {
@@ -36,6 +37,26 @@ impl ResourcesChangedEventArgs {
             next
         });
         Self { sequence_number: next }
+    }
+
+    /// Creates event arguments that also instruct attached elements to re-evaluate
+    /// their implicit `ControlTheme` lookup (used when a `ControlTheme` resource is
+    /// inserted, replaced, removed, or hot-reloaded without detaching controls).
+    #[doc(hidden)]
+    #[inline]
+    pub fn create_with_implicit_themes() -> Self {
+        let args = Self::create();
+        IMPLICIT_THEME_SEQUENCE.set(args.sequence_number);
+        args
+    }
+
+    /// Whether this notification includes a `ControlTheme` resource mutation requiring
+    /// live attached controls to re-evaluate their implicit theme.
+    #[doc(hidden)]
+    #[inline]
+    pub fn includes_implicit_themes(self) -> bool {
+        let seq = IMPLICIT_THEME_SEQUENCE.get();
+        seq != 0 && self.sequence_number == seq
     }
 
     /// The sequence number of the last arguments [`create`](Self::create)

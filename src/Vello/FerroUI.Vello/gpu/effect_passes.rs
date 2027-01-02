@@ -44,6 +44,7 @@ use super::{VelloDeviceTexture, VelloTextureAlpha, VelloWgpuDevice};
 pub(crate) use crate::effect_uniforms::LightingOutput;
 use crate::effect_uniforms::{self as blocks, MAX_LIGHTS};
 use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
 use ferroui_rendering_contracts::media::effects::{
     EffectImage, EffectImageWeak, ImmutableCustomEffect, ShaderUniformType, MAX_SHADER_CHILDREN,
     SHADER_WGSL_CHILDREN_BINDING, SHADER_WGSL_CONTENT_BINDING, SHADER_WGSL_PASS_BINDING, SHADER_WGSL_UNIFORMS_BINDING,
@@ -1802,16 +1803,28 @@ pub(crate) fn shader_failure_reports(name: &str) -> usize {
         .count()
 }
 
+/// Maximum compiled pipelines retained per custom shader effect type for instant undo/redo swaps.
+const MAX_CACHED_SHADER_PIPELINES: usize = 8;
+
 /// The compiled pipeline of a shader effect type on a device, with its
 /// buffers: the block of the effect and the uniforms of the pass, written
 /// for each pass (every pass is submitted on its own, as the layer passes
 /// are).
+///
+/// Hot-reloading the WGSL shader swaps ONLY `pipeline` (reusing `layout`,
+/// `pipeline_layout`, `uniforms`, `pass`, `bind_groups`, and `block`) so GPU
+/// buffers and uploaded child textures are never dropped.
 struct ShaderPipeline {
     device: Weak<VelloWgpuDevice>,
     type_id: TypeId,
+    revision: u64,
+    source_hash: u64,
     pipeline: wgpu::RenderPipeline,
+    pipeline_layout: wgpu::PipelineLayout,
+    cached_pipelines: Vec<(u64, wgpu::RenderPipeline)>,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
+    uniforms_size: usize,
     pass: wgpu::Buffer,
     /// The bind groups the pipeline was run with, by the identities of the
     /// textures they bind: the content (a texture of the pool) and the
@@ -1826,15 +1839,17 @@ struct ShaderPipeline {
 type BindGroupKey = [u64; 1 + MAX_SHADER_CHILDREN];
 
 ferroui_rendering_contracts::ferro_thread_local! {
-    // The modules of the shader effect types of this thread, checked once
-    // per type; `None` for a type whose module failed (reported once).
-    static SHADER_MODULES: RefCell<HashMap<TypeId, Option<Rc<ShaderModule>>>> = RefCell::new(HashMap::new());
+    // The modules of the shader effect types of this thread, keyed with their
+    // hot-reload revision; keeps the prior working module on hot-reload error.
+    static SHADER_MODULES: RefCell<HashMap<TypeId, (u64, Option<Rc<ShaderModule>>)>> = RefCell::new(HashMap::new());
     // Kept beyond the end of the thread, as the objects of the lighting
     // pass are (see there).
     static SHADER_PIPELINES: ManuallyDrop<RefCell<Vec<ShaderPipeline>>> = ManuallyDrop::new(RefCell::new(Vec::new()));
     // How many shader pipelines this thread compiled (#455, E7): the tests
     // hold frames that change only uniforms to compiling none.
     static SHADER_PIPELINES_CREATED: Cell<u64> = const { Cell::new(0) };
+    // How many shader uniform/pass buffer pairs this thread created (stays flat across WGSL hot reload).
+    static SHADER_BUFFERS_CREATED: Cell<u64> = const { Cell::new(0) };
 }
 
 /// How many pipelines of shader effects this thread compiled: a frame of an
@@ -1844,22 +1859,91 @@ pub(crate) fn shader_pipelines_created() -> u64 {
     SHADER_PIPELINES_CREATED.with(Cell::get)
 }
 
+/// How many shader uniform buffer pairs this thread created.
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn shader_buffers_created() -> u64 {
+    SHADER_BUFFERS_CREATED.with(Cell::get)
+}
+
+fn compile_shader_render_pipeline(
+    wgpu_device: &wgpu::Device,
+    cache: Option<&wgpu::PipelineCache>,
+    label: Option<&str>,
+    pipeline_layout: &wgpu::PipelineLayout,
+    source: &str,
+) -> Result<wgpu::RenderPipeline, wgpu::Error> {
+    use std::future::Future as _;
+    let scope = wgpu_device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let module = wgpu_device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label,
+        source: wgpu::ShaderSource::Wgsl(source.into()),
+    });
+    let pipeline = wgpu_device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label,
+        layout: Some(pipeline_layout),
+        vertex: wgpu::VertexState {
+            module: &module,
+            entry_point: Some("vs_main"),
+            buffers: &[],
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        },
+        fragment: Some(wgpu::FragmentState {
+            module: &module,
+            entry_point: Some("fs_main"),
+            targets: &[Some(wgpu::ColorTargetState {
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                blend: None,
+                write_mask: wgpu::ColorWrites::ALL,
+            })],
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        }),
+        primitive: wgpu::PrimitiveState::default(),
+        depth_stencil: None,
+        multisample: wgpu::MultisampleState::default(),
+        multiview_mask: None,
+        cache,
+    });
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    let mut pop = std::pin::pin!(scope.pop());
+    let err = match pop.as_mut().poll(&mut cx) {
+        std::task::Poll::Ready(err) => err,
+        std::task::Poll::Pending => None,
+    };
+    match err {
+        Some(error) => Err(error),
+        None => Ok(pipeline),
+    }
+}
+
 /// The checked module of the shader of `effect`, checked on the first call
-/// of this thread for its type; `None` when it failed (reported once, see
-/// [`check_shader_module`]).
+/// of this thread for its type and re-checked on live WGSL hot reload;
+/// retains the previous working module when a hot-reloaded edit is invalid.
 pub(crate) fn shader_module(effect: &ImmutableCustomEffect) -> Option<Rc<ShaderModule>> {
     let type_id = effect.value_type_id();
-    if let Some(found) = SHADER_MODULES.with(|modules| modules.borrow().get(&type_id).cloned()) {
-        return found;
+    let revision = ShaderHotReloadRegistry::custom_effect_revision(type_id);
+    let previous = SHADER_MODULES.with(|modules| {
+        let map = modules.borrow();
+        map.get(&type_id).cloned()
+    });
+    if let Some((cached_rev, cached_mod)) = &previous {
+        if *cached_rev == revision {
+            return cached_mod.clone();
+        }
     }
     let module = match check_shader_module(effect) {
         Ok(module) => Some(Rc::new(module)),
         Err(reason) => {
             report_shader_failure(effect.name(), &reason);
-            None
+            // Keep the last working module alive during hot reload instead of poisoning the slot.
+            previous.and_then(|(_, prior)| prior)
         }
     };
-    SHADER_MODULES.with(|modules| modules.borrow_mut().insert(type_id, module.clone()));
+    SHADER_MODULES.with(|modules| {
+        modules
+            .borrow_mut()
+            .insert(type_id, (revision, module.clone()));
+    });
     module
 }
 
@@ -1869,6 +1953,8 @@ fn with_shader_pipeline<R>(
     module: &ShaderModule,
     f: impl FnOnce(&mut ShaderPipeline) -> R,
 ) -> R {
+    let revision = ShaderHotReloadRegistry::custom_effect_revision(type_id);
+    let source_hash = ShaderHotReloadRegistry::source_hash(&module.source);
     SHADER_PIPELINES.with(|pipelines| {
         let mut pipelines = pipelines.borrow_mut();
         pipelines.retain(|pipeline| pipeline.device.strong_count() > 0);
@@ -1876,9 +1962,50 @@ fn with_shader_pipeline<R>(
             pipeline.type_id == type_id && std::ptr::eq(pipeline.device.as_ptr(), Arc::as_ptr(device))
         });
         let index = match found {
-            Some(index) => index,
+            Some(index) => {
+                let entry = &mut pipelines[index];
+                if entry.revision != revision {
+                    if entry.source_hash == source_hash {
+                        entry.revision = revision;
+                    } else if let Some(pos) = entry
+                        .cached_pipelines
+                        .iter()
+                        .position(|(h, _)| *h == source_hash)
+                    {
+                        let (_, cached) = entry.cached_pipelines.remove(pos);
+                        let prev_hash = entry.source_hash;
+                        let prev_pipe = std::mem::replace(&mut entry.pipeline, cached);
+                        entry.cached_pipelines.push((prev_hash, prev_pipe));
+                        entry.source_hash = source_hash;
+                        entry.revision = revision;
+                    } else if entry.uniforms_size == module.size {
+                        let label = Some("FerroUI shader effect");
+                        if let Ok(new_pipeline) = compile_shader_render_pipeline(
+                            device.device(),
+                            device.pipeline_cache(),
+                            label,
+                            &entry.pipeline_layout,
+                            &module.source,
+                        ) {
+                            SHADER_PIPELINES_CREATED.with(|count| count.set(count.get() + 1));
+                            let prev_hash = entry.source_hash;
+                            let prev_pipe = std::mem::replace(&mut entry.pipeline, new_pipeline);
+                            if entry.cached_pipelines.len() >= MAX_CACHED_SHADER_PIPELINES {
+                                entry.cached_pipelines.remove(0);
+                            }
+                            entry.cached_pipelines.push((prev_hash, prev_pipe));
+                            entry.source_hash = source_hash;
+                        }
+                        entry.revision = revision;
+                    } else {
+                        entry.revision = revision;
+                    }
+                }
+                index
+            }
             None => {
                 SHADER_PIPELINES_CREATED.with(|count| count.set(count.get() + 1));
+                SHADER_BUFFERS_CREATED.with(|count| count.set(count.get() + 1));
                 let wgpu_device = device.device();
                 let label = Some("FerroUI shader effect");
                 let mut entries = vec![
@@ -1889,7 +2016,44 @@ fn with_shader_pipeline<R>(
                 for child in 0..module.children {
                     entries.push(texture_entry(SHADER_WGSL_CHILDREN_BINDING + child as u32));
                 }
-                let (pipeline, layout) = create_pass_pipeline(wgpu_device, device.pipeline_cache(), label, module.source.clone(), &entries);
+                let layout = wgpu_device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label,
+                    entries: &entries,
+                });
+                let pipeline_layout = wgpu_device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label,
+                    bind_group_layouts: &[Some(&layout)],
+                    immediate_size: 0,
+                });
+                let shader_module = wgpu_device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label,
+                    source: wgpu::ShaderSource::Wgsl(module.source.clone().into()),
+                });
+                let pipeline = wgpu_device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label,
+                    layout: Some(&pipeline_layout),
+                    vertex: wgpu::VertexState {
+                        module: &shader_module,
+                        entry_point: Some("vs_main"),
+                        buffers: &[],
+                        compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    },
+                    fragment: Some(wgpu::FragmentState {
+                        module: &shader_module,
+                        entry_point: Some("fs_main"),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: wgpu::TextureFormat::Rgba8Unorm,
+                            blend: None,
+                            write_mask: wgpu::ColorWrites::ALL,
+                        })],
+                        compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    }),
+                    primitive: wgpu::PrimitiveState::default(),
+                    depth_stencil: None,
+                    multisample: wgpu::MultisampleState::default(),
+                    multiview_mask: None,
+                    cache: device.pipeline_cache(),
+                });
                 let buffer = |size: usize| {
                     wgpu_device.create_buffer(&wgpu::BufferDescriptor {
                         label,
@@ -1902,9 +2066,14 @@ fn with_shader_pipeline<R>(
                 pipelines.push(ShaderPipeline {
                     device: Arc::downgrade(device),
                     type_id,
+                    revision,
+                    source_hash,
                     pipeline,
+                    pipeline_layout,
+                    cached_pipelines: Vec::new(),
                     layout,
                     uniforms,
+                    uniforms_size: module.size,
                     pass,
                     bind_groups: Vec::new(),
                     block: Vec::with_capacity(module.size),

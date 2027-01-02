@@ -225,9 +225,24 @@ impl Walk {
                     element,
                     source: source.clone(),
                 });
-            } else if is_root {
-                scope_path.push("@root".into());
-                self.owners.insert(id, scope_path);
+            } else {
+                if name.is_none()
+                    && element.templated_parent().is_none()
+                    && element.cast::<ferroui_controls::ScrollViewer>().is_some()
+                {
+                    let mut anon_path = scope_path.clone();
+                    anon_path.push("anon:ScrollViewer".into());
+                    self.result.push(Control {
+                        identity: anon_path,
+                        name: String::new(),
+                        element,
+                        source: source.clone(),
+                    });
+                }
+                if is_root {
+                    scope_path.push("@root".into());
+                    self.owners.insert(id, scope_path);
+                }
             }
         }
     }

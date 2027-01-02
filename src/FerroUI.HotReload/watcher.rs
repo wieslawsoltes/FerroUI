@@ -1,15 +1,21 @@
-//! Portable content watcher. Reading by path each poll survives editor atomic-save renames.
+//! Event-driven & metadata-gated content watcher.
+//!
+//! On Linux, watches parent directories via native `inotify` + `poll` + `eventfd`
+//! for sub-millisecond save wakeups and instant shutdown, while keeping
+//! metadata-gated fallback polling so atomic-save renames, moved directories,
+//! and all non-Linux platforms remain 100% reliable.
 use std::{
-    collections::BTreeMap,
-    path::PathBuf,
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc::{self, Receiver},
         Arc,
     },
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
+
 #[derive(Debug)]
 pub struct FileChange {
     pub uri: String,
@@ -42,8 +48,207 @@ pub struct WatchDirectory {
     pub path: PathBuf,
     pub uri_prefix: String,
 }
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct FileStamp {
+    len: u64,
+    modified: Option<SystemTime>,
+    #[cfg(unix)]
+    ino: u64,
+    #[cfg(unix)]
+    ctime: i64,
+    #[cfg(unix)]
+    ctime_nsec: i64,
+}
+
+fn file_stamp(path: &Path) -> Option<FileStamp> {
+    let meta = std::fs::metadata(path).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some(FileStamp {
+            len: meta.len(),
+            modified: meta.modified().ok(),
+            ino: meta.ino(),
+            ctime: meta.ctime(),
+            ctime_nsec: meta.ctime_nsec(),
+        })
+    }
+    #[cfg(not(unix))]
+    {
+        Some(FileStamp {
+            len: meta.len(),
+            modified: meta.modified().ok(),
+        })
+    }
+}
+
+#[cfg(target_os = "linux")]
+struct NativeWaiter {
+    inotify_fd: i32,
+    wake_fd: i32,
+    watches: BTreeMap<PathBuf, i32>,
+}
+
+#[cfg(target_os = "linux")]
+struct WakeHandle {
+    wake_fd: i32,
+}
+
+#[cfg(target_os = "linux")]
+impl WakeHandle {
+    fn wake(&self) {
+        if self.wake_fd >= 0 {
+            let value: u64 = 1;
+            // SAFETY: wake_fd is a valid eventfd created with EFD_NONBLOCK | EFD_CLOEXEC
+            // and lives until after the worker thread is joined in FileWatcher::drop.
+            unsafe {
+                let _ = libc::write(
+                    self.wake_fd,
+                    (&value as *const u64).cast::<libc::c_void>(),
+                    std::mem::size_of::<u64>(),
+                );
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl NativeWaiter {
+    fn new() -> Option<(Self, WakeHandle)> {
+        // SAFETY: standard Linux syscalls returning owned FDs or -1 on failure.
+        let inotify_fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+        if inotify_fd < 0 {
+            return None;
+        }
+        let wake_fd = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
+        if wake_fd < 0 {
+            unsafe {
+                libc::close(inotify_fd);
+            }
+            return None;
+        }
+        let waiter = Self {
+            inotify_fd,
+            wake_fd,
+            watches: BTreeMap::new(),
+        };
+        Some((waiter, WakeHandle { wake_fd }))
+    }
+
+    fn sync_directories(&mut self, dirs: &BTreeSet<PathBuf>) {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+        // Remove watches for paths no longer tracked.
+        let stale: Vec<PathBuf> = self
+            .watches
+            .keys()
+            .filter(|dir| !dirs.contains(*dir))
+            .cloned()
+            .collect();
+        for dir in stale {
+            if let Some(wd) = self.watches.remove(&dir) {
+                unsafe {
+                    libc::inotify_rm_watch(self.inotify_fd, wd);
+                }
+            }
+        }
+        let mask = libc::IN_CLOSE_WRITE
+            | libc::IN_MODIFY
+            | libc::IN_MOVED_TO
+            | libc::IN_MOVED_FROM
+            | libc::IN_CREATE
+            | libc::IN_DELETE
+            | libc::IN_DELETE_SELF
+            | libc::IN_MOVE_SELF
+            | libc::IN_ATTRIB;
+        for dir in dirs {
+            if self.watches.contains_key(dir) {
+                continue;
+            }
+            let Ok(cpath) = CString::new(dir.as_os_str().as_bytes()) else {
+                continue;
+            };
+            let wd = unsafe { libc::inotify_add_watch(self.inotify_fd, cpath.as_ptr(), mask) };
+            if wd >= 0 {
+                self.watches.insert(dir.clone(), wd);
+            }
+        }
+    }
+
+    /// Waits up to `timeout` for either an inotify event or a shutdown wakeup.
+    /// Returns `true` if one or more filesystem events were drained.
+    fn wait(&mut self, timeout: Duration) -> bool {
+        let timeout_ms = i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX);
+        let mut fds = [
+            libc::pollfd {
+                fd: self.inotify_fd,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+            libc::pollfd {
+                fd: self.wake_fd,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+        ];
+        let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout_ms) };
+        if ready <= 0 {
+            return false;
+        }
+        let mut saw_fs_event = false;
+        if (fds[0].revents & libc::POLLIN) != 0 {
+            let mut buf = [0u8; 4096];
+            loop {
+                let n = unsafe {
+                    libc::read(
+                        self.inotify_fd,
+                        buf.as_mut_ptr().cast::<libc::c_void>(),
+                        buf.len(),
+                    )
+                };
+                if n <= 0 {
+                    break;
+                }
+                saw_fs_event = true;
+                // Check if any watch was invalidated (IN_IGNORED / IN_DELETE_SELF / IN_MOVE_SELF).
+                let n = n as usize;
+                let mut offset = 0;
+                let header_size = std::mem::size_of::<libc::inotify_event>();
+                while offset + header_size <= n {
+                    // SAFETY: buf is properly read from inotify; read_unaligned handles alignment.
+                    let event = unsafe {
+                        std::ptr::read_unaligned(
+                            buf.as_ptr().add(offset).cast::<libc::inotify_event>(),
+                        )
+                    };
+                    if (event.mask & (libc::IN_IGNORED | libc::IN_DELETE_SELF | libc::IN_MOVE_SELF))
+                        != 0
+                    {
+                        self.watches.retain(|_, wd| *wd != event.wd);
+                    }
+                    offset += header_size + (event.len as usize);
+                }
+            }
+        }
+        saw_fs_event
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for NativeWaiter {
+    fn drop(&mut self) {
+        unsafe {
+            libc::close(self.inotify_fd);
+            libc::close(self.wake_fd);
+        }
+    }
+}
+
 pub struct FileWatcher {
     stop: Arc<AtomicBool>,
+    #[cfg(target_os = "linux")]
+    wake: Option<WakeHandle>,
     worker: Option<JoinHandle<()>>,
     pub changes: Receiver<FileBatch>,
 }
@@ -81,26 +286,83 @@ impl FileWatcher {
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = stop.clone();
         let (send, changes) = mpsc::channel();
+        #[cfg(target_os = "linux")]
+        let (mut native_waiter, wake) = match NativeWaiter::new() {
+            Some((waiter, wake)) => (Some(waiter), Some(wake)),
+            None => (None, None),
+        };
         let worker = thread::spawn(move || {
             let generation = Arc::new(AtomicU64::new(0));
             let mut delivered_generation = 0;
             let read =
                 |path: &PathBuf| std::fs::read_to_string(path).map_err(|error| error.to_string());
-            let mut accepted: BTreeMap<_, _> = match baseline {
+            let mut stamps: BTreeMap<String, Option<FileStamp>> = BTreeMap::new();
+            let mut accepted: BTreeMap<String, Result<String, String>> = match baseline {
                 Some(baseline) => baseline
                     .into_iter()
                     .map(|(uri, text)| (uri, Ok(text)))
                     .collect(),
                 None => files
                     .iter()
-                    .map(|(uri, path)| (uri.clone(), read(path)))
+                    .map(|(uri, path)| {
+                        let stamp = file_stamp(path);
+                        let content = read(path);
+                        stamps.insert(uri.clone(), content.is_ok().then_some(stamp).flatten());
+                        (uri.clone(), content)
+                    })
                     .collect(),
             };
             let mut previous = accepted.clone();
             let mut accepted_diagnostics = Vec::new();
             let mut previous_diagnostics = Vec::new();
+            let mut settling = false;
+            let base_interval = interval.max(Duration::from_millis(10));
+            let settle_interval = base_interval.min(Duration::from_millis(6));
+
+            #[cfg(target_os = "linux")]
+            let collect_watch_dirs =
+                |files: &BTreeMap<String, PathBuf>, directories: &[WatchDirectory]| {
+                    let mut set = BTreeSet::new();
+                    for path in files.values() {
+                        if let Some(parent) = path.parent() {
+                            if !parent.as_os_str().is_empty() {
+                                set.insert(parent.to_path_buf());
+                            }
+                        }
+                    }
+                    for dir in directories {
+                        collect_subdirs_for_watch(&dir.path, &mut set);
+                    }
+                    set
+                };
+
+            #[cfg(target_os = "linux")]
+            if let Some(waiter) = native_waiter.as_mut() {
+                waiter.sync_directories(&collect_watch_dirs(&files, &directories));
+            }
+
             while !worker_stop.load(Ordering::Acquire) {
-                thread::park_timeout(interval.max(Duration::from_millis(10)));
+                let wait_dur = if settling {
+                    settle_interval
+                } else {
+                    base_interval
+                };
+                #[cfg(target_os = "linux")]
+                let woke_by_event = match native_waiter.as_mut() {
+                    Some(waiter) => waiter.wait(wait_dur),
+                    None => {
+                        thread::park_timeout(wait_dur);
+                        false
+                    }
+                };
+                #[cfg(not(target_os = "linux"))]
+                let woke_by_event = {
+                    thread::park_timeout(wait_dur);
+                    false
+                };
+                if worker_stop.load(Ordering::Acquire) {
+                    break;
+                }
                 let mut diagnostics = Vec::new();
                 for directory in &directories {
                     if let Err(error) = discover(directory, &mut files) {
@@ -108,12 +370,40 @@ impl FileWatcher {
                     }
                 }
                 diagnostics.sort();
-                let next: BTreeMap<_, _> = files
-                    .iter()
-                    .map(|(uri, path)| (uri.clone(), read(path)))
-                    .collect();
+
+                #[cfg(target_os = "linux")]
+                if let Some(waiter) = native_waiter.as_mut() {
+                    if woke_by_event || !diagnostics.is_empty() || !directories.is_empty() {
+                        waiter.sync_directories(&collect_watch_dirs(&files, &directories));
+                    }
+                }
+
+                let mut next: BTreeMap<String, Result<String, String>> = BTreeMap::new();
+                for (uri, path) in &files {
+                    let current_stamp = file_stamp(path);
+                    let cached_unchanged = !woke_by_event
+                        && current_stamp.is_some()
+                        && stamps.get(uri).copied().flatten() == current_stamp
+                        && previous.get(uri).is_some_and(Result::is_ok);
+                    if cached_unchanged {
+                        next.insert(uri.clone(), previous[uri].clone());
+                    } else {
+                        let content = read(path);
+                        let saved_stamp = if content.is_ok() {
+                            file_stamp(path).filter(|after| Some(*after) == current_stamp)
+                        } else {
+                            None
+                        };
+                        stamps.insert(uri.clone(), saved_stamp);
+                        next.insert(uri.clone(), content);
+                    }
+                }
+
                 if next != previous || diagnostics != previous_diagnostics {
                     generation.fetch_add(1, Ordering::AcqRel);
+                    settling = true;
+                } else {
+                    settling = false;
                 }
                 let observed = generation.load(Ordering::Acquire);
                 if next == previous
@@ -149,8 +439,34 @@ impl FileWatcher {
         });
         Self {
             stop,
+            #[cfg(target_os = "linux")]
+            wake,
             worker: Some(worker),
             changes,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn collect_subdirs_for_watch(root: &Path, out: &mut BTreeSet<PathBuf>) {
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(path) = stack.pop() {
+        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+            continue;
+        }
+        if !out.insert(path.clone()) {
+            continue;
+        }
+        let Ok(entries) = std::fs::read_dir(&path) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if entry.file_type().is_ok_and(|ft| ft.is_dir() && !ft.is_symlink()) {
+                stack.push(entry.path());
+            }
         }
     }
 }
@@ -227,6 +543,10 @@ fn discover(
 impl Drop for FileWatcher {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
+        #[cfg(target_os = "linux")]
+        if let Some(wake) = &self.wake {
+            wake.wake();
+        }
         if let Some(worker) = self.worker.take() {
             worker.thread().unpark();
             let _ = worker.join();

@@ -11,7 +11,7 @@ struct Module {
     size: usize,
 }
 ferroui_rendering_contracts::ferro_thread_local! {
-    static MODULES: RefCell<HashMap<TypeId, Result<Rc<Module>, String>>> = RefCell::new(HashMap::new());
+    static MODULES: RefCell<HashMap<TypeId, (u64, Result<Rc<Module>, String>)>> = RefCell::new(HashMap::new());
 }
 fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     effect.check_shader_children()?;
@@ -130,20 +130,36 @@ fn compile(effect: &ImmutableCustomEffect) -> Result<Rc<Module>, String> {
     }))
 }
 pub(crate) fn apply(surface: ffi::Ptr, effect: &ImmutableCustomEffect, area: Rect, scale: f32) {
+    let type_id = effect.value_type_id();
+    let revision = ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::custom_effect_revision(type_id);
     let module = MODULES.with(|m| {
-        m.borrow_mut()
-            .entry(effect.value_type_id())
-            .or_insert_with(|| {
-                let result = compile(effect);
-                if let Err(e) = &result {
-                    eprintln!(
-                        "Quartz Metal: shader {} failed ({e}); drawing content unchanged",
-                        effect.name()
-                    );
-                }
+        let mut cache = m.borrow_mut();
+        if let Some((cached_rev, existing)) = cache.get(&type_id) {
+            if *cached_rev == revision {
+                return existing.clone();
+            }
+        }
+        let result = compile(effect);
+        match &result {
+            Ok(_) => {
+                cache.insert(type_id, (revision, result.clone()));
                 result
-            })
-            .clone()
+            }
+            Err(e) => {
+                eprintln!(
+                    "Quartz Metal: shader {} failed ({e}); drawing content unchanged",
+                    effect.name()
+                );
+                if let Some((cached_rev, previous)) = cache.get_mut(&type_id) {
+                    *cached_rev = revision;
+                    if previous.is_ok() {
+                        return previous.clone();
+                    }
+                }
+                cache.insert(type_id, (revision, result.clone()));
+                result
+            }
+        }
     });
     let Ok(module) = module else { return };
     // Zero-allocation fast path for standard uniform blocks (<= 256 bytes, ~99.9% of shaders).

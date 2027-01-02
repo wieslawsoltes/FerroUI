@@ -2272,7 +2272,8 @@ impl StyledElement {
     /// Notifies the element, and with `propagate` its children, that the
     /// resources visible to it have changed.
     pub fn notify_resources_changed(&self, e: ResourcesChangedEventArgs, propagate: bool) {
-        if !self.may_hear_resources() {
+        let reevaluate_themes = e.includes_implicit_themes();
+        if !reevaluate_themes && !self.may_hear_resources() {
             #[cfg(debug_assertions)]
             self.assert_nobody_hears();
             return;
@@ -2283,6 +2284,13 @@ impl StyledElement {
         }
 
         self.last_resources_changed_event_args.set(e);
+
+        if reevaluate_themes {
+            self.reevaluate_implicit_theme();
+            if !self.theme_applied.get() && (self.is_attached_to_logical_tree() || self.styles_applied.get()) {
+                let _ = self.try_apply_styling();
+            }
+        }
 
         let of_styles = || self.values().style_resources_changed(self, Some(&e));
         tell_with_styles(&self.resources_changed, styles_hear_resources, of_styles, |handler| handler(&e));

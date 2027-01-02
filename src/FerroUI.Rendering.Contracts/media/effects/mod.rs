@@ -38,3 +38,5 @@ pub use i_drop_shadow_effect::{
 };
 pub use i_effect::{IEffect, IImmutableEffect, IMutableEffect};
 pub use immutable_luminance_to_alpha_effect::ImmutableLuminanceToAlphaEffect;
+#[doc(hidden)]
+pub mod shader_hot_reload;

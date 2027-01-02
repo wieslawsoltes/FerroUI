@@ -329,6 +329,48 @@ impl ResourceDictionary {
         self.try_get_value(key).flatten()
     }
 
+    /// Whether this dictionary (or its theme/merged dictionaries) holds a `ControlTheme`
+    /// or type-keyed implicit theme entry.
+    #[doc(hidden)]
+    pub fn contains_implicit_theme(&self) -> bool {
+        let has_own = self.inner.borrow().iter().any(|(k, item)| {
+            matches!(k, ResourceKey::Type(_))
+                || matches!(
+                    item,
+                    ResourceItem::Value(Some(v))
+                        if v.downcast_ref::<Ref<crate::styling::ControlTheme>>().is_some()
+                )
+        });
+        if has_own {
+            return true;
+        }
+        if self.theme_dictionaries.get().is_some() {
+            for (_, provider) in self.theme_dictionaries_snapshot() {
+                if let Some(dict) = provider
+                    .as_object()
+                    .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+                {
+                    if dict.contains_implicit_theme() {
+                        return true;
+                    }
+                }
+            }
+        }
+        if let Some(merged) = self.merged_dictionaries.get() {
+            for provider in merged.snapshot().iter() {
+                if let Some(dict) = provider
+                    .as_object()
+                    .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+                {
+                    if dict.contains_implicit_theme() {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
     /// Adds or replaces a resource.
     pub fn set(&self, key: impl Into<ResourceKey>, value: ResourceValue) {
         let key = key.into();

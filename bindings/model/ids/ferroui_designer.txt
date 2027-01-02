@@ -949,3 +949,5 @@
 948	method ferroui_designer::DesignerSession::edit_property_transition_timing
 949	const ferroui_designer::PREVIEW_SIZE_PRESETS
 950	method ferroui_designer::DesignerSession::select
+951	method ferroui_designer::PreviewStageBoard::sync_shader_reloads
+952	method ferroui_designer::DesignerSession::sync_shader_reloads

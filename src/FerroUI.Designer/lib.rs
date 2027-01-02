@@ -129,6 +129,9 @@ pub use rsx_style_authoring::rust_style_report;
 mod runtime;
 mod runtime_include_sources;
 mod runtime_outline;
+mod runtime_patch;
+#[cfg(test)]
+mod sub_ms_hot_reload_tests;
 mod selection_layout;
 mod selection_wrap;
 mod selection_unwrap;

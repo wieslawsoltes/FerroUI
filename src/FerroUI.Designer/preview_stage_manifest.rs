@@ -43,6 +43,11 @@ impl PreviewStageSpec {
         self.design_fixture == other.design_fixture
             && self.configuration.same_rendering(&other.configuration)
     }
+
+    pub(super) fn same_tree_rendering(&self, other: &Self) -> bool {
+        self.design_fixture == other.design_fixture
+            && self.configuration.same_tree_rendering(&other.configuration)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

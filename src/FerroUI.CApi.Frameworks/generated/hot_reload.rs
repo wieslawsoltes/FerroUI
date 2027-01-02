@@ -215,6 +215,30 @@ pub unsafe extern "C" fn ferro_hot_reload_session_for_runtime_documents(out: *mu
     })
 }
 
+/// Calls `ferroui_hot_reload::HotReloadSession::with_in_place_patching` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_hot_reload_session_with_in_place_patching(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_hot_reload::HotReloadSession>(this)?;
+        let result = ::ferroui_hot_reload::HotReloadSession::with_in_place_patching(receiver, enabled);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::HotReloadSession>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::HotReloadSession::set_in_place_patching` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_hot_reload_session_set_in_place_patching(this: FerroHandle, enabled: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_hot_reload::HotReloadSession, _>(this, |receiver| {
+            ::ferroui_hot_reload::HotReloadSession::set_in_place_patching(receiver, enabled);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_hot_reload::HotReloadSession::register_document` (generated; see `include/ferroui_hot_reload.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hot_reload_session_register_document(this: FerroHandle, uri: *const c_char, uri_length: i64, source: *const c_char, source_length: i64) -> FerroStatus {
@@ -410,6 +434,18 @@ pub unsafe extern "C" fn ferro_component_reload_target_content_page(root: FerroH
     })
 }
 
+/// Calls `ferroui_hot_reload::ComponentReloadTarget::with_in_place_patching` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_component_reload_target_with_in_place_patching(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_hot_reload::ComponentReloadTarget>(this)?;
+        let result = ::ferroui_hot_reload::ComponentReloadTarget::with_in_place_patching(receiver, enabled);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ComponentReloadTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_hot_reload::ComponentReloadTarget::with_refresh` (generated; see `include/ferroui_hot_reload.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_component_reload_target_with_refresh(this: FerroHandle, refresh: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -517,6 +553,18 @@ pub unsafe extern "C" fn ferro_restart_resume_new(resume: Option<unsafe extern "
     })
 }
 
+/// Calls `ferroui_hot_reload::PanelReloadTarget::with_in_place_patching` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_panel_reload_target_with_in_place_patching(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_hot_reload::PanelReloadTarget>(this)?;
+        let result = ::ferroui_hot_reload::PanelReloadTarget::with_in_place_patching(receiver, enabled);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::PanelReloadTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_hot_reload::PanelReloadTarget::with_refresh` (generated; see `include/ferroui_hot_reload.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_panel_reload_target_with_refresh(this: FerroHandle, refresh: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -613,6 +661,20 @@ pub unsafe extern "C" fn ferro_resource_reload_target_merged(container: FerroHan
     })
 }
 
+/// Calls `ferroui_hot_reload::ResourceReloadTarget::in_place` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_resource_reload_target_in_place(dictionary: FerroHandle, uri: *const c_char, uri_length: i64, configuration: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let dictionary = shim::object::<::ferroui_base::controls::ResourceDictionary>(dictionary)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let configuration = ::ferroui_capi_base::opaque::clone_value::<::ferroui_markup_xaml::RuntimeXamlLoaderConfiguration>(configuration)?;
+        let result = ::ferroui_hot_reload::ResourceReloadTarget::in_place(&dictionary, uri.to_owned(), configuration);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ResourceReloadTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_hot_reload::ResourceReloadTarget::discover_merged` (generated; see `include/ferroui_hot_reload.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_resource_reload_target_discover_merged(container: FerroHandle, configuration: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
@@ -639,6 +701,85 @@ pub unsafe extern "C" fn ferro_resource_reload_target_is_alive(this: FerroHandle
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::for_custom_effect_instance` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_for_custom_effect_instance(effect: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let effect = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::ImmutableCustomEffect>(effect)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::for_custom_effect_instance(effect, uri.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::scene3d` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_scene3d(uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::scene3d(uri.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::physics_particles` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_physics_particles(uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::physics_particles(uri.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::physics_rigid_bodies` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_physics_rigid_bodies(uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::physics_rigid_bodies(uri.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::named` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_named(name: *const c_char, name_length: i64, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let name = unsafe { shim::text(name, name_length) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::named(name, uri.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ShaderReloadTarget::on_applied` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_shader_reload_target_on_applied(this: FerroHandle, callback: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, callback_data: *mut std::ffi::c_void, callback_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let callback = unsafe { shim::callback(callback, callback_data, callback_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_hot_reload::ShaderReloadTarget>(this)?;
+        let callback = move || {
+            let function = callback.function();
+            unsafe { function(callback.user_data()) }
+        };
+        let result = ::ferroui_hot_reload::ShaderReloadTarget::on_applied(receiver, callback);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ShaderReloadTarget>(result));
         Ok(())
     })
 }
@@ -686,6 +827,18 @@ pub unsafe extern "C" fn ferro_style_reload_target_is_alive(this: FerroHandle, o
             out.set(result);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_hot_reload::ContentReloadTarget::with_in_place_patching` (generated; see `include/ferroui_hot_reload.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_content_reload_target_with_in_place_patching(this: FerroHandle, enabled: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_hot_reload::ContentReloadTarget>(this)?;
+        let result = ::ferroui_hot_reload::ContentReloadTarget::with_in_place_patching(receiver, enabled);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_hot_reload::ContentReloadTarget>(result));
         Ok(())
     })
 }

@@ -1,24 +1,52 @@
-//! Describe the compiled shape of a source file. The RSX parser is the authority
-//! for which literal indices the macro actually reads through `hot::lit`.
-use ferroui_view_syntax::{Attribute, Node, macro_path_start};
+//! Describe the compiled shape and live-patchable element topology of a source file.
+//! The RSX parser (`ferroui-view-syntax`) is the single authority for hot literal
+//! indices, element anchors, and literal attribute snapshots.
+use ferroui_view_syntax::{
+    Attribute, Node, is_hot_literal_token, macro_path_start, parse_with_hot_styles,
+    style_hot_literal_indices, tokens_to_string,
+};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
-use std::{collections::BTreeSet, fmt::Write};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write,
+};
 use syn::spanned::Spanned;
 
 type Position = (usize, usize);
 
+/// Canonical attribute key on an RSX element (`name` or `Owner.name`).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(super) struct AttrKey {
+    pub(super) owner: Option<String>,
+    pub(super) name: String,
+}
+
+/// Authored literal attribute snapshot for direct live patching of mounted controls.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ElementLiteralSnapshot {
+    pub(super) type_name: String,
+    pub(super) attrs: BTreeMap<AttrKey, String>,
+    pub(super) text_children: Vec<String>,
+}
+
 pub(super) struct Source {
     pub(super) rsx: Vec<Invocation>,
     pub(super) signature: String,
-    revision: u64,
+    pub(super) revision: u64,
 }
 
 pub(super) struct Invocation {
     pub(super) line: u32,
     pub(super) column: u32,
     pub(super) literals: Vec<String>,
+    pub(super) hot_indices: BTreeSet<usize>,
     pub(super) shape: String,
-    elements: Vec<Position>,
+    /// Structural topology of the invocation excluding literal attributes, so
+    /// adding/modifying/removing literal attributes on existing elements can be
+    /// patched directly onto live mounted controls without rebuilding.
+    pub(super) topology: String,
+    pub(super) elements: Vec<Position>,
+    pub(super) element_attrs: Vec<ElementLiteralSnapshot>,
 }
 
 pub(super) struct Locations {
@@ -51,7 +79,7 @@ impl Locations {
 }
 
 impl Invocation {
-    fn position(&self) -> Position {
+    pub(super) fn position(&self) -> Position {
         (self.line as usize, self.column as usize)
     }
 }
@@ -70,13 +98,13 @@ impl Source {
         Ok(source)
     }
 
-    pub(super) fn into_locations(self) -> Locations {
+    pub(super) fn to_locations(&self) -> Locations {
         Locations {
             revision: self.revision,
             rsx: self
                 .rsx
-                .into_iter()
-                .map(|invocation| (invocation.position(), invocation.elements))
+                .iter()
+                .map(|invocation| (invocation.position(), invocation.elements.clone()))
                 .collect(),
         }
     }
@@ -100,18 +128,35 @@ impl Source {
                 let location = tokens[macro_path_start(&tokens, at - 2)].span().start();
                 let mut literals = Vec::new();
                 let mut shape = String::new();
-                let mut hot = BTreeSet::new();
+                let mut hot_indices = BTreeSet::new();
                 let mut elements = Vec::new();
-                if managed {
-                    let nodes = ferroui_view_syntax::parse(group.stream())
-                        .map_err(|error| error.to_string())?;
-                    authored_nodes(&nodes, &mut hot, &mut elements);
+                let mut element_attrs = Vec::new();
+                let mut topology = String::new();
+                let stream = group.stream();
+                match parse_with_hot_styles(stream.clone()) {
+                    Ok(parsed) => {
+                        let mut el_idx = 0usize;
+                        authored_nodes(
+                            &parsed.nodes,
+                            &parsed.style_literals,
+                            &mut el_idx,
+                            &mut hot_indices,
+                            &mut elements,
+                            &mut element_attrs,
+                            &mut topology,
+                        );
+                    }
+                    Err(error) => {
+                        if managed {
+                            return Err(error.to_string());
+                        }
+                    }
                 }
                 describe_invocation(
-                    group.stream(),
+                    stream.clone(),
                     &mut literals,
                     &mut shape,
-                    managed.then_some(&hot),
+                    Some(&hot_indices),
                 );
                 if managed {
                     let _ = write!(signature, "{open}{shape}{close}");
@@ -120,46 +165,227 @@ impl Source {
                     line: location.line as u32,
                     column: location.column as u32 + 1,
                     literals,
+                    hot_indices,
                     shape,
+                    topology,
                     elements,
+                    element_attrs,
                 });
-            }
-            let contents = self.describe_file(group.stream(), managed)?;
-            if managed && !is_rsx {
-                let _ = write!(signature, "{open}{contents}{close}");
+                // Scan nested expressions inside the RSX body for nested `rsx!` blocks
+                // without building a discarded signature string.
+                self.scan_nested_rsx(stream, managed)?;
+            } else {
+                let contents = self.describe_file(group.stream(), managed)?;
+                if managed {
+                    let _ = write!(signature, "{open}{contents}{close}");
+                }
             }
         }
         Ok(signature)
     }
+
+    fn scan_nested_rsx(&mut self, tokens: TokenStream, managed: bool) -> Result<(), String> {
+        let tokens: Vec<_> = tokens.into_iter().collect();
+        for (at, token) in tokens.iter().enumerate() {
+            let TokenTree::Group(group) = token else {
+                continue;
+            };
+            let is_rsx = at >= 2
+                && matches!(&tokens[at - 1], TokenTree::Punct(p) if p.as_char() == '!')
+                && matches!(&tokens[at - 2], TokenTree::Ident(ident) if ident == "rsx")
+                && group.delimiter() != Delimiter::None;
+            if is_rsx {
+                let location = tokens[macro_path_start(&tokens, at - 2)].span().start();
+                let mut literals = Vec::new();
+                let mut shape = String::new();
+                let mut hot_indices = BTreeSet::new();
+                let mut elements = Vec::new();
+                let mut element_attrs = Vec::new();
+                let mut topology = String::new();
+                let stream = group.stream();
+                match parse_with_hot_styles(stream.clone()) {
+                    Ok(parsed) => {
+                        let mut el_idx = 0usize;
+                        authored_nodes(
+                            &parsed.nodes,
+                            &parsed.style_literals,
+                            &mut el_idx,
+                            &mut hot_indices,
+                            &mut elements,
+                            &mut element_attrs,
+                            &mut topology,
+                        );
+                    }
+                    Err(error) => {
+                        if managed {
+                            return Err(error.to_string());
+                        }
+                    }
+                }
+                describe_invocation(
+                    stream.clone(),
+                    &mut literals,
+                    &mut shape,
+                    Some(&hot_indices),
+                );
+                self.rsx.push(Invocation {
+                    line: location.line as u32,
+                    column: location.column as u32 + 1,
+                    literals,
+                    hot_indices,
+                    shape,
+                    topology,
+                    elements,
+                    element_attrs,
+                });
+                self.scan_nested_rsx(stream, managed)?;
+            } else {
+                self.scan_nested_rsx(group.stream(), managed)?;
+            }
+        }
+        Ok(())
+    }
 }
 
-fn authored_nodes(nodes: &[Node], hot: &mut BTreeSet<usize>, elements: &mut Vec<Position>) {
+fn authored_nodes(
+    nodes: &[Node],
+    style_bases: &[(usize, usize, u32)],
+    element_index: &mut usize,
+    hot: &mut BTreeSet<usize>,
+    elements: &mut Vec<Position>,
+    element_attrs: &mut Vec<ElementLiteralSnapshot>,
+    topology: &mut String,
+) {
     for node in nodes {
         match node {
             Node::Text(_, index) => {
                 hot.insert(*index as usize);
+                topology.push_str("T;");
             }
             Node::Element(element) => {
+                let current_el = *element_index;
+                *element_index += 1;
                 let position = element.path.span().start();
                 elements.push((position.line, position.column + 1));
-                for attribute in &element.attributes {
-                    if let Attribute::Value {
-                        hot: Some(index), ..
-                    } = attribute
-                    {
-                        hot.insert(*index as usize);
+                let type_name = element
+                    .path
+                    .segments
+                    .last()
+                    .map(|seg| seg.ident.to_string())
+                    .unwrap_or_default();
+                let path_str = tokens_to_string(&element.path);
+                let _ = write!(topology, "E({path_str}{{");
+                let mut literal_attrs = BTreeMap::new();
+                for (attr_idx, attribute) in element.attributes.iter().enumerate() {
+                    match attribute {
+                        Attribute::Value {
+                            owner,
+                            name,
+                            value,
+                            hot: Some(index),
+                        } => {
+                            hot.insert(*index as usize);
+                            let key = AttrKey {
+                                owner: owner.as_ref().map(|o| o.to_string()),
+                                name: name.to_string(),
+                            };
+                            literal_attrs.insert(key, tokens_to_string(value.as_ref()));
+                        }
+                        Attribute::Value {
+                            owner,
+                            name,
+                            value,
+                            hot: None,
+                        } => {
+                            if let Some(&(_, _, base)) = style_bases
+                                .iter()
+                                .find(|&&(el, a, _)| el == current_el && a == attr_idx)
+                            {
+                                for idx in style_hot_literal_indices(value, base) {
+                                    hot.insert(idx as usize);
+                                }
+                                let _ = write!(topology, "S({name});");
+                            } else {
+                                let owner_name =
+                                    owner.as_ref().map(|o| o.to_string()).unwrap_or_default();
+                                let expr_str = tokens_to_string(value.as_ref());
+                                let _ = write!(topology, "A({owner_name}.{name}={expr_str});");
+                            }
+                        }
+                        Attribute::Call { name, arguments } => {
+                            let args_str = tokens_to_string(arguments);
+                            let _ = write!(topology, "C({name}({args_str}));");
+                        }
                     }
                 }
-                authored_nodes(&element.children, hot, elements);
-            }
-            Node::If(_, then, otherwise, _) => {
-                authored_nodes(then, hot, elements);
-                if let Some(otherwise) = otherwise {
-                    authored_nodes(otherwise, hot, elements);
+                let mut text_children = Vec::new();
+                for child in &element.children {
+                    if let Node::Text(lit, _) = child {
+                        text_children.push(lit.value());
+                    }
                 }
+                element_attrs.push(ElementLiteralSnapshot {
+                    type_name,
+                    attrs: literal_attrs,
+                    text_children,
+                });
+                topology.push('|');
+                authored_nodes(
+                    &element.children,
+                    style_bases,
+                    element_index,
+                    hot,
+                    elements,
+                    element_attrs,
+                    topology,
+                );
+                topology.push_str("});");
             }
-            Node::For(_, _, body, _) => authored_nodes(body, hot, elements),
-            Node::Expr(..) => (),
+            Node::If(condition, then, otherwise, _) => {
+                let cond = tokens_to_string(condition.as_ref());
+                let _ = write!(topology, "IF({cond}{{");
+                authored_nodes(
+                    then,
+                    style_bases,
+                    element_index,
+                    hot,
+                    elements,
+                    element_attrs,
+                    topology,
+                );
+                topology.push_str("}ELSE{");
+                if let Some(otherwise) = otherwise {
+                    authored_nodes(
+                        otherwise,
+                        style_bases,
+                        element_index,
+                        hot,
+                        elements,
+                        element_attrs,
+                        topology,
+                    );
+                }
+                topology.push_str("});");
+            }
+            Node::For(pattern, items, body, _) => {
+                let pat = tokens_to_string(pattern.as_ref());
+                let it = tokens_to_string(items.as_ref());
+                let _ = write!(topology, "FOR({pat} in {it}{{");
+                authored_nodes(
+                    body,
+                    style_bases,
+                    element_index,
+                    hot,
+                    elements,
+                    element_attrs,
+                    topology,
+                );
+                topology.push_str("});");
+            }
+            Node::Expr(expr, _) => {
+                let expr_str = tokens_to_string(expr);
+                let _ = write!(topology, "X({expr_str});");
+            }
         }
     }
 }
@@ -172,22 +398,22 @@ fn describe_invocation(
 ) {
     for token in tokens {
         match &token {
-            TokenTree::Literal(literal) => {
-                let text = literal.to_string();
-                if hot.is_none() {
-                    shape.push_str("$ ");
-                } else if hot.is_some_and(|indices| indices.contains(&literals.len())) {
-                    let _ = write!(shape, "hot:{} ", literal_kind(&text));
-                } else {
-                    describe_token(shape, &token);
-                }
-                literals.push(text);
-            }
             TokenTree::Group(group) => {
                 let (open, close) = delimiters(group.delimiter());
                 shape.push(open);
                 describe_invocation(group.stream(), literals, shape, hot);
                 shape.push(close);
+            }
+            other if is_hot_literal_token(other) => {
+                let text = other.to_string();
+                if hot.is_none() {
+                    shape.push_str("$ ");
+                } else if hot.is_some_and(|indices| indices.contains(&literals.len())) {
+                    let _ = write!(shape, "hot:{} ", literal_kind(&text));
+                } else {
+                    describe_token(shape, other);
+                }
+                literals.push(text);
             }
             _ => describe_token(shape, &token),
         }
@@ -195,11 +421,15 @@ fn describe_invocation(
 }
 
 fn literal_kind(text: &str) -> String {
+    if text == "true" || text == "false" {
+        return "bool".into();
+    }
     match syn::parse_str::<syn::Lit>(text) {
         Ok(syn::Lit::Int(value)) => format!("int:{}", value.suffix()),
         Ok(syn::Lit::Float(value)) => format!("float:{}", value.suffix()),
         Ok(syn::Lit::Str(_)) => "str".into(),
         Ok(syn::Lit::Char(_)) => "char".into(),
+        Ok(syn::Lit::Bool(_)) => "bool".into(),
         _ => text.to_owned(),
     }
 }
@@ -229,11 +459,16 @@ mod tests {
     #[test]
     fn distinguishes_hot_literals_from_compiled_expressions_and_structure() {
         let base =
-            r#"fn view() { rsx! { Button { width: 10.0, on_click: |_| count(1), "Saved" } }; }"#;
+            r#"fn view() { rsx! { Button { width: 10.0, is_enabled: true, on_click: |_| count(1), "Saved" } }; }"#;
         let signature = |text: &str| Source::parse(text, true).unwrap().signature;
         assert_eq!(
             signature(base),
-            signature(&base.replace("10.0", "20.0").replace("Saved", "Done"))
+            signature(
+                &base
+                    .replace("10.0", "20.0")
+                    .replace("true", "false")
+                    .replace("Saved", "Done")
+            )
         );
         for (old, new) in [
             ("count(1)", "count(2)"),
@@ -244,6 +479,30 @@ mod tests {
             assert_ne!(signature(base), signature(&base.replace(old, new)));
         }
         assert!(Source::parse(&base.replace("width: 10.0", "width:"), true).is_err());
+    }
+
+    #[test]
+    fn style_setter_literals_are_hot_and_preserve_signature() {
+        let base = r#"fn view() { rsx! { StackPanel { styles: [style("TextBlock.accent").set(TextBlock::font_size_property(), 14.0)], TextBlock { class: "accent", text: "Hi" } } }; }"#;
+        let edited = base
+            .replace("14.0", "22.0")
+            .replace("TextBlock.accent", "TextBlock.hero");
+        let a = Source::parse(base, true).unwrap();
+        let b = Source::parse(&edited, true).unwrap();
+        assert_eq!(a.signature, b.signature);
+        assert_eq!(a.rsx[0].shape, b.rsx[0].shape);
+    }
+
+    #[test]
+    fn topology_matches_across_added_and_removed_literal_attributes() {
+        let base = r#"fn view() { rsx! { StackPanel { spacing: 4.0, TextBlock { text: "A" } } }; }"#;
+        let added = r#"fn view() { rsx! { StackPanel { spacing: 4.0, margin: 8.0, opacity: 0.5, TextBlock { text: "B" } } }; }"#;
+        let structural = r#"fn view() { rsx! { StackPanel { spacing: 4.0, Button { text: "A" } } }; }"#;
+        let a = Source::parse(base, false).unwrap();
+        let b = Source::parse(added, false).unwrap();
+        let c = Source::parse(structural, false).unwrap();
+        assert_eq!(a.rsx[0].topology, b.rsx[0].topology);
+        assert_ne!(a.rsx[0].topology, c.rsx[0].topology);
     }
 
     #[test]
@@ -258,7 +517,7 @@ mod tests {
         let next = Source::parse(&after, true).unwrap();
         assert_eq!(built.signature, next.signature);
         let expected = next.rsx[1].elements[2];
-        let locations = next.into_locations();
+        let locations = next.to_locations();
         let anchor = crate::RsxSourceLocation {
             element: built.rsx[1].elements[2],
             invocation: built.rsx[1].position(),

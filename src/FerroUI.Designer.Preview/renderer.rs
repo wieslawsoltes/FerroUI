@@ -50,6 +50,9 @@ pub(crate) struct Stage {
     pub(crate) studio: ferroui_designer::mcp::DesignerMcp,
     pub(crate) token: u64,
     pub(crate) project: Option<u64>,
+    language: crate::protocol::Language,
+    design_time_data: bool,
+    fixture: Option<String>,
     pub(crate) width: u32,
     pub(crate) height: u32,
     theme: PreviewTheme,
@@ -240,17 +243,80 @@ impl Renderer {
         } else {
             PreviewTheme::Light
         });
+        let design_time_data = input
+            .design_data
+            .as_ref()
+            .is_none_or(|data| data.enabled);
+        let fixture = input
+            .design_data
+            .as_ref()
+            .and_then(|data| data.fixture.clone());
+
+        // Fast stateful path: reuse the live Stage, DesignerSession, and PreviewWindow
+        // when editing the same document/project/options without changing external includes,
+        // patching live controls in place and preserving GPU buffers/surfaces.
+        let can_reuse = self.item_template_scope.is_none()
+            && layers.is_none_or(|l| l.is_empty())
+            && input.timeline_targets.is_none()
+            && input.timeline_pose.is_none()
+            && self.stage.as_ref().is_some_and(|stage| {
+                stage.project == input.document.project
+                    && stage.language == input.document.language
+                    && stage.design_time_data == design_time_data
+                    && stage.fixture == fixture
+                    && stage.sources.requested_uris().is_empty()
+                    && {
+                        let session = stage.session.borrow();
+                        session.document_uri() == input.document.uri
+                            && session.definition_scope().is_none()
+                    }
+            });
+        if can_reuse {
+            let resolved_theme = theme.resolve()?;
+            self.app.set_requested_theme_variant(resolved_theme);
+            if let Some(stage) = self.stage.as_mut() {
+                if stage.width != input.width || stage.height != input.height {
+                    stage._window.0.set_width(f64::from(input.width));
+                    stage._window.0.set_height(f64::from(input.height));
+                    stage.width = input.width;
+                    stage.height = input.height;
+                }
+                stage.theme = theme;
+                stage.token = input.frame;
+                stage.sources = sources.clone();
+                stage.canvas_snap.replace(None);
+                stage.studio.invalidate_spacing();
+                let reused = {
+                    let mut session = stage.session.borrow_mut();
+                    session.set_accepted_preview_includes(includes.clone());
+                    session.sync_shader_reloads();
+                    if session.document().source() != source {
+                        session.update_source(source.to_owned());
+                    }
+                    if matches!(session.preview_status(), PreviewStatus::Ready { .. }) {
+                        capture(&mut session).ok()
+                    } else {
+                        None
+                    }
+                };
+                if let Some(frame) = reused {
+                    self.source_only = None;
+                    return Ok(frame);
+                }
+            }
+        }
+
+        self.retire_frame(input);
         self.app.set_requested_theme_variant(theme.resolve()?);
         let host = ContentControl::new();
         host.set_horizontal_content_alignment(HorizontalAlignment::Stretch);
         host.set_vertical_content_alignment(VerticalAlignment::Stretch);
-        let mut options = PreviewHostOptions::default();
-        if let Some(data) = &input.design_data {
-            options.design_time_data = data.enabled;
-        }
-        let fixture = input.design_data.as_ref().and_then(|data| data.fixture.clone());
+        let options = PreviewHostOptions {
+            design_time_data,
+            ..Default::default()
+        };
         let mut session = DesignerSession::with_preview_fixture(
-            source, host.clone(), input.document.uri.clone(), options, fixture,
+            source, host.clone(), input.document.uri.clone(), options, fixture.clone(),
         )?;
         match session.preview_status() {
             PreviewStatus::Ready { .. } => (),
@@ -292,6 +358,9 @@ impl Renderer {
             session,
             token: input.frame,
             project: input.document.project,
+            language: input.document.language,
+            design_time_data,
+            fixture,
             width: input.width,
             height: input.height,
             theme,
@@ -395,3 +464,105 @@ impl Drop for PreviewWindow {
         self.0.close();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::{Language, Render, Source};
+    use crate::snapshot;
+    use ferroui_controls::{CheckBox, StackPanel, TextBlock};
+    use ferroui_designer_language::Position;
+    use ferroui_markup_xaml::FromXamlObject;
+
+    fn render_request(source: &str, dark: bool, width: u32, height: u32, frame: u64) -> Render {
+        Render {
+            document: Source {
+                language: Language::Xaml,
+                uri: "file:///workspace/PreviewCard.xaml".into(),
+                source: source.into(),
+                caret: Position { line: 0, character: 0 },
+                project: None,
+            },
+            width,
+            height,
+            dark,
+            theme: None,
+            frame,
+            workspace_root: None,
+            local_sources: Vec::new(),
+            rust_project: None,
+            design_data: None,
+            layer_view: None,
+            timeline_pose: None,
+            timeline_targets: None,
+        }
+    }
+
+    #[test]
+    fn consecutive_renders_reuse_live_stage_window_and_controls_in_place() {
+        let mut renderer = Renderer::new();
+        let xaml_v1 = r#"<StackPanel xmlns="https://github.com/ferroui" Spacing="6">
+            <TextBlock Name="Title" Text="Preview V1"/>
+            <CheckBox Name="KeepState"/>
+        </StackPanel>"#;
+        let snap1 = snapshot::render(
+            &mut renderer,
+            &render_request(xaml_v1, false, 320, 240, 1),
+            None,
+        )
+        .expect("initial render");
+        assert!(snap1.image.is_some());
+
+        let (session1, window1, panel1, title1, check1) = {
+            let stage = renderer.stage.as_ref().expect("stage created");
+            let session = stage.session.borrow();
+            let host = session.preview_host();
+            let panel = Ref::<StackPanel>::from_xaml_object(&host.content().unwrap()).unwrap();
+            let title = panel.children().get(0).cast::<TextBlock>().unwrap();
+            let check = panel.children().get(1).cast::<CheckBox>().unwrap();
+            check.set_is_checked(Some(true));
+            (
+                Rc::clone(&stage.session),
+                stage._window.0.clone(),
+                panel,
+                title,
+                check,
+            )
+        };
+
+        // Second render edits literal properties, switches to dark theme, and resizes.
+        let xaml_v2 = xaml_v1
+            .replace("Spacing=\"6\"", "Spacing=\"14\"")
+            .replace("Preview V1", "Preview V2");
+        let snap2 = snapshot::render(
+            &mut renderer,
+            &render_request(&xaml_v2, true, 400, 280, 2),
+            None,
+        )
+        .expect("second render");
+        assert!(snap2.image.is_some());
+
+        let stage2 = renderer.stage.as_ref().expect("stage retained");
+        assert!(
+            Rc::ptr_eq(&stage2.session, &session1),
+            "DesignerSession must be reused across compatible edits"
+        );
+        assert!(
+            stage2._window.0.ptr_eq(&window1),
+            "PreviewWindow must not be destroyed and recreated"
+        );
+        assert_eq!(stage2.width, 400);
+        assert_eq!(stage2.height, 280);
+
+        let session2 = stage2.session.borrow();
+        assert!(session2.last_reload_patched_in_place());
+        let panel2 =
+            Ref::<StackPanel>::from_xaml_object(&session2.preview_host().content().unwrap())
+                .unwrap();
+        assert!(panel2.ptr_eq(&panel1));
+        assert_eq!(panel2.spacing(), 14.0);
+        assert_eq!(title1.text().as_deref(), Some("Preview V2"));
+        assert_eq!(check1.is_checked(), Some(true));
+    }
+}
+

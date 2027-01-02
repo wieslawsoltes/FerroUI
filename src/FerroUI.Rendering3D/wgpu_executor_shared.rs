@@ -371,6 +371,9 @@ pub struct Scene3DWgpuExecutor {
     targets: Vec<Targets>,
     /// The renders so far: the clock of the pools.
     renders: u64,
+    /// Active WGSL shader hot-reload revision and content hash.
+    shader_revision: u64,
+    shader_hash: u64,
     vertex_scratch: Vec<u8>,
     index_scratch: Vec<u32>,
     index_bytes: Vec<u8>,
@@ -477,10 +480,18 @@ impl Scene3DWgpuExecutor {
     }
 
     fn create(device: &wgpu::Device, pipeline_cache: Option<wgpu::PipelineCache>) -> Scene3DWgpuExecutor {
+        use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+            ShaderHotReloadRegistry, ShaderTargetId,
+        };
         let label = Some("FerroUI 3D scene");
+        let active_override = ShaderHotReloadRegistry::current(&ShaderTargetId::Scene3D);
+        let (shader_revision, shader_hash, wgsl_source): (u64, u64, &str) = match &active_override {
+            Some(entry) => (entry.revision, entry.source_hash, &entry.source),
+            None => (0, ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL), SCENE3D_WGSL),
+        };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label,
-            source: wgpu::ShaderSource::Wgsl(SCENE3D_WGSL.into()),
+            source: wgpu::ShaderSource::Wgsl(wgsl_source.into()),
         });
         let uniform_entry = |binding: u32, dynamic: bool, size: usize| wgpu::BindGroupLayoutEntry {
             binding,
@@ -589,10 +600,89 @@ impl Scene3DWgpuExecutor {
             empty_texture: None,
             targets: Vec::new(),
             renders: 0,
+            shader_revision,
+            shader_hash,
             vertex_scratch: Vec::new(),
             index_scratch: Vec::new(),
             index_bytes: Vec::new(),
         }
+    }
+
+    /// Current live WGSL shader revision compiled into this executor.
+    #[doc(hidden)]
+    pub fn shader_revision(&self) -> u64 {
+        self.shader_revision
+    }
+
+    /// Hot-reloads the Scene3D WGSL shader module and rebuilds active render pipelines
+    /// against the existing pipeline layouts and cache while keeping 100% of GPU mesh
+    /// vertex/index buffers, brush textures, render targets, and viewport uniform buffers
+    /// intact. On any validation or compilation error, previous pipelines remain active.
+    #[doc(hidden)]
+    pub fn reload_shader(&mut self, device: &wgpu::Device, wgsl: &str) -> Result<(), Scene3DWgpuError> {
+        let (new_module, error) = scoped(device, || {
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("FerroUI 3D scene"),
+                source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+            })
+        });
+        if let Some(error) = error {
+            return Err(Scene3DWgpuError { reason: error.to_string() });
+        }
+        let existing_keys: Vec<DrawPipelineKey> = self.pipelines.keys().copied().collect();
+        let had_resolve = self.resolve_pipeline.is_some();
+
+        let previous_module = std::mem::replace(&mut self.module, new_module);
+        let previous_pipelines = std::mem::take(&mut self.pipelines);
+        let previous_resolve = self.resolve_pipeline.take();
+
+        let mut report = Scene3DRenderReport::default();
+        let mut rebuild_result: Result<(), Scene3DWgpuError> = Ok(());
+        for key in existing_keys {
+            if let Err(err) = self.pipeline(device, key, &mut report) {
+                rebuild_result = Err(err);
+                break;
+            }
+        }
+        if rebuild_result.is_ok() && had_resolve {
+            rebuild_result = self.resolve_pipeline(device, &mut report);
+        }
+
+        if let Err(err) = rebuild_result {
+            self.module = previous_module;
+            self.pipelines = previous_pipelines;
+            self.resolve_pipeline = previous_resolve;
+            return Err(err);
+        }
+
+        self.shader_hash =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::source_hash(wgsl);
+        Ok(())
+    }
+
+    /// Synchronizes this executor with the live [`ShaderHotReloadRegistry`] for `Scene3D`.
+    /// Returns `true` if the active shader pipelines were swapped to a new revision.
+    #[doc(hidden)]
+    pub fn sync_hot_reload_shader(&mut self, device: &wgpu::Device) -> bool {
+        use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+            ShaderHotReloadRegistry, ShaderTargetId,
+        };
+        let rev = ShaderHotReloadRegistry::revision(&ShaderTargetId::Scene3D);
+        if rev == self.shader_revision {
+            return false;
+        }
+        let active = ShaderHotReloadRegistry::current(&ShaderTargetId::Scene3D);
+        let (hash, source): (u64, &str) = match &active {
+            Some(entry) => (entry.source_hash, &entry.source),
+            None => (ShaderHotReloadRegistry::source_hash(SCENE3D_WGSL), SCENE3D_WGSL),
+        };
+        if hash == self.shader_hash {
+            self.shader_revision = rev;
+            return false;
+        }
+        let swapped = self.reload_shader(device, source).is_ok();
+        self.shader_revision = rev;
+        swapped
     }
 
     /// Whether antialiased renders take four samples on this device.
@@ -652,6 +742,7 @@ impl Scene3DWgpuExecutor {
         target: &Scene3DTarget<'_>,
         textures: &dyn Scene3DDeviceTextures,
     ) -> Result<Scene3DRenderReport, Scene3DWgpuError> {
+        self.sync_hot_reload_shader(device);
         self.renders += 1;
         let mut report = Scene3DRenderReport::default();
         let sample_count = if target.antialiased && self.multisample { MULTISAMPLE_COUNT } else { 1 };

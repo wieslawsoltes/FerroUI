@@ -54,12 +54,17 @@ mod view_model;
 /// Several nodes at the root make a fragment.
 #[proc_macro]
 pub fn rsx(input: TokenStream) -> TokenStream {
-    let nodes = match ferroui_view_syntax::parse(input.into()) {
-        Ok(nodes) => nodes,
+    let parsed = match ferroui_view_syntax::parse_with_hot_styles(input.into()) {
+        Ok(parsed) => parsed,
         Err(error) => return error.to_compile_error().into(),
     };
     let mut sources = RsxSources::new();
-    let elements: Vec<TokenStream2> = nodes.iter().map(|node| node_element(node, &mut sources)).collect();
+    let style_bases = &parsed.style_literals;
+    let elements: Vec<TokenStream2> = parsed
+        .nodes
+        .iter()
+        .map(|node| node_element(node, &mut sources, style_bases))
+        .collect();
     let tokens = if elements.len() == 1 {
         elements.into_iter().next().unwrap_or_default()
     } else {
@@ -92,20 +97,28 @@ fn hot_literal(index: u32, literal: &TokenStream2) -> TokenStream2 {
 }
 
 /// The node as a child expression (what `.child(..)` takes).
-fn node_child(node: &Node, sources: &mut RsxSources) -> TokenStream2 {
+fn node_child(
+    node: &Node,
+    sources: &mut RsxSources,
+    style_bases: &[(usize, usize, u32)],
+) -> TokenStream2 {
     match node {
-        Node::Element(element) => element_builder(element, sources),
+        Node::Element(element) => element_builder(element, sources, style_bases),
         Node::Text(text, index) => hot_literal(*index, &text.to_token_stream()),
         Node::Expr(expr, span) => quote_spanned! {*span=> #expr },
-        Node::If(..) | Node::For(..) => node_element(node, sources),
+        Node::If(..) | Node::For(..) => node_element(node, sources, style_bases),
     }
 }
 
 /// The node as an `Element`.
-fn node_element(node: &Node, sources: &mut RsxSources) -> TokenStream2 {
+fn node_element(
+    node: &Node,
+    sources: &mut RsxSources,
+    style_bases: &[(usize, usize, u32)],
+) -> TokenStream2 {
     match node {
         Node::Element(element) => {
-            let builder = element_builder(element, sources);
+            let builder = element_builder(element, sources, style_bases);
             quote! { ::ferroui_view::IntoElement::into_element(#builder) }
         }
         Node::Text(text, index) => {
@@ -114,12 +127,15 @@ fn node_element(node: &Node, sources: &mut RsxSources) -> TokenStream2 {
         }
         Node::Expr(expr, span) => quote_spanned! {*span=> ::ferroui_view::IntoChild::into_child(#expr) },
         Node::If(condition, then, otherwise, span) => {
-            let then = fragment(then, sources);
-            let otherwise = otherwise.as_ref().map_or_else(|| quote! { ::ferroui_view::Element::Empty }, |nodes| fragment(nodes, sources));
+            let then = fragment(then, sources, style_bases);
+            let otherwise = otherwise.as_ref().map_or_else(
+                || quote! { ::ferroui_view::Element::Empty },
+                |nodes| fragment(nodes, sources, style_bases),
+            );
             quote_spanned! {*span=> if #condition { #then } else { #otherwise } }
         }
         Node::For(pattern, items, body, span) => {
-            let body = fragment(body, sources);
+            let body = fragment(body, sources, style_bases);
             quote_spanned! {*span=>
                 ::ferroui_view::Element::List(
                     ::std::iter::IntoIterator::into_iter(#items).map(|#pattern| #body).collect::<::std::vec::Vec<_>>()
@@ -129,17 +145,34 @@ fn node_element(node: &Node, sources: &mut RsxSources) -> TokenStream2 {
     }
 }
 
-fn element_builder(element: &ElementNode, sources: &mut RsxSources) -> TokenStream2 {
+fn element_builder(
+    element: &ElementNode,
+    sources: &mut RsxSources,
+    style_bases: &[(usize, usize, u32)],
+) -> TokenStream2 {
     let path = &element.path;
     let index = sources.next();
     let span = path.span();
     let mut tokens = quote_spanned! {span=> <#path as ::ferroui_view::Builder>::builder() };
-    for attribute in &element.attributes {
+    for (attr_index, attribute) in element.attributes.iter().enumerate() {
         match attribute {
             Attribute::Value { owner, name, value, hot } => {
                 let value = match hot {
-                    Some(index) => hot_literal(*index, &value.to_token_stream()),
-                    None => value.to_token_stream(),
+                    Some(lit_index) => hot_literal(*lit_index, &value.to_token_stream()),
+                    None => {
+                        if let Some(&(_, _, base)) = style_bases
+                            .iter()
+                            .find(|&&(el_idx, a_idx, _)| el_idx == index as usize && a_idx == attr_index)
+                        {
+                            ferroui_view_syntax::rewrite_style_hot_literals(
+                                value,
+                                base,
+                                &|lit_index, lit_tokens| hot_literal(lit_index, lit_tokens),
+                            )
+                        } else {
+                            value.to_token_stream()
+                        }
+                    }
                 };
                 let method = match owner {
                     Some(owner) => {
@@ -155,14 +188,21 @@ fn element_builder(element: &ElementNode, sources: &mut RsxSources) -> TokenStre
         }
     }
     for child in &element.children {
-        let child = node_child(child, sources);
+        let child = node_child(child, sources, style_bases);
         tokens = quote! { #tokens.child(#child) };
     }
     sources.locate(path, tokens, index)
 }
 
-fn fragment(nodes: &[Node], sources: &mut RsxSources) -> TokenStream2 {
-    let elements: Vec<TokenStream2> = nodes.iter().map(|node| node_element(node, sources)).collect();
+fn fragment(
+    nodes: &[Node],
+    sources: &mut RsxSources,
+    style_bases: &[(usize, usize, u32)],
+) -> TokenStream2 {
+    let elements: Vec<TokenStream2> = nodes
+        .iter()
+        .map(|node| node_element(node, sources, style_bases))
+        .collect();
     match elements.len() {
         0 => quote! { ::ferroui_view::Element::Empty },
         1 => elements.into_iter().next().unwrap_or_default(),

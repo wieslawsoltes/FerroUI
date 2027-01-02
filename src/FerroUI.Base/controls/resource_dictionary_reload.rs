@@ -410,8 +410,44 @@ impl ResourceDictionaryChange {
             self.dictionary
                 .set_theme_dictionary(key.clone(), value.clone());
         }
-        self.dictionary.raise_resources_changed();
+        let implicit_theme = Self::has_implicit_theme(&self.old)
+            || Self::has_implicit_theme(&self.new)
+            || Self::providers_have_implicit_theme(&self.merged)
+            || Self::providers_have_implicit_theme(&self.new_merged)
+            || Self::themes_have_implicit_theme(&self.themes)
+            || Self::themes_have_implicit_theme(&self.new_themes);
+        if implicit_theme {
+            self.dictionary.raise_implicit_theme_resources_changed();
+        } else {
+            self.dictionary.raise_resources_changed();
+        }
         Ok(())
+    }
+    fn has_implicit_theme(items: &Items) -> bool {
+        items.iter().any(|(k, item)| {
+            matches!(k, ResourceKey::Type(_))
+                || matches!(
+                    item,
+                    ResourceItem::Value(Some(v))
+                        if v.downcast_ref::<Ref<crate::styling::ControlTheme>>().is_some()
+                )
+        })
+    }
+    fn providers_have_implicit_theme(providers: &[Rc<dyn IResourceProvider>]) -> bool {
+        providers.iter().any(|provider| {
+            provider
+                .as_object()
+                .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+                .is_some_and(ResourceDictionary::contains_implicit_theme)
+        })
+    }
+    fn themes_have_implicit_theme(themes: &Themes) -> bool {
+        themes.iter().any(|(_, provider)| {
+            provider
+                .as_object()
+                .and_then(|obj| obj.downcast_ref::<ResourceDictionary>())
+                .is_some_and(ResourceDictionary::contains_implicit_theme)
+        })
     }
     pub fn rollback(&mut self) {
         if !self.started {
@@ -457,7 +493,17 @@ impl ResourceDictionaryChange {
             self.dictionary
                 .set_theme_dictionary(key.clone(), value.clone());
         }
-        self.dictionary.raise_resources_changed();
+        let implicit_theme = Self::has_implicit_theme(&self.old)
+            || Self::has_implicit_theme(&self.new)
+            || Self::providers_have_implicit_theme(&self.merged)
+            || Self::providers_have_implicit_theme(&self.new_merged)
+            || Self::themes_have_implicit_theme(&self.themes)
+            || Self::themes_have_implicit_theme(&self.new_themes);
+        if implicit_theme {
+            self.dictionary.raise_implicit_theme_resources_changed();
+        } else {
+            self.dictionary.raise_resources_changed();
+        }
         self.started = false;
     }
     pub fn finish(&mut self) {

@@ -195,6 +195,18 @@ impl StyleReloadTarget {
                 "Custom style roots require an explicit adapter".into(),
             ));
         }
+        if !self.configuration.create_source_info() {
+            if let Some(new) = crate::theme_patch::try_build_fast_styles(source) {
+                return Ok(Change {
+                    container,
+                    index,
+                    old,
+                    new,
+                    current: self.current.clone(),
+                    started: false,
+                });
+            }
+        }
         let uri = crate::document_url(&self.uri)
         .ok_or_else(|| ReloadError::Failed("Invalid style URI".into()))?;
         let candidate = ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::load_document(

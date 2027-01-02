@@ -14,6 +14,7 @@ static NEXT_FRAME: AtomicU64 = AtomicU64::new(1);
 pub enum Language {
     Xaml,
     Rsx,
+    Wgsl,
 }
 
 #[derive(Clone, Copy, Serialize)]

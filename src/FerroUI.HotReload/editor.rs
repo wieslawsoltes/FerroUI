@@ -43,10 +43,15 @@ pub(crate) fn report(
     let mut frames = Vec::new();
     for uri in &outcome.documents {
         if let (Some(path), Some(text)) = (files.get(uri), sources.get(uri)) {
-            if compositor.is_some() {
-                frames.extend(protocol::source_with_frame(Language::Xaml, path, text, outcome.diagnostic.as_deref()));
+            let language = if crate::is_wgsl_document(uri) {
+                Language::Wgsl
             } else {
-                protocol::source(Language::Xaml, status, path, text, outcome.diagnostic.as_deref());
+                Language::Xaml
+            };
+            if compositor.is_some() {
+                frames.extend(protocol::source_with_frame(language, path, text, outcome.diagnostic.as_deref()));
+            } else {
+                protocol::source(language, status, path, text, outcome.diagnostic.as_deref());
             }
         }
     }

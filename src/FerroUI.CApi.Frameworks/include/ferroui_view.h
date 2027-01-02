@@ -120,6 +120,10 @@ FerroStatus ferro_view_poll(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_apply_source(const char* file, int64_t file_length, const char* source, int64_t source_length);
 
+// Calls `ferroui_view::hot::apply_source_with_outcome`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_apply_source_with_outcome(const char* file, int64_t file_length, const char* source, int64_t source_length, FerroHandle* out);
+
 // Calls `ferroui_view::embedded_image`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_embedded_image(const uint8_t* bytes, int64_t bytes_count, FerroHandle* out);

@@ -128,6 +128,7 @@ struct OutputStamp {
     scale_bits: u64,
     antialiased: bool,
     inputs: u64,
+    shader_revision: u64,
 }
 
 struct KeptOutput {
@@ -198,12 +199,17 @@ impl Scene3DPasses {
         origin: (i32, i32),
     ) -> Option<DrawnScene> {
         let size = (size.width.max(1) as u32, size.height.max(1) as u32);
+        let shader_revision =
+            ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry::revision(
+                &ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderTargetId::Scene3D,
+            );
         let stamp = OutputStamp {
             generations: scene.generations(),
             size,
             scale_bits: scale.to_bits(),
             antialiased,
             inputs: scene_texture_inputs(scene),
+            shader_revision,
         };
         let mut exec_slot = self.executor.borrow_mut();
         let executor = exec_slot

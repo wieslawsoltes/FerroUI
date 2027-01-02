@@ -1794,3 +1794,121 @@ fn nv12_chroma_is_sited_on_the_left_luma_column_and_read_bilinearly() {
     assert!(blue(0) < blue(1) && blue(1) < blue(2), "{} {} {}", blue(0), blue(1), blue(2));
     assert_eq!(blue(2), blue(3), "beyond the last chroma sample the edge is held");
 }
+
+#[test]
+fn custom_shader_hot_reload_swaps_pipeline_without_recreating_gpu_buffers() {
+    use ferroui_base::media::effects::library::PixelateEffect;
+    use ferroui_base::media::effects::ImmutableCustomEffect;
+    use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+    use ferroui_base::media::{BoxShadows, Colors, EdgeMode, RenderOptions};
+    use ferroui_base::RoundedRect;
+    use ferroui_rendering_contracts::media::effects::shader_hot_reload::{
+        ShaderHotReloadRegistry, ShaderTargetId,
+    };
+
+    let Ok(device) = VelloWgpuDevice::headless() else {
+        eprintln!("skipped: no graphics adapter");
+        return;
+    };
+    let target = ShaderTargetId::custom_effect::<PixelateEffect>();
+    struct ClearGuard(ShaderTargetId);
+    impl Drop for ClearGuard {
+        fn drop(&mut self) {
+            ShaderHotReloadRegistry::clear(&self.0);
+        }
+    }
+    let _clear = ClearGuard(target.clone());
+
+    let Some(mode) = device_modes(&device).into_iter().next() else {
+        return;
+    };
+    let render = |effect: &ImmutableCustomEffect| -> Vec<u8> {
+        let pixels = Rc::new(RefCell::new(vec![0u8; usize::from(SIZE) * usize::from(SIZE) * 4]));
+        let mut drawing = context(&device, mode, &pixels);
+        let bounds = Rect::new(0.0, 0.0, f64::from(SIZE), f64::from(SIZE));
+        drawing
+            .as_drawing_context_impl_with_effects()
+            .unwrap()
+            .push_effect(Some(bounds), effect);
+        drawing.push_render_options(RenderOptions { edge_mode: EdgeMode::Aliased, ..RenderOptions::default() });
+        drawing.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Colors::RED)),
+            None,
+            RoundedRect::from_rect(Rect::new(16.0, 16.0, 48.0, 48.0)),
+            &BoxShadows::default(),
+        );
+        drawing.pop_render_options();
+        drawing
+            .as_drawing_context_impl_with_effects()
+            .unwrap()
+            .pop_effect();
+        drawing.dispose();
+        let out = pixels.borrow().clone();
+        out
+    };
+
+    // Warm pass: creates GPU uniform/pass buffers and compiles baseline pipeline.
+    let base_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let before_pixels = render(&base_effect);
+    let center = (40 * usize::from(SIZE) + 40) * 4;
+    assert!(before_pixels[center] > 200 && before_pixels[center + 1] < 20, "baseline draws red");
+
+    let pipelines_after_warm = super::effect_passes::shader_pipelines_created();
+    let buffers_after_warm = super::effect_passes::shader_buffers_created();
+
+    // Hot-reload WGSL body to emit solid green while keeping the exact same uniform ABI & GPU buffers!
+    let green_wgsl = r#"
+struct Uniforms {
+    layer_size: vec2<f32>,
+    layer_scale: f32,
+    cell_size: f32,
+}
+
+fn effect(coord: vec2<f32>) -> vec4<f32> {
+    let _u = uniforms.cell_size;
+    let _s = sample_content(coord);
+    return vec4<f32>(0.0, 1.0, 0.0, 1.0);
+}
+"#;
+    let receipt = ShaderHotReloadRegistry::install(target.clone(), green_wgsl);
+    let green_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let green_pixels = render(&green_effect);
+    assert!(
+        green_pixels[center] < 20 && green_pixels[center + 1] > 200,
+        "hot-reloaded WGSL must immediately render green: {:?}",
+        &green_pixels[center..center + 4]
+    );
+    assert_eq!(
+        super::effect_passes::shader_buffers_created(),
+        buffers_after_warm,
+        "WGSL hot reload must NOT recreate uniform/pass GPU buffers"
+    );
+    assert_eq!(
+        super::effect_passes::shader_pipelines_created(),
+        pipelines_after_warm + 1,
+        "WGSL hot reload should compile one replacement render pipeline"
+    );
+
+    // Invalid WGSL keeps the previous working green pipeline active without dropping buffers.
+    let _bad = ShaderHotReloadRegistry::install(target.clone(), "invalid wgsl {{{");
+    let bad_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let after_bad_pixels = render(&bad_effect);
+    assert!(
+        after_bad_pixels[center] < 20 && after_bad_pixels[center + 1] > 200,
+        "failed WGSL swap must preserve prior working GPU pipeline"
+    );
+    assert_eq!(super::effect_passes::shader_buffers_created(), buffers_after_warm);
+
+    // Restoring baseline hits the content-hash LRU pipeline cache with ZERO new pipelines or buffers!
+    let pipelines_before_undo = super::effect_passes::shader_pipelines_created();
+    ShaderHotReloadRegistry::restore(target.clone(), receipt.previous);
+    let restored_effect = ImmutableCustomEffect::new(PixelateEffect::default());
+    let restored_pixels = render(&restored_effect);
+    assert!(restored_pixels[center] > 200 && restored_pixels[center + 1] < 20, "restored baseline draws red");
+    assert_eq!(
+        super::effect_passes::shader_pipelines_created(),
+        pipelines_before_undo,
+        "reverting WGSL must hit content-hash LRU pipeline cache without recompiling"
+    );
+    assert_eq!(super::effect_passes::shader_buffers_created(), buffers_after_warm);
+}

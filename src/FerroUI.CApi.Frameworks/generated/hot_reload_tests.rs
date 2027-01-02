@@ -30,6 +30,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_reload_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_reload_error_to_string");
     assert!(unsafe { ferro_hot_reload_session_new(std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_new");
     assert!(unsafe { ferro_hot_reload_session_for_runtime_documents(std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_for_runtime_documents");
+    assert!(unsafe { ferro_hot_reload_session_with_in_place_patching(0, false, std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_with_in_place_patching");
+    assert!(ferro_hot_reload_session_set_in_place_patching(0, false) < 0, "ferro_hot_reload_session_set_in_place_patching");
     assert!(unsafe { ferro_hot_reload_session_register_document(0, std::ptr::null(), 1, std::ptr::null(), 1) } < 0, "ferro_hot_reload_session_register_document");
     assert!(unsafe { ferro_hot_reload_session_bind_class(0, 0, std::ptr::null(), 1, 0) } < 0, "ferro_hot_reload_session_bind_class");
     assert!(ferro_hot_reload_session_register_target(0, 0) < 0, "ferro_hot_reload_session_register_target");
@@ -43,6 +45,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_hot_reload_session_apply_pending(0, std::ptr::null_mut()) } < 0, "ferro_hot_reload_session_apply_pending");
     assert!(unsafe { ferro_component_reload_target_content_control(0, std::ptr::null(), 1, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_content_control");
     assert!(unsafe { ferro_component_reload_target_content_page(0, std::ptr::null(), 1, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_content_page");
+    assert!(unsafe { ferro_component_reload_target_with_in_place_patching(0, false, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_with_in_place_patching");
     assert!(unsafe { ferro_component_reload_target_with_refresh(0, 0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_with_refresh");
     assert!(unsafe { ferro_component_reload_target_with_owned_resources(0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_with_owned_resources");
     assert!(unsafe { ferro_component_reload_target_with_owned_styles(0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_with_owned_styles");
@@ -51,6 +54,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_component_reload_target_is_alive(0, std::ptr::null_mut()) } < 0, "ferro_component_reload_target_is_alive");
     assert!(unsafe { ferro_input_pause_new(0, std::ptr::null_mut()) } < 0, "ferro_input_pause_new");
     assert!(unsafe { ferro_restart_resume_new(None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_restart_resume_new");
+    assert!(unsafe { ferro_panel_reload_target_with_in_place_patching(0, false, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_with_in_place_patching");
     assert!(unsafe { ferro_panel_reload_target_with_refresh(0, 0, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_with_refresh");
     assert!(unsafe { ferro_panel_reload_target_with_owned_resources(0, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_with_owned_resources");
     assert!(unsafe { ferro_panel_reload_target_with_owned_styles(0, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_with_owned_styles");
@@ -58,17 +62,29 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_panel_reload_target_with_state_adapter(0, 0, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_with_state_adapter");
     assert!(unsafe { ferro_panel_reload_target_is_alive(0, std::ptr::null_mut()) } < 0, "ferro_panel_reload_target_is_alive");
     assert!(unsafe { ferro_resource_reload_target_merged(0, 0, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_resource_reload_target_merged");
+    assert!(unsafe { ferro_resource_reload_target_in_place(0, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_resource_reload_target_in_place");
     assert!(unsafe { ferro_resource_reload_target_discover_merged(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_resource_reload_target_discover_merged");
     assert!(unsafe { ferro_resource_reload_target_is_alive(0, std::ptr::null_mut()) } < 0, "ferro_resource_reload_target_is_alive");
+    assert!(unsafe { ferro_shader_reload_target_for_custom_effect_instance(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_for_custom_effect_instance");
+    assert!(unsafe { ferro_shader_reload_target_scene3d(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_scene3d");
+    assert!(unsafe { ferro_shader_reload_target_physics_particles(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_physics_particles");
+    assert!(unsafe { ferro_shader_reload_target_physics_rigid_bodies(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_physics_rigid_bodies");
+    assert!(unsafe { ferro_shader_reload_target_named(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_named");
+    assert!(unsafe { ferro_shader_reload_target_on_applied(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_shader_reload_target_on_applied");
     assert!(unsafe { ferro_style_reload_target_contribution(0, 0, std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_style_reload_target_contribution");
     assert!(unsafe { ferro_style_reload_target_discover(0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_style_reload_target_discover");
     assert!(unsafe { ferro_style_reload_target_is_alive(0, std::ptr::null_mut()) } < 0, "ferro_style_reload_target_is_alive");
+    assert!(unsafe { ferro_content_reload_target_with_in_place_patching(0, false, std::ptr::null_mut()) } < 0, "ferro_content_reload_target_with_in_place_patching");
     assert!(unsafe { ferro_content_reload_target_with_state_adapter(0, 0, std::ptr::null_mut()) } < 0, "ferro_content_reload_target_with_state_adapter");
     assert!(unsafe { ferro_document_contract_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_document_contract_parse");
     assert!(unsafe { ferro_reload_manifest_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_reload_manifest_parse");
     assert!(unsafe { ferro_reload_manifest_configuration(0, 0, std::ptr::null_mut()) } < 0, "ferro_reload_manifest_configuration");
     assert!(unsafe { ferro_reload_manifest_session(0, std::ptr::null_mut()) } < 0, "ferro_reload_manifest_session");
     assert!(unsafe { ferro_reload_manifest_watcher(0, 0, std::ptr::null_mut()) } < 0, "ferro_reload_manifest_watcher");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_watch_revision_is_current(0, std::ptr::null_mut()) } < 0, "ferro_watch_revision_is_current");
 }
 

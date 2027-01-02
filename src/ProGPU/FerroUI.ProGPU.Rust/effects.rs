@@ -44,6 +44,13 @@ struct Program {
     children: usize,
 }
 
+struct CachedProgramEntry {
+    revision: u64,
+    program: Option<Rc<Program>>,
+    /// Bounded LRU of `(wgsl_hash, Rc<Program>)` for sub-ms undo/redo swaps.
+    history: Vec<(u64, Rc<Program>)>,
+}
+
 struct ImageTexture {
     image: u64,
     handle: ferroui_rendering_contracts::media::effects::EffectImageWeak,
@@ -54,7 +61,7 @@ struct ImageTexture {
 /// GPU layer effects executor backed directly by `ProGPU.Rust`'s `NativeLayerEffects`.
 pub(crate) struct LayerEffects {
     fx: RefCell<NativeLayerEffects>,
-    programs: RefCell<HashMap<TypeId, Option<Rc<Program>>>>,
+    programs: RefCell<HashMap<TypeId, CachedProgramEntry>>,
     images: RefCell<Vec<ImageTexture>>,
     empty: RefCell<Option<Rc<GpuTexture>>>,
     noise: RefCell<Option<Rc<GpuTexture>>>,
@@ -354,17 +361,63 @@ impl LayerEffects {
     }
 
     fn program(&self, effect: &ImmutableCustomEffect) -> Option<Rc<Program>> {
+        use ferroui_rendering_contracts::media::effects::shader_hot_reload::ShaderHotReloadRegistry;
+
         let key = effect.value_type_id();
-        if let Some(program) = self.programs.borrow().get(&key) {
-            return program.clone();
+        let revision = ShaderHotReloadRegistry::custom_effect_revision(key);
+        if let Some(entry) = self.programs.borrow().get(&key) {
+            if entry.revision == revision {
+                return entry.program.clone();
+            }
         }
-        let program = self.make_program(effect).map(Rc::new);
-        self.programs.borrow_mut().insert(key, program.clone());
-        program
+        let description = effect.shader()?;
+        let source = description.wgsl_module();
+        let hash = ShaderHotReloadRegistry::source_hash(&source);
+        if let Some(entry) = self.programs.borrow_mut().get_mut(&key) {
+            if let Some((_, cached)) = entry.history.iter().find(|(h, _)| *h == hash) {
+                let cached = cached.clone();
+                entry.revision = revision;
+                entry.program = Some(cached.clone());
+                return Some(cached);
+            }
+        }
+        let compiled = self.make_program(effect, &description, &source).map(Rc::new);
+        let mut programs = self.programs.borrow_mut();
+        match compiled {
+            Some(prog) => {
+                let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
+                    revision,
+                    program: None,
+                    history: Vec::new(),
+                });
+                entry.revision = revision;
+                entry.program = Some(prog.clone());
+                entry.history.retain(|(h, _)| *h != hash);
+                if entry.history.len() >= 8 {
+                    entry.history.remove(0);
+                }
+                entry.history.push((hash, prog.clone()));
+                Some(prog)
+            }
+            None => {
+                let entry = programs.entry(key).or_insert_with(|| CachedProgramEntry {
+                    revision,
+                    program: None,
+                    history: Vec::new(),
+                });
+                entry.revision = revision;
+                // Preserve the last working GPU program on hot-reload compile failure.
+                entry.program.clone()
+            }
+        }
     }
 
-    fn make_program(&self, effect: &ImmutableCustomEffect) -> Option<Program> {
-        let description = effect.shader()?;
+    fn make_program(
+        &self,
+        effect: &ImmutableCustomEffect,
+        description: &ferroui_rendering_contracts::media::effects::ShaderEffectDescription,
+        source: &str,
+    ) -> Option<Program> {
         if let Err(reason) = effect.check_shader_children() {
             notes::note_once(
                 &format!("shader-{}", effect.name()),
@@ -372,13 +425,12 @@ impl LayerEffects {
             );
             return None;
         }
-        let source = description.wgsl_module();
         let (offsets, size) = uniform_block_layout(&effect.shader_uniform_layout());
         let children = description.children.len();
         let inner = match self
             .fx
             .borrow_mut()
-            .create_program(&source, size as u32, children as u32)
+            .create_program(source, size as u32, children as u32)
         {
             Ok(p) => p,
             Err(error) => {

@@ -125,6 +125,18 @@ impl ResourceProvider {
         }
     }
 
+    /// Notifies the owner that a `ControlTheme` resource changed so live attached
+    /// controls re-evaluate their implicit theme without detaching from the tree.
+    #[doc(hidden)]
+    pub fn raise_implicit_theme_resources_changed(&self) {
+        super::shared_lookups::changed();
+        if let Some(owner) = self.owner() {
+            owner.notify_hosted_resources_changed(
+                ResourcesChangedEventArgs::create_with_implicit_themes(),
+            );
+        }
+    }
+
     /// Adds an owner to the resource provider.
     pub fn add_owner(&self, owner: &ResourceHostRef) {
         if self.owner().is_some() {

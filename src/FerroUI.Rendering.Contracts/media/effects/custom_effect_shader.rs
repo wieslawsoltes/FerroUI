@@ -845,7 +845,10 @@ fn load_shader(type_id: TypeId, name: &str, read: fn() -> Loaded, value: fn() ->
     {
         let shaders = SHADERS.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, loaded)) = shaders.iter().find(|(id, _)| *id == type_id) {
-            let loaded = loaded.clone();
+            let loaded = super::shader_hot_reload::ShaderHotReloadRegistry::apply_custom_effect_override(
+                type_id,
+                loaded.clone(),
+            );
             if loaded.is_some() && !idle_only {
                 crate::rendering::composition::effects::register_custom_effect_prewarm(&format!("custom-effect:{name}"), value());
             }
@@ -858,7 +861,10 @@ fn load_shader(type_id: TypeId, name: &str, read: fn() -> Loaded, value: fn() ->
         let mut shaders = SHADERS.write().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, existing)) = shaders.iter().find(|(id, _)| *id == type_id) {
             // Another thread loaded it meanwhile.
-            return existing.clone();
+            return super::shader_hot_reload::ShaderHotReloadRegistry::apply_custom_effect_override(
+                type_id,
+                existing.clone(),
+            );
         }
         shaders.push((type_id, loaded.clone()));
     }
@@ -870,5 +876,5 @@ fn load_shader(type_id: TypeId, name: &str, read: fn() -> Loaded, value: fn() ->
             crate::rendering::composition::effects::register_custom_effect_prewarm(&name, value());
         }
     }
-    loaded
+    super::shader_hot_reload::ShaderHotReloadRegistry::apply_custom_effect_override(type_id, loaded)
 }

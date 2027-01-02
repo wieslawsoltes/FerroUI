@@ -334,6 +334,15 @@ impl DesignerSession {
     pub fn preview_host(&self) -> Ref<ContentControl> {
         self.preview.host.clone()
     }
+    /// Checks for any live WGSL shader updates and repaints the artboard without
+    /// rebuilding the control tree or dropping GPU buffers.
+    pub fn sync_shader_reloads(&mut self) -> bool {
+        self.preview.sync_shader_updates()
+    }
+    #[doc(hidden)]
+    pub fn last_reload_patched_in_place(&self) -> bool {
+        self.preview.last_patched_in_place()
+    }
     pub fn select(&mut self, ids: impl IntoIterator<Item = NodeId>) {
         let mut seen = BTreeSet::new();
         self.selection = ids
