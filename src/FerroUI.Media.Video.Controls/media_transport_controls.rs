@@ -33,6 +33,10 @@ use std::{
     time::Duration,
 };
 
+/// The icons of WinUI's template that change with a state of the control.
+const SYMBOLS: [&str; 5] =
+    ["PlayPauseSymbol", "PlayPauseSymbolLeft", "VolumeMuteSymbol", "FullWindowSymbol", "RepeatSymbol"];
+
 const PLAY: &str = "M6 3 L17 10 L6 17 Z";
 const PAUSE: &str = "M5 3 H8 V17 H5 Z M12 3 H15 V17 H12 Z";
 const STOP: &str = "M5 5 H15 V15 H5 Z";
@@ -401,6 +405,34 @@ mod option_tests {
         transport
     }
     struct Unopened;
+    /// An icon is not a child of its button: the styles of the states find it only when it belongs
+    /// to the controls.
+    #[test]
+    fn every_symbol_of_the_template_belongs_to_the_controls() {
+        use ferroui_controls::templates::FuncControlTemplate;
+        use ferroui_controls::CommandBarButton;
+        let _app = UnitTestApplication::start(TestServices::styled_window());
+        let symbols = Rc::new(RefCell::new(Vec::new()));
+        let transport = MediaTransportControls::new();
+        let made = symbols.clone();
+        transport.set_template(Some(FuncControlTemplate::new(move |_, scope| {
+            let panel = ferroui_controls::StackPanel::new();
+            for name in SYMBOLS {
+                let (button, symbol) = (CommandBarButton::new(), PathIcon::new());
+                scope.register(name, symbol.clone().upcast());
+                button.set_icon(Some(Control::boxed(symbol.clone())));
+                made.borrow_mut().push(symbol);
+                panel.children().add(button);
+            }
+            panel.upcast()
+        })));
+        transport.apply_template();
+        let transport: Ref<ferroui_base::FerroObject> = transport.upcast();
+        assert_eq!(symbols.borrow().len(), SYMBOLS.len());
+        for symbol in symbols.borrow().iter() {
+            assert!(symbol.templated_parent().as_ref() == Some(&transport));
+        }
+    }
     #[test]
     fn clock_formats_minutes_and_hours_without_decimal_jitter() {
         assert_eq!(clock_text(Duration::from_millis(4999)), "0:04");
@@ -829,6 +861,7 @@ impl ferroui_controls::primitives::TemplatedControlImpl for MediaTransportContro
         this.command_generation
             .set(this.command_generation.get().wrapping_add(1));
         let scope = args.name_scope();
+        this.take_symbols(|name| scope.find_as::<PathIcon>(name));
         // A part by WinUI's name, else by the name of the 0.5.0 template.
         let button = |names: &[&str]| names.iter().find_map(|name| scope.find_as::<Button>(name));
         let slider = |names: &[&str]| names.iter().find_map(|name| scope.find_as::<Slider>(name));
@@ -2012,6 +2045,17 @@ impl MediaTransportControls {
         }
         if self.has_error.replace(false) {
             self.update_states();
+        }
+    }
+    /// The symbols of the template are the icons of its buttons, which are no children of them:
+    /// what gives the parts of a template their control does not reach them, and the styles of the
+    /// states (`^:pausestate /template/ PathIcon#PlayPauseSymbol`) would never match.
+    fn take_symbols(&self, find: impl Fn(&str) -> Option<Ref<PathIcon>>) {
+        let control: Ref<ferroui_base::FerroObject> = self.to_ref().upcast();
+        for symbol in SYMBOLS.iter().filter_map(|name| find(name)) {
+            if symbol.templated_parent().is_none() {
+                ferroui_controls::primitives::TemplatedControl::apply_templated_parent(&symbol, Some(&control));
+            }
         }
     }
     fn go_to_state(&self, state: State) {

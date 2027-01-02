@@ -1562,6 +1562,12 @@
       "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds"
     },
     {
+      "id": "src.ferro_ui_media_video_controls.symbols_have_an_owner",
+      "file": "src/FerroUI.Media.Video.Controls/media_transport_controls.rs",
+      "pattern": "if symbol\\.templated_parent\\(\\)\\.is_none\\(\\) \\{\\s*ferroui_controls::primitives::TemplatedControl::apply_templated_parent\\(&symbol, Some\\(&control\\)\\);",
+      "law": "FerroLean.Src.FerroUIMediaVideoControls.Root.every_symbol_has_an_owner"
+    },
+    {
       "id": "src.ferro_ui_osprey_native.osprey_scene_data",
       "file": "src/FerroUI.OspreyNative/surface.rs",
       "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);",
