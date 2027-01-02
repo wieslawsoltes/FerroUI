@@ -234,13 +234,13 @@ impl PresentationEditor {
             F::Arrange => {
                 let mut menu = commands(&[C::BringToFront, C::SendToBack, C::BringForward, C::SendBackward]);
                 menu.push(Entry::Line);
-                menu.extend(commands(&[C::Group, C::Ungroup]));
+                menu.extend(commands(&[C::Group, C::Ungroup, C::Regroup]));
                 menu.extend([Entry::Line, Entry::Menu("Align", align()), Entry::Menu("Rotate", rotate())]);
                 menu.extend([Entry::Line, C::SelectionPane.into()]);
                 menu
             }
             F::AlignShapes => align(),
-            F::GroupShapes => commands(&[C::Group, C::Ungroup]),
+            F::GroupShapes => commands(&[C::Group, C::Ungroup, C::Regroup]),
             F::MergeShapes => merge_menu(),
             F::RotateShapes => rotate(),
             F::BringForward => commands(&[C::BringForward, C::BringToFront]),
@@ -368,7 +368,7 @@ impl EditorStatus {
             F::TextColumns => has(&[C::OneColumn]),
             F::Arrange | F::SelectObjects | F::Guides | F::Replace => is_open,
             F::AlignShapes => has(&[C::AlignLeft]),
-            F::GroupShapes => has(&[C::Group, C::Ungroup]),
+            F::GroupShapes => has(&[C::Group, C::Ungroup, C::Regroup]),
             F::MergeShapes => has(&[C::MergeUnion]),
             F::RotateShapes => has(&[C::RotateLeft]),
             F::BringForward => has(&[C::BringForward]),

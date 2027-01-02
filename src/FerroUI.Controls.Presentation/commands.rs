@@ -156,6 +156,7 @@ commands! {
 
     // Insert
     InsertPicture, "Pictures…", "";
+    PhotoAlbum, "Photo Album…", "";
     InsertVideo, "Video…", "";
     InsertAudio, "Audio…", "";
     /// A slide with a picture of each section that is chosen, which the show goes into.
@@ -228,6 +229,10 @@ commands! {
     SendBackward, "Send Backward", "Ctrl+Shift+OemOpenBrackets";
     Group, "Group", "Ctrl+G";
     Ungroup, "Ungroup", "Ctrl+Shift+G";
+    /// Makes one group again of the shapes that were one.
+    Regroup, "Regroup", "";
+    /// Lets connectors take the shortest way between their shapes.
+    RerouteConnectors, "Reroute Connectors", "";
     /// Shows the points of the outline of a shape, to move them.
     EditPoints, "Edit Points", "";
     MergeUnion, "Union", "";
@@ -314,6 +319,7 @@ commands! {
     CheckSpelling, "Check Spelling as You Type", "";
     /// Opens the pane with what makes the presentation hard to use for someone.
     CheckAccessibility, "Check Accessibility", "";
+    Compare, "Compare", "";
     /// Looks for what the author may not want to give away, and removes it.
     InspectDocument, "Inspect Document…", "";
     /// Whether the selected text is left out when the spelling is checked.
@@ -376,6 +382,10 @@ commands! {
     // Transitions and animations
     PreviewTransition, "Preview", "";
     TransitionToAll, "Apply To All", "";
+    /// Gives the effects of the selected shape to the one that is clicked next.
+    AnimationPainter, "Animation Painter", "Alt+Shift+C";
+    /// The same for all that are clicked until it is chosen again.
+    AnimationPainterLocked, "Animation Painter", "";
     PreviewAnimations, "Preview", "";
     RemoveAnimations, "Remove Animation", "";
     MoveAnimationEarlier, "Move Earlier", "";
@@ -416,6 +426,9 @@ impl EditorCommand {
             C::ExportPdf => "Export",
             C::ExportSelection | C::ExportSvg => "ExportPictures",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
+            C::AnimationPainterLocked => "AnimationPainter",
+            C::Regroup => "Group",
+            C::RerouteConnectors => "ElbowConnector",
             C::CopySlide => "Copy",
             C::CutSlide => "Cut",
             C::MoveSlideUp | C::MoveSectionUp | C::MoveParagraphUp | C::MoveAnimationEarlier => "MoveUp",

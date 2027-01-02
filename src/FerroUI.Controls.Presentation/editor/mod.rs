@@ -76,6 +76,8 @@ pub enum EditorPane {
     Spelling,
     /// What is hard to use for someone.
     Accessibility,
+    /// What another version of the presentation has changed.
+    Compare,
 }
 
 /// A part of the [`EditorPane::Format`] pane, which is there when something that has it is selected.
@@ -184,6 +186,8 @@ pub struct PresentationEditor {
     written_comment: RefCell<Option<String>>,
     comment_handlers: Rc<HandlerList<dyn Fn()>>,
     source: RefCell<Option<Rc<SlideSource>>>,
+    /// The version of the presentation that this one is compared with.
+    compared: RefCell<Option<Rc<SlideSource>>>,
     /// The cells of a chart, in the place of the notes.
     chart_data: RefCell<Option<Rc<ChartData>>>,
     source_handlers: Rc<HandlerList<dyn Fn()>>,
@@ -320,6 +324,7 @@ impl PresentationEditor {
             written_comment: RefCell::default(),
             comment_handlers: Rc::new(HandlerList::new()),
             source: RefCell::default(),
+            compared: RefCell::default(),
             chart_data: RefCell::default(),
             source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),

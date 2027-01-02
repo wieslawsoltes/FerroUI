@@ -5,7 +5,7 @@ use crate::spelling::Spelling;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_document_text::TextContext;
-use ferroui_presentation::edit::{Clip, CopiedFormat, CorrectOptions, Editor, SnapOptions};
+use ferroui_presentation::edit::{Clip, CopiedEffects, CopiedFormat, CorrectOptions, Editor, SnapOptions};
 use ferroui_presentation::model::{Presentation, SheetRef};
 use ferroui_presentation::render::{LaidSheet, SlideRenderer, SlideTime};
 use std::cell::{Cell, RefCell};
@@ -69,6 +69,7 @@ pub struct PresentationSession {
     handlers: Rc<HandlerList<dyn Fn(SessionChange)>>,
     clip: RefCell<Option<Rc<Clip>>>,
     format: RefCell<Option<Rc<CopiedFormat>>>,
+    effects: RefCell<Option<Rc<CopiedEffects>>>,
     correct: Cell<CorrectOptions>,
     snap: Cell<SnapOptions>,
     view: Cell<ViewOptions>,
@@ -99,6 +100,7 @@ impl PresentationSession {
             handlers: Rc::new(HandlerList::new()),
             clip: RefCell::default(),
             format: RefCell::default(),
+            effects: RefCell::default(),
             correct: Cell::new(CorrectOptions::default()),
             snap: Cell::new(SnapOptions::default()),
             view: Cell::default(),
@@ -271,6 +273,16 @@ impl PresentationSession {
 
     pub fn set_copied_format(&self, format: Option<Rc<CopiedFormat>>) {
         *self.format.borrow_mut() = format;
+        self.raise_options();
+    }
+
+    /// The effects that were copied last with the animation painter.
+    pub fn copied_effects(&self) -> Option<Rc<CopiedEffects>> {
+        self.effects.borrow().clone()
+    }
+
+    pub fn set_copied_effects(&self, effects: Option<Rc<CopiedEffects>>) {
+        *self.effects.borrow_mut() = effects;
         self.raise_options();
     }
 

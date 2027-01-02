@@ -351,6 +351,15 @@ fn groups_keep_their_shapes_in_place() {
     assert_eq!(editor.selection().shapes, [one, two]);
     assert_eq!([on_sheet(&editor, one), on_sheet(&editor, two)], places);
     check(&editor);
+    // One of them is enough to find the others again.
+    let other = add(&mut editor, place(10, 10, 20, 20));
+    assert!(!editor.can_regroup() && !editor.regroup());
+    editor.select(Selection::shape(two));
+    assert!(editor.can_regroup() && editor.regroup());
+    let sheet = editor.sheet();
+    let members: Vec<u32> =
+        sheet.shape(editor.selection().shapes[0]).unwrap().children().iter().map(|shape| shape.id).collect();
+    assert_eq!((members, sheet.path(other).len()), (vec![one, two], 1));
 }
 
 #[test]
@@ -418,6 +427,21 @@ fn connectors_follow_the_shapes_they_hold_on_to() {
     let near = editor.connection_near(Point::new(97.0, 145.0), 10.0, None).unwrap();
     assert_eq!(near.connection, Some(Connection { shape: one, site: 1 }));
     check(&editor);
+}
+
+#[test]
+fn connectors_take_the_shortest_way() {
+    let mut editor = editor();
+    let one = add(&mut editor, place(100, 100, 100, 100));
+    let two = add(&mut editor, place(400, 100, 100, 100));
+    assert!(!editor.can_reroute_connectors());
+    let end = |shape, site| ConnectorEnd { point: Point::default(), connection: Some(Connection { shape, site }) };
+    let line = editor.insert_connector(ConnectorKind::Straight, end(one, 0), end(two, 3), |_| {}).unwrap();
+    editor.select(Selection::shape(one));
+    assert!(editor.can_reroute_connectors() && editor.reroute_connectors());
+    let sites = editor.sheet().shape(line).unwrap().connections().map(|end| end.unwrap().site);
+    assert_eq!((sites, on_sheet(&editor, line)), ([3, 1], [200, 150, 200, 0]));
+    assert!(!editor.reroute_connectors(), "it is the shortest already");
 }
 
 #[test]
@@ -1392,6 +1416,52 @@ fn effects_of_the_gallery_replace_and_add() {
     assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (None, 2));
     assert!(editor.animate(None, None, false));
     assert_eq!(editor.timing().effects.len(), 1);
+}
+
+#[test]
+fn effects_are_given_to_other_shapes() {
+    use crate::timing::{EffectClass, Preset, Target, Trigger};
+    let preset = |class, name| Preset::all().iter().find(|it| it.class == class && it.name == name).unwrap();
+    let (fly, spin) = (preset(EffectClass::Entrance, "Fly In"), preset(EffectClass::Emphasis, "Spin"));
+    let mut editor = editor();
+    let with_text = |editor: &mut Editor, x, text: &str| {
+        let id = add(editor, place(x, 100, 200, 100));
+        let text = TextBody::new(text);
+        editor.change_shapes("Text", |shape, _| shape.text = Some(Arc::new(text.clone())));
+        id
+    };
+    let one = with_text(&mut editor, 0, "One\nTwo");
+    assert!(editor.copy_effects().is_none());
+    editor.animate(Some(fly), Some(fly.options[1]), false);
+    editor.set_effect_build(EffectBuild::Paragraphs);
+    editor.animate(Some(spin), None, true);
+    editor.change_effects_of_selected("Delay", |effect| effect.delay = 250.0);
+    let copied = editor.copy_effects().unwrap();
+    let two = with_text(&mut editor, 300, "One\nTwo\nThree");
+    editor.animate(Some(spin), None, false);
+    assert!(editor.paste_effects(&copied));
+    let targets = |editor: &Editor| {
+        editor.selected_effects().into_iter().map(|it| (it.target, it.preset, it.trigger)).collect::<Vec<_>>()
+    };
+    let part = |index| Target::Paragraphs(two, index, index);
+    let expected = [
+        (Target::Body(two), fly.id, Trigger::Click),
+        (part(0), fly.id, Trigger::With),
+        (part(1), fly.id, Trigger::Click),
+        (part(2), fly.id, Trigger::Click),
+        (Target::Shape(two), spin.id, Trigger::Click),
+    ];
+    assert_eq!(targets(&editor), expected);
+    let effects = editor.selected_effects();
+    assert!(effects.iter().all(|effect| effect.delay == 250.0) && effects[0].subtype == fly.options[1].subtype());
+    // A shape without a text comes as one, also on another slide.
+    editor.new_slide(None);
+    let three = add(&mut editor, place(100, 100, 100, 100));
+    assert!(editor.paste_effects(&copied));
+    let whole = Target::Shape(three);
+    assert_eq!(targets(&editor), [(whole.clone(), fly.id, Trigger::Click), (whole, spin.id, Trigger::Click)]);
+    assert_eq!(editor.document().slide(0).shapes.iter().filter(|shape| shape.id == one).count(), 1);
+    check(&editor);
 }
 
 #[test]

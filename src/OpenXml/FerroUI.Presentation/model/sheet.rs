@@ -84,7 +84,7 @@ impl Background {
         Background::Own { fill: Fill::Solid(color), effects: Some(Arc::default()), shades_to_title: false }
     }
 
-    fn read(element: &Element) -> Option<Self> {
+    pub(super) fn read(element: &Element) -> Option<Self> {
         element.elements().find_map(|child| match &*child.local {
             "bgPr" => Some(Background::Own {
                 fill: Fill::find(child).unwrap_or(Fill::None),
@@ -96,7 +96,7 @@ impl Background {
         })
     }
 
-    fn write(&self) -> Element {
+    pub(super) fn write(&self) -> Element {
         let child = match self {
             Background::Own { fill, effects, shades_to_title } => {
                 let mut element = Element::new(Ns::P, "bgPr").with_child(fill.write());

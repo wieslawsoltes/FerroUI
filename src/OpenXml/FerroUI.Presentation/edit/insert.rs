@@ -92,7 +92,7 @@ impl Editor {
     }
 
     /// A fill with a picture for the sheet that is edited.
-    fn picture_blip(&mut self, data: &Arc<[u8]>) -> Option<Blip> {
+    pub(super) fn picture_blip(&mut self, data: &Arc<[u8]>) -> Option<Blip> {
         let (content_type, extension) = image_type(data)?;
         let uri = self.state.document.add_media(Arc::clone(data), extension, content_type);
         let id = self.change_sheet(|sheet| sheet.relate(rel::IMAGE, &uri))?;

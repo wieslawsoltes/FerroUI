@@ -419,6 +419,19 @@ impl Presentation {
         id
     }
 
+    /// Gives a slide another identifier, when no slide has it.
+    pub(super) fn set_slide_id(&mut self, index: usize, id: u32) {
+        let Some(old) = self.slide_id(index).filter(|_| self.index_of(id).is_none()) else { return };
+        let sheet = self.slide(index);
+        self.slides[index] = SheetEntry::changed(id, sheet);
+        let mut sections = self.sections();
+        if !sections.is_empty() {
+            let all = sections.iter_mut().flat_map(|section| &mut section.slides);
+            all.filter(|slide| **slide == old).for_each(|slide| *slide = id);
+            self.set_sections(&sections);
+        }
+    }
+
     /// Inserts a copy of a slide behind it, and returns its index.
     pub fn duplicate_slide(&mut self, index: usize) -> Option<usize> {
         self.copy_of_slide(index)

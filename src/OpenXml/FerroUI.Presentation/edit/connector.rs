@@ -279,6 +279,61 @@ impl Editor {
         })
     }
 
+    /// The connectors between two shapes that are selected or hold on to a selected shape.
+    fn held_connectors(&self) -> Vec<u32> {
+        let selected = self.leaves();
+        let mut connectors = Vec::new();
+        self.sheet().visit(&mut |shape| {
+            let ends = shape.connections();
+            let is_chosen = || {
+                let holds = |end: &Connection| selected.contains(&end.shape);
+                selected.contains(&shape.id) || ends.iter().flatten().any(holds)
+            };
+            if shape.content == ShapeContent::Connector && ends.iter().all(Option::is_some) && is_chosen() {
+                connectors.push(shape.id);
+            }
+        });
+        connectors
+    }
+
+    pub fn can_reroute_connectors(&self) -> bool {
+        !self.held_connectors().is_empty()
+    }
+
+    /// Lets the connectors that are selected, or that hold on to the selected shapes, take the
+    /// shortest way between their shapes.
+    pub fn reroute_connectors(&mut self) -> bool {
+        let connectors = self.held_connectors();
+        self.run("Reroute Connectors", None, |editor| {
+            let laid = editor.laid();
+            let mut is_changed = false;
+            for id in connectors {
+                let Some(connector) = laid.shape(id) else { continue };
+                let old = connector.shape.connections();
+                let [Some(start), Some(end)] = old else { continue };
+                let sites = |shape: u32| {
+                    let count = laid.shape(shape).map_or(0, |laid| laid.geometry.connections.len());
+                    let all = (0..count as u32).map(move |site| Connection { shape, site });
+                    all.filter_map(|connection| Some((connection, port(&laid, connection)?))).collect::<Vec<_>>()
+                };
+                let (from, to) = (sites(start.shape), sites(end.shape));
+                let pairs = from.iter().flat_map(|one| to.iter().map(move |two| (one, two)));
+                let length = |one: &Port, two: &Port| (one.point.x - two.point.x).hypot(one.point.y - two.point.y);
+                let shortest =
+                    pairs.min_by(|one, two| length(&one.0 .1, &one.1 .1).total_cmp(&length(&two.0 .1, &two.1 .1)));
+                let Some((one, two)) = shortest else { continue };
+                let new = [Some(one.0), Some(two.0)];
+                if new == old {
+                    continue;
+                }
+                editor.change_sheet(|sheet| sheet.change_shape(id, |shape| shape.set_connections(new)));
+                editor.place_connector(connector, one.1, two.1);
+                is_changed = true;
+            }
+            is_changed
+        })
+    }
+
     /// Gives the selected connectors another form.
     pub fn set_connector_kind(&mut self, kind: ConnectorKind) -> bool {
         self.run("Connector Type", None, |editor| {

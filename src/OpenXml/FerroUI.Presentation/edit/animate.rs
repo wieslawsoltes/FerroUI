@@ -149,7 +149,86 @@ fn keep_values(effects: &mut [Effect], old: &Effect) {
     }
 }
 
+/// The effects of a shape, to give them to others.
+#[derive(Clone, Debug)]
+pub struct CopiedEffects(Vec<CopiedEffect>);
+
+#[derive(Clone, Debug)]
+struct CopiedEffect {
+    /// The first of the effects for the parts of the shape.
+    first: Effect,
+    build: EffectBuild,
+}
+
+impl CopiedEffect {
+    /// The effect for another shape, in the same parts if it has them.
+    fn effects(&self, animated: &Animated) -> Vec<Effect> {
+        let preset = Preset::of(&self.first).filter(|_| self.build != EffectBuild::AsOne);
+        let Some(preset) = preset.filter(|_| animated.builds().contains(&self.build)) else {
+            return vec![self.first.with_target(Target::Shape(animated.shape.id))];
+        };
+        let option = preset.options.iter().copied().find(|option| option.subtype() == self.first.subtype);
+        let mut effects = animated.effects(preset, option, self.first.trigger, self.build);
+        keep_values(&mut effects, &self.first);
+        effects
+    }
+}
+
+/// The parts that the effects are about.
+fn build_of<'a>(effects: impl IntoIterator<Item = &'a Effect>) -> Option<EffectBuild> {
+    effects.into_iter().find_map(|effect| match &effect.target {
+        Target::Paragraphs(..) => Some(EffectBuild::Paragraphs),
+        Target::Chart(_, step) => step.build_kind().map(EffectBuild::Chart),
+        Target::Diagram(..) => Some(EffectBuild::Nodes),
+        _ => None,
+    })
+}
+
 impl Editor {
+    /// The effects of the first selected shape that has some.
+    pub fn copy_effects(&self) -> Option<CopiedEffects> {
+        let effects = self.selected_effects();
+        let source = effects.iter().find(|effect| effect.class != EffectClass::Media)?.target.shape();
+        let mut copied: Vec<CopiedEffect> = Vec::new();
+        let mut groups = Vec::new();
+        for effect in &effects {
+            if effect.class == EffectClass::Media || effect.target.shape() != source {
+                continue;
+            }
+            // The parts of a shape have the same effect, one after the other.
+            let key = (effect.group, effect.class, effect.preset);
+            if groups.contains(&key) && !matches!(effect.target, Target::Shape(_)) {
+                continue;
+            }
+            groups.push(key);
+            let same = effects
+                .iter()
+                .filter(|other| other.target.shape() == source && (other.group, other.class, other.preset) == key);
+            let build = build_of(same).unwrap_or(EffectBuild::AsOne);
+            copied.push(CopiedEffect { first: effect.clone(), build });
+        }
+        Some(CopiedEffects(copied))
+    }
+
+    /// Gives the selected shapes the effects of another one in the place of theirs.
+    pub fn paste_effects(&mut self, copied: &CopiedEffects) -> bool {
+        let shapes = self.animated_shapes();
+        if shapes.is_empty() {
+            return false;
+        }
+        self.change_timing("Animation Painter", |timing| {
+            timing.put_effects(&shapes, false, |animated, _, group| {
+                let mut effects = Vec::new();
+                for (index, copied) in copied.0.iter().enumerate() {
+                    let mut own = copied.effects(animated);
+                    own.iter_mut().for_each(|effect| effect.group = group + index as u32);
+                    effects.append(&mut own);
+                }
+                effects
+            });
+        })
+    }
+
     /// Gives the selected shapes an effect of the gallery, in the place of those they have or, when
     /// it `adds`, after them. Without a preset the effects go. The content of a slide with more than
     /// one paragraph comes paragraph by paragraph.
@@ -165,31 +244,18 @@ impl Editor {
             });
         };
         self.change_timing("Animation", |timing| {
-            // What plays a sound or a video stays.
-            let is_own = |effect: &Effect| {
-                effect.class != EffectClass::Media && effect.target.shape().is_some_and(|id| ids.contains(&id))
-            };
-            // A new effect has the place of the one before.
-            let place = timing.effects.iter().position(is_own).filter(|_| !adds).unwrap_or(timing.effects.len());
-            if !adds {
-                timing.retain_effects(&|effect| !is_own(effect));
-            }
-            let mut effects: Vec<Effect> = Vec::new();
-            for animated in &shapes {
+            timing.put_effects(&shapes, adds, |animated, is_first, group| {
                 let shape = &animated.shape;
                 let is_content = shape.placeholder.as_ref().is_some_and(|placeholder| placeholder.kind.is_body());
                 let build = match is_content && paragraphs(shape).len() > 1 {
                     true => EffectBuild::Paragraphs,
                     false => EffectBuild::AsOne,
                 };
-                let trigger = if effects.is_empty() { Trigger::Click } else { Trigger::With };
-                let group = timing.free_group(shape.id);
+                let trigger = if is_first { Trigger::Click } else { Trigger::With };
                 let mut own = animated.effects(preset, option, trigger, build);
                 own.iter_mut().for_each(|effect| effect.group = group);
-                effects.append(&mut own);
-            }
-            let place = place.min(timing.effects.len());
-            timing.effects.splice(place..place, effects);
+                own
+            });
         })
     }
 
@@ -262,13 +328,7 @@ impl Editor {
     /// In which parts the selected shapes come now.
     pub fn effect_build(&self) -> Option<EffectBuild> {
         let effects = self.selected_effects();
-        let of = |effect: &Effect| match &effect.target {
-            Target::Paragraphs(..) => Some(EffectBuild::Paragraphs),
-            Target::Chart(_, step) => step.build_kind().map(EffectBuild::Chart),
-            Target::Diagram(..) => Some(EffectBuild::Nodes),
-            _ => None,
-        };
-        let build = effects.iter().find_map(of);
+        let build = build_of(&effects);
         if build == Some(EffectBuild::Nodes) {
             let levels = self.animated_shapes().into_iter().next()?.nodes;
             let level = |effect: &Effect| match &effect.target {
@@ -334,6 +394,34 @@ impl Editor {
 }
 
 impl Timing {
+    /// Gives shapes new effects in the place of those they have or, when it `adds`, after all.
+    /// `make` gets each shape, whether it is the first one, and the number for its effects.
+    fn put_effects(
+        &mut self,
+        shapes: &[Animated],
+        adds: bool,
+        mut make: impl FnMut(&Animated, bool, u32) -> Vec<Effect>,
+    ) {
+        // What plays a sound or a video stays.
+        let is_own = |effect: &Effect| {
+            let id = effect.target.shape();
+            effect.class != EffectClass::Media && shapes.iter().any(|animated| id == Some(animated.shape.id))
+        };
+        // A new effect has the place of the one before.
+        let place = self.effects.iter().position(is_own).filter(|_| !adds).unwrap_or(self.effects.len());
+        if !adds {
+            self.retain_effects(&|effect| !is_own(effect));
+        }
+        let mut effects: Vec<Effect> = Vec::new();
+        for animated in shapes {
+            let group = self.free_group(animated.shape.id);
+            let mut own = make(animated, effects.is_empty(), group);
+            effects.append(&mut own);
+        }
+        let place = place.min(self.effects.len());
+        self.effects.splice(place..place, effects);
+    }
+
     /// Keeps only some effects, and the interactions that still have one.
     fn retain_effects(&mut self, keep: &dyn Fn(&Effect) -> bool) {
         self.effects.retain(keep);

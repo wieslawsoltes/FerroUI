@@ -1,6 +1,7 @@
 //! The document: what is in a presentation, and how it is read and written.
 
 mod comments;
+mod compare;
 mod context;
 mod design;
 pub(crate) mod diagram;
@@ -23,6 +24,7 @@ mod zoom;
 
 pub(crate) use comments::new_guid;
 pub use comments::{Comment, CommentAuthor, CommentStatus};
+pub use compare::{Difference, DifferenceKind};
 pub use context::SheetContext;
 pub use design::Design;
 pub use diagram::DiagramFrame;

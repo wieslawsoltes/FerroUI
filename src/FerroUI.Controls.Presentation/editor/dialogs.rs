@@ -18,11 +18,12 @@ use ferroui_controls::{
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
-use ferroui_presentation::edit::{FooterDate, Footers, PaperFooters};
+use ferroui_presentation::edit::{Album, AlbumFrame, AlbumLayout, FooterDate, Footers, PaperFooters};
 use ferroui_presentation::model::{CustomShow, Presentation, Section, SheetRef, SizeMode, ZoomTarget};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The question that is open.
 pub(super) struct Dialog {
@@ -802,6 +803,61 @@ impl PresentationEditor {
                 };
                 editor.insert_zooms(&targets)
             })
+        })
+    }
+
+    /// Asks for the order of the pictures of an album, each a file with its name, and how its slides
+    /// look.
+    pub fn ask_for_album(&self, pictures: Vec<(Arc<[u8]>, String)>) -> bool {
+        let Some(session) = self.session() else { return false };
+        let questions = Questions::new();
+        let list = ListBox::new();
+        list.set_max_height(220.0);
+        list.set_min_width(300.0);
+        AutomationProperties::set_name(&list, Some("Pictures in the album"));
+        let pictures = Rc::new(RefCell::new(pictures));
+        for (_, name) in pictures.borrow().iter() {
+            list.items().add(Some(Rc::new(name.clone())));
+        }
+        list.set_selected_index(0);
+        let order = StackPanel::new();
+        order.set_orientation(Orientation::Horizontal);
+        order.set_spacing(6.0);
+        for (name, step) in [("Move Up", -1), ("Move Down", 1), ("Remove", 0)] {
+            let (list, pictures) = (list.downgrade(), Rc::clone(&pictures));
+            order.children().add(button(name, move || {
+                let Some(list) = list.upgrade() else { return };
+                let mut pictures = pictures.borrow_mut();
+                let count = pictures.len();
+                let Some(from) = usize::try_from(list.selected_index()).ok().filter(|from| *from < count) else {
+                    return;
+                };
+                let Some(to) = from.checked_add_signed(step).filter(|to| *to < count) else { return };
+                let picture = pictures.remove(from);
+                list.items().remove_at(from);
+                if step != 0 {
+                    list.items().insert(to, Some(Rc::new(picture.1.clone())));
+                    pictures.insert(to, picture);
+                }
+                list.set_selected_index(to.min(pictures.len().saturating_sub(1)) as i32);
+            }));
+        }
+        questions.add(label("Pictures in the album"));
+        questions.add(list);
+        questions.add(order);
+        let layout = questions.choice("Picture layout", &AlbumLayout::ALL.map(AlbumLayout::name), 1);
+        let frame = questions.choice("Frame shape", &AlbumFrame::ALL.map(AlbumFrame::name), 0);
+        let title = questions.text("Title", "Photo Album");
+        let captions = questions.check("Captions below all pictures", false);
+        self.ask("Photo Album", &questions, &[("Create", false)], None, move |_, _| {
+            let album = Album {
+                pictures: pictures.borrow().clone(),
+                title: text_of(&title),
+                layout: AlbumLayout::ALL[index_of(&layout).min(3)],
+                frame: AlbumFrame::ALL[index_of(&frame).min(3)],
+                has_captions: is_on(&captions),
+            };
+            album.pictures.is_empty() || session.edit(|editor| editor.insert_album(&album))
         })
     }
 

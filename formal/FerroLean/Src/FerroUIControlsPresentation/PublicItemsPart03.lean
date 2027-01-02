@@ -8,6 +8,17 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `show/host.rs`: its 4 public items have different names. -/
+theorem show_host_public_items : ([
+    "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views"] : List String).Nodup := by
+  decide
+
+/-- `show/ink.rs`: its 10 public items have different names. -/
+theorem show_ink_public_items : ([
+    "InkStroke", "InkStroke::new", "InkStroke::add", "InkStroke::is_near", "Overlay", "ShowInkLayer",
+    "ShowInkLayer::construct", "ShowInkLayer::new", "ShowInkLayer::of", "ShowInkLayer::set_session"] : List String).Nodup := by
+  decide
+
 /-- `show/media_player.rs`: its 2 public items have different names. -/
 theorem show_media_player_public_items : ([
     "MediaElementPlayers", "MediaElementPlayers::new"] : List String).Nodup := by

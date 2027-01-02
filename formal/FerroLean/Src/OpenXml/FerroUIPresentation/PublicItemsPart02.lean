@@ -8,12 +8,41 @@
 
 namespace FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02
 
+set_option maxRecDepth 4000 in
+/-- `edit/text.rs`: its 52 public items have different names. -/
+theorem edit_text_public_items : ([
+    "Motion", "LetterCase", "TextFormat", "TextLook", "TextView", "TextView::layout", "TextView::to_sheet",
+    "TextView::shape", "Editor::text_view", "Editor::text_body", "Editor::edited_text", "Editor::change_body",
+    "Editor::edit_shape", "Editor::leave_text", "Editor::position_at", "Editor::move_caret",
+    "Editor::is_right_to_left", "Editor::set_text_selection", "Editor::select_all", "Editor::insert_text",
+    "Editor::edit_selected", "Editor::insert_break", "Editor::delete_text", "Editor::text_targets",
+    "Editor::color_of", "Editor::text_color", "Editor::look_at", "Editor::text_format",
+    "Editor::change_characters", "Editor::format_characters", "Editor::toggle_bold", "Editor::toggle_italic",
+    "Editor::toggle_underline", "Editor::toggle_strike", "Editor::toggle_baseline", "Editor::theme_fonts",
+    "Editor::font", "Editor::set_font", "Editor::set_font_size", "Editor::step_size", "Editor::clear_format",
+    "Editor::change_case", "Editor::change_paragraphs", "Editor::format_paragraphs", "Editor::align_text",
+    "Editor::change_text_box", "Editor::bend_text", "Editor::anchor_text", "Editor::turn_text",
+    "Editor::set_columns", "Editor::set_autofit", "Editor::insert_field"] : List String).Nodup := by
+  decide
+
+/-- `edit/zoom.rs`: its 9 public items have different names. -/
+theorem edit_zoom_public_items : ([
+    "Drawn", "Editor::insert_zooms", "Editor::insert_summary", "Editor::zoom", "Editor::change_zooms",
+    "Editor::reset_zoom_pictures", "Editor::update_zooms", "Editor::zooms_version", "Editor::update_zooms_on"] : List String).Nodup := by
+  decide
+
 /-- `model/comments.rs`: its 12 public items have different names. -/
 theorem model_comments_public_items : ([
     "CommentStatus", "CommentAuthor", "Comment", "Comment::new", "new_guid",
     "Presentation::has_threaded_comments", "Presentation::comment_authors", "Presentation::comment_author",
     "Presentation::new_comment_id", "Presentation::comments", "Presentation::set_comments",
     "Presentation::use_threaded_comments"] : List String).Nodup := by
+  decide
+
+/-- `model/compare.rs`: its 6 public items have different names. -/
+theorem model_compare_public_items : ([
+    "DifferenceKind", "Difference", "Difference::label", "comparable", "Presentation::differences",
+    "Presentation::take_difference"] : List String).Nodup := by
   decide
 
 /-- `model/context.rs`: its 12 public items have different names. -/
@@ -47,12 +76,13 @@ theorem model_file_kind_public_items : ([
     "Presentation::has_macros", "Presentation::save_as", "ThemeFile", "ThemeFile::open"] : List String).Nodup := by
   decide
 
-/-- `model/import.rs`: its 12 public items have different names. -/
+/-- `model/import.rs`: its 19 public items have different names. -/
 theorem model_import_public_items : ([
-    "PasteLook", "forget_links", "baked", "released", "Presentation::is_same_document",
-    "Presentation::import_shapes", "Presentation::import_text", "Presentation::import_slides",
-    "Presentation::add_design", "Presentation::apply_design", "Presentation::remove_unused_masters",
-    "Presentation::copy_of_slide"] : List String).Nodup := by
+    "PasteLook", "PartCopier", "PartCopier::new", "PartCopier::of_version", "PartCopier::relate",
+    "forget_links", "baked", "released", "Presentation::is_same_document", "Presentation::import_shapes",
+    "Presentation::copy_shapes", "Presentation::import_text", "Presentation::import_slides",
+    "Presentation::alike_layout", "Presentation::master_like", "Presentation::add_design",
+    "Presentation::apply_design", "Presentation::remove_unused_masters", "Presentation::copy_of_slide"] : List String).Nodup := by
   decide
 
 /-- `model/legacy.rs`: its 1 public item has a name. -/
@@ -66,10 +96,10 @@ theorem model_lists_public_items : ([
     "Guide", "Guide::read", "Guide::write"] : List String).Nodup := by
   decide
 
-/-- `model/mod.rs`: its 19 items have different names. -/
+/-- `model/mod.rs`: its 20 items have different names. -/
 theorem model_mod_items : ([
-    "comments", "context", "design", "diagram", "equation", "file_kind", "import", "legacy", "lists", "paper",
-    "placeholder", "presentation", "protection", "scale", "shape", "sheet", "template", "tests", "zoom"] : List String).Nodup := by
+    "comments", "compare", "context", "design", "diagram", "equation", "file_kind", "import", "legacy", "lists",
+    "paper", "placeholder", "presentation", "protection", "scale", "shape", "sheet", "template", "tests", "zoom"] : List String).Nodup := by
   decide
 
 /-- `model/paper.rs`: its 8 public items have different names. -/
@@ -225,36 +255,6 @@ theorem timing_behavior_public_items : ([
     "Behavior::write", "Behavior::with_target", "Behavior::length", "Behavior::scaled", "Behavior::progress",
     "Behavior::changed", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold",
     "Build::after", "Build::names", "Build::additive", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
-  decide
-
-/-- `timing/formula.rs`: its 2 public items have different names. -/
-theorem timing_formula_public_items : ([
-    "Variables", "evaluate"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `timing/mod.rs`: its 31 public items have different names. -/
-theorem timing_mod_public_items : ([
-    "EffectClass", "Trigger", "ChartStep", "ChartStep::build_kind", "Target", "Target::shape", "Target::read",
-    "Target::write", "p", "time", "delay", "conditions", "Repeat", "Iterate", "Effect", "Effect::duration",
-    "Effect::set_duration", "Effect::whole_duration", "Effect::with_target", "Interaction", "MediaNode",
-    "MediaNode::new", "Timing", "Timing::read", "Timing::is_empty", "Timing::all", "Timing::write",
-    "Timing::free_group", "Timing::retain_shapes", "Timing::append", "Timing::map_shapes"] : List String).Nodup := by
-  decide
-
-/-- `timing/presets.rs`: its 22 public items have different names. -/
-theorem timing_presets_public_items : ([
-    "EffectOption", "EffectOption::subtype", "EffectOption::name", "Preset", "Preset::all", "Preset::of",
-    "Preset::find", "Preset::build", "Effect::along_path", "Effect::media", "Effect::media_command",
-    "Effect::name", "Effect::set_path", "Effect::path", "Effect::color", "Effect::set_color",
-    "Effect::by_paragraph", "ChartBuild", "Effect::by_chart_part", "Effect::by_diagram_shape", "MediaCommand",
-    "MediaCommand::name"] : List String).Nodup := by
-  decide
-
-/-- `transition/draw.rs`: its 7 public items have different names. -/
-theorem transition_draw_public_items : ([
-    "Frame", "Frame::new", "smooth", "TransitionKind::is_of_pictures", "TransitionKind::moves_content",
-    "TransitionKind::chosen", "TransitionKind::draw"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart02

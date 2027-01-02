@@ -337,6 +337,7 @@ const ELSEWHERE: &[EditorCommand] = {
         C::Duplicate,
         C::Delete,
         C::FormatPainterLocked,
+        C::AnimationPainterLocked,
         C::CopyFormat,
         C::PasteFormat,
         C::DeleteSlide,

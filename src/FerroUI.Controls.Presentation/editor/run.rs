@@ -291,6 +291,15 @@ impl PresentationEditor {
                     _ => self.take_tool(EditorTool::FormatPainter { keeps: command == C::FormatPainterLocked }),
                 }
             }
+            C::AnimationPainter | C::AnimationPainterLocked => {
+                if matches!(canvas.tool(), EditorTool::AnimationPainter { .. }) {
+                    canvas.set_tool(EditorTool::Select);
+                    return true;
+                }
+                let Some(effects) = session.read(|editor| editor.copy_effects()) else { return false };
+                session.set_copied_effects(Some(Rc::new(effects)));
+                self.take_tool(EditorTool::AnimationPainter { keeps: command == C::AnimationPainterLocked })
+            }
             C::PasteFormat => {
                 let Some(format) = session.copied_format() else { return false };
                 session.edit(|editor| editor.paste_format(&format))
@@ -382,6 +391,7 @@ impl PresentationEditor {
             }),
             // Insert
             C::InsertPicture => self.insert_picture_files(),
+            C::PhotoAlbum => self.choose_album_pictures(),
             C::InsertVideo => self.insert_media_file(true),
             C::InsertAudio => self.insert_media_file(false),
             C::InsertSummaryZoom => self.ask_for_zooms(ZoomKind::Summary),
@@ -437,6 +447,7 @@ impl PresentationEditor {
             C::DiagramTextPane => self.toggle_pane(EditorPane::DiagramText),
             C::Spelling => self.toggle_pane(EditorPane::Spelling),
             C::CheckAccessibility => self.toggle_pane(EditorPane::Accessibility),
+            C::Compare => self.toggle_pane(EditorPane::Compare),
             C::InspectDocument => self.ask_to_inspect(),
             C::CheckSpelling => self.change_view(session, |view| view.checks_spelling = !view.checks_spelling),
             C::SkipSpelling => edit(&|editor| editor.toggle_proof()),
@@ -458,6 +469,8 @@ impl PresentationEditor {
             C::SendBackward => edit(&|editor| editor.order_shapes(Order::Backward)),
             C::Group => edit(&|editor| editor.group()),
             C::Ungroup => edit(&|editor| editor.ungroup()),
+            C::Regroup => edit(&|editor| editor.regroup()),
+            C::RerouteConnectors => edit(&|editor| editor.reroute_connectors()),
             C::EditPoints => {
                 canvas.toggle_points();
                 canvas.focus()

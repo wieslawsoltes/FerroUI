@@ -198,14 +198,24 @@ impl PresentationEditor {
 
     /// Asks for a presentation and shows its slides, to take some of them.
     pub(crate) fn browse_for_slides(&self) -> bool {
-        self.run_files("Reuse Slides", |this, _, storage| async move {
+        self.with_presentation("Reuse Slides", |this, name, document| this.reuse_slides(name, document))
+    }
+
+    /// Asks for another version of the presentation, to show what it has changed.
+    pub(crate) fn browse_for_version(&self) -> bool {
+        self.with_presentation("Compare", |this, name, document| this.compare_with(name, document))
+    }
+
+    /// Asks for a presentation and does something with it.
+    fn with_presentation(&self, title: &'static str, take: fn(&Self, &str, Presentation)) -> bool {
+        self.run_files(title, move |this, _, storage| async move {
             let options = FilePickerOpenOptions::new().with_file_type_filter(vec![presentations()]);
             let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
             let name = file.name();
-            this.unlock("Reuse Slides", &file.name(), data, move |this, data, _| {
-                this.reuse_slides(&name, Presentation::open(data).map_err(|error| error.to_string())?);
+            this.unlock(title, &file.name(), data, move |this, data, _| {
+                take(this, &name, Presentation::open(data).map_err(|error| error.to_string())?);
                 Ok(())
             })
         })
@@ -376,6 +386,27 @@ impl PresentationEditor {
     pub(super) fn insert_picture_files(&self) -> bool {
         self.with_pictures("Insert Picture", true, |editor, data, name| {
             editor.insert_picture(data, name, None).is_some()
+        })
+    }
+
+    /// Asks for the pictures of an album, and then how its slides look.
+    pub(super) fn choose_album_pictures(&self) -> bool {
+        self.run_files("Photo Album", |this, session, storage| async move {
+            let options =
+                FilePickerOpenOptions::new().with_allow_multiple(true).with_file_type_filter(vec![pictures()]);
+            let files = storage.open_file_picker_async(options).await.map_err(|error| error.to_string())?;
+            let mut album = Vec::new();
+            for file in &files {
+                let data: Arc<[u8]> = read(file).await.map_err(|error| error.to_string())?.into();
+                if session.read(|editor| editor.image_size(&data).is_none()) {
+                    return Err(format!("{} is not a picture that can be shown.", file.name()));
+                }
+                album.push((data, stem_of(file)));
+            }
+            if !album.is_empty() {
+                this.ask_for_album(album);
+            }
+            Ok(())
         })
     }
 

@@ -23,7 +23,7 @@ theorem editor_comments_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `editor/dialogs.rs`: its 25 public items have different names. -/
+/-- `editor/dialogs.rs`: its 26 public items have different names. -/
 theorem editor_dialogs_public_items : ([
     "Dialog", "Questions", "Questions::new", "Questions::add", "Questions::text", "Questions::check",
     "Questions::choice", "ZoomKind", "PresentationEditor::ask", "PresentationEditor::accept_dialog",
@@ -33,17 +33,19 @@ theorem editor_dialogs_public_items : ([
     "PresentationEditor::ask_for_split", "PresentationEditor::ask_for_link",
     "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
     "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_zooms",
-    "PresentationEditor::ask_for_custom_shows", "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
+    "PresentationEditor::ask_for_album", "PresentationEditor::ask_for_custom_shows",
+    "PresentationEditor::ask_for_fonts"] : List String).Nodup := by
   decide
 
-/-- `editor/files.rs`: its 19 public items have different names. -/
+/-- `editor/files.rs`: its 21 public items have different names. -/
 theorem editor_files_public_items : ([
     "PresentationEditor::new_presentation", "PresentationEditor::open_path", "PresentationEditor::open_file",
     "PresentationEditor::browse_for_theme", "PresentationEditor::browse_for_slides",
-    "PresentationEditor::save_file", "PresentationEditor::save_then", "PresentationEditor::export_pdf",
-    "PresentationEditor::export_selection", "PresentationEditor::print_options",
-    "PresentationEditor::set_print_options", "PresentationEditor::print", "PresentationEditor::export_pictures",
-    "PresentationEditor::insert_picture_files", "PresentationEditor::ask_for_diagram_picture",
+    "PresentationEditor::browse_for_version", "PresentationEditor::save_file", "PresentationEditor::save_then",
+    "PresentationEditor::export_pdf", "PresentationEditor::export_selection",
+    "PresentationEditor::print_options", "PresentationEditor::set_print_options", "PresentationEditor::print",
+    "PresentationEditor::export_pictures", "PresentationEditor::insert_picture_files",
+    "PresentationEditor::choose_album_pictures", "PresentationEditor::ask_for_diagram_picture",
     "PresentationEditor::change_picture_file", "PresentationEditor::fill_with_picture_file",
     "PresentationEditor::insert_media_file", "PresentationEditor::open_link"] : List String).Nodup := by
   decide
@@ -90,9 +92,10 @@ theorem editor_protection_public_items : ([
     "PresentationEditor::ask_for_write_password", "Questions::password", "Questions::error"] : List String).Nodup := by
   decide
 
-/-- `editor/reuse.rs`: its 6 public items have different names. -/
+/-- `editor/reuse.rs`: its 8 public items have different names. -/
 theorem editor_reuse_public_items : ([
-    "SlideSource", "PresentationEditor::reuse_slides", "PresentationEditor::slide_source",
+    "SlideSource", "PresentationEditor::reuse_slides", "PresentationEditor::compare_with",
+    "PresentationEditor::compared_version", "PresentationEditor::slide_source",
     "PresentationEditor::source_changed", "PresentationEditor::insert_source_slides",
     "PresentationEditor::apply_source_design"] : List String).Nodup := by
   decide
@@ -198,6 +201,11 @@ theorem panes_comments_public_items : ([
     "CommentsPane", "CommentsPane::create"] : List String).Nodup := by
   decide
 
+/-- `panes/compare.rs`: its 2 public items have different names. -/
+theorem panes_compare_public_items : ([
+    "ComparePane", "ComparePane::create"] : List String).Nodup := by
+  decide
+
 /-- `panes/diagram.rs`: its 2 public items have different names. -/
 theorem panes_diagram_public_items : ([
     "DiagramPane", "DiagramPane::create"] : List String).Nodup := by
@@ -216,6 +224,11 @@ theorem panes_format_public_items : ([
 /-- `panes/mod.rs`: its 4 public items have different names. -/
 theorem panes_mod_public_items : ([
     "Pane", "create", "flat_button", "frame"] : List String).Nodup := by
+  decide
+
+/-- `panes/quiet.rs`: its 4 public items have different names. -/
+theorem panes_quiet_public_items : ([
+    "WhenQuiet", "WhenQuiet::new", "WhenQuiet::changed", "WhenQuiet::stop"] : List String).Nodup := by
   decide
 
 /-- `panes/reuse.rs`: its 2 public items have different names. -/
@@ -241,17 +254,6 @@ theorem panes_spelling_public_items : ([
 /-- `panes/text.rs`: its 3 public items have different names. -/
 theorem panes_text_public_items : ([
     "add_characters", "add_bullets", "add_paragraph"] : List String).Nodup := by
-  decide
-
-/-- `show/host.rs`: its 4 public items have different names. -/
-theorem show_host_public_items : ([
-    "ShowHost", "ShowHost::start", "ShowHost::session", "ShowHost::views"] : List String).Nodup := by
-  decide
-
-/-- `show/ink.rs`: its 10 public items have different names. -/
-theorem show_ink_public_items : ([
-    "InkStroke", "InkStroke::new", "InkStroke::add", "InkStroke::is_near", "Overlay", "ShowInkLayer",
-    "ShowInkLayer::construct", "ShowInkLayer::new", "ShowInkLayer::of", "ShowInkLayer::set_session"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart02

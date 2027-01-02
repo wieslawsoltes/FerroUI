@@ -106,8 +106,10 @@ history until it is taken.
 - **Shapes:** every property of their look; their points; union, combination, fragments, intersection
   and subtraction of several; alignment with smart guides, the grid and guides of one's own. An
   eyedropper takes a color from the slide. A shape, a line or a text box can be what new ones look like.
+  Shapes that were a group are put together again, and connectors find the shortest way.
 - **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
-  files. Shapes, text and slides can be pasted as a picture.
+  files. Shapes, text and slides can be pasted as a picture. A photo album makes slides from picture
+  files, with one, two or four on each.
 - **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
   that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
   Numbering…* and *Paragraph…* open all of their properties in the format pane.
@@ -119,9 +121,13 @@ history until it is taken.
 - **Spelling:** wrong words have a wavy line, and a pane goes from one to the next. The words come from
   the [spell checker](../src/FerroUI.Spelling) that the application registers with
   `ferroui_base::platform::register_spell_checker`, or `use_platform_spell_checker()` of the desktop.
-- **Transitions and animations:** all of PowerPoint, with a pane for their order and times, and a
-  preview on the slide.
+- **Transitions and animations:** all of PowerPoint, with a pane for their order and times, a
+  preview on the slide, and a painter that gives the effects of a shape to others.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
+- **Compare:** a pane lists what another version of the presentation has changed, slide by slide and
+  shape by shape, with a picture of each slide as it is there. Every change is accepted or ignored,
+  and accepting is a step that can be undone. Comments are not compared. An application that has the
+  other version already calls `PresentationEditor::compare_with`.
 - **Accessibility:** a pane lists what makes the presentation hard to use for someone, such as pictures
   without a description, slides without a title and text with too little contrast, and helps to fix it.
 - **Actions:** links of text and shapes to pages, files, slides and custom shows, on a click or when

@@ -25,11 +25,17 @@ theorem edit_accessible_public_items : ([
     "Editor::accessibility_issues", "Editor::show_issue", "Editor::set_decorative", "Editor::add_slide_title"] : List String).Nodup := by
   decide
 
-/-- `edit/animate.rs`: its 11 public items have different names. -/
+/-- `edit/album.rs`: its 6 public items have different names. -/
+theorem edit_album_public_items : ([
+    "AlbumLayout", "AlbumLayout::name", "AlbumFrame", "AlbumFrame::name", "Album", "Editor::insert_album"] : List String).Nodup := by
+  decide
+
+/-- `edit/animate.rs`: its 14 public items have different names. -/
 theorem edit_animate_public_items : ([
-    "EffectBuild", "EffectBuild::name", "Editor::animate", "Editor::selected_effects",
-    "Editor::change_effects_of_selected", "Editor::set_effect_option", "Editor::effect_builds",
-    "Editor::effect_build", "Editor::set_effect_build", "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
+    "EffectBuild", "EffectBuild::name", "CopiedEffects", "Editor::copy_effects", "Editor::paste_effects",
+    "Editor::animate", "Editor::selected_effects", "Editor::change_effects_of_selected",
+    "Editor::set_effect_option", "Editor::effect_builds", "Editor::effect_build", "Editor::set_effect_build",
+    "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
   decide
 
 /-- `edit/chart.rs`: its 10 public items have different names. -/
@@ -60,15 +66,21 @@ theorem edit_clipboard_public_items : ([
     "Editor::copy_format", "Editor::paste_format", "Editor::text_place", "CopiedFormat"] : List String).Nodup := by
   decide
 
+/-- `edit/compare.rs`: its 3 public items have different names. -/
+theorem edit_compare_public_items : ([
+    "Editor::differences", "Editor::take_differences", "Editor::show_difference"] : List String).Nodup := by
+  decide
+
 /-- `edit/compress.rs`: its 2 public items have different names. -/
 theorem edit_compress_public_items : ([
     "CompressOptions", "Editor::compress_pictures"] : List String).Nodup := by
   decide
 
-/-- `edit/connector.rs`: its 10 public items have different names. -/
+/-- `edit/connector.rs`: its 12 public items have different names. -/
 theorem edit_connector_public_items : ([
     "ConnectorKind", "ConnectorEnd", "straight", "ends", "Editor::route_connectors", "Editor::insert_connector",
-    "Editor::move_connector_end", "Editor::set_connector_kind", "Editor::connection_near", "Editor::sites_at"] : List String).Nodup := by
+    "Editor::move_connector_end", "Editor::can_reroute_connectors", "Editor::reroute_connectors",
+    "Editor::set_connector_kind", "Editor::connection_near", "Editor::sites_at"] : List String).Nodup := by
   decide
 
 /-- `edit/correct.rs`: its 2 public items have different names. -/
@@ -124,11 +136,11 @@ theorem edit_fit_public_items : ([
     "resized", "Editor::fit"] : List String).Nodup := by
   decide
 
-/-- `edit/insert.rs`: its 19 public items have different names. -/
+/-- `edit/insert.rs`: its 20 public items have different names. -/
 theorem edit_insert_public_items : ([
-    "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::insert_picture",
-    "Editor::paste_picture", "Editor::free_placeholder", "Editor::replace_picture", "Editor::change_pictures",
-    "Editor::correct_pictures", "Editor::crop_picture", "Editor::fill_with_picture",
+    "image_type", "MediaFile", "Editor::image_size", "Editor::picture_size", "Editor::picture_blip",
+    "Editor::insert_picture", "Editor::paste_picture", "Editor::free_placeholder", "Editor::replace_picture",
+    "Editor::change_pictures", "Editor::correct_pictures", "Editor::crop_picture", "Editor::fill_with_picture",
     "Editor::set_background_picture", "Editor::insert_media", "Editor::insert_action_button", "Editor::link",
     "Editor::hover_link", "Editor::set_link", "Editor::hyperlink"] : List String).Nodup := by
   decide
@@ -233,29 +245,6 @@ theorem edit_table_public_items : ([
     "Editor::move_column_line", "Editor::set_row_height", "Editor::set_column_widths",
     "Editor::set_row_heights", "Editor::distribute_columns", "Editor::distribute_rows", "Editor::select_cells",
     "Editor::next_cell", "Editor::move_to_cell_beside"] : List String).Nodup := by
-  decide
-
-set_option maxRecDepth 4000 in
-/-- `edit/text.rs`: its 52 public items have different names. -/
-theorem edit_text_public_items : ([
-    "Motion", "LetterCase", "TextFormat", "TextLook", "TextView", "TextView::layout", "TextView::to_sheet",
-    "TextView::shape", "Editor::text_view", "Editor::text_body", "Editor::edited_text", "Editor::change_body",
-    "Editor::edit_shape", "Editor::leave_text", "Editor::position_at", "Editor::move_caret",
-    "Editor::is_right_to_left", "Editor::set_text_selection", "Editor::select_all", "Editor::insert_text",
-    "Editor::edit_selected", "Editor::insert_break", "Editor::delete_text", "Editor::text_targets",
-    "Editor::color_of", "Editor::text_color", "Editor::look_at", "Editor::text_format",
-    "Editor::change_characters", "Editor::format_characters", "Editor::toggle_bold", "Editor::toggle_italic",
-    "Editor::toggle_underline", "Editor::toggle_strike", "Editor::toggle_baseline", "Editor::theme_fonts",
-    "Editor::font", "Editor::set_font", "Editor::set_font_size", "Editor::step_size", "Editor::clear_format",
-    "Editor::change_case", "Editor::change_paragraphs", "Editor::format_paragraphs", "Editor::align_text",
-    "Editor::change_text_box", "Editor::bend_text", "Editor::anchor_text", "Editor::turn_text",
-    "Editor::set_columns", "Editor::set_autofit", "Editor::insert_field"] : List String).Nodup := by
-  decide
-
-/-- `edit/zoom.rs`: its 9 public items have different names. -/
-theorem edit_zoom_public_items : ([
-    "Drawn", "Editor::insert_zooms", "Editor::insert_summary", "Editor::zoom", "Editor::change_zooms",
-    "Editor::reset_zoom_pictures", "Editor::update_zooms", "Editor::zooms_version", "Editor::update_zooms_on"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.OpenXml.FerroUIPresentation.PublicItemsPart01

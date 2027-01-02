@@ -5,11 +5,13 @@
 //! undo history; the changes of a [gesture](Editor::begin_gesture) are one step together.
 
 mod accessible;
+mod album;
 mod animate;
 mod arrange;
 mod chart;
 mod chart_part;
 mod clipboard;
+mod compare;
 mod compress;
 mod connector;
 mod correct;
@@ -44,7 +46,8 @@ mod zoom;
 mod zoom_tests;
 
 pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel};
-pub use animate::EffectBuild;
+pub use album::{Album, AlbumFrame, AlbumLayout};
+pub use animate::{CopiedEffects, EffectBuild};
 pub use arrange::{Alignment, Order};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use compress::CompressOptions;
@@ -135,6 +138,8 @@ pub struct Editor {
     duplicated: Option<(Vec<u32>, Vec<u32>)>,
     /// The pictures of slides that were made for zooms.
     drawn: Vec<zoom::Drawn>,
+    /// The shapes of groups that were taken apart, and the sheets they are on.
+    ungrouped: Vec<(Arc<str>, Vec<u32>)>,
     /// How often pictures of zooms were drawn again without a command.
     redrawn: u64,
 }
@@ -168,6 +173,7 @@ impl Editor {
             now: None,
             duplicated: None,
             drawn: Vec::new(),
+            ungrouped: Vec::new(),
             redrawn: 0,
         };
         editor.complete_diagrams();

@@ -112,6 +112,10 @@ pub struct EditorStatus {
     pub section: Option<usize>,
     pub shows_master_shapes: bool,
     pub transition: Transition,
+    /// Whether a selected shape was in a group that was taken apart.
+    pub can_regroup: bool,
+    /// Whether connectors between two shapes are selected, or hold on to a selected shape.
+    pub can_reroute: bool,
     /// How many animation effects the slide has, and how many the selected shapes have.
     pub effects: (usize, usize),
     pub comments: usize,
@@ -225,6 +229,8 @@ impl EditorStatus {
                 section: slide.and_then(|slide| document.section_of(slide)),
                 shows_master_shapes: sheet.shows_master_shapes(),
                 transition: editor.transition(),
+                can_regroup: editor.can_regroup(),
+                can_reroute: editor.can_reroute_connectors(),
                 effects: (timing.all().count(), of_shapes.count()),
                 comments: if slide.is_some() { editor.comments().len() } else { 0 },
                 has_link: editor.link().is_some(),
@@ -310,7 +316,7 @@ impl EditorStatus {
             | C::ShowComments
             | C::CommentsPane
             | C::SelectionPane => return true,
-            C::ReuseSlides => return !self.is_master(),
+            C::ReuseSlides | C::Compare => return !self.is_master(),
             C::ShowRulers | C::ShowGridlines | C::ShowGuides | C::SnapToGrid | C::SmartGuides => {
                 return self.is_sheet_shown()
             }
@@ -365,6 +371,7 @@ impl EditorStatus {
             C::TextHorizontal | C::TextRotated90 | C::TextRotated270 | C::TextStacked => has_text,
             C::OneColumn | C::TwoColumns | C::ThreeColumns | C::WrapText => has_text && self.table.is_none(),
             C::AutofitNone | C::AutofitText | C::AutofitShape => has_text && self.table.is_none(),
+            C::PhotoAlbum => !self.is_master(),
             C::InsertPicture | C::InsertVideo | C::InsertAudio => self.is_sheet_shown(),
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
@@ -396,6 +403,8 @@ impl EditorStatus {
             C::MergeUnion | C::MergeCombine | C::MergeFragment | C::MergeIntersect | C::MergeSubtract => {
                 self.can_merge_shapes
             }
+            C::Regroup => self.can_regroup,
+            C::RerouteConnectors => self.can_reroute,
             C::Ungroup => self.shapes.iter().any(|shape| shape.is_group() || shape.diagram().is_some()),
             C::AlignLeft | C::AlignCenter | C::AlignRight | C::AlignTop | C::AlignMiddle | C::AlignBottom => has_shapes,
             C::DistributeHorizontally | C::DistributeVertically => {
@@ -431,6 +440,7 @@ impl EditorStatus {
             C::LayoutTitle | C::LayoutFooters => self.master.is_some(),
             C::LayoutText => matches!(self.sheet, SheetRef::Master(_)),
             C::HideBackgroundGraphics => matches!(self.sheet, SheetRef::Slide(_) | SheetRef::Layout(..)),
+            C::AnimationPainter | C::AnimationPainterLocked => self.effects.1 > 0,
             C::RemoveAnimations | C::MoveAnimationEarlier | C::MoveAnimationLater => self.effects.1 > 0,
         };
         is_open && !self.is_read_only
@@ -485,6 +495,7 @@ impl EditorStatus {
             C::AutofitShape => matches!(body.autofit, Some(Autofit::Shape)),
             C::WrapText => has_text && body.wrap != Some(TextWrap::None),
             C::FormatPainter => matches!(self.tool, EditorTool::FormatPainter { .. }),
+            C::AnimationPainter => matches!(self.tool, EditorTool::AnimationPainter { .. }),
             C::HideSlide => self.is_slide_hidden,
             C::SelectObjects => self.tool == EditorTool::Select,
             C::TextBox => self.tool == EditorTool::TextBox { is_vertical: false },
@@ -547,6 +558,7 @@ impl EditorStatus {
             C::CommentsPane => self.pane == Some(EditorPane::Comments),
             C::SelectionPane => self.pane == Some(EditorPane::Selection),
             C::ReuseSlides => self.pane == Some(EditorPane::Reuse),
+            C::Compare => self.pane == Some(EditorPane::Compare),
             C::EditChartData => self.is_editing_chart_data,
             C::DiagramTextPane => self.pane == Some(EditorPane::DiagramText),
             C::ReverseDiagram => self.diagram.is_some_and(|diagram| diagram.format.is_reversed),
@@ -595,6 +607,7 @@ impl EditorStatus {
                 | C::AutofitShape
                 | C::WrapText
                 | C::FormatPainter
+                | C::AnimationPainter
                 | C::EquationText
                 | C::EquationDisplay
                 | C::HideSlide
@@ -638,6 +651,7 @@ impl EditorStatus {
                 | C::ShowComments
                 | C::Spelling
                 | C::CheckAccessibility
+                | C::Compare
                 | C::CheckSpelling
                 | C::MarkAsFinal
                 | C::SkipSpelling

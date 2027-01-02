@@ -139,6 +139,7 @@ fn commands_run_on_every_kind_of_shape() {
             C::ExportSelection,
             C::Print,
             C::InsertPicture,
+            C::PhotoAlbum,
             C::InsertVideo,
             C::InsertAudio,
             C::ChangePicture,
@@ -232,6 +233,7 @@ fn views_show_their_parts() {
             (C::SelectionPane, EditorPane::Selection),
             (C::ReuseSlides, EditorPane::Reuse),
             (C::CheckAccessibility, EditorPane::Accessibility),
+            (C::Compare, EditorPane::Compare),
             (C::CommentsPane, EditorPane::Comments),
         ] {
             stage.execute(command);
@@ -1771,6 +1773,121 @@ fn a_shape_is_pasted_as_a_picture() {
             // As large as the shape, with its line.
             assert!((pixels_to_emu(300.0)..pixels_to_emu(306.0)).contains(&bounds.width), "{bounds:?}");
         });
+        stage.close();
+    });
+}
+
+#[test]
+fn effects_are_painted_on_what_is_clicked() {
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One");
+        let two = stage.add("");
+        stage.session.edit(|editor| editor.move_shapes(pixels_to_emu(400.0), 0));
+        stage.select(&[one]);
+        let status = || stage.control.status().unwrap();
+        assert!(!status().is_enabled(C::AnimationPainter), "there is nothing to copy");
+        stage.session.edit(|editor| editor.animate(Some(&Preset::all()[1]), None, false));
+        settle();
+        stage.execute(C::AnimationPainter);
+        assert_eq!(status().tool, EditorTool::AnimationPainter { keeps: false });
+        assert!(status().is_checked(C::AnimationPainter));
+        let canvas = stage.control.canvas();
+        let at = canvas.to_canvas(Point::new(650.0, 200.0));
+        stage.click_window(canvas.translate_point(at, &stage.window).unwrap(), NONE);
+        assert_eq!(canvas.tool(), EditorTool::Select);
+        let targets = stage.session.read(|editor| {
+            editor.timing().effects.iter().filter_map(|effect| effect.target.shape()).collect::<Vec<_>>()
+        });
+        assert_eq!(targets, [one, two]);
+        stage.close();
+    });
+}
+
+#[test]
+fn a_group_comes_back_and_connectors_take_the_shortest_way() {
+    run(|| {
+        let stage = stage();
+        let shapes = [stage.add("One"), stage.add("Two")];
+        stage.select(&shapes);
+        stage.execute(C::Group);
+        stage.execute(C::Ungroup);
+        let status = || stage.control.status().unwrap();
+        stage.select(&shapes[..1]);
+        assert!(status().is_enabled(C::Regroup) && !status().is_enabled(C::RerouteConnectors));
+        stage.execute(C::Regroup);
+        assert!(status().is_enabled(C::Ungroup) && !status().is_enabled(C::Regroup));
+        stage.close();
+    });
+}
+
+#[test]
+fn an_album_is_made_from_pictures() {
+    run(|| {
+        let stage = stage();
+        let pictures = ["One", "Two", "Three"].map(|name| (Arc::from(PICTURE), name.to_owned()));
+        let slides = stage.slide_count();
+        assert!(stage.control.ask_for_album(pictures.to_vec()));
+        settle();
+        stage.press("Move Down");
+        stage.press("Move Down");
+        stage.press("Remove");
+        let list = stage.all::<ListBox>().into_iter().find(|list| list.item_count() == 2).unwrap();
+        assert_eq!(list.selected_index(), 1);
+        let layout = stage.all::<ComboBox>().into_iter().find(|choice| choice.item_count() == 4).unwrap();
+        layout.set_selected_index(2);
+        stage.press("Create");
+        assert_eq!(stage.slide_count(), slides + 2);
+        let names = stage.session.read(|editor| {
+            let sheet = editor.document().slide(slides + 1);
+            let pictures = sheet.shapes.iter().filter(|shape| shape.picture_fill().is_some());
+            pictures.map(|shape| shape.name.to_string()).collect::<Vec<_>>()
+        });
+        assert_eq!(names, ["Two", "Three"]);
+        stage.close();
+    });
+}
+
+#[test]
+fn changes_of_another_version_are_accepted_and_ignored() {
+    run(|| {
+        let stage = stage();
+        let shapes = [stage.add("One"), stage.add("Two")];
+        stage.execute(C::NewSlide);
+        let save = || stage.session.read(|editor| editor.document().save().unwrap());
+        let before = save();
+        stage.session.edit(|editor| {
+            editor.select_slides(&[0], 0);
+            editor.select(Selection::shape(shapes[0]));
+            editor.move_shapes(90_000, 0);
+            editor.select(Selection::shape(shapes[1]));
+            editor.delete();
+            editor.select_slides(&[1], 1);
+            editor.toggle_slides_hidden();
+        });
+        let other = Presentation::open(save()).unwrap();
+        stage.session.open(Presentation::open(before).unwrap(), None);
+        stage.execute(C::Compare);
+        assert_eq!(stage.control.pane(), Some(EditorPane::Compare));
+        stage.control.compare_with("Other.pptx", other.clone());
+        settle();
+        let count = || stage.session.read(|editor| editor.differences(&other).len());
+        let rows = |count: i32| stage.all::<ListBox>().into_iter().find(|list| list.item_count() == count);
+        assert_eq!(count(), 3);
+        let list = rows(3).expect("the list of the changes");
+        list.set_selected_index(0);
+        settle();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [shapes[0]]);
+        let is_picture = |tile: &Ref<TileView>| tile.is_effectively_visible() && tile.bounds().height == 135.0;
+        assert!(stage.all::<TileView>().iter().any(is_picture), "the slide as it is there");
+        stage.press("Accept");
+        assert_eq!((count(), list.item_count()), (2, 2));
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [shapes[1]], "the next one");
+        stage.press("Ignore");
+        assert_eq!((count(), list.item_count()), (2, 1));
+        stage.press("Accept All");
+        assert_eq!((count(), list.item_count()), (1, 0));
+        assert!(stage.session.read(|editor| editor.sheet().is_hidden()));
         stage.close();
     });
 }

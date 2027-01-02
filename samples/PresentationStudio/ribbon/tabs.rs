@@ -274,7 +274,7 @@ pub const TABS: &[Tab] = &[
         &[
             group("Slides", "NewSlide", 30, &[Split(C::NewSlide, F::NewSlide, Large), Command(C::ReuseSlides, Large)]),
             group("Tables", "Table", 90, &[Flyout(F::Table, Large)]),
-            group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large)]),
+            group("Images", "InsertPicture", 90, &[Command(C::InsertPicture, Large), Command(C::PhotoAlbum, Large)]),
             group(
                 "Illustrations",
                 "Shapes",
@@ -397,6 +397,7 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::AddAnimation, Large),
                     Command(C::AnimationPane, Medium),
                     Flyout(F::AnimationTrigger, Medium),
+                    Command(C::AnimationPainter, Medium),
                     Command(C::RemoveAnimations, Medium),
                 ],
             ),
@@ -450,6 +451,7 @@ pub const TABS: &[Tab] = &[
                 &[Command(C::Spelling, Large), Flyout(F::Languages, Large), Check(C::CheckSpelling)],
             ),
             group("Accessibility", "Accessibility", 50, &[Command(C::CheckAccessibility, Large)]),
+            group("Compare", "Compare", 45, &[Command(C::Compare, Large)]),
             group(
                 "Comments",
                 "NewComment",
@@ -594,6 +596,7 @@ pub const TABS: &[Tab] = &[
                     Flyout(F::Shapes, Large),
                     Flyout(F::ChangeShape, Medium),
                     Command(C::EditPoints, Medium),
+                    Command(C::RerouteConnectors, Medium),
                     Flyout(F::MergeShapes, Medium),
                     Command(C::TextBox, Medium),
                 ],
