@@ -4,15 +4,31 @@
 // application, also after navigating itself to the origin of the application. A document given
 // as text carries the bridge; a page from an address has none, so scripts and messages are
 // refused for it, and the browser does not report its navigations inside the frame.
+//
+// An application may leave a page its own origin (ACCESS_OWN_ORIGIN): its cookies and storage work
+// then, and the sandbox keeps what is left. A page of the origin of the application never gets it:
+// with scripts and that origin it could take the sandbox away. A document of the application
+// itself (ACCESS_DOCUMENT) is shown without a sandbox, which the viewer of a PDF file needs, and
+// only from a `blob:` address, which only the application can make.
+//
+// A page that posts messages to the window it is in (`parent.postMessage`) is heard without the
+// bridge: the application gets the message with the origin the browser gives for it.
 
 const SANDBOX = "allow-scripts allow-forms allow-popups";
+const OWN_ORIGIN = " allow-same-origin allow-modals allow-popups-to-escape-sandbox allow-storage-access-by-user-activation";
+const PERMISSIONS = "autoplay; camera; clipboard-write; encrypted-media; fullscreen; geolocation; microphone; picture-in-picture; web-share";
+const ACCESS_OWN_ORIGIN = 1;
+const ACCESS_DOCUMENT = 2;
 const PROBE_MILLISECONDS = 1000;
 
 export class WebFrame {
-    constructor(bridgeScript, onLoad, onMessage, onResult, onTitle, onStatus, onNewWindow) {
+    constructor(bridgeScript, access, onLoad, onMessage, onResult, onTitle, onStatus, onNewWindow, onForeignMessage) {
         this.bridgeScript = bridgeScript;
+        this.access = access;
         this.onResult = onResult;
         this.hasBridge = false;
+        // The origin of the page without the bridge that posted the last message.
+        this.pageOrigin = null;
         this.pending = new Set();
         this.probe = 0;
         this.isProbeAnswered = false;
@@ -27,10 +43,23 @@ export class WebFrame {
             onLoad();
         };
         this.messageListener = (event) => {
-            if (event.source !== this.frame.contentWindow || !event.data || event.data.ferrouiWebView !== true) {
+            if (event.source !== this.frame.contentWindow || !event.data) {
                 return;
             }
             const data = event.data;
+            if (data.ferrouiWebView !== true) {
+                let json;
+                try {
+                    json = JSON.stringify(data);
+                } catch {
+                    return;
+                }
+                if (json !== undefined && !this.hasBridge) {
+                    this.pageOrigin = event.origin;
+                    onForeignMessage(event.origin, json);
+                }
+                return;
+            }
             if (data.type === "ready") {
                 this.hasBridge = true;
                 onTitle(String(data.title));
@@ -86,17 +115,48 @@ export class WebFrame {
         this.probe++;
         clearTimeout(this.probeTimer);
         this.hasBridge = false;
+        this.pageOrigin = null;
         this.failPending("the document was replaced");
+    }
+
+    // The sandbox of a frame counts from its next navigation on.
+    allow(uri) {
+        let target;
+        try {
+            target = uri === null ? null : new URL(uri, document.baseURI);
+        } catch {
+            target = null;
+        }
+        if (this.access === ACCESS_DOCUMENT && target?.protocol === "blob:") {
+            this.frame.removeAttribute("sandbox");
+            this.frame.removeAttribute("allow");
+            return true;
+        }
+        const own = this.access === ACCESS_OWN_ORIGIN && target !== null &&
+            (target.protocol === "https:" || target.protocol === "http:") && target.origin !== window.location.origin;
+        this.frame.setAttribute("sandbox", own ? SANDBOX + OWN_ORIGIN : SANDBOX);
+        if (own) {
+            this.frame.setAttribute("allow", PERMISSIONS);
+        } else {
+            this.frame.removeAttribute("allow");
+        }
+        return this.access !== ACCESS_DOCUMENT;
     }
 
     navigate(uri) {
         this.beginDocument();
+        if (!this.allow(uri)) {
+            return;
+        }
         this.frame.removeAttribute("srcdoc");
         this.frame.src = uri;
     }
 
     navigateToString(html) {
         this.beginDocument();
+        if (!this.allow(null)) {
+            return;
+        }
         this.frame.removeAttribute("src");
         this.frame.srcdoc = html;
     }
@@ -119,9 +179,17 @@ export class WebFrame {
         this.frame.contentWindow.postMessage({ ferrouiWebView: true, type: "script", id, script }, "*");
     }
 
+    // A page without the bridge gets the value itself, as from any window it is in, and only when
+    // it is a page of the origin the message is for: that of the page that posted to the application
+    // (the address may have led to another origin), else that of the address.
     postMessage(json) {
         if (this.hasBridge) {
             this.frame.contentWindow.postMessage({ ferrouiWebView: true, type: "deliver", json }, "*");
+        } else if (this.access === ACCESS_OWN_ORIGIN && this.frame.hasAttribute("src") && this.frame.contentWindow) {
+            const target = this.pageOrigin ?? new URL(this.frame.src).origin;
+            if (target !== "null") {
+                this.frame.contentWindow.postMessage(JSON.parse(json), target);
+            }
         }
     }
 

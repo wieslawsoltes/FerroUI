@@ -30,4 +30,12 @@ pub trait ICustomDrawOperation: Send + Sync + 'static {
 
     /// Releases the operation's resources.
     fn dispose(&self);
+
+    /// Where the node takes away what was drawn before it, so that something below the surface of
+    /// the window shows: a native view. A group around the node (an opacity, an effect) takes it
+    /// away below itself too.
+    #[doc(hidden)]
+    fn place_below_surface(&self) -> Option<Rect> {
+        None
+    }
 }

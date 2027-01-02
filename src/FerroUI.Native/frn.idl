@@ -1324,6 +1324,7 @@ interface IFrnNativeControlHost : IUnknown
      HRESULT CreateDefaultChild([intptr]void* parent, [intptr]void** retOut);
      IFrnNativeControlHostTopLevelAttachment* CreateAttachment();
      void DestroyDefaultChild([intptr]void* child);
+     void SetInputRegion(FrnRect* rects, int count);
 }
 
 [uuid(14a9e164-1aae-4271-bb78-7b5230999b52)]
@@ -1335,6 +1336,7 @@ interface IFrnNativeControlHostTopLevelAttachment : IUnknown
      void ShowInBounds(float x, float y, float width, float height);
      void HideWithSize(float width, float height);
      void ReleaseChild();
+     void SetBelowSurface(bool value);
 }
 
 enum FrnShutdownReply

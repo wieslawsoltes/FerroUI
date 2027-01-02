@@ -14,6 +14,7 @@ mod computed_properties;
 mod dirty_inputs;
 mod moves;
 mod opacity_mask;
+mod places_below;
 #[cfg(test)]
 mod questions_tests;
 mod readback;
@@ -32,6 +33,7 @@ pub use moves::move_all_visuals;
 #[cfg(any(test, feature = "testing"))]
 pub use update::take_update_walks;
 pub(crate) use moves::Moves;
+pub(crate) use places_below::open_below_group;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
 #[cfg(any(test, feature = "testing"))]

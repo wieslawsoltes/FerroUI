@@ -13346,3 +13346,6 @@
 13345	method ferroui_base::platform::notifications::AppNotificationPerson::value_equals
 13346	method ferroui_base::platform::notifications::AppNotificationPerson::value_hash
 13347	constructor ferroui_base::platform::notifications::AppNotificationPerson::value_default
+13348	trait_method ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::draws_over_native_hosts
+13349	trait_method ferroui_base::rendering::composition::INativeOverlaySurfaceProvider::set_native_regions
+13350	trait_method ferroui_base::rendering::scene_graph::ICustomDrawOperation::place_below_surface

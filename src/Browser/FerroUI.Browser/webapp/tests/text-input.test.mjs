@@ -387,7 +387,7 @@ test("a missing paste event releases the request even if the key is never releas
     const down = pasteKey();
     host.dispatchEvent(down);
     assert.equal(down.defaultPrevented, false);
-    assert.deepEqual(await Promise.race([read, nextTask(16)]), { error: "denied" });
+    assert.deepEqual(await read, { error: "denied" });
 
     const ordinary = event("keydown", { code: "KeyA", key: "a" });
     host.dispatchEvent(ordinary);
