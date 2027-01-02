@@ -480,6 +480,15 @@ extern "C" {
 }
 
 impl VelloMetalRenderTarget {
+    #[cfg(test)]
+    pub(crate) fn new(
+        gpu: Rc<VelloMetalGpu>,
+        target: Rc<dyn IMetalPlatformSurfaceRenderTarget>,
+        rendering_modes: Vec<VelloRenderingMode>,
+    ) -> Self {
+        Self::new_with_opacity_save_layer(gpu, target, rendering_modes, None)
+    }
+
     fn new_with_opacity_save_layer(
         gpu: Rc<VelloMetalGpu>,
         target: Rc<dyn IMetalPlatformSurfaceRenderTarget>,
