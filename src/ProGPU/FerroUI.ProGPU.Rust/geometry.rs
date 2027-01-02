@@ -1361,15 +1361,16 @@ impl PathData {
         };
         let first = ng_segments(&self.filled_segments());
         let second = ng_segments(&other.filled_segments());
-        let outline = progpu::native_geometry::geometry_combine(
+        let Ok(outline) = progpu::native_geometry::geometry_combine(
             &first,
             self.native_fill_rule(),
             &second,
             other.native_fill_rule(),
             mode as u32,
             TOLERANCE,
-        )
-        .ok()?;
+        ) else {
+            return if mode == GeometryCombineMode::Exclude { self.without_nested(other) } else { None };
+        };
         let pts: Vec<progpu_native_point> = outline
             .points()
             .iter()
@@ -1380,6 +1381,39 @@ impl PathData {
             let _ = result.analytic_shape_cache.set(Some(AnalyticShape::RoundedBorder(border)));
         }
         Some(result)
+    }
+
+    /// `self` without `other`, where both are rounded rectangles and `other` lies in `self`: the
+    /// edges of both, filled by the even-odd rule.
+    ///
+    /// The engine has no answer for two rounded corners that touch without crossing where the
+    /// rectangle is long: with a border of 1 on the left only, the left corners of `(10, 10)` and
+    /// `(9, 10)` meet in one point, and from a height of about 1,330 on the combination failed.
+    fn without_nested(&self, other: &PathData) -> Option<PathData> {
+        match (self.analytic_shape(), other.analytic_shape()) {
+            (Some(AnalyticShape::RoundedRect(outer)), Some(AnalyticShape::RoundedRect(inner))) if Self::nests(&outer, &inner) => {
+                Some(PathData::group(FillRule::EvenOdd, &[self, other]))
+            }
+            _ => None,
+        }
+    }
+
+    /// Whether the rounded rectangle `inner` lies in `outer`. A corner of it does when its radii are
+    /// those of the outer one less the gap between them, or larger.
+    fn nests(outer: &RoundedRect, inner: &RoundedRect) -> bool {
+        const SLACK: f64 = 1e-3;
+        let (o, i) = (outer.rect, inner.rect);
+        let (left, top) = (i.x - o.x, i.y - o.y);
+        let (right, bottom) = (o.x + o.width - i.x - i.width, o.y + o.height - i.y - i.height);
+        [left, top, right, bottom].into_iter().all(|gap| gap >= -SLACK)
+            && [
+                (outer.radii_top_left, inner.radii_top_left, left, top),
+                (outer.radii_top_right, inner.radii_top_right, right, top),
+                (outer.radii_bottom_right, inner.radii_bottom_right, right, bottom),
+                (outer.radii_bottom_left, inner.radii_bottom_left, left, bottom),
+            ]
+            .into_iter()
+            .all(|(out, own, dx, dy)| own.x + SLACK >= out.x - dx && own.y + SLACK >= out.y - dy)
     }
 
     /// The stroked figures as polylines for the engine's stroke batch (`draw_strokes`): the
