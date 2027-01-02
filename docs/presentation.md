@@ -181,6 +181,11 @@ cargo test -p ferroui-frame-benchmarks --release --features presentation --test 
 The test `open_slides` opens a file with 400 such slides. It takes 7 ms to read it and to make its
 editor, and 24 ms more until the first slide is on the screen, with 38 MB of memory.
 
+The application `presentation-studio` is one file of 51 MB (21 MB compressed) when it is built with
+`cargo build --profile dist` for Linux, with Skia, the theme, the ribbon and its media. The crates of
+this page, and the ones for charts, equations, SmartArt and the cells of a spreadsheet, are about a
+quarter of its code.
+
 ## 5. Export and print
 
 `PresentationSession::pdf` writes PDF, `slide_png` pictures of any size, and `slide_svg` SVG pictures
