@@ -684,6 +684,7 @@ impl CompositingRenderer {
     /// Collects all attached visuals from `root` in pre-order for the single first-frame sweep (#753).
     fn collect_initial_sweep(&self, root: &Ref<Visual>, out: &mut Vec<Ref<Visual>>) {
         let mut stack: Vec<Ref<Visual>> = Vec::with_capacity(64);
+        let mut hidden: Vec<Ref<Visual>> = Vec::new();
         stack.push(root.clone());
         let mut sets = self.sets.borrow_mut();
         while let Some(visual) = stack.pop() {
@@ -694,12 +695,17 @@ impl CompositingRenderer {
                 sets.add_dirty(&visual, true);
                 out.push(visual.clone());
             }
-            if visual.is_effectively_visible() {
-                if let Some(children) = visual.visual_children_snapshot() {
-                    for child in children.iter().rev() {
-                        stack.push(child.clone());
-                    }
-                }
+            if let Some(children) = visual.visual_children_snapshot() {
+                let below = if visual.is_effectively_visible() { &mut stack } else { &mut hidden };
+                below.extend(children.iter().rev().cloned());
+            }
+        }
+        // The sweep stands for an invalidation of every visual. What is in a hidden one is not
+        // recorded now, and nothing tells of it again when that one is shown.
+        while let Some(visual) = hidden.pop() {
+            visual.mark_skipped_hidden_render();
+            if let Some(children) = visual.visual_children_snapshot() {
+                hidden.extend(children.iter().cloned());
             }
         }
     }

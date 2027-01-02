@@ -239,6 +239,23 @@ impl CompositorCanvas {
         options: Option<crate::rendering::composition::CompositionOptions>,
         setup: impl FnOnce(&MockPlatformRenderInterface),
     ) -> CompositorCanvas {
+        let services = Self::build(size, options, setup, true);
+        services.run_jobs();
+        services.events.reset();
+        services
+    }
+
+    /// A canvas whose renderer was not started: the tree of a window that is not shown yet.
+    fn before_the_first_frame(size: Size) -> CompositorCanvas {
+        Self::build(size, None, |_| {}, false)
+    }
+
+    fn build(
+        size: Size,
+        options: Option<crate::rendering::composition::CompositionOptions>,
+        setup: impl FnOnce(&MockPlatformRenderInterface),
+        is_started: bool,
+    ) -> CompositorCanvas {
         let dispatcher_scope = Dispatcher::unit_test_scope();
         let (locator_scope, render_interface) = MockPlatformRenderInterface::install();
         setup(render_interface.as_ref());
@@ -268,7 +285,9 @@ impl CompositorCanvas {
 
         root.set_presentation_source_for_root_visual(Some(as_source));
         renderer.set_root(Some(root.clone().upcast()));
-        renderer.start();
+        if is_started {
+            renderer.start();
+        }
 
         let events = std::sync::Arc::new(DebugEvents::default());
         renderer.composition_target().set_debug_events(Some(events.clone()));
@@ -288,8 +307,6 @@ impl CompositorCanvas {
             _dispatcher_scope: dispatcher_scope,
         };
         services.root.add(&canvas);
-        services.run_jobs();
-        services.events.reset();
         services
     }
 
@@ -3059,6 +3076,26 @@ fn composition_visual_is_not_kept_with_a_child_visual_or_while_rendering_is_stop
     assert!(plain.own_composition_visual().is_none());
     assert!(draw_list_of(&plain_visual).is_none());
     s.renderer.start();
+}
+
+#[test]
+fn what_is_in_a_visual_that_the_first_frame_finds_hidden_is_drawn_when_it_is_shown() {
+    let s = CompositorCanvas::before_the_first_frame(Size::new(200.0, 200.0));
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(20.0, 30.0, 100.0, 80.0));
+    let inner = TestBorder::new();
+    inner.set_bounds(Rect::new(0.0, 0.0, 100.0, 80.0));
+    let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
+    inner.add(&child);
+    panel.add(&inner);
+    s.canvas.add(&panel);
+    panel.set_is_visible(false);
+    s.renderer.start();
+    s.run_jobs();
+    s.events.reset();
+
+    panel.set_is_visible(true);
+    s.assert_rects(&[Rect::new(30.0, 40.0, 20.0, 20.0)]);
 }
 
 #[test]
