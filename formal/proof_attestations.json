@@ -5884,6 +5884,17 @@
         "FerroLean.Src.Markup.FerroUIMarkupXamlWinUI.FerroUIMarkupXamlWinUIFixtures.winui_fixture_documents_5_pairwise_distinct"
       ],
       "reason": "#2594: regenerated compiled XAML binding fixture with #[optimize(size)] function attributes emitted by rust_emitter; zero semantic or dispatch-table change."
+    },
+    {
+      "unit": "src/FerroUI.Compositor",
+      "files": [
+        "src/FerroUI.Compositor/server/server_draw_items.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICompositor.ChangedPlaces.places_that_cover_the_change_give_the_new_picture",
+        "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_draw_items_module_contract"
+      ],
+      "reason": "A debug assertion allows an item whose drawing is disposed: its visual and the holder left the tree together, and the holder is not told. Release builds are the same, and so are the dirty rectangles."
     }
   ]
 }
