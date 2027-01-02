@@ -99,6 +99,10 @@
       "reason": "Opt-in cross-platform Google Dawn (WebGPU) platform graphics contract crate added in #2415 after the initial C ABI coverage waves; raw WebGPU handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
+      "crate": "ferroui_crdt",
+      "reason": "Opt-in cross-platform CRDT, multiplayer presence, conflict-free undo/redo, and reactive signal/grid state crate added in #2694 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
       "crate": "ferroui_skia_core",
       "reason": "Modular Skia raster/core crate split from ferroui-skia in #2423; its public C ABI surface is exposed through the backwards-compatible ferroui_skia facade area without duplicating C ABI symbols."
     },

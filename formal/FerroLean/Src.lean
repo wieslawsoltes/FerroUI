@@ -41,6 +41,7 @@ import FerroLean.Src.FerroUIControlsTeachingTip
 import FerroLean.Src.FerroUIControlsVirtualImage
 import FerroLean.Src.FerroUIControlsWebView
 import FerroLean.Src.FerroUIControlsWizard
+import FerroLean.Src.FerroUICrdt
 import FerroLean.Src.FerroUIDawn
 import FerroLean.Src.FerroUIDependencyInjection
 import FerroLean.Src.FerroUIDesigner

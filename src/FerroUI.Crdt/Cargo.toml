@@ -1,0 +1,70 @@
+[package]
+name = "ferroui-crdt"
+description = "Framework-level CRDT and multiplayer state engine wired into FerroUI signals, TableView, TreeDataGrid, presence cursors, and conflict-free undo/redo for desktop and WASM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["crdt", "multiplayer", "collaboration", "signals", "gui"]
+categories = ["data-structures", "gui", "wasm"]
+
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+# Wire CRDT registers, text, counters, lists, maps, presence, and undo directly into ferroui-view signals and hooks.
+signals = ["dep:ferroui-view", "dep:ferroui-base"]
+# CRDT-backed TableView (ProDataGrid-style) tabular models, PresenceOverlay control, and pointer cursor trackers.
+controls = ["dep:ferroui-base", "dep:ferroui-controls"]
+# CRDT-backed flat and hierarchical TreeDataGrid models (with Kleppmann cycle-free MoveTree and stable-ID selection presence).
+treedatagrid = ["dep:ferroui-base", "dep:ferroui-treedatagrid-core"]
+# Declarative ferroui-view multiplayer helpers: presence_overlay(), presence_bar(), undo_redo_bar(), plus signals and controls.
+view = ["signals", "controls"]
+# Full framework integration: signals, controls, declarative view helpers, and TreeDataGrid models.
+full = ["view", "treedatagrid"]
+# Browser tab-to-tab BroadcastChannel transport for WASM apps without a relay server.
+wasm-broadcast = ["dep:wasm-bindgen", "dep:js-sys"]
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+smallvec = { workspace = true }
+ferroui-base = { workspace = true, optional = true }
+ferroui-controls = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+ferroui-treedatagrid-core = { workspace = true, optional = true }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+web-time = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+[[bench]]
+name = "crdt_throughput"
+path = "benches/crdt_throughput.rs"
+harness = false
+
+[[example]]
+name = "multiplayer_workbench"
+path = "examples/multiplayer_workbench.rs"
+required-features = ["full"]
+
+[package.metadata.release]
+group = "core"
+
+[package.metadata.docs.rs]
+features = ["full"]

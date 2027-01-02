@@ -65612,6 +65612,18 @@
       "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
     },
     {
+      "id": "src.ferro_ui.crdt_facade_propagation",
+      "file": "src/FerroUI/Cargo.toml",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_crdt_weak_treedatagrid_propagation",
+      "pattern": "crdt = \\[\"dep:ferroui-crdt\", \"ferroui-crdt/controls\"\\]"
+    },
+    {
+      "id": "src.ferro_ui.crdt_facade_reexport",
+      "file": "src/FerroUI/lib.rs",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_crdt_weak_treedatagrid_propagation",
+      "pattern": "pub use ferroui_crdt as crdt;"
+    },
+    {
       "id": "src.ferro_ui_base.animation_lazy_animator_registry_precedence_and_cache_equiv",
       "file": "src/FerroUI.Base/animation/animation_animator_registry.rs",
       "law": "FerroLean.Src.FerroUIBase.Animation.lazy_animator_registry_precedence_and_cache_equiv",
@@ -67193,6 +67205,41 @@
       "pattern": "pub unsafe extern \"C\" fn ferro_headless_windowing_platform_clipboard\\(",
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "description": "Generated C ABI Platform bindings expose additive ADR-3 standalone service accessors for Headless, Browser, Skia, and Vello."
+    },
+    {
+      "id": "src.ferroui_crdt.forbid_unsafe_code",
+      "file": "src/FerroUI.Crdt/src/lib.rs",
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
+      "law": "FerroLean.Src.FerroUICrdt.Root.crdt_crate_module_surface_distinct",
+      "description": "ferroui-crdt enforces #![forbid(unsafe_code)] at crate root."
+    },
+    {
+      "id": "src.ferroui_crdt.causal_space_monotonicity_guard",
+      "file": "src/FerroUI.Crdt/src/doc.rs",
+      "pattern": "violated causal Lamport monotonicity",
+      "law": "FerroLean.Src.FerroUICrdt.Root.crdt_causal_space_neighbor_transitivity",
+      "description": "CrdtDoc::merge_operations rejects any per-actor operation violating causal-space neighbor monotonicity."
+    },
+    {
+      "id": "src.ferroui_crdt.value_depth_bound_enforced",
+      "file": "src/FerroUI.Crdt/src/value.rs",
+      "pattern": "if depth > crate::error::MAX_VALUE_DEPTH",
+      "law": "FerroLean.Src.FerroUICrdt.Root.crdt_value_depth_bound_enforced",
+      "description": "CrdtValue validation enforces MAX_VALUE_DEPTH to reject deeply nested wire payloads."
+    },
+    {
+      "id": "src.ferroui_crdt.overlay_hit_test_transparent",
+      "file": "src/FerroUI.Crdt/src/overlay.rs",
+      "pattern": "overlay\\.set_is_hit_test_visible\\(false\\);",
+      "law": "FerroLean.Src.FerroUICrdt.UiIntegration.crdt_overlay_hit_test_transparent_and_shortcuts_gated",
+      "description": "PresenceOverlay disables hit testing so local pointer input passes through unobstructed."
+    },
+    {
+      "id": "src.ferroui_crdt.move_tree_cycle_guard",
+      "file": "src/FerroUI.Crdt/src/types/tree.rs",
+      "pattern": "fn would_create_cycle",
+      "law": "FerroLean.Src.FerroUICrdt.Types.crdt_move_tree_cycle_guard_rejects_self_and_descendant",
+      "description": "MoveTree checks cycle reachability via would_create_cycle before applying moves so the replicated forest stays acyclic."
     }
   ]
 }

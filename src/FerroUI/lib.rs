@@ -40,6 +40,7 @@
 //! | `pretext`, `pretext_layout`, `pretext_media` | prepared text, custom flow and native text services | `pretext` | no |
 //! | `controls_treedatagrid`, `treedatagrid_core` | `ferroui-controls-treedatagrid`, `ferroui-treedatagrid-core` | `treedatagrid` | no |
 //! | `dialogs` | `ferroui-dialogs` | `dialogs` | no |
+//! | `crdt` | `ferroui-crdt` (CRDT & multiplayer state, TableView/TreeDataGrid models, cursors/presence, conflict-free undo/redo) | `crdt` | no |
 //! | `ribbon`, `ribbon_core` | `ferroribbon`, `ferroribbon-core` (the Ribbon; MIT, with Apache-2.0 portions in `ferroribbon`) | `ribbon` | no |
 //! | `board`, `board_core`, `board_core_ferro` | `ferroboard-controls`, `ferroboard-core`, `ferroboard-core-ferro` (the FerroBoard on-screen keyboard; **Apache-2.0**) | `board` | no |
 //! | `diagnostics` | `ferroui-diagnostics` (the developer tools) | `diagnostics` | no |
@@ -210,6 +211,8 @@ pub use ferroui_controls_treedatagrid as controls_treedatagrid;
 pub use ferroui_treedatagrid_core as treedatagrid_core;
 #[cfg(feature = "dialogs")]
 pub use ferroui_dialogs as dialogs;
+#[cfg(feature = "crdt")]
+pub use ferroui_crdt as crdt;
 #[cfg(feature = "ribbon")]
 pub use ferroribbon as ribbon;
 #[cfg(feature = "ribbon")]

@@ -27,4 +27,12 @@ theorem ferroui_facade_media3d_weak_backend_propagation
       facadeWeakFeature media3d desktop = desktop) := by
   cases media3d <;> cases skia <;> cases vello <;> cases desktop <;> decide
 
+theorem ferroui_facade_crdt_weak_treedatagrid_propagation
+    (crdt treedatagrid : Bool) :
+    (crdt = false →
+      facadeWeakFeature crdt treedatagrid = false) ∧
+    (crdt = true →
+      facadeWeakFeature crdt treedatagrid = treedatagrid) := by
+  cases crdt <;> cases treedatagrid <;> decide
+
 end FerroLean.Src.FerroUI.Facade

@@ -1833,6 +1833,7 @@ dependencies = [
  "ferroui-controls-opengl",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
+ "ferroui-crdt",
  "ferroui-designer",
  "ferroui-desktop",
  "ferroui-devtools",
@@ -2757,6 +2758,22 @@ dependencies = [
  "ferroui-view",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ferroui-crdt"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-treedatagrid-core",
+ "ferroui-view",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "wasm-bindgen",
+ "web-time",
 ]
 
 [[package]]
