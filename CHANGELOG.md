@@ -80,6 +80,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- Content of a dock panel that is shown after other content (`DeferredContentControl`, `DeferredContentPresenter`) comes to its full opacity: it stayed at 85 % after the reveal (#2679, `ferrodock`).
 - **Notifications in a browser** (#2667, `ferroui-browser`): a click of a notification goes to a page of the application and never to one of another application of the same origin; a notification that replaces another one alerts again; and one that is removed right after it was shown does not stay.
 - A click of a notification on iOS and macOS is reported as handled when the handlers returned, not before they were called (#2667, `ferroui-ios`, `ferroui-native`).
 - Animations and transitions go on in frames a program plays by hand (`force_render_timer_tick` of the headless platform, `ForceRenderTimerTick` of FerroUI.DotNet) (`ferroui-headless`, `ferroui-base`, docs/porting/DEVIATIONS.md).

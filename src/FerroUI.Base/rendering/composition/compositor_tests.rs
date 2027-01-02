@@ -3243,6 +3243,44 @@ fn visual_that_leaves_its_tree_gains_no_composition_extras() {
     assert!(!control.has_composition_extras());
 }
 
+/// What is in an element that is kept visible after `IsVisible` became `false` is drawn as long
+/// as the element is, whether it has a composition visual or is an item of the one above.
+#[test]
+fn what_is_in_a_visual_that_is_kept_visible_stays_drawn() {
+    let s = CompositorCanvas::new();
+    let (control, child) = clipping_decorator_with_child();
+    s.canvas.add(&control);
+    s.run_jobs();
+    let item = child.composition_item().expect("the child is an item");
+    assert!(item.is_visible() && child.is_drawn());
+
+    control.set_is_visible(false);
+    control.add_composition_show_request();
+    control.add_composition_show_request();
+    s.run_jobs();
+    assert!(!child.is_effectively_visible() && child.is_drawn());
+    assert!(child.composition_item().is_some_and(|item| item.is_visible() && item.has_data()));
+
+    // What changes its own visibility meanwhile follows that.
+    child.set_is_visible(false);
+    assert!(!child.is_drawn());
+    child.set_is_visible(true);
+    assert!(child.is_drawn());
+
+    // The requests are counted.
+    control.remove_composition_show_request();
+    assert!(child.is_drawn());
+    control.remove_composition_show_request();
+    s.run_jobs();
+    assert!(!child.is_drawn());
+    assert!(child.composition_item().is_none_or(|item| !item.is_visible()));
+
+    control.set_is_visible(true);
+    s.run_jobs();
+    assert!(child.is_drawn());
+    assert!(child.composition_item().is_some_and(|item| item.is_visible() && item.has_data()));
+}
+
 /// How many composition visuals a row costs when it is recycled (the counter check
 /// `composition_work` of `scripts/perf/gate.py`; the counts are asserted with the feature
 /// `perf-counters`): none is created for a row that is back in the same pass, the row that
