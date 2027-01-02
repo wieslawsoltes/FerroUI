@@ -107,9 +107,8 @@ interface SurroundingProjection {
 const isTextInputElement = (target: EventTarget | null): boolean =>
     (target as Element | null)?.classList?.contains(textInputElementClass) === true;
 
-// How long a paste with the keyboard waits for its paste event where the clipboard may not be read,
-// in milliseconds: the event comes in a later task where the shortcut belongs to a menu of the
-// application that shows the page.
+// How long a paste with the keyboard waits for its paste event, in milliseconds: the event comes in
+// a later task where the shortcut belongs to a menu of the application that shows the page.
 const pasteEventWait = 500;
 
 export class InputHelper {
@@ -118,10 +117,11 @@ export class InputHelper {
     private static activeWindow?: Window & typeof globalThis;
     private static pasteKeyDown?: KeyboardEvent;
     private static clipboardPaste?: ClipboardPaste;
-    // Not in the original: the page may not read the clipboard (the user or the application that
-    // embeds the browser refused it). A paste with the keyboard needs no such permission: it goes
-    // through the paste event then.
-    private static clipboardReadDenied = false;
+    // Not in the original: whether the page may read the clipboard, as far as the browser tells. A
+    // paste with the keyboard needs no such permission: it goes through the paste event unless the
+    // permission is given, so that nobody is asked for it, and the first paste is not the answer to
+    // a question.
+    private static clipboardRead: PermissionState | "unknown" = "unknown";
     private static readonly textInputResets = new WeakMap<EventTarget, () => void>();
     private static readonly surroundingProjections = new WeakMap<HTMLInputElement, SurroundingProjection>();
 
@@ -198,7 +198,7 @@ export class InputHelper {
     private static watchClipboardPermission(): void {
         // Browsers without this permission (Firefox, Safari) reject its name.
         globalThis.navigator?.permissions?.query({ name: "clipboard-read" as PermissionName }).then(status => {
-            const update = () => { this.clipboardReadDenied = status.state === "denied"; };
+            const update = () => { this.clipboardRead = status.state; };
             update();
             status.addEventListener("change", update);
         }, () => {
@@ -288,8 +288,12 @@ export class InputHelper {
         const clipboard = targetWin.navigator?.clipboard ?? window.navigator?.clipboard;
 
         try {
-            if (this.clipboardReadDenied && this.pasteKeyDown) {
-                return await this.readClipboardFromPaste(targetWin, pasteEventWait);
+            if (this.clipboardRead !== "granted" && this.pasteKeyDown) {
+                const pasted = await this.readClipboardFromPaste(targetWin);
+                if (pasted.result !== undefined || this.clipboardRead === "denied") {
+                    return pasted;
+                }
+                // The browser raised no paste event: the page asks.
             }
             // navigator.clipboard only exists in secure contexts.
             if (clipboard?.read) {
@@ -304,7 +308,7 @@ export class InputHelper {
                 const result: ClipboardResult = { result: [item] };
                 return result;
             }
-            return await this.readClipboardFromPaste(targetWin);
+            return { error: "denied" };
         } catch (ex: unknown) {
             if (errorNameOf(ex) === "NotAllowedError") {
                 const result: ClipboardResult = { error: "denied" };
@@ -314,7 +318,7 @@ export class InputHelper {
         }
     }
 
-    private static readClipboardFromPaste(window: Window, wait = 0): Promise<ClipboardResult> | ClipboardResult {
+    private static readClipboardFromPaste(window: Window): Promise<ClipboardResult> | ClipboardResult {
         const keyDown = this.pasteKeyDown;
         if (!keyDown) {
             return { error: "denied" };
@@ -330,8 +334,8 @@ export class InputHelper {
         const paste = { keyDown, promise, complete };
         this.clipboardPaste = paste;
         // A browser's default paste follows the keydown. Release the request
-        // on the next task, or after `wait`, if the browser cancels it or focus moves away.
-        window.setTimeout(() => this.completeClipboardPaste(paste, { error: "denied" }), wait);
+        // if the browser cancels it or focus moves away.
+        window.setTimeout(() => this.completeClipboardPaste(paste, { error: "denied" }), pasteEventWait);
         return promise;
     }
 
@@ -596,8 +600,8 @@ export class InputHelper {
     // when the application handled it.
     //
     // One exception to 2: a key down whose handling started a read of the clipboard through the
-    // paste event (no asynchronous Clipboard API, or no permission to read with it) keeps its
-    // default action, which is the paste.
+    // paste event (unless the page has the permission to read it) keeps its default action, which
+    // is the paste.
     private static isComposingKey(args: KeyboardEvent): boolean {
         return args.isComposing || isEditContextComposing(args.target);
     }

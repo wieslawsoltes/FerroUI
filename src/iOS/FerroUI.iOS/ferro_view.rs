@@ -47,6 +47,7 @@ use ferroui_windowing_contracts::storage::{ILauncher, IStorageProvider};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message};
+use objc2_core_foundation::{CGAffineTransform, CGFloat, CGPoint, CGRect};
 use objc2_foundation::{NSArray, NSDictionary, NSInteger, NSNumber, NSObjectProtocol, NSSet, NSString};
 #[allow(deprecated)]
 use objc2_open_gl_es::{
@@ -107,6 +108,10 @@ pub struct FerroViewIvars {
     client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     cursor_rect: Cell<Rect>,
     options: RefCell<Option<TextInputOptionsData>>,
+    /// The native views below this one (#2672).
+    native_views: RefCell<Option<Retained<UIView>>>,
+    /// Where the touches go to them, in points.
+    native_region: RefCell<Vec<Rect>>,
 }
 
 define_class!(
@@ -382,6 +387,70 @@ define_class!(
             let _: () = unsafe { msg_send![super(self), layoutSubviews] };
         }
 
+        // The native views below this one lie in a view beside it, which is where this one is (#2672).
+
+        /// The touches of the free part of a native view are not for this view: UIKit looks for
+        /// another one below it then.
+        #[unsafe(method_id(hitTest:withEvent:))]
+        fn hit_test(&self, point: CGPoint, event: Option<&UIEvent>) -> Option<Retained<UIView>> {
+            // SAFETY: the method of the superclass this one overrides, with its arguments.
+            let hit: Option<Retained<UIView>> = unsafe { msg_send![super(self), hitTest: point, withEvent: event] };
+            let is_native = |hit: &Retained<UIView>| {
+                std::ptr::eq(Retained::as_ptr(hit).cast::<FerroView>(), self)
+                    && self.ivars().native_region.borrow().iter().any(|r| r.contains(Point::new(point.x, point.y)))
+            };
+            hit.filter(|hit| !is_native(hit))
+        }
+
+        #[unsafe(method(didMoveToSuperview))]
+        fn did_move_to_superview(&self) {
+            // SAFETY: the method of the superclass this one overrides.
+            let _: () = unsafe { msg_send![super(self), didMoveToSuperview] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setFrame:))]
+        fn set_frame(&self, frame: CGRect) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setFrame: frame] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setBounds:))]
+        fn set_bounds(&self, bounds: CGRect) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setBounds: bounds] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setCenter:))]
+        fn set_center(&self, center: CGPoint) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setCenter: center] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setTransform:))]
+        fn set_transform(&self, transform: CGAffineTransform) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setTransform: transform] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setAlpha:))]
+        fn set_alpha(&self, alpha: CGFloat) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setAlpha: alpha] };
+            self.place_native_views();
+        }
+
+        #[unsafe(method(setHidden:))]
+        fn set_hidden(&self, hidden: bool) {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![super(self), setHidden: hidden] };
+            self.place_native_views();
+        }
+
         // The view as an accessibility container: the members of the container protocol,
         // answered by the wrapper of the root accessibility node when attached.
 
@@ -598,6 +667,40 @@ impl FerroView {
         }
     }
 
+    /// The view that holds the native views below this one.
+    pub(crate) fn native_views(&self) -> Retained<UIView> {
+        if let Some(known) = self.ivars().native_views.borrow().clone() {
+            return known;
+        }
+        let holder = UIView::new(self.mtm());
+        holder.setClipsToBounds(true);
+        *self.ivars().native_views.borrow_mut() = Some(holder.clone());
+        // What a host clears in the scene shows what is below.
+        self.state().top_level_impl.shared.show_what_is_below();
+        self.layer().setOpaque(false);
+        self.place_native_views();
+        holder
+    }
+
+    /// Puts the holder of the native views where this view is, directly below it.
+    fn place_native_views(&self) {
+        let Some(holder) = self.ivars().native_views.borrow().clone() else { return };
+        let Some(parent) = self.superview() else { return holder.removeFromSuperview() };
+        if holder.superview().is_none_or(|known| !std::ptr::eq(Retained::as_ptr(&known), Retained::as_ptr(&parent))) {
+            parent.insertSubview_belowSubview(&holder, self);
+        }
+        holder.setTransform(self.transform());
+        holder.setBounds(self.bounds());
+        holder.setCenter(self.center());
+        holder.setAlpha(self.alpha());
+        holder.setHidden(self.isHidden());
+    }
+
+    /// Where the touches go to the native views, in points.
+    fn set_native_region(&self, rectangles: Vec<Rect>) {
+        *self.ivars().native_region.borrow_mut() = rectangles;
+    }
+
     fn handle_touches(&self, touches: &NSSet<UITouch>, evt: Option<&UIEvent>) {
         if let Some(state) = self.ivars().state.get() {
             state.input.handle(touches, evt);
@@ -731,6 +834,9 @@ impl FerroView {
                 }
                 if let Some(closed) = state.top_level_impl.closed() {
                     closed();
+                }
+                if let Some(holder) = self.ivars().native_views.borrow().clone() {
+                    holder.removeFromSuperview();
                 }
             }
         }
@@ -949,9 +1055,16 @@ impl IOptionalFeatureProvider for TopLevelImpl {
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
-                    crate::overlay_surface_provider::IosOverlaySurfaceProvider::new(
+                    let provider = crate::overlay_surface_provider::IosOverlaySurfaceProvider::new(
                         crate::overlay_surface_provider::IosOverlayLayerKind::CaMetalLayer,
-                    )
+                    );
+                    let view = self.view.clone();
+                    provider.set_native_views(Rc::new(move |rectangles| {
+                        if let Some(view) = view.load() {
+                            view.set_native_region(rectangles);
+                        }
+                    }));
+                    provider
                 })
                 .clone();
             return Some(Rc::new(provider));

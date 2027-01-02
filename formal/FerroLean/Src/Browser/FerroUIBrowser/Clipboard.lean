@@ -3,62 +3,69 @@
 
   `webapp/modules/ferroui/input.ts`:
 
-  - `readClipboard`: the page reads the clipboard itself where it has the asynchronous Clipboard
-    API and may use it. A paste with the keyboard needs no such permission: where the permission is
-    refused, or the API is missing, its text comes from the paste event of that key press.
-  - `readClipboardFromPaste`: the request is answered by the paste event, or refused when its time
-    is over: in the next task without the API, after `pasteEventWait` where the permission is
-    refused. Without a key press it is refused at once.
+  - `readClipboard`: a paste with the keyboard needs no permission: unless the permission is given,
+    its text comes from the paste event of that key press. The page reads the clipboard itself where
+    the permission is given, where no key is pressed, and where no paste event came although the
+    permission is not refused.
+  - `readClipboardFromPaste`: the request is answered by the paste event, or refused when
+    `pasteEventWait` is over. Without a key press it is refused at once.
 -/
 
 namespace FerroLean.Src.Browser.FerroUIBrowser.Clipboard
 
-/-- What `readClipboard` finds: whether the permission is known to be refused, whether a paste key
-    press is being handled, and the functions `navigator.clipboard` has. -/
+/-- The permission to read the clipboard, as far as the browser tells. -/
+inductive Permission
+  | granted
+  | denied
+  | prompt
+  | unknown
+  deriving DecidableEq, Repr
+
+/-- What `readClipboard` finds: the permission, whether a paste key press is being handled, and the
+    functions `navigator.clipboard` has. -/
 structure Page where
-  readDenied : Bool
+  permission : Permission
   pasteKey : Bool
   hasRead : Bool
   hasReadText : Bool
   deriving DecidableEq, Repr
 
-inductive Route
-  /-- `clipboard.read()` or `clipboard.readText()`. -/
+inductive Answer
+  /-- What the paste event of the key press brought. -/
+  | pasted
+  /-- `clipboard.read()` or `clipboard.readText()`, which may ask. -/
   | api
-  /-- The paste event of the key press, waited for this many milliseconds. -/
-  | pasteEvent (wait : Nat)
-  /-- Refused at once. -/
   | refused
   deriving DecidableEq, Repr
 
 def pasteEventWait : Nat := 500
 
-/-- `readClipboardFromPaste` up to its promise. -/
-def fromPaste (page : Page) (wait : Nat) : Route :=
-  if page.pasteKey then .pasteEvent wait else .refused
+/-- The part of `readClipboard` after the paste event. -/
+def asked (page : Page) : Answer :=
+  if page.hasRead || page.hasReadText then .api else .refused
 
-/-- `readClipboard`. -/
-def route (page : Page) : Route :=
-  if page.readDenied && page.pasteKey then fromPaste page pasteEventWait
-  else if page.hasRead || page.hasReadText then .api
-  else fromPaste page 0
+/-- `readClipboard`, where `comes` tells whether a paste event comes in time. -/
+def read (page : Page) (comes : Bool) : Answer :=
+  if page.permission ≠ .granted && page.pasteKey then
+    if comes then .pasted
+    else if page.permission = .denied then .refused
+    else asked page
+  else asked page
 
-/-- `input.ts` (`readClipboard`): a paste with the keyboard is never refused at once; where the
-    permission is refused it waits for the paste event whatever functions the page has, and the API
-    is asked only when the permission is not known to be refused or no paste key is pressed.
-    Without a refusal and with the API nothing else is asked. -/
-theorem ts_paste_route (page : Page) :
-    (page.pasteKey = true → route page ≠ .refused) ∧
-    (page.pasteKey = true → page.readDenied = true → route page = .pasteEvent pasteEventWait) ∧
-    (route page = .api ↔
+/-- `input.ts` (`readClipboard`): a paste with the keyboard whose event comes is never lost where the
+    permission is not given, whatever functions the page has, and nobody is asked for it. The page
+    asks only with the permission, without a key, or after no event came where it is not refused. -/
+theorem ts_paste_route (page : Page) (comes : Bool) :
+    (page.pasteKey = true → page.permission ≠ .granted → read page true = .pasted) ∧
+    (read page comes = .pasted → page.pasteKey = true ∧ comes = true) ∧
+    (read page comes = .api ↔
       (page.hasRead = true ∨ page.hasReadText = true) ∧
-        (page.readDenied = false ∨ page.pasteKey = false)) ∧
-    (page.readDenied = false → page.hasRead = true → route page = .api) ∧
-    (route page = .refused ↔
-      page.pasteKey = false ∧ page.hasRead = false ∧ page.hasReadText = false) := by
-  rcases page with ⟨d, k, r, t⟩
-  cases d <;> cases k <;> cases r <;> cases t <;>
-    simp [route, fromPaste, pasteEventWait]
+        (page.permission = .granted ∨ page.pasteKey = false ∨
+          (comes = false ∧ page.permission ≠ .denied))) ∧
+    (page.permission = .granted → page.hasRead = true → read page comes = .api) := by
+  rcases page with ⟨p, k, r, t⟩
+  cases p <;> cases k <;> cases r <;> cases t <;> cases comes <;>
+    simp [read, asked]
 
 /-- The answer to a request that waits `wait` milliseconds for a paste event which comes after
     `event` milliseconds, if it comes at all. -/

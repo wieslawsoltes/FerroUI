@@ -1,6 +1,6 @@
-//! The native control host of a view: the views of an application become
-//! subviews of the view of a top-level, where the layout of the framework
-//! puts them. And the handle of a `UIView`.
+//! The native control host of a view: the views of an application lie below
+//! the view of a top-level, or above it as its subviews (#2672), where the
+//! layout of the framework puts them. And the handle of a `UIView`.
 
 use ferroui_geometry::{Rect, Size};
 
@@ -47,7 +47,7 @@ mod uikit {
         UiKitDisplayHandle, UiKitWindowHandle, WindowHandle,
     };
     use std::any::Any;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::ffi::c_void;
     use std::ptr::NonNull;
     use std::rc::{Rc, Weak as RcWeak};
@@ -138,6 +138,8 @@ mod uikit {
         child: RefCell<Option<Rc<dyn IPlatformHandle>>>,
         view: RefCell<Option<Retained<UIView>>>,
         attached_to: RefCell<Option<Rc<NativeControlHostImpl>>>,
+        /// Whether the view lies below the view of the top-level.
+        below: Cell<bool>,
     }
 
     impl NativeControlAttachment {
@@ -150,7 +152,22 @@ mod uikit {
                 panic!("The handle of a native control is not the handle of a UIView.");
             };
 
-            Self { child: RefCell::new(Some(child)), view: RefCell::new(Some(view)), attached_to: RefCell::new(None) }
+            Self {
+                child: RefCell::new(Some(child)),
+                view: RefCell::new(Some(view)),
+                attached_to: RefCell::new(None),
+                below: Cell::new(false),
+            }
+        }
+
+        /// Puts the view among the ones below the view of the top-level, or into that view.
+        fn place(&self, view: &UIView, host: &NativeControlHostImpl) {
+            let ferro_view = host.view();
+            if self.below.get() {
+                ferro_view.native_views().addSubview(view);
+            } else {
+                ferro_view.addSubview(view);
+            }
         }
 
         fn check_disposed(&self) -> Retained<UIView> {
@@ -186,7 +203,7 @@ mod uikit {
             });
             match &host {
                 None => view.removeFromSuperview(),
-                Some(host) => host.view().addSubview(&view),
+                Some(host) => self.place(&view, host),
             }
             *self.attached_to.borrow_mut() = host;
         }
@@ -213,6 +230,16 @@ mod uikit {
 
             view.setFrame(to_cg_rect(shown_frame(bounds)));
             view.setHidden(false);
+        }
+
+        fn set_below_surface(&self, value: bool) {
+            if self.below.replace(value) == value {
+                return;
+            }
+            let (view, host) = (self.view.borrow().clone(), self.attached_to.borrow().clone());
+            if let (Some(view), Some(host)) = (view, host) {
+                self.place(&view, &host);
+            }
         }
     }
 

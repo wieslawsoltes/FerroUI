@@ -158,12 +158,12 @@ the operation nor the regions.
 | Browser | Below the canvas. The element is not moved in the page, which would load a frame again. | An element over the canvas takes the pointer for the view and ends where the free part of a native view begins. |
 | Windows, X11, Wayland, Android | Above the surface. The pages of a web view are frames in the scene there (`docs/webview.md`, section 2), which have no such limit. | The native view |
 | macOS | Below the view of the top-level, beside it in the window. The layer of that view has no background. | `hitTest:` of the view gives it to the native view in the free part of that one. The view hears that the pointer left, and moves again when it is back. |
-| iOS | Above the surface | The native view |
+| iOS | Below the view of the top-level, in a view beside it in its superview, which follows its frame, transform and opacity. The layer is not opaque from the first native view on. | `hitTest:withEvent:` of the view answers nothing in the free part of a native view, so UIKit gives the touch to it. A touch stays with the view it began in. |
 
-Limits in the browser and on macOS: the pointer of a page is the browser's or the page's own, so
+Limits in the browser, on macOS and on iOS: the pointer of a page is the browser's or the page's own, so
 while it is over the free part of a native view FerroUI has no pointer events; a drag that began in
 FerroUI keeps them (in the browser the element over the canvas covers the native views until the
-release, AppKit sends a drag to the view it began in). A
+release, AppKit and UIKit send a drag to the view it began in). A
 transform that is not a move or a scale does not turn the view.
 
 ### 5.2 Two-Stage `OverlaySlicePlanner` & Demand-Rooting (`+0 B` on `samples/HelloWorld`)
@@ -173,7 +173,7 @@ transform that is not a move or a scale does not turn the view.
 - **Demand-rooting**: `OverlayTargetCoordinator`, `OverlaySlicePlanner`, and `OverlayInputRouter` are instantiated exclusively inside `NativeControlHost`. `ServerCompositionTarget` holds only `Option<Rc<dyn Any>>`, so applications that never instantiate `NativeControlHost` (`samples/HelloWorld`) link **+0 B** of overlay slicing planner/router code.
 - **Platform `INativeOverlaySurfaceProvider` Backends** (pooled tile lifecycle, exact `PixelRegion` hit-test routing, and OS window/layer geometry sync, with GPU drawable rendering wired via `INativeOverlaySurface::begin_draw`):
   - **macOS (`ferroui-native`)**: `MacOverlaySurfaceProvider` — draws over its native hosts (section 5.1): a native view lies below the view of the top-level, and no tile is used.
-  - **iOS (`ferroui-ios`)**: `IosOverlaySurfaceProvider` — pooled `FerroOverlayUIViewSlot` (`CAMetalLayer` / `CALayer`, `contentsScale = render_scaling`) with `pointInside:withEvent:` `PixelRegion` routing.
+  - **iOS (`ferroui-ios`)**: `IosOverlaySurfaceProvider` — draws over its native views (section 5.1): they lie below the view of the top-level, and no tile is used.
   - **Android (`ferroui-android`)**: `AndroidOverlaySurfaceProvider` — `ASurfaceControl` / `AHardwareBuffer` on API 29+ (translucent `TextureView` fallback on API < 29) with `dispatchTouchEvent` `PixelRegion` routing.
   - **Browser (`ferroui-browser`)**: `BrowserOverlaySurfaceProvider` — draws over its native hosts (section 5.1): the element lies below the canvas of the view, and no tile is used.
   - **Windows (`ferroui-win32`)**: `Win32OverlaySurfaceProvider` — `IDCompositionVisual` / layered child composition slices with `WM_NCHITTEST` (`HTTRANSPARENT` outside slice `PixelRegion`).
