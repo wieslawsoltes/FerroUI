@@ -39,6 +39,7 @@ mod mini_bar;
 mod numbers;
 mod panes;
 mod pdf;
+mod pdf_tags;
 mod print;
 mod register_types;
 pub mod rich_text;

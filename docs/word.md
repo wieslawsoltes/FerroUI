@@ -429,7 +429,12 @@ A control that draws its text itself gets the same with `PartsAutomationPeer` an
 section. `WordSession::pdf` writes a PDF document with text that can be searched and copied. Its
 links, its references and the numbers of its notes can be clicked, its headings are the outline that
 readers show beside the pages, and it has the title, the author and the language of the document.
-`WordPrintOptions` says which pages, and whether changes and comments are shown.
+It is a tagged document: programs that read it aloud or show it on a small screen know its headings,
+paragraphs, lists, tables, notes and links in the order in which they are read, the alternative text
+of its pictures, and the language of text that is in another one. Headers, footers and what only
+decorates a page are left out of that. Emoji in color and letters that no font has are drawn, with
+their text. `WordPrintOptions` says which pages, whether changes and comments are shown, and whether
+the document is one for archives (PDF/A-2), which needs nothing from outside of its file.
 
 ## How it stays fast
 
@@ -473,6 +478,13 @@ thread of the user interface: the input, the change, the layout and what is reco
 
 The highest frame of typing is the one in which a line moves to the next page and the pages after it
 are laid out until one of them begins where it did before.
+
+The scenes `words-*` of `tests/FerroUI.FrameBenchmarks` watch the same with a document of 200 pages,
+next to the scenes of the other controls:
+
+```bash
+cargo test -p ferroui-frame-benchmarks --release --features document --test frames -- --ignored --nocapture --test-threads=1 document
+```
 
 ## What is not there yet
 

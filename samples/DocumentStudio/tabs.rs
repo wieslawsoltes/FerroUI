@@ -563,10 +563,7 @@ const TABLE_LAYOUT: Groups = &[
         "Draw",
         "DrawTable",
         10,
-        &[
-            Command(C::DrawTable, Large),
-            Command(C::EraseTable, Large),
-        ],
+        &[Command(C::DrawTable, Large), Command(C::EraseTable, Large)],
     ),
     group(
         "Rows & Columns",

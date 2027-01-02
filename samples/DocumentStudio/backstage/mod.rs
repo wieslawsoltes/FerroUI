@@ -43,7 +43,7 @@ fn options(word: &Word, choices: &PrintChoices) -> WordPrintOptions {
         pages,
         markup: (chosen(1) == 1).then_some(Markup::Final),
         with_background: choices.checks.first() == Some(&true),
-        fit: Default::default(),
+        ..WordPrintOptions::default()
     }
 }
 

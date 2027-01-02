@@ -7,7 +7,7 @@
 //! `keys Ctrl+B`, `type TEXT`, `run COMMAND` (by the name of the command), `zoom FACTOR`,
 //! `table ROWS COLUMNS`, `image FILE`, `tool NAME`, `page NUMBER`, `wait MILLISECONDS`, `text`,
 //! `marks`, `rulers`, `dark`, `flyout NAME`, `choose NAME INDEX`, `compare FILE`, `data FILE`, `picture NAME` and
-//! `save NAME`, `pdf NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
+//! `save NAME`, `pdf NAME`, `archive NAME`. `Ctrl+`, `Shift+` and `Alt+` can stand in front of `click` and `drag`.
 
 use ferroui_base::input::{
     Key, KeyGesture, KeyModifiers, MouseButton, PhysicalKey, RawInputModifiers,
@@ -233,8 +233,12 @@ fn step(line: &str, window: &Ref<Window>, editor: &Ref<WordEditor>, folder: &Pat
             let data = session.file_data(format).expect("a document");
             std::fs::write(folder.join(rest), data).expect("it can be saved");
         }
-        "pdf" => {
-            let data = session.pdf(&Default::default()).expect("it is printed");
+        "pdf" | "archive" => {
+            let options = ferroui_controls_word::WordPrintOptions {
+                is_archival: word == "archive",
+                ..Default::default()
+            };
+            let data = session.pdf(&options).expect("it is printed");
             std::fs::write(folder.join(rest), data).expect("it can be saved");
         }
         "text" => session.read(|editor| {

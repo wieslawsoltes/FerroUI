@@ -14,7 +14,7 @@ use ferroui_base::media::{
     GlyphRun, GlyphTypeface, GradientSpreadMethod, IBrush, IEffect, IPen, PenLineCap, PenLineJoin, RenderOptions,
     TextOptions,
 };
-use ferroui_base::platform::{AlphaFormat, IGeometryImpl, PixelFormats, SharedBitmapImpl};
+use ferroui_base::platform::{AlphaFormat, IGeometryImpl, IReadableBitmapImpl, PixelFormats, SharedBitmapImpl};
 use ferroui_base::rendering::scene3d::Scene3DSnapshot;
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::rendering::ImmediateRenderer;
@@ -685,7 +685,11 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
 
 /// The pixels of a bitmap as RGBA without premultiplied alpha, if the backend can read them.
 fn read_image(bitmap: &SharedBitmapImpl) -> Option<PageImageData> {
-    let readable = bitmap.as_readable_bitmap()?;
+    picture_of(bitmap.as_readable_bitmap()?)
+}
+
+/// The pixels of a bitmap.
+pub(crate) fn picture_of(readable: &(impl IReadableBitmapImpl + ?Sized)) -> Option<PageImageData> {
     let framebuffer = readable.lock();
     let size = framebuffer.size();
     let (width, height) = (size.width.max(0) as usize, size.height.max(0) as usize);

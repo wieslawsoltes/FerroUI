@@ -620,3 +620,38 @@ fn settings_stay_in_the_order_of_the_schema() {
     });
     assert_eq!(settings.protection().kind, Some(ProtectionKind::Forms));
 }
+
+#[test]
+fn merged_cells_are_one() {
+    use CellMerge::{Continue, Restart};
+    fn cell(span: u16, merge: Option<CellMerge>) -> Arc<Cell> {
+        Arc::new(Cell {
+            props: Arc::new(CellProps {
+                grid_span: Some(span),
+                vertical_merge: merge,
+                ..CellProps::default()
+            }),
+            ..Cell::empty(100)
+        })
+    }
+    let row = |cells: Vec<Arc<Cell>>| {
+        Arc::new(Row {
+            cells,
+            ..Row::default()
+        })
+    };
+    let table = Table {
+        grid: vec![100; 3],
+        rows: vec![
+            row(vec![cell(1, Some(Restart)), cell(2, None)]),
+            row(vec![cell(1, Some(Continue)), cell(2, Some(Continue))]),
+            row(vec![cell(1, Some(Continue)), cell(1, None), cell(1, None)]),
+        ],
+        ..Table::default()
+    };
+    let places = table.spans();
+    assert_eq!((places[0][0].rows, places[0][1].columns), (3, 2));
+    assert!(places[1][0].is_covered && places[2][0].is_covered);
+    // A part of nothing is a cell.
+    assert!(!places[1][1].is_covered);
+}

@@ -8,6 +8,11 @@
 
 namespace FerroLean.Src.FerroUIControlsWord.PublicItemsPart02
 
+/-- `canvas/motion.rs`: its 4 public items have different names. -/
+theorem canvas_motion_public_items : ([
+    "Motion", "WordCanvas::move_caret", "WordCanvas::select_all", "WordCanvas::leave_edge"] : List String).Nodup := by
+  decide
+
 /-- `canvas/objects.rs`: its 4 public items have different names. -/
 theorem canvas_objects_public_items : ([
     "ObjectDrag::is_far", "ObjectDrag::moves", "WordCanvas::is_cropping", "WordCanvas::toggle_crop"] : List String).Nodup := by

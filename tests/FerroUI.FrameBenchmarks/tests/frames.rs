@@ -1429,6 +1429,27 @@ fn open_slides() {
     measure_start(ferroui_frame_benchmarks::scenes::opening_scene());
 }
 
+/// The scenes of the Word editor: a line for each that `GATE_SCENE` names, or for all of them.
+#[cfg(feature = "document")]
+#[test]
+#[ignore = "a frame benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn documents() {
+    let only = std::env::var("GATE_SCENE").unwrap_or_default();
+    for scene in ferroui_frame_benchmarks::scenes::document_scenes() {
+        if scene.name.contains(&only) {
+            measure(scene);
+        }
+    }
+}
+
+/// The way from the bytes of a document to its first page on the screen.
+#[cfg(feature = "document")]
+#[test]
+#[ignore = "a start benchmark: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn open_document() {
+    measure_start(ferroui_frame_benchmarks::scenes::opening_document_scene());
+}
+
 scenes! {
     text => "text",
     paragraph => "paragraph",

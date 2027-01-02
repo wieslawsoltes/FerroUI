@@ -21,6 +21,7 @@ mod shape;
 mod table;
 #[cfg(test)]
 mod tests;
+mod texts;
 mod turn;
 mod units;
 mod vml;
@@ -41,3 +42,4 @@ pub use paint::{
 };
 pub use reading::{StoryReading, TextLook};
 pub use shape::author_color;
+pub use texts::ParagraphPlace;

@@ -12,6 +12,7 @@ use studio_support::backstage::{action, heading, stack, Context, Page};
 pub struct ExportPage {
     markup: Ref<CheckBox>,
     background: Ref<CheckBox>,
+    archival: Ref<CheckBox>,
 }
 
 fn check(label: &str, is_on: bool) -> Ref<CheckBox> {
@@ -28,9 +29,11 @@ impl ExportPage {
         let this = Rc::new(Self {
             markup: check("Show changes and their authors", true),
             background: check("Color of the pages", true),
+            archival: check("For archives (PDF/A)", false),
         });
         content.children().add(this.markup.clone());
         content.children().add(this.background.clone());
+        content.children().add(this.archival.clone());
         let (context, weak) = (context.clone(), Rc::downgrade(&this));
         let about = "Keeps the pages, the fonts and the text. Everybody can read it.";
         content.children().add(action(
@@ -53,6 +56,7 @@ impl ExportPage {
         WordPrintOptions {
             markup: (self.markup.is_checked() != Some(true)).then_some(Markup::Final),
             with_background: self.background.is_checked() == Some(true),
+            is_archival: self.archival.is_checked() == Some(true),
             ..WordPrintOptions::default()
         }
     }

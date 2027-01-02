@@ -33,7 +33,7 @@ theorem cite_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `content.rs`: its 69 public items have different names. -/
+/-- `content.rs`: its 71 public items have different names. -/
 theorem content_public_items : ([
     "StoryId", "StoryKind", "Story", "Story::empty", "Story::visit_paragraphs", "Story::plain_text",
     "visit_paragraphs", "Block", "Block::paragraph", "Block::table", "Block::wrap", "Block::set_wrap",
@@ -45,8 +45,8 @@ theorem content_public_items : ([
     "element_story", "Paragraph::new", "Paragraph::len", "Paragraph::is_empty", "Paragraph::push_text",
     "Paragraph::push_units", "Paragraph::push_run", "Paragraph::push_object", "Paragraph::spans",
     "Paragraph::run_at", "Paragraph::object_at", "Paragraph::plain_text", "Paragraph::normalize",
-    "same_wrap", "Table", "Row", "Cell", "Cell::empty", "Table::new", "Table::column_of",
-    "Table::column_count"] : List String).Nodup := by
+    "same_wrap", "Table", "Row", "Cell", "Cell::empty", "CellSpan", "Table::new", "Table::column_of",
+    "Table::column_count", "Table::spans"] : List String).Nodup := by
   decide
 
 /-- `data_parts.rs`: its 2 public items have different names. -/

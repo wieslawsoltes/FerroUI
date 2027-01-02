@@ -126,6 +126,7 @@ pub use page_recording::{
 pub use page_root::PrintPageRoot;
 pub use page_template::{PageDecorationFactory, PrintPageInfo, PrintPageTemplate};
 pub use pdf::navigation::{PdfBookmark, PdfLink, PdfNavigation, PdfPlace, PdfTarget};
+pub use pdf::structure::{PdfArea, PdfElement, PdfNode, PdfRole, PdfStructure};
 pub use pdf::{write_pdf_document, PdfDocumentWriter, PdfOptions};
 pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetting, ValidationResult};
 pub use print_document::{

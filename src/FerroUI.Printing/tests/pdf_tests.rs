@@ -6,8 +6,9 @@ use crate::pdf::sfnt::FontTables;
 use crate::{
     print_to_pdf, write_pdf_document, IPrintProvider, ManagedPrintProvider, OutputColor, PageBrush, PageClip,
     PageCommand, PageFont, PageGlyph, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PagePen,
-    PdfBookmark, PdfDocumentWriter, PdfLink, PdfNavigation, PdfOptions, PdfPlace, PdfTarget, PreviewPageCountType,
-    PrintDocument, PrintJob, PrintJobResult, PrintSettings, PrintTicket, RecordedPage,
+    PdfArea, PdfBookmark, PdfDocumentWriter, PdfElement, PdfLink, PdfNavigation, PdfNode, PdfOptions, PdfPlace, PdfRole,
+    PdfStructure, PdfTarget, PreviewPageCountType, PrintDocument, PrintJob, PrintJobResult, PrintSettings, PrintTicket,
+    RecordedPage,
 };
 use ferroui_base::media::fonts::testing::TestPlatformTypeface;
 use ferroui_base::media::{
@@ -368,6 +369,7 @@ fn links_and_bookmarks_lead_to_their_places() {
             mark("Lost", 2, 9, 0.0),
             mark("Two", 1, 1, 1_000.0),
         ],
+        structure: None,
     });
     let pdf = PdfFile::parse(writer.finish());
     let pages = pdf.pages();
@@ -397,6 +399,157 @@ fn links_and_bookmarks_lead_to_their_places() {
     assert!(deep.contains("/Title (Deep)") && less.contains("/Title (Less deep)"), "{deep} {less}");
     assert_eq!(reference_after(&less, "/Prev "), reference_after(&one, "/First "));
     assert!(pdf.dict(reference_after(&pdf.trailer(), "/Info ").unwrap()).contains("/Author (A. Author)"));
+}
+
+#[test]
+fn a_structure_has_what_the_pages_draw_in_its_areas() {
+    let typeface = typeface(FontSimulations::None);
+    let area = |page, x, y, width, height| PdfArea { page, area: Rect::new(x, y, width, height) };
+    let part = |role, children| PdfElement { children, ..PdfElement::new(role) };
+    let mut writer = PdfDocumentWriter::new(PdfOptions { compress: false, ..PdfOptions::default() });
+    writer.set_navigation(PdfNavigation {
+        links: vec![PdfLink {
+            page: 0,
+            area: Rect::new(38.0, 260.0, 42.0, 24.0),
+            target: PdfTarget::Uri("https://example.com".into()),
+            description: None,
+        }],
+        structure: Some(PdfStructure {
+            parts: vec![
+                PdfElement {
+                    language: Some("pl".into()),
+                    // The three last letters of the word are a link, and the paragraph goes on on the next page.
+                    ..part(
+                        PdfRole::Heading(2),
+                        vec![
+                            PdfNode::Content(vec![area(0, 10.0, 260.0, 28.0, 24.0)]),
+                            PdfNode::Element(PdfElement {
+                                links: vec![0],
+                                ..part(PdfRole::Link, vec![PdfNode::Content(vec![area(0, 38.0, 260.0, 42.0, 24.0)])])
+                            }),
+                            PdfNode::Content(vec![area(1, 10.0, 260.0, 70.0, 24.0)]),
+                        ],
+                    )
+                },
+                PdfElement {
+                    description: Some("Four (squares)".into()),
+                    ..part(PdfRole::Figure, vec![PdfNode::Content(vec![area(0, 10.0, 160.0, 90.0, 40.0)])])
+                },
+                // Nothing is drawn there.
+                part(PdfRole::Paragraph, vec![PdfNode::Content(vec![area(0, 300.0, 10.0, 50.0, 20.0)])]),
+            ],
+            edges: vec![area(1, 60.0, 170.0, 60.0, 24.0)],
+        }),
+        ..PdfNavigation::default()
+    });
+    writer.add_page(&rich_page(&typeface));
+    writer.add_page(&rich_page(&typeface));
+    let pdf = PdfFile::parse(writer.finish());
+    let pages = pdf.pages();
+
+    let root = pdf.dict(pdf.root());
+    assert!(root.contains("/MarkInfo << /Marked true >>"), "{root}");
+    let tree = pdf.dict(reference_after(&root, "/StructTreeRoot ").unwrap());
+    let document = pdf.dict(reference_after(&tree, "/K ").unwrap());
+    let parts = references(&document[document.find("/K [").unwrap()..]);
+    assert_eq!(2, parts.len(), "{document}");
+    let (heading, figure) = (pdf.dict(parts[0]), pdf.dict(parts[1]));
+    assert!(heading.contains("/S /H2") && heading.contains("/Lang (pl)"), "{heading}");
+    assert!(heading.contains(&format!("/Type /MCR /Pg {} 0 R", pages[1])), "{heading}");
+    assert!(figure.contains("/Alt (Four \\(squares\\))"), "{figure}");
+    assert!(figure.contains("/BBox [7.5 75 75 105]"), "{figure}");
+    let link = pdf.dict(references(&heading[heading.find("/K [").unwrap()..])[0]);
+    assert!(link.contains("/S /Link") && link.contains("/Type /OBJR"), "{link}");
+
+    // Everything is marked, and the letters are divided where the link begins.
+    let content = pdf.content(pages[0]);
+    let marked = |from: &str| {
+        let start = content.find(from).unwrap_or_else(|| panic!("{from} is not in {content}"));
+        content[start..start + content[start..].find("EMC").unwrap()].to_owned()
+    };
+    assert_eq!(2, marked("/H2 << /MCID").matches(" Tj").count());
+    assert_eq!(3, marked("/Link << /MCID").matches(" Tj").count());
+    assert!(marked("/Figure << /MCID").contains(" Do"));
+    assert_eq!(content.matches("BDC").count() + content.matches("BMC").count(), content.matches("EMC").count());
+    assert!(!content.contains("/P <<"), "{content}");
+    // The same picture is no part of the structure on the other page, and the word is one piece there.
+    let other = pdf.content(pages[1]);
+    assert!(!other.contains("/Figure") && other.contains("/H2 << /MCID 0 >> BDC"), "{other}");
+
+    // From the marks back to the parts.
+    let numbers = pdf.dict(reference_after(&tree, "/ParentTree ").unwrap());
+    let first = pdf.dict(pages[0]);
+    assert!(first.contains("/StructParents 0"), "{first}");
+    let annotation = pdf.dict(references(&first[first.find("/Annots [").unwrap()..])[0]);
+    assert!(annotation.contains("/StructParent 2") && numbers.contains(" 2 "), "{annotation} {numbers}");
+}
+
+/// The first glyph of a font is the sign for a letter that it does not have: archives must not have it as text.
+#[test]
+fn letters_that_a_font_does_not_have_are_drawn() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let typeface = typeface(FontSimulations::None);
+    let glyphs = [(36, "A"), (0, "\u{4E2D}"), (37, "B")];
+    let page = RecordedPage {
+        page_size: Size::new(200.0, 100.0),
+        commands: vec![run(&typeface, &glyphs, Point::new(10.0, 50.0))],
+        unsupported: Vec::new(),
+    };
+    let pdf = PdfFile::parse(write_pdf_document(&[page], PdfOptions::default()));
+    let page = pdf.pages()[0];
+    let content = pdf.content(page);
+    let drawn = content.find("/Span << /ActualText <FEFF4E2D> >> BDC").expect("the letter has its text");
+    let end = drawn + content[drawn..].find("EMC").expect("the letter ends");
+    assert!(content[drawn..end].contains(" Do"), "{content}");
+    assert!(!content.contains("<0000> Tj"), "{content}");
+    assert!(pdf.text(page).contains('A') && pdf.text(page).contains('B'));
+}
+
+#[test]
+fn a_document_for_archives_says_what_it_is() {
+    let typeface = typeface(FontSimulations::None);
+    let options = PdfOptions {
+        title: Some("Fish & <chips>".into()),
+        author: Some("A. Author".into()),
+        language: Some("en-GB".into()),
+        is_archival: true,
+        ..PdfOptions::default()
+    };
+    let write = |is_tagged: bool| {
+        let mut writer = PdfDocumentWriter::new(options.clone());
+        let structure = is_tagged.then(PdfStructure::default);
+        writer.set_navigation(PdfNavigation { structure, ..PdfNavigation::default() });
+        writer.add_page(&rich_page(&typeface));
+        writer.finish()
+    };
+    let bytes = write(true);
+    assert!(bytes == write(true), "the same document gives the same bytes");
+    let pdf = PdfFile::parse(bytes.clone());
+    assert!(pdf.trailer().contains("/ID [<"), "{}", pdf.trailer());
+    let root = pdf.dict(pdf.root());
+    let description = pdf.stream(reference_after(&root, "/Metadata ").unwrap());
+    let description = String::from_utf8(description).unwrap();
+    for part in [
+        "<rdf:li xml:lang=\"x-default\">Fish &amp; &lt;chips&gt;</rdf:li>",
+        "<dc:creator><rdf:Seq><rdf:li>A. Author</rdf:li></rdf:Seq></dc:creator>",
+        "<pdfaid:part>2</pdfaid:part>",
+        "<pdfaid:conformance>A</pdfaid:conformance>",
+    ] {
+        assert!(description.contains(part), "{part} is not in {description}");
+    }
+    assert!(root.contains("/S /GTS_PDFA1"), "{root}");
+    let profile = pdf.stream(reference_after(&root, "/DestOutputProfile ").unwrap());
+    let number = |at: usize| u32::from_be_bytes(profile[at..at + 4].try_into().unwrap()) as usize;
+    assert_eq!(profile.len(), number(0));
+    assert_eq!(b"mntrRGB XYZ ", &profile[12..24]);
+    assert_eq!(b"acsp", &profile[36..40]);
+    assert_eq!(9, number(128));
+    for part in 0..9 {
+        let (from, length) = (number(132 + part * 12 + 4), number(132 + part * 12 + 8));
+        assert!(from % 4 == 0 && from + length <= profile.len());
+    }
+    // Without a structure it keeps the look only.
+    assert!(String::from_utf8_lossy(&write(false)).contains("<pdfaid:conformance>B</pdfaid:conformance>"));
 }
 
 #[test]

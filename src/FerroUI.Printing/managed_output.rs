@@ -128,8 +128,8 @@ pub fn print_to_pdf(
 }
 
 /// The same with all options of the PDF document, and with what its readers can follow: `navigation`
-/// is asked for the links and the outline once the pages are known. The color of the output is the
-/// one of `ticket`.
+/// is asked for the links, the outline and the structure once the document knows its pages, before the
+/// first of them is written. The color of the output is the one of `ticket`.
 ///
 /// # Errors
 ///
@@ -143,14 +143,15 @@ pub fn print_to_pdf_with(
     let name = options.title.clone().unwrap_or_default();
     let job = PrintJob::new(&name, document, PrintSettings::new(None, ticket.clone()));
     let mut writer = PdfDocumentWriter::new(PdfOptions { output_color: ticket.output_color, ..options });
+    let mut navigation = Some(navigation);
     let result = job.spool_pages(ticket, |_, page| {
+        if let Some(navigation) = navigation.take() {
+            writer.set_navigation(navigation());
+        }
         writer.add_page(&record_page(page, ticket));
         Ok(())
     });
-    let result = result.map(|page_count| {
-        writer.set_navigation(navigation());
-        (writer.finish(), page_count)
-    });
+    let result = result.map(|page_count| (writer.finish(), page_count));
     complete_pdf(&job, result)
 }
 

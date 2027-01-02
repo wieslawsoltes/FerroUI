@@ -95,11 +95,11 @@ theorem languages_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `lib.rs`: its 36 items have different names. -/
+/-- `lib.rs`: its 37 items have different names. -/
 theorem lib_public_items : ([
     "generated", "assets", "automation", "canvas", "characters", "charts", "clipboard", "colors",
     "commands", "dates", "describe", "diagrams", "dialogs", "equations", "exchange", "files", "flyouts",
-    "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "print",
+    "languages", "look", "mailing", "menus", "mini_bar", "numbers", "panes", "pdf", "pdf_tags", "print",
     "register_types", "rich_text", "ruler", "rust_paths", "session", "spelling", "tests", "themes",
     "typing", "word_editor"] : List String).Nodup := by
   decide
@@ -139,6 +139,11 @@ theorem numbers_public_items : ([
 /-- `pdf.rs`: it has one public item. -/
 theorem pdf_public_items : ([
     "WordSession::pdf"] : List String).Nodup := by
+  decide
+
+/-- `pdf_tags.rs`: its 2 public items have different names. -/
+theorem pdf_tags_public_items : ([
+    "Tags::new", "Tags::structure"] : List String).Nodup := by
   decide
 
 /-- `print.rs`: its 5 public items have different names. -/
@@ -269,11 +274,6 @@ theorem canvas_mod_public_items : ([
     "WordCanvas::page_at", "WordCanvas::page_views", "WordCanvas::focus_page", "WordCanvas::current_page",
     "WordCanvas::show_page", "WordCanvas::go_to_page", "WordCanvas::show_range", "WordCanvas::is_read_only",
     "WordCanvas::set_is_read_only", "WordCanvas::set_link_handler", "WordCanvas::set_open_handler"] : List String).Nodup := by
-  decide
-
-/-- `canvas/motion.rs`: its 4 public items have different names. -/
-theorem canvas_motion_public_items : ([
-    "Motion", "WordCanvas::move_caret", "WordCanvas::select_all", "WordCanvas::leave_edge"] : List String).Nodup := by
   decide
 
 end FerroLean.Src.FerroUIControlsWord.PublicItemsPart01

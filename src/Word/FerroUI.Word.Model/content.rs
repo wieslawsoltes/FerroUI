@@ -931,6 +931,17 @@ impl Cell {
     }
 }
 
+/// Where a cell is, and how many columns and rows of the grid it has with the cells it is merged
+/// with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CellSpan {
+    pub column: usize,
+    pub columns: usize,
+    pub rows: usize,
+    /// The cell is a part of the one above it or beside it.
+    pub is_covered: bool,
+}
+
 impl Table {
     /// A table of empty cells with columns of these widths in twips.
     pub fn new(rows: usize, widths: &[i32]) -> Self {
@@ -972,5 +983,57 @@ impl Table {
             .max()
             .unwrap_or(0)
             .max(self.grid.len())
+    }
+
+    /// The places of the cells of each row. Cells that go on below are one with more rows.
+    pub fn spans(&self) -> Vec<Vec<CellSpan>> {
+        let columns = self.column_count().max(1);
+        let mut places: Vec<Vec<CellSpan>> = Vec::with_capacity(self.rows.len());
+        for row in &self.rows {
+            let mut column = usize::from(row.props.grid_before.unwrap_or(0)).min(columns - 1);
+            let mut line: Vec<CellSpan> = Vec::with_capacity(row.cells.len());
+            for cell in &row.cells {
+                let span = cell.props.span().max(1);
+                let is_part =
+                    cell.props.horizontal_merge == Some(CellMerge::Continue) && !line.is_empty();
+                if is_part {
+                    if let Some(last) = line.iter_mut().rev().find(|place| !place.is_covered) {
+                        last.columns += span;
+                    }
+                }
+                line.push(CellSpan {
+                    column,
+                    columns: span,
+                    rows: 1,
+                    is_covered: is_part,
+                });
+                column += span;
+            }
+            places.push(line);
+        }
+        // From the last row up: each part knows how many are below it.
+        for index in (1..places.len()).rev() {
+            let (above, below) = places.split_at_mut(index);
+            let (above, below) = (&mut above[index - 1], &mut below[0]);
+            for (cell, place) in below.iter_mut().enumerate() {
+                let merge = self.rows[index].cells[cell].props.vertical_merge;
+                if merge != Some(CellMerge::Continue) || place.is_covered {
+                    continue;
+                }
+                let Ok(other) = above.binary_search_by_key(&place.column, |place| place.column)
+                else {
+                    continue;
+                };
+                let top = self.rows[index - 1].cells[other].props.vertical_merge;
+                if top.is_some()
+                    && above[other].columns == place.columns
+                    && !above[other].is_covered
+                {
+                    above[other].rows += place.rows;
+                    place.is_covered = true;
+                }
+            }
+        }
+        places
     }
 }

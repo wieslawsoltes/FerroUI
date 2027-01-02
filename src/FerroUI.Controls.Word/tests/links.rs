@@ -1,14 +1,14 @@
 //! Links on text and on objects: what a click and the tip at the pointer do, and what a PDF
 //! document has of them.
 
-use super::{run, settle, stage, Stage};
+use super::{run, settle, stage, stage_with, Stage};
 use crate::{WordCommand as C, WordPrintOptions};
 use ferroui_base::input::{MouseButton, RawInputModifiers};
 use ferroui_base::{Point, Rect};
 use ferroui_controls::ToolTip;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_word_model::edit::Selection;
-use ferroui_word_model::{Hyperlink, Path, Position, StoryId, TextRange};
+use ferroui_word_model::{files, Anchor, Hyperlink, Path, Position, StoryId, TextRange};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -181,8 +181,9 @@ fn pdf_documents_have_links_and_headings() {
         let text = String::from_utf8_lossy(&data);
         let count = |part: &str| text.matches(part).count();
         assert_eq!(count("/Subtype /Link"), 1);
-        assert_eq!(count("(https://example.com/)"), 1);
-        assert_eq!(count("/Title (First)"), 1);
+        assert_eq!(count("/URI (https://example.com/)"), 1);
+        // The document has no title, so it is named after its first line.
+        assert_eq!(count("/Title (First)"), 2);
         assert_eq!(count("/Title (Second)"), 1);
         // Only the second page is written, so the first heading is not there.
         let options = WordPrintOptions {
@@ -191,7 +192,77 @@ fn pdf_documents_have_links_and_headings() {
         };
         let data = stage.session.pdf(&options).unwrap();
         let text = String::from_utf8_lossy(&data);
-        assert!(!text.contains("(First)") && !text.contains("/Link"));
+        assert_eq!(text.matches("(First)").count(), 1);
+        assert!(!text.contains("/Link"));
         assert!(text.contains("/Title (Second)"));
+    });
+}
+
+/// The structure of a PDF document as one line, such as `Document(P LI(Lbl LBody))`.
+fn structure(pdf: &[u8]) -> String {
+    let text = String::from_utf8_lossy(pdf);
+    let mut parts: Vec<(String, String, String)> = Vec::new();
+    for object in text.split("\nendobj\n") {
+        let Some((id, part)) = object.split_once(" 0 obj\n<< /Type /StructElem ") else {
+            continue;
+        };
+        // `/S /Name /P 12 0 R`
+        let words: Vec<&str> = part.split_whitespace().take(4).collect();
+        let name = words[1].trim_start_matches('/');
+        parts.push((id.to_owned(), name.to_owned(), words[3].to_owned()));
+    }
+    fn write(parts: &[(String, String, String)], index: usize) -> String {
+        let (id, name, _) = &parts[index];
+        let below = (0..parts.len()).filter(|other| parts[*other].2 == *id);
+        let below: Vec<String> = below.map(|other| write(parts, other)).collect();
+        match below.is_empty() {
+            true => name.clone(),
+            false => format!("{name}({})", below.join(" ")),
+        }
+    }
+    let top = parts.iter().position(|part| part.1 == "Document");
+    top.map(|top| write(&parts, top)).unwrap_or_default()
+}
+
+#[test]
+fn pdf_documents_say_what_their_parts_are() {
+    run(|| {
+        let page = concat!(
+            "<html><body><h1>Top</h1><p>Some <a href=\"https://example.com/\">site</a> here.</p>",
+            "<ol><li>One<ul><li>Inner</li></ul></li><li>Two</li></ol>",
+            "<table border=1><thead><tr><th>A</th><th colspan=2>B</th></tr></thead>",
+            "<tr><td>1</td><td></td><td>3</td></tr></table><p>End</p>"
+        );
+        let document = files::read(page.as_bytes(), None).unwrap();
+        let stage = stage_with(document);
+        stage.keys("Ctrl+End");
+        stage.write(" ");
+        stage.session.edit(|editor| {
+            editor.insert_shape("star5", (900_000, 900_000), &Anchor::default(), false);
+            let at = editor.selected_object().unwrap();
+            editor.describe_object(&at, "A star");
+            editor.set_caret(editor.document().start_of(StoryId::BODY).with_offset(3));
+            editor.insert_note(false, None);
+            editor.insert_text("A note");
+            true
+        });
+        stage.show();
+        let data = stage.session.pdf(&WordPrintOptions::default()).unwrap();
+        let expected = concat!(
+            "Document(H1(Link) Note(P(Lbl)) P(Link) ",
+            "L(LI(Lbl LBody(L(LI(Lbl LBody)))) LI(Lbl LBody)) ",
+            "Table(TR(TH(P) TH(P)) TR(TD(P) TD TD(P))) P Figure)"
+        );
+        assert_eq!(structure(&data), expected);
+        let text = String::from_utf8_lossy(&data);
+        for part in [
+            "/Scope /Column /ColSpan 2",
+            "/Alt (A star)",
+            "/ListNumbering /Decimal",
+            "/ListNumbering /Disc",
+            "/MarkInfo << /Marked true >>",
+        ] {
+            assert!(text.contains(part), "{part}");
+        }
     });
 }

@@ -207,7 +207,7 @@ fn date(days: i64) -> String {
         second: 0,
     };
     let date = DateTime::from_seconds(today.seconds() + days * 86_400);
-    date.format("MMMM d, yyyy", &NoSource)
+    date.format("MMMM d, yyyy", None, &NoSource)
 }
 
 fn plain() -> (RunProps, ParagraphProps) {

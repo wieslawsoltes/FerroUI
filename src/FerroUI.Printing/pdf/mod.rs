@@ -13,22 +13,30 @@
 //!   selected, searched and extracted. Simulated bold and oblique are a stroke and a slant.
 //! - Images are FlateDecode image XObjects with a soft mask for their alpha.
 //! - Links are annotations of their pages, and headings the outline of the document.
+//! - A document with a [structure](structure::PdfStructure) is a tagged one: what the pages draw is marked with the
+//!   part it belongs to.
+//! - A document that is kept for a long time is PDF/A-2 (ISO 19005-2), which needs nothing from outside of the file.
 //!
 //! The output is deterministic (no dates), so the same document gives the same bytes.
 
+mod drawn_glyphs;
+pub(crate) mod metadata;
 pub(crate) mod navigation;
 pub(crate) mod sfnt;
+pub(crate) mod structure;
 
 use crate::page_recording::{
-    PageBrush, PageCommand, PageFont, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PageImageKey, PagePen,
+    PageBrush, PageCommand, PageFont, PageGlyph, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PageImageKey, PagePen,
     RecordedPage,
 };
 use crate::print_ticket::OutputColor;
+use drawn_glyphs::Drawn;
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::{Color, FillRule, FontSimulations, GeometryPath, GeometryPathSegment, GradientSpreadMethod, PenLineCap, PenLineJoin};
 use ferroui_base::{Matrix, Point, Rect};
 use navigation::{Page, PdfNavigation};
 use sfnt::{FontMetrics, FontTables};
+use structure::{Mark, Marking, Owned, Structure};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::io::{Read, Write};
@@ -54,6 +62,10 @@ pub struct PdfOptions {
     pub output_color: OutputColor,
     /// Whether streams are compressed (FlateDecode). On by default.
     pub compress: bool,
+    /// Whether the document is written for archives, as PDF/A-2: with its colors and its description. It is of the level
+    /// for documents that can be read aloud (A) when it has a structure, a language and the text of all its letters, and
+    /// of the one that keeps the look (B) otherwise. Text in a font that cannot be embedded is not shown in any document.
+    pub is_archival: bool,
 }
 
 impl Default for PdfOptions {
@@ -66,6 +78,7 @@ impl Default for PdfOptions {
             language: None,
             output_color: OutputColor::Color,
             compress: true,
+            is_archival: false,
         }
     }
 }
@@ -110,7 +123,9 @@ impl Objects {
         self.out.extend_from_slice(b"\nendstream\nendobj\n");
     }
 
-    fn finish(mut self, root: u32, info: u32) -> Vec<u8> {
+    /// The bytes of the file. `has_identifier` says whether it gets a number of its own.
+    fn finish(mut self, root: u32, info: u32, has_identifier: bool) -> Vec<u8> {
+        let identifier = if has_identifier { metadata::identifier(&self.out) } else { String::new() };
         let xref = self.out.len();
         let count = self.offsets.len() + 1;
         let _ = write!(self.out, "xref\n0 {count}\n0000000000 65535 f \n");
@@ -124,7 +139,7 @@ impl Objects {
         }
         let _ = write!(
             self.out,
-            "trailer\n<< /Size {count} /Root {root} 0 R /Info {info} 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+            "trailer\n<< /Size {count} /Root {root} 0 R /Info {info} 0 R{identifier} >>\nstartxref\n{xref}\n%%EOF\n"
         );
         self.out
     }
@@ -188,8 +203,8 @@ fn name_of(text: &str) -> String {
 enum FontKind {
     TrueType,
     Cff,
-    /// No outlines PDF can embed (CFF2, bitmaps, no font data): the text is written invisible,
-    /// so that it can still be selected and searched.
+    /// No outlines PDF can embed (CFF2, bitmaps, no font data): the text is drawn, and written invisible so that it can
+    /// still be selected and searched.
     NotEmbedded,
 }
 
@@ -340,6 +355,8 @@ struct Content<'a> {
     options: &'a PdfOptions,
     resources_id: u32,
     unsupported: &'a mut Vec<&'static str>,
+    /// What marks the parts of a tagged document, where the commands are not in a marked sequence already.
+    marking: Option<Marking<'a>>,
 }
 
 impl Content<'_> {
@@ -469,15 +486,74 @@ impl Content<'_> {
 
     fn commands(&mut self, commands: &[PageCommand]) {
         for command in commands {
-            match command {
-                PageCommand::Group(group) => self.group(group),
-                PageCommand::Fill { path, brush } => self.fill(path, brush),
-                PageCommand::Stroke { path, pen } => self.stroke(path, pen),
-                PageCommand::Glyphs(run) => self.glyphs(run),
-                PageCommand::Image { image, opacity, source_rect, dest_rect } => {
-                    self.image(image, *opacity, *source_rect, *dest_rect)
-                }
+            let owned = self.marking.as_mut().map(|marking| marking.owned(command));
+            match owned {
+                None => self.command(command),
+                Some(Owned::Nothing) => {}
+                Some(Owned::One(mark)) => self.marked(mark, |content| content.command(command)),
+                Some(Owned::Several) => match command {
+                    PageCommand::Group(group) => self.group_of_parts(group),
+                    PageCommand::Glyphs(run) => self.glyphs_of_parts(run),
+                    _ => self.command(command),
+                },
             }
+        }
+    }
+
+    fn command(&mut self, command: &PageCommand) {
+        match command {
+            PageCommand::Group(group) => self.group(group),
+            PageCommand::Fill { path, brush } => self.fill(path, brush),
+            PageCommand::Stroke { path, pen } => self.stroke(path, pen),
+            PageCommand::Glyphs(run) => self.glyphs(run),
+            PageCommand::Image { image, opacity, source_rect, dest_rect } => {
+                self.image(image, *opacity, *source_rect, *dest_rect)
+            }
+        }
+    }
+
+    /// Writes something that belongs to one part as a whole.
+    fn marked(&mut self, mark: Mark, write: impl FnOnce(&mut Self)) {
+        let mut marking = self.marking.take();
+        if let Some(marking) = &mut marking {
+            marking.begin(&mut self.out, mark);
+        }
+        write(self);
+        self.marking = marking;
+    }
+
+    fn end_mark(&mut self) {
+        if let Some(marking) = &mut self.marking {
+            marking.end(&mut self.out);
+        }
+    }
+
+    /// A group with content of several parts. The marked sequences begin and end inside of it.
+    fn group_of_parts(&mut self, group: &PageGroup) {
+        self.end_mark();
+        let around = self.marking.as_ref().map_or(Matrix::IDENTITY, |marking| marking.matrix);
+        let move_to = |content: &mut Self, matrix: Matrix| {
+            if let Some(marking) = &mut content.marking {
+                marking.matrix = matrix;
+            }
+        };
+        move_to(self, group.transform * around);
+        self.group(group);
+        move_to(self, around);
+    }
+
+    /// A run of text with the glyphs of several parts, such as a link and the words before it.
+    fn glyphs_of_parts(&mut self, run: &PageGlyphRun) {
+        let Some(marking) = &self.marking else {
+            return self.glyphs(run);
+        };
+        let marks: Vec<Mark> = run.glyphs.iter().map(|glyph| marking.glyph(run, glyph)).collect();
+        let mut from = 0;
+        for same in marks.chunk_by(|one, other| one == other) {
+            let glyphs = run.glyphs[from..from + same.len()].to_vec();
+            from += same.len();
+            let part = PageGlyphRun { glyphs, font: run.font.clone(), brush: run.brush.clone(), ..*run };
+            self.marked(same[0], |content| content.glyphs(&part));
         }
     }
 
@@ -502,6 +578,7 @@ impl Content<'_> {
             let _ = writeln!(self.out, "/Fm{form} Do");
         } else {
             self.commands(&group.children);
+            self.end_mark();
         }
         self.out.push_str("Q\n");
     }
@@ -515,6 +592,7 @@ impl Content<'_> {
             options: self.options,
             resources_id: self.resources_id,
             unsupported: &mut *self.unsupported,
+            marking: None,
         };
         inner.commands(children);
         let data = inner.out;
@@ -678,15 +756,46 @@ impl Content<'_> {
         let _ = writeln!(self.out, "/Sh{} sh", self.resources.shadings.len() - 1);
     }
 
+    /// Draws a letter that cannot be written with its font. `has_text` says whether its text is written too.
+    fn drawn_glyph(&mut self, run: &PageGlyphRun, glyph: &PageGlyph, has_text: bool) {
+        let Some(drawn) = drawn_glyphs::draw(run, glyph) else {
+            return;
+        };
+        if !has_text {
+            let _ = writeln!(self.out, "/Span << /ActualText {} >> BDC", text_string(&glyph.text));
+        }
+        match drawn {
+            Drawn::Shape(path) => self.fill(&path, &run.brush),
+            Drawn::Picture(image, place) => {
+                let source = Rect::new(0.0, 0.0, f64::from(image.width), f64::from(image.height));
+                self.image(&image, 1.0, source, place);
+            }
+        }
+        if !has_text {
+            self.out.push_str("EMC\n");
+        }
+    }
+
     fn glyphs(&mut self, run: &PageGlyphRun) {
-        if run.glyphs.is_empty() || !(run.em_size > 0.0) {
+        if !(run.em_size > 0.0) {
             return;
         }
+        // The first glyph of a font is the sign for a letter that it does not have.
+        for glyphs in run.glyphs.chunk_by(|one, other| (one.id == 0) == (other.id == 0)) {
+            if glyphs[0].id == 0 {
+                glyphs.iter().for_each(|glyph| self.drawn_glyph(run, glyph, false));
+            } else {
+                self.written_glyphs(run, glyphs);
+            }
+        }
+    }
+
+    fn written_glyphs(&mut self, run: &PageGlyphRun, glyphs: &[PageGlyph]) {
         let index = self.resources.font(&run.font);
         let kind = self.resources.fonts[index].kind;
         {
             let used = &mut self.resources.fonts[index].glyphs;
-            for glyph in &run.glyphs {
+            for glyph in glyphs {
                 let text = used.entry(glyph.id).or_default();
                 if text.is_empty() && !glyph.text.is_empty() {
                     text.clone_from(&glyph.text);
@@ -695,6 +804,7 @@ impl Content<'_> {
         }
         if kind == FontKind::NotEmbedded {
             self.note("font without embeddable outlines");
+            glyphs.iter().for_each(|glyph| self.drawn_glyph(run, glyph, true));
         }
         let simulations = run.font.simulations();
         let bold = simulations.contains(FontSimulations::Bold);
@@ -717,7 +827,7 @@ impl Content<'_> {
             0
         };
         let _ = writeln!(self.out, "BT\n/F{index} {} Tf\n{mode} Tr", num(run.em_size));
-        for glyph in &run.glyphs {
+        for glyph in glyphs {
             let x = run.origin.x + glyph.offset.x;
             let y = run.origin.y + glyph.offset.y;
             let _ = writeln!(self.out, "1 0 {} -1 {} {} Tm <{:04X}> Tj", num(slant), num(x), num(y), glyph.id);
@@ -805,6 +915,7 @@ pub struct PdfDocumentWriter {
     pages_id: u32,
     pages: Vec<Page>,
     navigation: PdfNavigation,
+    structure: Option<Structure>,
     options: PdfOptions,
     unsupported: Vec<&'static str>,
 }
@@ -822,13 +933,17 @@ impl PdfDocumentWriter {
             pages_id,
             pages: Vec::new(),
             navigation: PdfNavigation::default(),
+            structure: None,
             options,
             unsupported: Vec::new(),
         }
     }
 
-    /// Gives the document links and an outline. Those for pages that are not there are left out.
-    pub fn set_navigation(&mut self, navigation: PdfNavigation) {
+    /// Gives the document links and an outline. Those for pages that are not there are left out. A structure is used
+    /// when it comes before the first page, because the content of the pages is marked with it.
+    pub fn set_navigation(&mut self, mut navigation: PdfNavigation) {
+        let structure = navigation.structure.take().filter(|_| self.pages.is_empty());
+        self.structure = structure.map(|structure| Structure::new(structure, &mut self.objects));
         self.navigation = navigation;
     }
 
@@ -859,11 +974,17 @@ impl PdfDocumentWriter {
             options: &self.options,
             resources_id: self.resources_id,
             unsupported: &mut self.unsupported,
+            marking: self.structure.as_ref().map(|structure| structure.marking(self.pages.len())),
         };
         // DIPs from the top left: PDF's points grow upwards from the bottom left.
         let _ = writeln!(content.out, "{} 0 0 {} 0 {} cm", num(POINTS_PER_DIP), num(-POINTS_PER_DIP), num(height));
         content.commands(&page.commands);
+        content.end_mark();
         let data = content.out;
+        let marks = content.marking.map(Marking::into_marks);
+        if let (Some(structure), Some(marks)) = (&mut self.structure, marks) {
+            structure.add_marks(self.pages.len(), marks);
+        }
 
         let contents_id = self.objects.reserve();
         self.objects.write_stream(contents_id, "", data.as_bytes(), self.options.compress);
@@ -879,12 +1000,19 @@ impl PdfDocumentWriter {
         let dictionary = self.resources.dictionary(&font_ids);
         self.objects.write(self.resources_id, &dictionary);
 
+        // The object and the page of each link.
+        let mut written = vec![None; self.navigation.links.len()];
         for (index, page) in self.pages.iter().enumerate() {
-            let links = self.navigation.write_links(&mut self.objects, &self.pages, index);
+            let structure = self.structure.as_ref();
+            let mut more =
+                self.navigation.write_links(&mut self.objects, &self.pages, index, structure, &mut written);
+            if structure.is_some() {
+                let _ = write!(more, " /StructParents {index} /Tabs /S");
+            }
             self.objects.write(
                 page.id,
                 &format!(
-                    "<< /Type /Page /Parent {} 0 R /MediaBox [0 0 {} {}] /Resources {} 0 R /Contents {} 0 R{links} >>",
+                    "<< /Type /Page /Parent {} 0 R /MediaBox [0 0 {} {}] /Resources {} 0 R /Contents {} 0 R{more} >>",
                     self.pages_id,
                     num(page.width),
                     num(page.height),
@@ -899,13 +1027,24 @@ impl PdfDocumentWriter {
             &format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), self.pages.len()),
         );
         let mut more = self.navigation.write_outline(&mut self.objects, &self.pages);
+        if let Some(structure) = &self.structure {
+            more.push_str(&structure.write(&mut self.objects, &self.pages, &written));
+            more.push_str(" /ViewerPreferences << /DisplayDocTitle true >>");
+        }
+        let conformance = self.options.is_archival.then(|| self.conformance(&fonts));
+        if self.structure.is_some() || conformance.is_some() {
+            more.push_str(&metadata::write_description(&mut self.objects, &self.options, conformance));
+        }
+        if conformance.is_some() {
+            more.push_str(&metadata::write_colors(&mut self.objects, self.options.compress));
+        }
         if let Some(language) = &self.options.language {
             let _ = write!(more, " /Lang {}", text_string(language));
         }
         let catalog = self.objects.reserve();
         self.objects.write(catalog, &format!("<< /Type /Catalog /Pages {} 0 R{more} >>", self.pages_id));
         let info = self.objects.reserve();
-        let mut entries = String::from("<< /Producer (FerroUI)");
+        let mut entries = format!("<< /Producer ({})", metadata::PRODUCER);
         let PdfOptions { title, author, subject, keywords, .. } = &self.options;
         for (name, text) in [("Title", title), ("Author", author), ("Subject", subject), ("Keywords", keywords)] {
             if let Some(text) = text {
@@ -914,7 +1053,18 @@ impl PdfDocumentWriter {
         }
         entries.push_str(" >>");
         self.objects.write(info, &entries);
-        self.objects.finish(catalog, info)
+        self.objects.finish(catalog, info, conformance.is_some())
+    }
+
+    /// The level of PDF/A-2 that the document has.
+    fn conformance(&self, fonts: &[FontUse]) -> char {
+        // Letters of the private area have no meaning that others know.
+        let is_known = |text: &String| !text.is_empty() && !text.chars().any(|c| matches!(c, '\u{E000}'..='\u{F8FF}'));
+        let is_text = fonts.iter().all(|font| font.glyphs.values().all(is_known));
+        match self.structure.is_some() && self.options.language.is_some() && is_text {
+            true => 'A',
+            false => 'B',
+        }
     }
 
     /// Writes the objects of a font and returns its Type0 font.

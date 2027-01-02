@@ -43,10 +43,10 @@ theorem hyphens_public_items : ([
     "Hyphens::new", "Hyphens::apply", "Ladder::add"] : List String).Nodup := by
   decide
 
-/-- `lib.rs`: its 20 items have different names. -/
+/-- `lib.rs`: its 21 items have different names. -/
 theorem lib_public_items : ([
     "context", "diagrams", "exclusion", "flow", "headings", "hyphens", "lines", "locate", "math", "node",
-    "objects", "page", "paint", "reading", "shape", "table", "tests", "turn", "units", "vml"] : List String).Nodup := by
+    "objects", "page", "paint", "reading", "shape", "table", "tests", "texts", "turn", "units", "vml"] : List String).Nodup := by
   decide
 
 /-- `lines.rs`: its 5 public items have different names. -/
@@ -56,17 +56,18 @@ theorem lines_public_items : ([
   decide
 
 set_option maxRecDepth 20000 in
-/-- `locate.rs`: its 47 public items have different names. -/
+/-- `locate.rs`: its 51 public items have different names. -/
 theorem locate_public_items : ([
     "Patch", "Patch::bounds", "Patch::contains", "Patch::turns", "Caret", "Caret::along", "ObjectPlace",
     "TextHit", "EquationHit", "EquationPlace", "EquationPart", "EquationPlace::caret",
     "EquationPlace::selection", "EquationPlace::hit", "EquationPlace::beside", "EquationPlace::areas",
-    "Reach", "TableEdge", "CellPlace", "Locator", "Layout::locator", "Locator::page_of", "Locator::caret",
-    "Locator::column", "Locator::anchor_near", "Locator::hit", "Locator::selection", "Locator::text_lines",
-    "Locator::line", "Locator::beside_line", "Locator::equation", "Locator::object", "Locator::story_area",
-    "Locator::header", "Locator::cells", "Locator::rows", "Locator::table_edge", "Locator::grid",
-    "Locator::page_start", "Locator::tables", "Locator::next", "Locator::previous", "Locator::next_word",
-    "Locator::previous_word", "Locator::word", "Locator::sentence", "Locator::line_number"] : List String).Nodup := by
+    "Reach", "TableEdge", "CellPlace", "Base::path", "Spot::cell", "Spot::float", "Spot::beside", "Locator",
+    "Layout::locator", "Locator::page_of", "Locator::caret", "Locator::column", "Locator::anchor_near",
+    "Locator::hit", "Locator::selection", "Locator::text_lines", "Locator::line", "Locator::beside_line",
+    "Locator::equation", "Locator::object", "Locator::story_area", "Locator::header", "Locator::cells",
+    "Locator::rows", "Locator::table_edge", "Locator::grid", "Locator::page_start", "Locator::tables",
+    "Locator::next", "Locator::previous", "Locator::next_word", "Locator::previous_word", "Locator::word",
+    "Locator::sentence", "Locator::line_number"] : List String).Nodup := by
   decide
 
 /-- `math.rs`: its 3 public items have different names. -/
@@ -116,6 +117,11 @@ theorem shape_public_items : ([
 /-- `table.rs`: its 4 public items have different names. -/
 theorem table_public_items : ([
     "Grid::width", "TableNode::grid", "TableBox::keeps_with_next", "Build::run"] : List String).Nodup := by
+  decide
+
+/-- `texts.rs`: its 2 public items have different names. -/
+theorem texts_public_items : ([
+    "ParagraphPlace", "Locator::paragraphs"] : List String).Nodup := by
   decide
 
 /-- `turn.rs`: its 7 public items have different names. -/

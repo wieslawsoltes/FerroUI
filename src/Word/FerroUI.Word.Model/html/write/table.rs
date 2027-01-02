@@ -8,16 +8,6 @@ use crate::props::*;
 use crate::resolve::CellPlace;
 use std::fmt::Write;
 
-/// Where a cell is, and how many columns and rows it has in the page.
-#[derive(Clone, Copy, Debug)]
-struct Placed {
-    column: usize,
-    columns: usize,
-    rows: usize,
-    /// The cell is a part of the one above it or beside it.
-    is_covered: bool,
-}
-
 impl Writer<'_, '_> {
     pub(super) fn table(&mut self, table: &Table) {
         if self.table_depth >= MAX_TABLE_DEPTH {
@@ -26,8 +16,7 @@ impl Writer<'_, '_> {
         self.table_depth += 1;
         let props = self.resolver.table(&table.props);
         let edges = column_edges(table, self.text_width);
-        let columns = edges.len().saturating_sub(1).max(1);
-        let places = places(table, columns);
+        let places = table.spans();
         let is_right = self.start_table(&props, &edges);
         let heads = table
             .rows
@@ -182,7 +171,7 @@ impl Writer<'_, '_> {
         row: &Row,
         props: &TableProps,
         edges: &[i32],
-        places: &[Placed],
+        places: &[CellSpan],
     ) {
         let plain = self.options.plain;
         let columns = edges.len().saturating_sub(1).max(1);
@@ -346,94 +335,5 @@ fn position_css(css: &mut Css, place: &TablePosition) {
             (_, Some(align)) => css.add(name, align.name()),
             (place, None) => css.points(name, place.unwrap_or(0)),
         }
-    }
-}
-
-/// The places of all cells. Cells that go on below are one with more rows.
-fn places(table: &Table, columns: usize) -> Vec<Vec<Placed>> {
-    let mut places: Vec<Vec<Placed>> = Vec::with_capacity(table.rows.len());
-    for row in &table.rows {
-        let mut column = usize::from(row.props.grid_before.unwrap_or(0)).min(columns - 1);
-        let mut line: Vec<Placed> = Vec::with_capacity(row.cells.len());
-        for cell in &row.cells {
-            let span = cell.props.span().max(1);
-            let is_part =
-                cell.props.horizontal_merge == Some(CellMerge::Continue) && !line.is_empty();
-            if is_part {
-                if let Some(last) = line.iter_mut().rev().find(|place| !place.is_covered) {
-                    last.columns += span;
-                }
-            }
-            line.push(Placed {
-                column,
-                columns: span,
-                rows: 1,
-                is_covered: is_part,
-            });
-            column += span;
-        }
-        places.push(line);
-    }
-    // From the last row up: each part knows how many are below it.
-    for index in (1..places.len()).rev() {
-        let (above, below) = places.split_at_mut(index);
-        let (above, below) = (&mut above[index - 1], &mut below[0]);
-        for (cell, place) in below.iter_mut().enumerate() {
-            let merge = table.rows[index].cells[cell].props.vertical_merge;
-            if merge != Some(CellMerge::Continue) || place.is_covered {
-                continue;
-            }
-            let Ok(other) = above.binary_search_by_key(&place.column, |place| place.column) else {
-                continue;
-            };
-            let top = table.rows[index - 1].cells[other].props.vertical_merge;
-            if top.is_some() && above[other].columns == place.columns && !above[other].is_covered {
-                above[other].rows += place.rows;
-                place.is_covered = true;
-            }
-        }
-    }
-    places
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Arc;
-
-    fn cell(span: u16, merge: Option<CellMerge>) -> Arc<Cell> {
-        Arc::new(Cell {
-            props: Arc::new(CellProps {
-                grid_span: Some(span),
-                vertical_merge: merge,
-                ..CellProps::default()
-            }),
-            ..Cell::empty(100)
-        })
-    }
-
-    #[test]
-    fn merged_cells_are_one() {
-        use CellMerge::{Continue, Restart};
-        let row = |cells: Vec<Arc<Cell>>| {
-            Arc::new(Row {
-                cells,
-                ..Row::default()
-            })
-        };
-        let table = Table {
-            grid: vec![100; 3],
-            rows: vec![
-                row(vec![cell(1, Some(Restart)), cell(2, None)]),
-                row(vec![cell(1, Some(Continue)), cell(2, Some(Continue))]),
-                row(vec![cell(1, Some(Continue)), cell(1, None), cell(1, None)]),
-            ],
-            ..Table::default()
-        };
-        let places = places(&table, 3);
-        assert_eq!((places[0][0].rows, places[0][1].columns), (3, 2));
-        assert!(places[1][0].is_covered && places[2][0].is_covered);
-        // A part of nothing is a cell.
-        assert!(!places[1][1].is_covered);
     }
 }

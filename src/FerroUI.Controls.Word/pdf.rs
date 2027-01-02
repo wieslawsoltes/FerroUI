@@ -1,5 +1,7 @@
-//! Documents as PDF documents, with their links and with the headings as an outline.
+//! Documents as PDF documents, with their links, with the headings as an outline, and with what
+//! their parts are for programs that read them aloud.
 
+use crate::pdf_tags::{ParagraphLinks, Tags};
 use crate::print::{PaperFit, WordPages, WordPrintOptions};
 use crate::session::WordSession;
 use ferroui_printing::{
@@ -23,6 +25,8 @@ struct Places<'a> {
     written: FxHashMap<usize, usize>,
     bookmarks: FxHashMap<String, Position>,
     links: Vec<PdfLink>,
+    /// The same links by their paragraphs, without those of headers and footers.
+    linked: ParagraphLinks,
 }
 
 impl Places<'_> {
@@ -53,11 +57,41 @@ impl Places<'_> {
         }))
     }
 
+    /// The text of a link, for one that says nothing else of where it leads.
+    fn words(&self, range: &TextRange) -> String {
+        let text = self.document.paragraph(&range.start).map(|paragraph| {
+            let length = paragraph.len();
+            let (from, to, _) = range.in_paragraph(&range.start.path, length)?;
+            let units = paragraph.text[from..to].iter();
+            let units: Vec<u16> = units.copied().filter(|unit| *unit >= 32).collect();
+            Some(String::from_utf16_lossy(&units))
+        });
+        text.flatten().unwrap_or_default().trim().to_owned()
+    }
+
+    /// Remembers that the links from an index on are those of a range.
+    fn keep(&mut self, range: &TextRange, first: usize) {
+        let links: Vec<usize> = (first..self.links.len()).collect();
+        if links.is_empty() {
+            return;
+        }
+        let (start, end) = (&range.start, &range.end);
+        let to = match start.path == end.path {
+            true => end.offset as usize,
+            false => usize::MAX,
+        };
+        let key = (start.story, start.path.clone());
+        let own = self.linked.entry(key).or_default();
+        own.push((start.offset as usize, to, links));
+    }
+
     /// The areas of a range on the pages from `first` to `last`.
     fn add(&mut self, range: &TextRange, link: &Hyperlink, first: usize, last: usize) {
         let Some(target) = self.target(link) else {
             return;
         };
+        let description = link.tooltip.clone().or_else(|| link.target.clone());
+        let description = description.map_or_else(|| self.words(range), |text| text.to_string());
         for page in first..=last {
             let Some(index) = self.written.get(&page).copied() else {
                 continue;
@@ -75,7 +109,7 @@ impl Places<'_> {
                 page: index,
                 area: area.bounds(),
                 target: target.clone(),
-                description: link.tooltip.as_deref().map(str::to_owned),
+                description: Some(description.clone()),
             }));
         }
     }
@@ -94,7 +128,9 @@ impl Places<'_> {
             };
             let last = self.locator.page_of(&range.end, first).unwrap_or(first);
             near = first;
+            let index = self.links.len();
             self.add(&range, &link, first, last.max(first));
+            self.keep(&range, index);
             end = Some(range.end);
         }
     }
@@ -139,12 +175,14 @@ impl Places<'_> {
                 continue;
             };
             let areas = self.locator.selection(page, &range);
+            let first = self.links.len();
             self.links.extend(areas.iter().map(|area| PdfLink {
                 page: index,
                 area: area.bounds(),
                 target: PdfTarget::Place(place),
-                description: None,
+                description: Some("Note".to_owned()),
             }));
+            self.keep(&range, first);
         }
     }
 
@@ -192,6 +230,7 @@ impl WordPages {
                 // The first one of a name is the one that is meant.
                 bookmarks: bookmarks.rev().collect(),
                 links: Vec::new(),
+                linked: ParagraphLinks::default(),
             };
             let notes = document.footnotes.iter().chain(document.endnotes.iter());
             let notes = notes.filter(|note| note.separator.is_none());
@@ -203,12 +242,29 @@ impl WordPages {
             }
             places.add_edges();
             places.add_notes(&read.notes);
+            let headings = read.headings.iter();
+            let headings = headings.map(|own| (own.range.start.path.clone(), own.level));
+            let linked = std::mem::take(&mut places.linked);
+            let (locator, written) = (places.locator, &places.written);
+            let tags = Tags::new(document, locator, written, headings.collect(), linked);
             PdfNavigation {
                 bookmarks: places.outline(&read.headings),
+                structure: Some(tags.structure()),
                 links: places.links,
             }
         })
     }
+}
+
+/// The title of a document: the one that it was given, the name of its file, or its first line.
+/// Screen readers say it first.
+fn title(session: &WordSession, document: &Document) -> String {
+    let path = session.path();
+    let stem = path.as_ref().and_then(|path| path.file_stem());
+    let name = || stem.map(|stem| stem.to_string_lossy().into_owned());
+    let line = || given(&Some(crate::files::first_line(document)));
+    let title = given(&document.core.title).or_else(name).or_else(line);
+    title.unwrap_or_else(|| "Document".to_owned())
 }
 
 fn given(text: &Option<String>) -> Option<String> {
@@ -217,8 +273,10 @@ fn given(text: &Option<String>) -> Option<String> {
 
 impl WordSession {
     /// The document as a PDF document. Text stays text, and every page has its own size. Links
-    /// can be followed, and the headings are the outline of the document.
+    /// can be followed, the headings are the outline of the document, and programs that read it
+    /// aloud know its paragraphs, lists, tables and pictures.
     pub fn pdf(self: &Rc<Self>, options: &WordPrintOptions) -> Result<Vec<u8>, PrintError> {
+        let is_archival = options.is_archival;
         let options = WordPrintOptions {
             fit: PaperFit::PageSize,
             ..options.clone()
@@ -236,11 +294,12 @@ impl WordSession {
         let language = &document.styles.run_defaults.language;
         let core = &document.core;
         let options_of_file = PdfOptions {
-            title: given(&core.title),
+            title: Some(title(self, &document)),
             author: given(&core.creator),
             subject: given(&core.subject),
             keywords: given(&core.keywords),
-            language: language.as_deref().map(str::to_owned),
+            language: Some(language.as_deref().unwrap_or("en-US").to_owned()),
+            is_archival,
             ..PdfOptions::default()
         };
         let pages = self.word_pages(options);

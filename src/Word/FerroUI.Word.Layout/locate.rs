@@ -250,13 +250,13 @@ pub struct CellPlace {
 
 /// What the indices of blocks in a content count from.
 #[derive(Clone, Debug)]
-enum Base {
+pub(crate) enum Base {
     Story(isize),
     Cell(Path, usize, usize),
 }
 
 impl Base {
-    fn path(&self, block: usize) -> Path {
+    pub fn path(&self, block: usize) -> Path {
         match self {
             Self::Story(moved) => Path::top(block.saturating_add_signed(*moved)),
             Self::Cell(table, row, cell) => table.inside(*row, *cell, block),
@@ -266,16 +266,16 @@ impl Base {
 
 /// A content at its place on a page.
 #[derive(Clone)]
-struct Spot {
-    story: StoryId,
-    base: Base,
-    content: Rc<Content>,
-    matrix: Matrix,
+pub(crate) struct Spot {
+    pub story: StoryId,
+    pub base: Base,
+    pub content: Rc<Content>,
+    pub matrix: Matrix,
 }
 
 impl Spot {
     /// The content of a cell of a table in this one.
-    fn cell(&self, block: usize, table: &TableBox, index: usize) -> Self {
+    pub fn cell(&self, block: usize, table: &TableBox, index: usize) -> Self {
         let cell = &table.cells[index];
         let at = (
             table.left + cell.left + cell.inner_left,
@@ -295,7 +295,7 @@ impl Spot {
     }
 
     /// The content of a frame or a table with text around it.
-    fn float(&self, float: &FloatBox, content: &Rc<Content>) -> Self {
+    pub fn float(&self, float: &FloatBox, content: &Rc<Content>) -> Self {
         Self {
             content: content.clone(),
             matrix: float.matrix() * self.matrix,
@@ -304,7 +304,7 @@ impl Spot {
     }
 
     /// The place of a drawing beside the text, which stands upright in turned text too.
-    fn beside(&self, float: &FloatBox) -> (Self, Rect) {
+    pub fn beside(&self, float: &FloatBox) -> (Self, Rect) {
         let mut spot = self.clone();
         if float.turn.is_none() {
             let rect = Rect::new(float.left, float.top, float.width, float.height);
@@ -389,7 +389,7 @@ impl Layout {
 }
 
 impl Locator<'_> {
-    fn spot(&self, page: usize, part: &Part) -> Spot {
+    pub(crate) fn spot(&self, page: usize, part: &Part) -> Spot {
         let moved = match part.kind {
             StoryKind::Body => self.layout.pages[page].moved,
             _ => 0,
@@ -408,7 +408,7 @@ impl Locator<'_> {
     }
 
     /// The text boxes of a drawing at its place.
-    fn boxes(
+    pub(crate) fn boxes(
         &self,
         page: usize,
         object: &Arc<Object>,
@@ -441,7 +441,7 @@ impl Locator<'_> {
     }
 
     /// The drawings in the lines of a paragraph with their places in the content.
-    fn inline_drawings(
+    pub(crate) fn inline_drawings(
         &self,
         page: usize,
         paragraph: &ParagraphBox,

@@ -662,7 +662,7 @@ impl WordEditor {
 }
 
 /// The text a document begins with, as a name for its file.
-fn first_line(document: &Document) -> String {
+pub(crate) fn first_line(document: &Document) -> String {
     let body = document.body();
     let mut paragraphs = body.blocks.iter().filter_map(|block| block.paragraph());
     let text = paragraphs.find_map(|paragraph| {

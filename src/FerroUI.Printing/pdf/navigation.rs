@@ -1,5 +1,6 @@
 //! What a reader of a PDF document can follow: links on its pages, and the outline beside them.
 
+use super::structure::{PdfStructure, Structure};
 use super::{num, text_string, Objects, POINTS_PER_DIP};
 use ferroui_base::Rect;
 use std::fmt::Write as _;
@@ -43,11 +44,13 @@ pub struct PdfBookmark {
     pub place: PdfPlace,
 }
 
-/// The links and the outline of a PDF document.
+/// The links, the outline and the structure of a PDF document.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PdfNavigation {
     pub links: Vec<PdfLink>,
     pub bookmarks: Vec<PdfBookmark>,
+    /// What the parts of the document are, for programs that read it aloud or take its text.
+    pub structure: Option<PdfStructure>,
 }
 
 /// A page that is written at the end, when its links are known.
@@ -81,11 +84,19 @@ fn destination(pages: &[Page], place: PdfPlace) -> Option<String> {
 }
 
 impl PdfNavigation {
-    /// Writes the links of a page and returns the entry for them, which is empty without one.
-    pub(super) fn write_links(&self, objects: &mut Objects, pages: &[Page], index: usize) -> String {
+    /// Writes the links of a page and returns the entry for them, which is empty without one. In a tagged document the
+    /// links know their parts. `written` gets the object and the page of each link.
+    pub(super) fn write_links(
+        &self,
+        objects: &mut Objects,
+        pages: &[Page],
+        index: usize,
+        structure: Option<&Structure>,
+        written: &mut [Option<(u32, usize)>],
+    ) -> String {
         let page = &pages[index];
         let mut ids = Vec::new();
-        for link in self.links.iter().filter(|link| link.page == index) {
+        for (number, link) in self.links.iter().enumerate().filter(|(_, link)| link.page == index) {
             let target = match &link.target {
                 PdfTarget::Uri(address) => format!("/A << /S /URI /URI {} >>", text_string(&uri(address))),
                 PdfTarget::Place(place) => match destination(pages, *place) {
@@ -104,8 +115,13 @@ impl PdfNavigation {
             if let Some(description) = &link.description {
                 let _ = write!(entries, " /Contents {}", text_string(description));
             }
-            entries.push_str(" >>");
             let id = objects.reserve();
+            written[number] = Some((id, index));
+            if structure.is_some_and(|structure| structure.has_link(number)) {
+                // The numbers of the links come after those of the pages.
+                let _ = write!(entries, " /StructParent {}", pages.len() + number);
+            }
+            entries.push_str(" >>");
             objects.write(id, &entries);
             ids.push(format!("{id} 0 R"));
         }

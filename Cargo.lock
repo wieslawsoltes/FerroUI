@@ -3394,6 +3394,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-controls-pdf",
  "ferroui-controls-presentation",
+ "ferroui-controls-word",
  "ferroui-dawn",
  "ferroui-desktop",
  "ferroui-drawingml",
@@ -3408,6 +3409,7 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-vulkan",
  "ferroui-win32",
+ "ferroui-word-model",
  "ferroui-x11",
  "url",
 ]

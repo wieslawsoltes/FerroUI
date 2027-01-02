@@ -43,6 +43,8 @@ pub struct WordPrintOptions {
     /// Whether the color of the pages is printed too.
     pub with_background: bool,
     pub fit: PaperFit,
+    /// Whether a PDF document is one for archives (PDF/A), which needs nothing from outside of it.
+    pub is_archival: bool,
 }
 
 impl WordPrintOptions {

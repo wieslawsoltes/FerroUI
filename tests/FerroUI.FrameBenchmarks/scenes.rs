@@ -236,11 +236,11 @@ pub const WARM_UP: Scene = Scene {
 };
 
 /// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start;
-/// with the features `pdf` and `presentation`, a scene of those controls as well.
+/// with the features `pdf`, `presentation` and `document`, a scene of those controls as well.
 pub fn scene(name: &str) -> Option<&'static Scene> {
     match name.strip_prefix("startup/") {
         Some(name) => STARTUP_SCENES.iter().find(|scene| scene.name == name),
-        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)).or_else(|| presentation_scene(name)),
+        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)).or_else(|| presentation_scene(name)).or_else(|| document_scene(name)),
     }
 }
 
@@ -252,6 +252,29 @@ fn pdf_scene(name: &str) -> Option<&'static Scene> {
 #[cfg(feature = "presentation")]
 fn presentation_scene(name: &str) -> Option<&'static Scene> {
     presentation_scenes().iter().find(|scene| scene.name == name)
+}
+
+#[cfg(feature = "document")]
+fn document_scene(name: &str) -> Option<&'static Scene> {
+    document_scenes().iter().find(|scene| scene.name == name)
+}
+
+/// The scenes of the Word editor, with the feature `document`.
+#[cfg(feature = "document")]
+pub fn document_scenes() -> &'static [Scene] {
+    crate::document_scenes::DOCUMENT_SCENES
+}
+
+/// The start with a document, whose file is made here, before the time is taken.
+#[cfg(feature = "document")]
+pub fn opening_document_scene() -> &'static Scene {
+    crate::document_scenes::file();
+    &crate::document_scenes::OPENING
+}
+
+#[cfg(not(feature = "document"))]
+fn document_scene(_name: &str) -> Option<&'static Scene> {
+    None
 }
 
 /// The scenes of slides, with the feature `presentation`.
