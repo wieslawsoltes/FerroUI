@@ -140,6 +140,33 @@ fn a_blur_spreads_and_a_drop_shadow_falls_beside_the_content() {
     assert!(near([0, 0, 255, 255], surface.rgba(80, 80), 8), "the shadow: {:?}", surface.rgba(80, 80));
 }
 
+/// Nested rounded clips are a chain of masks for a draw, but a layer takes one mask.
+#[test]
+fn an_effect_under_nested_rounded_clips_is_cut_by_all_of_them() {
+    let shadow = ImmutableDropShadowEffect::new(0.0, 0.0, 6.0, Color::from_rgb(0, 0, 0), 1.0);
+    let Some(surface) = frame(|frame| {
+        frame.push_clip_rounded(RoundedRect::from_radius(Rect::new(0.0, 0.0, 96.0, 96.0), 40.0));
+        frame.push_clip_rounded(RoundedRect::from_radius(Rect::new(8.0, 0.0, 88.0, 96.0), 12.0));
+        frame.push_clip_rounded(RoundedRect::from_radius(Rect::new(0.0, 8.0, 96.0, 88.0), 12.0));
+        let effects = frame.as_drawing_context_impl_with_effects().expect("effects");
+        effects.push_effect(Some(Rect::new(-10.0, -10.0, 116.0, 116.0)), &shadow);
+        fill(frame, &solid(255, 0, 0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        frame.as_drawing_context_impl_with_effects().expect("effects").pop_effect();
+        // The clips hold for the next draw too.
+        fill(frame, &solid(0, 0, 255), Rect::new(0.0, 0.0, 96.0, 20.0));
+        for _ in 0..3 {
+            frame.pop_clip();
+        }
+    }) else {
+        return;
+    };
+    assert_eq!([255, 0, 0, 255], surface.rgba(48, 48), "the content shows inside the clips");
+    assert_eq!([0, 0, 255, 255], surface.rgba(48, 12), "a later draw shows inside the clips");
+    for (x, y, clip) in [(90, 90, "the outer"), (4, 48, "the second"), (48, 4, "the third")] {
+        assert_eq!([255, 255, 255, 255], surface.rgba(x, y), "{clip} clip cuts the layer at {x}, {y}");
+    }
+}
+
 #[test]
 fn an_inset_shadow_is_blurred_and_clipped_to_its_rounded_box() {
     let Some(surface) = frame(|frame| {

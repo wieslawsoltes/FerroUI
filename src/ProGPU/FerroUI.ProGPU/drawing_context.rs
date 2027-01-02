@@ -438,7 +438,8 @@ enum LayerEntry {
         mask: u32,
         analytic: Vec<progpu_native_scene_layer_mask>,
         clip_region: Option<Vec<Rect>>,
-        region_wrapper: bool,
+        /// The layers around it that carry the masks it could not take.
+        wrappers: usize,
     },
 }
 
@@ -1438,7 +1439,12 @@ impl ProGpuDrawingContext {
     }
 
     fn analytic_clips_strictly_contain(&self, bounds: Rect) -> bool {
-        if self.current.mask == NO_INDEX || self.analytic.is_empty() || !has_area(bounds) {
+        self.current.mask != NO_INDEX && !self.analytic.is_empty() && Self::masks_strictly_contain(&self.analytic, bounds)
+    }
+
+    /// Whether every pixel of `bounds` is well inside each of the masks, so none of them shows.
+    fn masks_strictly_contain(masks: &[progpu_native_scene_layer_mask], bounds: Rect) -> bool {
+        if !has_area(bounds) {
             return false;
         }
         let bx0 = bounds.x;
@@ -1446,7 +1452,7 @@ impl ProGpuDrawingContext {
         let bx1 = bounds.x + bounds.width;
         let by1 = bounds.y + bounds.height;
         const MARGIN: f64 = 0.5;
-        for m in &self.analytic {
+        for m in masks {
             if m.opacity < 1.0 || m.transform.m12 != 0.0 || m.transform.m21 != 0.0 || m.transform.m11 <= 0.0 || m.transform.m22 <= 0.0 {
                 return false;
             }
@@ -4374,23 +4380,21 @@ impl ProGpuDrawingContext {
             return;
         }
         if let Some(entry) = self.layers.pop() {
-            let mut pop_region_wrapper = false;
+            let mut layers = 1;
             match entry {
                 LayerEntry::Layer | LayerEntry::Compositing { .. } => {}
                 LayerEntry::TileMask(mask) => self.apply_tile_mask(*mask),
-                LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region, region_wrapper } => {
+                LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region, wrappers } => {
                     self.flush_analytic();
                     self.current.clip_rect = clip_rect;
                     self.current.mask = mask;
                     self.analytic = analytic;
                     self.clip_region = clip_region;
                     self.changed();
-                    pop_region_wrapper = region_wrapper;
+                    layers += wrappers;
                 }
             }
-            let result = self.scene().pop_layer();
-            self.record(result);
-            if pop_region_wrapper {
+            for _ in 0..layers {
                 let result = self.scene().pop_layer();
                 self.record(result);
             }
@@ -7275,20 +7279,23 @@ impl ProGpuDrawingContext {
         let target = clip_rect.map(|bounds| transform_bounds(bounds, &self.current.transform));
         let saved_clip = self.current.clip_rect;
         let saved_mask = self.current.mask;
-        let saved_analytic = std::mem::take(&mut self.analytic);
+        let saved_analytic = self.analytic.clone();
         let saved_region = self.clip_region.take();
 
-        // Materialize any pending analytic clip mask before moving it onto the layer.
-        self.analytic = saved_analytic.clone();
-        let mut mask_resource_index = if self.current.mask == PENDING_ANALYTIC_MASK {
-            self.resolve_analytic_mask().unwrap_or(NO_INDEX)
-        } else {
-            self.current.mask
-        };
-        let resolved_saved_mask = self.current.mask;
+        // A layer takes one mask, not a chain: the clips that cut the layer's bounds are masks of
+        // their own, and the others need none.
+        let mut masks = Vec::new();
+        if saved_mask != NO_INDEX && saved_analytic.is_empty() {
+            masks.push(saved_mask);
+        }
+        for clip in &saved_analytic {
+            if !target.is_some_and(|target| Self::masks_strictly_contain(std::slice::from_ref(clip), target)) {
+                let added = self.scene_raw().add_rounded_rectangle_mask(clip);
+                masks.extend(self.record(added));
+            }
+        }
 
         let mut composite_clip = saved_clip;
-        let mut extra_region_mask = NO_INDEX;
         if let Some(ref rects) = saved_region {
             let probe = composite_clip
                 .or(target)
@@ -7306,16 +7313,7 @@ impl ProGpuDrawingContext {
                 }
                 RegionHits::Many(hits) => {
                     let region_mask = self.region_vector_mask(&hits).or_else(|| self.region_vector_mask(rects));
-                    if let Some(mask) = region_mask {
-                        if mask_resource_index == NO_INDEX {
-                            mask_resource_index = mask;
-                        } else {
-                            // A rounded/vector clip mask is already active on the effect layer;
-                            // apply the disjoint dirty-region clip on an enclosing wrapper layer
-                            // so neither mask is dropped.
-                            extra_region_mask = mask;
-                        }
-                    }
+                    masks.extend(region_mask);
                 }
             }
             self.clip_region = None;
@@ -7338,45 +7336,34 @@ impl ProGpuDrawingContext {
             }
         }
 
-        let region_wrapper = extra_region_mask != NO_INDEX;
-        if region_wrapper {
-            let wrapper = progpu_native_scene_layer {
+        // The effect layer takes the last mask; each of the others is a layer around it.
+        let (outer, inner) = match masks.split_last() {
+            Some((&last, rest)) => (rest, last),
+            None => (&[][..], NO_INDEX),
+        };
+        for (mask_resource_index, effect_resource_index) in
+            outer.iter().map(|mask| (*mask, NO_INDEX)).chain([(inner, effect)])
+        {
+            let layer = progpu_native_scene_layer {
                 struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
                 flags,
                 bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
                 opacity: 1.0,
                 blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
-                mask_resource_index: extra_region_mask,
-                effect_resource_index: NO_INDEX,
+                mask_resource_index,
+                effect_resource_index,
                 content_revision: 0,
                 composite_revision: 0,
                 reserved0,
                 reserved1: 0,
             };
-            let result = self.scene().push_layer(&wrapper);
+            let result = self.scene().push_layer(&layer);
             self.record(result);
+            // The outermost layer applies the clip rectangle.
+            flags &= !PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE;
+            reserved0 = 0;
         }
-
-        let inner_flags = if region_wrapper {
-            if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 }
-        } else {
-            flags
-        };
-        let layer = progpu_native_scene_layer {
-            struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: inner_flags,
-            bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
-            opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
-            mask_resource_index,
-            effect_resource_index: effect,
-            content_revision: 0,
-            composite_revision: 0,
-            reserved0: if region_wrapper { 0 } else { reserved0 },
-            reserved1: 0,
-        };
-        let result = self.scene().push_layer(&layer);
-        self.record(result);
+        let wrappers = outer.len();
 
         // Inside the effect layer, record content over the full effect bounds (or unclipped if
         // unbounded) so blurs can read halo pixels outside the parent clip before compositing.
@@ -7388,10 +7375,10 @@ impl ProGpuDrawingContext {
 
         self.layers.push(LayerEntry::EffectLayer {
             clip_rect: saved_clip,
-            mask: if saved_mask == PENDING_ANALYTIC_MASK { resolved_saved_mask } else { saved_mask },
+            mask: saved_mask,
             analytic: saved_analytic,
             clip_region: saved_region,
-            region_wrapper,
+            wrappers,
         });
     }
 
