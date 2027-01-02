@@ -1031,6 +1031,21 @@ export class InputHelper {
             args.preventDefault();
         };
 
+        // Not in the original. After a touch the browser makes a tap of its own: a press, which moves
+        // the focus to the element of the view, and a click. Canceling the pointer events takes the
+        // mouse events of that tap away, but on iOS not its focus: the hidden input element, which got
+        // the focus in the release of the touch, lost it again, and the on-screen keyboard closed, or
+        // never opened, while the text box of the application stayed focused. Whether the tap came
+        // before or after the focus depended on its timing. The view takes every touch itself, so it
+        // ends here. An element of a native control and the mirror of the automation tree keep theirs.
+        const touchEndHandler = (args: Event) => {
+            if (!args.cancelable || isForNativeControl(args) ||
+                (isElementLike(args.target) && args.target.closest(".ferroui-accessibility-host") !== null)) {
+                return;
+            }
+            args.preventDefault();
+        };
+
         const pointerCancelHandler = (args: PointerEvent) => {
             trackTouch(args, false);
             if (isForNativeControl(args)) {
@@ -1112,6 +1127,7 @@ export class InputHelper {
         element.addEventListener("gesturechange", gestureChangeHandler);
         element.addEventListener("gestureend", gestureEndHandler);
         element.addEventListener("pointerleave", pointerLeaveHandler);
+        element.addEventListener("touchend", touchEndHandler, { passive: false });
 
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
@@ -1126,6 +1142,7 @@ export class InputHelper {
                 element.removeEventListener("gesturestart", gestureStartHandler);
                 element.removeEventListener("gesturechange", gestureChangeHandler);
                 element.removeEventListener("gestureend", gestureEndHandler);
+                element.removeEventListener("touchend", touchEndHandler);
             } catch {
                 // Ignore Firefox dead-object errors when tearing down a closed popup window.
             }
