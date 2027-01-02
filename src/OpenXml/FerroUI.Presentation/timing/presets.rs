@@ -816,6 +816,7 @@ impl Effect {
             rewinds: false,
             acceleration: 0.0,
             deceleration: 0.0,
+            bounce: 0.0,
             iterate: None,
             behaviors: behaviors.into_iter().flatten().collect(),
             afterwards: Arc::new([]),

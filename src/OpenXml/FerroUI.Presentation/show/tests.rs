@@ -137,7 +137,7 @@ fn a_shape_has_its_own_effects() {
     let (mut presentation, id) = slides(2);
     let spin = effect(EffectClass::Emphasis, "Spin", id, Trigger::Click);
     let mut timing = Timing::default();
-    timing.interactions.push(Interaction { shape: id, effects: vec![spin] });
+    timing.interactions.push(Interaction::click(id, vec![spin]));
     set_timing(&mut presentation, 0, &timing);
     let mut show = show(presentation);
     show.start(&renderer, 0, 0.0);
@@ -460,5 +460,174 @@ fn every_built_in_sound_is_a_short_wave() {
         // It is silent at both ends.
         assert!(samples[0].abs() < 3_000 && samples[samples.len() - 1].abs() < 300, "{}", sound.name);
         assert_eq!(BuiltInSound::find(sound.name).unwrap().name, sound.name);
+    }
+}
+
+#[test]
+fn effects_start_at_bookmarks() {
+    use crate::model::MediaBookmark;
+    let (_backend, renderer) = renderer();
+    let (mut presentation, square) = slides(1);
+    let video = presentation.change_slide(0, |sheet| {
+        let mut shape = Shape::clone(sheet.shape(square).unwrap());
+        shape.set_media(true, "rId8", "rId9");
+        let bookmark = |name: &str, time| MediaBookmark { name: name.to_owned(), time };
+        shape.set_media_bookmarks(&[bookmark("One", 0.0), bookmark("Two", 2_000.0)]);
+        sheet.add_shape(shape, "Video")
+    });
+    let video = video.unwrap();
+    let at = |name: &str, class, effect_name| Interaction {
+        bookmark: Some(name.to_owned()),
+        ..Interaction::click(video, vec![effect(class, effect_name, square, Trigger::Click)])
+    };
+    let mut timing = Timing::default();
+    let entrance = at("One", EffectClass::Entrance, "Appear");
+    timing.interactions =
+        vec![entrance, at("Two", EffectClass::Exit, "Disappear"), at("Gone", EffectClass::Exit, "Disappear")];
+    set_timing(&mut presentation, 0, &timing);
+    let mut show = show(presentation);
+    show.start(&renderer, 0, 0.0);
+    let is_gone = |show: &mut SlideShow| match show.look(&renderer) {
+        ShowLook::Slide(_, states) => states.get(&Target::Shape(square)).is_some_and(|state| state.is_gone()),
+        _ => panic!("no slide"),
+    };
+    assert!(is_gone(&mut show));
+    assert_eq!(show.time_to_bookmark(video, 500.0), Some(1_500.0));
+    assert_eq!((show.time_to_bookmark(video, 2_000.0), show.time_to_bookmark(square, 0.0)), (None, None));
+    // The first picture comes a moment after the start.
+    show.media_starts(video, 0.0);
+    show.media_is_at(video, 40.0);
+    assert!(!is_gone(&mut show));
+    show.media_is_at(video, 1_900.0);
+    assert!(!is_gone(&mut show));
+    show.media_is_at(video, 2_010.0);
+    assert!(is_gone(&mut show));
+    // A player that is not exact does not start the effects again.
+    let started = |show: &SlideShow| show.stage.as_ref().unwrap().reactions[1].track.started.clone();
+    let before = started(&show);
+    show.advance(&renderer, 5.0);
+    show.media_is_at(video, 1_990.0);
+    show.media_is_at(video, 2_020.0);
+    assert!(before.len() == 1 && started(&show) == before);
+    // It starts again, and its bookmarks do.
+    show.media_is_at(video, 30.0);
+    show.advance(&renderer, 10.0);
+    assert!(show.take_events().iter().all(|event| !matches!(event, ShowEvent::Media { .. })));
+    // A start behind a bookmark leaves that one out.
+    show.media_starts(video, 2_500.0);
+    show.media_is_at(video, 2_600.0);
+    show.media_is_at(square, 2_600.0);
+}
+
+/// A sound of 1,000 samples a second that is as loud as `value` all the time, and quieter on the
+/// right side.
+fn flat(milliseconds: usize, value: i16) -> Vec<u8> {
+    super::sounds::write_wave(&[value, value / 2].repeat(milliseconds), 2, 1_000)
+}
+
+/// All samples of a film, and how long it is.
+fn listen(renderer: &SlideRenderer, presentation: &Presentation) -> (Vec<[i16; 2]>, f64) {
+    let options = FilmOptions { slide_time: 1_000.0, frame_rate: 10.0, ..FilmOptions::default() };
+    let mut film = Film::new(renderer, Arc::new(presentation.clone()), options);
+    assert!(film.has_sound());
+    let (mut samples, mut end) = (Vec::new(), 0.0);
+    while let Some(frame) = film.next_frame(renderer) {
+        samples.extend(frame.samples);
+        end = frame.start + frame.duration;
+        assert!(end < 60_000.0);
+    }
+    (samples, end)
+}
+
+#[test]
+fn a_film_has_the_sounds_of_its_show() {
+    let (_backend, renderer) = renderer();
+    let (mut presentation, id) = slides(3);
+    let uri = presentation.add_media(Arc::<[u8]>::from(flat(400, 8_000)), "wav", WAVE);
+    let long = presentation.add_media(Arc::<[u8]>::from(flat(3_000, 16_000)), "wav", WAVE);
+    let play = |sheet: &mut Sheet, uri: &str, is_looped| {
+        let relationship = sheet.relate(rel::AUDIO, uri).to_string();
+        TransitionSound::Play { relationship, name: "flat.wav".to_owned(), is_looped }
+    };
+    // The effect comes after a second, with a sound that the next slide does not end.
+    presentation.change_slide(0, |sheet| {
+        let mut appear = effect(EffectClass::Entrance, "Appear", id, Trigger::Click);
+        appear.sound = Some(play(sheet, &uri, false));
+        let mut timing = Timing::default();
+        timing.effects.push(appear);
+        sheet.timing = timing.write(&*sheet).map(Arc::new);
+    });
+    presentation.change_slide(1, |sheet| {
+        let transition = Transition { sound: Some(play(sheet, &uri, true)), ..Transition::default() };
+        transition.set_on(sheet);
+    });
+    presentation.change_slide(2, |sheet| {
+        let transition = Transition { sound: Some(play(sheet, &long, false)), ..Transition::default() };
+        transition.set_on(sheet);
+    });
+    let (samples, end) = listen(&renderer, &presentation);
+    assert_eq!(samples.len(), (end * 44.1).round() as usize);
+    let loud = |time: f64| samples[(time * 44.1) as usize].map(|value| (f64::from(value) / 1_000.0).round() as i32);
+    assert_eq!((loud(250.0), loud(700.0), loud(950.0)), ([0, 0], [8, 4], [0, 0]));
+    // It goes on and on, until another one is heard.
+    let second = end - 2_000.0;
+    assert_eq!((loud(second - 50.0), loud(second + 50.0), loud(second + 950.0)), ([0, 0], [8, 4], [8, 4]));
+    assert_eq!((loud(second + 1_050.0), loud(end - 10.0)), ([16, 8], [16, 8]));
+}
+
+#[test]
+fn a_film_waits_for_the_sounds_of_its_slides() {
+    let (_backend, renderer) = renderer();
+    let renderer = Rc::new(renderer);
+    let (mut presentation, id) = slides(2);
+    let uri = presentation.add_media(Arc::<[u8]>::from(flat(3_000, 16_000)), "wav", WAVE);
+    presentation.change_slide(0, |sheet| {
+        let relationship = sheet.relate(rel::AUDIO, &uri);
+        let shape = Arc::make_mut(sheet.shapes.iter_mut().find(|shape| shape.id == id).unwrap());
+        shape.set_media(false, &relationship, "");
+        let cut = crate::model::MediaCut { start: 500.0, end: 500.0, fade_in: 1_000.0, fade_out: 0.0 };
+        assert!(shape.set_media_cut(cut));
+    });
+    let mut editor = crate::edit::Editor::new(Rc::clone(&renderer), presentation);
+    editor.select(crate::edit::Selection::shapes(vec![id]));
+    assert!(editor.change_media_playback("Start", |playback| {
+        (playback.start, playback.volume) = (crate::edit::MediaStart::Automatically, 0.5);
+    }));
+    let (samples, end) = listen(&renderer, editor.document());
+    assert!((end - 3_000.0).abs() < 50.0, "{end}");
+    let loud = |time: f64| (f64::from(samples[(time * 44.1) as usize][0]) / 1_000.0).round() as i32;
+    assert_eq!((loud(500.0), loud(1_500.0), loud(1_950.0), loud(2_100.0)), (4, 8, 8, 0));
+}
+
+#[test]
+fn waves_of_all_kinds_are_read() {
+    let file = |kind: u16, bits: u16, data: &[u8]| {
+        let align = bits / 8;
+        let mut format = [kind.to_le_bytes(), 1_u16.to_le_bytes()].concat();
+        format.extend(8_000_u32.to_le_bytes());
+        format.extend((8_000 * u32::from(align)).to_le_bytes());
+        format.extend([align.to_le_bytes(), bits.to_le_bytes()].concat());
+        let chunk = |name: &[u8], data: &[u8]| [name, &(data.len() as u32).to_le_bytes(), data].concat();
+        // A chunk of an odd length has a byte behind it that does not count.
+        let odd = [chunk(b"LIST", &[1, 2, 3]), vec![0]].concat();
+        chunk(b"RIFF", &[b"WAVE".to_vec(), odd, chunk(b"fmt ", &format), chunk(b"data", data)].concat())
+    };
+    let read = |kind, bits, data: &[u8]| {
+        let sound = Sound::read_wave(&file(kind, bits, data)).unwrap();
+        assert!(sound.rate == 8_000 && sound.samples.iter().all(|[left, right]| left == right));
+        sound.samples.iter().map(|[left, _]| (f64::from(*left) * 100.0).round() as i32).collect::<Vec<_>>()
+    };
+    assert_eq!(read(1, 8, &[128, 192, 0]), [0, 50, -100]);
+    assert_eq!(read(1, 16, &[0, 64, 0, 192]), [50, -50]);
+    assert_eq!(read(1, 24, &[0, 0, 64, 0, 0, 192]), [50, -50]);
+    assert_eq!(read(1, 32, &[0, 0, 0, 64]), [50]);
+    assert_eq!(read(3, 32, &0.5_f32.to_le_bytes()), [50]);
+    assert_eq!(read(3, 64, &(-0.5_f64).to_le_bytes()), [-50]);
+    assert_eq!(read(7, 8, &[0xFF, 0x80, 0x00]), [0, 98, -98]);
+    assert_eq!(read(6, 8, &[0xD5, 0xAA, 0x2A]), [0, 98, -98]);
+    assert!(Sound::read_wave(&file(2, 4, &[0; 8])).is_none() && Sound::read_wave(b"RIFF").is_none());
+    let whole = file(1, 16, &[0; 64]);
+    for length in 0..whole.len() {
+        let _ = Sound::read_wave(&whole[..length]);
     }
 }

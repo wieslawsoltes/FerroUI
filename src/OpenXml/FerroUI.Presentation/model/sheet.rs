@@ -9,6 +9,8 @@ use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::properties::{BlackWhiteMode, StyleReference};
 use ferroui_drawingml::text::ListStyle;
 use ferroui_drawingml::xml::{set_child, ElementExt};
+use ferroui_openxml::compatibility::{alternate, fallback, select};
+use ferroui_openxml::xml::Node;
 use ferroui_openxml::{ct, rel, resolve_target, Element, Ns, Package, Relationships, Result, SmallStr};
 use std::sync::Arc;
 
@@ -136,6 +138,69 @@ const ORDER: [&str; 13] = [
 ];
 const COMMON_ORDER: [&str; 5] = ["bg", "spTree", "custDataLst", "controls", "extLst"];
 
+/// Takes the animations out of the root of a sheet. PowerPoint saves them twice when they have
+/// something that came with its version of 2010, and the choice has all of it.
+fn take_timing(root: &mut Element) -> Option<Element> {
+    let has_it = |element: &Element| {
+        element.is(Ns::P, "timing")
+            || element.is(Ns::MC, "AlternateContent")
+                && element.elements().any(|branch| branch.child(Ns::P, "timing").is_some())
+    };
+    let index = root.children.iter().position(|node| matches!(node, Node::Element(element) if has_it(element)))?;
+    let Node::Element(element) = root.children.remove(index) else { return None };
+    if element.local == "timing" {
+        return Some(element);
+    }
+    let choice = select(&element, |ns| ns == Ns::P14).and_then(|branch| branch.child(Ns::P, "timing"));
+    choice.or_else(|| fallback(&element)?.child(Ns::P, "timing")).cloned()
+}
+
+/// Whether animations have something that came with PowerPoint 2010.
+fn needs_choice(timing: &Element) -> bool {
+    let mut needs = false;
+    timing.visit(&mut |element| {
+        needs |= element.ns == Ns::P14 && element.local == "bmkTgt";
+        needs |= element.attributes.iter().any(|attribute| attribute.ns == Ns::P14);
+    });
+    needs
+}
+
+/// The animations for a program that only knows the standard: those that wait for a bookmark are not
+/// there. `None` when nothing is left.
+fn without_extensions(timing: &Element) -> Option<Element> {
+    let waits = |node: &Node| {
+        let Node::Element(sequence) = node else { return false };
+        let conditions = sequence.child_local("cTn").and_then(|node| node.child_local("stCondLst"));
+        conditions.is_some_and(|conditions| conditions.descendant(Ns::P14, "bmkTgt").is_some())
+    };
+    let mut timing = timing.clone();
+    timing.visit_mut(&mut |element| {
+        element.attributes.retain(|attribute| attribute.ns != Ns::P14);
+        if element.local == "childTnLst" {
+            element.children.retain(|node| !waits(node));
+        }
+    });
+    let mut shapes = Vec::new();
+    timing.visit(&mut |element| {
+        if element.local == "spTgt" {
+            shapes.extend(element.attr("spid").map(str::to_owned));
+        }
+    });
+    if shapes.is_empty() {
+        return None;
+    }
+    if let Some(builds) = timing.child_mut(Ns::P, "bldLst") {
+        let is_used = |id: &str| shapes.iter().any(|shape| shape == id);
+        builds
+            .children
+            .retain(|node| !matches!(node, Node::Element(build) if !build.attr("spid").is_some_and(is_used)));
+        if builds.elements().next().is_none() {
+            set_child(&mut timing, &[], &["bldLst"], None);
+        }
+    }
+    Some(timing)
+}
+
 /// A slide, a layout, a master or a page of notes.
 #[derive(Clone, Debug)]
 pub struct Sheet {
@@ -250,8 +315,7 @@ impl Sheet {
             if let Some(tree) = common.child_mut(Ns::P, "spTree") {
                 sheet.shapes = Shape::read_all(tree);
                 let is_kept = |element: &Element| matches!(&*element.local, "nvGrpSpPr" | "grpSpPr" | "extLst");
-                tree.children
-                    .retain(|node| !matches!(node, ferroui_openxml::xml::Node::Element(element) if !is_kept(element)));
+                tree.children.retain(|node| !matches!(node, Node::Element(element) if !is_kept(element)));
             }
         }
         let map = match sheet.is_based() {
@@ -277,18 +341,15 @@ impl Sheet {
             _ => None,
         }
         .map(Arc::new);
-        sheet.timing = root.child_local("timing").cloned().map(Arc::new);
+        sheet.timing = take_timing(&mut root).map(Arc::new);
         let is_transition = |element: &&Element| {
             element.local == "transition"
                 || element.is(Ns::MC, "AlternateContent") && element.descendant(Ns::P, "transition").is_some()
         };
         sheet.transition = root.elements().find(is_transition).cloned().map(Arc::new);
         if sheet.transition.is_some() {
-            root.children.retain(
-                |node| !matches!(node, ferroui_openxml::xml::Node::Element(element) if is_transition(&element)),
-            );
+            root.children.retain(|node| !matches!(node, Node::Element(element) if is_transition(&element)));
         }
-        set_child(&mut root, &ORDER, &["timing"], None);
         sheet.root = Arc::new(root);
         sheet
     }
@@ -345,6 +406,12 @@ impl Sheet {
             set_child(&mut root, &ORDER, &slot, Some(Element::clone(transition)));
         }
         set_child(&mut root, &ORDER, &["timing"], self.timing.as_deref().cloned());
+        let timing = root.elements_mut().find(|element| element.local == "timing");
+        if let Some(timing) = timing.filter(|timing| needs_choice(timing)) {
+            let fallback = without_extensions(timing);
+            let own = std::mem::replace(timing, Element::new(Ns::P, "timing"));
+            *timing = alternate(Ns::P14, own, fallback);
+        }
         root
     }
 
@@ -411,11 +478,7 @@ impl Sheet {
 
     /// Whether the slide comes with a transition or has animations.
     pub fn is_animated(&self) -> bool {
-        self.root.elements().any(|element| match &*element.local {
-            "transition" | "timing" => true,
-            "AlternateContent" => element.elements().any(|branch| branch.child_local("transition").is_some()),
-            _ => false,
-        })
+        self.transition.is_some() || self.timing.is_some()
     }
 
     pub fn set_hidden(&mut self, is_hidden: bool) {

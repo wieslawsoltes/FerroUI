@@ -26,6 +26,8 @@ use std::rc::Rc;
 struct Row {
     /// The click that starts it, from 1; 0 for one before the first click.
     click: usize,
+    /// What starts it when it does not wait for the slide to go on.
+    starts: Option<String>,
     trigger: Trigger,
     class: EffectClass,
     name: String,
@@ -86,7 +88,15 @@ fn rows_of(editor: &Editor) -> Vec<Row> {
     let timing = editor.timing();
     let (mut click, mut begin, mut end) = (0, 0.0, 0.0_f64);
     let mut rows = Vec::new();
-    for effect in timing.all() {
+    let waiting = timing.interactions.iter().flat_map(|interaction| {
+        let shape = target_name(editor, &Target::Shape(interaction.shape));
+        let starts = match &interaction.bookmark {
+            Some(bookmark) => format!("at the bookmark {bookmark} of {shape}"),
+            None => format!("on click of {shape}"),
+        };
+        interaction.effects.iter().map(move |effect| (effect, Some(starts.clone())))
+    });
+    for (effect, starts) in timing.effects.iter().map(|effect| (effect, None)).chain(waiting) {
         match effect.trigger {
             Trigger::Click => {
                 click += 1;
@@ -100,6 +110,7 @@ fn rows_of(editor: &Editor) -> Vec<Row> {
         end = end.max(start + duration);
         rows.push(Row {
             click,
+            starts,
             trigger: effect.trigger,
             class: effect.class,
             name: effect.name().to_owned(),
@@ -132,10 +143,11 @@ fn make_row(row: &Row) -> Ref<Control> {
     track.set_child(Some(line.upcast::<Control>()));
     DockPanel::set_dock(&track, Dock::Right);
     panel.children().add(track);
-    let order = label(&match row.trigger {
-        Trigger::Click => row.click.to_string(),
-        Trigger::With => String::new(),
-        Trigger::After => "◷".to_owned(),
+    let order = label(&match (row.trigger, &row.starts) {
+        (Trigger::Click, Some(_)) => "»".to_owned(),
+        (Trigger::Click, None) => row.click.to_string(),
+        (Trigger::With, _) => String::new(),
+        (Trigger::After, _) => "◷".to_owned(),
     });
     order.set_width(22.0);
     DockPanel::set_dock(&order, Dock::Left);
@@ -149,8 +161,10 @@ fn make_row(row: &Row) -> Ref<Control> {
     name.set_text_wrapping(ferroui_base::media::TextWrapping::NoWrap);
     name.set_text_trimming(<dyn TextTrimming>::character_ellipsis());
     panel.children().add(name);
-    ferroui_controls::ToolTip::set_tip(&panel, Some(Rc::new(format!("{}: {}", row.name, row.target))));
-    ferroui_controls::automation::AutomationProperties::set_name(&panel, Some(&format!("{} {}", row.name, row.target)));
+    let starts = row.starts.as_ref().map_or_else(String::new, |starts| format!(", {starts}"));
+    ferroui_controls::ToolTip::set_tip(&panel, Some(Rc::new(format!("{}: {}{starts}", row.name, row.target))));
+    let name = format!("{} {}{starts}", row.name, row.target);
+    ferroui_controls::automation::AutomationProperties::set_name(&panel, Some(&name));
     panel.set_vertical_alignment(VerticalAlignment::Center);
     panel.upcast()
 }
@@ -259,12 +273,14 @@ impl AnimationPane {
 }
 
 type Owner = Rc<RefCell<Option<WeakRef<PresentationEditor>>>>;
+/// Changes the chosen effect.
+type Change = dyn Fn(&mut Editor, &dyn Fn(&mut Effect));
 
 fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
     let index = Rc::clone(chosen);
     let get = Rc::new(move |editor: &Editor| editor.timing().all().nth(index.get()?).cloned());
     let index = Rc::clone(chosen);
-    let change = Rc::new(move |editor: &mut Editor, change: &dyn Fn(&mut Effect)| {
+    let change: Rc<Change> = Rc::new(move |editor: &mut Editor, change: &dyn Fn(&mut Effect)| {
         let Some(index) = index.get() else { return };
         editor.change_timing("Animation", |timing| {
             if let Some(effect) = timing.effect_mut(index) {
@@ -360,6 +376,8 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
                 other.set_duration(effect.duration());
                 (other.delay, other.repeat, other.group) = (effect.delay, effect.repeat, effect.group);
                 (other.auto_reverse, other.rewinds) = (effect.auto_reverse, effect.rewinds);
+                (other.acceleration, other.deceleration) = (effect.acceleration, effect.deceleration);
+                other.set_bounce(effect.bounce());
                 other.iterate = effect.iterate;
                 (other.afterwards, other.sound) = (effect.afterwards.clone(), effect.sound.clone());
                 *effect = other;
@@ -379,6 +397,7 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
             }
         },
     );
+    add_ease(&part, &get, &change);
     add_sound(&part, chosen, owner);
     let (read, write) = (Rc::clone(&get), Rc::clone(&change));
     part.choice(
@@ -468,6 +487,40 @@ fn add_details(form: &Form, chosen: &Rc<Cell<Option<usize>>>, owner: &Owner) {
         move |editor| Some(get(editor)?.rewinds),
         move |editor, value| change(editor, &|effect| effect.rewinds = value),
     );
+}
+
+/// How what moves, turns or gets another size gets going and comes to its end.
+fn add_ease(part: &Form, get: &Rc<impl Fn(&Editor) -> Option<Effect> + 'static>, change: &Rc<Change>) {
+    let read = Rc::clone(get);
+    let part = part.group(move |editor| read(editor).is_some_and(|effect| effect.can_bounce()));
+    type Get = fn(&Effect) -> f64;
+    type Set = fn(&mut Effect, f64);
+    let parts: [(&'static str, Get, Set); 3] = [
+        ("Smooth Start", |effect| effect.acceleration, |effect, part| effect.acceleration = part),
+        (
+            "Smooth End",
+            |effect| effect.deceleration,
+            |effect, part| {
+                effect.set_bounce(0.0);
+                effect.deceleration = part;
+            },
+        ),
+        ("Bounce End", Effect::bounce, Effect::set_bounce),
+    ];
+    for (name, own, set) in parts {
+        let (read, write) = (Rc::clone(get), Rc::clone(change));
+        part.number(
+            name,
+            Number::SECONDS,
+            move |editor| read(editor).map(|effect| own(&effect) * effect.duration() / 1_000.0),
+            move |editor, seconds| {
+                write(editor, &|effect| {
+                    let duration = effect.duration().max(1.0);
+                    set(effect, (seconds * 1_000.0 / duration).clamp(0.0, 1.0));
+                });
+            },
+        );
+    }
 }
 
 /// The sound of an effect: one that comes with the application, or a file.

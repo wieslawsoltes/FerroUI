@@ -218,7 +218,7 @@ impl PresentationEditor {
             }
             if status.media.is_some() {
                 menu.extend([C::PlayMedia.into(), Entry::Menu("Start", crate::flyouts::media_starts(self))]);
-                menu.extend([C::TrimMedia.into(), Entry::Line]);
+                menu.extend([C::TrimMedia.into(), C::AddBookmark.into(), Entry::Line]);
             }
             menu.extend(commands(&[C::LockShape, C::HideShape, C::ExportSelection]));
             let default = status.default_kind.filter(|_| status.is_enabled(C::SetAsDefault)).map(|kind| match kind {

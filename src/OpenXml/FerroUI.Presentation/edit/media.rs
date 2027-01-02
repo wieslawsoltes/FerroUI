@@ -1,7 +1,7 @@
 //! How sounds and videos play in a show.
 
 use super::Editor;
-use crate::model::MediaCut;
+use crate::model::{MediaBookmark, MediaCut, Sheet};
 use crate::timing::{Effect, EffectClass, Interaction, MediaCommand, MediaNode, Repeat, Target, Timing, Trigger};
 
 /// What starts a sound or a video.
@@ -107,9 +107,9 @@ fn set_start(timing: &mut Timing, shape: u32, start: MediaStart) {
 
 /// A click on a sound or a video starts it and stops it, whatever else starts it.
 fn add_toggle(timing: &mut Timing, shape: u32) {
-    if !timing.interactions.iter().any(|interaction| interaction.shape == shape) {
+    if !timing.interactions.iter().any(|it| it.shape == shape && it.bookmark.is_none()) {
         let effects = vec![Effect::media(shape, MediaCommand::Pause, Trigger::Click)];
-        timing.interactions.push(Interaction { shape, effects });
+        timing.interactions.push(Interaction::click(shape, effects));
     }
 }
 
@@ -169,6 +169,58 @@ impl Editor {
                     })
                     .is_some_and(|count| count > 0);
             is_timed || is_cut
+        })
+    }
+
+    /// The bookmarks of the first one of the selected sounds and videos.
+    pub fn media_bookmarks(&self) -> Vec<MediaBookmark> {
+        let first = self.selected_media().first().copied();
+        let media = first.and_then(|(id, _)| self.sheet().shape(id)?.media());
+        media.map(|media| media.bookmarks).unwrap_or_default()
+    }
+
+    /// Adds a bookmark to the first one of the selected sounds and videos, at a time in milliseconds
+    /// from its start. Without a name it gets a number. Nothing happens when there is one already at
+    /// that time or with that name.
+    pub fn add_bookmark(&mut self, name: &str, time: f64) -> bool {
+        let Some((shape, _)) = self.selected_media().first().copied() else { return false };
+        let mut bookmarks = self.media_bookmarks();
+        let time = (time.max(0.0) * 10.0).round() / 10.0;
+        let is_known = |name: &str| bookmarks.iter().any(|known| known.name == name);
+        let name = match name.trim() {
+            "" => (1..).map(|number| format!("Bookmark {number}")).find(|name| !is_known(name)).unwrap_or_default(),
+            name => name.to_owned(),
+        };
+        if is_known(&name) || bookmarks.iter().any(|known| known.time == time) {
+            return false;
+        }
+        bookmarks.push(MediaBookmark { name, time });
+        bookmarks.sort_by(|one, other| one.time.total_cmp(&other.time));
+        self.set_bookmarks("Add Bookmark", shape, &bookmarks)
+    }
+
+    /// Removes a bookmark of the first one of the selected sounds and videos. The effects that it
+    /// started come in the order of the slide then.
+    pub fn remove_bookmark(&mut self, name: &str) -> bool {
+        let Some((shape, _)) = self.selected_media().first().copied() else { return false };
+        let mut bookmarks = self.media_bookmarks();
+        let count = bookmarks.len();
+        bookmarks.retain(|known| known.name != name);
+        bookmarks.len() != count
+            && self.run("Remove Bookmark", None, |editor| {
+                editor.change_timing("Remove Bookmark", |timing| {
+                    let is_it = |it: &mut Interaction| it.shape == shape && it.bookmark.as_deref() == Some(name);
+                    let started = timing.interactions.extract_if(.., is_it);
+                    timing.effects.extend(started.flat_map(|interaction| interaction.effects));
+                });
+                editor.set_bookmarks("Remove Bookmark", shape, &bookmarks)
+            })
+    }
+
+    fn set_bookmarks(&mut self, step: &'static str, shape: u32, bookmarks: &[MediaBookmark]) -> bool {
+        self.run(step, None, |editor| {
+            let set = |sheet: &mut Sheet| sheet.change_shape(shape, |shape| shape.set_media_bookmarks(bookmarks));
+            editor.change_sheet(set).flatten() == Some(true)
         })
     }
 

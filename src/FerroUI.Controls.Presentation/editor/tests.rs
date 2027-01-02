@@ -663,6 +663,27 @@ fn animations_are_listed_and_changed() {
         settle();
         let trigger = stage.session.read(|editor| editor.timing().effects[1].trigger);
         assert_eq!(trigger, Trigger::After);
+        // Something that only appears has no way on which it can bounce.
+        let bounce = || {
+            let is_it = |number: &Ref<NumericUpDown>| {
+                AutomationProperties::get_name(number).as_deref() == Some("Bounce End")
+                    && number.is_effectively_visible()
+            };
+            stage.all::<NumericUpDown>().into_iter().find(is_it)
+        };
+        assert!(bounce().is_none());
+        stage.session.edit(|editor| {
+            let fly = Preset::all().iter().find(|preset| preset.name == "Fly In").unwrap();
+            editor.change_timing("Change", |timing| {
+                timing.effects[1] = fly.build(&Target::Shape(one), None, Trigger::Click);
+            })
+        });
+        settle();
+        let number = bounce().expect("the bounce");
+        number.set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(0.2)));
+        settle();
+        let effect = stage.session.read(|editor| editor.timing().effects[1].clone());
+        assert!((effect.bounce() * effect.duration() - 200.0).abs() < 1.0, "{}", effect.bounce());
         stage.press("Remove");
         assert_eq!(order(&stage), [two]);
         stage.close();
@@ -2110,6 +2131,65 @@ fn an_old_file_is_opened_and_saved_in_the_format_of_today() {
         settle();
         assert_eq!(std::fs::read(&path).unwrap(), OLD_FILE);
         std::fs::remove_dir_all(&folder).unwrap();
+        stage.close();
+    });
+}
+
+#[test]
+fn bookmarks_are_set_and_effects_wait_for_them() {
+    use crate::flyouts::EditorFlyout as F;
+    use ferroui_presentation::edit::EffectTrigger;
+    run(|| {
+        let stage = stage();
+        let text = stage.add("Two words");
+        stage.session.edit(|editor| editor.insert_media(&crate::tests::video(), "Video", None));
+        let video = stage.session.read(|editor| editor.selection().single().unwrap());
+        // It does not play, so the time is asked for; a second one needs a time of its own.
+        for (time, name) in [(0.0, "Start"), (1.0, "")] {
+            stage.execute(C::AddBookmark);
+            assert!(stage.control.has_dialog());
+            let input = stage.all::<TextBox>().into_iter().last().unwrap();
+            input.set_text(Some(name));
+            stage.control.accept_dialog();
+            settle();
+            assert!(!stage.control.has_dialog());
+            let last = stage.session.read(|editor| editor.media_bookmarks()).pop().unwrap();
+            assert_eq!(last.time, time * 1_000.0);
+        }
+        let names = || {
+            let bookmarks = stage.session.read(|editor| editor.media_bookmarks());
+            bookmarks.into_iter().map(|bookmark| bookmark.name).collect::<Vec<_>>()
+        };
+        assert_eq!(names(), ["Start", "Bookmark 1"]);
+
+        stage.select(&[text]);
+        stage.session.edit(|editor| editor.animate(Some(&Preset::all()[1]), None, false));
+        settle();
+        let find = |flyout: F, menu: Option<&str>, name: &str| {
+            let mut entries = stage.control.flyout_menu(flyout).unwrap();
+            if let Some(menu) = menu {
+                let inner = entries.into_iter().find_map(|entry| match entry {
+                    Entry::Menu(own, entries) if own == menu => Some(entries),
+                    _ => None,
+                });
+                entries = inner.unwrap();
+            }
+            let entry = entries.into_iter().find_map(|entry| match entry {
+                Entry::Other(own, _, run) if own == name => Some(run),
+                _ => None,
+            });
+            entry.unwrap_or_else(|| panic!("no {name}"))(&stage.control);
+            settle();
+        };
+        find(F::AnimationTrigger, Some("On Bookmark"), "Video: Start");
+        let trigger = || stage.session.read(|editor| editor.effect_trigger());
+        assert_eq!(trigger(), Some(EffectTrigger { shape: video, bookmark: Some("Start".to_owned()) }));
+        // Without the bookmark, the effect comes in the order of the slide.
+        stage.select(&[video]);
+        find(F::RemoveBookmark, None, "Start (00:00.00)");
+        assert_eq!(names(), ["Bookmark 1"]);
+        stage.select(&[text]);
+        assert_eq!(trigger(), None);
         stage.close();
     });
 }

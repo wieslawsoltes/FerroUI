@@ -35,10 +35,11 @@ theorem edit_lists_public_items : ([
     "Editor::start_numbers_at", "Editor::change_tab", "Editor::indent", "Editor::tab", "Editor::move_paragraphs"] : List String).Nodup := by
   decide
 
-/-- `edit/media.rs`: its 9 public items have different names. -/
+/-- `edit/media.rs`: its 12 public items have different names. -/
 theorem edit_media_public_items : ([
     "MediaStart", "MediaStart::name", "MediaPlayback", "Editor::selected_media", "Editor::media_playback",
-    "Editor::change_media_playback", "Editor::animate_media", "Editor::play_in_background",
+    "Editor::change_media_playback", "Editor::media_bookmarks", "Editor::add_bookmark",
+    "Editor::remove_bookmark", "Editor::animate_media", "Editor::play_in_background",
     "Editor::plays_in_background"] : List String).Nodup := by
   decide
 

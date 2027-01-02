@@ -250,6 +250,13 @@ impl ShowPlayer for HeldPlayer {
         self.0.wanted.get().0
     }
 
+    fn position(&self) -> Option<Duration> {
+        let player = self.0.opened()?;
+        // Until it plays from a place, it is where it was before.
+        let place = self.0.wanted.get().1.filter(|_| !self.0.has_started.get());
+        Some(place.unwrap_or_else(|| player.playback_session().position))
+    }
+
     fn set_on_change(&self, changed: Rc<dyn Fn()>) {
         *self.0.changed.borrow_mut() = Some(changed);
     }

@@ -416,6 +416,11 @@ fn between(frames: &[KeyFrame], time: f64, is_discrete: bool, variables: &Variab
             let end = number(&next.value, variables)?;
             start + (end - start) * ((time - frame.time) / (next.time - frame.time)).clamp(0.0, 1.0)
         }
+        // What bounces goes on beyond its last value.
+        None if time > 1.0 && !is_discrete && frames.len() > 1 => {
+            let first = number(&frames[0].value, variables)?;
+            start + (start - first) * (time - 1.0)
+        }
         _ => start,
     };
     // At the end, the formula of the frame before is still the one that counts.
@@ -640,5 +645,12 @@ fn along(path: &str, part: f64) -> Option<Point> {
         }
         rest -= length;
     }
-    points.last().copied()
+    let end = points.last().copied()?;
+    // What bounces goes on in the direction that it came from.
+    let before = points.iter().rev().find(|point| **point != end).filter(|_| part > 1.0);
+    Some(before.map_or(end, |before| {
+        let (x, y) = (end.x - before.x, end.y - before.y);
+        let beyond = whole * (part - 1.0) / x.hypot(y);
+        Point::new(end.x + x * beyond, end.y + y * beyond)
+    }))
 }

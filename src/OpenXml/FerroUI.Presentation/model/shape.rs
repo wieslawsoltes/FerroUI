@@ -118,6 +118,25 @@ pub struct MediaCut {
     pub fade_out: f64,
 }
 
+impl MediaCut {
+    /// How loud it is at a time of the file, from 0 to 1: it becomes louder at its start and less loud
+    /// at its end when it is to fade. `duration` is the length of the file, once it is known.
+    pub fn volume_at(&self, time: f64, duration: Option<f64>) -> f64 {
+        let part = |since: f64, fade: f64| if fade > 0.0 { (since / fade).clamp(0.0, 1.0) } else { 1.0 };
+        let left = duration.map(|duration| (duration - self.end.max(0.0)).max(self.start) - time);
+        part(time - self.start, self.fade_in) * left.map_or(1.0, |left| part(left, self.fade_out))
+    }
+}
+
+/// A named place in a sound or a video, which effects can wait for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediaBookmark {
+    /// Unique in its sound or video.
+    pub name: String,
+    /// In milliseconds from the start of the file, whatever is cut off.
+    pub time: f64,
+}
+
 /// A sound or a video of a shape.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Media {
@@ -127,10 +146,27 @@ pub struct Media {
     /// The relationship of the embedded file.
     pub embedded: Option<SmallStr>,
     pub cut: MediaCut,
+    /// In the order of their times.
+    pub bookmarks: Vec<MediaBookmark>,
+}
+
+impl Media {
+    /// The part with its file, when it is in the presentation.
+    pub fn part(&self, sheet: &super::Sheet) -> Option<String> {
+        [&self.embedded, &self.link].into_iter().flatten().find_map(|id| sheet.resolve(id))
+    }
 }
 
 /// The children of `p:nvPr` that are set here.
 const APPLICATION_ORDER: [&str; 5] = ["ph", "audioFile", "videoFile", "custDataLst", "extLst"];
+/// The children of the element with the embedded file of a sound or a video.
+const MEDIA_ORDER: [&str; 4] = ["trim", "fade", "bmkLst", "extLst"];
+
+/// A time of a sound or a video as it is saved.
+fn media_time(time: f64) -> String {
+    ((time.max(0.0) * 10.0).round() / 10.0).to_string()
+}
+
 /// The extension with the embedded file of a sound or a video.
 const EMBEDDED_MEDIA: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
 
@@ -714,6 +750,13 @@ impl Shape {
             let value = extension.and_then(|media| media.child_local(element)?.attr(name)?.trim().parse().ok());
             value.filter(|time: &f64| time.is_finite() && *time > 0.0).unwrap_or(0.0)
         };
+        let list = extension.and_then(|media| media.child_local("bmkLst"));
+        let bookmark = |element: &Element| {
+            let time = element.attr("time").and_then(|time| time.trim().parse().ok()).unwrap_or(0.0);
+            Some(MediaBookmark { name: element.attr("name")?.to_owned(), time: if time > 0.0 { time } else { 0.0 } })
+        };
+        let mut bookmarks: Vec<_> = list.into_iter().flat_map(Element::elements).filter_map(bookmark).collect();
+        bookmarks.sort_by(|one, other| one.time.total_cmp(&other.time));
         Some(Media {
             is_video: matches!(&*file.local, "videoFile" | "quickTimeFile"),
             link: file.attr_ns(Ns::R, "link").or_else(|| file.attr_ns(Ns::R, "embed")).map(SmallStr::new),
@@ -724,29 +767,44 @@ impl Shape {
                 fade_in: time("fade", "in"),
                 fade_out: time("fade", "out"),
             },
+            bookmarks,
         })
+    }
+
+    /// The element of the embedded sound or video.
+    fn media_mut(&mut self) -> Option<&mut Element> {
+        let application = Arc::make_mut(&mut self.application);
+        let extensions = application.elements_mut().find(|child| child.local == "extLst")?;
+        let extension = extensions.elements_mut().find(|extension| extension.attr("uri") == Some(EMBEDDED_MEDIA))?;
+        extension.elements_mut().find(|child| child.local == "media")
     }
 
     /// Cuts the embedded sound or video. Returns whether there is one.
     pub fn set_media_cut(&mut self, cut: MediaCut) -> bool {
-        const ORDER: [&str; 4] = ["trim", "fade", "bmkLst", "extLst"];
-        let application = Arc::make_mut(&mut self.application);
-        let extensions = application.elements_mut().find(|child| child.local == "extLst");
-        let extension = extensions.and_then(|extensions| {
-            extensions.elements_mut().find(|extension| extension.attr("uri") == Some(EMBEDDED_MEDIA))
-        });
-        let media = extension.and_then(|extension| extension.elements_mut().find(|child| child.local == "media"));
-        let Some(media) = media else { return false };
+        let Some(media) = self.media_mut() else { return false };
         for (name, values) in
             [("trim", [("st", cut.start), ("end", cut.end)]), ("fade", [("in", cut.fade_in), ("out", cut.fade_out)])]
         {
             let mut element = Element::new(Ns::P14, name);
             let is_there = values.iter().any(|(_, time)| *time > 0.0);
             for (attribute, time) in values.into_iter().filter(|(_, time)| *time > 0.0) {
-                element.set_attr(Ns::NONE, attribute, ((time * 10.0).round() / 10.0).to_string());
+                element.set_attr(Ns::NONE, attribute, media_time(time));
             }
-            set_child(media, &ORDER, &[name], is_there.then_some(element));
+            set_child(media, &MEDIA_ORDER, &[name], is_there.then_some(element));
         }
+        true
+    }
+
+    /// Sets the bookmarks of the embedded sound or video. Returns whether there is one.
+    pub fn set_media_bookmarks(&mut self, bookmarks: &[MediaBookmark]) -> bool {
+        let Some(media) = self.media_mut() else { return false };
+        let list = bookmarks.iter().map(|bookmark| {
+            Element::new(Ns::P14, "bmk")
+                .with_attr("name", bookmark.name.as_str())
+                .with_attr("time", media_time(bookmark.time))
+        });
+        let list = (!bookmarks.is_empty()).then(|| Element::new(Ns::P14, "bmkLst").with_children(list));
+        set_child(media, &MEDIA_ORDER, &["bmkLst"], list);
         true
     }
 

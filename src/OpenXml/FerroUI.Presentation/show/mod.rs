@@ -7,6 +7,7 @@ mod action;
 mod film;
 mod settings;
 mod sounds;
+mod soundtrack;
 #[cfg(test)]
 mod tests;
 
@@ -15,6 +16,7 @@ pub use film::{Film, FilmFrame, FilmOptions};
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 pub(crate) use sounds::WAVE;
 pub use sounds::{BuiltInSound, SOUNDS};
+pub use soundtrack::{Sound, SoundDecoder, SAMPLE_RATE};
 
 use crate::model::{Presentation, Sheet, Zoom};
 use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SheetColors, SlideRenderer, States};
@@ -132,20 +134,33 @@ struct Stage {
     sheet: Rc<LaidSheet>,
     timing: Timing,
     main: Track,
-    /// The effects of a click on a shape.
-    clicked: Vec<(u32, Track)>,
+    reactions: Vec<Reaction>,
     transition: Transition,
     /// The time the slide was whole for the first time.
     since: f64,
     /// The sounds and videos of the slide that play.
     playing: Vec<u32>,
+    /// Where the sounds and videos were when they started, and when they were asked for last.
+    heard: FxHashMap<u32, (f64, f64)>,
+}
+
+/// Effects that wait for a click on a shape, or for a bookmark of its sound or video.
+struct Reaction {
+    shape: u32,
+    /// The time of the bookmark; infinite for one that is not there.
+    at: Option<f64>,
+    track: Track,
 }
 
 impl Stage {
+    fn reacts_to_click(&self, shape: u32) -> bool {
+        self.reactions.iter().any(|reaction| reaction.shape == shape && reaction.at.is_none())
+    }
+
     fn states(&self, renderer: &SlideRenderer, now: f64) -> States {
         let base = |target: &Target| renderer.base(&self.sheet, target);
         let mut states = self.main.timeline.at(Moment { elapsed: &self.main.elapsed(now) }, &base);
-        for (_, track) in &self.clicked {
+        for Reaction { track, .. } in &self.reactions {
             let elapsed = track.elapsed(now);
             for (target, state) in track.timeline.at(Moment { elapsed: &elapsed }, &base) {
                 // What a click starts comes over what the slide does by itself.
@@ -446,10 +461,17 @@ impl SlideShow {
         let timing = self.timing_of(&slide);
         let timeline = |effects: &[_]| Timeline::new(effects, Some(&*slide));
         let mut main = Track::new(timeline(&timing.effects));
-        let clicked = timing
+        let reactions = timing
             .interactions
             .iter()
-            .map(|interaction| (interaction.shape, Track::new(timeline(&interaction.effects))))
+            .map(|interaction| {
+                let media = interaction.bookmark.as_ref().and_then(|_| slide.shape(interaction.shape)?.media());
+                let at = interaction.bookmark.as_ref().map(|name| {
+                    let bookmark = media.iter().flat_map(|media| &media.bookmarks).find(|known| known.name == *name);
+                    bookmark.map_or(f64::INFINITY, |bookmark| bookmark.time)
+                });
+                Reaction { shape: interaction.shape, at, track: Track::new(timeline(&interaction.effects)) }
+            })
             .collect();
         let steps = main.timeline.steps.len();
         main.started = match entry {
@@ -479,7 +501,17 @@ impl SlideShow {
         self.viewed.push(index);
         self.events.push(ShowEvent::Slide(index));
         let since = self.now + duration;
-        self.stage = Some(Stage { index, sheet, timing, main, clicked, transition, since, playing: Vec::new() });
+        self.stage = Some(Stage {
+            index,
+            sheet,
+            timing,
+            main,
+            reactions,
+            transition,
+            since,
+            playing: Vec::new(),
+            heard: FxHashMap::default(),
+        });
         if duration > 0.0 {
             self.passing = Some(Passing { before, kind, zoom, start: self.now, duration, frame: None, drawn: None });
         } else {
@@ -549,7 +581,7 @@ impl SlideShow {
         self.passing.is_some()
             || !self.commands.is_empty()
             || self.stage.as_ref().is_some_and(|stage| {
-                stage.main.is_running(self.now) || stage.clicked.iter().any(|(_, track)| track.is_running(self.now))
+                stage.main.is_running(self.now) || stage.reactions.iter().any(|it| it.track.is_running(self.now))
             })
     }
 
@@ -561,9 +593,8 @@ impl SlideShow {
     /// Whether a transition or an effect that has an end runs. Something that turns until the next
     /// slide comes does not count, as it does for [`is_moving`](Self::is_moving).
     pub fn is_busy(&self) -> bool {
-        let is_busy = |stage: &Stage| {
-            stage.main.is_busy(self.now) || stage.clicked.iter().any(|(_, track)| track.is_busy(self.now))
-        };
+        let is_busy =
+            |stage: &Stage| stage.main.is_busy(self.now) || stage.reactions.iter().any(|it| it.track.is_busy(self.now));
         self.passing.is_some() || self.stage.as_ref().is_some_and(is_busy)
     }
 
@@ -746,7 +777,7 @@ impl SlideShow {
             if laid.shape.is_hidden || !stage.is_visible(&states, laid.shape.id) {
                 continue;
             }
-            let has_effects = stage.clicked.iter().any(|(id, _)| *id == laid.shape.id);
+            let has_effects = stage.reacts_to_click(laid.shape.id);
             let shape = &laid.shape;
             if has_effects || shape.click.is_some() || shape.zoom.is_some() || shape.media().is_some() {
                 found.push(Rc::clone(laid));
@@ -759,8 +790,8 @@ impl SlideShow {
     /// Does what a click on a shape does: follows its link, starts its effects, or plays it.
     pub fn activate(&mut self, renderer: &SlideRenderer, shape: u32) {
         let Some(stage) = &self.stage else { return };
-        if stage.clicked.iter().any(|(id, _)| *id == shape) {
-            return self.start_effects(shape);
+        if stage.reacts_to_click(shape) {
+            return self.start_effects(&|reaction| reaction.shape == shape && reaction.at.is_none());
         }
         let Some(laid) = stage.sheet.shape(shape).cloned() else { return };
         if let Some(zoom) = &laid.shape.zoom {
@@ -821,7 +852,7 @@ impl SlideShow {
         }
         hit.path.iter().rev().find_map(|laid| {
             let shape = &laid.shape;
-            if stage.clicked.iter().any(|(id, _)| *id == shape.id) {
+            if stage.reacts_to_click(shape.id) {
                 return Some(Clicked::Effects(shape.id));
             }
             if let Some(zoom) = &shape.zoom {
@@ -848,7 +879,9 @@ impl SlideShow {
             Some(Clicked::Media(shape)) => {
                 self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
             }
-            Some(Clicked::Effects(shape)) => self.start_effects(shape),
+            Some(Clicked::Effects(shape)) => {
+                self.start_effects(&|reaction| reaction.shape == shape && reaction.at.is_none());
+            }
             None => {
                 let goes_on = self.stage.as_ref().is_none_or(|stage| stage.transition.on_click);
                 // Without a click that leads on, effects still wait for one.
@@ -859,20 +892,60 @@ impl SlideShow {
         }
     }
 
-    fn start_effects(&mut self, shape: u32) {
+    /// Starts the next effects of some reactions.
+    fn start_effects(&mut self, starts: &dyn Fn(&Reaction) -> bool) {
         let now = self.now;
         let Some(stage) = &mut self.stage else { return };
-        for (id, track) in &mut stage.clicked {
-            if *id == shape && !track.advance(now) {
+        let mut started = Vec::new();
+        for (index, reaction) in stage.reactions.iter_mut().enumerate().filter(|(_, reaction)| starts(reaction)) {
+            let track = &mut reaction.track;
+            if !track.advance(now) {
                 // After the last step the first one comes again.
                 track.started.clear();
                 track.advance(now);
             }
+            started.push((index, track.started.len().saturating_sub(1)));
         }
-        let clicked = stage.clicked.iter().filter(|(id, _)| *id == shape);
-        let queued: Vec<_> =
-            clicked.flat_map(|(_, track)| commands(stage, track, track.started.len().saturating_sub(1))).collect();
+        let of = |(index, step): (usize, usize)| commands(stage, &stage.reactions[index].track, step);
+        let queued: Vec<_> = started.into_iter().flat_map(of).collect();
         self.queue(queued, now);
+    }
+
+    /// Says from where a sound or a video of the slide plays, in milliseconds from the start of its
+    /// file: it starts there, or goes to another place.
+    pub fn media_starts(&mut self, shape: u32, time: f64) {
+        if let Some(stage) = &mut self.stage {
+            // A bookmark at this very place counts.
+            stage.heard.insert(shape, (time, time - 1.0));
+        }
+    }
+
+    /// Says where a sound or a video of the slide is while it plays, in milliseconds from the start of
+    /// its file. The effects of the bookmarks that it has come to start.
+    pub fn media_is_at(&mut self, shape: u32, time: f64) {
+        let Some(stage) = &mut self.stage else { return };
+        let heard = stage.heard.entry(shape).or_insert((time, time - 1.0));
+        // Players are not exact: one that says a little less than before has not gone back.
+        const JITTER: f64 = 250.0;
+        if (heard.1 - JITTER..heard.1).contains(&time) {
+            return;
+        }
+        // It starts again when it is over.
+        let before = if time < heard.1 { heard.0 - 1.0 } else { heard.1 };
+        heard.1 = time;
+        let is_due =
+            |reaction: &Reaction| reaction.shape == shape && reaction.at.is_some_and(|at| before < at && at <= time);
+        if stage.reactions.iter().any(is_due) {
+            self.start_effects(&is_due);
+        }
+    }
+
+    /// How long a sound or a video that is at a time still plays until effects wait for it. `None`
+    /// when none do.
+    pub fn time_to_bookmark(&self, shape: u32, time: f64) -> Option<f64> {
+        let reactions = self.stage.as_ref()?.reactions.iter().filter(|reaction| reaction.shape == shape);
+        let times = reactions.filter_map(|reaction| reaction.at).filter(|at| at.is_finite() && *at > time);
+        times.map(|at| at - time).min_by(f64::total_cmp)
     }
 
     fn follow(&mut self, renderer: &SlideRenderer, link: &Hyperlink) {
@@ -923,7 +996,7 @@ impl SlideShow {
     pub fn animated_shapes(&self) -> FxHashSet<u32> {
         let Some(stage) = &self.stage else { return FxHashSet::default() };
         let hidden = hidden_media(&stage.timing).map(|media| media.shape);
-        let tracks = std::iter::once(&stage.main).chain(stage.clicked.iter().map(|(_, track)| track));
+        let tracks = std::iter::once(&stage.main).chain(stage.reactions.iter().map(|reaction| &reaction.track));
         let effects = tracks.flat_map(|track| &track.timeline.steps).flat_map(|step| &step.effects);
         effects.filter_map(|scheduled| scheduled.effect.target.shape()).chain(hidden).collect()
     }

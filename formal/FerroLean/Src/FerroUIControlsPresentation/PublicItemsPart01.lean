@@ -36,10 +36,10 @@ theorem export_public_items : ([
     "PresentationSession::slide_picture", "PresentationSession::selection_png", "clip_png", "poster"] : List String).Nodup := by
   decide
 
-/-- `film.rs`: its 9 public items have different names. -/
+/-- `film.rs`: its 10 public items have different names. -/
 theorem film_public_items : ([
     "FilmFormat", "FilmFormat::extension", "FilmExport", "FilmExport::new", "FilmWriter", "FilmWriter::new",
-    "FilmWriter::progress", "FilmWriter::step", "FilmWriter::finish"] : List String).Nodup := by
+    "FilmWriter::with_decoder", "FilmWriter::progress", "FilmWriter::step", "FilmWriter::finish"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in

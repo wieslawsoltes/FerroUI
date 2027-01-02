@@ -49,7 +49,7 @@ mod zoom_tests;
 
 pub use accessible::{contrast, AccessibilityIssue, IssueKind, IssueLevel};
 pub use album::{Album, AlbumFrame, AlbumLayout};
-pub use animate::{CopiedEffects, EffectBuild};
+pub use animate::{CopiedEffects, EffectBuild, EffectTrigger};
 pub use arrange::{Alignment, Order};
 pub use clipboard::{Clip, ClipKind, CopiedFormat};
 pub use compress::CompressOptions;

@@ -164,6 +164,7 @@ flyouts! {
     /// What starts the sound or the video.
     MediaStart, "Start", "Clock";
     MediaVolume, "Volume", "InsertAudio";
+    RemoveBookmark, "Remove Bookmark", "RemoveBookmark";
     // Tables
     TableStyles, "Table Styles", "TableStyles";
     CellShading, "Shading", "ShapeFill";

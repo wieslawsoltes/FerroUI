@@ -339,7 +339,8 @@ impl PresentationEditor {
         session: &Rc<PresentationSession>,
         options: FilmExport,
     ) -> Result<Option<Vec<u8>>, String> {
-        let mut writer = FilmWriter::new(session, options).map_err(|error| error.to_string())?;
+        let mut writer =
+            FilmWriter::with_decoder(session, options, self.sound_decoder()).map_err(|error| error.to_string())?;
         let progress = self.show_progress(title);
         loop {
             progress.set(writer.progress());

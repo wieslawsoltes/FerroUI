@@ -724,6 +724,7 @@ pub const TABS: &[Tab] = &[
         "JB",
         &[
             group("Preview", "PlayMedia", 70, &[Command(C::PlayMedia, Large)]),
+            group("Bookmarks", "AddBookmark", 40, &[Command(C::AddBookmark, Large), Flyout(F::RemoveBookmark, Large)]),
             group(
                 "Editing",
                 "TrimMedia",

@@ -60,6 +60,7 @@ pub struct MediaStatus {
     /// Whether the editor can play it, and does.
     pub can_play: bool,
     pub is_playing: bool,
+    pub has_bookmarks: bool,
 }
 
 /// The state of an editor for its commands.
@@ -211,6 +212,7 @@ impl EditorStatus {
                     is_in_background: editor.plays_in_background(),
                     can_play: owner.can_play_media(),
                     is_playing: owner.is_playing_media(),
+                    has_bookmarks: !editor.media_bookmarks().is_empty(),
                 }),
                 slide_zoom: editor.zoom(),
                 object: editor.object(),
@@ -432,9 +434,10 @@ impl EditorStatus {
             C::Crop => self.is_cropping || (self.shapes.len() == 1 && self.has_pictures()),
             C::ChangePicture | C::ResetPicture | C::ResetPictureSize => self.has_pictures(),
             C::CompressPictures | C::SetTransparentColor => self.has_pictures(),
-            C::TrimMedia | C::PlayAcrossSlides | C::LoopMedia | C::RewindMedia | C::HideMedia | C::MuteMedia => {
+            C::TrimMedia | C::AddBookmark | C::PlayAcrossSlides | C::LoopMedia | C::RewindMedia | C::HideMedia => {
                 self.media.is_some()
             }
+            C::MuteMedia => self.media.is_some(),
             C::PlayFullScreen => self.media.as_ref().is_some_and(|media| media.has_video),
             C::PlayInBackground => self.media.as_ref().is_some_and(|media| !media.has_video),
             C::InsertRowAbove | C::InsertRowBelow | C::InsertColumnLeft | C::InsertColumnRight => self.table.is_some(),

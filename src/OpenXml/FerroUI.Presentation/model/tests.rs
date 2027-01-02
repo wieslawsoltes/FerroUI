@@ -77,6 +77,7 @@ fn shapes_are_read_and_written_as_they_were() {
             link: Some("rId3".into()),
             embedded: Some("rId4".into()),
             cut: MediaCut { start: 1000.0, end: 250.5, ..MediaCut::default() },
+            bookmarks: Vec::new(),
         })
     );
     assert_eq!(children[1].connections(), [Some(Connection { shape: 2, site: 1 }), None]);

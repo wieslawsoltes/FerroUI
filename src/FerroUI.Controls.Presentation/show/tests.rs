@@ -15,9 +15,9 @@ use ferroui_drawingml::transform::EmuRect;
 use ferroui_openxml::units::EMU_PER_INCH;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_presentation::edit::MediaStart;
-use ferroui_presentation::model::{MediaCut, Presentation, Shape};
+use ferroui_presentation::model::{MediaBookmark, MediaCut, Presentation, Shape};
 use ferroui_presentation::show::{Curtain, ShowKind, ShowLook, ShowSettings};
-use ferroui_presentation::timing::{EffectClass, Preset, Target, Timing, Trigger};
+use ferroui_presentation::timing::{EffectClass, Interaction, Preset, Target, Timing, Trigger};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -849,5 +849,50 @@ fn the_preview_of_a_video_ends_with_it() {
         assert!(!ended.get(), "its end is seen for a moment");
         pass(1_000.0);
         assert!(ended.get());
+    });
+}
+
+#[test]
+fn an_effect_waits_for_a_bookmark_of_a_video() {
+    run(|| {
+        let (document, square) = slides(1);
+        let appear = |preset: &&Preset| (preset.class, preset.name) == (EffectClass::Entrance, "Appear");
+        let appear = Preset::all().iter().find(appear).unwrap();
+        let effect = appear.build(&Target::Shape(square), None, Trigger::Click);
+        let session = PresentationSession::new(document);
+        session.edit(|editor| editor.insert_media(&video(), "Video", None));
+        let mut document = session.document();
+        let id = document.change_slide(0, |sheet| {
+            let video = Arc::make_mut(sheet.shapes.last_mut().unwrap());
+            video.set_media_bookmarks(&[MediaBookmark { name: "Here".to_owned(), time: 1_000.0 }]);
+            video.id
+        });
+        let id = id.unwrap();
+        let waits = Interaction { bookmark: Some("Here".to_owned()), ..Interaction::click(id, vec![effect]) };
+        document.change_slide(0, |sheet| {
+            let mut timing = sheet.timing.as_ref().map(|timing| Timing::read(timing)).unwrap_or_default();
+            timing.interactions.push(waits);
+            sheet.timing = timing.write(&*sheet).map(Arc::new);
+        });
+        let log = Rc::new(Log::default());
+        let players: Rc<dyn ShowMedia> = Rc::new(TestMedia(Rc::clone(&log)));
+        let running = Running::with(document, |show| show.set_media(Some(players)));
+        let is_seen = || running.color(144.0, 144.0) != Color::from_rgb(0xff, 0xff, 0xff);
+        assert!(!is_seen());
+        let sheet = running.show.read(|show| show.sheet().cloned()).unwrap();
+        let center = sheet.shapes.last().unwrap().bounds().center();
+        running.click(center.x, center.y);
+        assert_eq!(running.show.media_position(id), Some(0.0));
+        running.pass(600.0);
+        assert!(!is_seen());
+        // While it is stopped, it does not come nearer.
+        running.click(center.x, center.y);
+        running.pass(5_000.0);
+        assert!(!is_seen());
+        assert_eq!(running.show.media_position(id), Some(600.0));
+        running.click(center.x, center.y);
+        running.pass(450.0);
+        assert!(is_seen());
+        running.close();
     });
 }

@@ -4,7 +4,7 @@ use super::{delay, p, time, Target};
 use crate::reveal::Reveal;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::xml::ElementExt;
-use ferroui_openxml::{Element, SmallStr};
+use ferroui_openxml::{units, Element, Ns, SmallStr};
 use std::sync::Arc;
 
 /// A value of a property at a moment.
@@ -120,6 +120,8 @@ pub struct Behavior {
     pub auto_reverse: bool,
     pub acceleration: f64,
     pub deceleration: f64,
+    /// The part of its time at the end in which it swings around where it comes to, from 0 to 1.
+    pub bounce: f64,
     /// Whether its result stays when it is over.
     pub holds: bool,
     /// How the time goes: pairs of a part of the time and the part of the progress at it.
@@ -197,6 +199,7 @@ impl Behavior {
             auto_reverse: node.flag("autoRev").unwrap_or(false),
             acceleration: part("accel"),
             deceleration: part("decel"),
+            bounce: read_bounce(element, "bounceEnd"),
             holds: !matches!(node.attr("fill"), None | Some("remove")),
             filter: filter.collect(),
             is_next_click: node.attr("masterRel") == Some("nextClick"),
@@ -206,6 +209,7 @@ impl Behavior {
 
     pub(super) fn write(&self) -> Element {
         let mut element = Element::clone(&self.element);
+        write_bounce(&mut element, "bounceEnd", self.bounce);
         for child in element.elements_mut().filter(|child| child.local == "cBhvr") {
             for part in child.elements_mut() {
                 match &*part.local {
@@ -236,6 +240,11 @@ impl Behavior {
         Self { target, ..self.clone() }
     }
 
+    /// The same with a bounce in the last part of the time, when it can have one.
+    pub(super) fn with_bounce(&self, part: f64) -> Self {
+        Self { bounce: if self.can_bounce() { part } else { 0.0 }, ..self.clone() }
+    }
+
     /// The time it takes with everything repeated; `None` when it has no end.
     pub fn length(&self) -> Option<f64> {
         let once = self.duration? * if self.auto_reverse { 2.0 } else { 1.0 };
@@ -253,8 +262,19 @@ impl Behavior {
         }
     }
 
-    /// How far it is `time` milliseconds after its start, from 0 to 1. `None` before the start, and
-    /// when it is over and leaves nothing behind.
+    /// Whether it moves, turns or resizes something, which can bounce at the end.
+    pub(super) fn can_bounce(&self) -> bool {
+        match &self.kind {
+            BehaviorKind::Animate { property, is_discrete, .. } => {
+                !is_discrete && matches!(&**property, "ppt_x" | "ppt_y" | "ppt_w" | "ppt_h" | "ppt_r" | "r")
+            }
+            BehaviorKind::Motion { .. } | BehaviorKind::Rotate { .. } | BehaviorKind::Scale { .. } => true,
+            _ => false,
+        }
+    }
+
+    /// How far it is `time` milliseconds after its start, from 0 to 1, and a little more while it
+    /// bounces. `None` before the start, and when it is over and leaves nothing behind.
     pub fn progress(&self, time: f64) -> Option<f64> {
         if time < 0.0 {
             return None;
@@ -287,7 +307,7 @@ impl Behavior {
     }
 
     fn eased(&self, time: f64) -> f64 {
-        let time = ease(time, self.acceleration, self.deceleration);
+        let time = bounce(ease(time, self.acceleration, self.deceleration), self.bounce);
         if self.filter.len() < 2 {
             return time;
         }
@@ -303,6 +323,39 @@ impl Behavior {
         change(&mut element);
         Self::read(&element)
     }
+}
+
+/// Reads the part of the time in which something bounces, which came with PowerPoint 2010.
+pub(super) fn read_bounce(element: &Element, name: &str) -> f64 {
+    let part = element.attr_ns(Ns::P14, name).and_then(units::percent);
+    f64::from(part.unwrap_or(0).clamp(0, 100_000)) / 100_000.0
+}
+
+pub(super) fn write_bounce(element: &mut Element, name: &str, part: f64) {
+    if part > 0.0 {
+        element.set_attr(Ns::P14, name, (part * 100_000.0).round().to_string());
+    } else {
+        element.remove_attr(Ns::P14, name);
+    }
+}
+
+/// Progress that comes to its end before the last `part` of the time, and then swings around it like
+/// a weight on a spring, a little less each time.
+fn bounce(time: f64, part: f64) -> f64 {
+    let arrival = 1.0 - part;
+    if part <= 0.0 || time >= 1.0 {
+        return time;
+    }
+    if time < arrival {
+        return time / arrival;
+    }
+    /// Two swings to each side, which fade out.
+    const SWING: f64 = 4.0 * std::f64::consts::PI;
+    const DAMPING: f64 = 4.0;
+    let since = (time - arrival) / part;
+    // It goes on as fast as it came.
+    let speed = part / arrival.max(0.05);
+    1.0 + speed / SWING * (-DAMPING * since).exp() * (SWING * since).sin() * (1.0 - since)
 }
 
 /// Time that gets going and comes to a stop: both are parts of it, from 0 to 1.

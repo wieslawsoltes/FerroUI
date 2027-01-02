@@ -145,6 +145,8 @@ fn keep_values(effects: &mut [Effect], old: &Effect) {
         effect.set_duration(old.duration());
         (effect.delay, effect.repeat) = (old.delay, old.repeat);
         (effect.auto_reverse, effect.rewinds) = (old.auto_reverse, old.rewinds);
+        (effect.acceleration, effect.deceleration) = (old.acceleration, old.deceleration);
+        effect.set_bounce(old.bounce());
         effect.iterate.clone_from(&old.iterate);
         effect.afterwards = old.afterwards.iter().map(|behavior| behavior.with_target(effect.target.clone())).collect();
         effect.sound = old.sound.clone();
@@ -184,6 +186,15 @@ fn build_of<'a>(effects: impl IntoIterator<Item = &'a Effect>) -> Option<EffectB
         Target::Diagram(..) => Some(EffectBuild::Nodes),
         _ => None,
     })
+}
+
+/// What starts effects that do not come in the order of the slide.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EffectTrigger {
+    /// The shape that is clicked, or whose sound or video plays.
+    pub shape: u32,
+    /// The bookmark of its sound or video; `None` for a click.
+    pub bookmark: Option<String>,
 }
 
 impl Editor {
@@ -390,29 +401,31 @@ impl Editor {
         })
     }
 
-    /// Lets the effects of the selected shapes start with a click on a shape, or, with `None`, in
-    /// the order of the slide.
-    pub fn set_effect_trigger(&mut self, shape: Option<u32>) -> bool {
+    /// Lets the effects of the selected shapes start with a click on a shape or at a bookmark of its
+    /// sound or video, or, with `None`, in the order of the slide.
+    pub fn set_effect_trigger(&mut self, trigger: Option<EffectTrigger>) -> bool {
         let selected = self.animated_ids();
         self.change_timing("Trigger", |timing| {
             let is_own = |effect: &Effect| effect.target.shape().is_some_and(|id| selected.contains(&id));
             let mut moved: Vec<Effect> = timing.all().filter(|effect| is_own(effect)).cloned().collect();
             timing.retain_effects(&|effect| !is_own(effect));
-            let Some(shape) = shape else { return timing.effects.append(&mut moved) };
-            match timing.interactions.iter_mut().find(|interaction| interaction.shape == shape) {
+            let Some(EffectTrigger { shape, bookmark }) = trigger else { return timing.effects.append(&mut moved) };
+            let is_it = |known: &&mut Interaction| known.shape == shape && known.bookmark == bookmark;
+            match timing.interactions.iter_mut().find(is_it) {
                 Some(interaction) => interaction.effects.append(&mut moved),
                 None if moved.is_empty() => {}
-                None => timing.interactions.push(Interaction { shape, effects: moved }),
+                None => timing.interactions.push(Interaction { shape, bookmark, effects: moved }),
             }
         })
     }
 
-    /// The shape whose click starts the effects of the selected shapes.
-    pub fn effect_trigger(&self) -> Option<u32> {
+    /// What starts the effects of the selected shapes; `None` for the order of the slide.
+    pub fn effect_trigger(&self) -> Option<EffectTrigger> {
         let shapes = self.animated_ids();
         let is_own = |effect: &Effect| effect.target.shape().is_some_and(|id| shapes.contains(&id));
         let timing = self.timing();
-        timing.interactions.iter().find(|interaction| interaction.effects.iter().any(is_own)).map(|it| it.shape)
+        let found = timing.interactions.iter().find(|interaction| interaction.effects.iter().any(is_own))?;
+        Some(EffectTrigger { shape: found.shape, bookmark: found.bookmark.clone() })
     }
 }
 

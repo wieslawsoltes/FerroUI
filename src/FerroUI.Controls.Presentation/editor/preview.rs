@@ -8,7 +8,7 @@ use crate::show::{ShowHost, ShowPreview, ShowSession, ShowSurface};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_presentation::model::SheetRef;
-use ferroui_presentation::show::{ShowKind, ShowSettings};
+use ferroui_presentation::show::{ShowKind, ShowSettings, SoundDecoder};
 use ferroui_presentation::transition::Transition;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -50,6 +50,14 @@ impl PresentationEditor {
     pub(super) fn is_playing_media(&self) -> bool {
         let preview = self.preview.borrow();
         preview.as_ref().is_some_and(|preview| matches!(preview.kind, ShowPreview::Media(_)))
+    }
+
+    /// Where the sound or the video is that is played over the slide, in milliseconds.
+    pub(super) fn position_of_media(&self) -> Option<f64> {
+        let preview = self.preview.borrow();
+        let preview = preview.as_ref()?;
+        let ShowPreview::Media(shape) = preview.kind else { return None };
+        preview.session.media_position(shape)
     }
 
     /// Plays the selected sound or video over the slide, or stops it.
@@ -145,6 +153,16 @@ impl PresentationEditor {
     /// Gives the shows something that plays their sounds and videos.
     pub fn set_show_media(&self, media: Option<Rc<dyn crate::show::ShowMedia>>) {
         *self.show_media.borrow_mut() = media;
+    }
+
+    /// What reads the samples of sounds that are in files of other kinds than WAV, and MP3 with the
+    /// feature `mp3`: they are heard in an exported video with it.
+    pub fn set_sound_decoder(&self, decoder: Option<SoundDecoder>) {
+        *self.sound_decoder.borrow_mut() = decoder;
+    }
+
+    pub(super) fn sound_decoder(&self) -> Option<SoundDecoder> {
+        self.sound_decoder.borrow().clone()
     }
 
     pub(super) fn start_show(&self, from_start: bool, way: ShowWay) -> bool {

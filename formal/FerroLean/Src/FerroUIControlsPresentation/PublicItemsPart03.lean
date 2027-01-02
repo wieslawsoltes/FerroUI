@@ -52,7 +52,7 @@ theorem show_presenter_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `show/session.rs`: its 69 public items have different names. -/
+/-- `show/session.rs`: its 70 public items have different names. -/
 theorem show_session_public_items : ([
     "ShowTool", "ShowChange", "ShowPreview", "OpenPlayer", "ShowSession", "ShowSession::new",
     "ShowSession::with_settings", "ShowSession::preview", "ShowSession::start", "ShowSession::begin_rehearsal",
@@ -71,7 +71,7 @@ theorem show_session_public_items : ([
     "ShowSession::with_current_stroke", "ShowSession::shows_ink", "ShowSession::set_shows_ink",
     "ShowSession::begin_stroke", "ShowSession::extend_stroke", "ShowSession::end_stroke", "ShowSession::erase",
     "ShowSession::clear_ink", "ShowSession::zoom", "ShowSession::set_zoom", "ShowSession::zoom_by",
-    "ShowSession::set_media", "ShowSession::players", "ShowSession::toggle_media"] : List String).Nodup := by
+    "ShowSession::set_media", "ShowSession::players", "ShowSession::media_position", "ShowSession::toggle_media"] : List String).Nodup := by
   decide
 
 /-- `show/surface.rs`: its 9 public items have different names. -/

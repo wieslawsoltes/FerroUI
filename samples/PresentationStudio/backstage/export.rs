@@ -34,7 +34,7 @@ impl ExportPage {
             ("SVG Pictures", "Pictures that stay sharp at every size, in a folder.", EditorCommand::ExportSvg),
             ("Outline", "The titles and the points as a text with headings.", EditorCommand::ExportOutline),
             ("Animated GIF", "The show with its transitions and animations, as a picture.", EditorCommand::ExportGif),
-            ("Video", "The show as an AVI video without sound.", EditorCommand::ExportVideo),
+            ("Video", "The show as an AVI video with its sounds.", EditorCommand::ExportVideo),
         ];
         for (name, about, command) in pictures {
             let context = context.clone();

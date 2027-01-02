@@ -290,6 +290,9 @@ commands! {
     PlayMedia, "Play", "";
     /// Opens the pane with what is cut off, and how the sound begins and ends.
     TrimMedia, "Trim and Fade…", "";
+    /// A named place in the sound or the video, which effects can wait for: where it is while it plays,
+    /// or at a time that is asked for.
+    AddBookmark, "Add Bookmark…", "";
     /// A sound that starts with the slide, goes on over the slides that follow, and is not seen.
     PlayInBackground, "Play in Background", "";
     PlayAcrossSlides, "Play Across Slides", "";

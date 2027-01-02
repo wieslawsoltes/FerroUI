@@ -189,16 +189,22 @@ fn text_comes_word_by_word_and_by_paragraph() {
 fn clicks_on_shapes_and_media_are_kept() {
     let mut timing = Timing {
         effects: vec![Effect::media(7, MediaCommand::Play, Trigger::After)],
-        interactions: vec![Interaction {
-            shape: 5,
-            effects: vec![effect(EffectClass::Entrance, "Zoom", Trigger::Click)],
-        }],
+        interactions: vec![
+            Interaction::click(5, vec![effect(EffectClass::Entrance, "Zoom", Trigger::Click)]),
+            Interaction {
+                bookmark: Some("Bookmark 1".to_owned()),
+                ..Interaction::click(7, vec![effect(EffectClass::Emphasis, "Spin", Trigger::Click)])
+            },
+        ],
         media: vec![MediaNode { slides: 3, repeat: Repeat::Forever, ..MediaNode::new(7, true) }],
         ..Timing::default()
     };
     let back = round_trip(&timing);
     assert_eq!(back.interactions[0].shape, 5);
     assert_eq!(back.interactions[0].effects.len(), 1);
+    assert_eq!(back.interactions[0].bookmark, None);
+    let bookmark = &back.interactions[1];
+    assert_eq!((bookmark.shape, bookmark.bookmark.as_deref()), (7, Some("Bookmark 1")));
     assert_eq!(back.effects[0].class, EffectClass::Media);
     let media = &back.media[0];
     assert_eq!((media.shape, media.is_video, media.slides, media.repeat), (7, true, 3, Repeat::Forever));
@@ -335,4 +341,37 @@ fn sounds_of_effects_lead_to_other_parts_when_slides_are_copied() {
     );
     timing.map_sounds(&mut |_| None);
     assert_eq!(timing.effects[0].sound, None);
+}
+
+#[test]
+fn an_effect_bounces_at_its_end() {
+    let mut fly = effect(EffectClass::Entrance, "Fly In", Trigger::Click);
+    fly.deceleration = 0.3;
+    assert!(fly.can_bounce());
+    fly.set_bounce(0.5);
+    assert_eq!((fly.bounce(), fly.deceleration), (0.5, 0.0));
+    let duration = fly.duration();
+    let at = |effects: &[Effect], part: f64| state(effects, &[duration * part]).offset;
+    let flies = [fly.clone()];
+    // It comes from below in the first half, goes beyond its place, and comes to rest there.
+    assert!(at(&flies, 0.25).y > 0.1 && at(&flies, 0.4999).y.abs() < 0.01);
+    let beyond = (50..100).map(|part| at(&flies, f64::from(part) / 100.0).y).fold(0.0, f64::min);
+    assert!((-0.2..-0.005).contains(&beyond), "{beyond}");
+    assert!(at(&flies, 1.0).y.abs() < 1e-9);
+
+    let back = round_trip(&Timing { effects: vec![fly.clone()], ..Timing::default() });
+    let read = &back.effects[0];
+    assert_eq!((read.bounce(), read.behaviors[1].bounce, read.behaviors[0].bounce), (0.5, 0.5, 0.0));
+    let xml = back.write(&Texts).unwrap().to_xml();
+    assert!(xml.contains("p14:presetBounceEnd=\"50000\"") && xml.contains("p14:bounceEnd=\"50000\""), "{xml}");
+
+    // A path goes on in its direction, and something that only fades does not bounce.
+    let mut path = Effect::along_path(&SHAPE, "M 0 0 L 0.2 0 L 0.2 0.1 E", Trigger::Click);
+    path.set_bounce(0.4);
+    let highest = |part| state(&[path.clone()], &[2_000.0 * part]).offset;
+    let beyond = (60..100).map(|part| highest(f64::from(part) / 100.0)).fold(0.0, |most, at| at.y.max(most));
+    assert!((0.101..0.15).contains(&beyond), "{beyond}");
+    let mut fade = effect(EffectClass::Entrance, "Fade", Trigger::Click);
+    fade.set_bounce(0.5);
+    assert_eq!((fade.can_bounce(), fade.bounce()), (false, 0.0));
 }

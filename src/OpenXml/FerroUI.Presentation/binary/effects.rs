@@ -232,7 +232,7 @@ pub(super) fn timing(
         }
         timing.media.push(node);
         let pause = Effect::media(id, MediaCommand::Pause, Trigger::Click);
-        timing.interactions.push(Interaction { shape: id, effects: vec![pause] });
+        timing.interactions.push(Interaction::click(id, vec![pause]));
     }
     timing.write(&writer.sheet)
 }

@@ -19,7 +19,7 @@ use ferroui_controls::{
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_openxml::units::EMU_PER_INCH;
-use ferroui_presentation::edit::{Album, AlbumFrame, AlbumLayout, FooterDate, Footers, PaperFooters};
+use ferroui_presentation::edit::{Album, AlbumFrame, AlbumLayout, Editor, FooterDate, Footers, PaperFooters};
 use ferroui_presentation::model::{CustomShow, Presentation, Section, SheetRef, SizeMode, ZoomTarget};
 use ferroui_presentation::show::{LinkAction, ShowKind, ShowSettings, ShowSlides};
 use std::cell::{Cell, RefCell};
@@ -157,6 +157,7 @@ impl DateQuestion {
 }
 
 const FILM_TIME: Number = Number { minimum: 0.1, maximum: 600.0, step: 0.5, format: "0.0#" };
+const BOOKMARK: Number = Number { minimum: 0.0, maximum: 86_400.0, step: 0.5, format: "0.0##" };
 const COUNT: Number = Number { minimum: 1.0, maximum: 9_999.0, step: 1.0, format: "0" };
 
 fn value_of(number: &NumericUpDown, usual: f64) -> f64 {
@@ -500,6 +501,30 @@ impl PresentationEditor {
             let (rows, columns) = (value_of(&rows, 1.0) as usize, value_of(&columns, 1.0) as usize);
             session.edit(|editor| editor.split_cells(rows, columns));
             true
+        })
+    }
+
+    /// Adds a bookmark to the selected sound or video: where it is while it plays, or at a time that is
+    /// asked for.
+    pub(super) fn add_bookmark(&self) -> bool {
+        let Some(session) = self.session() else { return false };
+        if let Some(time) = self.position_of_media() {
+            return session.edit(|editor| editor.add_bookmark("", time));
+        }
+        let last = session.read(Editor::media_bookmarks).last().map_or(0.0, |bookmark| bookmark.time + 1_000.0);
+        let questions = Questions::new();
+        let time = questions.number("Seconds from the start", BOOKMARK, last / 1_000.0);
+        let name = questions.text("Name", "");
+        name.set_placeholder_text(Some("Bookmark"));
+        let wrong = label("There is a bookmark at this time or with this name already.");
+        wrong.set_text_wrapping(TextWrapping::Wrap);
+        wrong.set_is_visible(false);
+        questions.add(wrong.clone());
+        self.ask("Add Bookmark", &questions, &[("OK", false)], None, move |_, _| {
+            let time = value_of(&time, 0.0) * 1_000.0;
+            let is_added = session.edit(|editor| editor.add_bookmark(&text_of(&name), time));
+            wrong.set_is_visible(!is_added);
+            is_added
         })
     }
 
@@ -896,7 +921,12 @@ impl PresentationEditor {
             FilmFormat::Avi => "Create a Video",
         };
         if format == FilmFormat::Avi {
-            let note = label("The video has no sound.");
+            let note = label(if cfg!(feature = "mp3") {
+                "Sounds in WAV and MP3 files are heard in it. Videos are seen as pictures."
+            } else {
+                "Sounds in WAV files are heard in it. Videos are seen as pictures."
+            });
+            note.set_text_wrapping(TextWrapping::Wrap);
             note.set_opacity(0.75);
             questions.add(note);
         }

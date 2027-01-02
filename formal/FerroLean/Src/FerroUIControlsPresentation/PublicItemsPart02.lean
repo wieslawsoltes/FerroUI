@@ -30,14 +30,14 @@ theorem editor_comments_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `editor/dialogs.rs`: its 32 public items have different names. -/
+/-- `editor/dialogs.rs`: its 33 public items have different names. -/
 theorem editor_dialogs_public_items : ([
     "Dialog", "ProgressCard", "ProgressCard::set", "Questions", "Questions::new", "Questions::add",
     "Questions::text", "Questions::check", "Questions::choice", "ZoomKind", "PresentationEditor::ask",
     "PresentationEditor::accept_dialog", "PresentationEditor::has_dialog", "PresentationEditor::close_dialog",
     "PresentationEditor::leave", "PresentationEditor::tell", "PresentationEditor::ask_for_section",
     "PresentationEditor::ask_for_chart_title", "PresentationEditor::ask_for_layout_name",
-    "PresentationEditor::ask_for_split", "PresentationEditor::ask_for_link",
+    "PresentationEditor::ask_for_split", "PresentationEditor::add_bookmark", "PresentationEditor::ask_for_link",
     "PresentationEditor::ask_for_footers", "PresentationEditor::ask_for_slide_size",
     "PresentationEditor::ask_for_show_settings", "PresentationEditor::ask_for_zooms",
     "PresentationEditor::ask_for_album", "PresentationEditor::ask_for_film",
@@ -87,13 +87,15 @@ theorem editor_mod_public_items : ([
     "PresentationEditor::post_status", "PresentationEditor::command_requested", "PresentationEditor::execute"] : List String).Nodup := by
   decide
 
-/-- `editor/preview.rs`: its 14 public items have different names. -/
+/-- `editor/preview.rs`: its 17 public items have different names. -/
 theorem editor_preview_public_items : ([
     "Preview", "ShowWay", "PresentationEditor::preview_transition", "PresentationEditor::preview_animations",
     "PresentationEditor::can_play_media", "PresentationEditor::is_playing_media",
-    "PresentationEditor::play_media", "PresentationEditor::play", "PresentationEditor::is_playing",
-    "PresentationEditor::stop_preview", "PresentationEditor::show", "PresentationEditor::show_host",
-    "PresentationEditor::set_show_media", "PresentationEditor::start_show"] : List String).Nodup := by
+    "PresentationEditor::position_of_media", "PresentationEditor::play_media", "PresentationEditor::play",
+    "PresentationEditor::is_playing", "PresentationEditor::stop_preview", "PresentationEditor::show",
+    "PresentationEditor::show_host", "PresentationEditor::set_show_media",
+    "PresentationEditor::set_sound_decoder", "PresentationEditor::sound_decoder",
+    "PresentationEditor::start_show"] : List String).Nodup := by
   decide
 
 /-- `editor/protection.rs`: its 16 public items have different names. -/

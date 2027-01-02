@@ -14,7 +14,8 @@ use ferroui_drawingml::table::BorderSides;
 use ferroui_drawingml::text::CharacterProperties;
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
 use ferroui_openxml_math::Alphabet;
-use ferroui_presentation::edit::{sound_title, Editor, MediaStart, SoundChoice};
+use ferroui_presentation::edit::{sound_title, Editor, EffectTrigger, MediaStart, SoundChoice};
+use ferroui_presentation::model::MediaBookmark;
 use ferroui_presentation::model::{PlaceholderKind, SheetRef, SizeMode};
 use ferroui_presentation::show::SOUNDS;
 use ferroui_presentation::timing::Trigger;
@@ -243,21 +244,43 @@ fn media_volumes(editor: &PresentationEditor) -> Vec<Entry> {
     VOLUMES.into_iter().map(entry).chain([C::MuteMedia.into()]).collect()
 }
 
+/// The bookmarks of the selected sound or video, which are removed.
+fn bookmarks(editor: &PresentationEditor) -> Vec<Entry> {
+    let bookmarks = editor.session().map(|session| session.read(Editor::media_bookmarks)).unwrap_or_default();
+    let entry = |bookmark: MediaBookmark| {
+        let (minutes, seconds) = ((bookmark.time / 60_000.0).floor(), bookmark.time % 60_000.0 / 1_000.0);
+        edit(format!("{} ({minutes:02}:{seconds:05.2})", bookmark.name), false, move |editor| {
+            editor.remove_bookmark(&bookmark.name);
+        })
+    };
+    bookmarks.into_iter().map(entry).collect()
+}
+
 fn triggers(editor: &PresentationEditor) -> Vec<Entry> {
     let Some(session) = editor.session() else { return Vec::new() };
     session.read(|editor| {
         let now = editor.effect_trigger();
-        let mut shapes = Vec::new();
+        let entry = |name: String, trigger: EffectTrigger| {
+            edit(name, now.as_ref() == Some(&trigger), move |editor| {
+                editor.set_effect_trigger(Some(trigger.clone()));
+            })
+        };
+        let (mut shapes, mut bookmarks) = (Vec::new(), Vec::new());
         for shape in &editor.sheet().shapes {
-            let id = shape.id;
-            shapes.push(edit(shape.name.to_string(), now == Some(id), move |editor| {
-                editor.set_effect_trigger(Some(id));
-            }));
+            shapes.push(entry(shape.name.to_string(), EffectTrigger { shape: shape.id, bookmark: None }));
+            for bookmark in shape.media().into_iter().flat_map(|media| media.bookmarks) {
+                let name = format!("{}: {}", shape.name, bookmark.name);
+                bookmarks.push(entry(name, EffectTrigger { shape: shape.id, bookmark: Some(bookmark.name) }));
+            }
         }
         let none = edit("In the Order of the Slide", now.is_none(), |editor| {
             editor.set_effect_trigger(None);
         });
-        vec![none, Entry::Menu("On Click of", shapes)]
+        let mut menu = vec![none, Entry::Menu("On Click of", shapes)];
+        if !bookmarks.is_empty() {
+            menu.push(Entry::Menu("On Bookmark", bookmarks));
+        }
+        menu
     })
 }
 
@@ -340,6 +363,7 @@ impl PresentationEditor {
             F::AnimationStart => starts(self),
             F::InsertZoom => commands(&[C::InsertSummaryZoom, C::InsertSectionZoom, C::InsertSlideZoom]),
             F::MediaStart => media_starts(self),
+            F::RemoveBookmark => bookmarks(self),
             F::MediaVolume => media_volumes(self),
             F::ShapeTones => tones(self),
             F::AnimationTrigger => triggers(self),
@@ -433,6 +457,7 @@ impl EditorStatus {
             }
             F::InsertZoom => has(&[C::InsertSlideZoom]),
             F::MediaStart | F::MediaVolume => is_open && status.media.is_some(),
+            F::RemoveBookmark => is_open && status.media.as_ref().is_some_and(|media| media.has_bookmarks),
             F::CharacterSpacing => has(&[C::Bold]),
             // A menu is there for its commands.
             F::PasteOptions => has(&[C::Paste]),

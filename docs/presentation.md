@@ -59,8 +59,8 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Shapes | The 187 preset shapes and free forms, connectors that hold on to shapes, groups, pictures (also SVG, TIFF, WMF and EMF) with crop and effects, tables with styles, charts with their workbooks, equations, ink, video and audio. |
 | SmartArt | Shown from the drawing that is saved with it until it is changed; then it is laid out anew, and its data and drawing are written. |
 | Transitions | Every transition of PowerPoint, with Morph. |
-| Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
-| Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not. Bookmarks are kept. |
+| Animations | Entrance, emphasis, exit, motion paths, triggers by clicks and bookmarks, bounces, builds of text, charts and SmartArt, media. |
+| Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not, and their bookmarks. |
 | Zooms | Zooms of slides, of sections and of summaries, with their time, their background and the way back. Programs that do not know them get pictures with a link. |
 | Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. |
 | What is kept only | Macros, and ActiveX controls and 3-D models, whose picture is shown. |
@@ -160,6 +160,10 @@ history until it is taken.
   preview on the slide, and a painter that gives the effects of a shape to others. Both can have a
   sound: one of 19 that come with the crate, where they are computed and not recorded, or a WAV file.
   After an effect a shape gets another color or is hidden, and text comes by word or by letter.
+  What moves starts and ends smoothly, or bounces at its end.
+- **Sounds and videos:** what is cut off, fades, and bookmarks: *Add Bookmark…* takes the place where
+  the sound or the video is while it plays, or a time that one types. With *Trigger > On Bookmark* an
+  effect starts when it comes to a bookmark.
 - **Review:** comments with answers, and finding and replacing of text and of fonts.
 - **Compare:** a pane lists what another version of the presentation has changed, slide by slide and
   shape by shape, with a picture of each slide as it is there. Every change is accepted or ignored,
@@ -191,6 +195,7 @@ Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 
 | Feature | What it adds |
 |---------|--------------|
+| `mp3` | Sounds in MP3 files are heard in an exported video. Those in WAV files always are, and an application can read others with `PresentationEditor::set_sound_decoder`. |
 | `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`, and `ShowMediaFile` says how each one plays. |
 
 ## 4. Drawing
@@ -250,7 +255,13 @@ that had no line gets a thin one. Each shape can say how it looks then, which is
 `FilmWriter` makes an animated GIF or a video of a show, with its transitions and animations, frame by
 frame: the editor shows how far it is, and it can be stopped. Slides are seen as long as their own
 times say, or as long as one asks for; what waits for a click comes by itself. The video is an AVI file
-whose frames are JPEG pictures, which needs no codec of the platform. It has no sound.
+whose frames are JPEG pictures, which needs no codec of the platform.
+
+Its sound is not compressed, with 44,100 samples a second on two channels. It has the sounds of
+transitions and effects, and those on the slides as loud as they are set, with what is cut off, their
+fades and their bookmarks. A slide without a time of its own stays until its sounds are over. What a
+video on a slide shows and says is not in it: the slide shows its first picture. `Film` of
+`ferroui-presentation` has the pictures and the samples of a show for files of another kind.
 
 ## 6. Limits
 

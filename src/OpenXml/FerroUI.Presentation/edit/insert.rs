@@ -324,10 +324,8 @@ impl Editor {
             editor.state.selection = Selection::shape(id);
             editor.change_timing("Insert Media", |timing| {
                 timing.media.push(MediaNode::new(id, file.is_video));
-                timing.interactions.push(crate::timing::Interaction {
-                    shape: id,
-                    effects: vec![Effect::media(id, MediaCommand::Pause, Trigger::Click)],
-                });
+                let pause = Effect::media(id, MediaCommand::Pause, Trigger::Click);
+                timing.interactions.push(crate::timing::Interaction::click(id, vec![pause]));
             })
         });
         id

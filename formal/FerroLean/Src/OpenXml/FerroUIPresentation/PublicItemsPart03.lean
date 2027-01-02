@@ -24,23 +24,6 @@ theorem model_protection_public_items : ([
     "Presentation::set_write_password", "Presentation::is_final", "Presentation::set_final"] : List String).Nodup := by
   decide
 
-set_option maxRecDepth 4000 in
-/-- `model/shape.rs`: its 56 public items have different names. -/
-theorem model_shape_public_items : ([
-    "ShapeContent", "Alternate", "ShapeLock", "Connection", "MediaCut", "Media", "Shape", "Shape::new",
-    "Shape::text_box", "Shape::placeholder", "Shape::picture", "Shape::connector", "Shape::group",
-    "Shape::table", "Shape::chart", "Shape::object_frame", "Shape::become_content", "Shape::set_chart",
-    "Shape::read", "Shape::diagram_frame", "Shape::of_diagram", "Shape::out_of_diagram",
-    "Shape::has_relationship", "Shape::diagram_point", "Shape::read_all", "Shape::write",
-    "Shape::write_alternate", "Shape::move_other_form", "Shape::write_plain", "Shape::transform",
-    "Shape::set_transform", "Shape::properties_mut", "Shape::text_mut", "Shape::children",
-    "Shape::children_mut", "Shape::parts", "Shape::parts_mut", "Shape::is_group", "Shape::identity_extensions",
-    "Shape::is_text_box", "Shape::can_have_text", "Shape::is_decorative", "Shape::set_decorative",
-    "Shape::is_locked", "Shape::set_lock", "Shape::connections", "Shape::set_connections", "Shape::media",
-    "Shape::set_media_cut", "Shape::set_media", "Shape::set_media_link", "Shape::application_properties",
-    "Shape::picture_fill", "Shape::visit", "Shape::map_relationships", "Shape::has_relationships"] : List String).Nodup := by
-  decide
-
 /-- `model/template.rs`: its 12 public items have different names. -/
 theorem model_template_public_items : ([
     "prompt", "prompt_name", "caption_layout", "notes_page", "notes_place", "notes_master",
@@ -124,13 +107,14 @@ theorem show_action_public_items : ([
     "LinkAction", "LinkAction::of", "LinkAction::action"] : List String).Nodup := by
   decide
 
-/-- `show/film.rs`: its 7 public items have different names. -/
+/-- `show/film.rs`: its 9 public items have different names. -/
 theorem show_film_public_items : ([
-    "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::progress", "Film::next_frame"] : List String).Nodup := by
+    "FilmOptions", "FilmFrame", "Film", "Film::new", "Film::show", "Film::set_decoder", "Film::has_sound",
+    "Film::progress", "Film::next_frame"] : List String).Nodup := by
   decide
 
 set_option maxRecDepth 4000 in
-/-- `show/mod.rs`: its 52 public items have different names. -/
+/-- `show/mod.rs`: its 55 public items have different names. -/
 theorem show_mod_public_items : ([
     "ShowEvent", "MediaRequest", "Curtain", "ShowLook", "SlideShow", "SlideShow::new",
     "SlideShow::presentation", "SlideShow::settings", "SlideShow::order", "SlideShow::slide",
@@ -142,8 +126,9 @@ theorem show_mod_public_items : ([
     "SlideShow::go_on", "SlideShow::previous", "SlideShow::go_to", "SlideShow::end", "SlideShow::link_at",
     "SlideShow::is_hover_new", "SlideShow::hover", "SlideShow::shapes_with_links", "SlideShow::activate",
     "SlideShow::play", "SlideShow::viewed", "SlideShow::go_to_last_viewed", "SlideShow::go_to_custom_show",
-    "SlideShow::click", "SlideShow::media", "SlideShow::set_playing", "SlideShow::size",
-    "SlideShow::animated_shapes", "SlideShow::look_after_next", "SlideShow::scene", "SlideShow::look", "preview"] : List String).Nodup := by
+    "SlideShow::click", "SlideShow::media_starts", "SlideShow::media_is_at", "SlideShow::time_to_bookmark",
+    "SlideShow::media", "SlideShow::set_playing", "SlideShow::size", "SlideShow::animated_shapes",
+    "SlideShow::look_after_next", "SlideShow::scene", "SlideShow::look", "preview"] : List String).Nodup := by
   decide
 
 /-- `show/settings.rs`: its 5 public items have different names. -/
@@ -156,6 +141,13 @@ theorem show_sounds_public_items : ([
     "BuiltInSound", "BuiltInSound::find", "BuiltInSound::file_name", "BuiltInSound::wave", "write_wave"] : List String).Nodup := by
   decide
 
+/-- `show/soundtrack.rs`: its 12 public items have different names. -/
+theorem show_soundtrack_public_items : ([
+    "Sound", "Sound::read_wave", "Sound::duration", "SoundDecoder", "Soundtrack", "Soundtrack::new",
+    "Soundtrack::set_decoder", "Soundtrack::sound", "Soundtrack::follow", "Soundtrack::time_to_bookmark",
+    "Soundtrack::time_left", "Soundtrack::play"] : List String).Nodup := by
+  decide
+
 /-- `timing/animate.rs`: its 15 public items have different names. -/
 theorem timing_animate_public_items : ([
     "Scheduled", "Step", "ShapeTexts", "Timeline", "Timeline::new", "Timeline::is_running", "Timeline::at",
@@ -164,13 +156,13 @@ theorem timing_animate_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/behavior.rs`: its 27 public items have different names. -/
+/-- `timing/behavior.rs`: its 31 public items have different names. -/
 theorem timing_behavior_public_items : ([
     "Value", "KeyFrame", "ColorTarget", "BehaviorKind", "ColorChange", "Behavior", "Behavior::read",
-    "Behavior::write", "Behavior::with_target", "Behavior::length", "Behavior::scaled", "Behavior::progress",
-    "Behavior::changed", "ease", "Build", "Build::new", "Build::attr", "Build::time", "Build::hold",
-    "Build::after", "Build::names", "Build::additive", "Build::overrides", "Build::condition", "Build::child",
-    "Build::frames", "Build::finish"] : List String).Nodup := by
+    "Behavior::write", "Behavior::with_target", "Behavior::with_bounce", "Behavior::length", "Behavior::scaled",
+    "Behavior::can_bounce", "Behavior::progress", "Behavior::changed", "read_bounce", "write_bounce", "ease",
+    "Build", "Build::new", "Build::attr", "Build::time", "Build::hold", "Build::after", "Build::names",
+    "Build::additive", "Build::overrides", "Build::condition", "Build::child", "Build::frames", "Build::finish"] : List String).Nodup := by
   decide
 
 /-- `timing/formula.rs`: its 2 public items have different names. -/
@@ -179,11 +171,12 @@ theorem timing_formula_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `timing/mod.rs`: its 32 public items have different names. -/
+/-- `timing/mod.rs`: its 36 public items have different names. -/
 theorem timing_mod_public_items : ([
     "EffectClass", "Trigger", "ChartStep", "ChartStep::build_kind", "Target", "Target::shape", "Target::read",
-    "Target::write", "p", "time", "delay", "conditions", "Repeat", "Iterate", "Effect", "Effect::duration",
-    "Effect::set_duration", "Effect::whole_duration", "Effect::with_target", "Interaction", "MediaNode",
+    "Target::write", "p", "time", "delay", "conditions", "Repeat", "Iterate", "Effect", "Effect::can_bounce",
+    "Effect::bounce", "Effect::set_bounce", "Effect::duration", "Effect::set_duration",
+    "Effect::whole_duration", "Effect::with_target", "Interaction", "Interaction::click", "MediaNode",
     "MediaNode::new", "Timing", "Timing::read", "Timing::is_empty", "Timing::all", "Timing::write",
     "Timing::free_group", "Timing::retain_shapes", "Timing::append", "Timing::map_sounds", "Timing::map_shapes"] : List String).Nodup := by
   decide

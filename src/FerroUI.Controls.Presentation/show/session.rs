@@ -76,7 +76,27 @@ struct Playing {
     is_full_screen: bool,
     /// Whether nothing of it is seen: a sound, or a video that does not play and hides then.
     hides: Hides,
+    /// Where it was in its file, in milliseconds, and when it was there.
+    place: Cell<(f64, f64)>,
     player: Rc<dyn ShowPlayer>,
+}
+
+impl Playing {
+    /// Where it is now.
+    fn position(&self, now: f64) -> f64 {
+        let (place, since) = self.place.get();
+        let place = match self.player.position() {
+            Some(position) => milliseconds(position),
+            None if self.player.is_playing() => place + (now - since).max(0.0),
+            None => place,
+        };
+        self.place.set((place, now));
+        place
+    }
+}
+
+fn milliseconds(time: Duration) -> f64 {
+    time.as_secs_f64() * 1_000.0
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -317,6 +337,7 @@ impl ShowSession {
 
     /// Carries out what the show asks for, and waits for what comes next.
     fn update(self: &Rc<Self>, mut change: ShowChange) {
+        self.follow_media();
         let events = self.show.borrow_mut().take_events();
         let mut addresses = Vec::new();
         for event in events {
@@ -403,7 +424,7 @@ impl ShowSession {
             return;
         }
         self.last_frame.set(None);
-        if let Some(time) = next.or(rest) {
+        if let Some(time) = [next.or(rest), self.time_to_bookmark()].into_iter().flatten().min_by(f64::total_cmp) {
             let weak = Rc::downgrade(self);
             let action = move || {
                 if let Some(this) = weak.upgrade() {
@@ -826,6 +847,37 @@ impl ShowSession {
         here.map(|playing| playing.shape).collect()
     }
 
+    /// Tells the show where its sounds and videos are, for the effects that wait for bookmarks.
+    fn follow_media(&self) {
+        let (slide, now) = (self.slide(), self.now.get());
+        let playing = self.playing.borrow();
+        for playing in playing.iter().filter(|playing| slide == Some(playing.slide)) {
+            let position = playing.position(now);
+            if playing.player.is_playing() {
+                self.show.borrow_mut().media_is_at(playing.shape, position);
+            }
+        }
+    }
+
+    /// How long it takes until something that plays comes to a bookmark that effects wait for.
+    fn time_to_bookmark(&self) -> Option<f64> {
+        let (slide, show) = (self.slide(), self.show.borrow());
+        let playing = self.playing.borrow();
+        let here = playing.iter().filter(|playing| slide == Some(playing.slide) && playing.player.is_playing());
+        let times = here.filter_map(|playing| show.time_to_bookmark(playing.shape, playing.place.get().0));
+        // A player may be late, so the time it takes is looked at now and then.
+        times.min_by(f64::total_cmp).map(|time| time.clamp(5.0, 250.0))
+    }
+
+    /// Where the sound or the video of a shape is, in milliseconds from the start of its file, when it
+    /// is open.
+    pub fn media_position(&self, shape: u32) -> Option<f64> {
+        let slide = self.slide();
+        let playing = self.playing.borrow();
+        let found = playing.iter().find(|playing| slide == Some(playing.slide) && playing.shape == shape)?;
+        Some(found.position(self.time()))
+    }
+
     fn run_media(self: &Rc<Self>, shape: u32, command: MediaRequest) -> bool {
         let Some(slide) = self.slide() else { return false };
         let known = {
@@ -834,9 +886,20 @@ impl ShowSession {
             known.map(|playing| (Rc::clone(&playing.player), playing.start))
         };
         let after = |start: Duration, time: f64| start + Duration::from_secs_f64(time.max(0.0) / 1_000.0);
+        let starts = |from: Duration| self.show.borrow_mut().media_starts(shape, milliseconds(from));
         if let Some((player, start)) = known {
             match command {
-                MediaRequest::Play(time) => player.play(Some(after(start, time))),
+                MediaRequest::Play(time) => {
+                    let from = after(start, time);
+                    starts(from);
+                    let playing = self.playing.borrow();
+                    let known = playing.iter().find(|playing| (playing.slide, playing.shape) == (slide, shape));
+                    if let Some(playing) = known {
+                        playing.place.set((milliseconds(from), self.now.get()));
+                    }
+                    drop(playing);
+                    player.play(Some(from));
+                }
                 MediaRequest::Toggle if player.is_playing() => player.pause(),
                 MediaRequest::Toggle => player.play(None),
                 MediaRequest::Stop => player.pause(),
@@ -869,11 +932,14 @@ impl ShowSession {
             }
         }));
         let start = file.start();
-        player.play(Some(match command {
+        let from = match command {
             MediaRequest::Play(time) => after(start, time),
             _ => start,
-        }));
-        self.playing.borrow_mut().push(Playing { slide, shape, start, slides, is_full_screen, hides, player });
+        };
+        starts(from);
+        player.play(Some(from));
+        let place = Cell::new((milliseconds(from), self.now.get()));
+        self.playing.borrow_mut().push(Playing { slide, shape, start, slides, is_full_screen, hides, place, player });
         true
     }
 

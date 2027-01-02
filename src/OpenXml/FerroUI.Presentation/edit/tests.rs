@@ -1410,8 +1410,9 @@ fn effects_of_the_gallery_replace_and_add() {
     assert_eq!(editor.effect_build(), Some(EffectBuild::AsOne));
     assert_eq!(editor.selected_effects().len(), 1);
     // A click on the other shape starts it.
-    assert!(editor.set_effect_trigger(Some(two)));
-    assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (Some(two), 1));
+    let click = EffectTrigger { shape: two, bookmark: None };
+    assert!(editor.set_effect_trigger(Some(click.clone())));
+    assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (Some(click), 1));
     let back = check(&editor);
     assert_eq!(crate::timing::Timing::read(back.slide(0).timing.as_ref().unwrap()).interactions.len(), 1);
     assert!(editor.set_effect_trigger(None));
@@ -1704,4 +1705,58 @@ fn transitions_and_effects_have_sounds() {
     assert!(matches!(&timing.effects[0].sound, Some(TransitionSound::Play { name, .. }) if name == "My click.wav"));
     assert!(editor.set_effect_sound(0, &SoundChoice::None));
     assert_eq!(editor.timing().effects[0].sound, None);
+}
+
+#[test]
+fn effects_wait_for_bookmarks() {
+    let mut editor = deck(&["a"]);
+    assert!(!editor.add_bookmark("", 0.0) && editor.media_bookmarks().is_empty());
+    let one = add(&mut editor, EmuRect::new(0, 0, 100, 100));
+    let fade = Preset::all().iter().find(|preset| preset.name == "Fade").unwrap();
+    assert!(editor.animate(Some(fade), None, false));
+    editor.change_transition(false, |transition| {
+        *transition = Transition::new(crate::transition::TransitionKind::Morph(crate::transition::MorphBy::Word));
+    });
+    let video = editor.insert_media(&sound(true), "clip", None).unwrap();
+    assert!(editor.add_bookmark("", 2_000.04) && editor.add_bookmark(" Start ", 500.0) && editor.add_bookmark("", 0.0));
+    assert!(!editor.add_bookmark("", 500.0) && !editor.add_bookmark("Start", 700.0), "both are there already");
+    let marks = |editor: &Editor| {
+        let marks = editor.media_bookmarks().into_iter();
+        marks.map(|bookmark| (bookmark.name, bookmark.time)).collect::<Vec<_>>()
+    };
+    let (first, start, second) = ("Bookmark 1".to_owned(), "Start".to_owned(), "Bookmark 2".to_owned());
+    assert_eq!(marks(&editor), [(second, 0.0), (start.clone(), 500.0), (first, 2_000.0)]);
+
+    editor.select(Selection::shape(one));
+    let trigger = EffectTrigger { shape: video, bookmark: Some(start) };
+    assert!(editor.set_effect_trigger(Some(trigger.clone())));
+    assert_eq!((editor.effect_trigger(), editor.timing().effects.len()), (Some(trigger), 0));
+    // The file has the animations twice: a program that knows no bookmarks gets those without.
+    let back = check(&editor);
+    let slide = back.slide(0);
+    assert!(slide.is_animated());
+    assert_eq!(Timing::read(slide.timing.as_deref().unwrap()), editor.timing());
+    assert_eq!(Transition::of_sheet(&slide), Transition::of_sheet(&editor.sheet()));
+    let root = back.package().part(&slide.uri).unwrap().element().unwrap();
+    let choices: Vec<_> = root.children_named(ferroui_openxml::Ns::MC, "AlternateContent").collect();
+    let [_, timing] = choices[..] else { panic!("{}", root.to_xml()) };
+    let has_bookmark = timing.elements().map(|branch| branch.to_xml().contains("bmkTgt")).collect::<Vec<_>>();
+    assert_eq!(has_bookmark, [true, false]);
+    let fallback = ferroui_openxml::compatibility::fallback(timing).unwrap();
+    let old = Timing::read(fallback.child_local("timing").unwrap());
+    assert_eq!((old.interactions.len(), old.media.len()), (1, 1), "the click on the video is still there");
+    assert!(schema::validate(&fallback.child_local("timing").unwrap().clone(), 10).is_empty());
+
+    // Without its bookmark the effect comes in the order of the slide.
+    editor.select(Selection::shape(video));
+    assert!(editor.remove_bookmark("Start") && !editor.remove_bookmark("Start"));
+    assert_eq!((marks(&editor).len(), editor.timing().effects.len()), (2, 1));
+    editor.undo();
+    assert_eq!((marks(&editor).len(), editor.timing().effects.len()), (3, 0));
+    editor.redo();
+    for name in ["Bookmark 1", "Bookmark 2"] {
+        assert!(editor.remove_bookmark(name));
+    }
+    assert!(!editor.sheet().shape(video).unwrap().application_properties().to_xml().contains("bmk"));
+    check(&editor);
 }

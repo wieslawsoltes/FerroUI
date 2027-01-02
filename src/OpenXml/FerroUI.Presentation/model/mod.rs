@@ -43,7 +43,7 @@ pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
 pub(crate) use presentation::SlideLook;
 pub use presentation::{Presentation, SheetRef};
 pub use scale::SizeMode;
-pub use shape::{Connection, Media, MediaCut, Shape, ShapeContent, ShapeLock};
+pub use shape::{Connection, Media, MediaBookmark, MediaCut, Shape, ShapeContent, ShapeLock};
 pub use sheet::{Background, Sheet, SheetKind, TextStyles};
 pub(crate) use template::{caption_layout, prompt, prompt_name, NEW_TITLE};
 pub use zoom::{Zoom, ZoomTarget};

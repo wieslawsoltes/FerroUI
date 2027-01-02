@@ -537,6 +537,7 @@ impl PresentationEditor {
             // Sounds and videos
             C::PlayMedia => self.play_media(),
             C::TrimMedia => self.show_format(FormatSection::Playback),
+            C::AddBookmark => self.add_bookmark(),
             C::PlayInBackground => edit(&|editor| editor.play_in_background(!editor.plays_in_background())),
             C::PlayAcrossSlides => edit(&|editor| {
                 let slides = match editor.media_playback() {

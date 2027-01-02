@@ -267,6 +267,8 @@ pub struct Effect {
     /// The parts of the duration it takes to get going and to stop, from 0 to 1.
     pub acceleration: f64,
     pub deceleration: f64,
+    /// The part of the duration at the end in which it bounces. See [`set_bounce`](Self::set_bounce).
+    bounce: f64,
     pub iterate: Option<Iterate>,
     pub behaviors: Arc<[Behavior]>,
     /// What happens after it or at the next click: the shape is hidden or gets another color.
@@ -317,6 +319,7 @@ impl Effect {
             rewinds: node.attr("fill") == Some("remove"),
             acceleration: part("accel"),
             deceleration: part("decel"),
+            bounce: behavior::read_bounce(node, "presetBounceEnd"),
             iterate,
             behaviors,
             afterwards: list("subTnLst"),
@@ -341,6 +344,7 @@ impl Effect {
         let part = |part: f64| (part > 0.0).then(|| (part * 100_000.0).round());
         node.put("accel", part(self.acceleration));
         node.put("decel", part(self.deceleration));
+        behavior::write_bounce(&mut node, "presetBounceEnd", self.bounce);
         node.put_flag("autoRev", self.auto_reverse.then_some(true));
         node.put("fill", Some(if self.rewinds { "remove" } else { "hold" }));
         node.put("grpId", Some(self.group));
@@ -365,6 +369,26 @@ impl Effect {
         }
         set_child(&mut node, &NODE_ORDER, &["subTnLst"], others);
         p("par").with_child(node)
+    }
+
+    /// Whether something moves, turns or gets another size, which can bounce at the end.
+    pub fn can_bounce(&self) -> bool {
+        self.behaviors.iter().any(Behavior::can_bounce)
+    }
+
+    /// The part of the duration at the end in which it bounces, from 0 to 1.
+    pub fn bounce(&self) -> f64 {
+        self.bounce
+    }
+
+    /// Lets what moves, turns or gets another size bounce in the last part of the duration. It comes
+    /// to its end at full speed then, and not slowly.
+    pub fn set_bounce(&mut self, part: f64) {
+        self.bounce = if self.can_bounce() { part.clamp(0.0, 1.0) } else { 0.0 };
+        if self.bounce > 0.0 {
+            self.deceleration = 0.0;
+        }
+        self.behaviors = self.behaviors.iter().map(|behavior| behavior.with_bounce(self.bounce)).collect();
     }
 
     /// How long the effect takes once, in milliseconds.
@@ -409,12 +433,46 @@ impl Effect {
     }
 }
 
-/// Effects that a click on a shape starts.
+/// Effects that a click on a shape starts, or a bookmark of its sound or video.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Interaction {
-    /// The shape that is clicked.
+    /// The shape that is clicked or plays.
     pub shape: u32,
+    /// The name of the bookmark; `None` for a click.
+    pub bookmark: Option<String>,
     pub effects: Vec<Effect>,
+}
+
+impl Interaction {
+    /// Effects that a click on a shape starts.
+    pub fn click(shape: u32, effects: Vec<Effect>) -> Self {
+        Self { shape, bookmark: None, effects }
+    }
+
+    /// The shape and the bookmark that start a sequence; `None` for the sequence of the slide.
+    fn read_trigger(sequence: &Element) -> Option<(u32, Option<String>)> {
+        let condition = sequence.child_local("cTn")?.child_local("stCondLst")?.child_local("cond")?;
+        let target = condition.child_local("tgtEl")?;
+        if let Some(bookmark) = target.child(Ns::P14, "bmkTgt") {
+            let shape = bookmark.attr("spid")?.trim().parse().ok()?;
+            return Some((shape, Some(bookmark.attr("bmkName").unwrap_or_default().to_owned())));
+        }
+        Some((Target::read(target)?.shape()?, None))
+    }
+
+    /// The condition that the effects start with.
+    fn write_trigger(&self) -> Element {
+        let (event, target) = match &self.bookmark {
+            Some(name) => {
+                let bookmark = Element::new(Ns::P14, "bmkTgt")
+                    .with_attr("spid", self.shape.to_string())
+                    .with_attr("bmkName", name.as_str());
+                ("onMediaBookmark", p("tgtEl").with_child(bookmark))
+            }
+            None => ("onClick", Target::Shape(self.shape).write()),
+        };
+        p("cond").with_attr("evt", event).with_attr("delay", "0").with_child(target)
+    }
 }
 
 /// A sound or a video that plays while the slide is shown.
@@ -536,15 +594,12 @@ impl Timing {
         for child in children.into_iter().flat_map(Element::elements) {
             match &*child.local {
                 "seq" => {
-                    let node = child.child_local("cTn");
                     let mut effects = Vec::new();
                     effects_in(child, &mut effects);
-                    let trigger = node
-                        .and_then(|node| node.child_local("stCondLst")?.child_local("cond")?.child_local("tgtEl"))
-                        .and_then(Target::read)
-                        .and_then(|target| target.shape());
-                    match trigger {
-                        Some(shape) => timing.interactions.push(Interaction { shape, effects }),
+                    match Interaction::read_trigger(child) {
+                        Some((shape, bookmark)) => {
+                            timing.interactions.push(Interaction { shape, bookmark, effects });
+                        }
                         None => timing.effects.extend(effects),
                     }
                 }
@@ -565,7 +620,7 @@ impl Timing {
         self.effects.is_empty() && self.interactions.is_empty() && self.media.is_empty()
     }
 
-    /// All effects, those that a click on a shape starts included.
+    /// All effects, those that a click on a shape or a bookmark starts included.
     pub fn all(&self) -> impl Iterator<Item = &Effect> {
         self.effects.iter().chain(self.interactions.iter().flat_map(|interaction| &interaction.effects))
     }
@@ -580,7 +635,7 @@ impl Timing {
             children.push(sequence(&self.effects, None, texts));
         }
         for interaction in self.interactions.iter().filter(|interaction| !interaction.effects.is_empty()) {
-            children.push(sequence(&interaction.effects, Some(interaction.shape), texts));
+            children.push(sequence(&interaction.effects, Some(interaction), texts));
         }
         self.media.iter().for_each(|media| children.push(media.write()));
         let root = p("cTn")
@@ -792,7 +847,7 @@ fn write_sound(sound: &TransitionSound) -> Element {
 
 /// A sequence of effects with its groups: one for each click, and in it one for everything that
 /// starts at the same time.
-fn sequence(effects: &[Effect], trigger: Option<u32>, texts: &dyn ShapeTexts) -> Element {
+fn sequence(effects: &[Effect], trigger: Option<&Interaction>, texts: &dyn ShapeTexts) -> Element {
     let timeline = Timeline::new(effects, Some(texts));
     let mut children = p("childTnLst");
     for step in &timeline.steps {
@@ -838,10 +893,7 @@ fn sequence(effects: &[Effect], trigger: Option<u32>, texts: &dyn ShapeTexts) ->
                 .with_child(p("prevCondLst").with_child(on_slide("onPrev")))
                 .with_child(p("nextCondLst").with_child(on_slide("onNext")))
         }
-        Some(shape) => {
-            let on_click = |event: &str| {
-                p("cond").with_attr("evt", event).with_attr("delay", "0").with_child(Target::Shape(shape).write())
-            };
+        Some(trigger) => {
             let end = p("endSync")
                 .with_attr("evt", "end")
                 .with_attr("delay", "0")
@@ -851,14 +903,14 @@ fn sequence(effects: &[Effect], trigger: Option<u32>, texts: &dyn ShapeTexts) ->
                 .with_attr("fill", "hold")
                 .with_attr("evtFilter", "cancelBubble")
                 .with_attr("nodeType", "interactiveSeq")
-                .with_child(p("stCondLst").with_child(on_click("onClick")))
+                .with_child(p("stCondLst").with_child(trigger.write_trigger()))
                 .with_child(end)
                 .with_child(children);
             p("seq")
                 .with_attr("concurrent", "1")
                 .with_attr("nextAc", "seek")
                 .with_child(node)
-                .with_child(p("nextCondLst").with_child(on_click("onClick")))
+                .with_child(p("nextCondLst").with_child(trigger.write_trigger()))
         }
     }
 }

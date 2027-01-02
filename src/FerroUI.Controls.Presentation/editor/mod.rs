@@ -42,6 +42,7 @@ use ferroui_controls::primitives::{
 use ferroui_controls::{Control, ControlImpl, Decorator, Grid, GridLength, GridUnitType, StackPanel, TextBox};
 use ferroui_controls_office::PaletteColor;
 use ferroui_presentation::model::SheetRef;
+use ferroui_presentation::show::SoundDecoder;
 use protection::Notice;
 pub use protection::Protection;
 pub(crate) use reuse::SlideSource;
@@ -198,6 +199,8 @@ pub struct PresentationEditor {
     preview: RefCell<Option<preview::Preview>>,
     show: RefCell<Option<Rc<ShowHost>>>,
     show_media: RefCell<Option<Rc<dyn ShowMedia>>>,
+    /// Reads the sounds of an exported video that are in no file this crate can read.
+    sound_decoder: RefCell<Option<SoundDecoder>>,
     protection: Cell<Option<Protection>>,
     /// Whether the password to modify the presentation was given.
     is_unlocked: Cell<bool>,
@@ -332,6 +335,7 @@ impl PresentationEditor {
             preview: RefCell::default(),
             show: RefCell::default(),
             show_media: RefCell::default(),
+            sound_decoder: RefCell::default(),
             protection: Cell::default(),
             is_unlocked: Cell::default(),
             notice: RefCell::default(),

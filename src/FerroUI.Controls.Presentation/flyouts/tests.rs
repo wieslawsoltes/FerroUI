@@ -189,6 +189,12 @@ fn every_flyout_has_something_for_its_selection() {
                 F::MediaStart | F::MediaVolume => {
                     editors.stage.session.edit(|editor| editor.insert_media(&video(), "Video", None));
                 }
+                F::RemoveBookmark => {
+                    editors.stage.session.edit(|editor| {
+                        editor.insert_media(&video(), "Video", None);
+                        editor.add_bookmark("", 1_000.0);
+                    });
+                }
                 F::DeleteComments => {
                     editors.stage.session.edit(|editor| editor.add_comment("A", "A", "Text"));
                 }

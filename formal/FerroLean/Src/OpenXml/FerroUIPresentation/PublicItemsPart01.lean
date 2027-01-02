@@ -154,12 +154,12 @@ theorem edit_album_public_items : ([
     "AlbumLayout", "AlbumLayout::name", "AlbumFrame", "AlbumFrame::name", "Album", "Editor::insert_album"] : List String).Nodup := by
   decide
 
-/-- `edit/animate.rs`: its 14 public items have different names. -/
+/-- `edit/animate.rs`: its 15 public items have different names. -/
 theorem edit_animate_public_items : ([
-    "EffectBuild", "EffectBuild::name", "CopiedEffects", "Editor::copy_effects", "Editor::paste_effects",
-    "Editor::animate", "Editor::selected_effects", "Editor::change_effects_of_selected",
-    "Editor::set_effect_option", "Editor::effect_builds", "Editor::effect_build", "Editor::set_effect_build",
-    "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
+    "EffectBuild", "EffectBuild::name", "CopiedEffects", "EffectTrigger", "Editor::copy_effects",
+    "Editor::paste_effects", "Editor::animate", "Editor::selected_effects",
+    "Editor::change_effects_of_selected", "Editor::set_effect_option", "Editor::effect_builds",
+    "Editor::effect_build", "Editor::set_effect_build", "Editor::set_effect_trigger", "Editor::effect_trigger"] : List String).Nodup := by
   decide
 
 /-- `edit/chart.rs`: its 10 public items have different names. -/

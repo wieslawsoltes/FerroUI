@@ -67416,6 +67416,18 @@
       "law": "FerroLean.Src.OpenXml.FerroUIPresentation.Order.shape_free_id_is_new"
     },
     {
+      "id": "src.ferro_ui_presentation.media_cut_fades_are_not_louder",
+      "file": "src/OpenXml/FerroUI.Presentation/model/shape.rs",
+      "pattern": "part\\(time\\ \\-\\ self\\.start,\\ self\\.fade_in\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.MediaCut.media_cut_fades_are_not_louder"
+    },
+    {
+      "id": "src.ferro_ui_presentation.media_cut_fades_from_and_to_silence",
+      "file": "src/OpenXml/FerroUI.Presentation/model/shape.rs",
+      "pattern": "part\\(left,\\ self\\.fade_out\\)",
+      "law": "FerroLean.Src.OpenXml.FerroUIPresentation.MediaCut.media_cut_fades_from_and_to_silence"
+    },
+    {
       "id": "src.ferro_ui_presentation.slide_fit_is_inside",
       "file": "src/OpenXml/FerroUI.Presentation/model/scale.rs",
       "pattern": "SizeMode::Fit\\ =>\\ x\\.min\\(y\\)",
@@ -67585,18 +67597,6 @@
       "file": "src/FerroUI.Controls.Presentation/show/media.rs",
       "pattern": "\\.max\\(self\\.start\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIControlsPresentation.Show.show_media_ends_after_its_start"
-    },
-    {
-      "id": "src.ferro_ui_controls_presentation.show_media_fades_are_not_louder",
-      "file": "src/FerroUI.Controls.Presentation/show/media.rs",
-      "pattern": "self\\.volume\\.clamp\\(0\\.0,\\ 1\\.0\\)\\ \\*\\ fade_in",
-      "law": "FerroLean.Src.FerroUIControlsPresentation.Show.show_media_fades_are_not_louder"
-    },
-    {
-      "id": "src.ferro_ui_controls_presentation.show_media_fades_from_and_to_silence",
-      "file": "src/FerroUI.Controls.Presentation/show/media.rs",
-      "pattern": "self\\.cut\\.fade_out",
-      "law": "FerroLean.Src.FerroUIControlsPresentation.Show.show_media_fades_from_and_to_silence"
     },
     {
       "id": "src.ferro_ui_controls_presentation.print_page_has_a_place_for_each_slide",

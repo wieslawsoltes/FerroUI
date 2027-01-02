@@ -765,6 +765,9 @@ zune-jpeg = { version = "=0.5.15", default-features = false, features = ["std", 
 zune-bmp = { version = "=0.5.2", default-features = false, features = ["std"] }
 jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
 gif = { version = "=0.14.2", default-features = false, features = ["std"] }
+# Decodes the MP3 files of a presentation for the sound of an exported video (docs/presentation.md):
+# pure Rust without unsafe code. Without its feature `wide` it has no dependency but its core.
+nanomp3 = { version = "=0.2.0", default-features = false, features = ["alloc", "layer12"] }
 # The GPU modes of the Vello backend (its features `hybrid` and `gpu`): the sparse-strips renderer on
 # the GPU and the compute renderer, both on `wgpu`, each without its default features. `wgpu` with the
 # graphics API of the one desktop platform that is built (Metal); Vulkan and Direct3D 12 join with

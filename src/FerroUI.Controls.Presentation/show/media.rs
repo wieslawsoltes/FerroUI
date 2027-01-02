@@ -43,7 +43,7 @@ impl ShowMediaFile {
         node: Option<&MediaNode>,
     ) -> Option<Self> {
         let media = sheet.shape(shape)?.media()?;
-        let part = media.embedded.or(media.link).and_then(|id| sheet.resolve(&id))?;
+        let part = media.part(sheet)?;
         let mut file = Self::of_part(presentation, &part, media.is_video, false)?;
         file.cut = media.cut;
         if let Some(node) = node {
@@ -67,16 +67,8 @@ impl ShowMediaFile {
     /// How loud it is at a time, from 0 to 1: it becomes louder at its start and less loud at its
     /// end when it is to fade. `duration` is the length of the file, once it is known.
     pub fn volume_at(&self, time: Duration, duration: Option<Duration>) -> f64 {
-        let part = |since: Duration, fade: f64| {
-            if fade > 0.0 {
-                (since.as_secs_f64() * 1_000.0 / fade).clamp(0.0, 1.0)
-            } else {
-                1.0
-            }
-        };
-        let fade_in = part(time.saturating_sub(self.start()), self.cut.fade_in);
-        let left = duration.map(|duration| self.end(duration).saturating_sub(time));
-        self.volume.clamp(0.0, 1.0) * fade_in * left.map_or(1.0, |left| part(left, self.cut.fade_out))
+        let milliseconds = |time: Duration| time.as_secs_f64() * 1_000.0;
+        self.volume.clamp(0.0, 1.0) * self.cut.volume_at(milliseconds(time), duration.map(milliseconds))
     }
 }
 
@@ -94,6 +86,11 @@ pub trait ShowPlayer {
     fn play(&self, from: Option<Duration>);
     fn pause(&self);
     fn is_playing(&self) -> bool;
+    /// Where it is, from the start of its file. Effects that wait for a bookmark start with it; without
+    /// it, the clock of the show says how long it has been playing.
+    fn position(&self) -> Option<Duration> {
+        None
+    }
     /// Gives it something to call when it starts, or ends by itself. A player that does not tell
     /// is taken to play until it is paused.
     fn set_on_change(&self, _changed: Rc<dyn Fn()>) {}
