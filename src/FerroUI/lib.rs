@@ -56,6 +56,7 @@
 //! | `dock_model_reactiveui` | `ferrodock-model-reactiveui` (the ReactiveUI docking models), and the module `reactiveui` of `dock` | `dock-reactiveui` | no |
 //! | `dock_serializer_json` | `ferrodock-serializer-json` (the JSON serializer of layouts) | `dock-serializer` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
+//! | `verified` | `ferroui-verified` (opt-in Lean 4 verified layout, focus/keyboard routing, state machines, and proof-generated Rust/XAML bindings; runtime XAML loading with `verified-xaml`) | `verified`, `verified-xaml` | no |
 //!
 //! The feature `text-menu` adds no module: with `desktop` it links the text
 //! menus of the platform on macOS and Windows (the context menu of a text view
@@ -312,3 +313,8 @@ pub mod prelude {
 /// Chrome DevTools Protocol inspection and automation.
 #[cfg(feature = "devtools")]
 pub use ferroui_devtools as devtools;
+
+/// Opt-in Lean 4 formally verified layout invariants, focus/keyboard routing,
+/// state-machine transitions, and proof-generated Rust/XAML bindings.
+#[cfg(feature = "verified")]
+pub use ferroui_verified as verified;

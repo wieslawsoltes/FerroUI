@@ -118,6 +118,7 @@ members = [
     "src/FerroUI.View",
     "src/FerroUI.View.Macros",
     "src/FerroUI.View.Syntax",
+    "src/FerroUI.Verified",
     # The universal C ABI (#636, docs/c-abi.md).
     "src/FerroUI.CApi",
     # Shared-memory C ABI runtime bridges for .NET 11 bindings.
@@ -498,6 +499,7 @@ ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls"
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
 ferroui-view-syntax = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Syntax" }
 ferroui-view-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Macros" }
+ferroui-verified = { version = "=0.7.0-preview.1", path = "src/FerroUI.Verified" }
 ferroui-controls-color-picker = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ColorPicker" }
 ferroui-controls-webview = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.WebView" }
 ferroui-controls-charts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Charts" }

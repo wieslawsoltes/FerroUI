@@ -27,4 +27,10 @@ theorem ferroui_facade_media3d_weak_backend_propagation
       facadeWeakFeature media3d desktop = desktop) := by
   cases media3d <;> cases skia <;> cases vello <;> cases desktop <;> decide
 
+theorem ferroui_facade_verified_feature_opt_in
+    (verifiedFeature xamlFeature : Bool) :
+    (verifiedFeature = false → facadeWeakFeature verifiedFeature xamlFeature = false) ∧
+    (verifiedFeature = true → facadeWeakFeature verifiedFeature xamlFeature = xamlFeature) := by
+  cases verifiedFeature <;> cases xamlFeature <;> decide
+
 end FerroLean.Src.FerroUI.Facade

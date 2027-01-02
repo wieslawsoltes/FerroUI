@@ -102,5 +102,24 @@
     "cdpAllModifiersMask": 15,
     "androidBoundsValidOk": true,
     "androidBoundsInvertedRejected": true
+  },
+  "verifiedSpecs": {
+    "stackArrangeNonOverlapping": true,
+    "dockArrangeNonOverlapping": true,
+    "dockArrangeRectCount": 5,
+    "gridDisjointNonOverlapping": true,
+    "wrapArrangeNonOverlapping": true,
+    "acyclicConvergedPasses": 1,
+    "descentConvergedPasses": 3,
+    "cyclicBudgetExhausted": true,
+    "cycleWrapForwardFromLast": 0,
+    "cycleWrapBackwardFromZero": 3,
+    "containedStopAtEnd": true,
+    "imeBlocksNavigation": true,
+    "progpuRemapAltToShiftBit": 4,
+    "verifiedStateMachineCount": 5,
+    "allStateMachinesWellFormed": true,
+    "modalOpenFocusTrap": true,
+    "wizardCompleteTrace": "Complete"
   }
 }

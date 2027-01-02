@@ -1867,6 +1867,7 @@ dependencies = [
  "ferroui-themes-winui",
  "ferroui-treedatagrid-core",
  "ferroui-vello",
+ "ferroui-verified",
  "ferroui-vulkan",
  "ferroui-win32",
  "ferroui-x11",
@@ -5059,6 +5060,18 @@ dependencies = [
  "zune-bmp",
  "zune-core",
  "zune-jpeg",
+]
+
+[[package]]
+name = "ferroui-verified"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "roxmltree 0.20.0",
+ "serde_json",
 ]
 
 [[package]]

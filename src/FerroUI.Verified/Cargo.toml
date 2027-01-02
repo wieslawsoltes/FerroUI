@@ -1,0 +1,38 @@
+[package]
+name = "ferroui-verified"
+description = "Opt-in Lean 4 formally verified layout invariants, focus/keyboard routing, state-machine transitions, and proof-generated Rust/XAML bindings for FerroUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# Live runtime XAML loading and VisualStateManager verification through `ferroui-markup-xaml-loader`.
+xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-markup-xaml-loader"]
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+roxmltree = { workspace = true }
+ferroui-markup-xaml = { workspace = true, optional = true }
+ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing", "full-themes"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-markup-xaml = { workspace = true }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+serde_json = { workspace = true }
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "core"
