@@ -31,9 +31,21 @@ pub struct RenderTargetBitmapImpl {
 impl RenderTargetBitmapImpl {
     /// Creates a render target bitmap in the platform's native pixel format.
     pub fn new(size: PixelSize, dpi: Vector) -> Self {
+        Self::create(size, dpi, None)
+    }
+
+    /// Creates a render target bitmap with an explicit `use_opacity_save_layer` setting.
+    pub fn with_use_opacity_save_layer(size: PixelSize, dpi: Vector, use_opacity_save_layer: bool) -> Self {
+        Self::create(size, dpi, Some(use_opacity_save_layer))
+    }
+
+    fn create(size: PixelSize, dpi: Vector, use_opacity_save_layer: Option<bool>) -> Self {
         let format = if ColorType::N32 == ColorType::RGBA8888 { PixelFormat::RGBA8888 } else { PixelFormat::BGRA8888 };
         let bitmap = WriteableBitmapImpl::new(size, dpi, format, AlphaFormat::Premul);
-        let render_target = FramebufferRenderTarget::from_render_target(Self::framebuffer_render_target(&bitmap), true);
+        let mut render_target = FramebufferRenderTarget::from_render_target(Self::framebuffer_render_target(&bitmap), true);
+        if let Some(use_opacity_save_layer) = use_opacity_save_layer {
+            render_target = render_target.with_use_opacity_save_layer(use_opacity_save_layer);
+        }
 
         Self { bitmap, render_target: ThreadBound::new(render_target) }
     }

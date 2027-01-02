@@ -170,6 +170,7 @@ pub struct SurfaceRenderTargetCreateInfo {
 /// Skia render target that writes to a surface.
 pub struct SurfaceRenderTarget {
     use_scaled_drawing: bool,
+    use_opacity_save_layer: Option<bool>,
     surface: Rc<dyn ISkiaSurface>,
     disable_lcd_rendering: bool,
     text_rendering: TextRenderingSettings,
@@ -224,6 +225,7 @@ impl SurfaceRenderTarget {
 
         Self {
             use_scaled_drawing: create_info.use_scaled_drawing,
+            use_opacity_save_layer: None,
             surface,
             disable_lcd_rendering: create_info.disable_text_lcd_rendering,
             text_rendering: create_info.text_rendering,
@@ -242,6 +244,12 @@ impl SurfaceRenderTarget {
     /// drawn meanwhile does it ([`flush_standalone`]).
     pub(crate) fn with_flush_on_frame_end(mut self, flush: bool) -> Self {
         self.flush_on_frame_end = flush;
+        self
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for drawing contexts created by this surface.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
         self
     }
 
@@ -457,7 +465,12 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
                 gpu: self.gpu.clone(),
                 ..CreateInfo::default()
             };
-            let mut context = DrawingContextImpl::new(create_info, Vec::new());
+            let mut context = DrawingContextImpl::with_frame_end_and_opacity_save_layer(
+                create_info,
+                Vec::new(),
+                None,
+                self.use_opacity_save_layer,
+            );
             draw_band(
                 ferroui_rendering_contracts::platform::LtrbRect::new(left as f64, top as f64, right as f64, bottom as f64),
                 &mut context,
@@ -532,7 +545,12 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
 
         let flush_gpu = self.flush_on_frame_end.then(|| self.gpu.clone()).flatten();
         let frame_end = FrameEnd::Surface { version: self.version.clone(), drawn, flush_gpu };
-        Box::new(DrawingContextImpl::with_frame_end(create_info, Vec::new(), Some(frame_end)))
+        Box::new(DrawingContextImpl::with_frame_end_and_opacity_save_layer(
+            create_info,
+            Vec::new(),
+            Some(frame_end),
+            self.use_opacity_save_layer,
+        ))
     }
 
     fn has_pending_frame(&self) -> bool {

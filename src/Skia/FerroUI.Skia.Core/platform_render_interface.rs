@@ -39,6 +39,7 @@ use std::sync::Arc;
 pub struct PlatformRenderInterface {
     max_resource_bytes: Option<i64>,
     use_stencil_buffers: Option<bool>,
+    use_opacity_save_layer: Option<bool>,
     default_pixel_format: PixelFormat,
     /// Optional per-instance GPU factory override (when `None`, uses the process-wide
     /// [`crate::gpu::register_gpu_factory`] registry).
@@ -60,6 +61,7 @@ impl PlatformRenderInterface {
         Self {
             max_resource_bytes,
             use_stencil_buffers,
+            use_opacity_save_layer: None,
             default_pixel_format: to_pixel_format(ColorType::N32),
             factories: None,
         }
@@ -69,6 +71,13 @@ impl PlatformRenderInterface {
     /// without touching [`ferroui_rendering_contracts::FerroLocator`].
     pub fn from_options(options: crate::SkiaOptions) -> Self {
         Self::new(options.max_gpu_resource_size_bytes, options.use_stencil_buffers)
+            .with_use_opacity_save_layer(options.use_opacity_save_layer)
+    }
+
+    /// Explicitly configures `use_opacity_save_layer` for render targets created by this interface.
+    pub fn with_use_opacity_save_layer(mut self, use_opacity_save_layer: bool) -> Self {
+        self.use_opacity_save_layer = Some(use_opacity_save_layer);
+        self
     }
 
     /// Creates the render interface with an explicit list of GPU factories, sorted by descending
@@ -86,6 +95,7 @@ impl PlatformRenderInterface {
         Self {
             max_resource_bytes,
             use_stencil_buffers,
+            use_opacity_save_layer: None,
             default_pixel_format: to_pixel_format(ColorType::N32),
             factories: Some(factories),
         }
@@ -226,7 +236,12 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
             panic!("Height can't be less than 1");
         }
 
-        std::sync::Arc::new(RenderTargetBitmapImpl::new(size, dpi))
+        match self.use_opacity_save_layer {
+            Some(use_opacity_save_layer) => {
+                std::sync::Arc::new(RenderTargetBitmapImpl::with_use_opacity_save_layer(size, dpi, use_opacity_save_layer))
+            }
+            None => std::sync::Arc::new(RenderTargetBitmapImpl::new(size, dpi)),
+        }
     }
 
     fn create_writeable_bitmap(
@@ -328,10 +343,14 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         &self,
         graphics_api_context: Option<Rc<dyn IPlatformGraphicsContext>>,
     ) -> Rc<dyn IPlatformRenderInterfaceContext> {
-        match graphics_api_context {
-            None => Rc::new(SkiaContext::new(None)),
-            Some(graphics_context) => Rc::new(SkiaContext::new(Some(self.create_gpu(&graphics_context)))),
+        let mut context = match graphics_api_context {
+            None => SkiaContext::new(None),
+            Some(graphics_context) => SkiaContext::new(Some(self.create_gpu(&graphics_context))),
+        };
+        if let Some(use_opacity_save_layer) = self.use_opacity_save_layer {
+            context = context.with_use_opacity_save_layer(use_opacity_save_layer);
         }
+        Rc::new(context)
     }
 
     fn supports_individual_round_rects(&self) -> bool {
@@ -380,6 +399,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
     max_resource_bytes: None,
     use_stencil_buffers: None,
+    use_opacity_save_layer: None,
     default_pixel_format: PixelFormats::BGRA8888,
     factories: None,
 };
