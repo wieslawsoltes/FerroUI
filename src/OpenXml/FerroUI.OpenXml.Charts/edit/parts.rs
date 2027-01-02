@@ -20,11 +20,11 @@ const LABEL_PARTS: [&str; 11] = [
     "showBubbleSize", "separator",
 ];
 
-const EMPTY_TEXT: &str =
+pub(super) const EMPTY_TEXT: &str =
     r#"<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>"#;
 
 /// Calls `change` with the properties that the paragraphs of a text start with.
-fn default_properties(body: &mut Element, change: &mut impl FnMut(&mut Element)) {
+pub(super) fn default_properties(body: &mut Element, change: &mut impl FnMut(&mut Element)) {
     for paragraph in body.elements_mut().filter(|child| child.is(Ns::A, "p")) {
         if paragraph.child(Ns::A, "pPr").is_none() {
             paragraph.children.insert(0, Node::Element(Element::new(Ns::A, "pPr")));
@@ -76,7 +76,7 @@ fn nth<'a>(parent: &'a mut Element, name: &str, index: usize) -> Option<&'a mut 
 }
 
 impl ChartEditor<'_> {
-    fn axis(&mut self, id: u32) -> Option<&mut Element> {
+    pub(super) fn axis(&mut self, id: u32) -> Option<&mut Element> {
         self.axes_mut().find(|axis| child_value(axis, "axId").and_then(parse_id) == Some(id))
     }
 
