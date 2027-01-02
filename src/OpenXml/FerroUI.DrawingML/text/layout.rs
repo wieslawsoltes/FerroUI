@@ -22,6 +22,8 @@ const PIXELS: f64 = 96.0 / 7_200.0;
 const SCRIPT_SIZE: f64 = 2.0 / 3.0;
 /// A width that no line reaches.
 const UNLIMITED: f64 = 1e6;
+/// How much longer than its room a line can be in a shape that has the size of its text.
+const SLACK: f64 = 0.01;
 
 /// Whether a character is one of a font for symbols, which are in the private use area.
 fn is_symbol(character: char) -> bool {
@@ -609,6 +611,29 @@ impl TextLayout {
         objects: Option<&dyn TextObjects>,
         step: FitStep,
     ) -> Self {
+        let layout = Self::with_slack(context, input, objects, step, 0.0);
+        // A shape of the size of its text has room for all lines. A line too many comes from
+        // fonts that were a little narrower where the shape got its size.
+        if input.properties.autofit == Some(Autofit::Shape) && input.properties.wraps() && layout.lines.len() > 1 {
+            let least = layout.lines.iter().map(|line| line.height).fold(f64::INFINITY, f64::min);
+            if layout.size.height > layout.room.height + least / 2.0 {
+                let wider = Self::with_slack(context, input, objects, step, SLACK);
+                if wider.fits() {
+                    return wider;
+                }
+            }
+        }
+        layout
+    }
+
+    /// Lays out a text whose lines can be longer than the room by a part of it.
+    fn with_slack(
+        context: &TextContext,
+        input: TextInput<'_>,
+        objects: Option<&dyn TextObjects>,
+        step: FitStep,
+        slack: f64,
+    ) -> Self {
         let properties = input.properties;
         let vertical = properties.vertical();
         let inset = |value: Option<i64>, default| emu_to_pixels(value.unwrap_or(default));
@@ -630,7 +655,7 @@ impl TextLayout {
         let is_stacked = matches!(vertical, VerticalText::Stacked | VerticalText::StackedRightToLeft);
         let columns = if is_stacked { 1 } else { properties.columns.unwrap_or(1).clamp(1, 16) };
         let gap = emu_to_pixels(properties.column_spacing.unwrap_or(0));
-        let column_width = ((room.width - gap * f64::from(columns - 1)) / f64::from(columns)).max(1.0);
+        let column_width = ((room.width - gap * f64::from(columns - 1)) / f64::from(columns)).max(1.0) * (1.0 + slack);
 
         let mut list = ListStyle::clone(&input.body.list_style);
         list.inherit(input.styles);
@@ -639,7 +664,7 @@ impl TextLayout {
             input.body.paragraphs.iter().map(|paragraph| builder.paragraph(paragraph)).collect();
 
         // A text that does not wrap is as wide as its widest line.
-        let mut shift = None;
+        let mut shift = (slack > 0.0 && columns == 1).then_some(room.width - column_width);
         if !is_stacked && (!properties.wraps() || properties.bent().is_some()) {
             let mut widest = 0.0_f64;
             for (index, paragraph) in paragraphs.iter().enumerate() {

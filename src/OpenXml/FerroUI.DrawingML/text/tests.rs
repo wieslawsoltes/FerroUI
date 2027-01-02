@@ -329,6 +329,32 @@ fn a_text_shrinks_until_it_fits() {
 }
 
 #[test]
+fn a_shape_of_the_size_of_its_text_gets_no_line_more() {
+    with_context(|context, _| {
+        let text = |autofit: &str| {
+            body(&format!(
+                r#"<a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0">{autofit}</a:bodyPr>
+                <a:p><a:pPr algn="ctr"/><a:r><a:t>Cooperatives and others</a:t></a:r></a:p>"#
+            ))
+        };
+        let own = layout_in(context, &text("<a:spAutoFit/>"), Rect::new(0.0, 0.0, 1_000.0, 100.0));
+        let (width, height) = (own.lines[0].line.width, own.lines[0].height);
+        let lines = |autofit: &str, part: f64, count: f64| {
+            let layout = layout_in(context, &text(autofit), Rect::new(0.0, 0.0, width * part, height * count));
+            (layout.lines.len(), layout.lines[0].x + layout.lines[0].line.offset)
+        };
+        // The line is a little longer than the shape on both sides.
+        let (count, left) = lines("<a:spAutoFit/>", 0.995, 1.0);
+        assert_eq!(count, 1);
+        assert!((left + width * 0.0025).abs() < 0.5, "{left}");
+        // Not when the shape has room for two lines, its text is much longer, or its size is its own.
+        assert_eq!(lines("<a:spAutoFit/>", 0.995, 2.0).0, 2);
+        assert_eq!(lines("<a:spAutoFit/>", 0.95, 1.0).0, 2);
+        assert_eq!(lines("<a:noAutofit/>", 0.995, 1.0).0, 2);
+    });
+}
+
+#[test]
 fn a_text_that_does_not_wrap_grows_from_its_alignment() {
     with_context(|context, _| {
         let long = "A line that is much longer than the box it stands in, on both sides";

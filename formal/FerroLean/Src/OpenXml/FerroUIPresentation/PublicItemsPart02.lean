@@ -48,9 +48,10 @@ theorem edit_merge_public_items : ([
     "reshape", "Editor::can_merge_shapes", "Editor::merge_shapes"] : List String).Nodup := by
   decide
 
-/-- `edit/object.rs`: its 5 public items have different names. -/
+/-- `edit/object.rs`: its 9 public items have different names. -/
 theorem edit_object_public_items : ([
-    "slide_picture", "Editor::object", "Editor::object_file", "Editor::insert_object", "Editor::replace_object"] : List String).Nodup := by
+    "slide_picture", "ObjectPicture", "ObjectParts", "Editor::object", "Editor::object_file",
+    "Editor::object_part", "Editor::insert_object", "Editor::replace_object", "Editor::change_object"] : List String).Nodup := by
   decide
 
 /-- `edit/outline.rs`: its 6 public items have different names. -/
@@ -236,11 +237,11 @@ theorem model_mod_items : ([
     "template", "tests", "zoom"] : List String).Nodup := by
   decide
 
-/-- `model/object.rs`: its 10 public items have different names. -/
+/-- `model/object.rs`: its 12 public items have different names. -/
 theorem model_object_public_items : ([
     "ObjectFile", "ObjectInfo", "ObjectFile::new", "ObjectFile::extension", "Shape::object",
-    "Shape::set_object", "Shape::set_object_of", "storage_part", "Presentation::object_file",
-    "Presentation::add_object"] : List String).Nodup := by
+    "Shape::set_object", "Shape::set_object_of", "storage_part", "Presentation::object_part",
+    "Presentation::object_file", "Presentation::add_object", "Presentation::replace_object"] : List String).Nodup := by
   decide
 
 /-- `model/outline.rs`: its 7 public items have different names. -/

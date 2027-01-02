@@ -4,6 +4,7 @@ mod chart_data;
 mod cleaning;
 mod comments;
 mod dialogs;
+mod embedded;
 mod files;
 pub(crate) mod menus;
 mod preview;
@@ -17,6 +18,7 @@ mod tests;
 use crate::canvas::SlideCanvas;
 use crate::commands::EditorCommand;
 use crate::flyouts::EditorFlyout;
+use crate::objects::ObjectEditorFactory;
 use crate::outline::OutlineView;
 use crate::panes::Pane;
 use crate::print::PresentationPrintOptions;
@@ -26,6 +28,7 @@ use crate::show::{ShowHost, ShowMedia};
 use crate::slide_editor::SlideEditor;
 use crate::slide_list::{ListTarget, SlideList};
 use chart_data::ChartData;
+use embedded::Embedded;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, Key, KeyEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -144,7 +147,7 @@ struct Parts {
     editor: Option<Ref<Decorator>>,
     search: Option<Ref<Decorator>>,
     pane: Option<Ref<Decorator>>,
-    /// Where the notes are, or the cells of a chart.
+    /// Where the notes are, or the cells of a chart, or the file of an object.
     notes: Option<Ref<Decorator>>,
     dialog: Option<Ref<Decorator>>,
     /// What is around the dialog, over the whole editor.
@@ -173,7 +176,7 @@ pub struct PresentationEditor {
     is_writing_notes: Cell<bool>,
     /// The width of the list, the height of the notes and the width of the pane, for when they are
     /// shown again.
-    lengths: Cell<[f64; 4]>,
+    lengths: Cell<[f64; 5]>,
     /// Which of them the part under the slide has.
     below: Cell<usize>,
     /// The slide that was shown before the masters were.
@@ -191,6 +194,11 @@ pub struct PresentationEditor {
     compared: RefCell<Option<Rc<SlideSource>>>,
     /// The cells of a chart, in the place of the notes.
     chart_data: RefCell<Option<Rc<ChartData>>>,
+    /// The file of an object, in the place of the notes too.
+    embedded: RefCell<Option<Rc<Embedded>>>,
+    /// The editors for files that the application added, each with the extensions.
+    #[allow(clippy::type_complexity)]
+    object_editors: RefCell<Vec<(Vec<String>, ObjectEditorFactory)>>,
     source_handlers: Rc<HandlerList<dyn Fn()>>,
     /// What the dialog is about, and what its button does.
     dialog: RefCell<Option<dialogs::Dialog>>,
@@ -289,8 +297,12 @@ impl InputElementImpl for PresentationEditor {
             return;
         }
         let Some(command) = EditorCommand::for_keys(e) else { return };
-        // Keys in the notes and in the panes are for these.
-        if (command.is_global() || this.has_slide_focus()) && this.execute(command) {
+        // Keys in the notes and in the panes are for these. Those for the cells of a chart and the file of
+        // an object do nothing to the slide, even where they have nothing to do there.
+        let is_below = [this.object_control(), this.chart_data_control()];
+        let is_below = is_below.iter().flatten().any(|control| control.is_keyboard_focus_within());
+        let is_for_part = is_below && !command.is_global();
+        if is_for_part || ((command.is_global() || this.has_slide_focus()) && this.execute(command)) {
             e.set_handled(true);
         }
     }
@@ -316,7 +328,7 @@ impl PresentationEditor {
             shows_notes: Cell::new(true),
             aligns_to_slide: Cell::new(false),
             is_writing_notes: Cell::new(false),
-            lengths: Cell::new([210.0, 90.0, 300.0, 240.0]),
+            lengths: Cell::new([210.0, 90.0, 300.0, 240.0, 320.0]),
             below: Cell::new(1),
             before_master: Cell::new(SheetRef::Slide(0)),
             status_handlers: Rc::new(HandlerList::new()),
@@ -329,6 +341,8 @@ impl PresentationEditor {
             source: RefCell::default(),
             compared: RefCell::default(),
             chart_data: RefCell::default(),
+            embedded: RefCell::default(),
+            object_editors: RefCell::default(),
             source_handlers: Rc::new(HandlerList::new()),
             dialog: RefCell::default(),
             dialogs: Cell::default(),
@@ -389,7 +403,7 @@ impl PresentationEditor {
         let weak = this.downgrade();
         this.editor.canvas().set_open_handler(Some(Rc::new(move |_| {
             if let Some(this) = weak.upgrade() {
-                if this.ask_for_diagram_picture() {
+                if this.ask_for_diagram_picture() || this.execute(EditorCommand::EditObject) {
                     return;
                 }
                 if !this.ask_for_chart_title() {
@@ -462,6 +476,8 @@ impl PresentationEditor {
 
     /// Edits the presentation of a session, or nothing.
     pub fn set_session(&self, session: Option<&Rc<PresentationSession>>) {
+        self.close_object();
+        self.close_chart_data();
         *self.changes.borrow_mut() = None;
         *self.session.borrow_mut() = session.cloned();
         self.list.set_session(session);
@@ -556,6 +572,9 @@ impl PresentationEditor {
             self.follow_spelling();
         }
         self.follow_chart_data();
+        if let Some(session) = self.session() {
+            self.follow_object(&session);
+        }
         if change.view {
             self.arrange_parts();
         }
@@ -588,6 +607,13 @@ impl PresentationEditor {
 
     pub fn shows_notes(&self) -> bool {
         self.shows_notes.get()
+    }
+
+    /// How wide the list of slides is, when it is not as wide as the user made it.
+    pub(crate) fn set_list_width(&self, width: f64) {
+        let mut lengths = self.lengths.get();
+        lengths[0] = width;
+        self.lengths.set(lengths);
     }
 
     /// Whether the notes are below the slide.
@@ -655,10 +681,17 @@ impl PresentationEditor {
             _ => self.editor.clone().upcast(),
         };
         let has_notes = self.shows_notes.get() && view != EditorView::Sorter && is_slide;
-        let cells = self.chart_data_control().filter(|_| view != EditorView::Sorter);
-        let has_cells = cells.is_some();
-        // The notes and the cells of a chart have heights of their own.
-        let (below, has_below) = (if has_cells { 3 } else { 1 }, has_notes || has_cells);
+        let object = self.object_control();
+        let has_object = object.is_some();
+        let file = object.or_else(|| self.chart_data_control()).filter(|_| view != EditorView::Sorter);
+        let has_file = file.is_some();
+        // The notes, the cells of a chart and the file of an object have heights of their own.
+        let below = match (has_file, has_object) {
+            (false, _) => 1,
+            (true, false) => 3,
+            (true, true) => 4,
+        };
+        let has_below = has_notes || has_file;
         let pane = self.pane.borrow().as_ref().map(|(_, pane)| pane.control());
         let mut lengths = self.lengths.get();
         if let Some(grid) = &parts.grid {
@@ -691,8 +724,8 @@ impl PresentationEditor {
         }
         self.lengths.set(lengths);
         self.below.set(below);
-        self.notes.set_is_visible(has_notes && !has_cells);
-        let below = cells.unwrap_or_else(|| self.notes.clone().upcast());
+        self.notes.set_is_visible(has_notes && !has_file);
+        let below = file.unwrap_or_else(|| self.notes.clone().upcast());
         let children =
             [(&parts.list, side), (&parts.editor, Some(center)), (&parts.pane, pane), (&parts.notes, Some(below))];
         for (part, child) in children {
@@ -776,6 +809,7 @@ impl PresentationEditor {
 
     /// Runs a command when it has something to do. Says whether it did.
     pub fn execute(&self, command: EditorCommand) -> bool {
+        self.write_object();
         if !self.status().is_some_and(|status| status.is_enabled(command)) {
             return false;
         }

@@ -571,15 +571,16 @@ impl PresentationEditor {
     /// Asks for a file of any kind, and embeds it in the slide or puts it into the selected object.
     pub(super) fn choose_object(&self, is_new_version: bool) -> bool {
         let title = if is_new_version { "Replace Object" } else { "Insert Object" };
-        self.run_files(title, move |_, session, storage| async move {
+        self.run_files(title, move |this, session, storage| async move {
             let files = storage.open_file_picker_async(FilePickerOpenOptions::new()).await;
             let files = files.map_err(|error| error.to_string())?;
             let Some(file) = files.first() else { return Ok(()) };
             let data = read(file).await.map_err(|error| error.to_string())?;
             let object = ObjectFile::new(&file.name(), data);
+            let picture = this.object_picture(&object);
             let is_done = session.edit(|editor| match is_new_version {
-                true => editor.replace_object(&object),
-                false => editor.insert_object(&object, None).is_some(),
+                true => editor.replace_object(&object, picture.as_ref()),
+                false => editor.insert_object(&object, picture.as_ref(), None).is_some(),
             });
             is_done.then_some(()).ok_or_else(|| format!("{} cannot be embedded.", object.name))
         })

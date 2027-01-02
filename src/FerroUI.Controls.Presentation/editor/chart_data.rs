@@ -1,15 +1,13 @@
 //! The cells with the data of a chart, under the slide: what is typed there is seen in the chart.
 
+use super::embedded::frame_below;
 use super::PresentationEditor;
-use crate::panes::flat_button;
-use crate::panes::form::{button, label};
+use crate::panes::form::button;
 use crate::session::PresentationSession;
-use ferroui_base::layout::{Orientation, VerticalAlignment};
-use ferroui_base::media::FontWeight;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{Ref, Thickness, WeakRef};
-use ferroui_controls::{Control, Dock, DockPanel, StackPanel};
+use ferroui_base::{Ref, WeakRef};
+use ferroui_controls::Control;
 use ferroui_controls_spreadsheet::{EditorChrome, SpreadsheetEditor, SpreadsheetSession};
 use ferroui_presentation::edit::{ChartWorkbook, Editor};
 use ferroui_presentation::model::SheetRef;
@@ -81,8 +79,6 @@ impl ChartData {
 
     /// The cells with a heading and what can be done with them.
     fn frame(owner: &PresentationEditor, cells: &Ref<SpreadsheetEditor>) -> Ref<Control> {
-        let heading = DockPanel::new();
-        heading.set_margin(Thickness::new(10.0, 4.0, 4.0, 4.0));
         let on_click = |run: fn(&PresentationEditor)| {
             let owner: WeakRef<PresentationEditor> = owner.to_ref().downgrade();
             move || {
@@ -91,34 +87,17 @@ impl ChartData {
                 }
             }
         };
-        let close = flat_button("✕", "Close");
-        let run = on_click(|owner| owner.close_chart_data());
-        close.click(move |_, _| run());
-        DockPanel::set_dock(&close, Dock::Right);
-        heading.children().add(close);
-        let title = label("Chart Data");
-        title.set_font_weight(FontWeight::SemiBold);
-        let actions = StackPanel::new();
-        actions.set_orientation(Orientation::Horizontal);
-        actions.set_spacing(8.0);
-        actions.set_vertical_alignment(VerticalAlignment::Center);
-        actions.children().add(title);
         let use_selection = button("Use Selection", on_click(|owner| owner.use_selected_cells()));
         let tip = "Shows the selected cells in the chart, with their names in the first row and column";
         ferroui_controls::ToolTip::set_tip(&use_selection, Some(Rc::new(tip.to_owned())));
-        actions.children().add(use_selection);
-        actions.children().add(button(
+        let switch = button(
             "Switch Row/Column",
             on_click(|owner| {
                 owner.execute(crate::commands::EditorCommand::SwitchRowColumn);
             }),
-        ));
-        heading.children().add(actions);
-        let frame = DockPanel::new();
-        DockPanel::set_dock(&heading, Dock::Top);
-        frame.children().add(heading);
-        frame.children().add(cells.clone());
-        frame.upcast()
+        );
+        let actions = vec![use_selection.upcast(), switch.upcast()];
+        frame_below(owner, "Chart Data", actions, cells.clone().upcast(), PresentationEditor::close_chart_data)
     }
 
     /// Where the chart has its data, after the table around them may have grown.
@@ -212,6 +191,7 @@ impl PresentationEditor {
             self.tell("Edit Data", "The workbook of this chart cannot be read.");
             return false;
         };
+        self.close_object();
         let cells = data.cells.clone();
         self.chart_data.replace(Some(data));
         self.arrange_parts();

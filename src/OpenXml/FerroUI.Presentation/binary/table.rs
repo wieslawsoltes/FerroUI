@@ -9,7 +9,7 @@ use crate::model::Shape;
 use ferroui_drawingml::fill::Fill;
 use ferroui_drawingml::line::Line;
 use ferroui_drawingml::table::{CellProperties, Table, TableCell, TableColumn, TableRow};
-use ferroui_drawingml::text::TextBody;
+use ferroui_drawingml::text::{BodyProperties, CharacterProperties, TextBody};
 use ferroui_drawingml::transform::EmuRect;
 use std::sync::Arc;
 
@@ -96,6 +96,12 @@ impl SheetWriter<'_, '_> {
                 }
             }
         }
+        for (cells, edges) in grid.iter_mut().zip(rows.windows(2)) {
+            for cell in cells.iter_mut().filter(|cell| cell.row_span == 1 && !cell.is_merged_up && !cell.is_merged_left)
+            {
+                keep_low(cell, edges[1] - edges[0]);
+            }
+        }
         let table = Table {
             columns: columns
                 .windows(2)
@@ -136,6 +142,33 @@ impl SheetWriter<'_, '_> {
     }
 }
 
+/// Gives an empty cell letters that are not higher than its row, which the file says nothing about.
+fn keep_low(cell: &mut TableCell, height: i64) {
+    let is_silent = |text: &Arc<TextBody>| {
+        let mut paragraphs = text.paragraphs.iter();
+        paragraphs
+            .all(|paragraph| paragraph.runs.is_empty() && paragraph.end.as_ref().is_none_or(|end| end.size.is_none()))
+    };
+    if !cell.text.as_ref().is_none_or(is_silent) {
+        return;
+    }
+    let edge = |place: fn(&CellProperties) -> Option<i64>| {
+        cell.properties.as_deref().and_then(place).unwrap_or(BodyProperties::INSETS.1)
+    };
+    let free = height - edge(|properties| properties.top) - edge(|properties| properties.bottom);
+    // A line is a little more than a fifth higher than its letters.
+    let size = (free / 127 * 4 / 5).clamp(100, 1_800) as i32;
+    let mut text = cell.text.take().map(Arc::unwrap_or_clone).unwrap_or_default();
+    for paragraph in &mut text.paragraphs {
+        let end = &mut Arc::make_mut(paragraph).end;
+        *end = Some(Arc::new(CharacterProperties {
+            size: Some(size),
+            ..end.take().map(Arc::unwrap_or_clone).unwrap_or_default()
+        }));
+    }
+    cell.text = Some(Arc::new(text));
+}
+
 /// Gives a line to the cells beside it.
 fn set_border(cells: &mut [Cell], line_bounds: EmuRect, flips: (bool, bool), line: &Line) {
     let (left, top) = (line_bounds.x, line_bounds.y);
@@ -171,5 +204,26 @@ fn set_border(cells: &mut [Cell], line_bounds: EmuRect, flips: (bool, bool), lin
                 borders.rising = Some(line.clone());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_empty_cell_does_not_make_its_row_higher() {
+        let size = |cell: &TableCell| cell.text.as_ref().unwrap().paragraphs[0].end.as_ref().unwrap().size;
+        let mut cell = TableCell::default();
+        keep_low(&mut cell, 328_612);
+        assert!(size(&cell).is_some_and(|size| (1_000..1_600).contains(&size)), "{:?}", size(&cell));
+        keep_low(&mut cell, 1_000_000);
+        assert!(size(&cell).is_some_and(|size| size < 1_600), "a size that is there stays");
+        let mut high = TableCell::default();
+        keep_low(&mut high, 1_000_000);
+        assert_eq!(size(&high), Some(1_800));
+        let mut full = TableCell { text: Some(Arc::new(TextBody::new("text"))), ..TableCell::default() };
+        keep_low(&mut full, 328_612);
+        assert!(full.text.unwrap().paragraphs[0].end.is_none());
     }
 }

@@ -2718,6 +2718,8 @@ dependencies = [
  "ferroui-presentation",
  "ferroui-printing",
  "ferroui-spreadsheet-core",
+ "ferroui-spreadsheet-rendering",
+ "ferroui-spreadsheet-xlsx",
  "ferroui-themes-fluent",
  "gif",
  "jpeg-encoder",

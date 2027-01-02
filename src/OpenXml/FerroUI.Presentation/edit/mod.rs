@@ -64,6 +64,7 @@ pub use insert::{image_type, MediaFile};
 pub use inspect::Personal;
 pub use lists::ListKind;
 pub use media::{MediaPlayback, MediaStart};
+pub use object::ObjectPicture;
 pub use outline::OutlineText;
 pub use proof::ProofText;
 pub use selection::{Selection, TextPlace, TextSelection};
@@ -112,6 +113,8 @@ enum Merge {
     ChartData(u32),
     /// Writing in the text pane of SmartArt.
     Diagram(u32),
+    /// Changing the file that is embedded in a shape.
+    Object(u32),
 }
 
 /// A sheet that was laid out, with the state it is from.
@@ -131,6 +134,8 @@ pub struct Editor {
     undo: Vec<Step>,
     redo: Vec<Step>,
     merge: Option<Merge>,
+    /// What the change of an object before has made.
+    object_parts: Option<object::ObjectParts>,
     gesture: Option<State>,
     /// How many commands are running: one can call others.
     depth: u32,
@@ -169,6 +174,7 @@ impl Editor {
             undo: Vec::new(),
             redo: Vec::new(),
             merge: None,
+            object_parts: None,
             gesture: None,
             depth: 0,
             next_version: 1,

@@ -93,6 +93,8 @@ pub struct EditorStatus {
     pub slide_zoom: Option<Zoom>,
     /// The object of another program that is selected alone.
     pub object: Option<ObjectInfo>,
+    /// Whether the file of the object can be edited here.
+    pub can_edit_object: bool,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
     /// What new shapes of a kind can look like the selected one.
@@ -215,6 +217,7 @@ impl EditorStatus {
                     has_bookmarks: !editor.media_bookmarks().is_empty(),
                 }),
                 slide_zoom: editor.zoom(),
+                can_edit_object: editor.object().is_some_and(|object| owner.can_edit_object(&object)),
                 object: editor.object(),
                 default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
@@ -368,6 +371,7 @@ impl EditorStatus {
             C::NewSlide | C::SlidesFromOutline => !self.is_master(),
             C::SaveObject => return self.object.as_ref().is_some_and(|object| object.link.is_none()),
             C::ReplaceObject => self.object.is_some(),
+            C::EditObject => self.can_edit_object,
             C::DuplicateSlide | C::HideSlide | C::ResetSlide | C::CutSlide | C::DeleteSlide => has_slide,
             C::MoveSlideUp => self.selected_slides.first().is_some_and(|slide| *slide > 0),
             C::MoveSlideDown => self.selected_slides.last().is_some_and(|slide| slide + 1 < slides),
@@ -390,7 +394,9 @@ impl EditorStatus {
             C::OneColumn | C::TwoColumns | C::ThreeColumns | C::WrapText => has_text && self.table.is_none(),
             C::AutofitNone | C::AutofitText | C::AutofitShape => has_text && self.table.is_none(),
             C::PhotoAlbum => !self.is_master(),
-            C::InsertPicture | C::InsertVideo | C::InsertAudio | C::InsertObject => self.is_sheet_shown(),
+            C::InsertPicture | C::InsertVideo | C::InsertAudio | C::InsertObject | C::InsertSpreadsheet => {
+                self.is_sheet_shown()
+            }
             C::TextBox | C::VerticalTextBox | C::Freeform | C::Curve | C::Scribble => self.is_sheet_shown(),
             C::Line | C::Arrow | C::ElbowConnector | C::CurvedConnector | C::Eraser => self.is_sheet_shown(),
             C::InsertLink | C::HoverAction => has_shapes,

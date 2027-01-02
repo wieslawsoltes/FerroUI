@@ -26,7 +26,7 @@ fn embed(output: &str, files: &[String]) -> Result<(), Box<dyn std::error::Error
     for file in files {
         let object = ObjectFile::new(file, std::fs::read(file)?);
         editor.new_slide(Some((0, 6)));
-        editor.insert_object(&object, None).ok_or("the file cannot be embedded")?;
+        editor.insert_object(&object, None, None).ok_or("the file cannot be embedded")?;
     }
     std::fs::write(output, editor.document().save()?)?;
     Ok(())

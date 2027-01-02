@@ -59,6 +59,9 @@ ferroui-openxml-diagram.workspace = true
 ferroui-openxml-encryption.workspace = true
 ferroui-presentation.workspace = true
 ferroui-spreadsheet-core.workspace = true
+# What a slide shows of an embedded workbook, and its file.
+ferroui-spreadsheet-rendering.workspace = true
+ferroui-spreadsheet-xlsx.workspace = true
 # Pages for a printer, and PDF documents.
 ferroui-printing.workspace = true
 rustc-hash.workspace = true

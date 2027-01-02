@@ -5,17 +5,21 @@ use super::{EditorPane, EditorStatus, EditorView, FormatSection, PresentationEdi
 use crate::canvas::EditorTool;
 use crate::commands::EditorCommand as C;
 use crate::film::{FilmExport, FilmFormat};
+use crate::objects::{ObjectEditor, ObjectPicture};
 use crate::slide_list::ListTarget;
 use crate::tests::{all, run, session, settle, window_with, Stage, CONTROL, NONE, PICTURE, SHIFT};
-use ferroui_base::input::{Key, RawInputModifiers};
+use ferroui_base::input::{InputElement, Key, RawInputModifiers};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{Point, Ref, Visual};
 use ferroui_controls::automation::AutomationProperties;
-use ferroui_controls::{Button, CheckBox, ComboBox, Expander, ListBox, NumericUpDown, ProgressBar, TextBlock, TextBox};
+use ferroui_controls::{
+    Button, CheckBox, ComboBox, Control, Expander, ListBox, NumericUpDown, ProgressBar, TextBlock, TextBox,
+};
 use ferroui_controls_office::DiagramOutline;
 use ferroui_controls_office::{ColorButton, PaletteColor, TileView};
+use ferroui_controls_spreadsheet::SpreadsheetEditor;
 use ferroui_drawingml::color::DrawingColor;
 use ferroui_drawingml::fill::{Fill, GradientFill};
 use ferroui_drawingml::geometry::PresetShape;
@@ -25,7 +29,7 @@ use ferroui_drawingml::text::{
     Bullet, BulletSize, TabAlignment, TextBody, TextCaps, TextSpacing, UnderlineFill, UnderlineKind,
 };
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
-use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
+use ferroui_openxml::units::{emu_to_pixels, pixels_to_emu, EMU_PER_INCH};
 use ferroui_openxml_charts::model::{AxisKind, Crossing, MarkerSymbol, TickLabels, TickMark};
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
@@ -2010,7 +2014,7 @@ fn an_object_of_another_program_has_its_file() {
         let is_on = |command| stage.control.status().unwrap().is_enabled(command);
         assert!(is_on(C::InsertObject) && !is_on(C::SaveObject) && !is_on(C::ReplaceObject));
         let file = ObjectFile::new("Notes.txt", b"Some text".to_vec());
-        stage.session.edit(|editor| editor.insert_object(&file, None)).unwrap();
+        stage.session.edit(|editor| editor.insert_object(&file, None, None)).unwrap();
         settle();
         assert!(is_on(C::SaveObject) && is_on(C::ReplaceObject));
         let has = |command: C| {
@@ -2022,6 +2026,256 @@ fn an_object_of_another_program_has_its_file() {
         stage.execute(C::NewSlide);
         stage.execute(C::Paste);
         assert_eq!(stage.session.read(|editor| editor.object_file()), Some(file));
+        stage.close();
+    });
+}
+
+/// The size of a shape, in pixels.
+fn size_of(stage: &Stage<PresentationEditor>, shape: u32) -> (f64, f64) {
+    let bounds = stage.session.read(|editor| editor.sheet().shape(shape).unwrap().transform().unwrap().bounds);
+    (emu_to_pixels(bounds.width), emu_to_pixels(bounds.height))
+}
+
+/// How many pixels of the slide are not white.
+fn ink(stage: &Stage<PresentationEditor>) -> usize {
+    let (.., data) = crate::export::pixels_of(&stage.session).unwrap();
+    data.as_chunks::<4>().0.iter().filter(|pixel| **pixel != [255; 4]).count()
+}
+
+#[test]
+fn the_cells_of_a_workbook_are_edited_under_the_slide() {
+    run(|| {
+        let stage = stage();
+        stage.execute(C::InsertSpreadsheet);
+        let object = stage.session.read(|editor| editor.selection().single()).unwrap();
+        let about = stage.session.read(|editor| editor.object()).unwrap();
+        assert_eq!(
+            (about.program.as_str(), about.extension.as_str(), about.is_icon),
+            ("Excel.Sheet.12", "xlsx", false)
+        );
+        let editor = stage.control.object_editor().unwrap();
+        let cells = stage.all::<SpreadsheetEditor>().pop().unwrap();
+        assert!(cells.is_effectively_visible() && cells.bounds().height > 100.0 && cells.is_keyboard_focus_within());
+        assert!(!stage.control.notes_box().is_effectively_visible());
+        let (empty, lines) = (size_of(&stage, object), ink(&stage));
+        assert!(empty.0 > 200.0 && empty.1 > 100.0 && lines > 1_000, "{empty:?} {lines}");
+
+        // What is typed is in the file and in the picture.
+        let sheet = cells.session().unwrap();
+        let select = |range: &str| {
+            let range: RangeRef = range.parse().unwrap();
+            sheet.select(&[range], range.start);
+            settle();
+        };
+        let put = |cell: &str, text: &str| {
+            select(cell);
+            stage.window.key_text_input(text);
+            stage.key(Key::Enter, NONE);
+            settle();
+        };
+        let value = |cell: &str| {
+            let file = stage.session.read(|editor| editor.object_file()).unwrap();
+            let (workbook, _) = ferroui_spreadsheet_xlsx::read(file.data.clone()).unwrap();
+            let cell: RangeRef = cell.parse().unwrap();
+            workbook.sheet_at(0).unwrap().cells.value(cell.start)
+        };
+        put("G12", "88888");
+        assert_eq!(value("G12"), CellValue::Number(88_888.0));
+        let grown = size_of(&stage, object);
+        assert!(grown.0 > empty.0 && grown.1 > empty.1, "{empty:?} {grown:?}");
+        let before = ink(&stage);
+        assert!(before > lines);
+        put("A1", "88888");
+        assert!(ink(&stage) > before && size_of(&stage, object) == grown);
+
+        // The object shows the cells that are chosen, and the file says which they are.
+        select("A1:B3");
+        stage.press("Show Selected Cells");
+        settle();
+        let small = size_of(&stage, object);
+        assert!(small.0 < empty.0 && small.1 < empty.1, "{small:?}");
+        let file = stage.session.read(|editor| editor.object_file()).unwrap();
+        let package = ferroui_openxml::Package::open(file.data.clone()).unwrap();
+        let root = package.part(&package.main_document().unwrap()).unwrap().element().unwrap();
+        assert_eq!(root.child_local("oleSize").and_then(|shown| shown.attr("ref")), Some("A1:B3"));
+        put("C3", "5");
+        assert_eq!((size_of(&stage, object), value("C3")), (small, CellValue::Number(5.0)));
+
+        // The lines between the cells are seen where the worksheet has them.
+        let with_lines = ink(&stage);
+        sheet.change_view(|view| view.show_grid_lines = false);
+        settle();
+        assert!(ink(&stage) < with_lines);
+
+        // The file is saved with the presentation.
+        let saves = Rc::new(Cell::new(0));
+        let count = Rc::clone(&saves);
+        let request = stage.control.command_requested(move |request| {
+            if request.command == C::Save {
+                count.set(count.get() + 1);
+                request.handle();
+            }
+        });
+        cells.focus_cells();
+        stage.key(Key::S, CONTROL);
+        assert_eq!(saves.get(), 1);
+        drop(request);
+
+        // All of it is one step, which the cells follow.
+        stage.execute(C::Undo);
+        assert_eq!(size_of(&stage, object), empty);
+        assert_eq!(value("A1"), CellValue::Empty);
+        assert!(sheet.read_workbook(|workbook| workbook.sheet_at(0).unwrap().cells.used_range()).is_none());
+        stage.execute(C::Redo);
+        assert_eq!((size_of(&stage, object), value("A1")), (small, CellValue::Number(88_888.0)));
+        assert!(Rc::ptr_eq(&editor, &stage.control.object_editor().unwrap()));
+
+        // A change just before another slide is shown is not lost.
+        sheet.edit("Clear", None, |workbook| {
+            let active = workbook.active_sheet;
+            workbook.sheet_mut(active).unwrap().cells.clear_contents("A1".parse().unwrap());
+            Ok(())
+        });
+        stage.session.edit(|editor| editor.new_slide(None));
+        settle();
+        assert!(stage.control.object_editor().is_none() && stage.control.notes_box().is_effectively_visible());
+        stage.session.edit(|editor| {
+            editor.set_view(SheetRef::Slide(0));
+            editor.select(Selection::shape(object));
+        });
+        settle();
+        assert_eq!((value("A1"), value("C3")), (CellValue::Empty, CellValue::Number(5.0)));
+        assert!(stage.control.canvas_menu().iter().any(|entry| matches!(entry, Entry::Command(C::EditObject))));
+        stage.execute(C::EditObject);
+        assert!(stage.control.object_editor().is_some());
+        // The next version begins with the same cells.
+        assert_eq!(size_of(&stage, object), small);
+        stage.close();
+    });
+}
+
+#[test]
+fn the_slides_of_an_object_are_edited_under_the_slide() {
+    run(|| {
+        let stage = stage();
+        let file = ObjectFile::new("Show.pptx", Presentation::new().save().unwrap());
+        let object = stage.session.edit(|editor| editor.insert_object(&file, None, None)).unwrap();
+        settle();
+        let (size, before) = (size_of(&stage, object), ink(&stage));
+        stage.execute(C::EditObject);
+        let inner = stage.all::<PresentationEditor>().into_iter().find(|editor| *editor != stage.control).unwrap();
+        assert!(inner.is_effectively_visible() && inner.bounds().height > 200.0);
+        assert!(inner.canvas().is_keyboard_focus_within() && !stage.control.canvas().is_keyboard_focus_within());
+        let session = inner.session().unwrap();
+        let shape = Shape::drawn(
+            Geometry::preset(PresetShape::from_name("rect").unwrap()),
+            EmuRect::new(0, 0, EMU_PER_INCH * 5, EMU_PER_INCH * 5),
+        );
+        session.edit(|editor| editor.insert_shape("Insert Shape", shape, "Rectangle"));
+        settle();
+        assert!(ink(&stage) > before + 1_000);
+        assert_eq!(size_of(&stage, object), size);
+        let inside = || {
+            let file = stage.session.read(|editor| editor.object_file()).unwrap();
+            let document = Presentation::open(file.data).unwrap();
+            (file.name, document.slide_count(), document.slide(0).shapes.len())
+        };
+        let start = Presentation::new().slide(0).shapes.len();
+        assert_eq!(inside(), ("Show.pptx".to_owned(), 1, start + 1));
+        // The keys are for the slides with the focus.
+        stage.key(Key::M, CONTROL);
+        settle();
+        assert_eq!((stage.slide_count(), inside().1), (1, 2));
+        stage.key(Key::Z, CONTROL);
+        stage.key(Key::Z, CONTROL);
+        settle();
+        assert_eq!(inside(), ("Show.pptx".to_owned(), 1, start));
+        // Where they have nothing to do, they do not go to the slide with the object.
+        let keys = Rc::new(Cell::new(0));
+        let count = Rc::clone(&keys);
+        stage.window.add_handler(InputElement::key_down_event(), move |_, e| {
+            if !e.handled() && C::for_keys(e).is_some() {
+                count.set(count.get() + 1);
+            }
+        });
+        session.edit(|editor| editor.select(Selection::default()));
+        stage.key(Key::Delete, NONE);
+        stage.key(Key::Z, CONTROL);
+        settle();
+        assert_eq!((keys.get(), stage.session.read(|editor| editor.sheet().shapes.len())), (0, 1));
+        stage.control.canvas().focus();
+        stage.execute(C::Undo);
+        assert_eq!(stage.session.read(|editor| editor.object_file()), Some(file));
+        assert!(stage.control.object_editor().is_some());
+
+        // Nothing can be changed in a presentation that is locked, nor a file that nobody knows.
+        stage.select(&[]);
+        assert!(stage.control.object_editor().is_none());
+        stage.select(&[object]);
+        stage.control.set_is_read_only(true);
+        assert!(!stage.control.execute(C::EditObject));
+        stage.control.set_is_read_only(false);
+        let text = ObjectFile::new("Notes.txt", b"Some text".to_vec());
+        stage.session.edit(|editor| editor.insert_object(&text, None, None)).unwrap();
+        settle();
+        assert!(!stage.control.execute(C::EditObject));
+        stage.close();
+    });
+}
+
+/// Edits texts.
+struct Notes {
+    input: Ref<TextBox>,
+}
+
+impl ObjectEditor for Notes {
+    fn control(&self) -> Ref<Control> {
+        self.input.clone().upcast()
+    }
+
+    fn open(&self, file: &ObjectFile) -> bool {
+        self.input.set_text(Some(&String::from_utf8_lossy(&file.data)));
+        true
+    }
+
+    fn file(&self) -> Option<ObjectFile> {
+        Some(ObjectFile::new("Notes.txt", self.input.text().unwrap_or_default().as_bytes().to_vec()))
+    }
+
+    fn picture(&self) -> Option<ObjectPicture> {
+        None
+    }
+
+    fn focus(&self) {
+        self.input.focus();
+    }
+}
+
+#[test]
+fn an_application_adds_an_editor_for_other_files() {
+    run(|| {
+        let stage = stage();
+        stage.control.add_object_editor(&["TXT"], |host, file| {
+            let notes = Rc::new(Notes { input: TextBox::new() });
+            notes.open(file);
+            let host = host.clone();
+            notes.input.text_changed(move |_, _| host.changed());
+            Some(notes)
+        });
+        let file = ObjectFile::new("Notes.txt", b"One".to_vec());
+        stage.session.edit(|editor| editor.insert_object(&file, None, None)).unwrap();
+        settle();
+        let before = ink(&stage);
+        stage.execute(C::EditObject);
+        let input = stage.all::<TextBox>().into_iter().find(|input| input.is_focused()).unwrap();
+        input.set_text(Some("Other"));
+        // A command writes what was changed first.
+        stage.execute(C::ShowRulers);
+        let text = || stage.session.read(|editor| editor.object_file()).unwrap().data;
+        assert_eq!(*text(), *b"Other");
+        assert!(ink(&stage) == before && stage.session.read(|editor| editor.object()).unwrap().is_icon);
+        stage.execute(C::Undo);
+        assert_eq!((&*text(), input.text().as_deref()), (&b"One"[..], Some("One")));
         stage.close();
     });
 }

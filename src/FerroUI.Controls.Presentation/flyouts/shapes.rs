@@ -490,6 +490,7 @@ pub(super) fn table_style_gallery(editor: &PresentationEditor) -> Option<Gallery
     })
 }
 
+const SPREADSHEET: &str = "A workbook in the slide, with the cells under it";
 /// The style of new tables.
 const NEW_TABLE: &str = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
 
@@ -508,6 +509,7 @@ pub(super) fn table_picker(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> 
         })
         .detach();
     let (weak, done) = (editor.to_ref().downgrade(), Rc::clone(done));
+    let close = Rc::clone(&done);
     picker
         .picked(move |columns, rows| {
             let Some(editor) = weak.upgrade() else { return };
@@ -517,7 +519,19 @@ pub(super) fn table_picker(editor: &PresentationEditor, done: &Rc<dyn Fn()>) -> 
             editor.focus_slide();
         })
         .detach();
-    picker.upcast()
+    let sheet = crate::panes::flat_button(crate::commands::EditorCommand::InsertSpreadsheet.label(), SPREADSHEET);
+    let weak = editor.to_ref().downgrade();
+    sheet.click(move |_, _| {
+        close();
+        if let Some(editor) = weak.upgrade() {
+            editor.execute(crate::commands::EditorCommand::InsertSpreadsheet);
+        }
+    });
+    let content = StackPanel::new();
+    content.set_spacing(6.0);
+    content.children().add(picker);
+    content.children().add(sheet);
+    content.upcast()
 }
 
 /// A change of a sample.

@@ -43,11 +43,12 @@ theorem film_public_items : ([
   decide
 
 set_option maxRecDepth 4000 in
-/-- `lib.rs`: its 27 items have different names. -/
+/-- `lib.rs`: its 28 items have different names. -/
 theorem lib_items : ([
     "generated", "assets", "automation", "canvas", "clipboard", "commands", "editor", "export", "film",
-    "flyouts", "outline", "panes", "print", "register_types", "ruler", "rust_paths", "search", "session",
-    "show", "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests", "themes", "util"] : List String).Nodup := by
+    "flyouts", "objects", "outline", "panes", "print", "register_types", "ruler", "rust_paths", "search",
+    "session", "show", "slide_editor", "slide_list", "slide_view", "spelling", "surface", "tests", "themes",
+    "util"] : List String).Nodup := by
   decide
 
 /-- `outline.rs`: its 6 public items have different names. -/

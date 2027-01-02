@@ -8,6 +8,31 @@
 
 namespace FerroLean.Src.FerroUIControlsPresentation.PublicItemsPart03
 
+/-- `panes/format.rs`: its 4 public items have different names. -/
+theorem panes_format_public_items : ([
+    "FormatPane", "FormatPane::create", "inches", "from_inches"] : List String).Nodup := by
+  decide
+
+/-- `panes/mod.rs`: its 4 public items have different names. -/
+theorem panes_mod_public_items : ([
+    "Pane", "create", "flat_button", "frame"] : List String).Nodup := by
+  decide
+
+/-- `panes/quiet.rs`: its 4 public items have different names. -/
+theorem panes_quiet_public_items : ([
+    "WhenQuiet", "WhenQuiet::new", "WhenQuiet::changed", "WhenQuiet::stop"] : List String).Nodup := by
+  decide
+
+/-- `panes/reuse.rs`: its 2 public items have different names. -/
+theorem panes_reuse_public_items : ([
+    "ReusePane", "ReusePane::create"] : List String).Nodup := by
+  decide
+
+/-- `panes/rows.rs`: its 4 public items have different names. -/
+theorem panes_rows_public_items : ([
+    "Rows", "Rows::new", "Rows::item", "Rows::set"] : List String).Nodup := by
+  decide
+
 /-- `panes/selection.rs`: its 2 public items have different names. -/
 theorem panes_selection_public_items : ([
     "SelectionPane", "SelectionPane::create"] : List String).Nodup := by

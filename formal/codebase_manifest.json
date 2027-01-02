@@ -470,7 +470,7 @@
     {
       "path": "src/FerroUI.Controls.Presentation",
       "domain": "controlsAndThemes",
-      "fileCount": 89,
+      "fileCount": 93,
       "primaryLaw": "FerroLean.Src.FerroUIControlsPresentation.Commands.presentation_shortcuts_are_all_reached"
     },
     {

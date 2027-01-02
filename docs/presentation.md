@@ -62,7 +62,7 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | Animations | Entrance, emphasis, exit, motion paths, triggers by clicks and bookmarks, bounces, builds of text, charts and SmartArt, media. |
 | Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not, and their bookmarks. |
 | Zooms | Zooms of slides, of sections and of summaries, with their time, their background and the way back. Programs that do not know them get pictures with a link. |
-| Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. |
+| Objects of other programs | Their pictures are shown, and the files that are embedded in them are saved, replaced and added. Those of workbooks and presentations are edited (section 3.2). |
 | What is kept only | Macros, and ActiveX controls and 3-D models, whose picture is shown. |
 
 ### 2.1 Presentations of PowerPoint 97 to 2003
@@ -141,10 +141,16 @@ history until it is taken.
 - **Pictures:** crop, corrections, colors, a transparent color, styles, and fewer pixels for smaller
   files. Shapes, text and slides can be pasted as a picture. A photo album makes slides from picture
   files, with one, two or four on each.
-- **Objects:** a file of any kind is embedded in a slide with *Insert > Object…*. A presentation shows its
-  first slide, and other files show an icon with their name, because drawing them needs their own
-  program. *Save Object As…* takes the file out again, and *Replace Object…* puts a newer version in its
-  place. An embedded file is never opened or run by the editor.
+- **Objects:** a file of any kind is embedded in a slide with *Insert > Object…*. A workbook shows its
+  cells and a presentation its first slide. Other files show an icon with their name, because drawing
+  them needs their own program. *Save Object As…* takes the file out again, and *Replace Object…* puts a
+  newer version in its place.
+- **Workbooks and presentations in a slide:** a double click or *Edit Object* opens the cells or the
+  slides under the slide, with the editor of workbooks or of this page, and
+  *Insert > Table > Spreadsheet* adds an empty workbook. The slide follows each change, and what is changed until
+  the part is closed is one step for undo. *Show Selected Cells* chooses what the slide shows of a
+  workbook. An `.xlsx`, `.xlsm`, `.pptx`, `.pptm` or `.sldx` file stays one, and a `.ppt` file becomes a
+  `.pptx` file. The editor never runs the programs or the macros of a file.
 - **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
   that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
   Numbering…* and *Paragraph…* open all of their properties in the format pane.
@@ -184,6 +190,17 @@ history until it is taken.
 
 Screen readers find the slide with its shapes and tables, and read, select and change its text by letters,
 words and lines.
+
+An application can add an editor for the embedded files of another program, such as its own document
+control for Word files. It implements `ObjectEditor`, which gives the control that is shown under the
+slide, the file and a picture of it, and calls `ObjectHost::changed` after each change:
+
+```rust
+editor.add_object_editor(&["docx"], |host, file| {
+    let document = WordObject::open(host.clone(), file)?;
+    Some(Rc::new(document) as Rc<dyn ObjectEditor>)
+});
+```
 
 ### 3.3 Themes
 
@@ -266,4 +283,8 @@ video on a slide shows and says is not in it: the slide shows its first picture.
 ## 6. Limits
 
 - The older format `.ppt` is read, but not written (section 2.1).
+- Embedded Word files and workbooks in the older formats `.xls` and `.xlsb` are saved and replaced, but
+  not edited, and so are files that are linked. An application can add an editor for them (section 3.2).
+- The commands of the ribbon of `samples/PresentationStudio` are about the presentation around an object.
+  The editor of the object has its own menus and keys.
 - Cameos and 3-D models are shown by their pictures.

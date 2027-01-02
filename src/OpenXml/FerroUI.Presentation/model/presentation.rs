@@ -946,6 +946,15 @@ impl Presentation {
         uri
     }
 
+    /// Replaces what is in a part with a content type. Returns whether there is one.
+    pub(crate) fn replace_part(&mut self, uri: &str, content_type: &str, data: &Arc<[u8]>) -> bool {
+        let is_it = self.package.part(uri).is_some_and(|part| part.content_type() == content_type);
+        if is_it {
+            Arc::make_mut(&mut self.package).add_part(uri, content_type, Arc::clone(data));
+        }
+        is_it
+    }
+
     /// How many relationships of sheets and of other parts lead to a part.
     pub fn uses_of_part(&self, uri: &str) -> usize {
         let count = |source: &str, relationships: &Relationships| {

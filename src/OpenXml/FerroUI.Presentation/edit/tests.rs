@@ -1594,7 +1594,7 @@ fn files_are_embedded_and_taken_out_again() {
     use crate::model::ObjectFile;
     let mut editor = editor();
     let text = ObjectFile::new("Notes about a long and very long name of a file.txt", b"Some text".to_vec());
-    let id = editor.insert_object(&text, None).unwrap();
+    let id = editor.insert_object(&text, None, None).unwrap();
     check(&editor);
     let about = editor.object().unwrap();
     assert_eq!((about.program.as_str(), about.is_icon, about.link), ("Package", true, None));
@@ -1602,7 +1602,7 @@ fn files_are_embedded_and_taken_out_again() {
 
     // A presentation is seen with its first slide.
     let show = ObjectFile::new("Show.pptx", Presentation::new().save().unwrap());
-    let other = editor.insert_object(&show, Some(Point::new(100.0, 100.0))).unwrap();
+    let other = editor.insert_object(&show, None, Some(Point::new(100.0, 100.0))).unwrap();
     check(&editor);
     let about = editor.object().unwrap();
     assert_eq!((about.program.as_str(), about.is_icon), ("PowerPoint.Show.12", false));
@@ -1619,7 +1619,7 @@ fn files_are_embedded_and_taken_out_again() {
     editor.select(Selection::shape(id));
     let before = editor.sheet().shape(id).unwrap().transform().unwrap().bounds;
     let newer = ObjectFile::new("Notes.txt", b"Other text".to_vec());
-    assert!(editor.replace_object(&newer));
+    assert!(editor.replace_object(&newer, None));
     check(&editor);
     assert_eq!(editor.object_file().unwrap(), newer);
     assert_eq!(editor.sheet().shape(id).unwrap().transform().unwrap().bounds, before);
@@ -1629,7 +1629,67 @@ fn files_are_embedded_and_taken_out_again() {
     assert!(editor.undo());
     assert_ne!(editor.object_file().unwrap(), newer);
     editor.select(Selection::default());
-    assert!(editor.object().is_none() && !editor.replace_object(&newer));
+    assert!(editor.object().is_none() && !editor.replace_object(&newer, None));
+}
+
+#[test]
+fn the_changes_of_an_object_are_one_step() {
+    use crate::model::ObjectFile;
+    let mut editor = editor();
+    let picture = |red: u8, size| {
+        let mut data = b"\x89PNG\r\n\x1a\n".to_vec();
+        data.push(red);
+        ObjectPicture { data: data.into(), size, is_icon: false }
+    };
+    let file = |text: &str| ObjectFile::new("Notes.txt", text.as_bytes().to_vec());
+    let id = editor.insert_object(&file("One"), Some(&picture(1, (200_000, 100_000))), None).unwrap();
+    let bounds = |editor: &Editor| editor.sheet().shape(id).unwrap().transform().unwrap().bounds;
+    let first = bounds(&editor);
+    assert_eq!((first.width, first.height), (200_000, 100_000));
+    let about = editor.object().unwrap();
+    assert!(about.extension.as_str() == "txt" && !about.is_icon);
+    // A copy has the same parts, which stay as they are.
+    assert!(editor.duplicate());
+    let copy = editor.selection().single().unwrap();
+    editor.select(Selection::shape(id));
+
+    let parts = |editor: &Editor| editor.document().package().parts().len();
+    let view = editor.view();
+    assert!(editor.change_object(view, id, &file("Two"), Some(&picture(2, (400_000, 100_000))), (2.0, 1.0)));
+    let count = parts(&editor);
+    for (step, text) in [(3, "Three"), (4, "Four")] {
+        assert!(editor.change_object(view, id, &file(text), Some(&picture(step, (400_000, 100_000))), (1.0, 1.0)));
+    }
+    check(&editor);
+    assert_eq!(parts(&editor), count);
+    assert_eq!(editor.object_file(), Some(file("Four")));
+    assert_eq!((bounds(&editor).x, bounds(&editor).width, bounds(&editor).height), (first.x, 400_000, 100_000));
+    editor.select(Selection::shape(copy));
+    assert_eq!(editor.object_file(), Some(file("One")));
+    editor.select(Selection::shape(id));
+
+    // Without a picture the sheet shows what it did.
+    let shown = |editor: &Editor| {
+        let sheet = editor.sheet();
+        let ShapeContent::Object { picture, .. } = &sheet.shape(id).unwrap().content else { panic!() };
+        let blip = picture.as_ref().unwrap().picture_fill().unwrap().blip.embed.clone().unwrap();
+        editor.document().package().part(&sheet.resolve(&blip).unwrap()).unwrap().data().unwrap()
+    };
+    let before = shown(&editor);
+    assert_eq!(before.last(), Some(&4));
+    assert!(editor.change_object(view, id, &file("Five"), None, (1.0, 1.0)));
+    assert_eq!((shown(&editor), editor.object_file()), (before, Some(file("Five"))));
+    let saved = Presentation::open(editor.document().save().unwrap()).unwrap();
+    let count = |folder: &str| saved.package().parts().iter().filter(|part| part.uri().contains(folder)).count();
+    assert_eq!((count("/embeddings/"), count("/media/")), (2, 2));
+
+    // The selection ended the step before the last one.
+    assert!(editor.undo());
+    assert_eq!(editor.object_file(), Some(file("Four")));
+    assert!(editor.undo());
+    assert_eq!((editor.object_file(), bounds(&editor)), (Some(file("One")), first));
+    assert!(editor.redo());
+    assert_eq!(editor.object_file(), Some(file("Four")));
 }
 
 #[test]

@@ -163,8 +163,12 @@ commands! {
     InsertPicture, "Pictures…", "";
     PhotoAlbum, "Photo Album…", "";
     InsertObject, "Object…", "";
+    /// Opens the file of the selected object under the slide.
+    EditObject, "Edit Object", "";
     SaveObject, "Save Object As…", "";
     ReplaceObject, "Replace Object…", "";
+    /// A workbook whose cells are seen in the slide.
+    InsertSpreadsheet, "Spreadsheet", "";
     InsertVideo, "Video…", "";
     InsertAudio, "Audio…", "";
     /// A slide with a picture of each section that is chosen, which the show goes into.
@@ -442,7 +446,8 @@ impl EditorCommand {
             C::ExportSelection | C::ExportSvg | C::ExportGif => "ExportPictures",
             C::ExportVideo => "InsertVideo",
             C::SaveTheme | C::SaveObject => "SaveAs",
-            C::ReplaceObject => "InsertObject",
+            C::ReplaceObject | C::EditObject => "InsertObject",
+            C::InsertSpreadsheet => "EditChartData",
             C::SlidesFromOutline | C::ExportOutline => "OutlineView",
             C::FormatPainterLocked | C::CopyFormat => "FormatPainter",
             C::AnimationPainterLocked => "AnimationPainter",

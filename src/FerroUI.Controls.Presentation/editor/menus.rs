@@ -214,6 +214,9 @@ impl PresentationEditor {
                 menu.push(Entry::Line);
             }
             if status.object.is_some() {
+                if status.can_edit_object {
+                    menu.push(C::EditObject.into());
+                }
                 menu.extend([C::SaveObject.into(), C::ReplaceObject.into(), Entry::Line]);
             }
             if status.media.is_some() {

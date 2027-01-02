@@ -91,6 +91,7 @@ impl Studio {
         self.window
             .closing(move |closing| {
                 let Some(this) = weak.upgrade().filter(|this| !this.is_leaving.get()) else { return };
+                this.editor.write_object();
                 if !this.session.read(|editor| editor.is_modified()) {
                     return;
                 }

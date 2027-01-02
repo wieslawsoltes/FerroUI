@@ -22,6 +22,8 @@ pub struct ObjectInfo {
     pub is_icon: bool,
     /// The address of the file when it is not in the presentation.
     pub link: Option<String>,
+    /// The extension of the file in small letters. It is `bin` where only the file itself says it.
+    pub extension: SmallStr,
 }
 
 /// A kind of files that an object has as they are.
@@ -276,8 +278,19 @@ impl Shape {
             let id = object.attr_ns(Ns::R, "id")?;
             Some(sheet.relationships.get(id)?.target.to_string())
         });
+        let part = object.attr_ns(Ns::R, "id").and_then(|id| sheet.resolve(id));
+        let mut extension = part.map(|part| extension_of(&part)).unwrap_or_default();
+        let program = object.attr("progId").unwrap_or_default();
+        if extension == "bin" {
+            // The program tells it, or the name of the object, which can be the one of its file.
+            let known = PROGRAMS.iter().find(|known| known.name == program).map(|known| known.extension.to_owned());
+            let known = known.or_else(|| (program == "PowerPoint.Slide.8").then(|| "ppt".to_owned()));
+            let named = || object.attr("name").map(extension_of).filter(|own| !own.is_empty() && !own.contains(' '));
+            extension = known.or_else(named).unwrap_or(extension);
+        }
         Some(ObjectInfo {
-            program: object.attr("progId").unwrap_or_default().into(),
+            extension: extension.as_str().into(),
+            program: program.into(),
             is_icon: matches!(object.attr("showAsIcon"), Some("1" | "true")),
             link,
         })
@@ -325,6 +338,12 @@ pub(crate) fn storage_part(data: &[u8]) -> [&'static str; 3] {
 }
 
 impl Presentation {
+    /// The part with the file that is embedded in a shape of a sheet.
+    pub(crate) fn object_part(&self, sheet: &Sheet, shape: &Shape) -> Option<Arc<[u8]>> {
+        let ShapeContent::Object { element, .. } = &shape.content else { return None };
+        self.package().part(&sheet.resolve(named(element)?.attr_ns(Ns::R, "id")?)?)?.data().ok()
+    }
+
     /// The file that is embedded in a shape of a sheet.
     pub fn object_file(&self, sheet: &Sheet, shape: &Shape) -> Option<ObjectFile> {
         let ShapeContent::Object { element, .. } = &shape.content else { return None };
@@ -349,6 +368,15 @@ impl Presentation {
                 (rel::EMBEDDED_OBJECT, self.add_embedding("oleObject", "bin", ct::OLE_OBJECT, file.wrapped()?.into()))
             }
         })
+    }
+
+    /// Puts another version of a file into the part that an object has for itself. Returns whether the
+    /// part can have it.
+    pub(crate) fn replace_object(&mut self, uri: &str, file: &ObjectFile) -> bool {
+        match file.program() {
+            Some(program) => self.replace_part(uri, program.content_type, &file.data),
+            None => file.wrapped().is_some_and(|data| self.replace_part(uri, ct::OLE_OBJECT, &data.into())),
+        }
     }
 }
 

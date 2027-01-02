@@ -398,6 +398,7 @@ impl PresentationEditor {
     /// Does something that closes the presentation or puts another one in its place. When it has
     /// changes, the editor asks first whether they are saved.
     pub fn leave(&self, then: impl FnOnce() + 'static) {
+        self.write_object();
         let Some(session) = self.session().filter(|session| session.read(|editor| editor.is_modified())) else {
             return then();
         };
