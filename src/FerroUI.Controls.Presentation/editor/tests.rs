@@ -24,7 +24,7 @@ use ferroui_drawingml::text::{
 };
 use ferroui_drawingml::transform::{EmuRect, Transform2D};
 use ferroui_openxml::units::{pixels_to_emu, EMU_PER_INCH};
-use ferroui_openxml_charts::model::AxisKind;
+use ferroui_openxml_charts::model::{AxisKind, Crossing, MarkerSymbol, TickLabels, TickMark};
 use ferroui_openxml_charts::{ChartKind, ChartSpace, Defaults, Part, Stacking};
 use ferroui_openxml_diagram::LayoutKind;
 use ferroui_platform_integration::headless::HeadlessWindowExtensions;
@@ -834,6 +834,27 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
         assert_eq!(axis().number_format.as_deref(), Some("0.0"));
         write("Maximum", "");
         assert_eq!(axis().maximum, None);
+        let choose = |name: &str, index: i32| {
+            // A section can have the name of its first row.
+            let mut found = Vec::new();
+            for label in stage.all::<TextBlock>() {
+                if label.text().as_deref() == Some(name) && label.is_effectively_visible() {
+                    all::<ComboBox>(&label.visual_parent().unwrap(), &mut found);
+                }
+            }
+            found[0].set_selected_index(index);
+            settle();
+        };
+        choose("Major tick marks", 3);
+        choose("Labels", 1);
+        choose("Display units", 2);
+        assert_eq!((axis().major_tick, axis().tick_labels), (TickMark::Cross, TickLabels::High));
+        assert!(axis().display_unit.is_some_and(|unit| unit.divisor == 1_000.0 && unit.label.is_some()));
+        choose("Display units", 0);
+        assert_eq!(axis().display_unit, None);
+        choose("Other axis crosses", 3);
+        write("Crosses at", "2.5");
+        assert_eq!(space().axis(axis().crosses_axis).unwrap().crossing, Crossing::At(2.5));
 
         select(Part::Series { group: 0, series: 1 });
         assert!(has("Series Options") && has("Fill") && !has("Label Options"));
@@ -848,6 +869,36 @@ fn charts_are_changed_in_the_pane_and_the_menu() {
             stage.session.read(|editor| editor.chart_series_kind()).map(|(index, _, other)| (index, other)),
             Some((2, true))
         );
+
+        // A fill can be automatic, and "No fill" can be chosen after it.
+        let fill = || space().series().nth(1).unwrap().1.properties.fill.clone();
+        let check = |name: &str| {
+            let has_name = |check: &Ref<CheckBox>| {
+                check.content().and_then(|text| text.downcast_ref::<String>().cloned()).as_deref() == Some(name)
+            };
+            let mut found = stage.all::<CheckBox>().into_iter().filter(has_name);
+            found.find(|check| check.is_effectively_visible()).unwrap_or_else(|| panic!("no {name}"))
+        };
+        select(Part::Series { group: 0, series: 1 });
+        choose("Fill", 6);
+        assert_eq!(fill(), None);
+        choose("Fill", 0);
+        assert_eq!(fill(), Some(Fill::None));
+
+        // A line has marks, and can be a curve.
+        let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
+        stage.session.edit(|editor| editor.set_chart_series_kind(2, line, false));
+        settle();
+        let series = || space().series().nth(2).unwrap().1.clone();
+        select(Part::Series { group: 1, series: 0 });
+        choose("Marker", 4);
+        let mut found = Vec::new();
+        all::<NumericUpDown>(&row("Marker size"), &mut found);
+        found[0].set_numeric_value(Some(ferroui_base::utilities::Decimal::from_f64(9.0)));
+        let marker = series().marker.unwrap();
+        assert_eq!((marker.symbol, marker.size), (Some(MarkerSymbol::Diamond), Some(9.0)));
+        check("Smoothed line").set_is_checked(Some(true));
+        assert!(series().is_smooth);
 
         // The data has as many categories as it had series before.
         let size = || space().series().map(|(_, series)| series.values.values.len()).collect::<Vec<_>>();

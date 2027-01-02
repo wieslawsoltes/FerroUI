@@ -109,8 +109,9 @@ history until it is taken.
 - **Text:** characters, paragraphs, bullets and numbers, tab stops, columns, WordArt and the forms
   that it is bent into, equations, and what is corrected while one types. *Font…*, *Bullets and
   Numbering…* and *Paragraph…* open all of their properties in the format pane.
-- **Charts:** their kind, layout, style and colors, each of their parts in the format pane, and their
-  data in a grid below the slide.
+- **Charts:** their kind, layout, style and colors, and their data in a grid below the slide. Each of
+  their parts is selected by a click and has its own choices in the format pane: the scale, marks,
+  units and labels of axes, markers and smoothed lines, trendlines, error bars and data labels.
 - **SmartArt:** layouts, styles and colors from galleries with pictures of the graphic itself; its
   shapes on the slide or as lines of text in a pane; text to SmartArt and back to text or shapes.
 - **Spelling:** wrong words have a wavy line, and a pane goes from one to the next. The words come from

@@ -15,8 +15,6 @@ use ferroui_openxml_charts::model::Series;
 use ferroui_openxml_charts::{ChartColors, ChartFamily, ChartKind, ChartSpace, Part};
 use std::sync::Arc;
 
-/// More labels than this do not get the color of a style: each one would be written by itself.
-const MAXIMUM_LABELS: usize = 200;
 /// More points than this do not get the format of a style by themselves.
 const MAXIMUM_POINTS: usize = 1_000;
 
@@ -227,13 +225,8 @@ fn apply(style: &Style, space: &ChartSpace, chart: &mut ChartEditor<'_>) {
         let kind = super::kind_of(content);
         for (index, series) in content.series.iter().enumerate() {
             apply_to_series(style, chart, kind, (group, index), series);
-            let has_labels = series.labels.is_some() || content.labels.is_some();
-            let count = series.values.values.len();
-            if has_labels && count * space.series().count() <= MAXIMUM_LABELS {
-                for point in 0..count {
-                    chart.format_text(Part::Label { group, series: index, point }, look(ink.clone(), None));
-                }
-            }
+            let number = chart.series_number(group, index);
+            chart.format_labels(number, look(ink.clone(), None));
         }
     }
 }

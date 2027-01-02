@@ -8,7 +8,7 @@ use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, Di
 use ferroui_base::Point;
 use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
 use ferroui_controls_office::known_equations;
-use ferroui_controls_presentation::{EditorCommand, EditorFlyout};
+use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorPane};
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
 #[cfg(target_os = "linux")]
@@ -129,6 +129,18 @@ fn main() {
             studio.session().edit(|editor| editor.select_chart_part(Some(Part::Legend)));
             studio.editor().execute(EditorCommand::FormatPane);
             save(&window, &folder.join("chart-part.png"));
+            let line = ChartKind::Line { stacking: Stacking::None, has_markers: true };
+            let axis = studio.session().edit(|editor| {
+                editor.set_chart_series_kind(2, line, false);
+                editor.chart_parts().into_iter().filter(|part| matches!(part, Part::Axis(_))).next_back()
+            });
+            studio.editor().show_pane(Some(EditorPane::Format));
+            for (name, part) in [("chart-axis", axis), ("chart-series", Some(Part::Series { group: 1, series: 0 }))] {
+                studio.session().edit(|editor| editor.select_chart_part(part));
+                run(400);
+                save(&window, &folder.join(format!("{name}.png")));
+            }
+            studio.editor().show_pane(None);
             use EditorFlyout as F;
             for flyout in [F::InsertChart, F::ChartKinds, F::ChartLayouts, F::ChartColors, F::ChartStyles] {
                 let content = studio.editor().flyout_content(flyout, Rc::new(|| {})).expect("the chart has choices");
