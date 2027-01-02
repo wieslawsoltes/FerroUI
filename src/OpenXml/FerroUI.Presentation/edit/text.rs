@@ -53,6 +53,18 @@ pub struct TextFormat {
     pub has_text: bool,
 }
 
+/// How text looks at a place.
+#[derive(Clone, Debug)]
+pub struct TextLook {
+    /// The text around the place that looks the same.
+    pub range: TextRange,
+    /// The properties with everything they inherit.
+    pub characters: CharacterProperties,
+    pub paragraph: ParagraphProperties,
+    /// The font for letters of the west. One of the theme has its own name.
+    pub font: String,
+}
+
 /// A text that is laid out, and where it is.
 pub struct TextView {
     shape: Rc<LaidShape>,
@@ -464,6 +476,25 @@ impl Editor {
             Fill::Solid(color) => Some(self.color_of(&color)),
             _ => None,
         }
+    }
+
+    /// How the text behind a place looks. At the end of a paragraph that is its last text.
+    pub fn look_at(&self, place: TextPlace, position: TextPosition) -> Option<TextLook> {
+        let body = self.text_body(place)?;
+        let paragraph = position.paragraph;
+        let length = body.paragraphs.get(paragraph)?.len();
+        let all = TextRange { start: TextPosition::new(paragraph, 0), end: TextPosition::new(paragraph, length) };
+        let runs = self.resolved_runs(place, all);
+        let (range, characters) = runs.iter().find(|(range, _)| position < range.end).or(runs.last())?;
+        let view = self.text_view(place)?;
+        let fonts = &view.shape.context().theme.fonts;
+        let font = characters.latin.as_ref().map_or("+mn-lt", |font| &*font.typeface);
+        Some(TextLook {
+            range: *range,
+            characters: characters.completed(),
+            paragraph: view.layout()?.paragraphs.get(paragraph)?.properties.clone(),
+            font: fonts.resolve(font, None).unwrap_or(font).to_owned(),
+        })
     }
 
     /// What the selected text has in common.

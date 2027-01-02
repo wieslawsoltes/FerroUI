@@ -149,7 +149,7 @@ fn gradient_brush(
             )))
         }
         GradientKind::Path { path: GradientPath::Circle, fill_to } => {
-            let focus = fill_to.within(tile).center();
+            let focus = fill_to.within(bounds).center();
             let radius =
                 [(tile.x, tile.y), (tile.right(), tile.y), (tile.x, tile.bottom()), (tile.right(), tile.bottom())]
                     .iter()
@@ -202,7 +202,10 @@ fn gradient_image(
     }
     let tile = gradient.tile.within(area.bounds);
     let outline = area.outline.filter(|_| path == GradientPath::Shape).map(flatten);
-    let distance = PathDistance { outline: outline.filter(|outline| !is_box(outline, tile)), tile, fill_to };
+    // The focus is a part of the shape also when the tile is larger: in the preset from a corner the
+    // tile has its center there.
+    let inner = fill_to.within(area.bounds);
+    let distance = PathDistance { outline: outline.filter(|outline| !is_box(outline, tile)), tile, inner };
     Some(draw_gradient(painter, colors, &distance, area))
 }
 
@@ -256,12 +259,12 @@ fn is_box(lines: &[(Point, Point)], tile: Rect) -> bool {
 struct PathDistance {
     outline: Option<Vec<(Point, Point)>>,
     tile: Rect,
-    fill_to: RelativeInsets,
+    inner: Rect,
 }
 
 impl PathDistance {
     fn at(&self, point: Point) -> f64 {
-        let inner = self.fill_to.within(self.tile);
+        let inner = self.inner;
         if let Some(lines) = &self.outline {
             let center = inner.center();
             let (dx, dy) = (point.x - center.x, point.y - center.y);

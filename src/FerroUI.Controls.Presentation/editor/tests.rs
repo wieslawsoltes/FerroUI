@@ -930,6 +930,89 @@ fn another_presentation_takes_the_place_of_one() {
 }
 
 #[test]
+fn a_screen_reader_reads_the_text_of_a_slide() {
+    use ferroui_controls::automation::peers::ControlAutomationPeer;
+    use ferroui_controls::automation::provider::{
+        ITextProvider, ITextProvider2, ITextRangeProvider, TextAttribute, TextAttributeValue, TextUnit,
+    };
+    fn read(range: &Rc<dyn ITextRangeProvider>) -> String {
+        range.get_text(None).unwrap()
+    }
+
+    run(|| {
+        let stage = stage();
+        let one = stage.add("One two\nthree");
+        let (row, picture) = stage.session.edit(|editor| {
+            let row = editor.insert_table(1, 2, None, BuiltInStyle::DEFAULT).unwrap();
+            (row, editor.insert_picture(&Arc::from(PICTURE), "two", None).unwrap())
+        });
+        let cell = TextPlace { shape: row, cell: Some((0, 1)) };
+        stage.session.edit(|editor| {
+            editor.select(Selection::text(cell, TextSelection::default()));
+            editor.insert_text("cell")
+        });
+        settle();
+        let canvas = stage.control.slide_editor().canvas().clone();
+        let peer = ControlAutomationPeer::create_peer_for_element(&canvas);
+        let text = peer.get_provider::<dyn ITextProvider>().unwrap();
+        let all = text.document_range().unwrap();
+        let start = read(&all).find("One two").unwrap();
+        assert!(read(&all).ends_with("One two\nthree\n\ncell\n\u{FFFC}\n"), "{:?}", read(&all));
+        let caret = peer.get_provider::<dyn ITextProvider2>().unwrap().get_caret_range().unwrap().range.unwrap();
+        assert_eq!(caret.text_offsets().unwrap(), Some(start + 19..start + 19));
+        for (unit, wanted) in [
+            (TextUnit::Word, "two"),
+            (TextUnit::Line, "One two\n"),
+            (TextUnit::Paragraph, "One two\n"),
+            (TextUnit::Format, "One two\n"),
+        ] {
+            let range = text.range_from_offsets(start + 5..start + 5).unwrap().unwrap();
+            range.expand_to_enclosing_unit(unit).unwrap();
+            assert_eq!(read(&range), wanted, "{unit:?}");
+        }
+
+        // What is under a point, and where text is.
+        let found = all.find_text("THREE", false, true).unwrap().unwrap();
+        let place = found.get_bounding_rectangles().unwrap()[0];
+        let hit = text.range_from_point(place.center()).unwrap().text_offsets().unwrap().unwrap();
+        assert!((start + 9..start + 12).contains(&hit.start), "{hit:?}");
+        assert_eq!(text.get_visible_ranges().unwrap().len(), 1);
+
+        // The selection goes both ways.
+        let told = Rc::new(Cell::new(0));
+        let count = Rc::clone(&told);
+        let watch = text.text_selection_changed(Rc::new(move || count.set(count.get() + 1))).unwrap();
+        let word = all.find_text("two", false, false).unwrap().unwrap();
+        word.select().unwrap();
+        assert!(told.get() > 0);
+        watch.dispose();
+        stage.execute(C::Bold);
+        assert_eq!(read(&text.get_selection().unwrap()[0]), "two");
+        let bold = |range: &Rc<dyn ITextRangeProvider>| range.get_attribute_value(TextAttribute::FontWeight).unwrap();
+        assert_eq!((bold(&word), bold(&all)), (TextAttributeValue::Integer(700), TextAttributeValue::Mixed));
+        assert!(text.replace_text(start + 4..start + 7, "2").unwrap());
+        assert!(read(&text.document_range().unwrap()).contains("One 2\nthree\n"));
+        // A range over several shapes selects them.
+        text.range_from_offsets(start..start + 17).unwrap().unwrap().select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().shapes.clone()), [one, row]);
+
+        // The shapes are in the text.
+        let all = text.document_range().unwrap();
+        let children = all.get_children().unwrap();
+        assert_eq!(children, peer.get_children().to_vec());
+        let table = children.iter().rev().nth(1).unwrap();
+        assert_eq!(read(&text.range_from_child(table).unwrap()), "\ncell\n");
+        let sign = text.range_from_child(children.last().unwrap()).unwrap();
+        assert_eq!(read(&sign), "\u{FFFC}\n");
+        sign.select().unwrap();
+        assert_eq!(stage.session.read(|editor| editor.selection().single()), Some(picture));
+        stage.control.set_is_read_only(true);
+        assert!(!text.replace_text(start..start + 3, "x").unwrap_or(false));
+        stage.close();
+    });
+}
+
+#[test]
 fn a_screen_reader_finds_and_changes_what_is_on_a_slide() {
     use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
     use ferroui_controls::automation::provider::{ISelectionItemProvider, ISelectionProvider, IValueProvider};

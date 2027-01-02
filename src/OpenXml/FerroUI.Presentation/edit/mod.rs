@@ -52,7 +52,7 @@ pub use selection::{Selection, TextPlace, TextSelection};
 pub use shapes::{ResizeHandle, ResizeOptions};
 pub use slides::{BackgroundTone, FooterDate, Footers};
 pub use snap::{Snap, SnapLine, SnapOptions, Snapper};
-pub use text::{LetterCase, Motion, TextFormat, TextView};
+pub use text::{LetterCase, Motion, TextFormat, TextLook, TextView};
 
 use crate::model::{Presentation, Sheet, SheetRef};
 use crate::render::{FieldValues, LaidSheet, RenderOptions, SlideRenderer};

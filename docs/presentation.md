@@ -118,7 +118,8 @@ history until it is taken.
 - **Protection:** a password to modify, and the mark that a presentation is final. Such a presentation
   is open for reading, and a bar above the slide says how to change it.
 
-Screen readers find the slide with its shapes, texts and tables, and can select and read them.
+Screen readers find the slide with its shapes and tables, and read, select and change its text by letters,
+words and lines.
 
 ### 3.3 Themes
 

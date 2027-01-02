@@ -108,6 +108,16 @@ fn a_gradient_goes_through_the_corners() {
         let (middle, corner) = (page.at(50, 30), page.at(0, 0));
         assert!(middle[0] > 240, "{path}: {middle:?}");
         assert!(corner[2] > 240, "{path}: {corner:?}");
+        // From a corner, the tile is larger than the shape and has its center there.
+        let page = draw(
+            &format!(
+                r#"<a:gradFill>{stops}<a:path path="{path}"><a:fillToRect l="100000" t="100000"/></a:path><a:tileRect r="-100000" b="-100000"/></a:gradFill>"#
+            ),
+            0.0,
+        );
+        let (focus, corner) = (page.at(98, 58), page.at(0, 0));
+        assert!(focus[0] > 240, "{path}: {focus:?}");
+        assert!(corner[2] > 240, "{path}: {corner:?}");
     }
 }
 
