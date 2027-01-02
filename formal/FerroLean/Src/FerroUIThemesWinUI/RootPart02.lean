@@ -45,7 +45,9 @@ theorem winui_slider_knob_is_whole (thumb overhang : Int) (wider : 0 < overhang)
     knobSeen true thumb overhang = thumb ∧
     knobSeen true thumb overhang < thumb + 2 * overhang ∧
     knobSeen false thumb overhang = thumb + 2 * overhang := by
-  simp only [knobSeen, if_true]
-  refine ⟨?_, ?_, rfl⟩ <;> omega
+  have cut : knobSeen true thumb overhang = thumb := by
+    show min (thumb + 2 * overhang) thumb = thumb
+    omega
+  exact ⟨cut, by omega, rfl⟩
 
 end FerroLean.Src.FerroUIThemesWinUI.RootPart02
