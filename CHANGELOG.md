@@ -77,6 +77,8 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **The acrylic of a menu has the theme of the menu** (`ferroui-controls`): a menu, a context menu or a `SystemBackdropElement` in a part of a window with a theme of its own (`ThemeVariantScope`) was drawn on the acrylic of the window's theme, and its text could not be read.
+- **The knob of a slider is round** in the WinUI theme (`ferroui-themes-winui`): it is wider than its thumb, which cut it, and the slider cut it at the ends of the track.
 - Content of a dock panel that is shown after other content (`DeferredContentControl`, `DeferredContentPresenter`) comes to its full opacity: it stayed at 85 % after the reveal (#2679, `ferrodock`).
 - **Notifications in a browser** (#2667, `ferroui-browser`): a click of a notification goes to a page of the application and never to one of another application of the same origin; a notification that replaces another one alerts again; and one that is removed right after it was shown does not stay.
 - A click of a notification on iOS and macOS is reported as handled when the handlers returned, not before they were called (#2667, `ferroui-ios`, `ferroui-native`).

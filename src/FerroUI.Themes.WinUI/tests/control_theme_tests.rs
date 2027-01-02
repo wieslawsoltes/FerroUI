@@ -394,3 +394,49 @@ fn media_transport_template_keeps_native_actions_accessible_at_narrow_widths() {
     assert!(!slider("ProgressSlider").is_visible());
     assert!(!button("FullWindowButton").is_visible());
 }
+
+/// The knob of a slider is wider than its thumb (the margin of -2 in `SliderThumbStyle` of the
+/// source), and nothing cuts it, also at the two ends of the track.
+#[test]
+fn nothing_cuts_the_knob_of_a_slider() {
+    use ferroui_base::layout::Orientation;
+    use ferroui_base::Visual;
+
+    use ferroui_controls::{Border, Slider};
+
+    let _app = start_themed_application();
+    for orientation in [Orientation::Horizontal, Orientation::Vertical] {
+        let slider = Slider::new();
+        slider.set_orientation(orientation);
+        slider.set_width(200.0);
+        slider.set_height(200.0);
+        let window = Window::new();
+        window.set_content(Some(Control::boxed(&slider)));
+        window.show();
+        let end: Ref<Visual> = slider.clone().upcast();
+        for value in [0.0, 50.0, 100.0] {
+            slider.set_range_value(value);
+            window.update_layout();
+            let thumb = slider
+                .get_visual_descendants()
+                .filter_map(|element| element.cast::<Thumb>())
+                .find(|thumb| thumb.is_effectively_visible())
+                .expect("the thumb");
+            let knob = thumb.get_visual_descendants().find_map(|element| element.cast::<Border>()).expect("the knob");
+            assert!(knob.bounds().width > thumb.bounds().width, "the knob is wider than its thumb");
+            let knob_visual: Ref<Visual> = knob.clone().upcast();
+            for around in knob.get_visual_ancestors() {
+                if around.clip_to_bounds() {
+                    let place = knob_visual.transform_to_visual(&around).expect("a place");
+                    let place = ferroui_base::Rect::from_size(knob.bounds().size()).transform_to_aabb(place);
+                    let room = ferroui_base::Rect::from_size(around.bounds().size());
+                    assert!(room.contains_rect(place), "{orientation:?} at {value}: {place:?} is cut by {room:?}");
+                }
+                if around == end {
+                    break;
+                }
+            }
+        }
+        window.close();
+    }
+}

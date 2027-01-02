@@ -242,6 +242,40 @@ fn a_system_backdrop_element_has_the_backdrop_brush_while_it_is_in_a_window() {
     assert!(element.backdrop_brush().is_none());
 }
 
+// A menu of a dark part of a light window is dark, its backdrop as well as its text.
+#[test]
+fn a_backdrop_of_an_element_has_the_theme_of_the_element() {
+    use ferroui_base::rendering::composition::system_backdrops::SystemBackdropTheme::{Dark, Light};
+    use ferroui_base::styling::ThemeVariant;
+
+    let services = CompositorTestServices::new(Size::new(200.0, 100.0));
+    let window = services.top_level().clone();
+    window.set_requested_theme_variant(Some(ThemeVariant::light()));
+    let scope = crate::ThemeVariantScope::new();
+    scope.set_requested_theme_variant(Some(ThemeVariant::dark()));
+    let element = crate::SystemBackdropElement::new();
+    let backdrop = DesktopAcrylicBackdrop::new();
+    element.set_system_backdrop(Some(backdrop.clone().upcast()));
+    scope.set_child(&element);
+    services.set_content(&scope);
+    services.run_jobs();
+    assert_eq!(vec![Dark], backdrop.themes());
+
+    // The window changes its theme, and the element does not.
+    window.set_requested_theme_variant(Some(ThemeVariant::dark()));
+    scope.set_requested_theme_variant(Some(ThemeVariant::light()));
+    assert_eq!(vec![Light], backdrop.themes());
+    window.set_requested_theme_variant(Some(ThemeVariant::light()));
+    window.set_requested_theme_variant(Some(ThemeVariant::dark()));
+    assert_eq!(vec![Light], backdrop.themes());
+
+    // Without a theme of its own the part has that of the window.
+    scope.set_requested_theme_variant(None);
+    assert_eq!(vec![Dark], backdrop.themes());
+    window.set_requested_theme_variant(Some(ThemeVariant::light()));
+    assert_eq!(vec![Light], backdrop.themes());
+}
+
 #[test]
 fn a_system_backdrop_of_a_window_shows_its_fallback_where_the_platform_draws_none() {
     let services = CompositorTestServices::new(Size::new(200.0, 100.0));

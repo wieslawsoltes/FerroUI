@@ -26387,17 +26387,17 @@ fn build_controls_winuicontrols_xaml_unit_81(
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
     // Controls/WinUIControls.xaml(59,4) Content (resource)
     rt::add_deferred_resource(&resource_dictionary_0, "SliderThumbStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_448, 59, 4)?;
-    // Controls/WinUIControls.xaml(102,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SliderHorizontalDecreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_450, 102, 4)?;
-    // Controls/WinUIControls.xaml(118,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SliderVerticalDecreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_452, 118, 4)?;
-    // Controls/WinUIControls.xaml(135,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SliderIncreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_454, 135, 4)?;
-    // Controls/WinUIControls.xaml(143,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "DefaultSliderStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_456, 143, 4)?;
-    // Controls/WinUIControls.xaml(432,4) Content (resource)
-    let deferred_246 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_460, 432, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::Slider as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_246) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 432, 4)?;
+    // Controls/WinUIControls.xaml(104,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "SliderHorizontalDecreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_450, 104, 4)?;
+    // Controls/WinUIControls.xaml(120,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "SliderVerticalDecreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_452, 120, 4)?;
+    // Controls/WinUIControls.xaml(137,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "SliderIncreaseButtonStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_454, 137, 4)?;
+    // Controls/WinUIControls.xaml(145,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "DefaultSliderStyle", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_456, 145, 4)?;
+    // Controls/WinUIControls.xaml(436,4) Content (resource)
+    let deferred_246 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_460, 436, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::Slider as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_246) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 436, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -52080,14 +52080,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_447_THEME: rt::ControlThemeTab
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_440: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_28, key: "SliderOuterThumbBackground", line: 65, position: 17 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SliderThumbBorderBrush", line: 66, position: 17 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_28, key: "SliderOuterThumbBackground", line: 67, position: 17 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SliderThumbBorderBrush", line: 68, position: 17 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_441: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderInnerThumbWidth", line: 74, position: 20 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderInnerThumbHeight", line: 75, position: 20 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderInnerThumbWidth", line: 76, position: 20 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderInnerThumbHeight", line: 77, position: 20 },
 ];
 
 /// A selector chain of `Controls/WinUIControls.xaml`, built by `rt::build_selector` (#568).
@@ -52104,13 +52104,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::Thumb as ::ferroui_base::StaticType>::TYPE),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_31, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64]) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBackground") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_449, parent: true, line: 64, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_449, parent: true, line: 66, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_490),
-            line: 88,
+            line: 90,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_84, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_448_value_0) }),
@@ -52119,7 +52120,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_491),
-            line: 92,
+            line: 94,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_84, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_448_value_1) }),
@@ -52128,7 +52129,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_492),
-            line: 96,
+            line: 98,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_84, form: rt::SetterForm::Created, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_448_value_2) }),
@@ -52142,7 +52143,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME: rt::ControlThemeTab
 fn build_controls_winuicontrols_xaml_deferred_448_value_0(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(1.167)")), 89, 42)?;
+    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(1.167)")), 91, 42)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_0)))
 }
 
@@ -52151,7 +52152,7 @@ fn build_controls_winuicontrols_xaml_deferred_448_value_0(
 fn build_controls_winuicontrols_xaml_deferred_448_value_1(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_1 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.71)")), 93, 42)?;
+    let value_1 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.71)")), 95, 42)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_1)))
 }
 
@@ -52160,7 +52161,7 @@ fn build_controls_winuicontrols_xaml_deferred_448_value_1(
 fn build_controls_winuicontrols_xaml_deferred_448_value_2(
     _context: &::std::rc::Rc<::ferroui_markup_xaml::xaml_il::runtime::XamlIlContext>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let value_2 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(1.167)")), 97, 42)?;
+    let value_2 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(1.167)")), 99, 42)?;
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&value_2)))
 }
 
@@ -52169,7 +52170,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_450_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_451, parent: true, line: 105, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_451, parent: true, line: 107, position: 10 }) }),
     ],
 };
 
@@ -52178,7 +52179,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_452_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_453, parent: true, line: 121, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_453, parent: true, line: 123, position: 10 }) }),
     ],
 };
 
@@ -52187,20 +52188,20 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_454_THEME: rt::ControlThemeTab
     parent: false,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_455, parent: false, line: 138, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_455, parent: false, line: 140, position: 10 }) }),
     ],
 };
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_442: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SystemControlFocusVisualPrimaryBrush", line: 154, position: 17 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "ControlCornerRadius", line: 155, position: 17 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SystemControlFocusVisualPrimaryBrush", line: 158, position: 17 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "ControlCornerRadius", line: 159, position: 17 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_443: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SystemControlFocusVisualSecondaryBrush", line: 157, position: 19 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "ControlCornerRadius", line: 158, position: 19 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_0, key: "SystemControlFocusVisualSecondaryBrush", line: 161, position: 19 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_1, key: "ControlCornerRadius", line: 162, position: 19 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -52255,34 +52256,34 @@ fn build_controls_winuicontrols_xaml_property_347() -> &'static ::ferroui_base::
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_444: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 204, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 205, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 206, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 207, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 208, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 209, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 208, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 209, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 210, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 211, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 212, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 213, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_445: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 219, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 220, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 221, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 222, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 223, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 224, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 223, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 224, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 225, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 226, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 227, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 228, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_446: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_111, source: build_controls_winuicontrols_xaml_property_112, line: 229, position: 26 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_113, source: build_controls_winuicontrols_xaml_property_114, line: 230, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_111, source: build_controls_winuicontrols_xaml_property_112, line: 233, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_113, source: build_controls_winuicontrols_xaml_property_114, line: 234, position: 26 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_447: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_9, line: 237, position: 37 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_32, source: build_controls_winuicontrols_xaml_property_32, line: 238, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_9, line: 241, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_32, source: build_controls_winuicontrols_xaml_property_32, line: 242, position: 37 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -52292,70 +52293,70 @@ fn build_controls_winuicontrols_xaml_property_348() -> &'static ::ferroui_base::
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_448: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 198, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderOutsideTickBarThemeHeight", line: 199, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 202, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderOutsideTickBarThemeHeight", line: 203, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_449: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 212, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderOutsideTickBarThemeHeight", line: 213, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 216, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderOutsideTickBarThemeHeight", line: 217, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_450: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderHorizontalThumbHeight", line: 249, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderHorizontalThumbWidth", line: 250, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderHorizontalThumbHeight", line: 253, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderHorizontalThumbWidth", line: 254, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_451: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 301, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 302, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 303, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 304, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 305, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 306, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 305, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 306, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 307, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 308, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 309, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 310, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_452: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 316, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 317, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 318, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 319, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 320, position: 28 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 321, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_338, source: build_controls_winuicontrols_xaml_property_339, line: 320, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_340, source: build_controls_winuicontrols_xaml_property_341, line: 321, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_342, source: build_controls_winuicontrols_xaml_property_343, line: 322, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_344, source: build_controls_winuicontrols_xaml_property_112, line: 323, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_345, source: build_controls_winuicontrols_xaml_property_114, line: 324, position: 28 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_346, source: build_controls_winuicontrols_xaml_property_347, line: 325, position: 28 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_453: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_111, source: build_controls_winuicontrols_xaml_property_112, line: 326, position: 26 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_113, source: build_controls_winuicontrols_xaml_property_114, line: 327, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_111, source: build_controls_winuicontrols_xaml_property_112, line: 330, position: 26 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_113, source: build_controls_winuicontrols_xaml_property_114, line: 331, position: 26 },
 ];
 
 /// The template bindings of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_454: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_9, line: 334, position: 37 },
-    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_32, source: build_controls_winuicontrols_xaml_property_32, line: 335, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_10, source: build_controls_winuicontrols_xaml_property_9, line: 338, position: 37 },
+    rt::TemplateBindingRow { target: build_controls_winuicontrols_xaml_property_32, source: build_controls_winuicontrols_xaml_property_32, line: 339, position: 37 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_455: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 295, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderOutsideTickBarThemeHeight", line: 296, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 299, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderOutsideTickBarThemeHeight", line: 300, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_456: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 309, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderOutsideTickBarThemeHeight", line: 310, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_348, key: "SliderTickBarFill", line: 313, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderOutsideTickBarThemeHeight", line: 314, position: 28 },
 ];
 
 /// The dynamic resources of a run of `Controls/WinUIControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_457: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderVerticalThumbWidth", line: 346, position: 28 },
-    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderVerticalThumbHeight", line: 347, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_75, key: "SliderVerticalThumbWidth", line: 350, position: 28 },
+    rt::DynamicResourceRow { property: build_controls_winuicontrols_xaml_property_76, key: "SliderVerticalThumbHeight", line: 351, position: 28 },
 ];
 
 /// A property definition of the tables of `Controls/WinUIControls.xaml` (#568).
@@ -52419,6 +52420,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Slider as ::ferroui_base::StaticType>::TYPE),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_57, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackFill") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_31, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderBorderThemeThickness") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_29, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBorderBrush") }),
@@ -52430,25 +52432,25 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_153),
-            line: 165,
+            line: 169,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_458, parent: true, line: 169, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_458, parent: true, line: 173, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_152),
-            line: 262,
+            line: 266,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_459, parent: true, line: 266, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_16, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_459, parent: true, line: 270, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_493),
-            line: 359,
+            line: 363,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52457,7 +52459,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_494),
-            line: 362,
+            line: 366,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52466,7 +52468,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_495),
-            line: 365,
+            line: 369,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52475,7 +52477,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_496),
-            line: 368,
+            line: 372,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -52484,13 +52486,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_1),
-            line: 374,
+            line: 378,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_497),
-                    line: 375,
+                    line: 379,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackFillPointerOver") }),
@@ -52499,7 +52501,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_498),
-                    line: 378,
+                    line: 382,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBackgroundPointerOver") }),
@@ -52508,7 +52510,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_499),
-                    line: 381,
+                    line: 385,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderContainerBackgroundPointerOver") }),
@@ -52517,7 +52519,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_500),
-                    line: 384,
+                    line: 388,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackValueFillPointerOver") }),
@@ -52528,13 +52530,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_4),
-            line: 389,
+            line: 393,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_497),
-                    line: 390,
+                    line: 394,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackFillPressed") }),
@@ -52543,7 +52545,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_498),
-                    line: 393,
+                    line: 397,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBackgroundPressed") }),
@@ -52552,7 +52554,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_499),
-                    line: 396,
+                    line: 400,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderContainerBackgroundPressed") }),
@@ -52561,7 +52563,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_500),
-                    line: 399,
+                    line: 403,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackValueFillPressed") }),
@@ -52572,13 +52574,13 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_7),
-            line: 404,
+            line: 408,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_500),
-                    line: 405,
+                    line: 409,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackValueFillDisabled") }),
@@ -52587,7 +52589,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_497),
-                    line: 408,
+                    line: 412,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_35, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTrackFillDisabled") }),
@@ -52596,7 +52598,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_498),
-                    line: 411,
+                    line: 415,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderThumbBackgroundDisabled") }),
@@ -52605,7 +52607,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_501),
-                    line: 414,
+                    line: 418,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_348, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderTickBarFillDisabled") }),
@@ -52614,7 +52616,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_499),
-                    line: 417,
+                    line: 421,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_107, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SliderContainerBackgroundDisabled") }),
@@ -52625,14 +52627,14 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME: rt::ControlThemeTab
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_502),
-            line: 424,
+            line: 428,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlErrorTextForegroundBrush") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_WINUICONTROLS_XAML_SELECTOR_503),
-                    line: 426,
+                    line: 430,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_10, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemControlErrorTextForegroundBrush") }),
@@ -52650,8 +52652,8 @@ fn build_controls_winuicontrols_xaml_deferred_456_value_0(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let focus_adorner_template_0 = ::ferroui_markup_xaml::templates::FocusAdornerTemplate::__markup_new_0();
     context.push_parent(rt::to_value(focus_adorner_template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_457, 152, 10)?;
-    ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&rt::cast(::core::clone::Clone::clone(&focus_adorner_template_0), 152, 10)?, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_457, 156, 10)?;
+    ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&rt::cast(::core::clone::Clone::clone(&focus_adorner_template_0), 156, 10)?, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&focus_adorner_template_0)))
 }
@@ -52661,7 +52663,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_460_THEME: rt::ControlThemeTab
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Slider as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultSliderStyle"), line: 432, position: 61 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("DefaultSliderStyle"), line: 436, position: 61 },
     ],
 };
 
@@ -88298,320 +88300,320 @@ fn build_controls_winuicontrols_xaml_deferred_448(
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_448_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(64,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(66,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_449(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(64,10) Border
+    // Controls/WinUIControls.xaml(66,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(64,10) Margin
+    // Controls/WinUIControls.xaml(66,10) Margin
     border_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(-2.0_f64, -2.0_f64, -2.0_f64, -2.0_f64));
-    // Controls/WinUIControls.xaml(65,17) Background
+    // Controls/WinUIControls.xaml(67,17) Background
     rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_440)?;
-    // Controls/WinUIControls.xaml(64,10) BackgroundSizing
+    // Controls/WinUIControls.xaml(66,10) BackgroundSizing
     border_0.set_template_value(::ferroui_controls::Border::background_sizing_property(), ::ferroui_base::media::BackgroundSizing::InnerBorderEdge);
-    // Controls/WinUIControls.xaml(68,17) BorderThickness
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_thickness_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()), 68, 17)?;
-    // Controls/WinUIControls.xaml(69,17) CornerRadius
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "SliderThumbCornerRadius", 69, 17)?;
-    // Controls/WinUIControls.xaml(70,12) Child
-    // Controls/WinUIControls.xaml(70,12) Ellipse
+    // Controls/WinUIControls.xaml(70,17) BorderThickness
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_thickness_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()), 70, 17)?;
+    // Controls/WinUIControls.xaml(71,17) CornerRadius
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "SliderThumbCornerRadius", 71, 17)?;
+    // Controls/WinUIControls.xaml(72,12) Child
+    // Controls/WinUIControls.xaml(72,12) Ellipse
     let ellipse_0 = ::ferroui_controls::shapes::Ellipse::new();
     ellipse_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&ellipse_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &ellipse_0);
-    // Controls/WinUIControls.xaml(70,20) Name
-    rt::name_element(name_scope.as_ref(), &ellipse_0, &ellipse_0, "SliderInnerThumb", 70, 20)?;
-    // Controls/WinUIControls.xaml(70,12) RenderTransformOrigin
+    // Controls/WinUIControls.xaml(72,20) Name
+    rt::name_element(name_scope.as_ref(), &ellipse_0, &ellipse_0, "SliderInnerThumb", 72, 20)?;
+    // Controls/WinUIControls.xaml(72,12) RenderTransformOrigin
     ellipse_0.set_template_value(::ferroui_base::Visual::render_transform_origin_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.5_f64, 0.5_f64, ::ferroui_base::RelativeUnit::Relative));
-    // Controls/WinUIControls.xaml(70,12) RenderTransform
-    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.86)")), 72, 20)?;
-    ellipse_0.set_template_value(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_0), 72, 20)?);
-    // Controls/WinUIControls.xaml(73,20) Fill
-    rt::bind_template_binding(ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 73, 20)?;
-    // Controls/WinUIControls.xaml(74,20) Width
+    // Controls/WinUIControls.xaml(72,12) RenderTransform
+    let value_0 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("scale(0.86)")), 74, 20)?;
+    ellipse_0.set_template_value(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_0), 74, 20)?);
+    // Controls/WinUIControls.xaml(75,20) Fill
+    rt::bind_template_binding(ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 75, 20)?;
+    // Controls/WinUIControls.xaml(76,20) Width
     rt::bind_dynamic_resources(&context, ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_441)?;
-    // Controls/WinUIControls.xaml(77,16) Transitions
+    // Controls/WinUIControls.xaml(79,16) Transitions
     let transitions_0 = ::ferroui_base::animation::Transitions::__markup_new_0();
-    // Controls/WinUIControls.xaml(78,18) Content
-    // Controls/WinUIControls.xaml(78,18) TransformOperationsTransition
+    // Controls/WinUIControls.xaml(80,18) Content
+    // Controls/WinUIControls.xaml(80,18) TransformOperationsTransition
     let transform_operations_transition_0 = ::ferroui_base::animation::TransformOperationsTransition::new();
-    // Controls/WinUIControls.xaml(78,18) Property
+    // Controls/WinUIControls.xaml(80,18) Property
     transform_operations_transition_0.set_direct_value(::ferroui_base::animation::TransitionBase::property_property(), ::core::option::Option::Some(rt::property(::ferroui_base::Visual::render_transform_property())));
-    // Controls/WinUIControls.xaml(78,18) Duration
+    // Controls/WinUIControls.xaml(80,18) Duration
     let value_1 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(2500000_i64);
     transform_operations_transition_0.set_direct_value(::ferroui_base::animation::TransitionBase::duration_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/WinUIControls.xaml(78,18) Easing
-    let value_2 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("0,0,0,1")), 78, 96)?;
+    // Controls/WinUIControls.xaml(80,18) Easing
+    let value_2 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("0,0,0,1")), 80, 96)?;
     transform_operations_transition_0.set_direct_value(::ferroui_base::animation::TransitionBase::easing_property(), ::core::clone::Clone::clone(&value_2));
-    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_0, rt::cast(transform_operations_transition_0.clone(), 78, 18)?);
-    ellipse_0.set_template_value(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_0), 78, 18)?);
-    rt::pop_parent_end_init(&context, &ellipse_0, 70, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 64, 10)?;
+    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_0, rt::cast(transform_operations_transition_0.clone(), 80, 18)?);
+    ellipse_0.set_template_value(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_0), 80, 18)?);
+    rt::pop_parent_end_init(&context, &ellipse_0, 72, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 66, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(102,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(104,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_450(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(102,4) ControlTheme
+    // Controls/WinUIControls.xaml(104,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_450_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(105,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(107,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_451(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(105,10) Grid
+    // Controls/WinUIControls.xaml(107,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(105,10) Background
+    // Controls/WinUIControls.xaml(107,10) Background
     grid_0.set_template_value(::ferroui_controls::Panel::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/WinUIControls.xaml(106,12) Children
+    // Controls/WinUIControls.xaml(108,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(106,12) Rectangle
+    // Controls/WinUIControls.xaml(108,12) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(106,22) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HorizontalDecreaseRect", 106, 22)?;
-    // Controls/WinUIControls.xaml(107,22) Fill
-    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 107, 22)?;
-    // Controls/WinUIControls.xaml(108,22) Height
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderTrackThemeHeight", 108, 22)?;
-    // Controls/WinUIControls.xaml(106,12) VerticalAlignment
+    // Controls/WinUIControls.xaml(108,22) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HorizontalDecreaseRect", 108, 22)?;
+    // Controls/WinUIControls.xaml(109,22) Fill
+    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 109, 22)?;
+    // Controls/WinUIControls.xaml(110,22) Height
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderTrackThemeHeight", 110, 22)?;
+    // Controls/WinUIControls.xaml(108,12) VerticalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
-    // Controls/WinUIControls.xaml(110,22) RadiusX
+    // Controls/WinUIControls.xaml(112,22) RadiusX
     let template_binding_1 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_1.clone()));
-    // Controls/WinUIControls.xaml(110,22) Converter
+    // Controls/WinUIControls.xaml(112,22) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("TopLeftCornerRadiusDoubleValueConverter"));
-    let provided_2 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 110, 22)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_1, rt::exact(rt::cast_checked(provided_2, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 110, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 110, 22)?);
+    let provided_2 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 112, 22)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_1, rt::exact(rt::cast_checked(provided_2, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 112, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 112, 22)?);
     context.pop_parent();
     let provided_3 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_3, 110, 22)?;
-    // Controls/WinUIControls.xaml(111,22) RadiusY
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_3, 112, 22)?;
+    // Controls/WinUIControls.xaml(113,22) RadiusY
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
-    // Controls/WinUIControls.xaml(111,22) Converter
+    // Controls/WinUIControls.xaml(113,22) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("BottomRightCornerRadiusDoubleValueConverter"));
-    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 111, 22)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 111, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 111, 22)?);
+    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 113, 22)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 113, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 113, 22)?);
     context.pop_parent();
     let provided_5 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_5, 111, 22)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 106, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 105, 10)?;
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_5, 113, 22)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 108, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 107, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(118,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(120,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_452(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(118,4) ControlTheme
+    // Controls/WinUIControls.xaml(120,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_452_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(121,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(123,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_453(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(121,10) Grid
+    // Controls/WinUIControls.xaml(123,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(121,10) Background
+    // Controls/WinUIControls.xaml(123,10) Background
     grid_0.set_template_value(::ferroui_controls::Panel::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/WinUIControls.xaml(122,12) Children
+    // Controls/WinUIControls.xaml(124,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(122,12) Rectangle
+    // Controls/WinUIControls.xaml(124,12) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(122,22) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "VerticalDecreaseRect", 122, 22)?;
-    // Controls/WinUIControls.xaml(123,22) Fill
-    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 123, 22)?;
-    // Controls/WinUIControls.xaml(124,22) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderTrackThemeHeight", 124, 22)?;
-    // Controls/WinUIControls.xaml(122,12) HorizontalAlignment
+    // Controls/WinUIControls.xaml(124,22) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "VerticalDecreaseRect", 124, 22)?;
+    // Controls/WinUIControls.xaml(125,22) Fill
+    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 125, 22)?;
+    // Controls/WinUIControls.xaml(126,22) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderTrackThemeHeight", 126, 22)?;
+    // Controls/WinUIControls.xaml(124,12) HorizontalAlignment
     rectangle_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
-    // Controls/WinUIControls.xaml(126,22) RadiusX
+    // Controls/WinUIControls.xaml(128,22) RadiusX
     let template_binding_1 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_1.clone()));
-    // Controls/WinUIControls.xaml(126,22) Converter
+    // Controls/WinUIControls.xaml(128,22) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("TopLeftCornerRadiusDoubleValueConverter"));
-    let provided_2 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 126, 22)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_1, rt::exact(rt::cast_checked(provided_2, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 126, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 126, 22)?);
+    let provided_2 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 128, 22)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_1, rt::exact(rt::cast_checked(provided_2, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 128, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 128, 22)?);
     context.pop_parent();
     let provided_3 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_3, 126, 22)?;
-    // Controls/WinUIControls.xaml(127,22) RadiusY
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_3, 128, 22)?;
+    // Controls/WinUIControls.xaml(129,22) RadiusY
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
-    // Controls/WinUIControls.xaml(127,22) Converter
+    // Controls/WinUIControls.xaml(129,22) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("BottomRightCornerRadiusDoubleValueConverter"));
-    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 127, 22)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 127, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 127, 22)?);
+    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 129, 22)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 129, 22)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 129, 22)?);
     context.pop_parent();
     let provided_5 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_5, 127, 22)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 122, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 121, 10)?;
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_5, 129, 22)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 124, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 123, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(135,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(137,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_454(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(135,4) ControlTheme
+    // Controls/WinUIControls.xaml(137,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_454_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(138,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(140,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_455(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(138,10) Grid
+    // Controls/WinUIControls.xaml(140,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
-    // Controls/WinUIControls.xaml(138,10) Background
+    // Controls/WinUIControls.xaml(140,10) Background
     grid_0.set_template_value(::ferroui_controls::Panel::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    rt::end_init(&grid_0, 138, 10)?;
+    rt::end_init(&grid_0, 140, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(143,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(145,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_456(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(143,4) ControlTheme
+    // Controls/WinUIControls.xaml(145,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_456_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(152,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(156,10)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_457(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(152,10) Border
+    // Controls/WinUIControls.xaml(156,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(152,10) Margin
+    // Controls/WinUIControls.xaml(156,10) Margin
     border_0.set_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(-7.0_f64, 0.0_f64, -7.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(152,10) BorderThickness
+    // Controls/WinUIControls.xaml(156,10) BorderThickness
     border_0.set_value(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64));
-    // Controls/WinUIControls.xaml(154,17) BorderBrush
+    // Controls/WinUIControls.xaml(158,17) BorderBrush
     rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_442)?;
-    // Controls/WinUIControls.xaml(156,12) Child
-    // Controls/WinUIControls.xaml(156,12) Border
+    // Controls/WinUIControls.xaml(160,12) Child
+    // Controls/WinUIControls.xaml(160,12) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
-    // Controls/WinUIControls.xaml(156,12) BorderThickness
+    // Controls/WinUIControls.xaml(160,12) BorderThickness
     border_1.set_value(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64));
-    // Controls/WinUIControls.xaml(157,19) BorderBrush
+    // Controls/WinUIControls.xaml(161,19) BorderBrush
     rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_443)?;
-    rt::pop_parent_end_init(&context, &border_1, 156, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 152, 10)?;
+    rt::pop_parent_end_init(&context, &border_1, 160, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 156, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(169,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(173,12)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_458(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(169,12) DataValidationErrors
+    // Controls/WinUIControls.xaml(173,12) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
     rt::set_intermediate_root(&context, &data_validation_errors_0);
     data_validation_errors_0.begin_init();
     rt::push_parent(&context, &data_validation_errors_0);
-    // Controls/WinUIControls.xaml(170,14) Content
-    // Controls/WinUIControls.xaml(170,14) Grid
+    // Controls/WinUIControls.xaml(174,14) Content
+    // Controls/WinUIControls.xaml(174,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     data_validation_errors_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&grid_0)));
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(170,19) Margin
-    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 170, 19)?;
-    // Controls/WinUIControls.xaml(171,16) Children
+    // Controls/WinUIControls.xaml(174,19) Margin
+    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 174, 19)?;
+    // Controls/WinUIControls.xaml(175,16) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(171,16) Border
+    // Controls/WinUIControls.xaml(175,16) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(171,23) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "FocusBorder", 171, 23)?;
-    // Controls/WinUIControls.xaml(172,23) CornerRadius
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "ControlCornerRadius", 172, 23)?;
-    // Controls/WinUIControls.xaml(171,16) IsTemplateFocusTarget
+    // Controls/WinUIControls.xaml(175,23) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "FocusBorder", 175, 23)?;
+    // Controls/WinUIControls.xaml(176,23) CornerRadius
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "ControlCornerRadius", 176, 23)?;
+    // Controls/WinUIControls.xaml(175,16) IsTemplateFocusTarget
     border_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::is_template_focus_target_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &border_0, 171, 16)?;
-    // Controls/WinUIControls.xaml(174,16) Children
+    rt::pop_parent_end_init(&context, &border_0, 175, 16)?;
+    // Controls/WinUIControls.xaml(178,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(174,16) Grid
+    // Controls/WinUIControls.xaml(178,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/WinUIControls.xaml(174,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "SliderContainer", 174, 21)?;
-    // Controls/WinUIControls.xaml(174,46) Background
-    rt::bind_dynamic_resource(&context, grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), "SliderContainerBackground", 174, 46)?;
-    // Controls/WinUIControls.xaml(176,20) Styles
+    // Controls/WinUIControls.xaml(178,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "SliderContainer", 178, 21)?;
+    // Controls/WinUIControls.xaml(178,46) Background
+    rt::bind_dynamic_resource(&context, grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), "SliderContainerBackground", 178, 46)?;
+    // Controls/WinUIControls.xaml(180,20) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/WinUIControls.xaml(176,20) Style
+    // Controls/WinUIControls.xaml(180,20) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/WinUIControls.xaml(176,20) Selector
+    // Controls/WinUIControls.xaml(180,20) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_0.clone()));
-    // Controls/WinUIControls.xaml(177,22) Content
+    // Controls/WinUIControls.xaml(181,22) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::TickBar::reserved_space_property()));
-    // Controls/WinUIControls.xaml(177,54) Value
+    // Controls/WinUIControls.xaml(181,54) Value
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 177, 54)?, "PART_Track");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 181, 54)?, "PART_Track");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::Track::thumb_property()));
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
         builder.build()
@@ -88620,287 +88622,287 @@ fn build_controls_winuicontrols_xaml_deferred_458(
     let provided_3 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&provided_3)));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 176, 20)?), 176, 20)?;
-    // Controls/WinUIControls.xaml(180,18) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 180, 20)?), 180, 20)?;
+    // Controls/WinUIControls.xaml(184,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(180,18) Grid
+    // Controls/WinUIControls.xaml(184,18) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/WinUIControls.xaml(180,23) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "HorizontalTemplate", 180, 23)?;
-    // Controls/WinUIControls.xaml(181,23) MinHeight
-    rt::bind_dynamic_resource(&context, grid_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_height_property(), "SliderHorizontalHeight", 181, 23)?;
-    // Controls/WinUIControls.xaml(180,18) ColumnDefinitions
+    // Controls/WinUIControls.xaml(184,23) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "HorizontalTemplate", 184, 23)?;
+    // Controls/WinUIControls.xaml(185,23) MinHeight
+    rt::bind_dynamic_resource(&context, grid_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_height_property(), "SliderHorizontalHeight", 185, 23)?;
+    // Controls/WinUIControls.xaml(184,18) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 182, 23)?;
-    // Controls/WinUIControls.xaml(182,23) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 3_i32), 186, 23)?;
+    // Controls/WinUIControls.xaml(186,23) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/WinUIControls.xaml(182,23) ColumnDefinition
+    // Controls/WinUIControls.xaml(186,23) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/WinUIControls.xaml(182,23) ColumnDefinition
+    // Controls/WinUIControls.xaml(186,23) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_2));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_2, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/WinUIControls.xaml(185,22) RowDefinitions
+    // Controls/WinUIControls.xaml(189,22) RowDefinitions
     let row_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_RowDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(185,22) RowDefinition
+    // Controls/WinUIControls.xaml(189,22) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::new();
-    // Controls/WinUIControls.xaml(185,22) Height
+    // Controls/WinUIControls.xaml(189,22) Height
     row_definition_0.set_template_value(::ferroui_controls::RowDefinition::height_property(), ::ferroui_controls::GridLength::__markup_new_2(14.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(186,22) RowDefinitions
+    // Controls/WinUIControls.xaml(190,22) RowDefinitions
     let row_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_RowDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(186,22) RowDefinition
+    // Controls/WinUIControls.xaml(190,22) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::new();
-    // Controls/WinUIControls.xaml(186,22) Height
+    // Controls/WinUIControls.xaml(190,22) Height
     row_definition_1.set_template_value(::ferroui_controls::RowDefinition::height_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_1, ::core::clone::Clone::clone(&row_definition_1));
-    // Controls/WinUIControls.xaml(187,22) RowDefinitions
+    // Controls/WinUIControls.xaml(191,22) RowDefinitions
     let row_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_RowDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(187,22) RowDefinition
+    // Controls/WinUIControls.xaml(191,22) RowDefinition
     let row_definition_2 = ::ferroui_controls::RowDefinition::new();
-    // Controls/WinUIControls.xaml(187,22) Height
+    // Controls/WinUIControls.xaml(191,22) Height
     row_definition_2.set_template_value(::ferroui_controls::RowDefinition::height_property(), ::ferroui_controls::GridLength::__markup_new_2(14.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_2, ::core::clone::Clone::clone(&row_definition_2));
-    // Controls/WinUIControls.xaml(189,20) Children
+    // Controls/WinUIControls.xaml(193,20) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(189,20) Rectangle
+    // Controls/WinUIControls.xaml(193,20) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(189,30) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HorizontalTrackRect", 189, 30)?;
-    // Controls/WinUIControls.xaml(190,30) Fill
-    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 190, 30)?;
-    // Controls/WinUIControls.xaml(191,30) Height
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderTrackThemeHeight", 191, 30)?;
-    // Controls/WinUIControls.xaml(189,20) Row
+    // Controls/WinUIControls.xaml(193,30) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "HorizontalTrackRect", 193, 30)?;
+    // Controls/WinUIControls.xaml(194,30) Fill
+    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 194, 30)?;
+    // Controls/WinUIControls.xaml(195,30) Height
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderTrackThemeHeight", 195, 30)?;
+    // Controls/WinUIControls.xaml(193,20) Row
     rectangle_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
-    // Controls/WinUIControls.xaml(189,20) ColumnSpan
+    // Controls/WinUIControls.xaml(193,20) ColumnSpan
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(194,30) RadiusX
+    // Controls/WinUIControls.xaml(198,30) RadiusX
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
-    // Controls/WinUIControls.xaml(194,30) Converter
+    // Controls/WinUIControls.xaml(198,30) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("TopLeftCornerRadiusDoubleValueConverter"));
-    let provided_7 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 194, 30)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_7, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 194, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 194, 30)?);
+    let provided_7 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 198, 30)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_7, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 198, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 198, 30)?);
     context.pop_parent();
     let provided_8 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_8, 194, 30)?;
-    // Controls/WinUIControls.xaml(195,30) RadiusY
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_8, 198, 30)?;
+    // Controls/WinUIControls.xaml(199,30) RadiusY
     let template_binding_3 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_3.clone()));
-    // Controls/WinUIControls.xaml(195,30) Converter
+    // Controls/WinUIControls.xaml(199,30) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("BottomRightCornerRadiusDoubleValueConverter"));
-    let provided_9 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 195, 30)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_3, rt::exact(rt::cast_checked(provided_9, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 195, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 195, 30)?);
+    let provided_9 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 199, 30)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_3, rt::exact(rt::cast_checked(provided_9, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 199, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 199, 30)?);
     context.pop_parent();
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_3);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_10, 195, 30)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 189, 20)?;
-    // Controls/WinUIControls.xaml(196,20) Children
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_10, 199, 30)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 193, 20)?;
+    // Controls/WinUIControls.xaml(200,20) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(196,20) TickBar
+    // Controls/WinUIControls.xaml(200,20) TickBar
     let tick_bar_0 = ::ferroui_controls::TickBar::new();
     tick_bar_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&tick_bar_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &tick_bar_0);
-    // Controls/WinUIControls.xaml(196,28) Name
-    rt::name_element(name_scope.as_ref(), &tick_bar_0, &tick_bar_0, "TopTickBar", 196, 28)?;
-    // Controls/WinUIControls.xaml(196,20) IsVisible
+    // Controls/WinUIControls.xaml(200,28) Name
+    rt::name_element(name_scope.as_ref(), &tick_bar_0, &tick_bar_0, "TopTickBar", 200, 28)?;
+    // Controls/WinUIControls.xaml(200,20) IsVisible
     tick_bar_0.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(198,28) Fill
+    // Controls/WinUIControls.xaml(202,28) Fill
     rt::bind_dynamic_resources(&context, tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_448)?;
-    // Controls/WinUIControls.xaml(196,20) VerticalAlignment
+    // Controls/WinUIControls.xaml(200,20) VerticalAlignment
     tick_bar_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Bottom);
-    // Controls/WinUIControls.xaml(196,20) Margin
+    // Controls/WinUIControls.xaml(200,20) Margin
     tick_bar_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 4.0_f64));
-    // Controls/WinUIControls.xaml(196,20) ColumnSpan
+    // Controls/WinUIControls.xaml(200,20) ColumnSpan
     tick_bar_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(196,20) Placement
+    // Controls/WinUIControls.xaml(200,20) Placement
     tick_bar_0.set_template_value(::ferroui_controls::TickBar::placement_property(), ::ferroui_controls::TickBarPlacement::Top);
-    // Controls/WinUIControls.xaml(204,28) Ticks
+    // Controls/WinUIControls.xaml(208,28) Ticks
     rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_444)?;
-    rt::pop_parent_end_init(&context, &tick_bar_0, 196, 20)?;
-    // Controls/WinUIControls.xaml(210,20) Children
+    rt::pop_parent_end_init(&context, &tick_bar_0, 200, 20)?;
+    // Controls/WinUIControls.xaml(214,20) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(210,20) TickBar
+    // Controls/WinUIControls.xaml(214,20) TickBar
     let tick_bar_1 = ::ferroui_controls::TickBar::new();
     tick_bar_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&tick_bar_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &tick_bar_1);
-    // Controls/WinUIControls.xaml(210,28) Name
-    rt::name_element(name_scope.as_ref(), &tick_bar_1, &tick_bar_1, "BottomTickBar", 210, 28)?;
-    // Controls/WinUIControls.xaml(210,20) IsVisible
+    // Controls/WinUIControls.xaml(214,28) Name
+    rt::name_element(name_scope.as_ref(), &tick_bar_1, &tick_bar_1, "BottomTickBar", 214, 28)?;
+    // Controls/WinUIControls.xaml(214,20) IsVisible
     tick_bar_1.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(212,28) Fill
+    // Controls/WinUIControls.xaml(216,28) Fill
     rt::bind_dynamic_resources(&context, tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_449)?;
-    // Controls/WinUIControls.xaml(210,20) VerticalAlignment
+    // Controls/WinUIControls.xaml(214,20) VerticalAlignment
     tick_bar_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
-    // Controls/WinUIControls.xaml(210,20) Margin
+    // Controls/WinUIControls.xaml(214,20) Margin
     tick_bar_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 4.0_f64, 0.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(210,20) Row
+    // Controls/WinUIControls.xaml(214,20) Row
     tick_bar_1.set_template_value(::ferroui_controls::Grid::row_property(), 2_i32);
-    // Controls/WinUIControls.xaml(210,20) ColumnSpan
+    // Controls/WinUIControls.xaml(214,20) ColumnSpan
     tick_bar_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(210,20) Placement
+    // Controls/WinUIControls.xaml(214,20) Placement
     tick_bar_1.set_template_value(::ferroui_controls::TickBar::placement_property(), ::ferroui_controls::TickBarPlacement::Bottom);
-    // Controls/WinUIControls.xaml(219,28) Ticks
+    // Controls/WinUIControls.xaml(223,28) Ticks
     rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_445)?;
-    rt::pop_parent_end_init(&context, &tick_bar_1, 210, 20)?;
-    // Controls/WinUIControls.xaml(225,20) Children
+    rt::pop_parent_end_init(&context, &tick_bar_1, 214, 20)?;
+    // Controls/WinUIControls.xaml(229,20) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(225,20) Track
+    // Controls/WinUIControls.xaml(229,20) Track
     let track_0 = ::ferroui_controls::primitives::Track::new();
     track_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&track_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &track_0);
-    // Controls/WinUIControls.xaml(225,26) Name
-    rt::name_element(name_scope.as_ref(), &track_0, &track_0, "PART_Track", 225, 26)?;
-    // Controls/WinUIControls.xaml(225,20) Row
+    // Controls/WinUIControls.xaml(229,26) Name
+    rt::name_element(name_scope.as_ref(), &track_0, &track_0, "PART_Track", 229, 26)?;
+    // Controls/WinUIControls.xaml(229,20) Row
     track_0.set_template_value(::ferroui_controls::Grid::row_property(), 0_i32);
-    // Controls/WinUIControls.xaml(225,20) RowSpan
+    // Controls/WinUIControls.xaml(229,20) RowSpan
     track_0.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(225,20) ColumnSpan
+    // Controls/WinUIControls.xaml(229,20) ColumnSpan
     track_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(229,26) Minimum
+    // Controls/WinUIControls.xaml(233,26) Minimum
     rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_446)?;
-    // Controls/WinUIControls.xaml(231,26) Value
+    // Controls/WinUIControls.xaml(235,26) Value
     let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
-    // Controls/WinUIControls.xaml(231,26) Mode
+    // Controls/WinUIControls.xaml(235,26) Mode
     ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_18, ::ferroui_base::data::BindingMode::TwoWay);
     let provided_29 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_18);
-    rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_29, 231, 26)?;
-    // Controls/WinUIControls.xaml(232,26) IsDirectionReversed
-    rt::bind_template_binding(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::is_direction_reversed_property(), rt::property(::ferroui_controls::Slider::is_direction_reversed_property()), 232, 26)?;
-    // Controls/WinUIControls.xaml(225,20) Orientation
+    rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_29, 235, 26)?;
+    // Controls/WinUIControls.xaml(236,26) IsDirectionReversed
+    rt::bind_template_binding(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::is_direction_reversed_property(), rt::property(::ferroui_controls::Slider::is_direction_reversed_property()), 236, 26)?;
+    // Controls/WinUIControls.xaml(229,20) Orientation
     track_0.set_template_value(::ferroui_controls::primitives::Track::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal);
-    // Controls/WinUIControls.xaml(235,24) DecreaseButton
-    // Controls/WinUIControls.xaml(235,24) RepeatButton
+    // Controls/WinUIControls.xaml(239,24) DecreaseButton
+    // Controls/WinUIControls.xaml(239,24) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     track_0.set_template_value(::ferroui_controls::primitives::Track::decrease_button_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Button>()));
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/WinUIControls.xaml(235,37) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 235, 37)?;
-    // Controls/WinUIControls.xaml(236,37) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(239,37) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 239, 37)?;
+    // Controls/WinUIControls.xaml(240,37) Theme (setter chosen at run time)
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderHorizontalDecreaseButtonStyle", 236, 37)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 236, position: 37 }, ::core::option::Option::Some(priority_22))?;
-    // Controls/WinUIControls.xaml(237,37) Background
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderHorizontalDecreaseButtonStyle", 240, 37)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 240, position: 37 }, ::core::option::Option::Some(priority_22))?;
+    // Controls/WinUIControls.xaml(241,37) Background
     rt::bind_template_bindings(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_447)?;
-    // Controls/WinUIControls.xaml(235,24) Focusable
+    // Controls/WinUIControls.xaml(239,24) Focusable
     repeat_button_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &repeat_button_0, 235, 24)?;
-    // Controls/WinUIControls.xaml(242,24) IncreaseButton
-    // Controls/WinUIControls.xaml(242,24) RepeatButton
+    rt::pop_parent_end_init(&context, &repeat_button_0, 239, 24)?;
+    // Controls/WinUIControls.xaml(246,24) IncreaseButton
+    // Controls/WinUIControls.xaml(246,24) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     track_0.set_template_value(::ferroui_controls::primitives::Track::increase_button_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Button>()));
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/WinUIControls.xaml(242,37) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 242, 37)?;
-    // Controls/WinUIControls.xaml(243,37) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(246,37) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 246, 37)?;
+    // Controls/WinUIControls.xaml(247,37) Theme (setter chosen at run time)
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 243, 37)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 243, position: 37 }, ::core::option::Option::Some(priority_25))?;
-    // Controls/WinUIControls.xaml(242,24) Focusable
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 247, 37)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 247, position: 37 }, ::core::option::Option::Some(priority_25))?;
+    // Controls/WinUIControls.xaml(246,24) Focusable
     repeat_button_1.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &repeat_button_1, 242, 24)?;
-    // Controls/WinUIControls.xaml(246,22) Thumb
-    // Controls/WinUIControls.xaml(246,22) Thumb
+    rt::pop_parent_end_init(&context, &repeat_button_1, 246, 24)?;
+    // Controls/WinUIControls.xaml(250,22) Thumb
+    // Controls/WinUIControls.xaml(250,22) Thumb
     let thumb_0 = ::ferroui_controls::primitives::Thumb::new();
     thumb_0.begin_init();
     track_0.set_value(::ferroui_controls::primitives::Track::thumb_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&thumb_0)));
     rt::push_parent(&context, &thumb_0);
-    // Controls/WinUIControls.xaml(246,28) Name
-    rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "HorizontalThumb", 246, 28)?;
-    // Controls/WinUIControls.xaml(247,28) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(250,28) Name
+    rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "HorizontalThumb", 250, 28)?;
+    // Controls/WinUIControls.xaml(251,28) Theme (setter chosen at run time)
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 247, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 247, position: 28 }, ::core::option::Option::Some(priority_27))?;
-    // Controls/WinUIControls.xaml(248,28) DataContext (setter chosen at run time)
-    rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 248, 28)?;
-    // Controls/WinUIControls.xaml(249,28) Height
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 251, 28)?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 251, position: 28 }, ::core::option::Option::Some(priority_27))?;
+    // Controls/WinUIControls.xaml(252,28) DataContext (setter chosen at run time)
+    rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 252, 28)?;
+    // Controls/WinUIControls.xaml(253,28) Height
     rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_450)?;
-    // Controls/WinUIControls.xaml(251,28) CornerRadius (setter chosen at run time)
+    // Controls/WinUIControls.xaml(255,28) CornerRadius (setter chosen at run time)
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 251, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 251, position: 28 }, ::core::option::Option::Some(priority_29))?;
-    rt::pop_parent_end_init(&context, &thumb_0, 246, 22)?;
-    rt::pop_parent_end_init(&context, &track_0, 225, 20)?;
-    rt::pop_parent_end_init(&context, &grid_2, 180, 18)?;
-    rt::pop_parent_end_init(&context, &grid_1, 174, 16)?;
-    rt::pop_parent_end_init(&context, &grid_0, 170, 14)?;
-    rt::pop_parent_end_init(&context, &data_validation_errors_0, 169, 12)?;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 255, 28)?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 255, position: 28 }, ::core::option::Option::Some(priority_29))?;
+    rt::pop_parent_end_init(&context, &thumb_0, 250, 22)?;
+    rt::pop_parent_end_init(&context, &track_0, 229, 20)?;
+    rt::pop_parent_end_init(&context, &grid_2, 184, 18)?;
+    rt::pop_parent_end_init(&context, &grid_1, 178, 16)?;
+    rt::pop_parent_end_init(&context, &grid_0, 174, 14)?;
+    rt::pop_parent_end_init(&context, &data_validation_errors_0, 173, 12)?;
     ::core::result::Result::Ok(rt::to_value(data_validation_errors_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(266,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(270,12)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_459(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(266,12) DataValidationErrors
+    // Controls/WinUIControls.xaml(270,12) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
     rt::set_intermediate_root(&context, &data_validation_errors_0);
     data_validation_errors_0.begin_init();
     rt::push_parent(&context, &data_validation_errors_0);
-    // Controls/WinUIControls.xaml(267,14) Content
-    // Controls/WinUIControls.xaml(267,14) Grid
+    // Controls/WinUIControls.xaml(271,14) Content
+    // Controls/WinUIControls.xaml(271,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     data_validation_errors_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&grid_0)));
     rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(267,19) Margin
-    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 267, 19)?;
-    // Controls/WinUIControls.xaml(268,16) Children
+    // Controls/WinUIControls.xaml(271,19) Margin
+    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), 271, 19)?;
+    // Controls/WinUIControls.xaml(272,16) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(268,16) Border
+    // Controls/WinUIControls.xaml(272,16) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/WinUIControls.xaml(268,23) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "FocusBorder", 268, 23)?;
-    // Controls/WinUIControls.xaml(269,23) CornerRadius
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "ControlCornerRadius", 269, 23)?;
-    // Controls/WinUIControls.xaml(268,16) IsTemplateFocusTarget
+    // Controls/WinUIControls.xaml(272,23) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "FocusBorder", 272, 23)?;
+    // Controls/WinUIControls.xaml(273,23) CornerRadius
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "ControlCornerRadius", 273, 23)?;
+    // Controls/WinUIControls.xaml(272,16) IsTemplateFocusTarget
     border_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::is_template_focus_target_property(), ::core::clone::Clone::clone(&true));
-    rt::pop_parent_end_init(&context, &border_0, 268, 16)?;
-    // Controls/WinUIControls.xaml(271,16) Children
+    rt::pop_parent_end_init(&context, &border_0, 272, 16)?;
+    // Controls/WinUIControls.xaml(275,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(271,16) Grid
+    // Controls/WinUIControls.xaml(275,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
     grid_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&grid_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_1);
-    // Controls/WinUIControls.xaml(271,21) Name
-    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "SliderContainer", 271, 21)?;
-    // Controls/WinUIControls.xaml(271,46) Background
-    rt::bind_dynamic_resource(&context, grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), "SliderContainerBackground", 271, 46)?;
-    // Controls/WinUIControls.xaml(273,20) Styles
+    // Controls/WinUIControls.xaml(275,21) Name
+    rt::name_element(name_scope.as_ref(), &grid_1, &grid_1, "SliderContainer", 275, 21)?;
+    // Controls/WinUIControls.xaml(275,46) Background
+    rt::bind_dynamic_resource(&context, grid_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), "SliderContainerBackground", 275, 46)?;
+    // Controls/WinUIControls.xaml(277,20) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_1.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/WinUIControls.xaml(273,20) Style
+    // Controls/WinUIControls.xaml(277,20) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/WinUIControls.xaml(273,20) Selector
+    // Controls/WinUIControls.xaml(277,20) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::TickBar as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_0.clone()));
-    // Controls/WinUIControls.xaml(274,22) Content
+    // Controls/WinUIControls.xaml(278,22) Content
     let setter_0 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::TickBar::reserved_space_property()));
-    // Controls/WinUIControls.xaml(274,54) Value
+    // Controls/WinUIControls.xaml(278,54) Value
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 274, 54)?, "PART_Track");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 278, 54)?, "PART_Track");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::Track::thumb_property()));
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
         builder.build()
@@ -88909,235 +88911,235 @@ fn build_controls_winuicontrols_xaml_deferred_459(
     let provided_3 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&provided_3)));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 273, 20)?), 273, 20)?;
-    // Controls/WinUIControls.xaml(277,18) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 277, 20)?), 277, 20)?;
+    // Controls/WinUIControls.xaml(281,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(277,18) Grid
+    // Controls/WinUIControls.xaml(281,18) Grid
     let grid_2 = ::ferroui_controls::Grid::new();
     grid_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&grid_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_2);
-    // Controls/WinUIControls.xaml(277,23) Name
-    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "VerticalTemplate", 277, 23)?;
-    // Controls/WinUIControls.xaml(278,23) MinWidth
-    rt::bind_dynamic_resource(&context, grid_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SliderVerticalWidth", 278, 23)?;
-    // Controls/WinUIControls.xaml(277,18) RowDefinitions
+    // Controls/WinUIControls.xaml(281,23) Name
+    rt::name_element(name_scope.as_ref(), &grid_2, &grid_2, "VerticalTemplate", 281, 23)?;
+    // Controls/WinUIControls.xaml(282,23) MinWidth
+    rt::bind_dynamic_resource(&context, grid_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SliderVerticalWidth", 282, 23)?;
+    // Controls/WinUIControls.xaml(281,18) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 3_i32), 279, 23)?;
-    // Controls/WinUIControls.xaml(279,23) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 3_i32), 283, 23)?;
+    // Controls/WinUIControls.xaml(283,23) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/WinUIControls.xaml(279,23) RowDefinition
+    // Controls/WinUIControls.xaml(283,23) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
-    // Controls/WinUIControls.xaml(279,23) RowDefinition
+    // Controls/WinUIControls.xaml(283,23) RowDefinition
     let row_definition_2 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_2));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_2, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/WinUIControls.xaml(282,22) ColumnDefinitions
+    // Controls/WinUIControls.xaml(286,22) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(282,22) ColumnDefinition
+    // Controls/WinUIControls.xaml(286,22) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/WinUIControls.xaml(282,22) Width
+    // Controls/WinUIControls.xaml(286,22) Width
     column_definition_0.set_template_value(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(14.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/WinUIControls.xaml(283,22) ColumnDefinitions
+    // Controls/WinUIControls.xaml(287,22) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(283,22) ColumnDefinition
+    // Controls/WinUIControls.xaml(287,22) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/WinUIControls.xaml(283,22) Width
+    // Controls/WinUIControls.xaml(287,22) Width
     column_definition_1.set_template_value(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/WinUIControls.xaml(284,22) ColumnDefinitions
+    // Controls/WinUIControls.xaml(288,22) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_2);
-    // Controls/WinUIControls.xaml(284,22) ColumnDefinition
+    // Controls/WinUIControls.xaml(288,22) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/WinUIControls.xaml(284,22) Width
+    // Controls/WinUIControls.xaml(288,22) Width
     column_definition_2.set_template_value(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(14.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/WinUIControls.xaml(286,20) Children
+    // Controls/WinUIControls.xaml(290,20) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(286,20) Rectangle
+    // Controls/WinUIControls.xaml(290,20) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/WinUIControls.xaml(286,30) Name
-    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "VerticalTrackRect", 286, 30)?;
-    // Controls/WinUIControls.xaml(287,30) Fill
-    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 287, 30)?;
-    // Controls/WinUIControls.xaml(288,30) Width
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderTrackThemeHeight", 288, 30)?;
-    // Controls/WinUIControls.xaml(286,20) Column
+    // Controls/WinUIControls.xaml(290,30) Name
+    rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "VerticalTrackRect", 290, 30)?;
+    // Controls/WinUIControls.xaml(291,30) Fill
+    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 291, 30)?;
+    // Controls/WinUIControls.xaml(292,30) Width
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderTrackThemeHeight", 292, 30)?;
+    // Controls/WinUIControls.xaml(290,20) Column
     rectangle_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
-    // Controls/WinUIControls.xaml(286,20) RowSpan
+    // Controls/WinUIControls.xaml(290,20) RowSpan
     rectangle_0.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(291,30) RadiusX
+    // Controls/WinUIControls.xaml(295,30) RadiusX
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
-    // Controls/WinUIControls.xaml(291,30) Converter
+    // Controls/WinUIControls.xaml(295,30) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("TopLeftCornerRadiusDoubleValueConverter"));
-    let provided_7 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 291, 30)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_7, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 291, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 291, 30)?);
+    let provided_7 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 295, 30)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_7, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 295, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 295, 30)?);
     context.pop_parent();
     let provided_8 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_8, 291, 30)?;
-    // Controls/WinUIControls.xaml(292,30) RadiusY
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_x_property(), provided_8, 295, 30)?;
+    // Controls/WinUIControls.xaml(296,30) RadiusY
     let template_binding_3 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_3.clone()));
-    // Controls/WinUIControls.xaml(292,30) Converter
+    // Controls/WinUIControls.xaml(296,30) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("BottomRightCornerRadiusDoubleValueConverter"));
-    let provided_9 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 292, 30)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_3, rt::exact(rt::cast_checked(provided_9, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 292, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 292, 30)?);
+    let provided_9 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 296, 30)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_3, rt::exact(rt::cast_checked(provided_9, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 296, 30)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 296, 30)?);
     context.pop_parent();
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_3);
-    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_10, 292, 30)?;
-    rt::pop_parent_end_init(&context, &rectangle_0, 286, 20)?;
-    // Controls/WinUIControls.xaml(293,20) Children
+    rt::bind(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Rectangle::radius_y_property(), provided_10, 296, 30)?;
+    rt::pop_parent_end_init(&context, &rectangle_0, 290, 20)?;
+    // Controls/WinUIControls.xaml(297,20) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(293,20) TickBar
+    // Controls/WinUIControls.xaml(297,20) TickBar
     let tick_bar_0 = ::ferroui_controls::TickBar::new();
     tick_bar_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&tick_bar_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &tick_bar_0);
-    // Controls/WinUIControls.xaml(293,28) Name
-    rt::name_element(name_scope.as_ref(), &tick_bar_0, &tick_bar_0, "LeftTickBar", 293, 28)?;
-    // Controls/WinUIControls.xaml(293,20) IsVisible
+    // Controls/WinUIControls.xaml(297,28) Name
+    rt::name_element(name_scope.as_ref(), &tick_bar_0, &tick_bar_0, "LeftTickBar", 297, 28)?;
+    // Controls/WinUIControls.xaml(297,20) IsVisible
     tick_bar_0.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(295,28) Fill
+    // Controls/WinUIControls.xaml(299,28) Fill
     rt::bind_dynamic_resources(&context, tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_455)?;
-    // Controls/WinUIControls.xaml(293,20) HorizontalAlignment
+    // Controls/WinUIControls.xaml(297,20) HorizontalAlignment
     tick_bar_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right);
-    // Controls/WinUIControls.xaml(293,20) Margin
+    // Controls/WinUIControls.xaml(297,20) Margin
     tick_bar_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 4.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(293,20) RowSpan
+    // Controls/WinUIControls.xaml(297,20) RowSpan
     tick_bar_0.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(293,20) Placement
+    // Controls/WinUIControls.xaml(297,20) Placement
     tick_bar_0.set_template_value(::ferroui_controls::TickBar::placement_property(), ::ferroui_controls::TickBarPlacement::Left);
-    // Controls/WinUIControls.xaml(301,28) Ticks
+    // Controls/WinUIControls.xaml(305,28) Ticks
     rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_451)?;
-    rt::pop_parent_end_init(&context, &tick_bar_0, 293, 20)?;
-    // Controls/WinUIControls.xaml(307,20) Children
+    rt::pop_parent_end_init(&context, &tick_bar_0, 297, 20)?;
+    // Controls/WinUIControls.xaml(311,20) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(307,20) TickBar
+    // Controls/WinUIControls.xaml(311,20) TickBar
     let tick_bar_1 = ::ferroui_controls::TickBar::new();
     tick_bar_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&tick_bar_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &tick_bar_1);
-    // Controls/WinUIControls.xaml(307,28) Name
-    rt::name_element(name_scope.as_ref(), &tick_bar_1, &tick_bar_1, "RightTickBar", 307, 28)?;
-    // Controls/WinUIControls.xaml(307,20) IsVisible
+    // Controls/WinUIControls.xaml(311,28) Name
+    rt::name_element(name_scope.as_ref(), &tick_bar_1, &tick_bar_1, "RightTickBar", 311, 28)?;
+    // Controls/WinUIControls.xaml(311,20) IsVisible
     tick_bar_1.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
-    // Controls/WinUIControls.xaml(309,28) Fill
+    // Controls/WinUIControls.xaml(313,28) Fill
     rt::bind_dynamic_resources(&context, tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_456)?;
-    // Controls/WinUIControls.xaml(307,20) HorizontalAlignment
+    // Controls/WinUIControls.xaml(311,20) HorizontalAlignment
     tick_bar_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Left);
-    // Controls/WinUIControls.xaml(307,20) Margin
+    // Controls/WinUIControls.xaml(311,20) Margin
     tick_bar_1.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
-    // Controls/WinUIControls.xaml(307,20) Column
+    // Controls/WinUIControls.xaml(311,20) Column
     tick_bar_1.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
-    // Controls/WinUIControls.xaml(307,20) RowSpan
+    // Controls/WinUIControls.xaml(311,20) RowSpan
     tick_bar_1.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(307,20) Placement
+    // Controls/WinUIControls.xaml(311,20) Placement
     tick_bar_1.set_template_value(::ferroui_controls::TickBar::placement_property(), ::ferroui_controls::TickBarPlacement::Right);
-    // Controls/WinUIControls.xaml(316,28) Ticks
+    // Controls/WinUIControls.xaml(320,28) Ticks
     rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_452)?;
-    rt::pop_parent_end_init(&context, &tick_bar_1, 307, 20)?;
-    // Controls/WinUIControls.xaml(322,20) Children
+    rt::pop_parent_end_init(&context, &tick_bar_1, 311, 20)?;
+    // Controls/WinUIControls.xaml(326,20) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(grid_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(322,20) Track
+    // Controls/WinUIControls.xaml(326,20) Track
     let track_0 = ::ferroui_controls::primitives::Track::new();
     track_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&track_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &track_0);
-    // Controls/WinUIControls.xaml(322,26) Name
-    rt::name_element(name_scope.as_ref(), &track_0, &track_0, "PART_Track", 322, 26)?;
-    // Controls/WinUIControls.xaml(322,20) Column
+    // Controls/WinUIControls.xaml(326,26) Name
+    rt::name_element(name_scope.as_ref(), &track_0, &track_0, "PART_Track", 326, 26)?;
+    // Controls/WinUIControls.xaml(326,20) Column
     track_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
-    // Controls/WinUIControls.xaml(322,20) ColumnSpan
+    // Controls/WinUIControls.xaml(326,20) ColumnSpan
     track_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(322,20) RowSpan
+    // Controls/WinUIControls.xaml(326,20) RowSpan
     track_0.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
-    // Controls/WinUIControls.xaml(326,26) Minimum
+    // Controls/WinUIControls.xaml(330,26) Minimum
     rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_453)?;
-    // Controls/WinUIControls.xaml(328,26) Value
+    // Controls/WinUIControls.xaml(332,26) Value
     let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
-    // Controls/WinUIControls.xaml(328,26) Mode
+    // Controls/WinUIControls.xaml(332,26) Mode
     ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_18, ::ferroui_base::data::BindingMode::TwoWay);
     let provided_29 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_18);
-    rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_29, 328, 26)?;
-    // Controls/WinUIControls.xaml(329,26) IsDirectionReversed
-    rt::bind_template_binding(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::is_direction_reversed_property(), rt::property(::ferroui_controls::Slider::is_direction_reversed_property()), 329, 26)?;
-    // Controls/WinUIControls.xaml(322,20) Orientation
+    rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_29, 332, 26)?;
+    // Controls/WinUIControls.xaml(333,26) IsDirectionReversed
+    rt::bind_template_binding(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::is_direction_reversed_property(), rt::property(::ferroui_controls::Slider::is_direction_reversed_property()), 333, 26)?;
+    // Controls/WinUIControls.xaml(326,20) Orientation
     track_0.set_template_value(::ferroui_controls::primitives::Track::orientation_property(), ::ferroui_base::layout::Orientation::Vertical);
-    // Controls/WinUIControls.xaml(332,24) DecreaseButton
-    // Controls/WinUIControls.xaml(332,24) RepeatButton
+    // Controls/WinUIControls.xaml(336,24) DecreaseButton
+    // Controls/WinUIControls.xaml(336,24) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     track_0.set_template_value(::ferroui_controls::primitives::Track::decrease_button_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Button>()));
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/WinUIControls.xaml(332,37) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 332, 37)?;
-    // Controls/WinUIControls.xaml(333,37) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(336,37) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_DecreaseButton", 336, 37)?;
+    // Controls/WinUIControls.xaml(337,37) Theme (setter chosen at run time)
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderVerticalDecreaseButtonStyle", 333, 37)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 333, position: 37 }, ::core::option::Option::Some(priority_22))?;
-    // Controls/WinUIControls.xaml(334,37) Background
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderVerticalDecreaseButtonStyle", 337, 37)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 337, position: 37 }, ::core::option::Option::Some(priority_22))?;
+    // Controls/WinUIControls.xaml(338,37) Background
     rt::bind_template_bindings(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_BINDINGS_454)?;
-    // Controls/WinUIControls.xaml(332,24) Focusable
+    // Controls/WinUIControls.xaml(336,24) Focusable
     repeat_button_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &repeat_button_0, 332, 24)?;
-    // Controls/WinUIControls.xaml(339,24) IncreaseButton
-    // Controls/WinUIControls.xaml(339,24) RepeatButton
+    rt::pop_parent_end_init(&context, &repeat_button_0, 336, 24)?;
+    // Controls/WinUIControls.xaml(343,24) IncreaseButton
+    // Controls/WinUIControls.xaml(343,24) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     track_0.set_template_value(::ferroui_controls::primitives::Track::increase_button_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Button>()));
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/WinUIControls.xaml(339,37) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 339, 37)?;
-    // Controls/WinUIControls.xaml(340,37) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(343,37) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_IncreaseButton", 343, 37)?;
+    // Controls/WinUIControls.xaml(344,37) Theme (setter chosen at run time)
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 340, 37)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 340, position: 37 }, ::core::option::Option::Some(priority_25))?;
-    // Controls/WinUIControls.xaml(339,24) Focusable
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderIncreaseButtonStyle", 344, 37)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 344, position: 37 }, ::core::option::Option::Some(priority_25))?;
+    // Controls/WinUIControls.xaml(343,24) Focusable
     repeat_button_1.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
-    rt::pop_parent_end_init(&context, &repeat_button_1, 339, 24)?;
-    // Controls/WinUIControls.xaml(343,22) Thumb
-    // Controls/WinUIControls.xaml(343,22) Thumb
+    rt::pop_parent_end_init(&context, &repeat_button_1, 343, 24)?;
+    // Controls/WinUIControls.xaml(347,22) Thumb
+    // Controls/WinUIControls.xaml(347,22) Thumb
     let thumb_0 = ::ferroui_controls::primitives::Thumb::new();
     thumb_0.begin_init();
     track_0.set_value(::ferroui_controls::primitives::Track::thumb_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&thumb_0)));
     rt::push_parent(&context, &thumb_0);
-    // Controls/WinUIControls.xaml(343,28) Name
-    rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "VerticalThumb", 343, 28)?;
-    // Controls/WinUIControls.xaml(344,28) Theme (setter chosen at run time)
+    // Controls/WinUIControls.xaml(347,28) Name
+    rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "VerticalThumb", 347, 28)?;
+    // Controls/WinUIControls.xaml(348,28) Theme (setter chosen at run time)
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 344, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 344, position: 28 }, ::core::option::Option::Some(priority_27))?;
-    // Controls/WinUIControls.xaml(345,28) DataContext (setter chosen at run time)
-    rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 345, 28)?;
-    // Controls/WinUIControls.xaml(346,28) Width
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "SliderThumbStyle", 348, 28)?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 348, position: 28 }, ::core::option::Option::Some(priority_27))?;
+    // Controls/WinUIControls.xaml(349,28) DataContext (setter chosen at run time)
+    rt::bind_template_binding(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::data_context_property(), rt::property(::ferroui_controls::primitives::RangeBase::value_property()), 349, 28)?;
+    // Controls/WinUIControls.xaml(350,28) Width
     rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_WINUICONTROLS_XAML_RESOURCES_457)?;
-    // Controls/WinUIControls.xaml(348,28) CornerRadius (setter chosen at run time)
+    // Controls/WinUIControls.xaml(352,28) CornerRadius (setter chosen at run time)
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 348, 28)?;
-    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 348, position: 28 }, ::core::option::Option::Some(priority_29))?;
-    rt::pop_parent_end_init(&context, &thumb_0, 343, 22)?;
-    rt::pop_parent_end_init(&context, &track_0, 322, 20)?;
-    rt::pop_parent_end_init(&context, &grid_2, 277, 18)?;
-    rt::pop_parent_end_init(&context, &grid_1, 271, 16)?;
-    rt::pop_parent_end_init(&context, &grid_0, 267, 14)?;
-    rt::pop_parent_end_init(&context, &data_validation_errors_0, 266, 12)?;
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), "ControlCornerRadius", 352, 28)?;
+    rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), value_4, &rt::ResourceChoice { name: "CornerRadius", member: "Border.CornerRadius", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::CornerRadius as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 352, position: 28 }, ::core::option::Option::Some(priority_29))?;
+    rt::pop_parent_end_init(&context, &thumb_0, 347, 22)?;
+    rt::pop_parent_end_init(&context, &track_0, 326, 20)?;
+    rt::pop_parent_end_init(&context, &grid_2, 281, 18)?;
+    rt::pop_parent_end_init(&context, &grid_1, 275, 16)?;
+    rt::pop_parent_end_init(&context, &grid_0, 271, 14)?;
+    rt::pop_parent_end_init(&context, &data_validation_errors_0, 270, 12)?;
     ::core::result::Result::Ok(rt::to_value(data_validation_errors_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(432,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(436,4)` (a template or a deferred resource).
 #[optimize(size)]
 fn build_controls_winuicontrols_xaml_deferred_460(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(432,4) ControlTheme
+    // Controls/WinUIControls.xaml(436,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_460_THEME)
 }
 
