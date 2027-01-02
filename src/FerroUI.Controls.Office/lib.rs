@@ -29,6 +29,7 @@
 extern crate self as ferroui_controls_office;
 
 mod automation;
+mod automation_text;
 mod charts;
 mod diagram_outline;
 mod diagrams;
@@ -52,6 +53,7 @@ mod tiles;
 mod word_icons;
 
 pub use automation::{AutomationParts, PartAutomationPeer, PartChoice, PartState, PartsAutomationPeer};
+pub use automation_text::AutomationText;
 pub use charts::{
     chart_colors, chart_elements, chart_families, chart_labels, chart_layouts, chart_part_name, chart_styles,
     chart_tile, colors_tile, label_position_name, sample_chart, ChartChoice, ChartElement, ChartFamilyKinds,

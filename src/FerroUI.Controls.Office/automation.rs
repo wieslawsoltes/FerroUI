@@ -1,6 +1,7 @@
 //! Automation of controls that draw what is in them: a peer for the control, and one for each of
 //! its parts, so that a screen reader finds the shapes of a slide or the tiles of a gallery.
 
+use crate::automation_text::{AutomationText, PartsText};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::{ferro_class, instantiate, BoxedValue, FerroObjectImpl, ObjectType, Rect, Ref, WeakRef};
 use ferroui_controls::automation::peers::{
@@ -8,13 +9,14 @@ use ferroui_controls::automation::peers::{
     ControlAutomationPeerImpl,
 };
 use ferroui_controls::automation::provider::{
-    IInvokeProvider, ISelectionItemProvider, ISelectionProvider, IValueProvider, ProviderError,
+    install_text_caret_ops, IInvokeProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider, ITextProvider2,
+    IValueProvider, ProviderError,
 };
 use ferroui_controls::automation::{
     AutomationError, ElementNotEnabledError, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers,
 };
 use ferroui_controls::Control;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 /// The handle through which a peer implements a provider contract. The one of the controls crate
@@ -99,6 +101,11 @@ pub trait AutomationParts {
     }
 
     fn bring_into_view(&self, _part: u64) {}
+
+    /// The text of the whole control, when there is one that can be read letter by letter.
+    fn text(&self) -> Option<Rc<dyn AutomationText>> {
+        None
+    }
 }
 
 /// The automation peer of a control that draws its parts.
@@ -111,6 +118,7 @@ pub struct PartsAutomationPeer {
     peers: RefCell<Vec<Ref<PartAutomationPeer>>>,
     /// The parts and the selected ones, as the client was told.
     told: RefCell<(Vec<u64>, Vec<u64>)>,
+    text: OnceCell<Option<Rc<PartsText>>>,
 }
 
 ferro_class!(PartsAutomationPeer: ControlAutomationPeer);
@@ -148,6 +156,14 @@ impl AutomationPeerImpl for PartsAutomationPeer {
         if provider_type == ValueType::of::<Rc<dyn ISelectionProvider>>() && !this.has_selection() {
             return None;
         }
+        if provider_type == ValueType::of::<Rc<dyn ITextProvider>>() {
+            let text: Rc<dyn ITextProvider> = this.text()?;
+            return Some(Rc::new(text));
+        }
+        if provider_type == ValueType::of::<Rc<dyn ITextProvider2>>() {
+            let text: Rc<dyn ITextProvider2> = this.text()?;
+            return Some(Rc::new(text));
+        }
         Self::parent_get_provider_core(this, provider_type)
     }
 }
@@ -160,8 +176,11 @@ impl PartsAutomationPeer {
             parts,
             peers: RefCell::default(),
             told: RefCell::default(),
+            text: OnceCell::new(),
         });
         *this.told.borrow_mut() = this.parts_now();
+        // A bridge asks whether there is text when it wraps the peer.
+        this.text();
         this
     }
 
@@ -204,6 +223,20 @@ impl PartsAutomationPeer {
             }
         }
         self.raise_property_changed_event(SelectionPatternIdentifiers::selection_property(), None, None);
+    }
+
+    fn text(&self) -> Option<Rc<PartsText>> {
+        let text = self.text.get_or_init(|| {
+            let source = self.parts.text()?;
+            // The caret gets to screen readers this way.
+            install_text_caret_ops();
+            Some(PartsText::new(&self.to_ref(), source))
+        });
+        text.clone()
+    }
+
+    pub(crate) fn peer_of_part(&self, part: u64) -> Ref<AutomationPeer> {
+        self.peer_of(part, None).upcast()
     }
 
     fn forget_lost(&self) {
@@ -391,6 +424,10 @@ impl AutomationPeerImpl for PartAutomationPeer {
 }
 
 impl PartAutomationPeer {
+    pub(crate) fn part(&self) -> u64 {
+        self.part
+    }
+
     fn control(&self) -> Option<Ref<Control>> {
         self.owner.upgrade().and_then(|owner| owner.try_owner())
     }

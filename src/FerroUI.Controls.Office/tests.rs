@@ -25,7 +25,7 @@ const NONE: RawInputModifiers = RawInputModifiers::NONE;
 
 /// Runs a test in the one application of the tests, one after the other.
 #[track_caller]
-fn run(test: impl FnOnce() + Send + 'static) {
+pub(crate) fn run(test: impl FnOnce() + Send + 'static) {
     static SESSION: OnceLock<Arc<HeadlessUnitTestSession>> = OnceLock::new();
     let session = SESSION.get_or_init(|| {
         HeadlessUnitTestSession::start_new(|| {
@@ -39,7 +39,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     session.dispatch(test, CancellationToken::none()).wait().expect("the test runs to its end");
 }
 
-fn window_with(control: impl IntoRef<Control>) -> Ref<Window> {
+pub(crate) fn window_with(control: impl IntoRef<Control>) -> Ref<Window> {
     let window = Window::new();
     window.set_width(600.0);
     window.set_height(700.0);
