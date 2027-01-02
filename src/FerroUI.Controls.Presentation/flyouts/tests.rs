@@ -3,7 +3,7 @@
 use super::EditorFlyout as F;
 use crate::commands::EditorCommand;
 use crate::editor::PresentationEditor;
-use crate::tests::{run, session, settle, window_with, Stage, NONE, PICTURE};
+use crate::tests::{run, session, settle, video, window_with, Stage, NONE, PICTURE};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{ObjectType, Point, Ref, StaticType, Visual};
 use ferroui_controls::{Button, Control, MenuFlyout, TextBlock};
@@ -185,6 +185,9 @@ fn every_flyout_has_something_for_its_selection() {
                 }
                 F::InsertPlaceholder => {
                     editors.stage.session.edit(|editor| editor.show_masters(true));
+                }
+                F::MediaStart | F::MediaVolume => {
+                    editors.stage.session.edit(|editor| editor.insert_media(&video(), "Video", None));
                 }
                 F::DeleteComments => {
                     editors.stage.session.edit(|editor| editor.add_comment("A", "A", "Text"));

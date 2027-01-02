@@ -421,6 +421,10 @@ pub struct MediaNode {
     pub repeat: Repeat,
     /// Whether its picture is seen when it does not play.
     pub shows_when_stopped: bool,
+    /// Whether it goes back to its start when it is over.
+    pub rewinds: bool,
+    /// Whether a video covers the whole screen while it plays.
+    pub is_full_screen: bool,
     node: Arc<Element>,
 }
 
@@ -439,6 +443,8 @@ impl MediaNode {
                 _ => Repeat::Times(time(node, "repeatCount").map_or(1.0, |count| count / 1_000.0)),
             },
             shows_when_stopped: media.flag("showWhenStopped").unwrap_or(true),
+            rewinds: node.attr("fill") == Some("remove"),
+            is_full_screen: element.flag("fullScrn").unwrap_or(false),
             node: Arc::new(element.clone()),
         })
     }
@@ -456,18 +462,26 @@ impl MediaNode {
             slides: 1,
             repeat: Repeat::Times(1.0),
             shows_when_stopped: true,
+            rewinds: false,
+            is_full_screen: false,
             node: Arc::new(element),
         }
     }
 
     fn write(&self) -> Element {
         let mut element = Element::clone(&self.node);
+        if self.is_video {
+            element.put_flag("fullScrn", self.is_full_screen.then_some(true));
+        }
         if let Some(media) = element.child_mut(Ns::P, "cMediaNode") {
             media.put("vol", Some((self.volume.clamp(0.0, 1.0) * 100_000.0).round()));
             media.put_flag("mute", self.is_mute.then_some(true));
             media.put("numSld", (self.slides != 1).then_some(self.slides));
             media.put_flag("showWhenStopped", (!self.shows_when_stopped).then_some(false));
             if let Some(node) = media.child_mut(Ns::P, "cTn") {
+                if self.rewinds != (node.attr("fill") == Some("remove")) {
+                    node.put("fill", Some(if self.rewinds { "remove" } else { "hold" }));
+                }
                 node.put(
                     "repeatCount",
                     match self.repeat {

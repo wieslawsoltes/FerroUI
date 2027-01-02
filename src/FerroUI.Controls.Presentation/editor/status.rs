@@ -11,7 +11,7 @@ use ferroui_drawingml::text::{
     Autofit, Bullet, StrikeKind, TextAlignment, TextAnchor, TextSpacing, TextWrap, UnderlineKind, VerticalText,
 };
 use ferroui_openxml_charts::Part;
-use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, SnapOptions, TextFormat};
+use ferroui_presentation::edit::{DefaultKind, DiagramFormat, Editor, MediaPlayback, SnapOptions, TextFormat};
 use ferroui_presentation::model::{PlaceholderKind, Shape, ShapeContent, ShapeLock, SheetRef};
 use ferroui_presentation::transition::{Transition, TransitionKind};
 use std::sync::Arc;
@@ -48,6 +48,19 @@ pub struct DiagramStatus {
     pub can_have_picture: bool,
 }
 
+/// The state of the selected sounds and videos.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediaStatus {
+    /// How the first one of them plays.
+    pub playback: MediaPlayback,
+    pub has_video: bool,
+    /// Whether it is a sound that plays behind everything.
+    pub is_in_background: bool,
+    /// Whether the editor can play it, and does.
+    pub can_play: bool,
+    pub is_playing: bool,
+}
+
 /// The state of an editor for its commands.
 #[derive(Clone, Debug)]
 pub struct EditorStatus {
@@ -72,6 +85,8 @@ pub struct EditorStatus {
     pub chart: Option<ChartStatus>,
     /// The selected SmartArt graphic, when it can be changed, also when a shape in it is selected.
     pub diagram: Option<DiagramStatus>,
+    /// The sounds and videos among the selected shapes.
+    pub media: Option<MediaStatus>,
     /// Whether the text of the selected shape can become a SmartArt graphic.
     pub can_become_diagram: bool,
     /// What new shapes of a kind can look like the selected one.
@@ -180,6 +195,13 @@ impl EditorStatus {
                     format,
                     has_node: editor.diagram_node().is_some(),
                     can_have_picture: editor.can_have_diagram_picture(),
+                }),
+                media: editor.media_playback().map(|playback| MediaStatus {
+                    playback,
+                    has_video: editor.selected_media().iter().any(|(_, is_video)| *is_video),
+                    is_in_background: editor.plays_in_background(),
+                    can_play: owner.can_play_media(),
+                    is_playing: owner.is_playing_media(),
                 }),
                 default_kind: editor.default_kind(),
                 can_become_diagram: matches!(shapes[..], [ref shape] if can_become_diagram(editor, shape)),
@@ -296,6 +318,7 @@ impl EditorStatus {
             C::PreviewTransition => return has_slide && self.transition.kind != TransitionKind::None,
             C::PreviewAnimations => return self.effects.0 > 0,
             C::SelectTable | C::SelectRow | C::SelectColumn => return self.table.is_some(),
+            C::PlayMedia => return has_slide && self.media.as_ref().is_some_and(|media| media.can_play),
             C::AlignToSlide => return self.is_sheet_shown(),
             // What changes the document.
             C::EncryptWithPassword | C::ModifyPassword | C::MarkAsFinal => true,
@@ -377,6 +400,11 @@ impl EditorStatus {
             C::Crop => self.is_cropping || (self.shapes.len() == 1 && self.has_pictures()),
             C::ChangePicture | C::ResetPicture | C::ResetPictureSize => self.has_pictures(),
             C::CompressPictures | C::SetTransparentColor => self.has_pictures(),
+            C::TrimMedia | C::PlayAcrossSlides | C::LoopMedia | C::RewindMedia | C::HideMedia | C::MuteMedia => {
+                self.media.is_some()
+            }
+            C::PlayFullScreen => self.media.as_ref().is_some_and(|media| media.has_video),
+            C::PlayInBackground => self.media.as_ref().is_some_and(|media| !media.has_video),
             C::InsertRowAbove | C::InsertRowBelow | C::InsertColumnLeft | C::InsertColumnRight => self.table.is_some(),
             C::DeleteRows | C::DeleteColumns | C::DeleteTable | C::DistributeRows => self.table.is_some(),
             C::DistributeColumns | C::HeaderRow | C::TotalRow | C::BandedRows | C::FirstColumn => self.table.is_some(),
@@ -412,6 +440,7 @@ impl EditorStatus {
         let spaced = |percent| has_text && paragraph.line_spacing == Some(TextSpacing::Percent(percent * 1_000));
         let columns = |count| has_text && body.columns.unwrap_or(1).max(1) == count;
         let table = |flag: fn(&TableProperties) -> bool| self.table.as_ref().is_some_and(|(table, _)| flag(table));
+        let plays = |flag: fn(&MediaPlayback) -> bool| self.media.as_ref().is_some_and(|media| flag(&media.playback));
         let all = |is: fn(&Arc<Shape>) -> bool| !self.shapes.is_empty() && self.shapes.iter().all(is);
         match command {
             C::Bold => characters.bold == Some(true),
@@ -465,6 +494,14 @@ impl EditorStatus {
             C::LockAspectRatio => all(|shape| shape.is_locked(ShapeLock::ChangeAspect)),
             C::Crop => self.is_cropping,
             C::EditPoints => self.is_editing_points,
+            C::PlayMedia => self.media.as_ref().is_some_and(|media| media.is_playing),
+            C::PlayInBackground => self.media.as_ref().is_some_and(|media| media.is_in_background),
+            C::PlayAcrossSlides => plays(|playback| playback.slides > 1),
+            C::LoopMedia => plays(|playback| playback.is_looped),
+            C::RewindMedia => plays(|playback| playback.rewinds),
+            C::HideMedia => plays(|playback| playback.is_hidden),
+            C::PlayFullScreen => plays(|playback| playback.is_full_screen),
+            C::MuteMedia => plays(|playback| playback.is_mute),
             C::HeaderRow => table(|table| table.first_row),
             C::TotalRow => table(|table| table.last_row),
             C::BandedRows => table(|table| table.banded_rows),
@@ -565,6 +602,14 @@ impl EditorStatus {
                 | C::BandedColumns
                 | C::NormalView
                 | C::OutlineView
+                | C::PlayMedia
+                | C::PlayInBackground
+                | C::PlayAcrossSlides
+                | C::LoopMedia
+                | C::RewindMedia
+                | C::HideMedia
+                | C::PlayFullScreen
+                | C::MuteMedia
                 | C::SorterView
                 | C::NotesPageView
                 | C::MasterView

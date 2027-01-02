@@ -4,7 +4,7 @@ use super::Editor;
 use crate::model::Shape;
 use crate::render::LaidShape;
 use crate::timing::ChartBuild as B;
-use crate::timing::{ChartBuild, Effect, EffectOption, Interaction, Preset, Target, Timing, Trigger};
+use crate::timing::{ChartBuild, Effect, EffectClass, EffectOption, Interaction, Preset, Target, Timing, Trigger};
 use ferroui_drawingml::fill::Fill;
 use ferroui_openxml::SmallStr;
 use std::rc::Rc;
@@ -165,7 +165,10 @@ impl Editor {
             });
         };
         self.change_timing("Animation", |timing| {
-            let is_own = |effect: &Effect| effect.target.shape().is_some_and(|id| ids.contains(&id));
+            // What plays a sound or a video stays.
+            let is_own = |effect: &Effect| {
+                effect.class != EffectClass::Media && effect.target.shape().is_some_and(|id| ids.contains(&id))
+            };
             // A new effect has the place of the one before.
             let place = timing.effects.iter().position(is_own).filter(|_| !adds).unwrap_or(timing.effects.len());
             if !adds {

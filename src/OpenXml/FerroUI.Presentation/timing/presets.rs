@@ -773,6 +773,24 @@ impl Effect {
         Self::from_behaviors(&target, EffectClass::Media, preset, 0, trigger, vec![behavior])
     }
 
+    /// What it does with a sound or a video, when it is for one.
+    pub fn media_command(&self) -> Option<MediaCommand> {
+        self.behaviors.iter().find_map(|behavior| match &behavior.kind {
+            super::BehaviorKind::Command { command } => match command.trim() {
+                "stop" => Some(MediaCommand::Stop),
+                "togglePause" | "pause" | "resume" => Some(MediaCommand::Pause),
+                command => command.starts_with("playFrom").then_some(MediaCommand::Play),
+            },
+            _ => None,
+        })
+    }
+
+    /// What it is called: the name of its preset.
+    pub fn name(&self) -> &'static str {
+        let preset = Preset::of(self).map(|preset| preset.name);
+        preset.or_else(|| self.media_command().map(MediaCommand::name)).unwrap_or("Custom")
+    }
+
     /// Another path for a motion.
     pub fn set_path(&mut self, path: &str) {
         self.behaviors = self
@@ -896,4 +914,16 @@ pub enum MediaCommand {
     Play,
     Pause,
     Stop,
+}
+
+impl MediaCommand {
+    pub const ALL: [Self; 3] = [Self::Play, Self::Pause, Self::Stop];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Play => "Play",
+            Self::Pause => "Pause",
+            Self::Stop => "Stop",
+        }
+    }
 }

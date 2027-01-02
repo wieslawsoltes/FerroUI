@@ -107,6 +107,16 @@ pub struct Connection {
     pub site: u32,
 }
 
+/// What is cut off a sound or a video at its start and its end, and how long it takes to fade in and
+/// out. All of it is in milliseconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MediaCut {
+    pub start: f64,
+    pub end: f64,
+    pub fade_in: f64,
+    pub fade_out: f64,
+}
+
 /// A sound or a video of a shape.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Media {
@@ -115,10 +125,11 @@ pub struct Media {
     pub link: Option<SmallStr>,
     /// The relationship of the embedded file.
     pub embedded: Option<SmallStr>,
-    /// What is cut off at the start and the end, in milliseconds.
-    pub trim_start: f64,
-    pub trim_end: f64,
+    pub cut: MediaCut,
 }
+
+/// The extension with the embedded file of a sound or a video.
+const EMBEDDED_MEDIA: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
 
 /// A shape with everything it says itself. What it does not say, it takes from the layout and the
 /// master of its slide (see [`SheetContext`](super::SheetContext)).
@@ -654,23 +665,51 @@ impl Shape {
 
     /// The sound or the video of the shape.
     pub fn media(&self) -> Option<Media> {
-        const EMBEDDED: &str = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
         let file = self.application.elements().find(|child| {
             matches!(&*child.local, "audioFile" | "videoFile" | "quickTimeFile" | "wavAudioFile" | "audioCd")
         })?;
         let extension = self
             .application
             .child_local("extLst")
-            .and_then(|extensions| ferroui_drawingml::xml::extension(extensions, EMBEDDED));
-        let trim = extension.and_then(|media| media.child_local("trim"));
-        let time = |name| trim.and_then(|trim| trim.attr(name)?.trim().parse().ok()).unwrap_or(0.0);
+            .and_then(|extensions| ferroui_drawingml::xml::extension(extensions, EMBEDDED_MEDIA));
+        let time = |element: &str, name: &str| {
+            let value = extension.and_then(|media| media.child_local(element)?.attr(name)?.trim().parse().ok());
+            value.filter(|time: &f64| time.is_finite() && *time > 0.0).unwrap_or(0.0)
+        };
         Some(Media {
             is_video: matches!(&*file.local, "videoFile" | "quickTimeFile"),
             link: file.attr_ns(Ns::R, "link").or_else(|| file.attr_ns(Ns::R, "embed")).map(SmallStr::new),
             embedded: extension.and_then(|media| media.attr_ns(Ns::R, "embed")).map(SmallStr::new),
-            trim_start: time("st"),
-            trim_end: time("end"),
+            cut: MediaCut {
+                start: time("trim", "st"),
+                end: time("trim", "end"),
+                fade_in: time("fade", "in"),
+                fade_out: time("fade", "out"),
+            },
         })
+    }
+
+    /// Cuts the embedded sound or video. Returns whether there is one.
+    pub fn set_media_cut(&mut self, cut: MediaCut) -> bool {
+        const ORDER: [&str; 4] = ["trim", "fade", "bmkLst", "extLst"];
+        let application = Arc::make_mut(&mut self.application);
+        let extensions = application.elements_mut().find(|child| child.local == "extLst");
+        let extension = extensions.and_then(|extensions| {
+            extensions.elements_mut().find(|extension| extension.attr("uri") == Some(EMBEDDED_MEDIA))
+        });
+        let media = extension.and_then(|extension| extension.elements_mut().find(|child| child.local == "media"));
+        let Some(media) = media else { return false };
+        for (name, values) in
+            [("trim", [("st", cut.start), ("end", cut.end)]), ("fade", [("in", cut.fade_in), ("out", cut.fade_out)])]
+        {
+            let mut element = Element::new(Ns::P14, name);
+            let is_there = values.iter().any(|(_, time)| *time > 0.0);
+            for (attribute, time) in values.into_iter().filter(|(_, time)| *time > 0.0) {
+                element.set_attr(Ns::NONE, attribute, ((time * 10.0).round() / 10.0).to_string());
+            }
+            set_child(media, &ORDER, &[name], is_there.then_some(element));
+        }
+        true
     }
 
     /// Makes the shape a sound or a video. Both relationships are of the same file: the first one
@@ -679,7 +718,7 @@ impl Shape {
         let name = if is_video { "videoFile" } else { "audioFile" };
         let file = Element::new(Ns::A, name).with_attr_ns(Ns::R, "link", link);
         let media = Element::new(Ns::P14, "media").with_attr_ns(Ns::R, "embed", embedded);
-        let extension = p("ext").with_attr("uri", "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}").with_child(media);
+        let extension = p("ext").with_attr("uri", EMBEDDED_MEDIA).with_child(media);
         let application = Arc::make_mut(&mut self.application);
         const ORDER: [&str; 5] = ["ph", "audioFile", "videoFile", "custDataLst", "extLst"];
         set_child(application, &ORDER, &["audioFile", "videoFile"], Some(file));

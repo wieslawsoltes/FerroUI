@@ -11,9 +11,9 @@ mod tests;
 pub use action::LinkAction;
 pub use settings::{ShowKind, ShowSettings, ShowSlides};
 
-use crate::model::Presentation;
+use crate::model::{Presentation, Sheet};
 use crate::render::{FieldValues, LaidShape, LaidSheet, RenderOptions, SlideRenderer, States};
-use crate::timing::{Behavior, BehaviorKind, Moment, Repeat, State, Target, Timeline, Timing};
+use crate::timing::{Behavior, BehaviorKind, MediaNode, Moment, State, Target, Timeline, Timing};
 use crate::transition::{Frame, Transition, TransitionKind, TransitionSound};
 use ferroui_drawingml::drawing::Scene;
 use ferroui_drawingml::text::{CharacterProperties, Hyperlink};
@@ -132,6 +132,8 @@ struct Stage {
     transition: Transition,
     /// The time the slide was whole for the first time.
     since: f64,
+    /// The sounds and videos of the slide that play.
+    playing: Vec<u32>,
 }
 
 impl Stage {
@@ -147,12 +149,27 @@ impl Stage {
                 }
             }
         }
+        hide_media(&self.timing, &self.playing, &mut states);
         states.retain(|_, state| *state != State::default());
         states
     }
 
     fn is_visible(&self, states: &States, shape: u32) -> bool {
         states.get(&Target::Shape(shape)).is_none_or(|state| !state.is_gone())
+    }
+}
+
+/// The sounds and videos of a slide that are not seen while they do not play.
+fn hidden_media(timing: &Timing) -> impl Iterator<Item = &MediaNode> {
+    timing.media.iter().filter(|media| !media.shows_when_stopped)
+}
+
+/// Hides the videos that do not play, when they are not to be seen then. Of a sound, the same
+/// choice hides its symbol in the whole show.
+fn hide_media(timing: &Timing, playing: &[u32], states: &mut States) {
+    for media in hidden_media(timing) {
+        let is_seen = media.is_video && playing.contains(&media.shape);
+        states.entry(Target::Shape(media.shape)).or_default().is_visible &= is_seen;
     }
 }
 
@@ -351,6 +368,16 @@ impl SlideShow {
         }
     }
 
+    /// The animations of a slide. Without them there is still how its sounds and videos play.
+    fn timing_of(&self, slide: &Sheet) -> Timing {
+        let mut timing = slide.timing.as_deref().map(Timing::read).unwrap_or_default();
+        if !self.settings.has_animation {
+            timing.effects.clear();
+            timing.interactions.clear();
+        }
+        timing
+    }
+
     /// Goes to a place in the order. Backwards, a slide is seen with everything that happened on it.
     fn show(&mut self, renderer: &SlideRenderer, position: usize, has_transition: bool, is_backward: bool) {
         self.curtain = Curtain::None;
@@ -372,8 +399,7 @@ impl SlideShow {
         };
         let slide = self.presentation.slide(index);
         let sheet = self.lay_out(renderer, index);
-        let timing = slide.timing.as_deref().filter(|_| self.settings.has_animation).map(Timing::read);
-        let timing = timing.unwrap_or_default();
+        let timing = self.timing_of(&slide);
         let timeline = |effects: &[_]| Timeline::new(effects, Some(&*slide));
         let mut main = Track::new(timeline(&timing.effects));
         let clicked = timing
@@ -404,7 +430,8 @@ impl SlideShow {
         }
         self.viewed.push(index);
         self.events.push(ShowEvent::Slide(index));
-        self.stage = Some(Stage { index, sheet, timing, main, clicked, transition, since: self.now + duration });
+        let since = self.now + duration;
+        self.stage = Some(Stage { index, sheet, timing, main, clicked, transition, since, playing: Vec::new() });
         if duration > 0.0 {
             self.passing = Some(Passing { before, kind, start: self.now, duration, frame: None, drawn: None });
         } else {
@@ -658,6 +685,11 @@ impl SlideShow {
         }
     }
 
+    /// Starts the sound or the video of a shape, or stops it.
+    pub fn play(&mut self, shape: u32) {
+        self.events.push(ShowEvent::Media { shape, command: MediaRequest::Toggle });
+    }
+
     /// The slides in the order they were seen.
     pub fn viewed(&self) -> &[usize] {
         &self.viewed
@@ -774,11 +806,16 @@ impl SlideShow {
         }
     }
 
-    /// The sounds and videos of the slide that go on when the next slide comes, with the number of
-    /// slides they play for.
-    pub fn media(&self) -> Vec<(u32, u32, Repeat)> {
-        let nodes = self.stage.iter().flat_map(|stage| &stage.timing.media);
-        nodes.map(|media| (media.shape, media.slides, media.repeat)).collect()
+    /// How the sound or the video of a shape of the slide plays.
+    pub fn media(&self, shape: u32) -> Option<&MediaNode> {
+        self.stage.as_ref()?.timing.media.iter().find(|media| media.shape == shape)
+    }
+
+    /// Says which sounds and videos of the slide play now: some are not seen while they do not.
+    pub fn set_playing(&mut self, shapes: Vec<u32>) {
+        if let Some(stage) = &mut self.stage {
+            stage.playing = shapes;
+        }
     }
 
     /// The size of the slides.
@@ -791,9 +828,10 @@ impl SlideShow {
     /// draws the slide can keep them apart from the others.
     pub fn animated_shapes(&self) -> FxHashSet<u32> {
         let Some(stage) = &self.stage else { return FxHashSet::default() };
+        let hidden = hidden_media(&stage.timing).map(|media| media.shape);
         let tracks = std::iter::once(&stage.main).chain(stage.clicked.iter().map(|(_, track)| track));
         let effects = tracks.flat_map(|track| &track.timeline.steps).flat_map(|step| &step.effects);
-        effects.filter_map(|scheduled| scheduled.effect.target.shape()).collect()
+        effects.filter_map(|scheduled| scheduled.effect.target.shape()).chain(hidden).collect()
     }
 
     /// What is seen when the effects of the next click are over, or the next slide as it starts:
@@ -806,13 +844,16 @@ impl SlideShow {
         };
         let started = stage.main.started.len();
         if started < stage.main.timeline.steps.len() {
-            return Some((Rc::clone(&stage.sheet), base(&stage.sheet, &stage.main.timeline, started + 1)));
+            let mut states = base(&stage.sheet, &stage.main.timeline, started + 1);
+            hide_media(&stage.timing, &stage.playing, &mut states);
+            return Some((Rc::clone(&stage.sheet), states));
         }
         let index = self.next_slide()?;
         let (slide, sheet) = (self.presentation.slide(index), self.lay_out(renderer, index));
-        let timing = slide.timing.as_deref().filter(|_| self.settings.has_animation).map(Timing::read);
-        let track = Track::new(Timeline::new(&timing.unwrap_or_default().effects, Some(&*slide)));
-        let states = base(&sheet, &track.timeline, track.automatic());
+        let timing = self.timing_of(&slide);
+        let track = Track::new(Timeline::new(&timing.effects, Some(&*slide)));
+        let mut states = base(&sheet, &track.timeline, track.automatic());
+        hide_media(&timing, &[], &mut states);
         Some((sheet, states))
     }
 

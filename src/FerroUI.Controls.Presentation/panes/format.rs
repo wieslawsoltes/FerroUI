@@ -16,8 +16,8 @@ use ferroui_drawingml::line::Line;
 use ferroui_drawingml::picture::PictureEffect;
 use ferroui_drawingml::text::{Autofit, BodyProperties, CharacterProperties, TextAnchor, TextWrap, VerticalText};
 use ferroui_openxml::units::{EMU_PER_INCH, EMU_PER_POINT};
-use ferroui_presentation::edit::Editor;
-use ferroui_presentation::model::{Background, Shape, ShapeLock};
+use ferroui_presentation::edit::{Editor, MediaPlayback, MediaStart};
+use ferroui_presentation::model::{Background, MediaCut, Shape, ShapeLock};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -66,6 +66,7 @@ impl FormatPane {
         add_bevel(&form);
         add_rotation(&form);
         add_picture(&form);
+        add_playback(&form);
         add_size(&form);
         add_characters(&form);
         add_bullets(&form);
@@ -186,6 +187,75 @@ fn corrections(shape: &Shape) -> Option<(i32, i32)> {
         _ => None,
     });
     Some(found.unwrap_or_default())
+}
+
+/// How the selected sounds and videos play in a show.
+fn add_playback(form: &Form) {
+    let part = form.section("Playback", true, |editor| !editor.selected_media().is_empty());
+    // The names of the menu are too long here.
+    let starts = MediaStart::ALL.map(|start| match start {
+        MediaStart::InClickSequence => "In sequence",
+        MediaStart::Automatically => "Automatic",
+        MediaStart::WhenClicked => "On click",
+    });
+    part.choice(
+        "Start",
+        &starts,
+        |editor| {
+            let start = editor.media_playback()?.start;
+            MediaStart::ALL.iter().position(|known| *known == start)
+        },
+        |editor, index| {
+            let Some(start) = MediaStart::ALL.get(index).copied() else { return };
+            editor.change_media_playback("Start", |playback| playback.start = start);
+        },
+    );
+    part.number(
+        "Volume",
+        Number::PERCENT,
+        |editor| Some(editor.media_playback()?.volume * 100.0),
+        |editor, value| {
+            editor.change_media_playback("Volume", |playback| playback.volume = value / 100.0);
+        },
+    );
+    type Part = fn(&mut MediaPlayback) -> &mut bool;
+    let check = |label: &'static str, part_of: Part| {
+        part.check(
+            label,
+            move |editor| editor.media_playback().map(|mut playback| *part_of(&mut playback)),
+            move |editor, value| {
+                editor.change_media_playback(label, |playback| *part_of(playback) = value);
+            },
+        );
+    };
+    check("Mute", |playback| &mut playback.is_mute);
+    type Time = fn(&mut MediaCut) -> &mut f64;
+    let time = |label: &'static str, name: &'static str, part_of: Time| {
+        part.number(
+            label,
+            Number::SECONDS,
+            move |editor| editor.media_playback().map(|mut playback| *part_of(&mut playback.cut) / 1_000.0),
+            move |editor, value| {
+                editor.change_media_playback(name, |playback| *part_of(&mut playback.cut) = value * 1_000.0);
+            },
+        );
+    };
+    time("Cut off at the start", "Trim", |cut| &mut cut.start);
+    time("Cut off at the end", "Trim", |cut| &mut cut.end);
+    time("Fade in", "Fade", |cut| &mut cut.fade_in);
+    time("Fade out", "Fade", |cut| &mut cut.fade_out);
+    part.check(
+        "Play across slides",
+        |editor| Some(editor.media_playback()?.slides > 1),
+        |editor, value| {
+            let slides = if value { MediaPlayback::ALL_SLIDES } else { 1 };
+            editor.change_media_playback("Play Across Slides", |playback| playback.slides = slides);
+        },
+    );
+    check("Loop until stopped", |playback| &mut playback.is_looped);
+    check("Rewind after playing", |playback| &mut playback.rewinds);
+    check("Hide while not playing", |playback| &mut playback.is_hidden);
+    check("Play full screen", |playback| &mut playback.is_full_screen);
 }
 
 fn add_picture(form: &Form) {

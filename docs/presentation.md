@@ -60,6 +60,7 @@ the kind of file has none. `Presentation::open_with_password` opens an encrypted
 | SmartArt | Shown from the drawing that is saved with it until it is changed; then it is laid out anew, and its data and drawing are written. |
 | Transitions | Every transition of PowerPoint, with Morph. |
 | Animations | Entrance, emphasis, exit, motion paths, triggers, builds of text, charts and SmartArt, media. |
+| Video and audio | What starts them, volume, trim, fades, loop, rewind, full screen, over how many slides they play, and whether they hide while they do not. Bookmarks are kept. |
 | What is kept only | Macros, and ActiveX controls, embedded OLE objects and 3-D models, whose picture is shown. |
 
 ## 3. Controls
@@ -142,7 +143,7 @@ Each theme of FerroUI has the styles of the controls: `PresentationFluentTheme`,
 
 | Feature | What it adds |
 |---------|--------------|
-| `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`. |
+| `media` | `MediaElementPlayers`: the sounds and videos of a show through the media controls. Without it, an application gives its own `ShowPlayer`, and `ShowMediaFile` says how each one plays. |
 
 ## 4. Drawing
 

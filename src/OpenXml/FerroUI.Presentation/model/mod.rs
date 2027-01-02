@@ -33,6 +33,6 @@ pub(crate) use paper::CORNERS;
 pub use placeholder::{Placeholder, PlaceholderKind, PlaceholderSize};
 pub use presentation::{Presentation, SheetRef};
 pub use scale::SizeMode;
-pub use shape::{Connection, Media, Shape, ShapeContent, ShapeLock};
+pub use shape::{Connection, Media, MediaCut, Shape, ShapeContent, ShapeLock};
 pub use sheet::{Background, Sheet, SheetKind, TextStyles};
 pub(crate) use template::NEW_TITLE;

@@ -16,7 +16,7 @@ use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_presentation::edit::Selection;
+use ferroui_presentation::edit::{MediaFile, Selection};
 use ferroui_presentation::model::Presentation;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
@@ -155,6 +155,20 @@ fn what_is_selected_brings_its_tab() {
         stage.session().edit(|editor| editor.insert_diagram(LayoutKind::BasicProcess, &[(0, "One"), (0, "Two")]));
         settle();
         assert!(has("diagramDesign") && has("shape") && !has("chartDesign"));
+        let poster: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"/>"#;
+        let sound = MediaFile {
+            data: vec![0; 4].into(),
+            extension: "mp3".into(),
+            content_type: "audio/mpeg".into(),
+            is_video: false,
+            size: ferroui_base::Size::new(96.0, 96.0),
+            poster: poster.into(),
+        };
+        stage.session().edit(|editor| editor.insert_media(&sound, "Music", None));
+        settle();
+        assert!(has("playback") && has("picture") && !has("diagramDesign"));
+        stage.editor().execute(EditorCommand::PlayInBackground);
+        assert!(stage.editor().status().unwrap().is_checked(EditorCommand::PlayInBackground));
         // What an equation is built of is at hand when one is begun.
         stage.editor().execute(EditorCommand::InsertEquation);
         settle();

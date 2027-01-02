@@ -25,7 +25,7 @@ use ferroui_base::{
 };
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::{
-    Border, Button, Canvas, Control, ControlImpl, MenuFlyout, MenuItem, MenuItemToggleType, Panel, PanelImpl, PathIcon,
+    Border, Button, Control, ControlImpl, MenuFlyout, MenuItem, MenuItemToggleType, Panel, PanelImpl, PathIcon,
     Separator, StackPanel, TextBlock, ThemeVariantScope, ToolTip,
 };
 use ferroui_presentation::show::{Curtain, LinkAction, ShowKind, ShowLook};
@@ -115,7 +115,6 @@ pub struct SlideShowView {
     /// Everything that is in the coordinates of the slide.
     stage: Ref<Panel>,
     surface: Ref<ShowSurface>,
-    media: Ref<Canvas>,
     ink: Ref<ShowInkLayer>,
     stroke: Ref<ShowInkLayer>,
     pointer: Ref<ShowInkLayer>,
@@ -274,7 +273,6 @@ impl SlideShowView {
             changes: RefCell::default(),
             stage: Panel::new(),
             surface: ShowSurface::new(),
-            media: Canvas::new(),
             ink: ShowInkLayer::of(Overlay::Ink),
             stroke: ShowInkLayer::of(Overlay::Stroke),
             pointer: ShowInkLayer::of(Overlay::Pointer),
@@ -303,7 +301,6 @@ impl SlideShowView {
         this.stage.set_render_transform_origin(RelativePoint::TOP_LEFT);
         let stage = this.stage.children();
         stage.add(this.surface.clone());
-        stage.add(this.media.clone());
         for layer in [&this.ink, &this.stroke, &this.pointer] {
             stage.add(layer.clone());
         }
@@ -337,7 +334,7 @@ impl SlideShowView {
     pub fn set_session(&self, session: Option<&Rc<ShowSession>>) {
         self.changes.borrow_mut().clear();
         *self.session.borrow_mut() = session.cloned();
-        self.media.children().clear();
+        self.surface.hide_players();
         for layer in [&self.ink, &self.stroke, &self.pointer] {
             layer.set_session(session);
         }
@@ -406,7 +403,7 @@ impl SlideShowView {
             self.place_stage(self.bounds().size());
         }
         if change.media && !self.is_companion.get() {
-            self.show_media(&session);
+            self.surface.show_players(&session);
         }
         if change.options || change.slide {
             self.update_cursor(None);
@@ -450,36 +447,6 @@ impl SlideShowView {
     pub fn to_slide(&self, point: Point) -> Point {
         let (scale, origin) = self.place.get();
         Point::new((point.x - origin.x) / scale, (point.y - origin.y) / scale)
-    }
-
-    /// Where the videos are, and the players of sounds that need a place.
-    fn show_media(&self, session: &ShowSession) {
-        let children = self.media.children();
-        let players = session.players();
-        let controls: Vec<(Option<_>, Ref<Control>)> =
-            players.iter().filter_map(|(laid, player)| Some((laid.clone(), player.control()?))).collect();
-        for child in children.to_vec() {
-            if !controls.iter().any(|(_, control)| Ref::ptr_eq(control, &child)) {
-                children.remove(child);
-            }
-        }
-        for (laid, control) in controls {
-            match laid {
-                Some(laid) => {
-                    let size = laid.size();
-                    control.set_width(size.width);
-                    control.set_height(size.height);
-                    control.set_opacity(1.0);
-                    control.set_render_transform_origin(RelativePoint::TOP_LEFT);
-                    let transform: Rc<dyn ITransform> = Rc::new(ImmutableTransform::new(laid.to_sheet()));
-                    control.set_render_transform(Some(transform));
-                }
-                None => control.set_opacity(0.0),
-            }
-            if !children.to_vec().iter().any(|child| Ref::ptr_eq(child, &control)) {
-                children.add(control);
-            }
-        }
     }
 
     // The pointer.

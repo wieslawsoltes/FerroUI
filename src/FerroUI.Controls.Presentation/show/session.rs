@@ -12,7 +12,6 @@ use ferroui_base::{Point, Rect, Size};
 use ferroui_presentation::model::Presentation;
 use ferroui_presentation::render::{FieldValues, LaidShape, LaidSheet, SlideRenderer, States};
 use ferroui_presentation::show::{Curtain, LinkAction, MediaRequest, ShowEvent, ShowLook, ShowSettings, SlideShow};
-use ferroui_presentation::timing::Repeat;
 use std::cell::{Cell, Ref as Borrowed, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -61,19 +60,42 @@ pub enum ShowPreview {
     /// All of its effects, one after the other.
     Animations,
     Both,
+    /// The sound or the video of a shape, by its identifier.
+    Media(u32),
 }
 
 /// A sound or a video that was opened.
 struct Playing {
     slide: usize,
     shape: u32,
+    /// Where it starts.
+    start: Duration,
     /// For how many slides it goes on.
     slides: u32,
+    /// Whether it is a video that covers the slide while it plays.
+    is_full_screen: bool,
+    /// Whether nothing of it is seen: a sound, or a video that does not play and hides then.
+    hides: Hides,
     player: Rc<dyn ShowPlayer>,
 }
 
-/// A player that is open, with the shape it is for when that one is on the slide that is seen.
-pub type OpenPlayer = (Option<Rc<LaidShape>>, Rc<dyn ShowPlayer>);
+#[derive(Clone, Copy, PartialEq)]
+enum Hides {
+    Never,
+    WhenStopped,
+    Always,
+}
+
+/// A player that is open.
+pub struct OpenPlayer {
+    pub player: Rc<dyn ShowPlayer>,
+    /// The shape it is for, when that one is on the slide that is seen.
+    pub shape: Option<Rc<LaidShape>>,
+    /// Whether its video is seen now.
+    pub is_seen: bool,
+    /// Whether its video covers the whole slide now.
+    pub is_full_screen: bool,
+}
 
 /// How long the last look of a preview stays, in milliseconds.
 const REST: f64 = 700.0;
@@ -176,17 +198,22 @@ impl ShowSession {
         presentation: Arc<Presentation>,
         slide: usize,
         preview: ShowPreview,
+        media: Option<Rc<dyn ShowMedia>>,
     ) -> Rc<Self> {
         let mut settings = ShowSettings::default();
-        settings.has_animation = preview != ShowPreview::Transition;
+        settings.has_animation = matches!(preview, ShowPreview::Animations | ShowPreview::Both);
         settings.uses_timings = false;
         let this = Self::with_settings(renderer, presentation, settings);
         this.preview.set(Some(preview));
         let now = this.time();
         {
             let mut show = this.show.borrow_mut();
-            if preview == ShowPreview::Animations {
+            if matches!(preview, ShowPreview::Animations | ShowPreview::Media(_)) {
                 show.start_without_transition(&this.renderer, slide, now);
+                if let ShowPreview::Media(shape) = preview {
+                    this.set_media(media);
+                    show.play(shape);
+                }
             } else {
                 if let Some(before) = slide.checked_sub(1) {
                     show.start_without_transition(&this.renderer, before, now);
@@ -326,7 +353,12 @@ impl ShowSession {
             self.note_time();
             change.media |= self.stop_media(change.ended);
         }
-        let look = self.show.borrow_mut().look(&self.renderer);
+        let playing = self.shapes_that_play();
+        let look = {
+            let mut show = self.show.borrow_mut();
+            show.set_playing(playing);
+            show.look(&self.renderer)
+        };
         change.look |= !is_same_look(&self.look.borrow(), &look);
         *self.look.borrow_mut() = look;
         self.go_on_with_preview(&mut change);
@@ -394,6 +426,13 @@ impl ShowSession {
             self.show.borrow_mut().end();
             self.show.borrow_mut().take_events();
             change.ended = true;
+            return;
+        }
+        if matches!(preview, ShowPreview::Media(_)) {
+            let is_over = !self.playing.borrow().iter().all(|playing| playing.player.is_playing());
+            if is_over && self.rest.get().is_none() {
+                self.rest.set(Some(now + REST));
+            }
             return;
         }
         let mut show = self.show.borrow_mut();
@@ -754,30 +793,50 @@ impl ShowSession {
         *self.media.borrow_mut() = media;
     }
 
-    /// The players of the sounds and videos that are open, with the shape for one that is on the
-    /// slide that is seen.
+    /// The players of the sounds and videos that are open.
     pub fn players(&self) -> Vec<OpenPlayer> {
         let show = self.show.borrow();
         let (slide, sheet) = (show.slide(), show.sheet());
         let playing = self.playing.borrow();
         let of_shapes = playing.iter().map(|playing| {
             let laid = sheet.filter(|_| slide == Some(playing.slide)).and_then(|sheet| sheet.shape(playing.shape));
-            (laid.cloned(), Rc::clone(&playing.player))
+            let plays = playing.player.is_playing();
+            let is_hidden = match playing.hides {
+                Hides::Never => false,
+                Hides::WhenStopped => !plays,
+                Hides::Always => true,
+            };
+            OpenPlayer {
+                player: Rc::clone(&playing.player),
+                is_seen: laid.is_some() && !is_hidden,
+                is_full_screen: laid.is_some() && playing.is_full_screen && plays,
+                shape: laid.cloned(),
+            }
         });
         let sound = self.sound.borrow().clone();
-        of_shapes.chain(sound.map(|player| (None, player))).collect()
+        let sound = sound.map(|player| OpenPlayer { player, shape: None, is_seen: false, is_full_screen: false });
+        of_shapes.chain(sound).collect()
     }
 
-    fn run_media(&self, shape: u32, command: MediaRequest) -> bool {
+    /// The shapes of the slide whose sounds and videos play.
+    fn shapes_that_play(&self) -> Vec<u32> {
+        let slide = self.slide();
+        let playing = self.playing.borrow();
+        let here = playing.iter().filter(|playing| slide == Some(playing.slide) && playing.player.is_playing());
+        here.map(|playing| playing.shape).collect()
+    }
+
+    fn run_media(self: &Rc<Self>, shape: u32, command: MediaRequest) -> bool {
         let Some(slide) = self.slide() else { return false };
         let known = {
             let playing = self.playing.borrow();
             let known = playing.iter().find(|playing| (playing.slide, playing.shape) == (slide, shape));
-            known.map(|playing| Rc::clone(&playing.player))
+            known.map(|playing| (Rc::clone(&playing.player), playing.start))
         };
-        if let Some(player) = known {
+        let after = |start: Duration, time: f64| start + Duration::from_secs_f64(time.max(0.0) / 1_000.0);
+        if let Some((player, start)) = known {
             match command {
-                MediaRequest::Play(time) => player.play(Some(Duration::from_secs_f64(time.max(0.0) / 1_000.0))),
+                MediaRequest::Play(time) => player.play(Some(after(start, time))),
                 MediaRequest::Toggle if player.is_playing() => player.pause(),
                 MediaRequest::Toggle => player.play(None),
                 MediaRequest::Stop => player.pause(),
@@ -788,22 +847,33 @@ impl ShowSession {
             return false;
         }
         let Some(media) = self.media.borrow().clone() else { return false };
-        let (file, start, slides) = {
+        let (file, slides, is_full_screen, hides) = {
             let show = self.show.borrow();
             let Some(sheet) = show.sheet() else { return false };
-            let node = show.media().into_iter().find(|(id, _, _)| *id == shape);
-            let is_looped = matches!(node, Some((_, _, Repeat::Forever)));
-            let file = ShowMediaFile::of_shape(show.presentation(), &sheet.context.sheet, shape, is_looped);
-            let Some((file, start)) = file else { return false };
-            (file, start, node.map_or(1, |(_, slides, _)| slides))
+            let node = show.media(shape);
+            let file = ShowMediaFile::of_shape(show.presentation(), &sheet.context.sheet, shape, node);
+            let Some(file) = file else { return false };
+            let hides = match node {
+                _ if !file.is_video => Hides::Always,
+                Some(node) if !node.shows_when_stopped => Hides::WhenStopped,
+                _ => Hides::Never,
+            };
+            let is_full_screen = file.is_video && node.is_some_and(|node| node.is_full_screen);
+            (file, node.map_or(1, |node| node.slides), is_full_screen, hides)
         };
         let Some(player) = media.open(&file) else { return false };
-        let from = match command {
-            MediaRequest::Play(time) => start + Duration::from_secs_f64(time.max(0.0) / 1_000.0),
+        let weak = Rc::downgrade(self);
+        player.set_on_change(Rc::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.act_with(ShowChange { media: true, ..ShowChange::default() }, |_, _| {});
+            }
+        }));
+        let start = file.start();
+        player.play(Some(match command {
+            MediaRequest::Play(time) => after(start, time),
             _ => start,
-        };
-        player.play(Some(from));
-        self.playing.borrow_mut().push(Playing { slide, shape, slides, player });
+        }));
+        self.playing.borrow_mut().push(Playing { slide, shape, start, slides, is_full_screen, hides, player });
         true
     }
 
@@ -823,13 +893,14 @@ impl ShowSession {
     }
 
     /// Stops or goes on with the video or the sound of the slide.
-    pub fn toggle_media(&self) {
+    pub fn toggle_media(self: &Rc<Self>) {
         let player = self.playing.borrow().last().map(|playing| Rc::clone(&playing.player));
         if let Some(player) = player {
             match player.is_playing() {
                 true => player.pause(),
                 false => player.play(None),
             }
+            self.act_with(ShowChange { media: true, ..ShowChange::default() }, |_, _| {});
         }
     }
 }

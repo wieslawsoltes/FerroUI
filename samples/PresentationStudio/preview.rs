@@ -5,13 +5,12 @@
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_base::Point;
+use ferroui_base::{Point, Size};
 use ferroui_controls::{AppBuilder, Application, SizeToContent, Window};
 use ferroui_controls_office::known_equations;
 use ferroui_controls_presentation::{EditorCommand, EditorFlyout, EditorPane};
 use ferroui_drawingml::geometry::{Merge, PresetShape};
 use ferroui_drawingml::properties::Geometry;
-#[cfg(target_os = "linux")]
 use ferroui_drawingml::table::BuiltInStyle;
 use ferroui_drawingml::text::TextBody;
 use ferroui_drawingml::transform::EmuRect;
@@ -22,7 +21,7 @@ use ferroui_platform_integration::headless::{
     HeadlessWindowExtensions,
 };
 use ferroui_platform_integration::{HarfBuzzApplicationExtensions, VelloApplicationExtensions};
-use ferroui_presentation::edit::Selection;
+use ferroui_presentation::edit::{MediaFile, Selection};
 use ferroui_presentation::model::{PlaceholderKind, Presentation, Shape};
 use presentation_studio::{theme, Studio};
 use std::path::{Path, PathBuf};
@@ -235,6 +234,28 @@ fn main() {
                 save(&window, &folder.join(format!("{tab}.png")));
             }
             save_flyouts(&studio, &folder, &[F::Languages]);
+            let session = studio.editor().session().expect("a presentation is open");
+            session.edit(|editor| {
+                let poster: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect
+                    width="480" height="270" fill="#1f3a5f"/><path d="M0,270 L150,110 L240,200 L330,90 L480,270 Z"
+                    fill="#7fb069"/><circle cx="390" cy="60" r="28" fill="#ffd166"/></svg>"##;
+                let video = MediaFile {
+                    data: (&b"only its first frame is seen"[..]).into(),
+                    extension: "mp4".into(),
+                    content_type: "video/mp4".into(),
+                    is_video: true,
+                    size: Size::new(480.0, 270.0),
+                    poster: poster.into(),
+                };
+                editor.insert_media(&video, "Video", None);
+                editor.change_media_playback("Fade", |playback| playback.cut.fade_in = 500.0);
+            });
+            studio.editor().execute(EditorCommand::TrimMedia);
+            run(1_500);
+            assert!(ribbon.select_tab_id("playback"), "the video has a tab");
+            save(&window, &folder.join("playback.png"));
+            save_flyouts(&studio, &folder, &[F::AddAnimation]);
+            studio.editor().show_pane(None);
             studio.editor().execute(EditorCommand::MasterView);
             run(1_500);
             assert!(ribbon.select_tab_id("master"), "the masters have a tab");
