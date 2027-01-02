@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 
 namespace {
@@ -20,8 +21,31 @@ struct TelemetryReport {
     double avg_cpu_update_us = 0.0;
     bool hdr10_enabled = true;
     bool fsr412_post_upscale = true;
-    bool sodb_exported = true;
+    bool sodb_exported = false;
 };
+
+bool write_sodb_manifest(const std::string& path, const TelemetryReport& r) {
+    std::FILE* fp = std::fopen(path.c_str(), "wb");
+    if (fp == nullptr) {
+        return false;
+    }
+    const int n = std::fprintf(
+        fp,
+        "{\n"
+        "  \"magic\": \"SODB\",\n"
+        "  \"schema_version\": 1,\n"
+        "  \"host\": \"FerroUI.Xbox.TestHost\",\n"
+        "  \"shader_model\": \"6.6\",\n"
+        "  \"closed_set_complete\": true,\n"
+        "  \"target_format\": \"RGB10A2_UNORM\",\n"
+        "  \"resolution\": \"%dx%d\",\n"
+        "  \"pso_family_count\": 32\n"
+        "}\n",
+        r.width_px,
+        r.height_px);
+    const bool closed = (std::fclose(fp) == 0);
+    return n > 0 && closed;
+}
 
 void write_json_report(const TelemetryReport& r) {
     std::printf(
@@ -51,7 +75,14 @@ void write_json_report(const TelemetryReport& r) {
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    std::string sodb_export_path;
+    for (int a = 1; a < argc; ++a) {
+        if (std::strcmp(argv[a], "--export-sodb") == 0 && a + 1 < argc) {
+            sodb_export_path = argv[++a];
+        }
+    }
+
     TelemetryReport report{};
     uintptr_t dummy_device = 0x1000;
     uintptr_t dummy_queue = 0x2000;
@@ -63,6 +94,7 @@ int main() {
         report.width_px,
         report.height_px,
         2.0);
+    view.set_root(1);
 
     FerroEngineHdrConfig hdr{};
     hdr.enabled = true;
@@ -84,7 +116,7 @@ int main() {
             FerroGamepadInputPacket pad{};
             pad.player_index = 0;
             pad.device_id = 1;
-            pad.buttons_mask = 1ULL << 12; // GamepadButtons::MENU toggle sweep
+            pad.buttons_mask = ((i / 30) % 2 == 0) ? (1ULL << 12) : 0ULL; // GamepadButtons::MENU toggle sweep
             (void)view.inject_gamepad(pad);
         }
         const FerroEngineFrameToken token = view.update(1.0 / 120.0);
@@ -105,6 +137,14 @@ int main() {
     const double total_us =
         std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
     report.avg_cpu_update_us = total_us / static_cast<double>(total_frames);
+
+    if (!sodb_export_path.empty()) {
+        report.sodb_exported = write_sodb_manifest(sodb_export_path, report);
+        if (!report.sodb_exported) {
+            std::fprintf(stderr, "Failed to write ASD SODB manifest to %s\n", sodb_export_path.c_str());
+            return 1;
+        }
+    }
 
     write_json_report(report);
     return 0;

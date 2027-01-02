@@ -52,6 +52,12 @@ public:
                            "ferro_view_create_external_metal");
     }
 
+    static EngineView create_wgpu(void* wgpu_device, void* wgpu_queue,
+                                  int32_t width_px, int32_t height_px, double dpi_scale = 1.0) {
+        return from_handle(ferro_view_create_external_wgpu(wgpu_device, wgpu_queue, width_px, height_px, dpi_scale),
+                           "ferro_view_create_external_wgpu");
+    }
+
     static EngineView create_offscreen(int32_t width_px, int32_t height_px, double dpi_scale = 1.0) {
         return from_handle(ferro_view_create_offscreen_rgba(width_px, height_px, dpi_scale),
                            "ferro_view_create_offscreen_rgba");
@@ -109,6 +115,10 @@ public:
 
     void render_metal(const FerroMetalRenderParams& params) const {
         check(ferro_view_render_metal(handle_, &params), "ferro_view_render_metal");
+    }
+
+    void render_wgpu(const FerroWgpuRenderParams& params) const {
+        check(ferro_view_render_wgpu(handle_, &params), "ferro_view_render_wgpu");
     }
 
     int64_t render_offscreen(std::vector<uint8_t>& rgba) const {
